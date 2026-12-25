@@ -15,5 +15,6 @@
   <Project Path="Carbon.Primitives/Carbon.Primitives.csproj" />
   <Project Path="Carbon.Progression/Carbon.Progression.csproj" />
   <Project Path="Carbon.Simulation/Carbon.Simulation.csproj" />
+  <Project Path="Carbon.Social/Carbon.Social.csproj" />
   <Project Path="Carbon.Survival/Carbon.Survival.csproj" />
 </Solution>

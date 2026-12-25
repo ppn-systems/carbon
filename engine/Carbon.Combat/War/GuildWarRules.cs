@@ -72,9 +72,6 @@ public static class GuildWarRules
     /// <summary>Seconds an ended war still waits for a fighter who is on the way.</summary>
     public const int ArrivalWaitSeconds = 60;
 
-    /// <summary>Gets whether a rank speaks for its guild: declares, answers and is offered the answer.</summary>
-    public static bool MayLead(GuildRank rank) => rank is GuildRank.Leader or GuildRank.Officer;
-
     /// <summary>Gets the first of <paramref name="arenas"/> arenas that no war has taken, or -1.</summary>
     /// <param name="taken">Bit per taken arena.</param>
     /// <param name="arenas">How many arenas there are.</param>

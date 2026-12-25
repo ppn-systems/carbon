@@ -17,7 +17,7 @@ namespace Carbon.Combat.Statuses;
 /// <summary>
 /// Simulation system ticking per-entity <see cref="StatusEffectBuffer"/> attachments during
 /// <see cref="SimulationPhase.PreUpdate"/>, synchronizing <see cref="CombatStateComponent"/> crowd-control state
-/// and applying periodic damage/healing pulses. Zero heap allocations on the hot path.
+/// and applying periodic damage pulses. Zero heap allocations on the hot path.
 /// </summary>
 public sealed class StatusEffectSystem : ISimulationSystem
 {
@@ -87,48 +87,23 @@ public sealed class StatusEffectSystem : ISimulationSystem
                 if (pulse.TotalMagnitude > 0f && entities.HasHealth(entity))
                 {
                     ref HealthComponent health = ref entities.GetHealth(entity);
-                    float amount = pulse.TotalMagnitude;
-                    if (pulse.IsPercentMaxHealth)
+                    float taken = StatusPulseRule.HealthTaken(in pulse, in health, buffer.PercentHealthBase, controlMask);
+                    if (taken > 0f)
                     {
-                        // ADR-102: the event boss's maximum grows with the crowd, so its percent damage counts from a
-                        // fixed base and never exceeds the blow that applied it.
-                        amount = pulse.IsDamage && buffer.PercentHealthBase > 0f
-                            ? MathF.Min(pulse.TotalMagnitude * buffer.PercentHealthBase, pulse.Cap)
-                            : pulse.TotalMagnitude * health.Max;
-                    }
-
-                    if (!health.IsDead && pulse.IsDamage && (controlMask & CrowdControlMask.Invulnerable) == 0)
-                    {
-                        // ADR-029 D5: a non-lethal effect never takes the last hit point.
-                        float floor = pulse.Lethal ? 0f : MathF.Min(1f, health.Current);
-                        float nextHp = MathF.Max(floor, health.Current - amount);
-                        applied = health.Current - nextHp;
-                        if (applied > 0f)
-                        {
-                            health = new HealthComponent(nextHp, health.Max);
-                            world.MarkDirty(entity, EntityDirtyMask.Health);
-                            killed = health.IsDead;
-                        }
-                    }
-                    else if (!health.IsDead && !pulse.IsDamage)
-                    {
-                        float nextHp = MathF.Min(health.Max, health.Current + amount);
-                        applied = nextHp - health.Current;
-                        if (applied > 0f)
-                        {
-                            health = new HealthComponent(nextHp, health.Max);
-                            world.MarkDirty(entity, EntityDirtyMask.Health);
-                        }
+                        applied = taken;
+                        health = new HealthComponent(health.Current - taken, health.Max);
+                        world.MarkDirty(entity, EntityDirtyMask.Health);
+                        killed = health.IsDead;
                     }
                 }
 
-                world.PublishEvent(pulse with { Applied = applied });
-                if (applied > 0f && pulse.IsDamage)
+                world.Events.Publish(pulse with { Applied = applied });
+                if (applied > 0f)
                 {
-                    world.PublishEvent(new DamageEvent(pulse.Caster, entity, applied, IsCritical: false));
+                    world.Events.Publish(new DamageEvent(pulse.Caster, entity, applied, IsCritical: false));
                     if (killed)
                     {
-                        world.PublishEvent(new EntityKilledEvent(pulse.Caster, entity));
+                        world.Events.Publish(new EntityKilledEvent(pulse.Caster, entity));
                     }
                 }
             }

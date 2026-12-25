@@ -70,11 +70,11 @@ internal sealed class StatusPulseService
 
     public void ProcessStatusPulsesLocked()
     {
-        ReadOnlySpan<StatusPulseEvent> pulses = _simulation.ReadEvents<StatusPulseEvent>();
+        ReadOnlySpan<StatusPulseEvent> pulses = _simulation.Events.Read<StatusPulseEvent>();
         for (int i = 0; i < pulses.Length; i++)
         {
             StatusPulseEvent pulse = pulses[i];
-            if (!pulse.IsDamage || pulse.Applied <= 0f ||
+            if (pulse.Applied <= 0f ||
                 !_simulation.Entities.HasTransform(pulse.Target) ||
                 !_simulation.Entities.HasHealth(pulse.Target))
             {
@@ -154,7 +154,7 @@ internal sealed class StatusPulseService
             }
         }
 
-        _simulation.ClearEvents<StatusPulseEvent>();
+        _simulation.Events.Clear<StatusPulseEvent>();
     }
 
     /// <summary>

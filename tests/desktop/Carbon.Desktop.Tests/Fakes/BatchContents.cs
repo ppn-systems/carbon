@@ -8,6 +8,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
+using Carbon.Graphics.OpenGL.Abstractions;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -81,5 +82,19 @@ internal static class BatchContents
         }
 
         return tinted;
+    }
+
+    /// <summary>Each queued sprite with all that decides its pixels: place, colour, part of the texture and the texture.</summary>
+    public static List<(RectangleF Bounds, uint Color, Vector2 Uv, ITexture Texture)> Sprites(SpriteBatch batch)
+    {
+        ReadOnlySpan<SpriteBatchItem> items = batch.PendingItems;
+        List<RectangleF> bounds = SpriteBounds(batch);
+        List<(RectangleF, uint, Vector2, ITexture)> sprites = new(items.Length);
+        for (int i = 0; i < items.Length; i++)
+        {
+            sprites.Add((bounds[i], items[i].VertexTL.Color, items[i].VertexTL.TexCoord, items[i].Texture));
+        }
+
+        return sprites;
     }
 }

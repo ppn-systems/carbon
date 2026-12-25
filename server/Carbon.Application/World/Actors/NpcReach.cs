@@ -38,7 +38,7 @@ internal sealed class NpcReach
         }
 
         Span<Entity> nearby = stackalloc Entity[32];
-        _simulation.OverlapCircle(worldPos, MathF.Sqrt(radiusSq), nearby, out int count, _npcLayer);
+        _simulation.Overlaps.Circle(worldPos, MathF.Sqrt(radiusSq), nearby, out int count, _npcLayer);
         if (count < nearby.Length)
         {
             for (int i = 0; i < count; i++)

@@ -9,11 +9,18 @@ using Carbon.Graphics.Windowing.Abstractions;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>What every part of the HUD that takes the mouse shares: the window state, the settings and the canvas mapping.</summary>
-internal sealed class HudSurface(HudUiState state, UiSettings settings, HudResourceSet resources)
+internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourceSet resources)
 {
     public HudUiState State { get; } = state;
 
-    public UiSettings Settings { get; } = settings;
+    public UiSettingsStore Store { get; } = files.Settings;
+
+    public UiSettings Settings { get; } = files.Settings.Settings;
+
+    public HeroStore Heroes { get; } = files.Heroes;
+
+    /// <summary>Gets or sets the graphics quality the renderer draws with; the chosen one until it has drawn.</summary>
+    public GraphicsQuality QualityInUse { get; set; } = files.Settings.Settings.Display.GraphicsQuality ?? GraphicsQualityPolicy.BeforeFirstFrame;
 
     public HudResourceSet Resources { get; } = resources;
 

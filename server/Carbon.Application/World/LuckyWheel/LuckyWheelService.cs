@@ -7,7 +7,6 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
@@ -42,9 +41,6 @@ internal sealed class LuckyWheelService
     private readonly ConcurrentDictionary<ulong, int> _pendingLuckyWheelByConnection = new();
     private ulong _luckyWheelSpinNonce;
 
-    /// <summary>The most slot changes held on the stack for an immediate reply.</summary>
-    private const int StackSlotCap = 16;
-
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
@@ -53,11 +49,9 @@ internal sealed class LuckyWheelService
     private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
-    private readonly ICommerceOutboundSink _outboundSink;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
     private readonly BagLocks _bags;
-    private readonly PlayerUpdateReplicator _slots;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
 
     public LuckyWheelService(
@@ -69,11 +63,9 @@ internal sealed class LuckyWheelService
         WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
-        ICommerceOutboundSink outboundSink,
         IWorldClock clock,
         ICharacterChanges characters,
-        BagLocks bags,
-        PlayerUpdateReplicator slots)
+        BagLocks bags)
     {
         _gate = gate;
         _players = players;
@@ -83,11 +75,9 @@ internal sealed class LuckyWheelService
         _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
-        _outboundSink = outboundSink;
         _clock = clock;
         _characters = characters;
         _bags = bags;
-        _slots = slots;
     }
 
     /// <summary>Queues a spin for the next tick.</summary>
@@ -105,58 +95,6 @@ internal sealed class LuckyWheelService
         return new ValueTask<LuckyWheelSpinReceipt>(request.Completion.Task);
     }
 
-    /// <summary>
-    /// Executes a <c>1x</c> or <c>10x</c> Lucky Wheel spin synchronously (ADR-082). Used by tests; network handlers
-    /// submit through <see cref="SubmitLuckyWheelSpinAsync"/> so execution runs inside the world tick (ADR-017).
-    /// </summary>
-    internal LuckyWheelSpinReceipt TrySpinLuckyWheel(ulong connectionId, ulong npcNetworkId, byte spinCount)
-    {
-        PostLockBuffer<(ushort SlotIndex, ItemSlot Slot)> slotBuffer = new(stackalloc (ushort, ItemSlot)[StackSlotCap]);
-        bool dispatchImmediate = false;
-        bool walletChanged = false;
-        long gold = 0L;
-        long diamonds = 0L;
-        ulong walletSequence = 0UL;
-        LuckyWheelSpinReceipt receipt;
-
-        try
-        {
-            lock (_gate)
-            {
-                receipt = this.ExecuteLuckyWheelSpinLocked(
-                    connectionId,
-                    npcNetworkId,
-                    spinCount,
-                    stageToTickOutbound: _clock.IsDrainingCommands,
-                    ref slotBuffer,
-                    out dispatchImmediate,
-                    out walletChanged,
-                    out gold,
-                    out diamonds,
-                    out walletSequence);
-            }
-
-            if (dispatchImmediate)
-            {
-                if (slotBuffer.Count > 0)
-                {
-                    _slots.SendSlots(connectionId, slotBuffer.Items);
-                }
-
-                if (walletChanged)
-                {
-                    _outboundSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
-                }
-            }
-
-            return receipt;
-        }
-        finally
-        {
-            slotBuffer.Dispose();
-        }
-    }
-
     public void DrainSpinsLocked()
     {
         int budget = _luckyWheelSpins.Count;
@@ -165,23 +103,12 @@ internal sealed class LuckyWheelService
             return;
         }
 
-        PostLockBuffer<(ushort SlotIndex, ItemSlot Slot)> unusedBuffer = default;
         for (int i = 0; i < budget && _luckyWheelSpins.TryDequeue(out PendingLuckyWheelSpin? pending); i++)
         {
             this.ReleaseLuckyWheelSlot(pending.ConnectionId);
             try
             {
-                LuckyWheelSpinReceipt receipt = this.ExecuteLuckyWheelSpinLocked(
-                    pending.ConnectionId,
-                    pending.NpcNetworkId,
-                    pending.SpinCount,
-                    stageToTickOutbound: true,
-                    ref unusedBuffer,
-                    out _,
-                    out _,
-                    out _,
-                    out _,
-                    out _);
+                LuckyWheelSpinReceipt receipt = this.ExecuteLuckyWheelSpinLocked(pending.ConnectionId, pending.NpcNetworkId, pending.SpinCount);
                 _ = pending.Completion.TrySetResult(receipt);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -200,24 +127,8 @@ internal sealed class LuckyWheelService
         }
     }
 
-    private LuckyWheelSpinReceipt ExecuteLuckyWheelSpinLocked(
-        ulong connectionId,
-        ulong npcNetworkId,
-        byte spinCount,
-        bool stageToTickOutbound,
-        ref PostLockBuffer<(ushort SlotIndex, ItemSlot Slot)> immediateSlots,
-        out bool dispatchImmediate,
-        out bool walletChanged,
-        out long gold,
-        out long diamonds,
-        out ulong walletSequence)
+    private LuckyWheelSpinReceipt ExecuteLuckyWheelSpinLocked(ulong connectionId, ulong npcNetworkId, byte spinCount)
     {
-        dispatchImmediate = false;
-        walletChanged = false;
-        gold = 0L;
-        diamonds = 0L;
-        walletSequence = 0UL;
-
         if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
             state.IsDead ||
             !_simulation.Entities.IsAlive(state.Entity) ||
@@ -330,6 +241,7 @@ internal sealed class LuckyWheelService
         }
 
         draft.CommitTo(state.Inventory);
+        bool walletChanged = false;
         if (awardedGold > 0L)
         {
             _ = state.Wallet.TryCredit(CurrencyKind.Gold, awardedGold, CurrencyReason.LuckyWheel, _clock.CurrentTick);
@@ -345,34 +257,15 @@ internal sealed class LuckyWheelService
         _changedSlots.Clear();
         InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, _changedSlots);
         _characters.MarkDirty(state, inventoryChanged: _changedSlots.Count > 0);
+        if (_changedSlots.Count > 0)
+        {
+            _outbound.StageSlotChanges(connectionId, _changedSlots);
+        }
+
         if (walletChanged)
         {
             state.IsPersistenceDirty = true;
-            gold = state.Wallet.Gold;
-            diamonds = state.Wallet.Diamonds;
-            walletSequence = state.Wallet.Sequence;
-        }
-
-        if (stageToTickOutbound)
-        {
-            if (_changedSlots.Count > 0)
-            {
-                _outbound.StageSlotChanges(connectionId, _changedSlots);
-            }
-
-            if (walletChanged)
-            {
-                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, gold, diamonds, walletSequence));
-            }
-        }
-        else
-        {
-            if (_changedSlots.Count > 0)
-            {
-                immediateSlots.CopyFrom(_changedSlots);
-            }
-
-            dispatchImmediate = _changedSlots.Count > 0 || walletChanged;
+            _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
         }
 
         return new LuckyWheelSpinReceipt(OpStatus.Ok, LuckyWheelError.None, spinCount, rolledWedges);

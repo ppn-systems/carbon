@@ -52,6 +52,7 @@ namespace Carbon.Host.Tests;
 /// the life of the server. A refactor compares the text of two commits: set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run
 /// this test on both.
 /// </summary>
+// Runs alone: the treasure site search runs on the thread pool, and beside other tests it can land after its ready tick.
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class WorldMessageStreamTests
 {
@@ -314,7 +315,7 @@ public sealed partial class WorldMessageStreamTests
             CharacterRecord hero = this.Character("Hero", "overworld", stand, (0, "wood_rod", 1), (1, "old_treasure_map", 3));
             this.Sink.Note("enter", world.TryEnterWorld(Hero, hero));
             this.Sink.Note("enter", world.TryEnterWorld(Partner, this.Character("Partner", "overworld", stand + new Vector2(0f, 64f))));
-            await world.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+            await world.WaitForTreasureWorkAsync().ConfigureAwait(true);
             Step(2 * TickRate);
 
             // Fishing: two landed fish, an early reel and a cast broken by moving.
@@ -355,7 +356,7 @@ public sealed partial class WorldMessageStreamTests
 
             // Treasure: search, dig far and near, raise the guards, win; then a second hunt given up.
             await this.HuntAsync(world, Hero, Step).ConfigureAwait(true);
-            TreasureHuntRecord record = world.Treasure.FindHunt(hero.Id)!.Record;
+            TreasureHuntRecord record = world.Hunts.Find(hero.Id)!.Record;
             Vector2 centre = new((record.TileX + 0.5f) * 32f, (record.TileY + 0.5f) * 32f);
             Move(world, State(world, Hero).Entity, centre + new Vector2(20f * 32f, 0f));
             Step(5);
@@ -364,12 +365,12 @@ public sealed partial class WorldMessageStreamTests
             Move(world, State(world, Hero).Entity, centre);
             Step(2);
             this.Sink.Note("dig", world.TryTreasureAction(Hero, TreasureAction.Dig));
-            for (int i = 0; i < 8 * TickRate && !world.Treasure.FindHunt(hero.Id)!.IsGuarded; i++)
+            for (int i = 0; i < 8 * TickRate && !world.Hunts.Find(hero.Id)!.IsGuarded; i++)
             {
                 Step(1);
             }
 
-            foreach (Entity guard in world.Treasure.FindHunt(hero.Id)!.Guards.ToArray())
+            foreach (Entity guard in world.Hunts.Find(hero.Id)!.Guards.ToArray())
             {
                 this.Strike(world, Hero, guard, Step);
             }
@@ -416,9 +417,9 @@ public sealed partial class WorldMessageStreamTests
             step(1);
             for (int i = 0; i < 3; i++)
             {
-                await world.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+                await world.WaitForTreasureWorkAsync().ConfigureAwait(true);
                 step((2 * TickRate) + 1);
-                if (world.Treasure.FindHunt(state.SourceCharacter.Id) is not null)
+                if (world.Hunts.Find(state.SourceCharacter.Id) is not null)
                 {
                     return;
                 }
@@ -461,8 +462,10 @@ public sealed partial class WorldMessageStreamTests
                 this.Sink.Note($"spin {receipt.Status}", receipt);
             }
 
-            this.Sink.Note("spin direct", town.LuckyWheel.TrySpinLuckyWheel(Hero, teller, 1));
-            Step(2);
+            ValueTask<LuckyWheelSpinReceipt> last = town.SubmitLuckyWheelSpinAsync(Hero, teller, 1);
+            Step(1);
+            this.Sink.Note("spin direct", await last.ConfigureAwait(true));
+            Step(1);
 
             // Seasons: the calendar's event, the keeper's exchange, the switch and a firework.
             Step(31);

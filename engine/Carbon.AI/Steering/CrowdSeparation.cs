@@ -20,7 +20,7 @@ internal sealed class CrowdSeparation
 
     public Vector2 PushOn(WorldSimulation world, Entity self, Vector2 position, Span<Entity> scratch)
     {
-        world.OverlapCircle(position, Radius, scratch, out int neighborCount, _layerMask);
+        world.Overlaps.Circle(position, Radius, scratch, out int neighborCount, _layerMask);
         Vector2 push = Vector2.Zero;
 
         for (int i = 0; i < neighborCount; i++)

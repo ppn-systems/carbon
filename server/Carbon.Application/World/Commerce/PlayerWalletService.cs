@@ -1,13 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
@@ -32,10 +29,8 @@ internal sealed class PlayerWalletService
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
     private readonly OutboundTickBuffer _outbound;
-    private readonly IWorldOutboundSink _sink;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
-    private readonly IWorldClock _clock;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerWalletService"/> class.</summary>
     public PlayerWalletService(
@@ -45,10 +40,8 @@ internal sealed class PlayerWalletService
         InventoryService inventory,
         PlayerUpdateReplicator updates,
         OutboundTickBuffer outbound,
-        IWorldOutboundSink sink,
         CharacterProgressionService progression,
-        ICharacterChanges changes,
-        IWorldClock clock)
+        ICharacterChanges changes)
     {
         _gate = gate;
         _players = players;
@@ -56,10 +49,8 @@ internal sealed class PlayerWalletService
         _inventory = inventory;
         _updates = updates;
         _outbound = outbound;
-        _sink = sink;
         _progression = progression;
         _changes = changes;
-        _clock = clock;
     }
 
     /// <summary>
@@ -94,82 +85,36 @@ internal sealed class PlayerWalletService
     /// </summary>
     public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue)
     {
-        PlayerStatsSnapshot statsSnap = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[PlayerUpdateReplicator.StackCooldownCap]);
         RepairAttempt attempt;
-        PostLockBuffer<(ushort SlotIndex, ItemSlot Slot)> slotBuffer = new(stackalloc (ushort, ItemSlot)[PlayerUpdateReplicator.StackSlotCap]);
-        bool walletChanged = false;
-        long gold = 0L;
-        long diamonds = 0L;
-        ulong walletSequence = 0UL;
-        bool dispatchImmediate = false;
 
-        try
+        lock (_gate)
         {
-            lock (_gate)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !_simulation.Entities.HasTransform(state.Entity))
             {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state.IsDead ||
-                    !_simulation.Entities.HasTransform(state.Entity))
-                {
-                    return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
-                }
-
-                Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-                attempt = _inventory.Repair(state, slotIndex, expectedItemId, steps, venue, playerPos, _slotScratch);
-                if (!attempt.IsOk)
-                {
-                    OpStatus refused = attempt.Error == RepairError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict;
-                    return new WorldMutationOutcome(refused, new RepairReceipt(attempt.Error, 0).Pack());
-                }
-
-                _progression.RecomputeDerivedStats(state);
-                _changes.MarkDirty(state, inventoryChanged: true);
-                walletChanged = attempt.GoldSpent > 0L;
-                gold = state.Wallet.Gold;
-                diamonds = state.Wallet.Diamonds;
-                walletSequence = state.Wallet.Sequence;
-
-                if (_clock.IsDrainingCommands)
-                {
-                    _updates.StageSlots(connectionId, _slotScratch);
-                    _updates.StageStats(state, leveledUp: false);
-                    if (walletChanged)
-                    {
-                        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, gold, diamonds, walletSequence));
-                    }
-                }
-                else
-                {
-                    statsSnap = _updates.BuildStats(state, clearLevelUpPending: false);
-                    _updates.SnapshotCooldowns(state, ref cooldownBuffer);
-                    slotBuffer.CopyFrom(_slotScratch);
-                    dispatchImmediate = true;
-                }
+                return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
             }
 
-            if (dispatchImmediate)
+            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
+            attempt = _inventory.Repair(state, slotIndex, expectedItemId, steps, venue, playerPos, _slotScratch);
+            if (!attempt.IsOk)
             {
-                ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotBuffer.Items;
-                _updates.SendSlots(connectionId, slots);
-
-                ReadOnlySpan<CooldownEntry> cooldowns = cooldownBuffer.Items;
-                IPlayerStateSink playerSink = _sink;
-                playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldowns);
-
-                if (walletChanged)
-                {
-                    ICommerceOutboundSink commerceSink = _sink;
-                    commerceSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
-                }
+                OpStatus refused = attempt.Error == RepairError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict;
+                return new WorldMutationOutcome(refused, new RepairReceipt(attempt.Error, 0).Pack());
             }
 
-            return new WorldMutationOutcome(OpStatus.Ok, new RepairReceipt(RepairError.None, (byte)attempt.Steps).Pack());
+            _progression.RecomputeDerivedStats(state);
+            _changes.MarkDirty(state, inventoryChanged: true);
+
+            _updates.StageSlots(connectionId, _slotScratch);
+            _updates.StageStats(state, leveledUp: false);
+            if (attempt.GoldSpent > 0L)
+            {
+                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+            }
         }
-        finally
-        {
-            cooldownBuffer.Dispose();
-            slotBuffer.Dispose();
-        }
+
+        return new WorldMutationOutcome(OpStatus.Ok, new RepairReceipt(RepairError.None, (byte)attempt.Steps).Pack());
     }
 }

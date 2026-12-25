@@ -32,7 +32,8 @@ internal sealed class AirshipBalloonRenderer
     // Half the width of the envelope in cells.
     private const int HalfSpread = 23;
 
-    private static readonly ColorRgba s_burnerLight = new(255, 176, 86, 255);
+    // A warm pool on the grass: orange enough that green ground is not turned lime.
+    private static readonly ColorRgba s_burnerLight = new(255, 138, 82, 255);
 
     private GeometryCellCanvas? _canvas;
     private GeometryBatch? _batch;
@@ -115,6 +116,6 @@ internal sealed class AirshipBalloonRenderer
 
         BalloonPainter.PaintFront(canvas, 0, foot, in pose);
         BalloonMooring.PaintFront(canvas, foot);
-        lights.Add(new PointLight(mouth, 130f + (60f * night), s_burnerLight, (0.55f + (0.55f * night)) * (burning ? 1f : 0.75f)));
+        lights.Add(new PointLight(mouth, 105f + (15f * night), s_burnerLight, (0.42f + (0.16f * night)) * (burning ? 1f : 0.72f)));
     }
 }

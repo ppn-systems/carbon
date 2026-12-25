@@ -75,6 +75,8 @@ internal sealed class StillWorld : IWorldReadModel
     public string ActiveCharacterName => "Hero";
     public Guid ActiveCharacterId { get; } = new("11111111-2222-3333-4444-555555555555");
     // A look of a shipped race, as every character has one: resolving its rig is part of a frame.
+    public RiftView Rift { get; set; }
+
     public CharacterLook LocalPlayerLook => new(1, 0, [1, 1]);
     public SyncedRaceCatalog Races { get; }
 

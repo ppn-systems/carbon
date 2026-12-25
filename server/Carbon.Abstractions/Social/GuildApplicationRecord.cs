@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Social;
 
 namespace Carbon.Abstractions.Social;
 
@@ -16,5 +17,5 @@ public sealed record GuildApplicationRecord(
     Guid CharacterId,
     string CharacterName,
     DateTimeOffset CreatedUtc,
-    ulong Power = 100UL,
+    ulong Power = CharacterPower.Floor,
     byte ClassId = 255);

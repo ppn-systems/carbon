@@ -36,7 +36,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>Farming through a real world (ADR-103) against a clock the test moves.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class FarmingWorldTests
 {
     private const ulong Owner = 81UL;
@@ -747,7 +746,7 @@ public sealed partial class FarmingWorldTests
             uint map = s_economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
             for (int i = 0; i < 4 && this.State(Owner).Inventory.CountItem(map) > 0; i++)
             {
-                await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+                await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
                 for (int tick = 0; tick < 70; tick++)
                 {
                     this.World.StepFixedTick();

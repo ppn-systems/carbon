@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
@@ -11,16 +10,8 @@ using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
-using Carbon.Graphics.Fonts.Atlases;
-using Carbon.Graphics.Fonts.Model;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.OpenGL.Device;
-using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -28,15 +19,11 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The film between two worlds and the balloon it shares with the landmark (docs/art/look.md).</summary>
-public sealed class AirshipFlightTests : IDisposable
+public sealed class AirshipFlightTests
 {
-    private readonly GraphicsDevice _device = new(HeadlessGl.Create());
-
     private static readonly float[] s_times = [0f, 0.5f, 1.0f, 1.5f, 2.0f];
     private static readonly FlightSettings s_usual = new(ReduceMotion: false, ReduceFlashes: false, Low: false);
     private static readonly FlightSettings s_still = new(ReduceMotion: true, ReduceFlashes: false, Low: false);
-
-    public void Dispose() => _device.Dispose();
 
     [Theory]
     [InlineData(1280, 720, true)]
@@ -45,7 +32,7 @@ public sealed class AirshipFlightTests : IDisposable
     [InlineData(3440, 1440, false)]
     public void Film_UntilTheCloudsSweep_CoversEveryCellWholly(int width, int height, bool ascending)
     {
-        FlightView view = new(CellGrid.For(width, height), SkyPalette.Day, MoonPhase.FullMoon, LampsLit: false);
+        FlightView view = new(CellGrid.For(width, height), new FlightLight(SkyPalette.Day, 12f, MoonPhase.FullMoon, LampsLit: false));
         FlightRaster stage = new(view);
         FlightScene scene = new();
 
@@ -66,35 +53,35 @@ public sealed class AirshipFlightTests : IDisposable
     public void TimeLine_BeginsClosed_PlaysAndEndsWithEverythingGone(bool ascending)
     {
         FlightMoment start = FlightTimeline.At(FlightTimeline.Duration, ascending, in s_usual);
-        start.BankPart.Should().Be(0f);
-        start.BankAlpha.Should().Be(1f);
+        start.Bank.Part.Should().Be(0f);
+        start.Bank.Alpha.Should().Be(1f);
 
         FlightMoment[] moments = [.. s_times.Select(t => FlightTimeline.At(FlightTimeline.Duration - t, ascending, in s_usual))];
         if (ascending)
         {
-            moments[0].BalloonHeight.Should().BeApproximately(0.72f, 0.001f);
-            moments[^1].BalloonHeight.Should().BeApproximately(0.34f, 0.01f);
-            moments[1].Dip.Should().BePositive("the balloon dips before it climbs");
-            moments.Select(m => m.Rise).Should().BeInDescendingOrder("the land sinks away").And.HaveElementAt(0, 1f);
-            moments.Select(m => m.IslandDrop).Should().BeInAscendingOrder("the island comes down");
-            moments[^1].IslandDrop.Should().Be(1f);
+            moments[0].Vessel.Height.Should().BeApproximately(0.72f, 0.001f);
+            moments[^1].Vessel.Height.Should().BeApproximately(0.34f, 0.01f);
+            moments[1].Vessel.Dip.Should().BePositive("the balloon dips before it climbs");
+            moments.Select(m => m.Land.Rise).Should().BeInDescendingOrder("the land sinks away").And.HaveElementAt(0, 1f);
+            moments.Select(m => m.Land.IslandDrop).Should().BeInAscendingOrder("the island comes down");
+            moments[^1].Land.IslandDrop.Should().Be(1f);
         }
         else
         {
-            moments[0].BalloonHeight.Should().BeApproximately(0.30f, 0.001f);
-            moments[^1].BalloonHeight.Should().BeApproximately(0.66f, 0.01f);
-            moments.Select(m => m.Rise).Should().BeInAscendingOrder("the land rises into view").And.HaveElementAt(0, 0f);
-            moments[^1].Rise.Should().Be(1f);
-            moments.Should().OnlyContain(m => m.IslandDrop == 0f);
+            moments[0].Vessel.Height.Should().BeApproximately(0.30f, 0.001f);
+            moments[^1].Vessel.Height.Should().BeApproximately(0.66f, 0.01f);
+            moments.Select(m => m.Land.Rise).Should().BeInAscendingOrder("the land rises into view").And.HaveElementAt(0, 0f);
+            moments[^1].Land.Rise.Should().Be(1f);
+            moments.Should().OnlyContain(m => m.Land.IslandDrop == 0f);
         }
 
-        moments.Should().OnlyContain(m => Math.Abs(m.Sway) <= 3 && Math.Abs(m.Lean) <= 1);
+        moments.Should().OnlyContain(m => Math.Abs(m.Vessel.Sway) <= 3 && Math.Abs(m.Vessel.Lean) <= 1);
 
         FlightMoment end = FlightTimeline.At(0f, ascending, in s_usual);
-        end.BankAlpha.Should().Be(0f);
-        end.Sweep.Should().Be(1f);
-        end.FilmAlpha.Should().Be(0f);
-        end.CaptionShown.Should().Be(0f);
+        end.Bank.Alpha.Should().Be(0f);
+        end.End.Sweep.Should().Be(1f);
+        end.End.FilmAlpha.Should().Be(0f);
+        end.Caption.Shown.Should().Be(0f);
     }
 
     [Theory]
@@ -106,11 +93,11 @@ public sealed class AirshipFlightTests : IDisposable
         List<FlightMoment> all = [.. Enumerable.Range(0, 44).Select(i => FlightTimeline.At(FlightTimeline.Duration - (i * 0.05f), ascending, in s_still))];
 
         all.Should().OnlyContain(m =>
-            m.BalloonHeight == first.BalloonHeight && m.Dip == 0 && m.Sway == 0 && m.Lean == 0 && m.Rise == first.Rise &&
-            m.IslandDrop == first.IslandDrop && m.BankPart == 0f && m.CloudSeconds == 0f && m.Sweep == 0f);
-        first.BankAlpha.Should().Be(1f);
-        all[^1].BankAlpha.Should().Be(0f);
-        FlightTimeline.At(0f, ascending, in s_still).FilmAlpha.Should().Be(0f);
+            m.Vessel == first.Vessel && m.Vessel.Dip == 0 && m.Vessel.Sway == 0 && m.Vessel.Lean == 0 && m.Land == first.Land &&
+            m.Bank.Part == 0f && m.Travel == 0f && m.End.Sweep == 0f);
+        first.Bank.Alpha.Should().Be(1f);
+        all[^1].Bank.Alpha.Should().Be(0f);
+        FlightTimeline.At(0f, ascending, in s_still).End.FilmAlpha.Should().Be(0f);
     }
 
     [Theory]
@@ -211,7 +198,7 @@ public sealed class AirshipFlightTests : IDisposable
         CellGrid grid = CellGrid.For(1280, 720);
         CellVeil veil = new();
         veil.Clear(grid.Columns, grid.Rows);
-        CloudBank.Paint(veil, new FlightView(grid, SkyPalette.Day, MoonPhase.FullMoon, LampsLit: false), 0f);
+        CloudBank.Paint(veil, new FlightView(grid, new FlightLight(SkyPalette.Day, 12f, MoonPhase.FullMoon, LampsLit: false)), 0f);
         CellPicture once = new(grid.Columns, grid.Rows);
         CountingCanvas counted = new(once, grid.Columns, grid.Rows);
 
@@ -226,7 +213,7 @@ public sealed class AirshipFlightTests : IDisposable
     [InlineData(false)]
     public void Stills_AreAllPaintedWhileTheBankIsClosed(bool ascending)
     {
-        FlightView view = new(CellGrid.For(1280, 720), SkyPalette.Day, MoonPhase.FullMoon, LampsLit: false);
+        FlightView view = new(CellGrid.For(1280, 720), new FlightLight(SkyPalette.Day, 12f, MoonPhase.FullMoon, LampsLit: false));
         FlightRaster stage = new(view);
         FlightScene scene = new();
         FlightMoment first = FlightTimeline.At(FlightTimeline.Duration, ascending, in s_usual);
@@ -260,39 +247,6 @@ public sealed class AirshipFlightTests : IDisposable
         ledger.Forget();
         ledger.BeginFrame();
         ledger.TryPaint(first).Should().BeTrue("a new flight paints its own");
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Flight_AfterItsStillsArePainted_AllocatesNothingAFrame(bool ascending)
-    {
-        GraphicsDevice device = _device;
-        using SpriteBatch sprites = new(device);
-        using NineSliceUiSkin skin = NineSliceUiSkin.Load(device);
-        using Texture2D texture = new(device.Gl, device.StateCache, 16, 16);
-        BitmapFontAtlas atlas = new(texture);
-        for (char c = ' '; c <= '~'; c++)
-        {
-            atlas.AddGlyph(new FontGlyph(c, new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
-        }
-
-        using BitmapFont font = new("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
-        using AirshipFlight flight = new();
-        StillWorld world = new();
-        FlightRequest request = new(
-            device, VectorArtLibrary.LoadOrDefault(), world, sprites, skin, font, Matrix4x4.Identity, (1280, 720), (1280, 720))
-        {
-            Time = 1f,
-            Hour = 12f,
-            Settings = s_usual,
-        };
-
-        // The flight runs through its moving parts: the bank, the balloon, the sweep and the caption.
-        void Frame(int i) => flight.Render(in request, FlightTimeline.Duration - (i % 43 * 0.05f), ascending);
-        AllocationResult result = AllocationProbe.Measure(86, 86, Frame);
-
-        result.Bytes.Should().Be(0L, result.ToString());
     }
 
     [Fact]

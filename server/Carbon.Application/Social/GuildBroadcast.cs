@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
@@ -42,7 +43,7 @@ internal sealed class GuildBroadcast(
     {
         for (int i = 0; i < guild.Members.Count; i++)
         {
-            GuildMemberRecord m = guild.Members[i];
+            GuildMember m = guild.Members[i];
             if (GuildPermissions.CanManageApplications(m.Rank) && _state.ById.TryGetValue(m.CharacterId, out SocialMember? online))
             {
                 output.Add(online.ConnectionId);
@@ -61,7 +62,7 @@ internal sealed class GuildBroadcast(
         long[] lastOnline = new long[count];
         for (int i = 0; i < count; i++)
         {
-            GuildMemberRecord m = guild.Members[i];
+            GuildMember m = guild.Members[i];
             names[i] = m.Name;
             ranks[i] = (byte)m.Rank;
             if (_state.ById.TryGetValue(m.CharacterId, out SocialMember? live))

@@ -132,7 +132,7 @@ public sealed class SlimeAndVillageSpawnTests
         brain.State.Should().Be(AiState.Flee);
         StatusEffectBuffer buffer = world.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(slime, static () => new StatusEffectBuffer());
         buffer.TryGet(16, out ActiveStatusEffect warHaste).Should().BeTrue("low-HP wild_slime gains war_haste");
-        warHaste.Level.Should().Be(3);
+        warHaste.Values.Level.Should().Be(3);
         buffer.MoveSpeedScale.Should().BeApproximately(1.38f, 1e-3f);
         buffer.DamageDealtMultiplier.Should().BeApproximately(1.28f, 1e-3f);
         float speed = world.Entities.GetVelocity(slime).Linear.Length();
@@ -157,9 +157,9 @@ public sealed class SlimeAndVillageSpawnTests
         List<MonsterTraits> spawnedTraits = [];
         for (int t = 1; t <= 400; t++)
         {
-            world.ClearEvents<MonsterSpawnedEvent>();
+            world.Events.Clear<MonsterSpawnedEvent>();
             world.Tick(new FixedTickArgs((ulong)t, 1f / 30f, t / 30.0));
-            ReadOnlySpan<MonsterSpawnedEvent> events = world.ReadEvents<MonsterSpawnedEvent>();
+            ReadOnlySpan<MonsterSpawnedEvent> events = world.Events.Read<MonsterSpawnedEvent>();
             for (int i = 0; i < events.Length; i++)
             {
                 spawnedTraits.Add(world.Entities.GetComponent<MonsterComponent>(events[i].Monster).Traits);

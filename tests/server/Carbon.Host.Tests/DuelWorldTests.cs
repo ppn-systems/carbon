@@ -14,6 +14,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Fishing;
+using Carbon.Simulation.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
@@ -372,8 +373,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             BiteTick = ulong.MaxValue,
             Slot = slot,
             RodItemId = alice.Inventory.GetSlot(slot).ItemId,
-            Health = f.VitalsOf(ConnA).Health,
-            Origin = f.Position(ConnA),
+            Still = new StandingStill(f.Position(ConnA), f.VitalsOf(ConnA).Health),
         };
         f.Step(2);
         alice.Fishing.IsActive.Should().BeTrue("the control: nothing else breaks this line");
@@ -725,7 +725,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             this.World.StatusRules.Apply(this.Player(conn).Entity, key, StatusSource.Skill).Should().BeTrue();
             ActiveStatusEffect applied = buffer.ActiveEffects[^1];
             _ = buffer.RemoveByEffectId(applied.EffectId);
-            _ = buffer.ApplyOrRefresh(applied with { Caster = this.Player(caster).Entity });
+            _ = buffer.ApplyOrRefresh(applied with { Origin = applied.Origin with { Caster = this.Player(caster).Entity } });
         }
 
         public void ClearMonsters()

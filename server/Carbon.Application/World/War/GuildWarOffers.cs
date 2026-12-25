@@ -2,8 +2,8 @@
 
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
-using Carbon.Combat.War;
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.World.War;
 
@@ -22,7 +22,7 @@ internal sealed class GuildWarOffers(IGuildWarRoster roster)
     {
         for (int i = 0; i < challenged.Count; i++)
         {
-            if (GuildWarRules.MayLead(challenged[i].Rank))
+            if (GuildPermissions.CanAnswerWar(challenged[i].Rank))
             {
                 this.Challenge(challenged[i].ConnectionId, challenger);
             }

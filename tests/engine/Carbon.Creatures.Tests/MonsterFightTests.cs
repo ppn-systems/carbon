@@ -76,9 +76,9 @@ public sealed class MonsterFightTests
     {
         Arena arena = new();
         Entity monster = arena.SpawnChaser("wild_slime", new Vector2(400f, 320f), MonsterRank.Normal);
-        StatusEffectCatalog.LoadShippedDefaults().TryGetByKey("slimed", out StatusEffectDefinition root).Should().BeTrue();
+        StatusEffectLoader.ShippedDefaults().TryGetByKey("slimed", out StatusEffectDefinition root).Should().BeTrue();
         _ = arena.World.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(monster, static () => new StatusEffectBuffer())
-            .ApplyOrRefresh(StatusEffectCatalog.CreateActive(root, 30, Entity.Null, StatusSource.Monster, 101, level: 1));
+            .ApplyOrRefresh(new StatusApplication(root, Entity.Null, StatusSource.Monster, 101, Level: 1).ToEffect(30, 0f));
         arena.Step(2);
         Vector2 start = arena.Position(monster);
 
@@ -267,7 +267,7 @@ public sealed class MonsterFightTests
         {
             for (int i = 0; i < ticks; i++)
             {
-                this.World.ClearAllEvents();
+                this.World.Events.ClearAll();
                 this.World.Tick(new FixedTickArgs(_tick, TickSeconds, _tick * TickSeconds));
                 _tick++;
             }

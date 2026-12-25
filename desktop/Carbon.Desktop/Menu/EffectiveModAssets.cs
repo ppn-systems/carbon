@@ -22,7 +22,7 @@ internal sealed class EffectiveModAssets : IDisposable
     private readonly DesktopOptions _options;
     private readonly UiScaleState _ui;
     private readonly GameAudio? _audio;
-    private readonly Func<UiSettings> _loadProfileSettings;
+    private readonly UiSettings _settings;
     private ModAssetRoots _localModAssets;
     private SyncedServerModAssets _serverModAssets;
     private SyncedServerModAssets? _pendingServerAssets;
@@ -32,21 +32,21 @@ internal sealed class EffectiveModAssets : IDisposable
     /// <param name="localPacks">What the local packs held at start.</param>
     /// <param name="ui">Whose fonts are built again after a change.</param>
     /// <param name="audio">Whose overlays are loaded again after a change; <see langword="null"/> without sound.</param>
-    /// <param name="loadProfileSettings">Loads the player's settings, for the sound.</param>
+    /// <param name="settings">The player's settings, for the sound.</param>
     public EffectiveModAssets(
         IWorldSession session,
         DesktopOptions options,
         ModAssetRoots localPacks,
         UiScaleState ui,
         GameAudio? audio,
-        Func<UiSettings> loadProfileSettings)
+        UiSettings settings)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _localModAssets = localPacks ?? throw new ArgumentNullException(nameof(localPacks));
         _ui = ui ?? throw new ArgumentNullException(nameof(ui));
         _audio = audio;
-        _loadProfileSettings = loadProfileSettings ?? throw new ArgumentNullException(nameof(loadProfileSettings));
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _serverModAssets = session.ServerModAssets ?? SyncedServerModAssets.Empty;
         this.Roots = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
         this.VectorArt = new SharedVectorArt(this.Roots.Art);
@@ -95,7 +95,7 @@ internal sealed class EffectiveModAssets : IDisposable
         this.Roots = effective;
         _ = GameText.Initialize(GameText.Current.Language, effective.Localization);
         _ui.ResetFonts();
-        _audio?.ReloadOverlays(effective.Audio, _loadProfileSettings());
+        _audio?.ReloadOverlays(effective.Audio, _settings.Audio);
         if (!keepArt)
         {
             this.VectorArt.Reset(effective.Art);

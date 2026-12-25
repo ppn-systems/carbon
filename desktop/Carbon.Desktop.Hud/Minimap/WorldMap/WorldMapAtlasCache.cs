@@ -7,90 +7,39 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
 /// <summary>
-/// Lazy GPU terrain atlas (<c>32x32</c> chunk slots = <c>1024x1024</c> RGBA texels) backing the expanded World Map modal.
-/// Pulls explored chunk pixels directly from <see cref="ExploredChunks"/> so regions remain visible even after
-/// chunks leave active streaming memory.
+/// The GPU terrain atlas of the expanded World Map (one texel per tile) and the drawing of its slots. It is fed from the
+/// explored chunks, so regions stay visible after their chunks left streaming memory.
 /// </summary>
-internal sealed class WorldMapAtlasCache : IDisposable
+internal sealed class WorldMapAtlasCache : IMinimapTextureSink, IDisposable
 {
-    public const int RingSize = 64;
-    public const int AtlasSize = RingSize * Chunk2D.Size;
-    private const int MaxUploadsPerFrame = 24;
-    private const long NoChunk = long.MinValue;
+    private const int AtlasSize = WorldMapAtlasSlots.RingSize * Chunk2D.Size;
 
     private readonly IGraphicsDevice _device;
-    private readonly long[] _slotKeys = new long[RingSize * RingSize];
-    private readonly int[] _slotVersions = new int[RingSize * RingSize];
+    private readonly WorldMapAtlasSlots _slots = new();
     private Texture2D? _atlas;
-    private ChunkWorld2D? _boundWorld;
-    private int _boundMapVersion;
     private bool _disposed;
 
-    public WorldMapAtlasCache(IGraphicsDevice device)
-    {
-        _device = device ?? throw new ArgumentNullException(nameof(device));
-        Array.Fill(_slotKeys, NoChunk);
-    }
+    public WorldMapAtlasCache(IGraphicsDevice device) => _device = device ?? throw new ArgumentNullException(nameof(device));
 
-    /// <summary>Uploads stale or evicted explored chunks before opening <see cref="SpriteBatch"/> so mid-batch flushes never observe overwritten slot pixels.</summary>
-    public void PrepareAtlas(ExploredChunks chunks, ChunkWorld2D? liveWorld, in WorldMapView view)
+    /// <summary>Uploads before the batch opens, so a mid-batch flush never sees an overwritten slot.</summary>
+    public void Prepare(ExploredChunks chunks, object? liveWorld, in WorldMapView view)
     {
         this.EnsureAtlas();
-        if (_atlas is null)
+        if (_atlas is not null)
         {
-            return;
-        }
-
-        if (!ReferenceEquals(_boundWorld, liveWorld) || _boundMapVersion != chunks.BindVersion)
-        {
-            Array.Fill(_slotKeys, NoChunk);
-            Array.Clear(_slotVersions);
-            _boundWorld = liveWorld;
-            _boundMapVersion = chunks.BindVersion;
-        }
-
-        (int minX, int minY, int maxX, int maxY) = view.VisibleChunks();
-        int uploaded = 0;
-
-        for (int cy = minY; cy <= maxY; cy++)
-        {
-            for (int cx = minX; cx <= maxX; cx++)
-            {
-                if (!chunks.TryGetSnapshot(cx, cy, out ExploredChunkSnapshot? snap) || snap is null)
-                {
-                    continue;
-                }
-
-                int slotX = cx & (RingSize - 1);
-                int slotY = cy & (RingSize - 1);
-                int slot = (slotY * RingSize) + slotX;
-                long key = Chunk2D.PackKey(cx, cy);
-
-                if (_slotKeys[slot] != key || _slotVersions[slot] != snap.BakeVersion)
-                {
-                    if (uploaded >= MaxUploadsPerFrame)
-                    {
-                        return;
-                    }
-
-                    _atlas.SetData(snap.RgbaPixels, slotX * Chunk2D.Size, slotY * Chunk2D.Size, Chunk2D.Size, Chunk2D.Size);
-                    _slotKeys[slot] = key;
-                    _slotVersions[slot] = snap.BakeVersion;
-                    uploaded++;
-                }
-            }
+            _ = _slots.Prepare(chunks, liveWorld, in view, this);
         }
     }
 
-    public void DrawExploredTerrain(
-        SpriteBatch spriteBatch,
-        ChunkWorld2D? liveWorld,
-        in WorldMapView view)
+    /// <inheritdoc/>
+    void IMinimapTextureSink.UploadChunk(int slotX, int slotY, ReadOnlySpan<byte> rgba) =>
+        _atlas?.SetData(rgba, slotX * Chunk2D.Size, slotY * Chunk2D.Size, Chunk2D.Size, Chunk2D.Size);
+
+    public void Draw(SpriteBatch spriteBatch, in WorldMapView view, ColorRgba tint)
     {
         if (_atlas is null)
         {
@@ -98,42 +47,29 @@ internal sealed class WorldMapAtlasCache : IDisposable
         }
 
         (int minX, int minY, int maxX, int maxY) = view.VisibleChunks();
-        float minTx = view.MinTileX;
-        float maxTx = view.MaxTileX;
-        float minTy = view.MinTileY;
-        float maxTy = view.MaxTileY;
-        float ppt = view.PixelsPerTile;
-
-        ColorRgba exploredDimmed = new(176, 184, 198, 255);
-        ColorRgba liveTint = ColorRgba.White;
-
+        Vector2 scale = new(view.PixelsPerTile, view.PixelsPerTile);
         for (int cy = minY; cy <= maxY; cy++)
         {
             for (int cx = minX; cx <= maxX; cx++)
             {
-                int slotX = cx & (RingSize - 1);
-                int slotY = cy & (RingSize - 1);
-                int slot = (slotY * RingSize) + slotX;
-                long key = Chunk2D.PackKey(cx, cy);
-                if (_slotKeys[slot] != key)
+                if (!_slots.Holds(cx, cy, out int slotX, out int slotY))
                 {
                     continue;
                 }
 
                 float tx0 = cx * Chunk2D.Size;
                 float ty0 = cy * Chunk2D.Size;
-                float x0 = MathF.Max(tx0, minTx);
-                float y0 = MathF.Max(ty0, minTy);
-                float x1 = MathF.Min(tx0 + Chunk2D.Size, maxTx);
-                float y1 = MathF.Min(ty0 + Chunk2D.Size, maxTy);
+                float x0 = MathF.Max(tx0, view.MinTileX);
+                float y0 = MathF.Max(ty0, view.MinTileY);
+                float x1 = MathF.Min(tx0 + Chunk2D.Size, view.MaxTileX);
+                float y1 = MathF.Min(ty0 + Chunk2D.Size, view.MaxTileY);
                 if (x1 <= x0 || y1 <= y0)
                 {
                     continue;
                 }
 
-                bool isLive = liveWorld is not null && liveWorld.TryGetChunk(cx, cy, out _);
                 RectangleF source = new((slotX * Chunk2D.Size) + (x0 - tx0), (slotY * Chunk2D.Size) + (y0 - ty0), x1 - x0, y1 - y0);
-                spriteBatch.Draw(_atlas, view.Project(x0, y0), source, isLive ? liveTint : exploredDimmed, 0f, Vector2.Zero, new Vector2(ppt, ppt));
+                spriteBatch.Draw(_atlas, view.Project(x0, y0), source, tint, 0f, Vector2.Zero, scale);
             }
         }
     }
@@ -163,6 +99,6 @@ internal sealed class WorldMapAtlasCache : IDisposable
             TextureFormat.Rgba8,
             TextureFilter.Nearest,
             TextureWrap.ClampToEdge);
-        Array.Fill(_slotKeys, NoChunk);
+        _slots.Clear();
     }
 }

@@ -47,7 +47,7 @@ flowchart LR
 | Folder | Solution | Projects |
 | :--- | :--- | :--- |
 | `contracts/` | `Carbon.Contracts.slnx` | `Carbon.Contracts.Common`, `Carbon.Contracts.Config`, `Carbon.Contracts.Identity`, `Carbon.Contracts.Entities`, `Carbon.Contracts.Items`, `Carbon.Contracts.Maps`, `Carbon.Contracts.Social` |
-| `engine/` | `Carbon.Engine.slnx` | `Carbon.Primitives`, `Carbon.Physics`, `Carbon.Simulation`, `Carbon.Maps`, `Carbon.Combat`, `Carbon.AI`, `Carbon.Creatures`, `Carbon.Items`, `Carbon.Progression`, `Carbon.Economy`, `Carbon.Survival`, `Carbon.Prediction`, `Carbon.Data`, `Carbon.Configuration` |
+| `engine/` | `Carbon.Engine.slnx` | `Carbon.Primitives`, `Carbon.Physics`, `Carbon.Simulation`, `Carbon.Maps`, `Carbon.Combat`, `Carbon.AI`, `Carbon.Creatures`, `Carbon.Items`, `Carbon.Progression`, `Carbon.Economy`, `Carbon.Survival`, `Carbon.Prediction`, `Carbon.Data`, `Carbon.Configuration`, `Carbon.Social` |
 | `graphics/` | `Carbon.Graphics.slnx` | `Carbon.Graphics.Animation`, `Carbon.Graphics.Assets`, `Carbon.Graphics.Audio`, `Carbon.Graphics.Batching`, `Carbon.Graphics.Fonts`, `Carbon.Graphics.OpenGL`, `Carbon.Graphics.Scenes`, `Carbon.Graphics.Ui`, `Carbon.Graphics.Windowing` |
 | `server/` | `Carbon.Host.slnx` + `Carbon.Server.slnx` | `Carbon.Abstractions`, `Carbon.Application`, `Carbon.Infrastructure`, `Carbon.Infrastructure.Config`, `Carbon.Handlers`, `Carbon.Host` |
 | `desktop/` | `Carbon.Desktop.slnx` | `Carbon.Desktop.Abstractions`, `Carbon.Desktop.Audio`, `Carbon.Desktop.Hud`, `Carbon.Desktop.Networking`, `Carbon.Desktop.Rendering`, `Carbon.Desktop.Ui`, `Carbon.Desktop.VectorArt`, `Carbon.Desktop` |
@@ -74,6 +74,7 @@ flowchart TD
     prediction["Carbon.Prediction\nClient-side state reconciliation,\nremote entity interpolation"]
     data["Carbon.Data\nAbstractions, registry, serialization"]
     config["Carbon.Configuration\nConfig catalog, caching, hot reload"]
+    social["Carbon.Social\nGuilds, ranks and rights,\nfriendship, leaderboard"]
 
     prim --> sim
     prim --> phys
@@ -93,6 +94,8 @@ flowchart TD
     config --> economy
     survival --> sim
     prediction --> sim
+    social --> combat
+    social --> economy
 ```
 
 ### World Generation
@@ -341,6 +344,7 @@ The world is divided into chunks. The server tracks each player's current chunk 
 | ADR-084 | Consensual duels that end at 1 HP and cost nothing, `0x120B`/`0x123D` |
 | ADR-085 | Guild vault and five guild levels paid with donated gold, migration `0034` |
 | ADR-086 | Buyout auction house with offline sales and a claim box, NPC `211`, migration `0035` |
+| ADR-140 | `engine/Carbon.Social`: guild and friend rules shared by server and client |
 
 ---
 
@@ -350,7 +354,7 @@ The world is divided into chunks. The server tracks each player's current chunk 
 | :--- | :--- |
 | `Carbon.Architecture.Tests` | Layer dependency graph (Roslyn); no cross-layer leaks |
 | `Carbon.Contracts.Tests` | Codec round-trips, opcode uniqueness, field ordering |
-| `Carbon.Engine.Tests` (13 suites) | ECS, physics, map generation (golden hashes), combat, AI, economy balance simulation, survival, crafting |
+| `Carbon.Engine.Tests` (17 suites) | ECS, physics, map generation (golden hashes), combat, AI, economy balance simulation, survival, crafting, guild and friend rules |
 | `Carbon.Graphics.Tests` (8 suites) | Batching correctness, font layout, animation clips, OpenGL state machine |
 | `Carbon.Host.Tests` | Server packet handlers, auth flow, infrastructure config |
 | `Carbon.Desktop.Tests` | Scene flow, snapshot interpolation, UI widget coverage |

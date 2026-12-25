@@ -55,8 +55,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
     private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
 
-    // The zoom a new camera rests at (CameraRig2D).
-    private const float RestingZoom = 1.95f;
     private const int MaxActorFeet = 64;
 
     private readonly IGraphicsDevice _device;
@@ -234,6 +232,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _feel = value;
             _sky.Feel = value;
             _effects.ReduceMotion = value.ReduceMotion;
+            _effects.ReduceFlashes = value.ReduceFlashes;
             _houses?.Renderer.ReduceMotion = value.ReduceMotion;
         }
     }
@@ -479,7 +478,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 this.Quality == GraphicsQuality.Low, this.Feel.ReduceMotion)
             {
                 // The island is shaped for the zoom the camera rests at, not the one it is easing through.
-                Unit = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, RestingZoom) : SkyView.DefaultCell,
+                Unit = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, CameraRig2D.RestingZoom) : SkyView.DefaultCell,
             });
         }
 
@@ -569,6 +568,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         this.DrawArenas(tileSize, frameDt); // on the ground, under everything that stands
+        _effects.DrawGround(_geometryBatch, world, this.Quality, _lights, frameDt);
         RiftView rift = world.Rift;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);

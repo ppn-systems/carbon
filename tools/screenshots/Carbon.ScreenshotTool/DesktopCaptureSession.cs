@@ -91,6 +91,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly TravelCaptureDriver _travel = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_TRAVEL"), Environment.GetEnvironmentVariable("CARBON_CAPTURE_FLIGHT_FRAME"));
         private readonly bool _reduceMotion = Environment.GetEnvironmentVariable("CARBON_CAPTURE_REDUCE_MOTION") == "1";
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
+        private readonly MomentCaptureDriver _moment = new(session, options.UiPreview, Environment.GetEnvironmentVariable("CARBON_PREVIEW_AGE"));
         private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
         private readonly ActCaptureDriver _act = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_ACT"));
         private Func<string?>? _missing;
@@ -101,7 +102,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         public void BeforeUpdate(int frame)
         {
-            hud.Settings.ReduceMotion |= _reduceMotion;
+            hud.Settings.Display.ReduceMotion |= _reduceMotion;
             _enchant.Update(frame);
             _equip.Update(frame);
             _notices.Update(frame);
@@ -112,6 +113,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
             _sample.Update(frame);
             _cast.Update(frame);
+            _moment.Update(hud, frame);
             _act.Update(frame);
             _arrivals.Update(frame);
             _voyage.Update(frame);
@@ -171,6 +173,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _notices.IsCaptureWaiting(frame) ||
                 _travel.IsCaptureWaiting(frame) ||
                 _cast.IsCaptureWaiting(frame) ||
+                _moment.IsCaptureWaiting(frame) ||
                 _act.IsCaptureWaiting(frame) ||
                 _arrivals.IsCaptureWaiting ||
                 _voyage.IsCaptureWaiting(frame) ||
@@ -182,6 +185,6 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         private string? Missing() =>
             SceneCheck.Missing(options, hud.State, session, hud.HasOpenChatOffer) ??
-            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _travel.Failure ?? _sample.Failure ?? _cast.Failure ?? _act.Failure ?? _voyage.Failure ?? _fishing.Failure;
+            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _travel.Failure ?? _sample.Failure ?? _cast.Failure ?? _moment.Failure ?? _act.Failure ?? _voyage.Failure ?? _fishing.Failure;
     }
 }

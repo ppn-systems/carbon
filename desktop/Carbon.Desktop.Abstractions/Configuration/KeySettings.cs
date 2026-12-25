@@ -1,0 +1,41 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+
+namespace Carbon.Desktop.Abstractions.Configuration;
+
+/// <summary>The player's keys. The file holds only what differs from <see cref="KeyBindings.Default"/>.</summary>
+public sealed class KeySettings : IPlayerFileGroup
+{
+    /// <summary>Gets the table of bindings.</summary>
+    public KeyBindings Bindings { get; } = new();
+
+    /// <inheritdoc/>
+    public string Prefix => "keys";
+
+    /// <inheritdoc/>
+    public bool TryRead(string name, string value)
+    {
+        if (!KeyBindings.TryGetAction(name, out GameAction action) || !InputBinding.TryParse(value, out InputBinding binding) ||
+            !KeyBindings.CanBind(action, binding))
+        {
+            return false;
+        }
+
+        this.Bindings.Load(action, binding);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public IEnumerable<(string Name, string Value)> Entries()
+    {
+        for (int i = 0; i < KeyBindings.ActionCount; i++)
+        {
+            GameAction action = (GameAction)i;
+            if (this.Bindings[action] != KeyBindings.Default(action))
+            {
+                yield return (KeyBindings.Id(action), this.Bindings[action].ToSetting());
+            }
+        }
+    }
+}

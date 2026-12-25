@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
@@ -14,11 +15,15 @@ using Carbon.Maps.Generators;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
-/// <summary>The line at the foot of the map and the scale bar over it: what is under the cursor and how far a length is.</summary>
+/// <summary>The strip at the foot of the map: what is under the cursor, and at its right end how far a length is.</summary>
 internal sealed class WorldMapStatusPainter
 {
     private static readonly ColorRgba s_scaleBar = new(236, 228, 208, 255);
     private static readonly ColorRgba s_scaleRim = new(15, 23, 42, 255);
+
+    private const float BarHeight = 4f;
+    private const float EndInset = 12f;
+    private const float LabelRoom = 72f;
 
     private static readonly string[] s_zoneKeys =
     [
@@ -44,15 +49,15 @@ internal sealed class WorldMapStatusPainter
     }
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout) =>
-        skin.DrawFill(spriteBatch, in layout.MapStatusStrip, UiPalette.GlassWindow);
+        skin.DrawFill(spriteBatch, in layout.MapStatusStrip, MapColors.Plate);
 
     public static void DrawGeometry(GeometryBatch batch, in WorldMapLayout layout, in WorldMapView view)
     {
         RectangleF bar = ScaleBarRect(in layout, ScaleBarTiles(view.PixelsPerTile) * view.PixelsPerTile);
         batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), s_scaleRim);
         batch.FillRectangle(in bar, s_scaleBar);
-        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 5f, 2f, bar.Height + 6f), s_scaleBar);
-        batch.FillRectangle(new RectangleF(bar.Right - 1f, bar.Y - 5f, 2f, bar.Height + 6f), s_scaleBar);
+        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 3f, 2f, bar.Height + 6f), s_scaleBar);
+        batch.FillRectangle(new RectangleF(bar.Right - 1f, bar.Y - 3f, 2f, bar.Height + 6f), s_scaleBar);
     }
 
     public void DrawText(
@@ -67,7 +72,9 @@ internal sealed class WorldMapStatusPainter
         Vector2 mouse)
     {
         Vector2 at = new(layout.MapStatusStrip.X + UiMetrics.Space2, layout.MapStatusStrip.Y + 5f);
-        float room = layout.MapStatusStrip.Width - (UiMetrics.Space2 * 2f);
+        int tiles = ScaleBarTiles(view.PixelsPerTile);
+        RectangleF bar = ScaleBarRect(in layout, tiles * view.PixelsPerTile);
+        float room = bar.X - LabelRoom - UiMetrics.Space2 - at.X;
         bool under = plot.Contains(mouse, 2f);
         if (under)
         {
@@ -81,18 +88,15 @@ internal sealed class WorldMapStatusPainter
                 spriteBatch, fonts.Ui, GameText.Get("world_map.place_hint"), at, room, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
 
-        int tiles = ScaleBarTiles(view.PixelsPerTile);
-        RectangleF bar = ScaleBarRect(in layout, tiles * view.PixelsPerTile);
         UiText.DrawCenteredText(
             spriteBatch,
             fonts.Numeric,
             _scaleText.Format("world_map.scale_bar", new TextArg("count", tiles)),
-            new RectangleF(bar.X, bar.Y - 16f, bar.Width, 14f),
+            new RectangleF(bar.X - LabelRoom, layout.MapStatusStrip.Y + 5f, LabelRoom - 6f, 14f),
             UiPalette.TextPrimary,
             UiPalette.TextOutline,
             UiMetrics.CaptionScale);
     }
-
     /// <summary>Names the tile under the cursor: its place, the land there and, on a made world, how wild it is.</summary>
     internal string Readout(IWorldTerrainView world, ExploredChunks chunks, (float X, float Y) tile, out bool explored)
     {
@@ -117,7 +121,7 @@ internal sealed class WorldMapStatusPainter
             });
     }
 
-    // The scale bar sits in the map's bottom-left corner, just above the status strip; the side panel has the right.
+    // The scale bar lies in the right end of the strip, clear of the land.
     private static RectangleF ScaleBarRect(in WorldMapLayout layout, float lengthPx) =>
-        new(layout.MapStatusStrip.X + 12f, layout.MapStatusStrip.Y - 8f, lengthPx, 4f);
+        new(layout.MapStatusStrip.Right - EndInset - lengthPx, layout.MapStatusStrip.Y + ((layout.MapStatusStrip.Height - BarHeight) * 0.5f), lengthPx, BarHeight);
 }

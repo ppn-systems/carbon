@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Hud.Tower;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Elements;
@@ -94,22 +94,23 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="state">Window state the scene owns and drives; a new one when <see langword="null"/>.</param>
     /// <param name="uiScale">The UI scale shared with the menus; a private one (from <see cref="Settings"/>) when <see langword="null"/>.</param>
-    /// <param name="uiSettings">Optional HUD settings; loads persisted <c>settings.ini</c> when <see langword="null"/>.</param>
+    /// <param name="files">The player's settings and heroes; kept in memory only when <see langword="null"/>.</param>
     public HudOverlayRenderer(
         IGraphicsDevice device,
         string mapsDirectory,
         IVectorArtLibrary? artRepository = null,
         HudUiState? state = null,
         UiScaleState? uiScale = null,
-        UiSettings? uiSettings = null)
+        PlayerFiles? files = null)
     {
         ArgumentNullException.ThrowIfNull(device);
         _exploration = new WorldExplorationTracker(mapsDirectory);
-        this.Settings = uiSettings ?? UiSettings.LoadOrDefault();
-        GameText.UseKeys(this.Settings.Keys);
+        files ??= PlayerFiles.InMemory();
+        this.Settings = files.Settings.Settings;
+        GameText.UseKeys(this.Settings.Keys.Bindings);
         bool ownsUi = uiScale is null;
-        UiScaleState ui = uiScale ?? new UiScaleState(() => this.Settings.UiScaleChoice);
-        ui.Choice = this.Settings.UiScaleChoice;
+        UiScaleState ui = uiScale ?? new UiScaleState(() => this.Settings.Display.UiScaleChoice);
+        ui.Choice = this.Settings.Display.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
         _hotbar = new HotbarWidget(_state.Reactions);
@@ -119,7 +120,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
         _worldMap = new WorldMapModalWidget(device);
-        _surface = new HudSurface(_state, this.Settings, _resources) { Art = _art };
+        _surface = new HudSurface(_state, files, _resources) { Art = _art };
         _column = new HudColumn(_surface, _minimap, _worldMap, _clock, _statusStrip);
 
         // Every element is registered here, once; HudComposition alone says where and when it draws.
@@ -288,6 +289,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the persisted client HUD &amp; display settings.</summary>
     public UiSettings Settings { get; }
 
+    /// <summary>Gets or sets the graphics quality the renderer draws with (<see cref="GraphicsQuality"/> in use, not a setting).</summary>
+    public GraphicsQuality QualityInUse
+    {
+        get => _surface.QualityInUse;
+        set => _surface.QualityInUse = value;
+    }
+
     /// <summary>
     /// Gets the 1x font for world-space nameplates and floating combat text: they follow the camera zoom, not the UI
     /// scale. The HUD's own panels draw with the shared UI-scale font (<see cref="UiScale"/>).
@@ -307,7 +315,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public HudUiState State => _state;
 
     /// <summary>Gets the server/local community mod list state bound to Settings &gt; Mods (ADR-071).</summary>
-    public SettingsModState ModSettings => this.SettingsWindow.Widget.ModState;
+    public SettingsModState ModSettings => this.SettingsWindow.Widget.Mods.State;
 
     /// <summary>Replaces the shared vector-art repository after a live client mod asset reload (ADR-071).</summary>
     public void UpdateVectorArt(IVectorArtLibrary? art)
@@ -369,7 +377,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Sets the audio output devices the Settings Audio page cycles through (ADR-057).</summary>
     public IReadOnlyList<string> AudioDevices
     {
-        set => this.SettingsWindow.Widget.AudioDevices = value;
+        set => this.SettingsWindow.Widget.Audio.Devices = value;
     }
 
     /// <summary>Opens the Settings modal on <paramref name="page"/>.</summary>
@@ -479,7 +487,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public Vector2 GetStatusIconCenter(int index, int viewportWidth)
     {
         (_, viewportWidth) = this.ToCanvas(Vector2.Zero, viewportWidth);
-        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.ShowMinimap, _statusStrip.ColumnInset);
+        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.Display.ShowMinimap, _statusStrip.ColumnInset);
         return _resources.UiScale.ToWindow(new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)));
     }
 
@@ -514,7 +522,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         if (world.IsReady)
         {
-            _state.Marks.Bind(this.Settings, world.ActiveCharacterId);
+            _state.Marks.Bind(_surface.Heroes, world.ActiveCharacterId);
         }
 
         // A lost link must be seen, so a HUD hidden with F1 comes back with its banner.
@@ -545,11 +553,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _invitations.Arrange(frameDt);
         _column.ApplyInset(DayNightClockWidget.ExtraHeight(world.AuthoritativeTimeHour, world.AuthoritativeIsNight, world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase));
 
-        _state.ModalTransition.ReduceMotion = this.Settings.ReduceMotion;
+        _state.ModalTransition.ReduceMotion = this.Settings.Display.ReduceMotion;
         _state.StepModalTransition(frameDt);
         HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
         _elements.Prepare(HudComposition.LayoutOrder, in layout);
-        this.ArrangeTopStack(world, viewportWidth);
+        this.ArrangeTopStack(world, viewportWidth, frameDt);
         this.ArrangeLeftColumn(world, viewportWidth);
     }
 
@@ -577,7 +585,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public HudLeftColumn LeftColumn => _surface.LeftColumn;
 
     // Heights of the cards centred at the top, so none covers another.
-    private void ArrangeTopStack(IWorldReadModel world, int viewportWidth)
+    private void ArrangeTopStack(IWorldReadModel world, int viewportWidth, float frameDt)
     {
         TowerView tower = world.Tower;
         RiftView rift = world.Rift;
@@ -587,14 +595,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             Connection: _connection.CardOf(font, viewportWidth),
             ModSync: _modSync.CardOf(font, viewportWidth),
             Target: _target.Card,
-            Instance: RunCardFold.IsFolded(world) ? default : tower.IsRunning ? TowerRunWidget.CardOf(in tower) : RiftRunWidget.CardOf(in rift),
+            Instance: RunCardFold.IsFolded(world) ? default : tower.IsRunning ? TowerRunWidget.CardOf(in tower) : this.RiftRunDisplay.CardOf(in rift),
             Defence: DefenceBannerWidget.CardOf(world.LocalDefence),
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),
             Achievement: _achievement.CardOf(font, viewportWidth),
             Duel: _duelBanner.CardOf());
-        RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, this.Settings.ShowMinimap);
-        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f));
+        RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, this.Settings.Display.ShowMinimap);
+        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f), _resources.UiScale.CanvasHeight, frameDt);
     }
 
     /// <summary>
@@ -613,7 +621,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         float timeOfDayHour = 12f,
         float nightFactor = 0f,
         float rainIntensity = 0f,
-        float nightDepth = 0f)
+        float nightDepth = 0f,
+        float cameraZoom = CameraRig2D.RestingZoom)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -632,21 +641,21 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         Matrix4x4 screenProj = ScreenProjection.TopLeft(windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale);
         _resources.UiSkin.PixelScale = _resources.UiScale.Scale;
-        _resources.UiSkin.Requests.SoftShadows = this.Settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
+        _resources.UiSkin.Requests.SoftShadows = _surface.QualityInUse != GraphicsQuality.Low;
         GameFontSet hudFonts = _resources.ActiveHudFontSet;
         BitmapFont hudFont = hudFonts.Ui;
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
 
         _resources.GeometryBatch.Begin(screenProj);
         _vignette.DrawGeometry(
-            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.ReduceFlashes);
+            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.Display.ReduceFlashes);
         _resources.GeometryBatch.End();
 
         HudWindowFrame windowFrame = new(
             world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, screenProj,
             viewportWidth, viewportHeight, this.Input.WindowPointer(mouseScreenPos), _animTime, TransitionAlpha: 1f,
-            this.Settings.EffectiveGraphicsQuality, this.Settings.ReduceMotion);
-        HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: nightDepth);
+            _surface.QualityInUse, this.Settings.Display.ReduceMotion);
+        HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: nightDepth, CameraZoom: cameraZoom);
         if (!_state.HasActiveModal && !_state.ModalTransition.IsVisible)
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
@@ -663,13 +672,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
         _modalLayer.Render(in windowFrame);
 
-        // The death screen covers everything else while the player is dead (ADR-031).
-        if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)
+        // The death screen covers everything else while the player is dead (ADR-031). A rift's wait gives way to an open
+        // window instead: the window stays on top and takes the clicks.
+        bool covered = _state.HasActiveModal || _state.ModalTransition.IsVisible;
+        HeroDown down = HeroDown.Of(_state.DeathPreview, world);
+        if (down.Death is not null || (down.RiftWait > 0 && !covered))
         {
             HudFrame deathFrame = frame with
             {
                 BackgroundMouse = mouseScreenPos,
-                Death = death,
+                Death = down.Death,
+                RespawnWait = down.RiftWait,
                 RespawnPending = _state.DeathPreview is null && world.IsRespawnPending,
             };
             this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);
@@ -681,7 +694,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawFocusRing(in focused, in screenProj);
         }
 
-        if (_state.HasActiveModal || _state.ModalTransition.IsVisible || (_state.DeathPreview ?? world.LocalDeath) is not null)
+        if (covered || down.IsDown)
         {
             this.DrawElements(HudComposition.CoveredNotices, spriteBatch, screenProj, in frame);
         }
@@ -704,7 +717,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 Hour = world.AuthoritativeTimeHour ?? timeOfDayHour,
                 Night = nightFactor,
                 Rain = rainIntensity,
-                Settings = new FlightSettings(this.Settings.ReduceMotion, this.Settings.ReduceFlashes, this.Settings.EffectiveGraphicsQuality == GraphicsQuality.Low),
+                Settings = new FlightSettings(this.Settings.Display.ReduceMotion, this.Settings.Display.ReduceFlashes, _surface.QualityInUse == GraphicsQuality.Low),
             };
             _flight.Render(in flight, _exploration.AirshipFlightRemaining, _exploration.AirshipFlightAscending);
             _exploration.StepCutscene(frameDt);

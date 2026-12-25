@@ -28,7 +28,6 @@ using Climber = Carbon.Host.Tests.TowerWorldFixture.Climber;
 namespace Carbon.Host.Tests;
 
 /// <summary>The bosses of the rift and tower bands fight inside a closed arena, and what they call belongs to it.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class ArenaBossTests
 {
     private const float Tile = 32f;
@@ -217,11 +216,11 @@ public sealed class ArenaBossTests
                 MonsterSpawnService spawns = WorldProbe.MonsterSpawns(world);
                 lock (WorldProbe.Gate(world))
                 {
-                    simulation.ClearEvents<AttackUtilityEvent>();
-                    simulation.PublishEvent(new AttackUtilityEvent(boss, profile, 0f, definition.SummonCount));
+                    simulation.Events.Clear<AttackUtilityEvent>();
+                    simulation.Events.Publish(new AttackUtilityEvent(boss, profile, 0f, definition.SummonCount));
                     spawns.ProcessAttackUtilities();
                     spawns.BindSpawned();
-                    simulation.ClearEvents<AttackUtilityEvent>();
+                    simulation.Events.Clear<AttackUtilityEvent>();
                 }
 
                 return;

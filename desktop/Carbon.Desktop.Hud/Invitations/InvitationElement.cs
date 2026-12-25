@@ -24,7 +24,7 @@ internal sealed class InvitationElement(HudSurface surface) : HudElementView
         InvitationStack stack = surface.State.Invitations;
         for (int i = 0; i < stack.Count; i++)
         {
-            RectangleF card = stack.DrawRect(f.ViewportWidth, i, surface.Settings.ReduceMotion);
+            RectangleF card = stack.DrawRect(f.ViewportWidth, i, surface.Settings.Display.ReduceMotion);
             Invitation invitation = stack[i];
             InvitationCardPainter.DrawSkin(spriteBatch, f.Skin, in card, in invitation, f.BackgroundMouse, surface.State.PointerDown, stack.Opacity(i));
         }
@@ -35,7 +35,7 @@ internal sealed class InvitationElement(HudSurface surface) : HudElementView
         InvitationStack stack = surface.State.Invitations;
         for (int i = 0; i < stack.Count; i++)
         {
-            RectangleF card = stack.DrawRect(f.ViewportWidth, i, surface.Settings.ReduceMotion);
+            RectangleF card = stack.DrawRect(f.ViewportWidth, i, surface.Settings.Display.ReduceMotion);
             Invitation invitation = stack[i];
             InvitationCardPainter.DrawGeometry(f.Geometry, in card, in invitation, surface.State.FrameTime, stack.Opacity(i));
         }
@@ -46,7 +46,7 @@ internal sealed class InvitationElement(HudSurface surface) : HudElementView
         InvitationStack stack = surface.State.Invitations;
         for (int i = 0; i < stack.Count; i++)
         {
-            RectangleF card = stack.DrawRect(f.ViewportWidth, i, surface.Settings.ReduceMotion);
+            RectangleF card = stack.DrawRect(f.ViewportWidth, i, surface.Settings.Display.ReduceMotion);
             Invitation invitation = stack[i];
             InvitationCardPainter.DrawText(spriteBatch, f.Fonts.Ui, in card, in invitation, stack.Opacity(i));
         }
