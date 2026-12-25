@@ -163,16 +163,25 @@ def read_table():
         return json.load(file)
 
 
+def part_environment(temporary):
+    """A temporary folder and a data folder of the part's own. Nalix keeps its config files in the data folder: a part
+    that wrote a shared one made the others read it again, and each lost the options its tests had set. A test that
+    starts a host gives it its own XDG_DATA_HOME; NALIX_CONFIG_PATH would win over that one."""
+    return {**os.environ, "TMPDIR": temporary, "XDG_DATA_HOME": os.path.join(temporary, "data")}
+
+
 def start_part(assembly, classes, results, temporary, threads):
     os.makedirs(results, exist_ok=True)
-    os.makedirs(temporary, exist_ok=True)
+    environment = part_environment(temporary)
+    # .NET gives no local application data folder where the variable names one that does not exist.
+    os.makedirs(environment["XDG_DATA_HOME"], exist_ok=True)
     command = ["dotnet", "test", assembly, "--filter", test_filter(classes), "--results-directory", results,
                "--logger", "trx", "--logger", "console;verbosity=minimal"]
     if threads:
         command += ["--", f"xUnit.MaxParallelThreads={threads}"]
     log = open(os.path.join(results, "output.log"), "w+", encoding="utf-8", errors="replace")
     process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
-                               env={**os.environ, "TMPDIR": temporary})
+                               env=environment)
     return process, log
 
 
@@ -264,6 +273,9 @@ def weigh(directories):
 
 
 def self_test():
+    ours, theirs = part_environment("a"), part_environment("b")
+    assert all(ours[name] != theirs[name] for name in ("TMPDIR", "XDG_DATA_HOME")), "nothing shared by two parts"
+
     classes = {f"N.C{i}": 1 for i in range(20)}
     classes |= {"N.Heavy": 1, "N.Mail": 2, "N.MailBox": 2, "N.New": 40}
     table = {f"N.C{i}": i + 1.0 for i in range(20)} | {"N.Heavy": 900.0, "N.Mail": 5.0, "N.MailBox": 5.0}

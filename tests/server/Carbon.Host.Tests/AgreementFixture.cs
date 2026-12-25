@@ -35,7 +35,7 @@ internal sealed class AgreementFixture
             GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
             Creatures = TestCreatures.WithoutWanderers(),
         });
-        this.World.BlockList = this.Blocks;
+        this.World.Shared.BlockList.Set(this.Blocks);
         this.Enter(Alice, "Alice");
         this.Enter(Bob, "Bob");
         this.Enter(Carol, "Carol");

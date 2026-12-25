@@ -66,6 +66,21 @@ A seam between two land biomes at one height goes up to 7 art pixels into either
 
 Captures, before above and after below: [sand](../screenshots/263-a-shore-worth-walking-along/sand.jpg), [grass](../screenshots/263-a-shore-worth-walking-along/grass.jpg), [swamp](../screenshots/263-a-shore-worth-walking-along/swamp.jpg), [snow](../screenshots/263-a-shore-worth-walking-along/snow.jpg), [rock](../screenshots/263-a-shore-worth-walking-along/rock.jpg), [volcanic](../screenshots/263-a-shore-worth-walking-along/volcanic.jpg), [diagonal coast](../screenshots/263-a-shore-worth-walking-along/diagonal.jpg), [islet](../screenshots/263-a-shore-worth-walking-along/islet.jpg), [river](../screenshots/263-a-shore-worth-walking-along/river.jpg), [grass seam](../screenshots/263-a-shore-worth-walking-along/seam_grass.jpg), [snow seam](../screenshots/263-a-shore-worth-walking-along/seam_snow.jpg), [night, rain and Low](../screenshots/263-a-shore-worth-walking-along/sand_conditions.jpg), [wading](../screenshots/263-a-shore-worth-walking-along/wading.jpg), [eight foam frames](../screenshots/263-a-shore-worth-walking-along/foam_frames.jpg), [grass, diagonal and rock at dusk](../screenshots/263-a-shore-worth-walking-along/dusk.jpg).
 
+## Water
+
+A body, a boat and the light stand on the water in whole art pixels. All of it is cosmetic. Code is in `desktop/Carbon.Desktop.Rendering/Water` and `World/Boats`.
+
+- **A body** keeps its own picture: what lies under the water line is cut there and tinted toward the water's colour, more the deeper it is (alpha 110 to 190). Nothing outside the body is tinted. The line itself is one art pixel high, two cells wider than the body on each side, with one gap that wanders.
+- **Rings** are broken 2:1 ellipses, one every 0.9 s moving and 2.4 s at rest, two at most.
+- **A diver** is tinted all over, never framed, and lets out a few small bubbles. Under a diver, faint clusters of light drift on the sea bed. Nothing is drawn over the screen for water.
+- **The sky** leaves short stepped glints on open water. A full night moon lays one broken lane toward the upper left.
+- **A boat** has a dark row and a broken foam row where its hull meets the water, following the hull in each facing, and a V of foam that opens 14 degrees to each side and leaves the middle calm. On ground that is not water neither is drawn.
+- **Moonlight pools** lie only on open dry ground: not on water, under a close stand of trees or in a cave.
+
+Under `ReduceMotion` rings, bubbles and glints stand still at half strength. Under `ReduceFlashes` there are no glints and no moon lane. `Low` keeps the water line and the tint only.
+
+Captures, before above and after below: [swimming and wading](../screenshots/279-a-body-in-the-water/body.jpg), [diving](../screenshots/279-a-body-in-the-water/dive.jpg), [boats](../screenshots/279-a-body-in-the-water/boats.jpg), [the moon on the sea](../screenshots/279-a-body-in-the-water/moon.jpg), [a bite](../screenshots/279-a-body-in-the-water/bite.jpg).
+
 ## The smithy's stage
 
 The forge and repair windows show one small place: a dark back wall, one warm light from the hearth on the left, an anvil on a stump and the item lying on it, all on one grid of 2 px cells. The hammer has a few fixed poses and hangs a moment before it falls; on the hit the item dips a cell and the stage shakes a cell. An outcome is read from what happens to the item itself: heat that fills its shape, a ring and a new sheen, one grey puff, a jagged crack, pieces cut from its own picture. `ReduceMotion` keeps the hammer's poses and takes away the shake, the rise, the sparks and the flight of pieces; `ReduceFlashes` halves the forge light and drops the burst; Low throws at most eight sparks a blow, with no burst, rain or flicker. Code is in `desktop/Carbon.Desktop.Rendering/Effects/Forge`. Captures, before above and after below: success ([English](../screenshots/243-the-anvil-is-worth-watching/en_forge_success.jpg), [Vietnamese](../screenshots/243-the-anvil-is-worth-watching/vi_forge_success.jpg)); the outcomes frame by frame: [charge and success](../screenshots/243-the-anvil-is-worth-watching/strip_charge_success.jpg), [the failures](../screenshots/243-the-anvil-is-worth-watching/strip_nochange_downgrade_broken.jpg), [repair](../screenshots/243-the-anvil-is-worth-watching/strip_repair.jpg).

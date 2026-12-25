@@ -118,8 +118,8 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
 
         ChatParts chat = new(new ChatRules(), world.OutboundSink, null, () => world.CurrentTick);
         WorldScriptContext bridge = new(world, chat.Notices, null, () => world.CurrentTick, NullLogger.Instance);
-        world.Notices = chat.Notices;
-        world.BlockList = chat.BlockLists;
+        world.Shared.Notices.Set(chat.Notices);
+        world.Shared.BlockList.Set(chat.BlockLists);
 
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);

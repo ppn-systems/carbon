@@ -19,6 +19,7 @@ using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Testing;
+using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
 
@@ -27,6 +28,8 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The villagers: one look per trade, told apart by the outline, working while they stand, with a lamp each.</summary>
 public sealed class VillagerArtTests
 {
+    private static readonly ChunkWorld2D s_ground = FlatGround.Plain(8);
+
     private const float ArtPixel = 1.5f;
 
     private const ushort Guard = 201;
@@ -263,7 +266,7 @@ public sealed class VillagerArtTests
             }
 
             lights.Clear();
-            CreatureLights.Collect(lights, art, crowd, in view, frame / 60f, steady: false, afterDark: true);
+            CreatureLights.Collect(lights, art, crowd, in view, frame / 60f, steady: false, afterDark: true, s_ground);
         });
 
         window.Bytes.Should().Be(0, window.ToString());
@@ -350,7 +353,7 @@ public sealed class VillagerArtTests
         RemoteEntityView[] guard = [new(1, EntityKind.Npc, "guard", Vector2.Zero, default, 8f, 100f, 100f, Guard, default)];
         List<PointLight> lights = new(4);
         RectangleF view = new(-500f, -500f, 1000f, 1000f);
-        CreatureLights.Collect(lights, HeroArt.Library, guard, in view, 0f, steady: true, afterDark);
+        CreatureLights.Collect(lights, HeroArt.Library, guard, in view, 0f, steady: true, afterDark, s_ground);
         return lights.Should().ContainSingle().Which.Position;
     }
 

@@ -216,7 +216,7 @@ internal sealed class MenuRecordStage : IDisposable
     public MenuScene Load() => this.Show(new WorldLoadingScene(this.Flow, this.Worlds.List()[0]));
 
     /// <summary>Waits until the start of the world has ended.</summary>
-    public static Task Ended(MenuScene scene) => ((WorldLoadingScene)scene).LaunchTask;
+    public static Task Ended(MenuScene scene) => ((WorldLoadingScene)scene).Start.Running;
 
     /// <summary>What the loading screen says: whether it failed, with which words, and where the player then plays.</summary>
     public string LoadingState(MenuScene scene)

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Duels;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Maps.Streaming;
@@ -12,22 +11,18 @@ using Carbon.Survival.Systems;
 
 namespace Carbon.Application.World.Players;
 
-/// <summary>What the linger of ADR-124 does to a player: cuts them off from their connection, or removes them at last.</summary>
-internal sealed class LingerExit(
-    PlayerDepartureService departure,
+/// <summary>Cuts a player who lingers (ADR-124) off from their connection.</summary>
+internal sealed class LingerDetach(
     PlayerTradeService trade,
     DuelService duels,
     SurvivalService survival,
     WorldSimulation simulation,
     ConnectionRelease release,
-    ChunkWorld2D chunkWorld) : ILingerHost
+    ChunkWorld2D chunkWorld)
 {
-    /// <inheritdoc/>
-    public void Remove(ulong connectionId) => _ = departure.RemoveLocked(connectionId);
-
-    /// <inheritdoc/>
+    /// <summary>Cuts the player off from <paramref name="connectionId"/> while it is still registered under it.</summary>
     // ADR-124 D5/D7: what belongs to the connection ends now; the character stays as it stands.
-    public void Detach(PlayerState state, ulong connectionId, ulong lingerId)
+    public void DetachLocked(PlayerState state, ulong connectionId, ulong lingerId)
     {
         trade.RemovePlayerLocked(connectionId);
         duels.RemovePlayerLocked(connectionId); // Only an invitation can be open: a fighter never lingers.

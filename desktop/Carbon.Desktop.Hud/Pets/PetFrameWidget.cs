@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
@@ -30,7 +29,6 @@ internal sealed class PetFrameWidget
     public const float Height = 58f;
 
     private readonly CachedText _label = new();
-    private uint _seen;
     private string _title = string.Empty;
 
     /// <summary>Gets whether there is a pet to show.</summary>
@@ -41,22 +39,6 @@ internal sealed class PetFrameWidget
     }
 
     public static RectangleF Rect(float top) => new(HudLeftColumn.X, top, Width, Height);
-
-    /// <summary>Says each result of the server once.</summary>
-    public void Step(IWorldReadModel world, ToastFeedWidget toasts)
-    {
-        PetView pets = world.Pets.View;
-        if (pets.Serial == _seen)
-        {
-            return;
-        }
-
-        _seen = pets.Serial;
-        if (PetText.Result(pets.Result) is { } message)
-        {
-            toasts.Push(message, PetText.IsGood(pets.Result) ? NoticeTone.Success : NoticeTone.Info);
-        }
-    }
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PetView pets, float top)
     {

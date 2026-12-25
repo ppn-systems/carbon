@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social;
+using Carbon.Abstractions.Social;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -26,21 +28,25 @@ internal sealed class WorldSessions
     private readonly string _defaultWorldId;
     private readonly Persistence.CharacterWriteLedger _characterWrites;
     private readonly ShutdownDoors _doors;
+    private readonly Hosting.SharedWorldState _shared;
+    private PartyVitalsReader? _readPartyVitals;
+    private int _partyPulseTicks;
 
     public WorldSessions(
         IReadOnlyList<AuthoritativeWorld> worldList,
         IReadOnlyDictionary<string, AuthoritativeWorld> worlds,
         string defaultWorldId,
-        Persistence.CharacterWriteLedger characterWrites,
+        Hosting.SharedWorldState shared,
         ShutdownDoors doors,
         IReadOnlyList<ArenaReturn> arenaReturns)
     {
         this.ArenaReturns = arenaReturns;
-        this.Announcer = new PresenceAnnouncer(_connectionWorld.ContainsKey);
+        this.Announcer = new PresenceAnnouncer(_connectionWorld.ContainsKey, shared.Presence);
+        _shared = shared;
         _worldList = worldList;
         _worlds = worlds;
         _defaultWorldId = defaultWorldId;
-        _characterWrites = characterWrites;
+        _characterWrites = shared.CharacterWrites;
         _doors = doors;
     }
 
@@ -293,4 +299,33 @@ internal sealed class WorldSessions
         && string.Equals(saved.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase)
             ? character with { WorldId = _defaultWorldId, HasReturnPosition = false }
             : character;
+
+    /// <summary>Reads the vitals of the player on <paramref name="connectionId"/> from the world that holds it.</summary>
+    public bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) =>
+        this.WorldOf(connectionId).TryReadPartyVitals(connectionId, out vitals);
+
+    /// <summary>Sends the party vitals every half second of ticks, rounded up, so never more than twice a second (ADR-101).</summary>
+    public void StepParties(ushort tickRate)
+    {
+        if (_shared.PartyHeartbeat.OrNull is { } heartbeat && ++_partyPulseTicks >= (tickRate + 1) / 2)
+        {
+            _partyPulseTicks = 0;
+            heartbeat.Pulse(_readPartyVitals ??= this.TryReadPartyVitals);
+        }
+    }
+
+    /// <summary>Tells a line to the players of every world (ADR-102 D1).</summary>
+    public void NotifyEveryWorld(SystemNoticeKind kind, string[] args)
+    {
+        List<ulong> connections = [];
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].CollectConnections(connections);
+        }
+
+        for (int i = 0; i < connections.Count; i++)
+        {
+            _shared.Notices.OrNull?.Notify(connections[i], kind, args);
+        }
+    }
 }

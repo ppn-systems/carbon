@@ -108,7 +108,7 @@ public sealed class DefenceWorldTests
     {
         using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
         AchievementProbe achievements = new();
-        f.World.Achievements = achievements.Ledger;
+        f.World.Shared.Achievements.Set(achievements.Ledger);
         Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
         f.Blow();
         int dropsBefore = f.Drops();

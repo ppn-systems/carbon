@@ -88,7 +88,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public List<RemoteEntityView> Entities => _entities;
     public bool IsReady => true;
     public ulong WorldSeed => 1337UL;
-    public string WorldId => "overworld";
+    public string WorldId { get; set; } = "overworld";
     public WorldKind WorldKind { get; set; } = WorldKind.Overworld;
     public float? AuthoritativeTimeHour => 22f;
     public bool? AuthoritativeIsNight => true;
@@ -141,7 +141,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public Carbon.Desktop.Abstractions.World.Quests.IQuestSession Quests => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Pets.IPetSession Pets => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Pets.IPetSession Pets { get; set; } = QuietFeatures.Instance;
 
     public Carbon.Desktop.Abstractions.World.Codex.ICodexSession Codex => QuietFeatures.Instance;
 

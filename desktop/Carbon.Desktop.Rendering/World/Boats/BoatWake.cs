@@ -6,14 +6,14 @@ using System.Numerics;
 namespace Carbon.Desktop.Rendering.World.Boats;
 
 /// <summary>
-/// The wakes of the nearest boats: a fixed table of marks that stay where the boat was and are gone after 0.9 s, so a turn
+/// The wakes of the nearest boats: a fixed table of marks that stay where the boat was and are gone after 1.4 s, so a turn
 /// leaves a curve. They belong to the water, not to the boat. It remembers; it draws nothing.
 /// </summary>
 internal sealed class BoatWake
 {
-    public const float Seconds = 0.9f;
+    public const float Seconds = 1.4f;
     public const int Boats = 8;
-    public const int Marks = 32;
+    public const int Marks = 48;
     private const float Spacing = 5f;
 
     private readonly WakeMark[] _marks = new WakeMark[Boats * Marks];
@@ -27,6 +27,7 @@ internal sealed class BoatWake
         public Vector2 Last;
         public int Next;
         public int Count;
+        public float Travelled;
     }
 
     /// <summary>Gets or sets the point the wakes are seen from, which decides the boats that are near.</summary>
@@ -57,7 +58,8 @@ internal sealed class BoatWake
             return;
         }
 
-        _marks[(slot * Marks) + track.Next] = new WakeMark(stern, heading, now, beam);
+        track.Travelled += Vector2.Distance(track.Last, stern);
+        _marks[(slot * Marks) + track.Next] = new WakeMark(stern, heading, now, beam, track.Travelled);
         track.Next = (track.Next + 1) % Marks;
         track.Count = Math.Min(Marks, track.Count + 1);
         track.Last = stern;
@@ -83,6 +85,9 @@ internal sealed class BoatWake
 
         return count;
     }
+
+    /// <summary>Gets how far the boat of a place in the table has gone since it took it.</summary>
+    public float TravelledAt(int slot) => _tracks[slot].Travelled;
 
     /// <summary>Gets the <paramref name="index"/>-th newest mark of a place in the table.</summary>
     public WakeMark MarkAt(int slot, int index) =>

@@ -69,7 +69,7 @@ internal static class HostModdingComposition
         IScriptContext context = new WorldScriptContext(world, notices, outboundSink, () => world.CurrentTick, logger);
         ModScriptRolls rolls = new(entropy);
         IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, rolls);
-        world.LifecycleObserver = observer;
+        world.Shared.LifecycleObserver.Set(observer);
 
         return new HostModdingRuntime(config, scripts, context, rolls, observer);
     }
