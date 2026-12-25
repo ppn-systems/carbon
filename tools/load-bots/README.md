@@ -19,6 +19,7 @@ dotnet artifacts/bin/Carbon.LoadBots/release/Carbon.LoadBots.dll --bots 50 --sec
 | `--host` | `127.0.0.1` | The server's address. Anything but loopback is refused without `--allow-remote`. |
 | `--allow-remote` | off | Permit another machine. Only for a server you run yourself. |
 | `--shipped-rate-limits` | off | Keep the server's limits per address (see below). |
+| `--join-together` | off | Each bot waits signed in until all are, then all enter the world at once. That wait is outside the 60 s a join may take. |
 
 ## What it does with the server
 
