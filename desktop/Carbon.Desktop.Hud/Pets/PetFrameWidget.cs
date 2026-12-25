@@ -6,9 +6,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.Pets;
-using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -23,15 +21,13 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Pets;
 
 /// <summary>
-/// The small frame of the active pet (ADR-104), under the player target card: its portrait, level, health and food, where
+/// The small frame of the active pet (ADR-104), at the foot of the left column: its portrait, level, health and food, where
 /// it is, and an arrow toward what its trait has found.
 /// </summary>
 internal sealed class PetFrameWidget
 {
-    public const float Width = 232f;
+    public const float Width = HudLeftColumn.Width;
     public const float Height = 58f;
-
-    private const float Left = 8f;
 
     private readonly CachedText _label = new();
     private uint _seen;
@@ -44,21 +40,7 @@ internal sealed class PetFrameWidget
         return pets.ActiveSlot >= 0 && pets.ActiveSlot < pets.Slots.Count;
     }
 
-    public static RectangleF Rect(float top) => new(Left, top, Width, Height);
-
-    /// <summary>
-    /// Gets where the frame starts: at <paramref name="margin"/>, or under the party frame when it would lie on it.
-    /// </summary>
-    internal static float Top(float margin, PartyView? party)
-    {
-        if (party is null)
-        {
-            return margin;
-        }
-
-        RectangleF frame = PartyFrameWidget.Rect(party);
-        return margin + Height + HudColumnLayout.Gap > frame.Y && margin < frame.Bottom ? frame.Bottom + HudColumnLayout.Gap : margin;
-    }
+    public static RectangleF Rect(float top) => new(HudLeftColumn.X, top, Width, Height);
 
     /// <summary>Says each result of the server once.</summary>
     public void Step(IWorldReadModel world, ToastFeedWidget toasts)
@@ -80,7 +62,8 @@ internal sealed class PetFrameWidget
     {
         if (IsShown(pets))
         {
-            skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, Rect(top), UiPalette.WindowFill, UiPalette.BorderOuter);
+            RectangleF frame = Rect(top);
+            HudPlate.Draw(spriteBatch, skin, in frame);
         }
     }
 
