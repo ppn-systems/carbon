@@ -278,7 +278,7 @@ public sealed class SecurityAntiCheatTests
             world.TryEnterWorld(probeConn, Character($"Probe{probeX}", ((probeX * 32) + 16) * TileSize, 16f * TileSize, [])).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             EntitySpawnSnapshot? mob = sink.Spawns
-                .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && TestGround.IsFightable(world, x.Snapshot))
+                .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && FightableMonster.IsFightable(world, x.Snapshot))
                 .Select(x => (EntitySpawnSnapshot?)x.Snapshot)
                 .FirstOrDefault();
             if (mob is not null)

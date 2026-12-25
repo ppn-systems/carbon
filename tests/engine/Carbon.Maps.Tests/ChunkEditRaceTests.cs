@@ -44,24 +44,6 @@ public sealed class ChunkEditRaceTests
     }
 
     [Fact]
-    public void SetTileAtWorld_ChunkRecycledWhileTheEditWaitsForTheLock_WritesOnlyItsChunk()
-    {
-        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), TileSize);
-        (int cx, int cy) = SpawnChunk(world);
-        int wx = (cx * Chunk2D.Size) + 3;
-        int wy = (cy * Chunk2D.Size) + 4;
-        MapTile original = world.GetTileAtWorld(wx, wy);
-        MapTile edited = original with { Biome = original.Biome == BiomeKind.LushPlains ? BiomeKind.DeepOcean : BiomeKind.LushPlains };
-        MapTile farOriginal = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL), TileSize).GetTileAtWorld(wx + (FarChunks * Chunk2D.Size), wy);
-
-        RaceAgainstRecycling(world, cx, cy, () => world.SetTileAtWorld(wx, wy, in edited));
-
-        world.GetTileAtWorld(wx, wy).Should().Be(edited);
-        world.GetTileAtWorld(wx + (FarChunks * Chunk2D.Size), wy).Should().Be(farOriginal, "the chunk 50 east is untouched");
-        farOriginal.Should().NotBe(edited);
-    }
-
-    [Fact]
     public void TryGetPropAt_ChunkRecycledWhileTheReadWaitsForTheLock_ReadsThePropAtItsCoordinates()
     {
         (int wx, int wy) = Scout((_, prop) => prop is { } p && p.Destructibility.IsDestructible);

@@ -1,8 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Xunit;
 
@@ -36,13 +39,14 @@ public sealed class ConcurrencyTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(5UL));
         (int sx, int sy) = world.SpawnTile;
-        MapTile edited = world.GetTileAtWorld(sx, sy) with { Variant = 3 };
+        List<(int X, int Y)> props = DestructibleProps(world, count: 8);
 
         _ = Parallel.For(0, 64, i =>
         {
             if (i % 8 == 0)
             {
-                world.SetTileAtWorld(sx + i, sy, edited);
+                (int x, int y) = props[i / 8];
+                _ = world.TryDamagePropAt(x, y, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out _);
             }
 
             _ = world.GetTileAtWorld(sx + i, sy + (i % 5));
@@ -50,10 +54,27 @@ public sealed class ConcurrencyTests
             world.UpdateAroundPosition(world.SpawnWorldPosition, 2, 4);
         });
 
-        for (int i = 0; i < 64; i += 8)
+        foreach ((int x, int y) in props)
         {
-            Assert.Equal(edited, world.GetTileAtWorld(sx + i, sy));
+            Assert.True(world.TryGetPropAt(x, y, out MapProp after));
+            Assert.True(after.Destructibility.IsDestroyed);
         }
+    }
+
+    // Standing props near the spawn, one tile each.
+    private static List<(int X, int Y)> DestructibleProps(ChunkWorld2D world, int count)
+    {
+        (int sx, int sy) = world.SpawnTile;
+        Chunk2D chunk = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(sx), Chunk2D.ToChunkCoord(sy));
+        List<(int X, int Y)> found =
+        [
+            .. chunk.Props
+                .Where(prop => prop.Destructibility.IsDestructible && !prop.Destructibility.IsDestroyed)
+                .Take(count)
+                .Select(prop => ((chunk.ChunkX * Chunk2D.Size) + prop.LocalTileX, (chunk.ChunkY * Chunk2D.Size) + prop.LocalTileY)),
+        ];
+        Assert.Equal(count, found.Count);
+        return found;
     }
 
     private static ulong Hash(Chunk2D chunk)
