@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Primitives.Math;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Maps.Building.Defence;
@@ -24,8 +25,8 @@ public static class SpawnRing
         {
             float angle = random.NextFloat() * MathF.Tau;
             float distance = rules.SpawnMinTiles + (random.NextFloat() * (rules.SpawnMaxTiles - rules.SpawnMinTiles));
-            tileX = postX + (int)MathF.Round(MathF.Cos(angle) * distance);
-            tileY = postY + (int)MathF.Round(MathF.Sin(angle) * distance);
+            tileX = postX + (int)MathF.Round(DeterministicMath.Cos(angle) * distance);
+            tileY = postY + (int)MathF.Round(DeterministicMath.Sin(angle) * distance);
             if (isOpen(tileX, tileY))
             {
                 break;
