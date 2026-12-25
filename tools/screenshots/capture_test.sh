@@ -27,11 +27,18 @@ if [[ "$1" == */Carbon.Host.dll ]]; then
     for n in {1..70}; do echo "server line $n."; done
     [[ "${STUB_SERVER:-}" == noboot ]] && exit 3
     echo "Carbon.Host ready"
-    if [[ "${STUB_SERVER:-}" == abort ]]; then
+    if [[ "${STUB_SERVER:-}" == abort* ]]; then
         # What the runtime writes when it is asked to.
         if [[ "${DOTNET_DbgEnableMiniDump:-}${DOTNET_DbgMiniDumpType:-}${DOTNET_EnableCrashReport:-}" == 111 ]]; then
             echo '{"payload":{}}' >"$DOTNET_DbgMiniDumpName.crashreport.json"
             echo dump >"$DOTNET_DbgMiniDumpName"
+        fi
+        # abort_late dies only once its client has given up.
+        if [[ "$STUB_SERVER" == abort_late ]]; then
+            for _ in {1..100}; do
+                [[ -e "$STUB_DIR/client.left" ]] && break
+                sleep 0.1
+            done
         fi
         sleep 0.3
         kill -ABRT "$$"
@@ -54,6 +61,10 @@ case "${STUB_CLIENT:-ok}" in
             kill -0 "$(cat "$STUB_DIR/server.pid")" 2>/dev/null || break
             sleep 0.1
         done
+        exit 1
+        ;;
+    before_server)
+        : >"$STUB_DIR/client.left"
         exit 1
         ;;
     fail)
@@ -101,6 +112,10 @@ silent_on "server line 11." "$case_name (only the last 60 lines)"
 for kept in server.log client.log crashreport.json; do has "out/dead.$kept" "$case_name"; done
 lacks out/dead.dmp "$case_name"
 
+case_name="a server that dies just after its client"
+capture out <<<'late | STUB_SERVER=abort_late | STUB_CLIENT=before_server'
+says "[capture] late: the server ended with signal ABRT" "$case_name"
+
 case_name="KEEP_DUMP=1"
 capture out KEEP_DUMP=1 <<<'dead | STUB_SERVER=abort | STUB_CLIENT=after_server'
 has out/dead.dmp "$case_name"
@@ -147,10 +162,10 @@ companion_gets "CARBON_COMPANION_TRADE=request" CARBON_PLAYER_TRADE=request CARB
 companion_gets "CARBON_COMPANION_MAIL=send" CARBON_MAIL=send
 companion_gets "CARBON_COMPANION_DUEL=invite" CARBON_DUEL=invite
 companion_gets "CARBON_COMPANION_PARTY=invite:aria" CARBON_PARTY=invite:aria
-grep -q '^CARBON_RIFT=' "$TREE/seen/shots_kind_b" && fail "a party without a rift: the companion got CARBON_RIFT"
+grep -q '^CARBON_RIFT=' "$TREE/seen/shots_kind_b" 2>/dev/null && fail "a party without a rift: the companion got CARBON_RIFT"
 companion_gets "CARBON_COMPANION_PARTY=accept CARBON_COMPANION_RIFT=agree" CARBON_PARTY=accept CARBON_RIFT=agree
 companion_gets "CARBON_COMPANION=1" CARBON_AUTO_WALK=1,0
-grep -qE '^CARBON_(EQUIP_ARMOR|UI_PREVIEW)=' "$TREE/seen/shots_kind_b" && fail "a plain companion: it got armour or a title"
+grep -qE '^CARBON_(EQUIP_ARMOR|UI_PREVIEW)=' "$TREE/seen/shots_kind_b" 2>/dev/null && fail "a plain companion: it got armour or a title"
 companion_gets "CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,-1 CARBON_EQUIP_ARMOR=1 CARBON_COMPANION_TITLE=ascendant" \
     CARBON_AUTO_WALK=0,-1 CARBON_EQUIP_ARMOR=1 CARBON_UI_PREVIEW=title:ascendant
 grep -qx 'CARBON_EQUIP_ARMOR=1' "$TREE/seen/shots_kind" || fail "the captured client lost its own CARBON_EQUIP_ARMOR"
