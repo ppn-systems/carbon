@@ -326,7 +326,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         return false;
     }
 
-    /// <summary>Invalidates cached GPU terrain meshes around a modified chunk (nothing is cached before the first draw).</summary>
+    /// <summary>Marks the terrain meshes around a modified chunk to be baked again (nothing is cached before the first draw).</summary>
     public void InvalidateChunk(int chunkX, int chunkY)
     {
         _townSky.Invalidate(chunkX, chunkY);
@@ -336,7 +336,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    /// <summary>Invalidates the cached GPU terrain mesh of one chunk (nothing is cached before the first draw).</summary>
+    /// <summary>Marks the terrain mesh of one chunk to be baked again (nothing is cached before the first draw).</summary>
     public void InvalidateMesh(int chunkX, int chunkY)
     {
         _townSky.Invalidate(chunkX, chunkY);
