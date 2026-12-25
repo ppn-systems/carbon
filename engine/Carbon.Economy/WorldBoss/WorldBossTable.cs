@@ -89,6 +89,9 @@ public sealed class WorldBossTable
         return new WorldBossTable(document, speciesMaterials, speciesSignatures, bandItems);
     }
 
+    /// <summary>The most gold <see cref="Roll"/> gives for <paramref name="budget"/>, whatever it draws.</summary>
+    public static long MostGold(double budget) => (long)Math.Ceiling(Math.Max(0d, budget));
+
     /// <summary>
     /// Rolls the share of a player of <paramref name="stage"/>. Its expected vendor value is <paramref name="budget"/> gold:
     /// the chances of the species material and signature piece are paid for out of it, then one band material, and the rest is gold.

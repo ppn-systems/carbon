@@ -55,6 +55,7 @@ Each band of five tiers has its own boss: Gnoll Warchief (1–5), Glacial Titan 
 - A member who is disconnected when the boss falls, inside the 60 seconds, gets the tier then and the gold when they are back, as long as the server has not restarted.
 - At most **five rewards per character per UTC day**. A run after that still counts toward the best tier.
 - The gold is recorded as `CurrencyReason.Rift`.
+- Gold is never dropped: with no room in a member's wallet it waits like that of a disconnected member and is paid as soon as there is room. The clear counts, the day's reward is used and the shards arrive; a notice tells the member once. Waiting gold is lost on a server restart.
 
 ## Rift shards ([ADR-120](adr/ADR-120-lasting-rift-rewards.md))
 
