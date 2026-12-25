@@ -57,6 +57,13 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
         }
     }
 
+    /// <summary>Forgets the character's board.</summary>
+    public void Reset()
+    {
+        _walletFull = false;
+        Volatile.Write(ref _snapshot, new Snapshot(BountyBoardView.Empty));
+    }
+
     /// <summary>Follows the line that names what does not fit in the wallet (network thread).</summary>
     public void OnNotice(SystemNotice pkt)
     {

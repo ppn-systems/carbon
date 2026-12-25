@@ -163,6 +163,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _social.Reset();
         _trading.Reset();
         _chest.Reset();
+        _codex.Reset();
+        _bounties.Reset();
+        _achievements.Reset();
         _furnace.Close();
         _auction.Close();
         lock (_world.Gate)
@@ -172,6 +175,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _statusEffects.Effects = [];
             _anvil.Forge.ResetLocked();
             _anvil.LuckyWheel.ResetLocked();
+            _locomotion.Oxygen.Reset();
             _sky.Reset();
         }
     }
