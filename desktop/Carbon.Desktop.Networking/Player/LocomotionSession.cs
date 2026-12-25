@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Statuses;
 using System;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
@@ -239,6 +240,9 @@ internal sealed class LocomotionSession : SessionFeature
                 ? speed
                 : 0f;
     }
+
+    /// <summary>Gets the crowd control on the player now.</summary>
+    public CrowdControlMask ControlNow() => _statusEffects.ControlMask();
 
     public bool IsRidingNow()
     {

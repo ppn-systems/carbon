@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Statuses;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -282,6 +283,12 @@ internal sealed class ActionSession : SessionFeature
         SkillSpec spec = skillDef.EvaluateRank(rank);
         if (skillCd > 0.05f || actionLock > 0.02f)
         {
+            return false;
+        }
+
+        if (StatusFold.ForbidsCast(skillDef.EffectKind == SkillEffectKind.DashStrike, _locomotion.ControlNow()))
+        {
+            _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skills.no_cast_held")));
             return false;
         }
 

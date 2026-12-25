@@ -15,6 +15,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Cooldowns;
+using Carbon.Combat.Statuses;
 using Carbon.Combat.Hitboxes;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
@@ -811,6 +812,13 @@ internal sealed class PlayerActionService
         uint abilityId = SkillAbilityIdBase + skillId;
         if (!this.IsCooldownReady(state.Entity, ActionLockAbilityId) ||
             !this.IsCooldownReady(state.Entity, abilityId))
+        {
+            return;
+        }
+
+        // Asked before anything is spent: a refused dash costs nothing.
+        if (_simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(state.Entity, out StatusEffectBuffer? statuses) &&
+            StatusFold.ForbidsCast(skillDef.EffectKind == SkillEffectKind.DashStrike, statuses.ActiveControlMask))
         {
             return;
         }

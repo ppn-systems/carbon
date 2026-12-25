@@ -102,6 +102,12 @@ public struct StatusFold
     /// <summary>Gets whether <paramref name="control"/> keeps a body where it stands.</summary>
     public static bool HoldsStill(CrowdControlMask control) => (control & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) != 0;
 
+    /// <summary>
+    /// Gets whether <paramref name="control"/> forbids a cast that would move the caster: a body that is held still does
+    /// not dash. A skill that leaves the body where it is works.
+    /// </summary>
+    public static bool ForbidsCast(bool movesCaster, CrowdControlMask control) => movesCaster && HoldsStill(control);
+
     /// <summary>Adds one effect's crowd control and multipliers.</summary>
     public void Add(CrowdControlMask control, in StatusModifiers modifiers)
     {
