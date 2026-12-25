@@ -26,11 +26,11 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// <see cref="ActiveTrader"/> while the window is open and sends the committed basket or cart as one batch (ADR-025 D18),
 /// queuing the answer for the window and showing a toast when one is refused.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="notify">Queues a HUD toast (thread-safe).</param>
-public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) : ITraderSession
+internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) : ITraderSession
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Action<string> _notify = notify ?? throw new ArgumentNullException(nameof(notify));
     private readonly ConcurrentQueue<TradeBatchReply> _replies = new();
     private TraderView? _activeTrader;
@@ -48,7 +48,7 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
         }
 
         Volatile.Write(ref _requestedTrader, traderNetworkId);
-        _ = SendAsync<TraderOpenRequest>(session, p => p.TraderNetworkId = traderNetworkId);
+        _ = PacketOutbox.SendAsync<TraderOpenRequest>(session, p => p.TraderNetworkId = traderNetworkId);
         return true;
     }
 
@@ -155,22 +155,7 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
         Volatile.Write(ref _activeTrader, view);
     }
 
-    private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
-
-    private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
-    {
-        try
-        {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A dropped connection is handled by the session's own fault path; the window just stays as it was.
-        }
-    }
+    private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
     private bool CanCommit(ulong traderNetworkId, ReadOnlySpan<TradeBasketLine> lines) =>
         traderNetworkId != 0UL && !lines.IsEmpty && lines.Length <= TradeBasket.MaxSellLines && this.ActiveTrader?.TraderNetworkId == traderNetworkId;

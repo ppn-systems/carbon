@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Session;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,10 +21,10 @@ namespace Carbon.Desktop.Networking.Bounties;
 /// <see cref="BountyStatusSync"/> snapshot, with the reason when it refused. A <see cref="SystemNoticeKind.WalletFull"/>
 /// line, before or after the answer, says that a refusal was about room for the money.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
+/// <param name="outbox">Where it sends from.</param>
+internal sealed class BountySession(PacketOutbox outbox) : IBountySession
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private Snapshot _snapshot = new(BountyBoardView.Empty);
     private volatile bool _walletFull;
 
@@ -149,7 +150,7 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
         return true;
     }
 
-    private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
+    private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
     private static async Task SendActionAsync(TcpSession session, BountyActionKind action, byte slotIndex, int tileX, int tileY)
     {

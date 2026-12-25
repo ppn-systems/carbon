@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Session;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -17,13 +18,13 @@ namespace Carbon.Desktop.Networking.Parties;
 /// Parties (ADR-101): sends intents and keeps the roster and vitals for the HUD and the maps. Packets arrive on the
 /// network thread; readers get an immutable snapshot.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Times how long a ping shows.</param>
-public sealed class PartySession(Func<TcpSession?> tcp, TimeProvider? clock = null) : IPartySession
+internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = null) : IPartySession
 {
     private static readonly TimeSpan s_pingShown = TimeSpan.FromSeconds(SocialLimits.PartyPingShownSeconds);
 
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private PartyPingView[] _pings = [];
     private uint _pingSerial;
@@ -59,7 +60,7 @@ public sealed class PartySession(Func<TcpSession?> tcp, TimeProvider? clock = nu
     /// <inheritdoc/>
     public bool TryPing(int tileX, int tileY, PartyPingKind kind)
     {
-        if (this.Current is null || _tcp() is not { IsConnected: true } session)
+        if (this.Current is null || _outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
@@ -90,7 +91,7 @@ public sealed class PartySession(Func<TcpSession?> tcp, TimeProvider? clock = nu
     public bool TrySend(PartyAction action, string targetName)
     {
         ArgumentNullException.ThrowIfNull(targetName);
-        if (_tcp() is not { IsConnected: true } session)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }

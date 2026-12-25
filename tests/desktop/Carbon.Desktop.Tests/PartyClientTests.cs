@@ -9,6 +9,7 @@ using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Networking.Parties;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -19,7 +20,7 @@ public sealed class PartyClientTests
 {
     private static PartySession Session(params string[] names)
     {
-        PartySession session = new(() => null);
+        PartySession session = new(Outbox.Offline);
         Roster(session, names, new bool[names.Length]);
         return session;
     }

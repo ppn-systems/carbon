@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Session;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -18,12 +19,12 @@ namespace Carbon.Desktop.Networking.Achievements;
 /// Client side of achievements and titles (ADR-108): sends intents and keeps what the server pushed. Packets arrive on
 /// the network thread; the HUD reads an immutable view.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class AchievementSession(Func<TcpSession?> tcp) : IAchievementSession
+/// <param name="outbox">Where it sends from.</param>
+internal sealed class AchievementSession(PacketOutbox outbox) : IAchievementSession
 {
     private const int MaxQueuedBanners = 8;
 
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Lock _gate = new();
     private readonly Dictionary<string, string> _titles = new(StringComparer.OrdinalIgnoreCase);
     private readonly Queue<string> _earned = new();
@@ -135,7 +136,7 @@ public sealed class AchievementSession(Func<TcpSession?> tcp) : IAchievementSess
 
     private void Send(AchievementAction action, string titleId)
     {
-        if (_tcp() is { IsConnected: true } session)
+        if (_outbox.Ready is { IsConnected: true } session)
         {
             _ = SendAsync(session, action, titleId);
         }

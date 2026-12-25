@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Session;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -17,11 +18,11 @@ namespace Carbon.Desktop.Networking.Duels;
 /// Consensual duels (ADR-084): sends intents and keeps the latest <see cref="DuelStatus"/> for the HUD. Packets arrive on
 /// the network thread; the HUD reads an immutable snapshot.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Client clock.</param>
-public sealed class DuelSession(Func<TcpSession?> tcp, TimeProvider? clock = null) : IDuelSession
+internal sealed class DuelSession(PacketOutbox outbox, TimeProvider? clock = null) : IDuelSession
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private DuelView? _current;
@@ -45,7 +46,7 @@ public sealed class DuelSession(Func<TcpSession?> tcp, TimeProvider? clock = nul
     /// <inheritdoc/>
     public bool TrySend(DuelAction action, ulong targetNetworkId)
     {
-        if (_tcp() is not { IsConnected: true } session)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }

@@ -2,9 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
@@ -13,10 +11,6 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Transport;
 
 namespace Carbon.Desktop.Networking.Auction;
 
@@ -24,10 +18,10 @@ namespace Carbon.Desktop.Networking.Auction;
 /// The auction house (ADR-086): sends the three auction requests and keeps the latest <see cref="AuctionPage"/> and
 /// <see cref="AuctionOwnStatus"/> pushes (network thread) while the player wants the window.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
+/// <param name="outbox">Where it sends from.</param>
+internal sealed class AuctionSession(PacketOutbox outbox) : IAuctionSession
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Lock _gate = new();
     private AuctionContents? _active;
     private AuctionSearch _search = AuctionSearch.All;
@@ -82,12 +76,12 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
     /// <inheritdoc/>
     public bool TryCreate(ushort bagSlot, ushort itemId, int quantity, long price)
     {
-        if (this.Active is null || _tcp() is not { IsConnected: true } session)
+        if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync<AuctionCreate>(session, p =>
+        _ = PacketOutbox.SendAsync<AuctionCreate>(session, p =>
         {
             p.BagSlot = bagSlot;
             p.ExpectedItemId = itemId;
@@ -227,28 +221,14 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
                 Enchantments: new ItemEnchantments(i < lines?.Length ? lines[i] : 0UL, i < counts?.Length ? counts[i] : (byte)0),
                 Sockets: new ItemSockets(i < sockets?.Length ? sockets[i] : (ushort)0));
 
-    private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
-    {
-        try
-        {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-        }
-    }
-
     private bool SendQuery(AuctionSearch search)
     {
-        if (_tcp() is not { IsConnected: true } session)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync<AuctionQuery>(session, p =>
+        _ = PacketOutbox.SendAsync<AuctionQuery>(session, p =>
         {
             p.Page = search.Page;
             p.Category = search.Category;
@@ -261,12 +241,12 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
 
     private bool SendCommand(AuctionRequestKind action, ulong id, long price)
     {
-        if (this.Active is null || _tcp() is not { IsConnected: true } session)
+        if (this.Active is null || _outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync<AuctionCommand>(session, p =>
+        _ = PacketOutbox.SendAsync<AuctionCommand>(session, p =>
         {
             p.Action = action;
             p.Id = id;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Session;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -17,11 +18,11 @@ namespace Carbon.Desktop.Networking.Pets;
 /// Pets (ADR-104): sends intents and keeps the latest <see cref="PetStatus"/> for the HUD. Packets arrive on the network
 /// thread; the HUD reads an immutable snapshot.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Client clock.</param>
-public sealed class PetSession(Func<TcpSession?> tcp, TimeProvider? clock = null)
+internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null)
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private PetView _current = PetView.Empty;
 
@@ -31,7 +32,7 @@ public sealed class PetSession(Func<TcpSession?> tcp, TimeProvider? clock = null
     /// <summary>Sends one request; false while there is no session.</summary>
     public bool TrySend(PetAction action, byte slot, byte bagSlot)
     {
-        if (_tcp() is not { IsConnected: true } session)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }

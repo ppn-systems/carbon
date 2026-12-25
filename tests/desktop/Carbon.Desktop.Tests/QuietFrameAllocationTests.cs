@@ -26,6 +26,7 @@ using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.ScreenshotTool;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
@@ -120,7 +121,7 @@ public sealed class QuietFrameAllocationTests
             new TransportOptions { Address = "127.0.0.1", Port = (ushort)((IPEndPoint)silent.LocalEndpoint).Port },
             null);
         await tcp.ConnectAsync().ConfigureAwait(true);
-        MailSession mail = new(() => tcp);
+        MailSession mail = new(Outbox.Over(tcp));
         bool sent = false;
 
         // What the transport costs for a send is its own affair. A page the player asks for names its page, so it is

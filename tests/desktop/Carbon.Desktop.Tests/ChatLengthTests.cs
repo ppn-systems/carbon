@@ -4,6 +4,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Networking.Chat;
+using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -63,11 +64,13 @@ public sealed class ChatLengthTests
     public void TrySend_OneLetterTooMany_IsRefusedBeforeTheConnectionIsAsked()
     {
         int asked = 0;
-        ChatSession session = new(() =>
-        {
-            asked++;
-            return null;
-        });
+        ChatSession session = new(new PacketOutbox(
+            () =>
+            {
+                asked++;
+                return null;
+            },
+            static () => true));
 
         bool sent = session.TrySend(ChatChannel.World, string.Empty, new string('x', ChatLimits.MaxTextLength + 1));
 

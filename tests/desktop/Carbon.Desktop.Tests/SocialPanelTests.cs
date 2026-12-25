@@ -10,6 +10,7 @@ using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -24,7 +25,7 @@ public sealed class SocialPanelTests
     [Fact]
     public void SocialSession_PushedState_IsSorted_AndPresenceUpdatesOneFriend()
     {
-        SocialSession session = new(() => null, static () => { });
+        SocialSession session = new(Outbox.Offline, static () => { });
         using FriendList list = new() { Names = ["Zed", "Ann", "Bob"], Online = [0, 0, 1] };
         session.OnFriendList(list);
 
@@ -43,7 +44,7 @@ public sealed class SocialPanelTests
     [Fact]
     public void SocialSession_BlockedDirectoryAndApplications_UpdateSnapshot()
     {
-        SocialSession session = new(() => null, static () => { });
+        SocialSession session = new(Outbox.Offline, static () => { });
         using BlockedList blocked = new() { Names = ["Zara", "Adam"] };
         session.OnBlockedList(blocked);
         session.Snapshot.BlockedPlayersOrEmpty.Should().Equal("Adam", "Zara");
@@ -87,7 +88,7 @@ public sealed class SocialPanelTests
     [Fact]
     public void SocialSession_GuildInfo_SortsMembers_AndTagsReplaceOrUpdate()
     {
-        SocialSession session = new(() => null, static () => { });
+        SocialSession session = new(Outbox.Offline, static () => { });
         using GuildInfo info = new()
         {
             Name = "Knights",
@@ -195,7 +196,7 @@ public sealed class SocialPanelTests
         state.Open(SocialTab.Friends);
         SocialModalWidget widget = new(state);
         ChatPanelState chat = new();
-        SocialSession session = new(() => null, static () => { });
+        SocialSession session = new(Outbox.Offline, static () => { });
         Carbon.Graphics.Batching.Common.RectangleF content = SocialModalLayout.ContentRect(in window);
         Carbon.Graphics.Batching.Common.RectangleF addInput = FriendsLayout.For(in content).AddInput;
 

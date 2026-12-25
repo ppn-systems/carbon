@@ -25,13 +25,13 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>The quest chain (ADR-107): the server's last status and the requests that change it.</summary>
-/// <param name="tcp">The reliable session once in a world, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="catalog">The synced quest chain.</param>
 /// <param name="npcs">The synced NPCs, for the goal of a talk quest.</param>
 /// <param name="feedback">Where a refusal is told.</param>
-internal sealed class QuestSession(Func<TcpSession?> tcp, SyncedQuestCatalog catalog, SyncedNpcCatalog npcs, SessionFeedback feedback)
+internal sealed class QuestSession(PacketOutbox outbox, SyncedQuestCatalog catalog, SyncedNpcCatalog npcs, SessionFeedback feedback)
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly SyncedQuestCatalog _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly SyncedNpcCatalog _npcs = npcs ?? throw new ArgumentNullException(nameof(npcs));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
@@ -89,7 +89,7 @@ internal sealed class QuestSession(Func<TcpSession?> tcp, SyncedQuestCatalog cat
     /// <summary>Sends a quest command; the status push shows what happened.</summary>
     public bool TrySend(QuestAction action, ulong npcNetworkId, bool tracked)
     {
-        if (_tcp() is not TcpSession { IsConnected: true } tcp)
+        if (_outbox.Ready is not TcpSession { IsConnected: true } tcp)
         {
             return false;
         }
