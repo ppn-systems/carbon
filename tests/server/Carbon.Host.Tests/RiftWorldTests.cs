@@ -770,7 +770,7 @@ public sealed class RiftWorldTests
             }
         }
 
-        f.StepSeconds(4);
+        f.StepSeconds(RiftRules.LastBlowSeconds + RiftRules.BreakSeconds + 1);
         for (int p = 0; p < 8; p++)
         {
             f.LastStatus(parties[p][0]).Room.Should().Be((byte)(RoomOf(f, parties[p][0]).Zone == 3 ? 2 : 1));

@@ -18,6 +18,7 @@ using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Tower;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
@@ -188,11 +189,15 @@ internal sealed class TowerWorldFixture : IDisposable
         this.Step(1);
     }
 
-    /// <summary>Clears the current floor and waits out the rest, until the next wave stands.</summary>
+    /// <summary>
+    /// Clears the current floor and waits out the pause: until the next wave stands, or after the top floor until the
+    /// climber is home.
+    /// </summary>
     public void ClimbOneFloor()
     {
+        bool top = this.Sink.TowerStatuses[^1].Status.Floor >= TowerRules.FloorCount;
         this.ClearWave();
-        this.Step((BreakSeconds * TickRate) + 1);
+        this.Step(((top ? TowerRules.FarewellSeconds : BreakSeconds) * TickRate) + 1);
     }
 
     /// <summary>Leaves a monster one hit from death.</summary>
