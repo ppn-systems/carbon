@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
@@ -16,22 +15,18 @@ using Carbon.Graphics.Windowing.Abstractions;
 namespace Carbon.Graphics.Scenes.Director;
 
 /// <summary>
-/// Orchestrates the active scene hierarchy, modal stack, transition sequencing, and frame dispatches.
+/// Holds the active scene, sequences the transition to the next one and dispatches each frame to it.
 /// Zero heap allocation during normal frame simulation and rendering.
 /// </summary>
 public sealed class SceneDirector : ISceneDirector
 {
-    private readonly List<IScene> _sceneStack = [];
     private readonly SceneTransition _transition = new();
     private readonly SceneContext _context;
     private Texture2D? _whitePixel;
     private bool _disposed;
 
-    /// <inheritdoc/>
-    public IScene? CurrentScene => _sceneStack.Count > 0 ? _sceneStack[^1] : null;
-
-    /// <inheritdoc/>
-    internal int SceneCount => _sceneStack.Count;
+    /// <summary>Gets the mounted scene, or null before the first one.</summary>
+    public IScene? CurrentScene { get; private set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SceneDirector"/> class.
@@ -72,59 +67,12 @@ public sealed class SceneDirector : ISceneDirector
     }
 
     /// <inheritdoc/>
-    internal void PushScene(IScene modalScene, SceneTransitionPayload? data = null)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentNullException.ThrowIfNull(modalScene, nameof(modalScene));
-
-        _context.TransitionData = data;
-
-        if (!modalScene.IsLoaded)
-        {
-            modalScene.Load(_context);
-        }
-
-        _sceneStack.Add(modalScene);
-        modalScene.Enter(_context);
-    }
-
-    /// <inheritdoc/>
-    internal bool PopScene()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        if (_sceneStack.Count <= 1)
-        {
-            return false;
-        }
-
-        int topIndex = _sceneStack.Count - 1;
-        IScene top = _sceneStack[topIndex];
-        _sceneStack.RemoveAt(topIndex);
-
-        top.Leave(_context);
-        top.Unload(_context);
-        top.Dispose();
-
-        if (_sceneStack.Count > 0)
-        {
-            _sceneStack[^1].Enter(_context);
-        }
-
-        return true;
-    }
-
-    /// <inheritdoc/>
     public void Update(double dt)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _transition.Update(dt);
 
-        // Advance simulation on the top-level scene
-        if (_sceneStack.Count > 0)
-        {
-            _sceneStack[^1].Update(_context, dt);
-        }
+        this.CurrentScene?.Update(_context, dt);
     }
 
     /// <inheritdoc/>
@@ -139,11 +87,7 @@ public sealed class SceneDirector : ISceneDirector
             return;
         }
 
-        // Render stack from bottom to top so modal overlays sit properly over underlying scenes
-        for (int i = 0; i < _sceneStack.Count; i++)
-        {
-            _sceneStack[i].Render(_context, spriteBatch, dt);
-        }
+        this.CurrentScene?.Render(_context, spriteBatch, dt);
 
         if (_transition.IsActive && _transition.Alpha > 0.001f)
         {
@@ -174,23 +118,12 @@ public sealed class SceneDirector : ISceneDirector
             _context.Camera.ViewportSize = new Vector2(width, height);
         }
 
-        for (int i = 0; i < _sceneStack.Count; i++)
-        {
-            _sceneStack[i].Resize(_context, width, height);
-        }
+        this.CurrentScene?.Resize(_context, width, height);
     }
 
     private void PerformSwap(IScene nextScene, SceneTransitionPayload? data)
     {
-        for (int i = _sceneStack.Count - 1; i >= 0; i--)
-        {
-            IScene scene = _sceneStack[i];
-            scene.Leave(_context);
-            scene.Unload(_context);
-            scene.Dispose();
-        }
-
-        _sceneStack.Clear();
+        this.ReleaseScene();
 
         _context.TransitionData = data;
         if (_context.WindowWidth > 0 && _context.WindowHeight > 0)
@@ -203,8 +136,21 @@ public sealed class SceneDirector : ISceneDirector
             nextScene.Load(_context);
         }
 
-        _sceneStack.Add(nextScene);
+        this.CurrentScene = nextScene;
         nextScene.Enter(_context);
+    }
+
+    private void ReleaseScene()
+    {
+        if (this.CurrentScene is not { } scene)
+        {
+            return;
+        }
+
+        scene.Leave(_context);
+        scene.Unload(_context);
+        scene.Dispose();
+        this.CurrentScene = null;
     }
 
     private void EnsureWhitePixel()
@@ -224,7 +170,7 @@ public sealed class SceneDirector : ISceneDirector
     }
 
     /// <summary>
-    /// Unloads and disposes all mounted scenes and transition resources.
+    /// Unloads and disposes the mounted scene and the transition resources.
     /// </summary>
     public void Dispose()
     {
@@ -235,15 +181,7 @@ public sealed class SceneDirector : ISceneDirector
 
         _disposed = true;
 
-        for (int i = _sceneStack.Count - 1; i >= 0; i--)
-        {
-            IScene scene = _sceneStack[i];
-            scene.Leave(_context);
-            scene.Unload(_context);
-            scene.Dispose();
-        }
-
-        _sceneStack.Clear();
+        this.ReleaseScene();
 
         _whitePixel?.Dispose();
         _whitePixel = null;
