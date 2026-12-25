@@ -32,6 +32,11 @@ internal static class Program
 
     private static async Task<int> Main(string[] args)
     {
+        if (args is ["--self-test"])
+        {
+            return SelfTest.Run();
+        }
+
         if (args.Length < 2)
         {
             Console.Error.WriteLine("usage: DeadCode <repo-root> <out.tsv>");
@@ -72,13 +77,7 @@ internal static class Program
         Solution solution = workspace.CurrentSolution;
         Console.Error.WriteLine($"loaded {solution.Projects.Count()} projects in {clock.Elapsed.TotalSeconds:0}s");
 
-        // symbol -> reference origins
-        ConcurrentDictionary<ISymbol, Origins> uses = new(SymbolKeyComparer.Instance);
-        ConcurrentDictionary<IParameterSymbol, byte> usedParameters = new(SymbolKeyComparer.Instance);
-        List<(ISymbol Symbol, string Project)> candidates = [];
-        List<IMethodSymbol> methods = [];
-        HashSet<ISymbol> seen = new(SymbolKeyComparer.Instance);
-
+        List<(Compilation Compilation, string ProjectPath, string Name)> compiled = [];
         foreach (Project project in solution.Projects)
         {
             Compilation? compilation = await project.GetCompilationAsync().ConfigureAwait(false);
@@ -92,7 +91,26 @@ internal static class Program
                 Console.Error.WriteLine($"{project.Name}: {error}");
             }
 
-            string projectPath = Relative(root, project.FilePath ?? string.Empty);
+            compiled.Add((compilation, Relative(root, project.FilePath ?? string.Empty), project.Name));
+        }
+
+        (string report, string counts) = Analyze(root, compiled);
+        await File.WriteAllTextAsync(outPath, report).ConfigureAwait(false);
+        Console.Error.WriteLine($"{counts}; {clock.Elapsed.TotalSeconds:0}s");
+        return 0;
+    }
+
+    internal static (string Report, string Counts) Analyze(string root, IReadOnlyList<(Compilation Compilation, string ProjectPath, string Name)> projects)
+    {
+        // symbol -> reference origins
+        ConcurrentDictionary<ISymbol, Origins> uses = new(SymbolKeyComparer.Instance);
+        ConcurrentDictionary<IParameterSymbol, byte> usedParameters = new(SymbolKeyComparer.Instance);
+        List<(ISymbol Symbol, string Project)> candidates = [];
+        List<IMethodSymbol> methods = [];
+        HashSet<ISymbol> seen = new(SymbolKeyComparer.Instance);
+
+        foreach ((Compilation compilation, string projectPath, string name) in projects)
+        {
             bool isTest = projectPath.StartsWith("tests/", StringComparison.Ordinal);
             bool isProduct = s_productRoots.Any(r => projectPath.StartsWith(r, StringComparison.Ordinal));
             // tools/ are not candidates, but what they call is used: the balance simulator and the benchmarks run engine code.
@@ -140,7 +158,7 @@ internal static class Program
                     continue;
                 }
 
-                candidates.Add((type, project.Name));
+                candidates.Add((type, name));
                 foreach (ISymbol member in type.GetMembers())
                 {
                     if (member.IsImplicitlyDeclared || !member.Locations.Any(l => l.IsInSource && !IsGenerated(root, l.SourceTree?.FilePath)) || !seen.Add(member))
@@ -155,13 +173,13 @@ internal static class Program
 
                     if (IsCandidate(member))
                     {
-                        candidates.Add((member, project.Name));
+                        candidates.Add((member, name));
                     }
                 }
             }
         }
 
-        Console.Error.WriteLine($"bound all trees in {clock.Elapsed.TotalSeconds:0}s; {candidates.Count} candidates");
+        Console.Error.WriteLine($"bound all trees; {candidates.Count} candidates");
 
         StringBuilder report = new();
         report.AppendLine("status\tkind\taccess\tsymbol\tlocation\tproject");
@@ -221,9 +239,7 @@ internal static class Program
             }
         }
 
-        await File.WriteAllTextAsync(outPath, report.ToString()).ConfigureAwait(false);
-        Console.Error.WriteLine($"unreferenced {dead}, test-only {testOnly}, generated-only {generatedOnly}, unused parameters {unusedParameters}; {clock.Elapsed.TotalSeconds:0}s");
-        return 0;
+        return (report.ToString(), $"unreferenced {dead}, test-only {testOnly}, generated-only {generatedOnly}, unused parameters {unusedParameters}");
     }
 
     private static void Record(ISymbol? symbol, SyntaxNode node, SemanticModel model, Origin origin, ConcurrentDictionary<ISymbol, Origins> uses, ConcurrentDictionary<IParameterSymbol, byte> usedParameters)
