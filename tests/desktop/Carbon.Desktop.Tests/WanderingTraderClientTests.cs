@@ -32,6 +32,17 @@ public sealed class WanderingTraderClientTests
         ChatLineFormatter.FormatNotice(line).Should().Contain("120").And.Contain("-45");
     }
 
+    [Theory]
+    [InlineData("5", "in 5 min")]
+    [InlineData("1", "in 1 min")]
+    [InlineData("0", "in less than a minute")]
+    public void LeavingNotice_TellsTheTimeThatIsLeft(string minutes, string said)
+    {
+        ChatLine line = new() { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.WanderingTraderLeaving, Args = ["120", "-45", minutes] };
+
+        ChatLineFormatter.FormatNotice(line).Should().Contain(said);
+    }
+
     [Fact]
     public void Minimap_GivesTheWandererItsOwnIcon()
     {
