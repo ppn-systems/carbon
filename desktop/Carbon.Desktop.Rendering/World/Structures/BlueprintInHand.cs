@@ -25,20 +25,7 @@ internal static class BlueprintInHand
             return true;
         }
 
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        ItemSlot held = world.SelectedHotbarSlot < slots.Length ? slots[world.SelectedHotbarSlot] : ItemSlot.Empty;
-        if (!held.IsEmpty &&
-            world.Items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? archetype) &&
-            archetype.Category == ItemCategory.Placeable &&
-            archetype.PlaceableStructureType != 0)
-        {
-            type = (StructureKind)archetype.PlaceableStructureType;
-            return true;
-        }
-
-        type = StructureKind.None;
-        return false;
+        return world.TryGetHeldKit(out type);
     }
 
     /// <summary>Counts the items of a code in the bag; none for a code the catalog does not know.</summary>

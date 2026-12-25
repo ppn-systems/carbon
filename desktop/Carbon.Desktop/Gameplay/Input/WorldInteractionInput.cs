@@ -249,7 +249,7 @@ internal sealed class WorldInteractionInput
                     {
                         palette.IsOpen = true;
                     }
-                    else if (TryGetHeldPlaceableType(_session, out StructureKind heldStructure) &&
+                    else if (_session.TryGetHeldKit(out StructureKind heldStructure) &&
                         (!_session.IsLocalPlayerCreative || this.RotationFor(palette, heldStructure) != StructureRotation.North))
                     {
                         _ = _session.TryPlaceStructure(aimTileX, aimTileY, heldStructure, this.RotationFor(palette, heldStructure));
@@ -270,11 +270,7 @@ internal sealed class WorldInteractionInput
                 !_hud.Hotbar.TryHitTestHotbar(mouseScreen, width, height, out _) &&
                 !_hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out _)))
             {
-                Span<ItemSlot> curSlots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-                _session.CopyInventorySlots(curSlots);
-                ItemSlot active = _session.SelectedHotbarSlot < curSlots.Length ? curSlots[_session.SelectedHotbarSlot] : ItemSlot.Empty;
-                bool blockRepeat = !active.IsEmpty &&
-                    _session.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? activeDef) &&
+                bool blockRepeat = _session.TryGetHeld(out ItemArchetype? activeDef) &&
                     (activeDef.Category is ItemCategory.Consumable or ItemCategory.Placeable ||
                         (activeDef.Capabilities & ToolCapabilities.Fishing) != 0); // holding the button must not reel at once
                 if (!blockRepeat)
@@ -482,34 +478,9 @@ internal sealed class WorldInteractionInput
 
     private static bool IsPlacingBlueprint(IWorldSession session, BuildPaletteState palette) =>
         (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None) ||
-        TryGetHeldPlaceableType(session, out _);
+        session.TryGetHeldKit(out _);
 
-    private static bool TryGetHeldPlaceableType(IWorldSession session, out StructureKind structureType)
-    {
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
-        ItemSlot active = session.SelectedHotbarSlot < slots.Length ? slots[session.SelectedHotbarSlot] : ItemSlot.Empty;
-        if (!active.IsEmpty &&
-            session.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? def) &&
-            def.Category == ItemCategory.Placeable &&
-            def.PlaceableStructureType != 0)
-        {
-            structureType = (StructureKind)def.PlaceableStructureType;
-            return true;
-        }
-
-        structureType = StructureKind.None;
-        return false;
-    }
-
-    private static bool IsHoldingBuildHammer(IWorldSession session)
-    {
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
-        ItemSlot active = session.SelectedHotbarSlot < slots.Length ? slots[session.SelectedHotbarSlot] : ItemSlot.Empty;
-        return !active.IsEmpty &&
-            session.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? def) &&
-            def.Category == ItemCategory.Tool &&
-            (def.Capabilities & ToolCapabilities.Build) != 0;
-    }
+    private static bool IsHoldingBuildHammer(IWorldSession session) =>
+        session.TryGetHeld(out ItemArchetype? item) && item.Category == ItemCategory.Tool &&
+        (item.Capabilities & ToolCapabilities.Build) != 0;
 }
