@@ -395,14 +395,16 @@ public sealed class LuckyWheelWorldTests
     [Fact]
     public async Task Spin_ThatIsRefused_DoesNotStepTheNonce()
     {
-        SkyhavenWheelFixture plain = new(initialTickets: 30);
-        SkyhavenWheelFixture refusedFirst = new(initialTickets: 30);
+        SkyhavenWheelFixture plain = new(initialTickets: 30, includeTradePartner: true);
+        SkyhavenWheelFixture refusedFirst = new(initialTickets: 30, includeTradePartner: true);
 
         LuckyWheelSpinReceipt expected = await SpinAsync(plain.World, HeroConn, plain.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
-        ValueTask<LuckyWheelSpinReceipt> refused = refusedFirst.World.SubmitLuckyWheelSpinAsync(HeroConn, 0UL, spinCount: 1);
+        // The partner stands at the fortune teller without a ticket: refused at the payment, where the draw is.
+        ValueTask<LuckyWheelSpinReceipt> refused =
+            refusedFirst.World.SubmitLuckyWheelSpinAsync(PartnerConn, refusedFirst.FortuneTellerNetworkId, spinCount: 1);
         LuckyWheelSpinReceipt actual = await SpinAsync(refusedFirst.World, HeroConn, refusedFirst.FortuneTellerNetworkId, spinCount: 10).ConfigureAwait(true);
 
-        (await refused.ConfigureAwait(true)).IsOk.Should().BeFalse();
+        (await refused.ConfigureAwait(true)).Error.Should().Be(LuckyWheelError.InsufficientTickets);
         actual.WedgeIndices.ToArray().Should().Equal(expected.WedgeIndices.ToArray());
     }
 

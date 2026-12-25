@@ -49,7 +49,7 @@ public sealed class AchievementWorldTests
         AchievementProbe achievements = new();
         (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements);
         world.Players.TryGetByConnection(Conn, out PlayerState? player).Should().BeTrue();
-        world.Creative.SetPlayerCreativeModeLocked(player!, creative: true);
+        world.CreativeModes.SetCreativeLocked(player!, creative: true);
 
         world.TryCraftRecipe(Conn, PlankRecipe(world), 2).Should().Be(OpStatus.Ok);
         achievements.Ledger.Reach(hero.Id, AchievementCounter.TowerFloor, 30U);
