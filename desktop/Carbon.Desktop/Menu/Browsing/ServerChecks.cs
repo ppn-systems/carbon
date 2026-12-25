@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Ui.Menu.Server;
 
-namespace Carbon.Desktop.Scenes;
+namespace Carbon.Desktop.Menu.Browsing;
 
 /// <summary>The probes of the listed servers: which are running and what each has answered.</summary>
 internal sealed class ServerChecks(IServerProbe probe) : IDisposable
