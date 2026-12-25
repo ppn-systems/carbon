@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
@@ -63,6 +64,25 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
         ServerGameConfig.BindHotReload(_config, _world);
+    }
+
+    [Theory]
+    [InlineData("WoodShelf")]
+    [InlineData("CaveExit")]
+    [InlineData("StoneWall")]
+    public void LoadStructures_WithoutAKindThatVillagesOrCavesBuild_IsRefusedByName(string kind)
+    {
+        this.Edit("structures.json", json =>
+        {
+            JsonObject root = JsonNode.Parse(json)!.AsObject();
+            JsonArray structures = root["structures"]!.AsArray();
+            structures.Remove(structures.Single(s => (string?)s!["type"] == kind));
+            return root.ToJsonString();
+        });
+
+        Action load = () => ServerGameConfig.LoadStructures(GameConfigStore.Load(_configDir).Catalog);
+
+        load.Should().Throw<InvalidDataException>().WithMessage($"structures.json*{kind}*");
     }
 
     [Fact]

@@ -23,6 +23,9 @@ using Carbon.Progression.Races;
 using Carbon.Maps.Weather;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Survival.Config;
@@ -172,7 +175,10 @@ internal sealed record ServerGameConfig(
     public static StructureCatalog LoadStructures(ConfigCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
-        return StructureCatalog.Parse(Read(catalog, "structures.json"));
+        StructureCatalog structures = StructureCatalog.Parse(Read(catalog, "structures.json"));
+        VillageMaterializer.RequireKinds(structures, VillageBuildingCatalog.Default);
+        CavePortalMaterializer.RequireKinds(structures);
+        return structures;
     }
 
     /// <summary>Builds the monster catalog and spawning rules from <c>monsters.json</c> and <c>spawning.json</c>.</summary>
