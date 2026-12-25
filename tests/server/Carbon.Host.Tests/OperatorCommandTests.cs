@@ -29,7 +29,6 @@ using Carbon.Creatures.Components;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Security;
 using Carbon.Testing;
 using FluentAssertions;

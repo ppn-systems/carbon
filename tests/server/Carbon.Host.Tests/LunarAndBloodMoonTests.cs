@@ -16,7 +16,6 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Generators;
 using Carbon.Primitives.Random;
 using Carbon.Testing;

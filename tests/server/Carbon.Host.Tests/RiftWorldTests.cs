@@ -25,7 +25,6 @@ using Carbon.Items.Rift;
 using Carbon.Maps.Rift;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
-using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;

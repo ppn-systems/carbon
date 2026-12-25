@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Nalix.Abstractions.Primitives;
 
-namespace Carbon.Infrastructure.Persistence.InMemory;
+namespace Carbon.Testing.Persistence;
 
 /// <summary>
 /// In-memory <see cref="IRememberTokenStore"/> (tests and stores without a database). Lookups scan with the constant-time

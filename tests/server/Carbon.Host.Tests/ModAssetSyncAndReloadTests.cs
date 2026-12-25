@@ -15,7 +15,6 @@ using Carbon.Application.World;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

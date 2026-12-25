@@ -14,7 +14,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Host.Tests.Fakes;
-using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;

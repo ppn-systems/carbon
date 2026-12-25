@@ -16,7 +16,6 @@ using Carbon.Creatures.Spawning;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

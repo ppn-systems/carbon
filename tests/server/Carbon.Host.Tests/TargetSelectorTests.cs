@@ -14,7 +14,6 @@ using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;

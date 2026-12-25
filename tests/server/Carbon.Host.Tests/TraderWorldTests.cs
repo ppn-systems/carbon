@@ -13,7 +13,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;

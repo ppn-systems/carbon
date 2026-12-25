@@ -2,7 +2,6 @@
 
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.World;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using System;
 using System.Collections.Generic;

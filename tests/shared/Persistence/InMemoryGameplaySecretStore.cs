@@ -5,9 +5,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 
-namespace Carbon.Infrastructure.Persistence.InMemory;
+namespace Carbon.Testing.Persistence;
 
-/// <summary>In-memory <see cref="IGameplaySecretStore"/> (tests and stores without a database).</summary>
+/// <summary>In-memory <see cref="IGameplaySecretStore"/> of the tests.</summary>
 public sealed class InMemoryGameplaySecretStore : IGameplaySecretStore
 {
     private readonly Lock _gate = new();

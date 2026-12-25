@@ -13,7 +13,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Survival.Components;

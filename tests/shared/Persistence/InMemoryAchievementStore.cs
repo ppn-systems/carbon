@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 
-namespace Carbon.Infrastructure.Persistence.InMemory;
+namespace Carbon.Testing.Persistence;
 
-/// <summary>In-memory <see cref="IAchievementStore"/> for tests and ephemeral worlds (ADR-108).</summary>
+/// <summary>In-memory <see cref="IAchievementStore"/> of the tests.</summary>
 public sealed class InMemoryAchievementStore : IAchievementStore
 {
     private readonly ConcurrentDictionary<Guid, CharacterAchievementRecord> _records = new();

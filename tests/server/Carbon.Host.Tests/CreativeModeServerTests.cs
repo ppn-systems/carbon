@@ -15,7 +15,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.ECS;
