@@ -318,6 +318,7 @@ internal static class ArtShowcaseRunner
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             ActorsLootFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "actors_loot.bmp"));
+            FireWeatherSheet.Render(window, geom, sprites, font, ortho, Path.Combine(outputDir, "fire_weather.bmp"));
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroStyleSheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_styles.bmp"), Path.Combine(outputDir, "hero_armour.bmp"));
