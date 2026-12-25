@@ -396,6 +396,19 @@ internal sealed class PlayerActionService
     private void Show(PlayerState state, PlayerAct act, in ItemSlot held) =>
         _acts.Tell(state, act, state.PendingAttackAim, (ushort)held.ItemId);
 
+    // A potion is drunk and what else heals is eaten; a horn or a rune is used up too, and is neither.
+    private void ShowDose(PlayerState state, ItemArchetype def, in ItemSlot held)
+    {
+        if (this.Rules.ItemCatalog.TryGet(def.Id, out ItemCatalogEntry? used) && ConsumableRules.IsDrink(used))
+        {
+            this.Show(state, PlayerAct.Drink, in held);
+        }
+        else if (def.HealHealth > 0f)
+        {
+            this.Show(state, PlayerAct.Eat, in held);
+        }
+    }
+
     private bool TryHoldAttack(PlayerState state)
     {
         uint window = (uint)MathF.Ceiling(AttackInputBuffer.Seconds * _tickRate);
@@ -639,11 +652,7 @@ internal sealed class PlayerActionService
         }
 
         state.IsStatsDirty = true;
-        // A horn or a rune is used up too, and is no drink.
-        if (this.Rules.ItemCatalog.TryGet(def.Id, out ItemCatalogEntry? used) && ConsumableRules.UseOf(def, used) == ConsumableUseKind.Dose)
-        {
-            this.Show(state, PlayerAct.Drink, in activeSlot);
-        }
+        this.ShowDose(state, def, in activeSlot);
 
         if (!state.IsCreative || !def.ResetsAttributes)
         {

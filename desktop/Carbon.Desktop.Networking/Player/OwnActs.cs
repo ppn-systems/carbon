@@ -67,7 +67,7 @@ internal sealed class OwnActs
     }
 
     /// <summary>
-    /// Gets the act of the primary action with <paramref name="held"/> in the hand: a meal, a dose, a thing put down, or
+    /// Gets the act of the primary action with <paramref name="held"/> in the hand: a meal, a drink, a thing put down, or
     /// else a swing. A consumable that is neither eaten nor drunk is no act.
     /// </summary>
     public PlayerAct OfPrimaryAction(ItemArchetype? held)
@@ -84,9 +84,12 @@ internal sealed class OwnActs
                 return PlayerAct.Eat;
             }
 
-            return _items.Rules.ItemCatalog.TryGet(held.Id, out ItemCatalogEntry? entry) && ConsumableRules.UseOf(held, entry) == ConsumableUseKind.Dose
-                ? PlayerAct.Drink
-                : PlayerAct.None;
+            if (_items.Rules.ItemCatalog.TryGet(held.Id, out ItemCatalogEntry? entry) && ConsumableRules.IsDrink(entry))
+            {
+                return PlayerAct.Drink;
+            }
+
+            return held.HealHealth > 0f ? PlayerAct.Eat : PlayerAct.None;
         }
 
         if (held.Category != ItemCategory.Placeable)

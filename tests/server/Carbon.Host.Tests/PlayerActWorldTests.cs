@@ -71,14 +71,13 @@ public sealed class PlayerActWorldTests
     }
 
     [Fact]
-    public void AHornBlown_IsNoDrink()
+    public void AHealingHerb_IsEatenRatherThanDrunk()
     {
-        uint horn = ItemRules.LoadShippedDefaults().Items.All.ToArray().First(static item => item.Code == "war_horn").Id;
-        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(horn, 1));
+        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(StarterGameCatalog.BerryHerb, 3));
 
         Attack(world, spawn);
 
-        sink.PlayerActs.Should().BeEmpty();
+        sink.PlayerActs.Should().ContainSingle().Which.Act.Should().Be(PlayerAct.Eat);
     }
 
     [Fact]
@@ -224,7 +223,7 @@ public sealed class PlayerActWorldTests
             }
         }
 
-        // Hungry and short of breath, so a meal and a drink both do something.
+        // Hurt, hungry and short of breath, so a meal, a herb and a drink all do something.
         CharacterRecord record = new(
             Guid.NewGuid(),
             Guid.NewGuid(),
@@ -233,7 +232,7 @@ public sealed class PlayerActWorldTests
             default,
             position.X,
             position.Y,
-            100f,
+            50f,
             100f,
             SelectedHotbarSlot: 0,
             InventoryBinaryCodec.Serialize(bag),
