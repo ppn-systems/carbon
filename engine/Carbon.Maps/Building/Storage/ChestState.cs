@@ -6,7 +6,7 @@ namespace Carbon.Maps.Building.Storage;
 
 /// <summary>
 /// What one placed storage chest holds (ADR-072): 27 item slots persisted with the chunk the chest stands in
-/// (<see cref="Streaming.ChunkDelta.Chests"/>) and never replicated inside chunk packets.
+/// (<see cref="Streaming.Changes.ChunkContents.Chests"/>) and never replicated inside chunk packets.
 /// </summary>
 public sealed class ChestState
 {

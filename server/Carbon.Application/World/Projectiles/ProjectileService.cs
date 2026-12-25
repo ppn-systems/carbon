@@ -70,7 +70,8 @@ internal sealed class ProjectileService
         byte procLevel = 1,
         bool isWeaponShot = false,
         uint boutId = 0U,
-        Carbon.Progression.Characters.DamageKind damageKind = Carbon.Progression.Characters.DamageKind.Physical)
+        Carbon.Progression.Characters.DamageKind damageKind = Carbon.Progression.Characters.DamageKind.Physical,
+        Combat.MonsterBlow? blow = null)
     {
         ulong netId = _ids.Next();
         Entity proj = _simulation.SpawnNetworkEntity(netId, origin, 4f);
@@ -92,7 +93,8 @@ internal sealed class ProjectileService
             procLevel,
             isWeaponShot,
             boutId,
-            damageKind);
+            damageKind,
+            blow);
         return proj;
     }
 

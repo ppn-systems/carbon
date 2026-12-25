@@ -26,6 +26,7 @@ using Carbon.Desktop.Ui.Menu;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Configuration.Ini;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -55,7 +56,15 @@ public sealed class MenuScreensTests : IDisposable
             .Do(call => _changes.Add((call.Arg<IScene>(), call.Arg<float>())));
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
         IniDocument servers = IniDocument.Parse("[server.home]\nname = Home Realm\nhost = 127.0.0.1\nport = 57207\n[server.far]\nname = Far Shore\nhost = 127.0.0.2\nport = 57207\n");
-        _flow = new MenuFlow(Substitute.For<IWorldSession>(), new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(servers, "127.0.0.1", 57207), _probe);
+        _flow = new MenuFlowBuilder
+        {
+            Session = Substitute.For<IWorldSession>(),
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(servers, "127.0.0.1", 57207),
+            Probe = _probe,
+        }.Build();
     }
 
     public void Dispose()
@@ -195,15 +204,15 @@ public sealed class MenuScreensTests : IDisposable
     [Fact]
     public void StartScene_TitleSplashKeys_AreAllLocalizedAndMatchFlowSelection()
     {
-        MenuFlow.TitleSplashKeys.Should().HaveCount(16);
-        foreach (string key in MenuFlow.TitleSplashKeys)
+        TitleSplash.Keys.Should().HaveCount(16);
+        foreach (string key in TitleSplash.Keys)
         {
             GameText.Get(key).Should().NotBeNullOrWhiteSpace();
             GameText.Get(key).Should().NotBe(key);
         }
 
         using StartScene start = new(_flow);
-        start.ActiveSplashText.Should().Be(GameText.Get(MenuFlow.TitleSplashKeys[_flow.TitleSplashIndex]));
+        start.ActiveSplashText.Should().Be(GameText.Get(TitleSplash.Keys[_flow.Splash.Index]));
     }
 
     [Theory]
@@ -264,7 +273,7 @@ public sealed class MenuScreensTests : IDisposable
         this.Press(Key.Enter);
         screen.Update(_context, 0.016);
 
-        _flow.SelectedServer.Name.Should().Be("Far Shore");
+        _flow.Target.SelectedServer.Name.Should().Be("Far Shore");
         _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<ServerJoinScene>();
     }
 

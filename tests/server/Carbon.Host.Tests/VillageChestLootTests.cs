@@ -390,7 +390,7 @@ public sealed class VillageChestLootTests
                 return false;
             }
 
-            return delta.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out chest);
+            return delta.Contents.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out chest);
         }
 
         public ChestState? ReadChest(int tileX, int tileY) => this.TryReadChest(tileX, tileY, out ChestState? c) ? c : null;

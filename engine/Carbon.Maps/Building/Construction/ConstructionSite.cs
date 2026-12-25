@@ -7,7 +7,7 @@ namespace Carbon.Maps.Building.Construction;
 
 /// <summary>
 /// A blueprint or frame awaiting materials or work. Anchored on its top-left footprint tile and reserving the
-/// whole footprint. Persisted in <see cref="Streaming.ChunkDelta.Sites"/> of the anchor tile's chunk.
+/// whole footprint. Persisted in <see cref="Streaming.Changes.BuildingChanges.Sites"/> of the anchor tile's chunk.
 /// </summary>
 public sealed class ConstructionSite
 {

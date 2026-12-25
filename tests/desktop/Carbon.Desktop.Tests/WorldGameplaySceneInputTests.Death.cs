@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Windowing.Input;
@@ -64,9 +65,9 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         using NamedAudio audio = NamedAudio.Create();
         using GameAudio output = audio.Audio;
-        _flow.Audio = output;
+        using MenuFlow flow = this.BuildFlow(output);
         _session.Progression.Returns(new SyncedProgressionConfig());
-        using WorldGameplayScene scene = new(_flow);
+        using WorldGameplayScene scene = new(flow);
         scene.Load(_context);
         scene.Enter(_context);
         scene.Update(_context, 1.0 / 60.0);

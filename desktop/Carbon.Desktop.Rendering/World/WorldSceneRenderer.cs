@@ -38,6 +38,7 @@ using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -79,7 +80,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly ConstructionSiteRenderer _constructionSites = new();
     private readonly SpriteVfxLayer _vfxLayer = new();
     private SpriteVfxLibrary? _vfxLibrary;
-    private RoofRenderer? _roofs;
+    private Houses? _houses;
     private readonly List<PointLight> _lights = new(128);
     private readonly WorldEffectsPass _effects = new();
     private readonly LootDropTracker _loot = new();
@@ -226,7 +227,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _feel = value;
             _sky.Feel = value;
             _effects.ReduceMotion = value.ReduceMotion;
-            _roofs?.ReduceMotion = value.ReduceMotion;
+            _houses?.Renderer.ReduceMotion = value.ReduceMotion;
         }
     }
 
@@ -256,13 +257,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        if (_roofs is null
+        if (_houses is null
             || _boundSeed != world.WorldSeed
             || !ReferenceEquals(_boundChunkWorld, world.ChunkWorld)
             || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
         {
             _landmarks = world.ChunkWorld.Generator.Landmarks;
-            _roofs = new RoofRenderer(world.ChunkWorld.TileSize, world.ChunkWorld.Generator) { ReduceMotion = this.Feel.ReduceMotion };
+            _houses = new Houses(world.ChunkWorld.TileSize, world.ChunkWorld.Generator);
+            _houses.Renderer.ReduceMotion = this.Feel.ReduceMotion;
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
             _effects.Reset();
@@ -280,15 +282,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Queries whether the player is currently standing inside a landmark building interior.</summary>
     public bool TryGetBuildingAt(Vector2 playerWorld, out RectangleF room)
     {
-        // Rooms of the building grid (village buildings, shrines, player builds) from the roof renderer's last refresh.
-        if (_roofs is not null)
+        // Rooms of the building grid (village buildings, shrines, player builds) from the houses last surveyed.
+        if (_houses is not null)
         {
             if (_boundChunkWorld is not null)
             {
-                _roofs.Refresh(_boundChunkWorld.Buildings, playerWorld.X - 320f, playerWorld.Y - 320f, playerWorld.X + 320f, playerWorld.Y + 320f);
+                _houses.Survey.Refresh(_boundChunkWorld.Buildings, playerWorld.X - 320f, playerWorld.Y - 320f, playerWorld.X + 320f, playerWorld.Y + 320f);
             }
 
-            if (_roofs.TryGetRoomAt(_boundChunkWorld?.Buildings, playerWorld, out room))
+            if (_houses.Place.TryGetBuildingBounds(_boundChunkWorld?.Buildings, playerWorld, out room))
             {
                 return true;
             }
@@ -551,7 +553,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         bool trample = this.Quality != GraphicsQuality.Low;
         _trample.BeginFrame(_animTime);
 
-        this.DrawHouseShadows(chunkWorld, playerPos, minX, minY, maxX, maxY);
+        this.DrawHouseShadows(chunkWorld, playerPos, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
@@ -565,7 +567,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
 
-        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, in skyFrame, _lights, _roofs, _feedback, frameDt, _animTime, _petalDrift, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
+        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, in skyFrame, _lights, _houses?.InView, _feedback, frameDt, _animTime, _petalDrift, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
         this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _sky.Scene.Gloom > 0.02f);
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
@@ -587,12 +589,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.Draw(spriteBatch, _vfxLibrary, in viewProj, additivePass: true);
         }
 
-        if (cameraRig.InteriorBlend > 0.005f && _roofs is not null)
+        if (cameraRig.InteriorBlend > 0.005f && _houses is not null)
         {
             float minLine = _geometryBatch.MinLineThickness;
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(viewProj);
-            _roofs.DrawExteriorMask(_geometryBatch, chunkWorld.Buildings, playerPos, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
+            _houses.Mask.Draw(_geometryBatch, chunkWorld.Buildings, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
             _geometryBatch.End();
             _geometryBatch.MinLineThickness = minLine;
         }
@@ -758,18 +760,23 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    private void DrawHouseShadows(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
+    private void DrawHouseShadows(ChunkWorld2D chunkWorld, Vector2 playerPos, float interiorBlend, float minX, float minY, float maxX, float maxY)
     {
-        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
-        _roofs?.DrawShadows(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
+        if (_houses is null)
+        {
+            return;
+        }
+
+        _houses.Survey.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
+        _houses.Place.Follow(chunkWorld.Buildings, playerPos, interiorBlend);
+        _houses.Renderer.DrawShadows(_geometryBatch, playerPos, minX, minY, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
     }
 
     private void DrawRoofs(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
     {
         // Roofs over enclosed rooms (ADR-025), above everything walking inside them; the player's own room stays open.
-        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
-        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime, _sky.Scene.Light.Night, this.Quality == GraphicsQuality.Low ? default : _sun);
-        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime, _sky.Scene.Light.Night);
+        _houses?.Renderer.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime, _sky.Scene.Light.Night, this.Quality == GraphicsQuality.Low ? default : _sun);
+        _houses?.Lights.Collect(_lights, minX, minY, maxX, maxY, _animTime, _sky.Scene.Light.Night);
     }
 
     private void DrawCanopies(Vector2 playerPos)
@@ -812,10 +819,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         BitmapFont? overlayFont = fontSet?.Ui ?? font;
         if (spriteBatch is not null && overlayFont is not null)
         {
-            RoofRenderer? maskRoofs = cameraRig.InteriorBlend > 0.5f ? _roofs : null;
-            int activeBuilding = maskRoofs is not null
-                ? maskRoofs.ActiveOrFadingBuilding(chunkWorld.Buildings, playerPos, cameraRig.InteriorBlend)
-                : -1;
+            HousesInView? maskHouses = cameraRig.InteriorBlend > 0.5f ? _houses?.InView : null;
+            int activeBuilding = maskHouses is not null ? _houses!.Place.ActiveOrFading : -1;
             Matrix4x4 screenProj = ScreenProjection.TopLeft(viewportWidth, viewportHeight);
             // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
             _geometryBatch.MinLineThickness = 0f;
@@ -836,7 +841,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 lightSpan,
                 showRealmTitles,
                 chunkWorld.Buildings,
-                maskRoofs,
+                maskHouses,
                 activeBuilding,
                 this.Feel,
                 showCombatNumbers,
@@ -854,7 +859,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 showCombatNumbers,
                 fontSet,
                 chunkWorld.Buildings,
-                maskRoofs,
+                maskHouses,
                 activeBuilding);
             _placementGhost.DrawText(spriteBatch, overlayFont, cameraRig, tileSize);
             _constructionSites.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);

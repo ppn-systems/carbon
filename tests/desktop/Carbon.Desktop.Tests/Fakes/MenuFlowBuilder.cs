@@ -1,0 +1,91 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Audio;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Networking.Servers;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Camera;
+using NSubstitute;
+
+namespace Carbon.Desktop.Tests.Fakes;
+
+/// <summary>
+/// Builds the <see cref="MenuFlow"/> of a test, with its parts as the program makes them: what the test does not set is a
+/// substitute, or the program's own object where making it touches nothing.
+/// </summary>
+internal sealed class MenuFlowBuilder
+{
+    public IWorldSession Session { get; init; } = Substitute.For<IWorldSession>();
+
+    public DesktopOptions Options { get; init; } = new();
+
+    public Camera2D Camera { get; init; } = new(1280f, 720f);
+
+    public IRememberedAccountStore Accounts { get; init; } = Substitute.For<IRememberedAccountStore>();
+
+    public ServerDirectory Servers { get; init; } = ServerDirectory.FromIni(null, "127.0.0.1", 7777);
+
+    public IServerProbe? Probe { get; init; }
+
+    public ILocalWorldStore? Worlds { get; init; }
+
+    public ILocalWorld? LocalWorld { get; init; }
+
+    public ModAssetRoots ModAssets { get; init; } = ModAssetRoots.Empty;
+
+    public GameAudio? Audio { get; init; }
+
+    public Func<float?> ReadUiScaleChoice { get; init; } = static () => null;
+
+    public Func<UiSettings> LoadProfileSettings { get; init; } = static () => UiSettings.LoadOrDefault();
+
+    /// <summary>Gets the roll of the line under the title.</summary>
+    public int Splash { get; init; }
+
+    public MenuFlow Build()
+    {
+        UiScaleState? ui = null;
+        EffectiveModAssets? mods = null;
+        try
+        {
+            ui = new UiScaleState(this.ReadUiScaleChoice);
+            mods = new EffectiveModAssets(this.Session, this.Options, this.ModAssets, ui, this.Audio, this.LoadProfileSettings);
+            MenuNotice notice = new();
+            PlayTarget target = new(this.Options, this.Servers);
+            MenuFlow flow = new(
+                this.Session,
+                this.Options,
+                this.Camera,
+                this.Accounts,
+                this.Servers,
+                this.Probe ?? new TcpServerProbe(),
+                this.Worlds ?? new FileLocalWorldStore(this.Options.WorldsDirectory),
+                this.LocalWorld ?? Substitute.For<ILocalWorld>(),
+                ui,
+                this.Audio,
+                this.LoadProfileSettings,
+                notice,
+                new TitleSplash(this.Splash),
+                target,
+                mods,
+                new RememberedSignIns(this.Session, this.Accounts, target, notice),
+                new HeroWorldEntry(this.Session, this.LoadProfileSettings));
+
+            // The flow disposes both.
+            ui = null;
+            mods = null;
+            return flow;
+        }
+        finally
+        {
+            mods?.Dispose();
+            ui?.Dispose();
+        }
+    }
+}
