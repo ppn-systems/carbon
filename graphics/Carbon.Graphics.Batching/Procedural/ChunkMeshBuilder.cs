@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Abstractions;
 
 namespace Carbon.Graphics.Batching.Procedural;
@@ -18,7 +17,7 @@ public sealed class ChunkMeshBuilder
     private const int InitialVertexCapacity = 16384;
     private const int InitialIndexCapacity = 24576;
 
-    private readonly List<VertexColor> _vertices = new(InitialVertexCapacity);
+    private readonly List<GroundVertex> _vertices = new(InitialVertexCapacity);
     private readonly List<uint> _indices = new(InitialIndexCapacity);
 
     /// <summary>
@@ -29,12 +28,12 @@ public sealed class ChunkMeshBuilder
     /// <summary>
     /// Gets a read-only span over the vertices currently recorded in this builder, in draw order.
     /// </summary>
-    internal ReadOnlySpan<VertexColor> Vertices => CollectionsMarshal.AsSpan(_vertices);
+    internal ReadOnlySpan<GroundVertex> Vertices => CollectionsMarshal.AsSpan(_vertices);
 
     /// <summary>
-    /// Gets the number of indices currently recorded in this builder.
+    /// Gets a read-only span over the indices currently recorded in this builder, three per triangle.
     /// </summary>
-    internal int IndexCount => _indices.Count;
+    internal ReadOnlySpan<uint> Indices => CollectionsMarshal.AsSpan(_indices);
 
     /// <summary>
     /// Adds a 2D/2.5D rectangular tile to the chunk mesh.
@@ -43,8 +42,8 @@ public sealed class ChunkMeshBuilder
     /// <param name="size">Width and height of the tile in world units.</param>
     /// <param name="uvRect">Normalized UV rectangle on the texture atlas (0.0 to 1.0).</param>
     /// <param name="color">Vertex tint color.</param>
-    /// <param name="depth">Depth Z coordinate.</param>
-    public void AddTile(Vector2 position, Vector2 size, in RectangleF uvRect, ColorRgba color, float depth = 0f)
+    /// <param name="mark">The <see cref="GroundVertex.Mark"/> of its vertices.</param>
+    public void AddTile(Vector2 position, Vector2 size, in RectangleF uvRect, ColorRgba color, float mark = 0f)
     {
         _ = uvRect;
         uint baseIndex = (uint)_vertices.Count;
@@ -55,10 +54,10 @@ public sealed class ChunkMeshBuilder
         float x1 = position.X + size.X;
         float y1 = position.Y + size.Y;
 
-        _vertices.Add(new VertexColor(x0, y0, depth, packedColor));
-        _vertices.Add(new VertexColor(x1, y0, depth, packedColor));
-        _vertices.Add(new VertexColor(x1, y1, depth, packedColor));
-        _vertices.Add(new VertexColor(x0, y1, depth, packedColor));
+        _vertices.Add(new GroundVertex(new Vector2(x0, y0), mark, packedColor));
+        _vertices.Add(new GroundVertex(new Vector2(x1, y0), mark, packedColor));
+        _vertices.Add(new GroundVertex(new Vector2(x1, y1), mark, packedColor));
+        _vertices.Add(new GroundVertex(new Vector2(x0, y1), mark, packedColor));
 
         _indices.Add(baseIndex + 0);
         _indices.Add(baseIndex + 1);
@@ -73,9 +72,9 @@ public sealed class ChunkMeshBuilder
     /// </summary>
     /// <param name="rect">Rectangle world bounds.</param>
     /// <param name="color">Vertex tint color.</param>
-    /// <param name="depth">Depth Z coordinate.</param>
-    public void AddRectangle(in RectangleF rect, ColorRgba color, float depth = 0f) =>
-        this.AddTile(new Vector2(rect.Left, rect.Top), new Vector2(rect.Width, rect.Height), new RectangleF(0f, 0f, 1f, 1f), color, depth);
+    /// <param name="mark">The <see cref="GroundVertex.Mark"/> of its vertices.</param>
+    public void AddRectangle(in RectangleF rect, ColorRgba color, float mark = 0f) =>
+        this.AddTile(new Vector2(rect.Left, rect.Top), new Vector2(rect.Width, rect.Height), new RectangleF(0f, 0f, 1f, 1f), color, mark);
 
     /// <summary>
     /// Adds a solid colored triangle to the chunk mesh.
@@ -84,15 +83,15 @@ public sealed class ChunkMeshBuilder
     /// <param name="p1">Second vertex coordinate.</param>
     /// <param name="p2">Third vertex coordinate.</param>
     /// <param name="color">Vertex tint color.</param>
-    /// <param name="depth">Depth Z coordinate.</param>
-    public void AddTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba color, float depth = 0f)
+    /// <param name="mark">The <see cref="GroundVertex.Mark"/> of its vertices.</param>
+    public void AddTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba color, float mark = 0f)
     {
         uint baseIndex = (uint)_vertices.Count;
         uint packedColor = color.PackedValue;
 
-        _vertices.Add(new VertexColor(p0.X, p0.Y, depth, packedColor));
-        _vertices.Add(new VertexColor(p1.X, p1.Y, depth, packedColor));
-        _vertices.Add(new VertexColor(p2.X, p2.Y, depth, packedColor));
+        _vertices.Add(new GroundVertex(p0, mark, packedColor));
+        _vertices.Add(new GroundVertex(p1, mark, packedColor));
+        _vertices.Add(new GroundVertex(p2, mark, packedColor));
 
         _indices.Add(baseIndex + 0);
         _indices.Add(baseIndex + 1);
@@ -108,13 +107,13 @@ public sealed class ChunkMeshBuilder
     /// <param name="c0">Colour of the first vertex.</param>
     /// <param name="c1">Colour of the second vertex.</param>
     /// <param name="c2">Colour of the third vertex.</param>
-    /// <param name="depth">Depth Z coordinate.</param>
-    public void AddTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba c0, ColorRgba c1, ColorRgba c2, float depth = 0f)
+    /// <param name="mark">The <see cref="GroundVertex.Mark"/> of its vertices.</param>
+    public void AddTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba c0, ColorRgba c1, ColorRgba c2, float mark = 0f)
     {
         uint baseIndex = (uint)_vertices.Count;
-        _vertices.Add(new VertexColor(p0.X, p0.Y, depth, c0.PackedValue));
-        _vertices.Add(new VertexColor(p1.X, p1.Y, depth, c1.PackedValue));
-        _vertices.Add(new VertexColor(p2.X, p2.Y, depth, c2.PackedValue));
+        _vertices.Add(new GroundVertex(p0, mark, c0.PackedValue));
+        _vertices.Add(new GroundVertex(p1, mark, c1.PackedValue));
+        _vertices.Add(new GroundVertex(p2, mark, c2.PackedValue));
 
         _indices.Add(baseIndex + 0);
         _indices.Add(baseIndex + 1);
@@ -131,7 +130,7 @@ public sealed class ChunkMeshBuilder
     /// <param name="bottomRight">Colour of the bottom-right corner.</param>
     /// <param name="bottomLeft">Colour of the bottom-left corner.</param>
     /// <param name="centre">Colour of the centre.</param>
-    /// <param name="depth">Depth Z coordinate.</param>
+    /// <param name="mark">The <see cref="GroundVertex.Mark"/> of its vertices.</param>
     public void AddGradientRectangle(
         in RectangleF rect,
         ColorRgba topLeft,
@@ -139,7 +138,7 @@ public sealed class ChunkMeshBuilder
         ColorRgba bottomRight,
         ColorRgba bottomLeft,
         ColorRgba centre,
-        float depth = 0f)
+        float mark = 0f)
     {
         uint baseIndex = (uint)_vertices.Count;
         float x0 = rect.Left;
@@ -147,11 +146,11 @@ public sealed class ChunkMeshBuilder
         float x1 = rect.Right;
         float y1 = rect.Bottom;
 
-        _vertices.Add(new VertexColor(x0, y0, depth, topLeft.PackedValue));
-        _vertices.Add(new VertexColor(x1, y0, depth, topRight.PackedValue));
-        _vertices.Add(new VertexColor(x1, y1, depth, bottomRight.PackedValue));
-        _vertices.Add(new VertexColor(x0, y1, depth, bottomLeft.PackedValue));
-        _vertices.Add(new VertexColor((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, depth, centre.PackedValue));
+        _vertices.Add(new GroundVertex(new Vector2(x0, y0), mark, topLeft.PackedValue));
+        _vertices.Add(new GroundVertex(new Vector2(x1, y0), mark, topRight.PackedValue));
+        _vertices.Add(new GroundVertex(new Vector2(x1, y1), mark, bottomRight.PackedValue));
+        _vertices.Add(new GroundVertex(new Vector2(x0, y1), mark, bottomLeft.PackedValue));
+        _vertices.Add(new GroundVertex(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f), mark, centre.PackedValue));
 
         for (uint i = 0; i < 4; i++)
         {
@@ -163,24 +162,23 @@ public sealed class ChunkMeshBuilder
 
     /// <summary>
     /// Marks the vertices added since <paramref name="firstVertex"/> that stand above the lowest of them to sway with the
-    /// wind (z = 1); those at the foot stay (z = 0). Only for shaders that read z as a bend weight.
+    /// wind (mark 1); those at the foot stay (mark 0). Only for shapes that are no ground.
     /// </summary>
     /// <param name="firstVertex">The first vertex of the shape.</param>
     /// <param name="footTolerance">How far above the lowest vertex still counts as the foot.</param>
     public void BendAboveFoot(int firstVertex, float footTolerance)
     {
-        Span<VertexColor> shape = CollectionsMarshal.AsSpan(_vertices)[firstVertex..];
+        Span<GroundVertex> shape = CollectionsMarshal.AsSpan(_vertices)[firstVertex..];
         float foot = float.MinValue;
-        foreach (VertexColor vertex in shape)
+        foreach (GroundVertex vertex in shape)
         {
             foot = MathF.Max(foot, vertex.Position.Y);
         }
 
         for (int i = 0; i < shape.Length; i++)
         {
-            VertexColor vertex = shape[i];
-            float weight = vertex.Position.Y < foot - footTolerance ? 1f : 0f;
-            shape[i] = new VertexColor(vertex.Position.X, vertex.Position.Y, weight, vertex.Color);
+            float weight = shape[i].Position.Y < foot - footTolerance ? 1f : 0f;
+            shape[i] = shape[i] with { Mark = weight };
         }
     }
 

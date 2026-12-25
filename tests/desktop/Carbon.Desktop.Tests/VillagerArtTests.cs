@@ -65,7 +65,8 @@ public sealed class VillagerArtTests
         List<(string Id, HashSet<(int, int)> Cells)> outlines = [];
         foreach (string file in Directory.GetFiles(Path.Combine(ArtRoot(), "npcs"), "*.cvg.json"))
         {
-            outlines.Add((Path.GetFileName(file), Cells(Draw(Compile(file), Direction8.South, "idle", 0f))));
+            using HeadlessGeometry drawn = Draw(Compile(file), Direction8.South, "idle", 0f);
+            outlines.Add((Path.GetFileName(file), Cells(drawn)));
         }
 
         for (int i = 0; i < outlines.Count; i++)
@@ -89,7 +90,7 @@ public sealed class VillagerArtTests
             .Should().BeLessThanOrEqualTo(40, id);
         rig.Shapes.Should().NotContain(s => s.Bone == VectorBoneId.Root, "the ground shadow is the renderer's");
         rig.ClipNames.Should().BeEquivalentTo("idle", "walk");
-        Draw(rig, Direction8.South, "idle", 0f).VertexCount.Should().BeLessThanOrEqualTo(1000, id);
+        VertexCount(rig, Direction8.South).Should().BeLessThanOrEqualTo(1000, id);
     }
 
     [Theory]
@@ -152,8 +153,8 @@ public sealed class VillagerArtTests
         CompiledVectorRig rig = Compile(file);
         CompiledVectorRig bare = rig.Without(VectorBoneId.Headgear);
 
-        VertexColor[] whole = Draw(rig, Direction8.South, "idle", 0f).Vertices.ToArray();
-        VertexColor[] under = Draw(bare, Direction8.South, "idle", 0f).Vertices.ToArray();
+        VertexColor[] whole = Vertices(rig);
+        VertexColor[] under = Vertices(bare);
 
         under.Length.Should().BeLessThan(whole.Length);
         whole.Take(under.Length).Should().Equal(under, "everything but the hat, face and hair included, comes before the hat");
@@ -173,9 +174,9 @@ public sealed class VillagerArtTests
         rig.Look.Should().BeNull();
         int[] vertices =
         [
-            Draw(rig, Direction8.South, "idle", 0f).VertexCount,
-            Draw(rig, Direction8.East, "idle", 0f).VertexCount,
-            Draw(rig, Direction8.North, "idle", 0f).VertexCount,
+            VertexCount(rig, Direction8.South),
+            VertexCount(rig, Direction8.East),
+            VertexCount(rig, Direction8.North),
         ];
         vertices.Should().Equal(south, east, north);
     }
@@ -190,7 +191,7 @@ public sealed class VillagerArtTests
             .. Enumerable.Range(0, 60).Select(i => new RemoteEntityView(
                 (ulong)(i + 1), EntityKind.Npc, "villager", new Vector2(i * 10f, 0f), default, 8f, 100f, 100f, (ushort)s_archetypes[i % s_archetypes.Length], default)),
         ];
-        HeadlessGeometry geometry = new(ArtPixel);
+        using HeadlessGeometry geometry = new(ArtPixel);
         List<PointLight> lights = new(128);
         RectangleF view = new(-2000f, -2000f, 4000f, 4000f);
 
@@ -198,7 +199,7 @@ public sealed class VillagerArtTests
         {
             for (int i = 0; i < 60; i++)
             {
-                geometry.Rewind();
+                geometry.Clear();
                 VectorRigRenderer.DrawEntityRig(
                     geometry.Batch, rigs[i % rigs.Length], crowd[i].Position, Direction8.South, "idle", frame / 60f,
                     isNormalized: false, art: art, overlayTime: frame / 60f);
@@ -243,7 +244,7 @@ public sealed class VillagerArtTests
         for (float t = 0f; t < duration * 2f; t += step)
         {
             // The face is drawn at one clock time, so a blink does not count as work.
-            HeadlessGeometry geometry = new(ArtPixel);
+            using HeadlessGeometry geometry = new(ArtPixel);
             VectorRigRenderer.DrawEntityRig(geometry.Batch, rig, new Vector2(100f, 100f), Direction8.South, "idle", t, isNormalized: false, overlayTime: 0f);
             HashCode hash = default;
             foreach (VertexColor vertex in geometry.Vertices)
@@ -304,12 +305,23 @@ public sealed class VillagerArtTests
 
     private static float Cross(Vector2 a, Vector2 b) => (a.X * b.Y) - (a.Y * b.X);
 
-    private static bool SamePicture(CompiledVectorRig first, CompiledVectorRig second) =>
-        Draw(first, Direction8.South, "idle", 0f).Vertices.SequenceEqual(Draw(second, Direction8.South, "idle", 0f).Vertices);
+    private static bool SamePicture(CompiledVectorRig first, CompiledVectorRig second) => Vertices(first).SequenceEqual(Vertices(second));
+
+    private static VertexColor[] Vertices(CompiledVectorRig rig)
+    {
+        using HeadlessGeometry drawn = Draw(rig, Direction8.South, "idle", 0f);
+        return drawn.Vertices.ToArray();
+    }
+
+    private static int VertexCount(CompiledVectorRig rig, Direction8 direction)
+    {
+        using HeadlessGeometry drawn = Draw(rig, direction, "idle", 0f);
+        return drawn.VertexCount;
+    }
 
     private static VertexColor[] Face(CompiledVectorRig rig, float clock)
     {
-        HeadlessGeometry geometry = new(ArtPixel);
+        using HeadlessGeometry geometry = new(ArtPixel);
         VectorRigRenderer.DrawEntityRig(
             geometry.Batch, rig, new Vector2(100f, 100f), Direction8.South, "idle", 0f, isNormalized: false, art: HeroArt.Library, overlayTime: clock);
         return geometry.Vertices.ToArray();
