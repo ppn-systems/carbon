@@ -233,7 +233,6 @@ internal sealed class WorldBossService
             if (_players.TryGetByConnection(connectionId, out PlayerState? state) &&
                 _statusEffects.Catalog.TryGetByKey(effectKey, out Carbon.Combat.Statuses.Config.StatusEffectDefinition definition))
             {
-                _ = _statusEffects.Attach(_bossEntity);
                 _ = _statusEffects.Apply(_bossEntity, definition, state.Entity, Carbon.Combat.Statuses.StatusSource.Skill, 0);
             }
         }

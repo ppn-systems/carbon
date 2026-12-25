@@ -54,6 +54,11 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TryGiveUpTreasure() => ++this.GivenUp > 0;
 
+    /// <summary>Gets the NPC kinds a talk goal points at: the member has a default body, so the substitute cannot serve it.</summary>
+    public global::System.Collections.Generic.HashSet<ushort> TalkGoals { get; } = [];
+
+    bool global::Carbon.Desktop.Abstractions.World.Quests.IWorldQuestView.IsQuestGoalNpc(ushort archetypeId) => this.TalkGoals.Contains(archetypeId);
+
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
         new global::Carbon.Desktop.Networking.Social.SocialSession(global::Carbon.Desktop.Tests.Fakes.Outbox.Offline, static () => { });

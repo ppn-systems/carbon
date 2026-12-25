@@ -34,7 +34,6 @@ namespace Carbon.Host.Tests;
 /// <c>1x</c> &amp; <c>10x</c> ticket spins, pre-roll bag capacity guarantee, P2P trade bag freeze refusal,
 /// range checks, and Creative Mode free spins.
 /// </summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class LuckyWheelWorldTests
 {
     private const ulong HeroConn = 91UL;
