@@ -240,9 +240,9 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.QuestFar, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Festival, "festival=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.FestivalFar, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
-        { PressOn.Rift, "TrySendRiftCommand(Query,41,0) rift=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
+        { PressOn.Rift, "Rift.TrySend(Query,41,0) rift=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.RiftFar, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
-        { PressOn.Tower, "TrySendTowerCommand(Query,41,0) tower=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
+        { PressOn.Tower, "Tower.TrySend(Query,41,0) tower=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.TowerFar, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Forge, "forge=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.ForgeRefused, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
@@ -316,6 +316,13 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Trading.ClearReceivedCalls();
         _session.Auction.ClearReceivedCalls();
         _session.Parties.ClearReceivedCalls();
+        _session.Rift.ClearReceivedCalls();
+        _session.Tower.ClearReceivedCalls();
+        _session.Travel.ClearReceivedCalls();
+        _session.Forge.ClearReceivedCalls();
+        _session.Farming.ClearReceivedCalls();
+        _session.LuckyWheel.ClearReceivedCalls();
+        _session.Death.ClearReceivedCalls();
         Dictionary<string, string> before = this.ReadHud();
         this.Act(by, at, state is PressOn.PingHeld or PressOn.PingHeldPlacing or PressOn.PingHeldOverHotbar or PressOn.PingHeldOverSkillBar);
         return this.Read(at, before);
@@ -392,7 +399,14 @@ public sealed partial class WorldGameplaySceneInputTests
         foreach (NSubstitute.Core.ICall call in _session.ReceivedCalls()
                      .Concat(_session.Trading.ReceivedCalls())
                      .Concat(_session.Auction.ReceivedCalls())
-                     .Concat(_session.Parties.ReceivedCalls()))
+                     .Concat(_session.Parties.ReceivedCalls())
+                     .Concat(_session.Rift.ReceivedCalls())
+                     .Concat(_session.Tower.ReceivedCalls())
+                     .Concat(_session.Travel.ReceivedCalls())
+                     .Concat(_session.Forge.ReceivedCalls())
+                     .Concat(_session.Farming.ReceivedCalls())
+                     .Concat(_session.LuckyWheel.ReceivedCalls())
+                     .Concat(_session.Death.ReceivedCalls()))
         {
             string name = call.GetMethodInfo().Name;
             if ((!name.StartsWith("Try", StringComparison.Ordinal) || name.StartsWith("TryTake", StringComparison.Ordinal)) && name is not "SelectHotbarSlot" and not "SetLockedTarget")
@@ -419,7 +433,12 @@ public sealed partial class WorldGameplaySceneInputTests
                 });
             }
 
-            effects.Add($"{name}({string.Join(',', shown)})");
+            // Two features name their command alike, so the feature asked stands in front.
+            Type? feature = call.GetMethodInfo().DeclaringType;
+            string owner = feature == typeof(Abstractions.World.Rifts.IRiftSession) ? "Rift."
+                : feature == typeof(Abstractions.World.Towers.ITowerSession) ? "Tower."
+                : string.Empty;
+            effects.Add($"{owner}{name}({string.Join(',', shown)})");
         }
 
         foreach ((string key, string value) in this.ReadHud())

@@ -74,7 +74,7 @@ internal sealed class HudSayingPreview
     // The board is pushed again each frame: a board of the server's own would otherwise take its place.
     private static void PushFinishedBounty(IWorldSession session)
     {
-        if (session.Bounties is not BountySession bounties || bounties.CurrentView.HasActiveContract)
+        if (session.Bounties is not BountySession bounties || bounties.Board.HasActiveContract)
         {
             return;
         }

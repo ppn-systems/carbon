@@ -25,7 +25,7 @@ public sealed class StatusEffectsElement : HudElementView
     internal override void Prepare(in HudStep step)
     {
         // The death screen goes on top (ADR-031): while dead the _strip draws nothing and takes no clicks.
-        _strip.IsSuppressed = (_surface.State.DeathPreview ?? step.World.LocalDeath) is not null;
+        _strip.IsSuppressed = (_surface.State.DeathPreview ?? step.World.Death.View) is not null;
         _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
         _strip.Prepare(step.World, step.Fonts!.Ui, step.BackgroundMouse, step.ViewportWidth);
     }

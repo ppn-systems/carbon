@@ -59,7 +59,7 @@ internal sealed class SettingsPagesWorld : IDisposable
     {
         HudFocusTargets targets = new();
         IWorldSession session = Substitute.For<IWorldSession>();
-        session.Rift.Returns(new RiftView { Phase = _inRun ? RiftPhase.Run : default });
+        session.Rift.View.Returns(new RiftView { Phase = _inRun ? RiftPhase.Run : default });
         _hud.SettingsWindow.CollectFocus(targets, session, SettingsPagesStage.Width, SettingsPagesStage.Height);
         List<RectangleF> stops = new(targets.Count);
         for (int i = 0; i < targets.Count; i++)

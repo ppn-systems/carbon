@@ -106,10 +106,10 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
         return true;
     }
 
-    // The server refuses a member's answer too; saying so here spares the trip. The flag is the rank that may invite.
+    // The server refuses a member's answer too; saying so here spares the trip.
     private void Press(GuildWarAction action)
     {
-        if (action is GuildWarAction.Accept or GuildWarAction.Decline && !_hud.State.Chat.CanInviteToGuild)
+        if (action is GuildWarAction.Accept or GuildWarAction.Decline && !_hud.State.CanAnswerGuildWar)
         {
             _hud.PushNotification(GameText.Get(GuildWarWidget.ResultKey(GuildWarResult.NotOfficer)), NoticeTone.Warning);
             return;

@@ -16,7 +16,7 @@ internal sealed class PointerOverHud(IWorldSession session, HudOverlayRenderer h
     public PointerPlace PlaceOf(Vector2 mouse, int width, int height)
     {
         // The death screen takes the pointer, with the HUD hidden too.
-        if (session.LocalDeath is not null)
+        if (session.Death.View is not null)
         {
             return PointerPlace.Window;
         }

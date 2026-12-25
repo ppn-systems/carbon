@@ -3,6 +3,7 @@
 using System.Numerics;
 using System;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Hud.Social;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
@@ -65,13 +66,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
             mask |= 0b0100;
         }
 
-        bool member = false;
-        for (int i = 0; i < snapshot.Members.Count; i++)
-        {
-            member |= string.Equals(snapshot.Members[i].Name, targetName, StringComparison.OrdinalIgnoreCase);
-        }
-
-        if (targetName.Length > 0 && snapshot.MyRank >= GuildRank.Officer && !member && targetTag.Length == 0)
+        if (targetName.Length > 0 && GuildMemberRights.MayInvite(snapshot, targetName, targetTag))
         {
             mask |= 0b1000;
         }
@@ -118,7 +113,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     {
         if (!surface.State.IsSingleplayer)
         {
-            PlayerTargetWidget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions, f.World.Progression?.Current, surface.Settings.Display.ShowRealmTitles, f.World.GetPlayerTitle(_targets[0].Name ?? string.Empty));
+            PlayerTargetWidget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions, f.World.Progression?.Current, surface.Settings.Display.ShowRealmTitles, f.World.Achievements.GetTitle(_targets[0].Name ?? string.Empty));
         }
     }
 }

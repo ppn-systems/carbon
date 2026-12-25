@@ -594,7 +594,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             ChatPanelLayout.GetPanelRect(viewportWidth, _resources.UiScale.CanvasHeight).Y,
             shared ? _playerTarget.Count : 0,
             shared ? _state.Party?.Members.Count ?? 0 : 0,
-            PetFrameWidget.IsShown(world.Pets));
+            PetFrameWidget.IsShown(world.Pets.View));
     }
 
     /// <summary>Gets where the left column's frames stand this frame (drawing and hit testing).</summary>
@@ -603,8 +603,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     // Heights of the cards centred at the top, so none covers another.
     private void ArrangeTopStack(IWorldReadModel world, int viewportWidth, float frameDt)
     {
-        TowerView tower = world.Tower;
-        RiftView rift = world.Rift;
+        TowerView tower = world.Tower.View;
+        RiftView rift = world.Rift.View;
         BitmapFont font = _resources.ActiveHudFontSet.Ui;
         TopCards cards = new(
             War: WarCardOf(_state),
@@ -612,7 +612,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             ModSync: _modSync.CardOf(font, viewportWidth),
             Target: _target.Card,
             Instance: RunCardFold.IsFolded(world) ? default : tower.IsRunning ? TowerRunWidget.CardOf(in tower) : this.RiftRunDisplay.CardOf(in rift),
-            Defence: DefenceBannerWidget.CardOf(world.LocalDefence),
+            Defence: DefenceBannerWidget.CardOf(world.Defence.View),
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),
             Achievement: _achievement.CardOf(font, viewportWidth),
@@ -699,7 +699,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 BackgroundMouse = mouseScreenPos,
                 Death = down.Death,
                 RespawnWait = down.RiftWait,
-                RespawnPending = _state.DeathPreview is null && world.IsRespawnPending,
+                RespawnPending = _state.DeathPreview is null && world.Death.IsRespawnPending,
             };
             this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);
             this.DrawElements(HudComposition.DeathScreen, spriteBatch, screenProj, in deathFrame);

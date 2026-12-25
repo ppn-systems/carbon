@@ -266,14 +266,14 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void Death_WhileTheChatLineIsOpen_ClosesItAndTheNextEnterRespawns()
     {
         this.Hud.Chat.BeginTypingOnTab();
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
 
         this.Press(Key.Enter);
         this.Watch(1.2);
         this.Press(Key.Enter);
 
         this.Hud.Chat.InputLine.IsTyping.Should().BeFalse();
-        _session.Received(1).TryRequestRespawn(Contracts.Entities.RespawnMode.Sanctuary);
+        _session.Death.Received(1).TryRequestRespawn(Contracts.Entities.RespawnMode.Sanctuary);
     }
 
     [Fact]
@@ -284,9 +284,9 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
 
         ManualClock clock = new();
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(clock, clock.GetTimestamp(), 300)));
+        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(clock, clock.GetTimestamp(), 300)));
         this.Frame();
-        _session.LocalDeath.Returns((DeathView?)null);
+        _session.Death.View.Returns((DeathView?)null);
         this.Frame();
 
         _scene.HudRenderer!.Explored.Way.LootTrail.Should().NotBeNull();
@@ -612,7 +612,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.OpenFurnace();
 
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
         this.Frame();
         this.Frame();
 
@@ -624,7 +624,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     public void DeathScreen_SwallowsKeysAndClosesWindows()
     {
         this.Press(Key.E);
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+        _session.Death.View.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
 
         this.Press(Key.Space);
         this.Press(Key.Escape);

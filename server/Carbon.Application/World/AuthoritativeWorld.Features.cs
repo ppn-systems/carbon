@@ -173,7 +173,10 @@ public sealed partial class AuthoritativeWorld :
     private readonly FarmFields? _fields;
     private readonly Persistence.OwedCharacters _owed;
 
-    private readonly BaseDefenceService _baseDefence;
+    private readonly WarHorn _warHorn;
+    private readonly RaidRound _raidRound;
+    private readonly RaidRecovery _raidRecovery;
+    private readonly RaidMonsters _raidMonsters;
 
     /// <summary>What breaks and comes back. Construction, farming and replication read it too.</summary>
     private readonly DefenceGrounds _defence;

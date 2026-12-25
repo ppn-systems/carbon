@@ -15,7 +15,6 @@ A feature that needs what one class owns takes that class. A narrow interface in
 | `IWorldClock` | Reads the current tick and whether commands are draining | `WorldTickClock` |
 | `ICharacterChanges` | Marks a character changed | `CharacterChanges` |
 | `IRain` | Says whether it rains | `WeatherService` |
-| `IBaseDefenders` | Says whether a player is holding a base against a battle | `BaseDefenceService` |
 | `IWornGear` | Recomputes stats and shows changed gear | `WornGear` |
 | `IGameModes` | Switches survival and creative mode | `CreativeModeService` |
 | `ICreativeMarks` | Remembers who plays in creative mode | `AchievementRecorder` |

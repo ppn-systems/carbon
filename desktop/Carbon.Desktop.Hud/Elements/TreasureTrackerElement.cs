@@ -17,14 +17,14 @@ internal sealed class TreasureTrackerElement(HudSurface surface, HudColumn colum
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
-        return TreasureTrackerWidget.Covers(world.LocalTreasure, width, column.TreasureTrackerTop(width), point)
+        return TreasureTrackerWidget.Covers(world.Treasure.View, width, column.TreasureTrackerTop(width), point)
             ? PlateKind.Plate
             : PlateKind.None;
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (f.World.LocalTreasure is { IsShown: true } card)
+        if (f.World.Treasure.View is { IsShown: true } card)
         {
             TreasureTrackerWidget.DrawSkin(spriteBatch, f.Skin, in card, f.ViewportWidth, column.TreasureTrackerTop(f.ViewportWidth), f.BackgroundMouse, surface.State.TreasureConfirmingGiveUp);
         }
@@ -32,7 +32,7 @@ internal sealed class TreasureTrackerElement(HudSurface surface, HudColumn colum
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (f.World.LocalTreasure is { IsShown: true } hunt)
+        if (f.World.Treasure.View is { IsShown: true } hunt)
         {
             _widget.DrawText(spriteBatch, f.Font, in hunt, f.ViewportWidth, column.TreasureTrackerTop(f.ViewportWidth), surface.State.TreasureConfirmingGiveUp);
         }

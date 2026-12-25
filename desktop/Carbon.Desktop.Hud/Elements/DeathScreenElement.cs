@@ -83,7 +83,7 @@ public sealed class DeathScreenElement : HudElementView
     internal static void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         targets.Add(DeathWindowLayout.Respawn(width, height));
-        if (world.LocalDeath is DeathView death && death.AffordsRevival(world.LocalPlayerDiamonds))
+        if (world.Death.View is DeathView death && death.AffordsRevival(world.LocalPlayerDiamonds))
         {
             targets.Add(DeathWindowLayout.ReviveHere(width, height));
         }

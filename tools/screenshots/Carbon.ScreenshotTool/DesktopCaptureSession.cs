@@ -179,7 +179,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _voyage.IsCaptureWaiting(frame) ||
                 _fishing.IsCaptureWaiting(frame) ||
                 _sample.IsCaptureWaiting(frame) ||
-                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown),
+                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.View.IsSelfDown),
                 _missing ??= this.Missing);
         }
 

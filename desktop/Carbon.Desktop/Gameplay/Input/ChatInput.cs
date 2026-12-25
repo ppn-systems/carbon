@@ -67,11 +67,11 @@ internal sealed class ChatInput
                 _chatPanel.Submit(_session.Chat, _session.LocalPlayerDiamonds);
             }
         }
-        else if (input.ConfirmPressed && this.OpensOnEnter(chat) && _session.LocalDeath is null)
+        else if (input.ConfirmPressed && this.OpensOnEnter(chat) && _session.Death.View is null)
         {
             chat.BeginTypingOnTab();
         }
-        else if (input.ChatPressed && !_hudState.HasActiveModal && !_hudState.IsCapturingText && _session.LocalDeath is null)
+        else if (input.ChatPressed && !_hudState.HasActiveModal && !_hudState.IsCapturingText && _session.Death.View is null)
         {
             chat.BeginCommandTyping();
         }

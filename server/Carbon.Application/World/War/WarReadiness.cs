@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Defence;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
@@ -15,7 +15,7 @@ namespace Carbon.Application.World.War;
 /// </summary>
 internal sealed class WarReadiness(
     Lock gate, PlayerRegistry players, PlayerTradeTable trades, GuildVaultWorldService guildVault,
-    CharacterPersistenceService persistence, IBaseDefenders defenders)
+    CharacterPersistenceService persistence, RaidDefenders defenders)
 {
     /// <summary>Gets the answer; takes the world's lock.</summary>
     public bool IsFreeForWar(ulong connectionId)

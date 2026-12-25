@@ -58,15 +58,14 @@ public sealed class RiftRunElement : HudElementView
 
     private bool IsAsking => _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds);
 
-    private static RiftView Shown(IWorldReadModel world) => RunCardFold.IsFolded(world) ? default : world.Rift;
+    private static RiftView Shown(IWorldReadModel world) => RunCardFold.IsFolded(world) ? default : world.Rift.View;
 
     /// <summary>Handles a click on the rift run's card; returns <see langword="true"/> when it took the click.</summary>
-    public bool HandleRiftRunClick(IWorldReadModel world, IGameplayController controller, Vector2 mousePos, int viewportWidth)
+    public bool HandleRiftRunClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(controller);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        RiftView run = world.Rift;
+        RiftView run = world.Rift.View;
         if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !_open || !run.IsRunning || RunCardFold.IsFolded(world))
         {
             return false;
@@ -80,7 +79,7 @@ public sealed class RiftRunElement : HudElementView
 
         if (_leave.Press(Stopwatch.GetElapsedTime(0).TotalSeconds))
         {
-            _ = controller.TrySendRiftCommand(RiftAction.Leave, 0UL, 0);
+            _ = world.Rift.TrySend(RiftAction.Leave, 0UL, 0);
         }
 
         return true;

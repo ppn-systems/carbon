@@ -72,7 +72,7 @@ internal sealed class EntityPress(IWorldSession session, HudOverlayRenderer hud,
     private bool TryReachWindow(in RemoteEntityView npc, Vector2 aim, out InteractionKind window)
     {
         NpcCapabilities capabilities = session.GetNpcCapabilities(npc.ArchetypeId);
-        window = NpcServices.WindowOf(capabilities, session.IsQuestGoalNpc(npc.ArchetypeId));
+        window = NpcServices.WindowOf(capabilities, session.Quests.IsGoalNpc(npc.ArchetypeId));
         if (window == InteractionKind.None && (capabilities & NpcCapabilities.ForgeArtisan) != 0)
         {
             window = InteractionKind.Forge;

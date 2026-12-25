@@ -129,7 +129,7 @@ public sealed class QuestGuideTests
     [Fact]
     public void AFinishedGoal_HasNoMark()
     {
-        QuestSession session = new(Outbox.Offline, new SyncedQuestCatalog(), new SyncedNpcCatalog(), new SessionFeedback(new Lock()));
+        QuestSession session = new(Outbox.Offline, new SyncedQuestCatalog(), new SyncedNpcCatalog(), new SessionFeedback(new Lock()), new ReplicatedWorld(), new LocalAvatar(new ReplicatedWorld()));
         QuestCatalog chain = QuestCatalog.Embedded;
         int reach = 0;
         while (chain[reach].Id != "deep_forest")

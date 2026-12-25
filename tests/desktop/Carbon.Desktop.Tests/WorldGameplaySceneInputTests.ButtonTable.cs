@@ -418,13 +418,13 @@ public sealed partial class WorldGameplaySceneInputTests
                 this.LayOut();
                 return Centre(TreasureTrackerWidget.DigRect(1280, hud.GetTreasureTrackerTop(1280)));
             case Over.RiftRun:
-                _session.Rift.Returns(new RiftView { Phase = RiftPhase.Run });
+                _session.Rift.View.Returns(new RiftView { Phase = RiftPhase.Run });
                 this.LayOut();
-                RiftView run = _session.Rift;
+                RiftView run = _session.Rift.View;
                 RectangleF rift = RiftRunCardLayout.Panel(1280, in run, open: false, hud.TopStack.Instance);
                 return new Vector2(rift.X + 30f, rift.Y + 16f);
             case Over.TowerRun:
-                _session.Tower.Returns(new TowerView { Phase = TowerPhase.Fighting });
+                _session.Tower.View.Returns(new TowerView { Phase = TowerPhase.Fighting });
                 this.LayOut();
                 RectangleF tower = TowerRunWidget.Panel(1280, hud.TopStack.Instance);
                 return new Vector2(tower.X + 30f, tower.Y + 16f);
