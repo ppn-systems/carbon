@@ -69,7 +69,7 @@ public sealed class CreatureSystems
     /// <param name="worldOrigin">World origin / first player spawn point.</param>
     /// <param name="entropy">Secret roll key source for spawn rolls (ADR-026; never the world seed).</param>
     /// <param name="effects">Host attack side effects.</param>
-    /// <param name="ai">Optional pre-built AI system (e.g. with a walkability grid); must not already be registered.</param>
+    /// <param name="ai">Optional factory of the AI system (e.g. with a walkability grid), given the creatures' body.</param>
     /// <param name="lairs">Optional boss lair source; with <c>spawning.json → bossLairs</c> it registers <see cref="BossLairSystem"/>.</param>
     /// <param name="landLairFactory">Optional factory creating <see cref="ILairSource"/> instances for land boss lairs.</param>
     /// <param name="statusCatalogProvider">Optional status effect catalog provider used to apply behavior effects (e.g. flee buff).</param>
@@ -83,7 +83,7 @@ public sealed class CreatureSystems
         Vector2 worldOrigin,
         IGameplayEntropy entropy,
         IAttackEffects effects,
-        AiBehaviorSystem? ai = null,
+        Func<IAiBody, AiBehaviorSystem>? ai = null,
         ILairSource? lairs = null,
         Func<BossLairConfig, ILairSource>? landLairFactory = null,
         Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog>? statusCatalogProvider = null,
@@ -93,54 +93,8 @@ public sealed class CreatureSystems
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(effects);
 
-        AiBehaviorSystem aiSystem = ai ?? new AiBehaviorSystem();
-        aiSystem.IsMovementBlocked ??= static (entities, entity) =>
-            entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
-            buf is not null &&
-            (buf.ActiveControlMask & (Carbon.Combat.Statuses.CrowdControlMask.Stunned | Carbon.Combat.Statuses.CrowdControlMask.Rooted)) != 0;
-        aiSystem.IsWindingUp ??= static (entities, entity) =>
-            entities.TryGetComponent(entity, out AttackStateComponent attack) && attack.Phase == Carbon.Contracts.Entities.AttackPhase.Windup;
-        aiSystem.GetMoveSpeedScale ??= (entities, entity) => MoveSpeedScale(catalog, entities, entity);
-        Carbon.Combat.Statuses.Config.StatusEffectCatalog? defaultStatusCatalog = null;
-        aiSystem.OnFleeStarted ??= new Action<WorldSimulation, Carbon.Simulation.ECS.Entity>((w, entity) =>
-        {
-            if (!w.Entities.TryGetComponent(entity, out Components.MonsterComponent monster))
-            {
-                return;
-            }
-
-            MonsterDefinition def = catalog.GetDefinition(monster.MonsterIndex);
-            if (def.Behavior.FleeStatusEffectKey is not { Length: > 0 } effectKey)
-            {
-                return;
-            }
-
-            Carbon.Combat.Statuses.Config.StatusEffectCatalog statusCatalog = statusCatalogProvider is not null
-                ? statusCatalogProvider()
-                : (defaultStatusCatalog ??= Carbon.Combat.Statuses.Config.StatusEffectCatalog.LoadShippedDefaults());
-            if (!statusCatalog.TryGetByKey(effectKey, out Carbon.Combat.Statuses.Config.StatusEffectDefinition effectDef))
-            {
-                return;
-            }
-
-            Carbon.Combat.Statuses.StatusEffectBuffer buffer = w.Entities
-                .GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>()
-                .GetOrAdd(entity, static () => new Carbon.Combat.Statuses.StatusEffectBuffer());
-            Carbon.Contracts.Entities.ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
-            ushort tickRate = (ushort)Math.Clamp(w.Clock.TickRate, 1, ushort.MaxValue);
-            Carbon.Combat.Statuses.ActiveStatusEffect active = Carbon.Combat.Statuses.Config.StatusEffectCatalog.CreateActive(
-                effectDef,
-                tickRate,
-                entity,
-                Carbon.Combat.Statuses.StatusSource.Monster,
-                def.ArchetypeId,
-                level: def.Behavior.FleeStatusEffectLevel);
-            _ = buffer.ApplyOrRefresh(in active);
-            if (buffer.ActiveVisualMask != beforeVisual)
-            {
-                w.MarkDirty(entity, Carbon.Simulation.Networking.EntityDirtyMask.Custom);
-            }
-        });
+        CreatureAiBody body = new(catalog, statusCatalogProvider);
+        AiBehaviorSystem aiSystem = ai?.Invoke(body) ?? new AiBehaviorSystem(body);
         AttackSystem attacks = new(catalog.AttackProfiles, effects);
         MonsterBrainSystem brain = new(catalog, attacks);
         MonsterSpawnerSystem spawner = new(catalog, config, surface, worldOrigin, entropy);
@@ -180,22 +134,5 @@ public sealed class CreatureSystems
         }
 
         return new CreatureSystems(aiSystem, brain, attacks, spawner, bossLairs, landLairs, cavernBossLairs);
-    }
-
-    // The AI's own movement: status speed, and a boss's enrage. The brain composes both itself while it fights.
-    private static float MoveSpeedScale(MonsterCatalog catalog, Carbon.Simulation.ECS.EntityRegistry entities, Carbon.Simulation.ECS.Entity entity)
-    {
-        float scale = entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? statuses) &&
-            statuses is not null
-                ? statuses.MoveSpeedScale
-                : 1f;
-        if (!entities.TryGetComponent(entity, out Components.MonsterComponent monster) || !entities.HasHealth(entity))
-        {
-            return scale;
-        }
-
-        MonsterDefinition def = catalog.GetDefinition(monster.MonsterIndex);
-        Carbon.Simulation.ECS.Components.HealthComponent hp = entities.GetHealth(entity);
-        return MonsterBrainSystem.IsEnraged(def, hp.Max > 0f ? hp.Current / hp.Max : 1f) ? scale * def.Enrage.SpeedMultiplier : scale;
     }
 }

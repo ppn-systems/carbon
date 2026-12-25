@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Combat;
@@ -677,19 +676,7 @@ internal sealed class PetService
             return;
         }
 
-        if (_simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(monster, out ThreatTable? threats) && threats is not null)
-        {
-            threats.Remove(companion.Entity);
-        }
-
-        if (_simulation.Entities.HasComponent<AiBrainComponent>(monster))
-        {
-            ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(monster);
-            if (brain.TargetEntity == companion.Entity)
-            {
-                brain = brain with { TargetEntity = owner, RepathCooldownTicks = 0 };
-            }
-        }
+        EnemyLoss.TurnAway(_simulation.Entities, monster, companion.Entity, owner);
     }
 
     private void StepPetTraitLocked(PlayerState state, PetRules rules, PetRecord pet, Vector2 ownerPos)

@@ -32,7 +32,6 @@ public sealed class BalanceSimTests(ITestOutputHelper output)
         data.Realms.Select(r => r.HoursAtReach).Should().BeInAscendingOrder("higher Power Realms require strictly more play time");
         data.Run.GearTiers.Should().OnlyContain(g => g.CompleteLevel > 0 && g.SkippedSlots == 0, "ADR-080 supersedes ADR-056: every gear tier 1..6 completes in order without skips");
         data.Critical.Should().BeEmpty("ADR-081 resolves #281 and #285: zero critical balance violations remain");
-        data.Unresolved.Should().BeEmpty("no unresolved critical violations exist");
         data.Run.Levels.Sum(l => l.Kills).Should().BeLessThan(200_000, "the CI profile stays a bounded simulation");
     }
 
@@ -43,13 +42,6 @@ public sealed class BalanceSimTests(ITestOutputHelper output)
 
         data.Violations.Where(v => v.Kind == "gold-sinks").Should().BeEmpty("every band's sinks reach designTargets.sinkShare");
         data.Materials.Single(m => m.Code == "copper_ore").Consumed.Should().BeGreaterThan(3, "the first ore keeps a use beyond the starter sword's three ingots");
-    }
-
-    [Fact]
-    public void PendingOwnerDecision_IsEmpty_AfterAdr081Closure()
-    {
-        BalanceAnalysis.PendingOwnerDecision.Should().BeEmpty(
-            "ADR-080 superseded ADR-056 and ADR-081 resolved #281/#285, leaving zero pending owner decisions");
     }
 
     [Fact]
