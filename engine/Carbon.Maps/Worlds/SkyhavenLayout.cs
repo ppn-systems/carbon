@@ -131,15 +131,13 @@ public static class SkyhavenLayout
                         ? existing.Type
                         : StructureKind.None);
                 world.Buildings.PlaceStructure(px, py, in tile);
-                if (existingFloor != StructureKind.None || width > 1 || height > 1)
-                {
-                    world.Construction.SetRecord(px, py, new StructureRecord(
-                        StructureOwners.Village,
-                        (byte)dx,
-                        (byte)dy,
-                        StructureRotation.North,
-                        existingFloor));
-                }
+                // ADR-136 D6: a piece without a record belongs to nobody, and nobody's pieces are everybody's to change.
+                world.Construction.SetRecord(px, py, new StructureRecord(
+                    StructureOwners.Village,
+                    (byte)dx,
+                    (byte)dy,
+                    StructureRotation.North,
+                    existingFloor));
             }
         }
     }

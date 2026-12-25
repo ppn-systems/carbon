@@ -105,11 +105,6 @@ internal sealed class BuildingService
         StructureRotation rotation = StructureRotation.North,
         bool requireBuildTool = false)
     {
-        if (_isForbidden)
-        {
-            return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-        }
-
         if (structureType == StructureKind.None)
         {
             return new WorldMutationOutcome(OpStatus.Invalid, 0);
@@ -117,9 +112,7 @@ internal sealed class BuildingService
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_simulation.Entities.HasTransform(state.Entity))
+            if (!this.TryResolveBuilderLocked(connectionId, out PlayerState? state, out BuildActor actor))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -136,7 +129,7 @@ internal sealed class BuildingService
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
 
-            BuildMutationOutcome result = this.PlaceBlueprintLocked(state, tileX, tileY, structureType, rotation);
+            BuildMutationOutcome result = this.PlaceBlueprintLocked(state, actor, tileX, tileY, structureType, rotation);
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
         }
     }
@@ -150,10 +143,6 @@ internal sealed class BuildingService
         bool requireBuildTool = false)
     {
         ArgumentNullException.ThrowIfNull(tiles);
-        if (_isForbidden)
-        {
-            return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-        }
 
         if (structureType == StructureKind.None || tiles.Length == 0 || tiles.Length > 32)
         {
@@ -162,9 +151,7 @@ internal sealed class BuildingService
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_simulation.Entities.HasTransform(state.Entity))
+            if (!this.TryResolveBuilderLocked(connectionId, out PlayerState? state, out BuildActor actor))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -190,7 +177,7 @@ internal sealed class BuildingService
                     continue;
                 }
 
-                BuildMutationOutcome result = this.PlaceBlueprintLocked(state, tx, ty, structureType, rotation, queueBehindActiveJob: placedCount > 0);
+                BuildMutationOutcome result = this.PlaceBlueprintLocked(state, actor, tx, ty, structureType, rotation, queueBehindActiveJob: placedCount > 0);
                 if (result.IsSuccess)
                 {
                     placedCount++;
@@ -410,6 +397,11 @@ internal sealed class BuildingService
     {
         _ = attackerPos;
         _ = activeSlot;
+        if (!this.TryGetBuildActorLocked(state, out BuildActor actor))
+        {
+            return;
+        }
+
         StructureKind structureType = (StructureKind)archetype.PlaceableStructureType;
         int aimTx = (int)MathF.Floor(state.PendingAttackAim.X / _tileSize);
         int aimTy = (int)MathF.Floor(state.PendingAttackAim.Y / _tileSize);
@@ -426,7 +418,7 @@ internal sealed class BuildingService
 
         if (_reach.IsWithinRange(state.Entity, aimTx, aimTy))
         {
-            _ = this.PlaceBlueprintLocked(state, aimTx, aimTy, structureType, StructureRotation.North);
+            _ = this.PlaceBlueprintLocked(state, actor, aimTx, aimTy, structureType, StructureRotation.North);
         }
     }
 
@@ -482,13 +474,8 @@ internal sealed class BuildingService
     /// <summary>
     /// Places a blueprint for <paramref name="state"/>, delivers what the player carries and makes it the player's build job.
     /// </summary>
-    private BuildMutationOutcome PlaceBlueprintLocked(PlayerState state, int tileX, int tileY, StructureKind type, StructureRotation rotation, bool queueBehindActiveJob = false)
+    private BuildMutationOutcome PlaceBlueprintLocked(PlayerState state, in BuildActor actor, int tileX, int tileY, StructureKind type, StructureRotation rotation, bool queueBehindActiveJob = false)
     {
-        if (!this.TryGetBuildActorLocked(state, out BuildActor actor))
-        {
-            return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
-        }
-
         if (_reserved.IsReserved(tileX, tileY, type, rotation))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
@@ -511,11 +498,8 @@ internal sealed class BuildingService
         out BuildActor actor,
         out WorldMutationOutcome failure)
     {
-        if (!_players.TryGetByConnection(connectionId, out state) ||
-            state.IsDead ||
-            !this.TryGetBuildActorLocked(state, out actor))
+        if (!this.TryResolveBuilderLocked(connectionId, out state, out actor))
         {
-            actor = default;
             failure = new WorldMutationOutcome(OpStatus.Forbidden, 0);
             return false;
         }
@@ -530,6 +514,17 @@ internal sealed class BuildingService
         return true;
     }
 
-    private bool TryGetBuildActorLocked(PlayerState state, out BuildActor actor) =>
-        _construction.TryCreateActor(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out actor, state.IsCreative);
+    private bool TryResolveBuilderLocked(ulong connectionId, [NotNullWhen(true)] out PlayerState? state, out BuildActor actor)
+    {
+        actor = default;
+        return _players.TryGetByConnection(connectionId, out state) && !state.IsDead && this.TryGetBuildActorLocked(state, out actor);
+    }
+
+    // ADR-136 D7: every building order needs a builder, so a world without building refuses them all here.
+    private bool TryGetBuildActorLocked(PlayerState state, out BuildActor actor)
+    {
+        actor = default;
+        return !_isForbidden &&
+            _construction.TryCreateActor(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out actor, state.IsCreative);
+    }
 }
