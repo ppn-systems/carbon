@@ -108,6 +108,14 @@ public readonly struct TextArg
         && _decimals == other._decimals
         && string.Equals(_text, other._text, StringComparison.Ordinal);
 
+    /// <summary>Returns the substituted text, numbers with the marks of English; for a test double or a log line.</summary>
+    public override string ToString()
+    {
+        StringBuilder builder = new();
+        this.AppendTo(builder, NumberText.English);
+        return builder.ToString();
+    }
+
     /// <summary>Appends the argument value to <paramref name="builder"/> without boxing.</summary>
     /// <param name="builder">Destination builder.</param>
     /// <param name="numbers">The number marks of the language.</param>

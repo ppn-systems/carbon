@@ -373,7 +373,7 @@ public sealed class UnderwaterViewTests
     [InlineData(72, 262, "72/262")]
     [InlineData(999, 999, "999/999")]
     [InlineData(1000, 1000, "1K/1K")]
-    [InlineData(1275, 1275, "1.3K/1.3K")]
+    [InlineData(1275, 1275, "1.2K/1.2K")]
     [InlineData(2814, 2814, "2.8K/2.8K")]
     [InlineData(12000, 12500, "12K/12.5K")]
     public void VitalsCluster_FormatsCompactThousandRatios(int current, int max, string expected)

@@ -24,6 +24,7 @@ internal sealed class BountyCardPainter
 
     private readonly CachedText _objective = new();
     private readonly CachedText _gold = new();
+    private readonly CachedLabel<(int Version, int Gold)> _singleGold = new();
     private readonly CachedText _diamonds = new();
     private readonly CachedText _tickets = new();
     private readonly CachedText _label = new();
@@ -113,7 +114,7 @@ internal sealed class BountyCardPainter
         (int min, int max) = BountyBoardModalWidget.GoldRange(in c);
         BountyTierSpec spec = c.TierSpec;
         string gold = min == max
-            ? GameText.Numbers.Compact((ulong)max)
+            ? _singleGold.Get((GameText.Current.Version, max), static k => GameText.Numbers.Compact((ulong)k.Gold))
             : _gold.Format(
                 "bounty.reward_range",
                 TextArg.Compact("min", (ulong)min),

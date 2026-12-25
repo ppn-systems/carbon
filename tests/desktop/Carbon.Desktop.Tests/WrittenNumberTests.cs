@@ -40,7 +40,7 @@ public sealed class WrittenNumberTests : IDisposable
     {
         Speak(language);
 
-        SocialTimeFormatter.LevelAndClass(1_999_999UL, classId: 0).Should().Be(expected);
+        SocialTimeFormatter.LevelAndClass(1_999_999UL, classId: byte.MaxValue).Should().Be(expected);
     }
 
     [Theory]
@@ -74,7 +74,7 @@ public sealed class WrittenNumberTests : IDisposable
     {
         Speak(language);
 
-        GameText.Format("skills.tip_cooldown", new TextArg("cd", seconds, decimals: 1)).Should().Be(expected);
+        GameText.Format("hud.skills.tip_cooldown", new TextArg("cd", seconds, decimals: 1)).Should().Be(expected);
     }
 
     [Theory]

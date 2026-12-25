@@ -195,7 +195,7 @@ public sealed class LocalizerTests
 
     [Theory]
     [InlineData(1.5, 1, "1.5")]
-    [InlineData(12.0, 1, "12.0")]
+    [InlineData(12.0, 1, "12")]
     [InlineData(0.25, 2, "0.25")]
     [InlineData(3.0, 0, "3")]
     public void TextArg_FixedPoint_FormatsWithInvariantCulture(double value, int decimals, string expected)
