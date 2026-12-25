@@ -17,7 +17,7 @@ internal static class FallShape
     public const int SheetTo = 24;
     public const int StrandsTo = 50;
 
-    private const float Speed = 46f;
+    private const float FlowPerSecond = 46f;
 
     public const byte None = 0;
     public const byte Water = 1;
@@ -35,7 +35,7 @@ internal static class FallShape
 
         // Threads two cells wide run through the whole height, each with its own stagger.
         int thread = column >> 1;
-        int scroll = below - (int)(time * Speed) + (int)(CellHash.Value(thread, 601) * 64f);
+        int scroll = below - (int)(time * FlowPerSecond) + (int)(CellHash.Value(thread, 601) * 64f);
         int phase = Mod(scroll, 17);
         float strength = CellHash.Value(thread, 602);
         if (below < SheetTo)

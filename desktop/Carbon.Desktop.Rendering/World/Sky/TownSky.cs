@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Rendering.World.Sky;
 internal sealed class TownSky
 {
     // The rock and the falls hang this many tiles below their rim.
-    private const int Reach = 7;
+    private const int HangTiles = 7;
 
     private readonly SkyAtlas _atlas = new();
     private readonly OpenSkyCanvas _open;
@@ -111,7 +111,7 @@ internal sealed class TownSky
         float side = 2f * view.TileSize;
         int firstX = (int)MathF.Floor((view.Bounds.X - side) / chunk);
         int lastX = (int)MathF.Floor((view.Bounds.X + view.Bounds.Width + side) / chunk);
-        int firstY = (int)MathF.Floor((view.Bounds.Y - (Reach * view.TileSize)) / chunk);
+        int firstY = (int)MathF.Floor((view.Bounds.Y - (HangTiles * view.TileSize)) / chunk);
         int lastY = (int)MathF.Floor((view.Bounds.Y + view.Bounds.Height + view.TileSize) / chunk);
         _rock.Tint(view.Hour, view.Night);
         for (int cy = firstY; cy <= lastY; cy++)

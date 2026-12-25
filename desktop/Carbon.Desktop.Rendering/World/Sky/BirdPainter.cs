@@ -12,8 +12,8 @@ internal static class BirdPainter
 {
     private const int GridStep = 380;
     private const float Parallax = 0.72f;
-    private const float SpeedX = 19f;
-    private const float SpeedY = 4f;
+    private const float DriftEast = 19f;
+    private const float DriftSouth = 4f;
     private const int Birds = 5;
 
     private static readonly ColorRgba s_bird = new(0x2A, 0x34, 0x58);
@@ -29,7 +29,7 @@ internal static class BirdPainter
 
         ColorRgba bird = s_bird.WithAlphaFactor(showing * 0.9f);
         ColorRgba belly = s_belly.WithAlphaFactor(showing * 0.9f);
-        Vector2 offset = (view.Camera * Parallax) + new Vector2(view.Time * SpeedX, view.Time * SpeedY);
+        Vector2 offset = (view.Camera * Parallax) + new Vector2(view.Time * DriftEast, view.Time * DriftSouth);
         (int firstX, int lastX) = CloudPlacement.Grid(view.Bounds.X, view.Bounds.X + view.Bounds.Width, offset.X, GridStep, 120f);
         (int firstY, int lastY) = CloudPlacement.Grid(view.Bounds.Y, view.Bounds.Y + view.Bounds.Height, offset.Y, GridStep, 80f);
         for (int gridY = firstY; gridY <= lastY; gridY++)
