@@ -131,7 +131,7 @@ internal sealed class GroundLootPickupService
         }
 
         _onItemPickedUp?.Invoke(state, metaItem.ItemId);
-        _groundLoot.ApplyPickup(lootNetId, lootEnt, lootPos, in meta, remainder);
+        _groundLoot.ApplyPickup(lootNetId, lootEnt, in meta, remainder);
         return true;
     }
 
@@ -152,7 +152,7 @@ internal sealed class GroundLootPickupService
 
         _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
         _markInventoryDirty(state); // marks the character dirty, so the new balance is saved with it (ADR-012 D2)
-        _groundLoot.ApplyPickup(lootNetId, lootEnt, lootPos, in meta, 0);
+        _groundLoot.ApplyPickup(lootNetId, lootEnt, in meta, 0);
         return true;
     }
 }

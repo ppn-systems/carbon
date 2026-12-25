@@ -198,7 +198,7 @@ public sealed class RepairWorldTests
         public StationHarness()
         {
             WorldSimulation simulation = new();
-            GroundLootService loot = new(simulation, () => this.Rules, () => 9_000UL, () => 50UL, (_, _) => { });
+            GroundLootService loot = new(simulation, () => this.Rules, () => 9_000UL, () => 50UL, _ => { });
             this.Inventory = new InventoryService(
                 simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), () => this.Rules, () => null, () => 50UL,
                 (_, _, _) => this.BlacksmithNearby, loot, new OutboundTickBuffer(), _ => { });
@@ -234,19 +234,16 @@ public sealed class RepairWorldTests
             _factory = factory;
             this.Economy = economy;
             this.Characters = new SqliteCharacterStore(factory);
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                this.Characters,
-                this.Sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = this.Characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
         }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public GameEconomy Economy { get; }
 

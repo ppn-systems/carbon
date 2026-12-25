@@ -236,6 +236,20 @@ internal sealed class RiftModalWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("rift.decline"), in decline, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
     }
 
+    /// <summary>
+    /// What the result of a cleared run says about its gold: the amount; that the day's rewards are used up when nothing
+    /// at all was given; or null when only items were, the gold waiting for room in the wallet (the chat line says why).
+    /// </summary>
+    internal string? GoldLine(in RiftView view, int version)
+    {
+        if (view.Gold > 0)
+        {
+            return _gold.Get((view.Gold, version), static k => GameText.Format("rift.reward", new TextArg("gold", k.Gold)));
+        }
+
+        return view.Shards == 0 && view.Scrolls == 0 ? GameText.Get("rift.reward_spent") : null;
+    }
+
     /// <summary>What the result says about the items of the run, or null when there were none.</summary>
     internal string? ItemLine(in RiftView view, int version) => view.Shards == 0 && view.Scrolls == 0
         ? null
@@ -251,13 +265,15 @@ internal sealed class RiftModalWidget
         RectangleF body = new(head.X, head.Y + 60f, head.Width, 30f);
         if (view.EndReason == RiftEndReason.Completed)
         {
-            string gold = view.Gold > 0
-                ? _gold.Get((view.Gold, version), static k => GameText.Format("rift.reward", new TextArg("gold", k.Gold)))
-                : GameText.Get("rift.reward_spent");
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, gold, in body, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+            string? gold = this.GoldLine(in view, version);
+            if (gold is not null)
+            {
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, gold, in body, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+            }
+
             if (this.ItemLine(in view, version) is { } items)
             {
-                RectangleF row = new(body.X, body.Y + 34f, body.Width, body.Height);
+                RectangleF row = new(body.X, body.Y + (gold is null ? 0f : 34f), body.Width, body.Height);
                 NineSliceUiSkin.DrawCenteredText(spriteBatch, font, items, in row, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
                 if (view.ItemsMailed)
                 {

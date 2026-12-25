@@ -62,7 +62,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
         GameConfigStore store = GameConfigStore.Load(configDir, modsDirectory: modsDir);
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 1,
-            sink: new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink());
+            sink: new RecordingOutboundSink());
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
         ChatService chat = new(new ChatRules(), world.OutboundSink, world, null, () => world.CurrentTick);

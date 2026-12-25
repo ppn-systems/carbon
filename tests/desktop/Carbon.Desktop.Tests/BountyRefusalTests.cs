@@ -1,0 +1,94 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.S2C;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Networking.Bounties;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The bounty board says why the server refused (ADR-077, ADR-120).</summary>
+public sealed class BountyRefusalTests
+{
+    [Theory]
+    [InlineData(OpStatus.OutOfRange, BountyRefusal.TooFar)]
+    [InlineData(OpStatus.Conflict, BountyRefusal.NotPossible)]
+    [InlineData(OpStatus.Forbidden, BountyRefusal.NotPossible)]
+    public void OnStatus_ARefusalWithContracts_ShowsItUntilTheNextGoodAnswer(OpStatus status, BountyRefusal shown)
+    {
+        BountySession session = new(static () => null);
+
+        Apply(session, status, 1);
+
+        session.CurrentView.Refusal.Should().Be(shown);
+        session.CurrentView.Contracts.Should().ContainSingle();
+
+        Apply(session, OpStatus.Ok, slots: 1);
+
+        session.CurrentView.Refusal.Should().Be(BountyRefusal.None);
+    }
+
+    [Fact]
+    public void OnStatus_ARefusalWithoutContracts_KeepsTheBoardAndSaysWhy()
+    {
+        BountySession session = new(static () => null);
+        Apply(session, OpStatus.Ok, slots: 1);
+
+        Apply(session, OpStatus.NotFound, slots: 0);
+
+        session.CurrentView.Refusal.Should().Be(BountyRefusal.NotPossible);
+        session.CurrentView.Contracts.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WalletFull_BeforeOrAfterTheAnswer_SaysThereIsNoRoom(bool noticeFirst)
+    {
+        BountySession session = new(static () => null);
+        using SystemNotice notice = new() { Kind = SystemNoticeKind.WalletFull, Args = ["gold", "20"] };
+
+        if (noticeFirst)
+        {
+            session.OnNotice(notice);
+        }
+
+        Apply(session, OpStatus.Conflict, slots: 1);
+        if (!noticeFirst)
+        {
+            session.OnNotice(notice);
+        }
+
+        session.CurrentView.Refusal.Should().Be(BountyRefusal.NoRoom);
+    }
+
+    [Theory]
+    [InlineData(BountyRefusal.TooFar, "bounty.error.too_far")]
+    [InlineData(BountyRefusal.NotPossible, "bounty.error.not_possible")]
+    [InlineData(BountyRefusal.NoRoom, "bounty.error.no_room")]
+    public void RefusalText_IsInTheLocale(BountyRefusal refusal, string key) =>
+        BountyTextFormatter.RefusalText(refusal).Should().NotBeNullOrWhiteSpace().And.NotBe(key);
+
+    [Theory]
+    [InlineData("gold")]
+    [InlineData("diamond")]
+    public void WalletFullLine_NamesTheAmount(string currency)
+    {
+        ChatLine line = new() { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.WalletFull, Args = [currency, "12345"] };
+
+        ChatLineFormatter.FormatNotice(line).Should().Contain("12345").And.NotContain("chat.notice");
+    }
+
+    private static void Apply(BountySession session, OpStatus status, int slots)
+    {
+        using BountyStatusSync packet = new() { Status = status, DayNumber = 1, SlotIndices = new byte[slots] };
+        session.OnStatus(packet);
+    }
+}
