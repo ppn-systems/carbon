@@ -24,7 +24,7 @@ internal sealed class StatusRig
         this.Saved = new StatusSaveCodec(() => this.Service!.Catalog, TickRate);
         this.Service = new StatusEffectService(this.Simulation, TickRate, catalog, this.Saved);
         this.Hits = new MonsterHitStatuses(this.Service, this.Monsters, TestGameplayEntropy.Create(entropyLabel));
-        this.FromNeeds = new NeedsStatusEffects(this.Simulation, () => this.Service.Catalog);
+        this.FromNeeds = new NeedsStatusEffects(this.Simulation, this.Service);
         this.OwnerList = new OwnerStatusList(this.Service, this.FromNeeds, TickRate);
         this.Player = this.Simulation.SpawnEntity(Vector2.Zero, radius: 8f);
         this.Simulation.Entities.SetComponent(this.Player, NeedsComponent.CreateFull(this.Needs));

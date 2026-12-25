@@ -283,6 +283,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.ItemRules.RecipeCatalog.TryGetByCode("wood_plank", out CraftingRecipe? plankRecipe).Should().BeTrue();
             world.ItemRules.RecipeCatalog.TryGetByCode("stone_pickaxe", out CraftingRecipe? pickRecipe).Should().BeTrue();
             world.TryCraftRecipe(101UL, recipeId: (ushort)plankRecipe!.Id, quantity: 2).Should().Be(OpStatus.Ok);
+            world.StepFixedTick();
             sink.SlotChanges.Should().NotBeEmpty();
             world.TryCraftRecipe(101UL, recipeId: (ushort)pickRecipe!.Id, quantity: 1).Should().Be(OpStatus.OutOfRange, "stone pickaxe is crafted at a workbench");
             world.TryCraftRecipe(101UL, recipeId: 9999, quantity: 1).Should().Be(OpStatus.NotFound);
@@ -656,7 +657,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             WorldMutationOutcome outcome = world.TryEnchantItem(801UL, PlayerInventoryLayout.ChestSlot, (ushort)StarterGameCatalog.IronChestplate, EnchantAction.Enchant, scroll, 0);
             outcome.Status.Should().Be(OpStatus.Ok);
 
-            // Asserted before any tick: outside a tick drain the enchant sends the look straight away (non-tick-drain branch).
+            world.StepFixedTick();
             sink.ArmorFxChanges.Skip(before).Should().Contain(c => c.EntityNetworkId == smith.PlayerNetworkId && c.ArmorFx.ChestGlow != 0,
                 "enchanting worn armour re-broadcasts the equipment look carrying its packed glow");
         }
@@ -2018,6 +2019,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             fee.Should().BePositive();
             world.Wallets.TryGetWalletBalances(990UL, out long gold, out _).Should().BeTrue();
             gold.Should().Be(100 - fee, "the forge fee is a gold sink");
+            world.StepFixedTick();
             sink.WalletSyncs.Should().Contain(w => w.ConnectionId == 990UL && w.Gold == gold);
             List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];
             world.TryGetInventorySnapshot(990UL, inventory).Should().BeTrue();

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Application.World.Bouts;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
@@ -13,8 +15,8 @@ namespace Carbon.Application.World.Duels;
 /// <summary>Holds what a fighter had before a duel and gives it back when it ends (ADR-084 D5).</summary>
 /// <param name="simulation">The simulation (health).</param>
 /// <param name="statusEffects">The status effects.</param>
-/// <param name="onStarted">Readies a player who just became a fighter.</param>
-internal sealed class DuelHold(WorldSimulation simulation, StatusEffectService statusEffects, Action<PlayerState> onStarted)
+/// <param name="bouts">Readies a player who just became a fighter; built after the duels it ends, hence late.</param>
+internal sealed class DuelHold(WorldSimulation simulation, StatusEffectService statusEffects, Late<BoutService> bouts)
 {
     /// <summary>Makes <paramref name="state"/> the fighter on <paramref name="side"/>, keeping what they have now.</summary>
     public void Take(ActiveDuel duel, int side, PlayerState state, PlayerState opponent)
@@ -25,7 +27,7 @@ internal sealed class DuelHold(WorldSimulation simulation, StatusEffectService s
             statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer buffer) ? buffer.ActiveEffects : default);
         duel.Fighters[side] = fighter;
         state.Bout = fighter;
-        onStarted(state);
+        bouts.Value.OnDuelStartedLocked(state);
     }
 
     /// <summary>Ends the player's part as a fighter and puts back what they had.</summary>

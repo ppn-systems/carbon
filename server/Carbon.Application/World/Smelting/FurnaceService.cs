@@ -57,7 +57,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
     private readonly Action<int, int> _markChunkDirty;
-    private readonly Action<int, int, StructureTile> _onLitChanged;
+    private readonly AreaOfInterest _area;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagFrozen;
     private readonly List<long> _active = new(64);
@@ -79,7 +79,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     /// <param name="outbound">Outbound tick buffer.</param>
     /// <param name="groundLoot">Ground loot, for the contents of a demolished furnace.</param>
     /// <param name="markChunkDirty">Marks a tile's chunk for saving.</param>
-    /// <param name="onLitChanged">Replicates a furnace whose lit state changed.</param>
+    /// <param name="area">Who is near a tile, told when a furnace's lit state changes.</param>
     /// <param name="markInventoryDirty">Marks a player's inventory for saving.</param>
     /// <param name="isBagFrozen">Whether a player's bag is frozen by an open player-to-player trade (ADR-059).</param>
     public FurnaceService(
@@ -93,7 +93,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
         Action<int, int> markChunkDirty,
-        Action<int, int, StructureTile> onLitChanged,
+        AreaOfInterest area,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool>? isBagFrozen = null)
     {
@@ -107,7 +107,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
-        _onLitChanged = onLitChanged ?? throw new ArgumentNullException(nameof(onLitChanged));
+        _area = area ?? throw new ArgumentNullException(nameof(area));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _isBagFrozen = isBagFrozen ?? (static _ => false);
         _execute = this.Execute;
@@ -636,7 +636,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     {
         if (_chunkWorld.Buildings.SetFurnaceLit(tileX, tileY, lit, out StructureTile updated))
         {
-            _onLitChanged(tileX, tileY, updated);
+            this.ReplicateLit(tileX, tileY, updated);
         }
     }
 
@@ -688,5 +688,16 @@ internal sealed class FurnaceService : IWorldSmeltingService
     {
         tileX = (int)(key >> 32);
         tileY = (int)(uint)key;
+    }
+
+    // Sends a furnace whose lit state changed to the players near it (ADR-053).
+    private void ReplicateLit(int tileX, int tileY, StructureTile updated)
+    {
+        _markChunkDirty(tileX, tileY);
+        (int offset, int count) = _area.AppendTileRecipients(tileX, tileY);
+        if (count > 0)
+        {
+            _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, count, tileX, tileY, (byte)updated.Type, (byte)updated.DoorState));
+        }
     }
 }

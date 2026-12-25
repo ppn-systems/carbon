@@ -91,36 +91,4 @@ internal sealed class AreaOfInterest
 
         return (offset, count);
     }
-
-    /// <summary>Copies the viewers of the tile into a stack or pooled buffer (zero steady-state allocation).</summary>
-    public void SnapshotTileViewers(int tileX, int tileY, ref PostLockBuffer<ulong> buffer)
-    {
-        this.CollectTileViewers(tileX, tileY, _scratch);
-        buffer.CopyFrom(_scratch);
-    }
-
-    /// <summary>Copies the connections near the player into a stack or pooled buffer (zero steady-state allocation).</summary>
-    public void SnapshotNearby(PlayerState state, ref PostLockBuffer<ulong> buffer)
-    {
-        if (!_simulation.Entities.HasTransform(state.Entity))
-        {
-            buffer.Dispose();
-            return;
-        }
-
-        this.CollectViewers(_simulation.Entities.GetTransform(state.Entity).Position, _scratch);
-        buffer.CopyFrom(_scratch);
-    }
-
-    /// <summary>Copies every connection of the world into the buffer.</summary>
-    public void SnapshotEveryone(ref PostLockBuffer<ulong> buffer)
-    {
-        _scratch.Clear();
-        foreach (ulong connection in _players.ConnectionIds)
-        {
-            _scratch.Add(connection);
-        }
-
-        buffer.CopyFrom(_scratch);
-    }
 }

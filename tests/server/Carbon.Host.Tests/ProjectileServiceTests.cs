@@ -45,7 +45,7 @@ public sealed class ProjectileServiceTests
         Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 30U);
         h.Move(proj, Vector2.Zero, new Vector2(40f, 0f));
 
-        h.Projectiles.Step();
+        h.Projectiles.Step(h.Hits);
 
         h.Hits.MonsterHits.Should().Equal(near);
         h.Hits.MonsterHits.Should().NotContain(far);
@@ -63,7 +63,7 @@ public sealed class ProjectileServiceTests
         h.Move(proj, Vector2.Zero, new Vector2(40f, 0f));
         h.Physics.WallHit = true;
 
-        h.Projectiles.Step();
+        h.Projectiles.Step(h.Hits);
 
         h.Hits.MonsterHits.Should().BeEmpty();
         h.Projectiles.Count.Should().Be(0);
@@ -80,7 +80,7 @@ public sealed class ProjectileServiceTests
         Entity proj = h.Projectiles.Spawn(9UL, 0UL, fromPlayer: false, Vector2.Zero, new Vector2(100f, 0f), 1, 6f, false, 30U);
         h.Move(proj, Vector2.Zero, new Vector2(40f, 0f));
 
-        h.Projectiles.Step();
+        h.Projectiles.Step(h.Hits);
 
         h.Hits.PlayerSegments.Should().Equal((Vector2.Zero, new Vector2(40f, 0f)));
         h.Projectiles.Count.Should().Be(expectedCount);
@@ -97,11 +97,11 @@ public sealed class ProjectileServiceTests
         Harness h = new();
         Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 3U);
 
-        h.Projectiles.Step();
-        h.Projectiles.Step();
+        h.Projectiles.Step(h.Hits);
+        h.Projectiles.Step(h.Hits);
         h.Projectiles.Count.Should().Be(1, "3 ticks of lifetime survive two steps");
 
-        h.Projectiles.Step();
+        h.Projectiles.Step(h.Hits);
         h.Projectiles.Count.Should().Be(0);
         h.Simulation.Entities.IsAlive(proj).Should().BeFalse();
     }
@@ -132,7 +132,7 @@ public sealed class ProjectileServiceTests
         private readonly NetworkIds _ids = new(9000UL);
 
         public Harness() =>
-            this.Projectiles = new ProjectileService(this.Simulation, this.Physics, MonsterLayer, _ids, this.Hits);
+            this.Projectiles = new ProjectileService(this.Simulation, this.Physics, MonsterLayer, _ids);
 
         public WorldSimulation Simulation { get; } = new();
 

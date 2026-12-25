@@ -6,7 +6,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Abstractions.World.Sinks;
 
 namespace Carbon.Application.World.Players;
 
@@ -60,20 +59,4 @@ internal readonly record struct EquipmentLook(
                 FeetLevel: feet.UpgradeLevel,
                 FeetGlow: enchantments.GetGlow(feet.Enchantments).Pack()));
     }
-
-    /// <summary>Sends this look to <paramref name="recipients"/>.</summary>
-    public void SendTo(IEntityReplicationSink sink, ReadOnlySpan<ulong> recipients) =>
-        sink.SendEntityEquipmentChanged(
-            recipients,
-            this.NetworkId,
-            this.HeadId,
-            this.ChestId,
-            this.LegsId,
-            this.FeetId,
-            this.WeaponId,
-            this.WeaponUpgrade,
-            this.Power,
-            this.MaxHealth,
-            this.WeaponEnchantLines,
-            this.ArmorFx);
 }

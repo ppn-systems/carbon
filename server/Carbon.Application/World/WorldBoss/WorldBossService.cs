@@ -7,7 +7,6 @@ using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Threading;
-using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
@@ -101,7 +100,7 @@ internal sealed class WorldBossService
     private readonly BagLocks _bags;
     private readonly PlayerDeeds _deeds;
     private readonly PowerAwardService _power;
-    private readonly Func<ISystemNoticeService?> _notices;
+    private readonly NoticeBoard _notices;
     private readonly WorldChatService _playerNotices;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
@@ -157,7 +156,7 @@ internal sealed class WorldBossService
         BagLocks bags,
         PlayerDeeds deeds,
         PowerAwardService power,
-        Func<ISystemNoticeService?> notices,
+        NoticeBoard notices,
         WorldChatService playerNotices,
         AreaOfInterest viewers)
     {
@@ -1001,7 +1000,7 @@ internal sealed class WorldBossService
 
             for (int c = 0; c < here.Count; c++)
             {
-                _notices()?.Notify(here[c], kind, args);
+                _notices.Service?.Notify(here[c], kind, args);
             }
         }
 

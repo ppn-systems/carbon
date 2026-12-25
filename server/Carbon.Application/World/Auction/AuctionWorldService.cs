@@ -16,6 +16,8 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Simulation.World;
 
+using Carbon.Application.World.Needs;
+
 namespace Carbon.Application.World.Auction;
 
 /// <summary>
@@ -32,7 +34,7 @@ internal sealed class AuctionWorldService
     private readonly CharacterPersistenceService _persistence;
     private readonly WorldTables _tables;
     private readonly Func<Vector2, bool> _isNearAuctioneer;
-    private readonly Func<uint, bool> _isPerishable;
+    private readonly NeedsService _needs;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
     private readonly IWorldClock _clock;
@@ -44,7 +46,7 @@ internal sealed class AuctionWorldService
         HeldCharacterSettlement settlement,
         WorldTables tables,
         Func<Vector2, bool> isNearAuctioneer,
-        Func<uint, bool> isPerishable,
+        NeedsService needs,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
         IWorldClock clock)
@@ -55,7 +57,7 @@ internal sealed class AuctionWorldService
         _settlement = settlement;
         _tables = tables;
         _isNearAuctioneer = isNearAuctioneer;
-        _isPerishable = isPerishable;
+        _needs = needs;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
         _clock = clock;
@@ -167,7 +169,7 @@ internal sealed class AuctionWorldService
             return AuctionResultCode.SlotChanged;
         }
 
-        if (source.IsPerishable || _isPerishable(source.ItemId) || _tables.Economy?.Items.TryGet(source.ItemId, out ItemCatalogEntry? item) != true)
+        if (source.IsPerishable || _needs.IsPerishableFood(source.ItemId) || _tables.Economy?.Items.TryGet(source.ItemId, out ItemCatalogEntry? item) != true)
         {
             return AuctionResultCode.NotSellable;
         }

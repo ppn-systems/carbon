@@ -51,15 +51,17 @@ public sealed class CharacterPointAllocationWorldTests
     }
 
     [Fact]
-    public void TryAllocateCharacterPoint_Attribute_RaisesStepSavesAndSyncsImmediately()
+    public void TryAllocateCharacterPoint_Attribute_RaisesStepSavesAndSyncsOnTheNextTick()
     {
         Fixture f = new(potential: 100UL);
+        f.World.StepFixedTick();
         int syncsBefore = f.Sink.StatsSyncs.Count;
 
         f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 1).Should().Be(OpStatus.Ok);
 
         f.SavedProgression().GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(1, "the new step is persisted");
-        f.Sink.StatsSyncs.Count.Should().Be(syncsBefore + 1, "outside the tick the stats sync is sent at once");
+        f.World.StepFixedTick();
+        f.Sink.StatsSyncs.Count.Should().BeGreaterThan(syncsBefore, "the next tick sends the stats sync");
         CharacterProgressionState synced = new();
         CharacterProgressionBinaryCodec.TryDeserializeInto(f.Sink.LatestStats[ConnectionId].ProgressionBlob.Span, synced).Should().BeTrue();
         synced.GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(1, "the sync carries the new attribute step");
@@ -141,9 +143,11 @@ public sealed class CharacterPointAllocationWorldTests
         Fixture f = new(power: 25_000UL, potential: 20_000UL, extraItem: (elixirId, 2));
         f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.Attack, 4).Should().Be(OpStatus.Ok);
         f.World.TryAllocateCharacterPoint(ConnectionId, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 3).Should().Be(OpStatus.Ok);
+        f.World.StepFixedTick();
         f.Sink.LatestStats[ConnectionId].Potential.Should().BeLessThan(20_000UL);
 
         f.World.TryCharacterRespec(ConnectionId).Should().Be(OpStatus.Ok);
+        f.World.StepFixedTick();
 
         f.SavedProgression().GetTotalSpentAttributePoints().Should().Be(0);
         f.Sink.LatestStats[ConnectionId].Potential.Should().Be(20_000UL, "100% of spent Potential is refunded");

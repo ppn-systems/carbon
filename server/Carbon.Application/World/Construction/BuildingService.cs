@@ -5,16 +5,13 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
-using Carbon.Simulation.World;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Stamina;
 using Carbon.Items.Definitions;
@@ -31,18 +28,14 @@ internal sealed class BuildingService
 
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
     private readonly ConstructionService _construction;
     private readonly BuildPermissionBook _permissions;
     private readonly DoorService _doors;
     private readonly TileReach _reach;
     private readonly AreaOfInterest _area;
     private readonly OutboundTickBuffer _outbound;
-    private readonly IWorldOutboundSink _sink;
     private readonly WorldTables _tables;
     private readonly StaminaService _stamina;
-    private readonly IWorldClock _clock;
-    private readonly WorldPersistenceFlusher _flusher;
     private readonly ReservedGround _reserved;
     private readonly SaplingPlanting _saplings;
     private readonly PlayerMaterialSource _playerMaterials;
@@ -54,18 +47,14 @@ internal sealed class BuildingService
     public BuildingService(
         Lock gate,
         PlayerRegistry players,
-        WorldSimulation simulation,
         ConstructionService construction,
         BuildPermissionBook permissions,
         DoorService doors,
         TileReach reach,
         AreaOfInterest area,
         OutboundTickBuffer outbound,
-        IWorldOutboundSink sink,
         WorldTables tables,
         StaminaService stamina,
-        IWorldClock clock,
-        WorldPersistenceFlusher flusher,
         ReservedGround reserved,
         SaplingPlanting saplings,
         PlayerMaterialSource playerMaterials,
@@ -75,18 +64,14 @@ internal sealed class BuildingService
     {
         _gate = gate;
         _players = players;
-        _simulation = simulation;
         _construction = construction;
         _permissions = permissions;
         _doors = doors;
         _reach = reach;
         _area = area;
         _outbound = outbound;
-        _sink = sink;
         _tables = tables;
         _stamina = stamina;
-        _clock = clock;
-        _flusher = flusher;
         _reserved = reserved;
         _saplings = saplings;
         _playerMaterials = playerMaterials;
@@ -260,63 +245,31 @@ internal sealed class BuildingService
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
     public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY)
     {
-        PostLockBuffer<ulong> recipientBuffer = new(stackalloc ulong[PlayerUpdateReplicator.StackRecipientCap]);
-        uint revision;
-        StructureTile updated;
-        bool dispatchImmediate = false;
-
-        try
+        lock (_gate)
         {
-            lock (_gate)
+            if (!_reach.TryResolveAlivePlayer(connectionId, tileX, tileY, out _, out WorldMutationOutcome failure))
             {
-                if (!_reach.TryResolveAlivePlayer(connectionId, tileX, tileY, out _, out WorldMutationOutcome failure))
-                {
-                    return failure;
-                }
-
-                if (!_doors.TryToggleLocked(tileX, tileY, out updated, out revision))
-                {
-                    return new WorldMutationOutcome(OpStatus.NotFound, 0);
-                }
-
-                if (_clock.IsDrainingCommands)
-                {
-                    (int offset, int count) = _area.AppendTileRecipients(tileX, tileY);
-                    if (count > 0)
-                    {
-                        _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(
-                            offset,
-                            count,
-                            tileX,
-                            tileY,
-                            (byte)updated.Type,
-                            (byte)updated.DoorState));
-                    }
-                }
-                else
-                {
-                    _area.SnapshotTileViewers(tileX, tileY, ref recipientBuffer);
-                    dispatchImmediate = recipientBuffer.Count > 0;
-                }
+                return failure;
             }
 
-            if (dispatchImmediate)
+            if (!_doors.TryToggleLocked(tileX, tileY, out StructureTile updated, out uint revision))
             {
-                ReadOnlySpan<ulong> recipients = recipientBuffer.Items;
-                IWorldMutationSink mutationSink = _sink;
-                mutationSink.SendStructureChanged(
-                    recipients,
+                return new WorldMutationOutcome(OpStatus.NotFound, 0);
+            }
+
+            (int offset, int count) = _area.AppendTileRecipients(tileX, tileY);
+            if (count > 0)
+            {
+                _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(
+                    offset,
+                    count,
                     tileX,
                     tileY,
                     (byte)updated.Type,
-                    (byte)updated.DoorState);
+                    (byte)updated.DoorState));
             }
 
             return new WorldMutationOutcome(OpStatus.Ok, revision);
-        }
-        finally
-        {
-            recipientBuffer.Dispose();
         }
     }
 
@@ -413,17 +366,6 @@ internal sealed class BuildingService
         return structureType != StructureKind.None &&
             _reach.IsWithinRange(state.Entity, aimTx, aimTy) &&
             this.PlaceBlueprintLocked(state, actor, aimTx, aimTy, structureType, StructureRotation.North).IsSuccess;
-    }
-
-    /// <summary>Sends a furnace whose lit state changed to the players near it (ADR-053). Call under the world lock.</summary>
-    public void ReplicateFurnaceLit(int tileX, int tileY, StructureTile updated)
-    {
-        _flusher.MarkTileDirty(tileX, tileY);
-        (int offset, int count) = _area.AppendTileRecipients(tileX, tileY);
-        if (count > 0)
-        {
-            _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, count, tileX, tileY, (byte)updated.Type, (byte)updated.DoorState));
-        }
     }
 
     /// <summary>Damages the structure on the tile as a monster does.</summary>

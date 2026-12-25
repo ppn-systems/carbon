@@ -218,7 +218,10 @@ internal sealed class CombatService
         _simulation.Entities.HasTransform(target) && this.HasLineOfSight(from, _simulation.Entities.GetTransform(target).Position);
 
     /// <summary>Gets whether no wall stands between <paramref name="from"/> and <paramref name="to"/> (always true within 6px).</summary>
-    public bool HasLineOfSight(Vector2 from, Vector2 to)
+    public bool HasLineOfSight(Vector2 from, Vector2 to) => IsSightClear(_worldPhysics, from, to);
+
+    /// <summary>The same rule for a world's physics, for one who strikes without a <see cref="CombatService"/> of its own.</summary>
+    public static bool IsSightClear(IWorldPhysics2D physics, Vector2 from, Vector2 to)
     {
         Vector2 delta = to - from;
         float dist = delta.Length();
@@ -228,7 +231,7 @@ internal sealed class CombatService
         }
 
         Ray2D ray = new(from, delta / dist, dist - 4f);
-        return !_worldPhysics.Raycast(in ray, out _);
+        return !physics.Raycast(in ray, out _);
     }
 
     /// <summary>Computes a wall-safe dash landing point along <paramref name="aimDir"/> up to <paramref name="distance"/>.</summary>

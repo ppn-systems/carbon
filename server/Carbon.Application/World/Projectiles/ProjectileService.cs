@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Projectiles;
 /// <summary>
 /// Owns server projectiles (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>): spawning, and each tick's
 /// step, which ends a projectile on a wall, on its first hit or when its lifetime runs out. Hit detection is swept along
-/// the segment the projectile moved this tick; damage is delegated to <see cref="IProjectileHitHandler"/>. Called only
+/// the segment the projectile moved this tick; damage is delegated to the <see cref="IProjectileHitHandler"/> a step is given. Called only
 /// from inside the world tick lock.
 /// </summary>
 internal sealed class ProjectileService
@@ -24,7 +24,6 @@ internal sealed class ProjectileService
     private readonly IWorldPhysics2D _worldPhysics;
     private readonly uint _monsterLayer;
     private readonly NetworkIds _ids;
-    private readonly IProjectileHitHandler _hits;
     private readonly Dictionary<ulong, ProjectileState> _byNetworkId = new();
     private readonly List<(ulong NetworkId, ProjectileState State)> _tickScratch = new(32);
     private readonly List<ulong> _expiredScratch = new(32);
@@ -35,14 +34,12 @@ internal sealed class ProjectileService
         WorldSimulation simulation,
         IWorldPhysics2D worldPhysics,
         uint monsterLayer,
-        NetworkIds ids,
-        IProjectileHitHandler hits)
+        NetworkIds ids)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _worldPhysics = worldPhysics ?? throw new ArgumentNullException(nameof(worldPhysics));
         _monsterLayer = monsterLayer;
         _ids = ids ?? throw new ArgumentNullException(nameof(ids));
-        _hits = hits ?? throw new ArgumentNullException(nameof(hits));
     }
 
     /// <summary>Gets the number of projectiles in flight.</summary>
@@ -99,8 +96,9 @@ internal sealed class ProjectileService
     }
 
     /// <summary>Advances every projectile by one tick (walls, hits, lifetime) and despawns the ones that ended.</summary>
-    public void Step()
+    public void Step(IProjectileHitHandler hits)
     {
+        ArgumentNullException.ThrowIfNull(hits);
         if (_byNetworkId.Count == 0)
         {
             return;
@@ -146,7 +144,7 @@ internal sealed class ProjectileService
             bool duelist = false;
             if (meta.FromPlayer)
             {
-                hitEntity = _hits.TryHitOpponent(in meta, startPos, currentPos, out duelist);
+                hitEntity = hits.TryHitOpponent(in meta, startPos, currentPos, out duelist);
             }
 
             if (meta.FromPlayer && !duelist)
@@ -179,12 +177,12 @@ internal sealed class ProjectileService
                 if (closestMob.IsValid)
                 {
                     hitEntity = true;
-                    _hits.OnMonsterHit(in meta, closestMob, startPos, shotDir);
+                    hits.OnMonsterHit(in meta, closestMob, startPos, shotDir);
                 }
             }
             else if (!meta.FromPlayer)
             {
-                hitEntity = _hits.TryHitPlayer(in meta, startPos, currentPos);
+                hitEntity = hits.TryHitPlayer(in meta, startPos, currentPos);
             }
 
             if (hitEntity || meta.RemainingTicks <= 1U)

@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Numerics;
@@ -14,6 +17,8 @@ using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
+
+using Carbon.Application.World.Needs;
 
 namespace Carbon.Application.World.Mail;
 
@@ -30,8 +35,8 @@ internal sealed class MailWorldService
     private readonly WorldSimulation _simulation;
     private readonly CharacterPersistenceService _persistence;
     private readonly WorldTables _tables;
-    private readonly Func<Vector2, bool> _isNearMailbox;
-    private readonly Func<uint, bool> _isPerishable;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly NeedsService _needs;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
     private readonly IWorldClock _clock;
@@ -42,8 +47,8 @@ internal sealed class MailWorldService
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
         WorldTables tables,
-        Func<Vector2, bool> isNearMailbox,
-        Func<uint, bool> isPerishable,
+        ChunkWorld2D chunkWorld,
+        NeedsService needs,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
         IWorldClock clock)
@@ -53,8 +58,8 @@ internal sealed class MailWorldService
         _persistence = persistence;
         _settlement = settlement;
         _tables = tables;
-        _isNearMailbox = isNearMailbox;
-        _isPerishable = isPerishable;
+        _chunkWorld = chunkWorld;
+        _needs = needs;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
         _clock = clock;
@@ -114,7 +119,7 @@ internal sealed class MailWorldService
             return MailResultCode.Unavailable;
         }
 
-        if (ticket.AtMailbox && !_isNearMailbox(_simulation.Entities.GetTransform(state.Entity).Position))
+        if (ticket.AtMailbox && !this.IsNearMailbox(_simulation.Entities.GetTransform(state.Entity).Position))
         {
             return MailResultCode.OutOfReach;
         }
@@ -174,7 +179,7 @@ internal sealed class MailWorldService
             }
 
             // A letter would stop the clock of food that spoils, as a listing would (ADR-086).
-            if (source.IsPerishable || _isPerishable(source.ItemId))
+            if (source.IsPerishable || _needs.IsPerishableFood(source.ItemId))
             {
                 return MailResultCode.NotMailable;
             }
@@ -294,4 +299,7 @@ internal sealed class MailWorldService
         _ = characterId.TryWriteBytes(bytes);
         return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(bytes);
     }
+    private bool IsNearMailbox(Vector2 position) => StationReach.IsNearStructure(
+        _chunkWorld.Buildings, position, _chunkWorld.TileSize, StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox).WholeTiles);
+
 }

@@ -13,11 +13,9 @@ using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
-using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -75,11 +73,11 @@ internal sealed class PlayerActionService
     private readonly NeedsService _needs;
     private readonly StaminaService _stamina;
     private readonly IPlayerActionContext _host;
+    private readonly ConsumableEffects _consumables;
     private readonly IGameplayEntropy _entropy;
     private readonly EquipmentWearService _wear;
     private readonly IWornGear _gear;
     private readonly PlayerActs _acts;
-    private readonly StatusEffectService? _statusEffects;
     private readonly Func<Carbon.Progression.Config.ProgressionConfig> _progression;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly Entity[] _damagedScratch = new Entity[32];
@@ -99,12 +97,12 @@ internal sealed class PlayerActionService
         InventoryService inventory,
         NeedsService needs,
         StaminaService stamina,
+        ConsumableEffects consumables,
         IPlayerActionContext host,
         IGameplayEntropy entropy,
         EquipmentWearService wear,
         IWornGear gear,
         PlayerActs acts,
-        StatusEffectService? statusEffects = null,
         Func<Carbon.Progression.Config.ProgressionConfig>? progression = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -120,12 +118,12 @@ internal sealed class PlayerActionService
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
+        _consumables = consumables ?? throw new ArgumentNullException(nameof(consumables));
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _wear = wear ?? throw new ArgumentNullException(nameof(wear));
         _gear = gear ?? throw new ArgumentNullException(nameof(gear));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
-        _statusEffects = statusEffects;
         _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
     }
 
@@ -652,7 +650,7 @@ internal sealed class PlayerActionService
         }
         else
         {
-            if (!this.ApplyConsumableEffects(state, def))
+            if (!_consumables.Apply(state, def))
             {
                 return false;
             }
@@ -690,91 +688,6 @@ internal sealed class PlayerActionService
             -Vector2.UnitY,
             state.Session.PlayerNetworkId,
             AbilityInputEncoding.EncodeFireworkCast(def.Firework));
-    }
-
-    /// <summary>
-    /// What a potion drunk or a meal finished gives: the restores, then the cleansing and the effect of the item. Returns
-    /// false when the item had nothing to give.
-    /// </summary>
-    public bool ApplyConsumableEffects(PlayerState state, ItemArchetype def, float restoreScale = 1f)
-    {
-        bool restored = this.ApplyConsumableRestores(state, def, restoreScale);
-        bool hasStatusGrant = !string.IsNullOrEmpty(def.GrantsStatusEffect);
-        bool hasCleanses = def.CleansesStatusEffects.Count > 0;
-        if (_statusEffects is not null)
-        {
-            for (int i = 0; i < def.CleansesStatusEffects.Count; i++)
-            {
-                _ = _statusEffects.RemoveByKey(state.Entity, def.CleansesStatusEffects[i]);
-            }
-
-            if (hasStatusGrant)
-            {
-                byte level = (byte)Math.Clamp(def.GrantsStatusLevel, 1, byte.MaxValue);
-                _ = _statusEffects.Apply(
-                    state.Entity,
-                    def.GrantsStatusEffect!,
-                    StatusSource.Food,
-                    (ushort)def.Id,
-                    def.GrantsStatusDurationSeconds,
-                    level);
-            }
-        }
-
-        return restored || hasStatusGrant || hasCleanses;
-    }
-
-    /// <summary>Applies a consumable's HP/MP/stamina restores; returns false when nothing could be restored.</summary>
-    private bool ApplyConsumableRestores(PlayerState state, ItemArchetype def, float restoreScale = 1f)
-    {
-        bool used = false;
-        float combatTextAmount = 0f;
-        float resultingHealth = 0f;
-        float scale = restoreScale > 0f ? restoreScale : 1f;
-
-        if (def.HealHealth > 0f && _simulation.Entities.HasHealth(state.Entity))
-        {
-            HealthComponent currentHp = _simulation.Entities.GetHealth(state.Entity);
-            if (currentHp.Current < currentHp.Max)
-            {
-                float heal = def.HealHealth * scale;
-                HealthComponent healed = HealthMath.Heal(in currentHp, heal);
-                _simulation.Entities.SetHealth(state.Entity, in healed);
-                _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                combatTextAmount = -heal;
-                resultingHealth = healed.Current;
-                used = true;
-            }
-        }
-
-        if (state.RestoreMana(def.RestoreMana * scale))
-        {
-            used = true;
-        }
-
-        if (state.RestoreStamina(def.RestoreStamina * scale))
-        {
-            used = true;
-        }
-
-        if (!used)
-        {
-            return false;
-        }
-
-        if (combatTextAmount < 0f && _simulation.Entities.HasTransform(state.Entity))
-        {
-            _combat.QueueCombatHit(
-                _simulation.Entities.GetTransform(state.Entity).Position,
-                state.Session.PlayerNetworkId,
-                state.Session.PlayerNetworkId,
-                combatTextAmount,
-                resultingHealth,
-                isCritical: false,
-                isKilled: false);
-        }
-
-        return true;
     }
 
     private bool TryUseSkillScroll(PlayerState state, ItemArchetype def)

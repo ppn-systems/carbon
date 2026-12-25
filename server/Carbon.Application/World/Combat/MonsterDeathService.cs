@@ -53,6 +53,13 @@ internal sealed class MonsterDeathService
         _monsterDied = monsterDied;
     }
 
+    /// <summary>A hit that took health: notes who hurt the monster and pays what the hit itself earns.</summary>
+    public void OnHurt(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
+    {
+        this.NoteHurt(attacker, monsterNetworkId);
+        _rewards.OnDamaged(attacker, monsterNetworkId, effectiveDamage, isKilled);
+    }
+
     /// <summary>Remembers that <paramref name="attacker"/> hurt the monster.</summary>
     public void NoteHurt(PlayerState attacker, ulong monsterNetworkId)
     {

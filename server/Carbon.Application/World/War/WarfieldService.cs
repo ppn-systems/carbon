@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.Chat;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.PlayerTrade;
@@ -46,7 +45,7 @@ internal sealed class WarfieldService
     private readonly IWorldClock _clock;
     private readonly PlayerDeeds _deeds;
     private readonly IBaseDefenders _defenders;
-    private readonly Func<ISystemNoticeService?> _notices;
+    private readonly NoticeBoard _notices;
     private readonly PlayerProtection _protection;
     private GuildWarService? _war;
     private Action<GuildWarMove>? _onWarMove;
@@ -69,7 +68,7 @@ internal sealed class WarfieldService
         IWorldClock clock,
         PlayerDeeds deeds,
         IBaseDefenders defenders,
-        Func<ISystemNoticeService?> notices,
+        NoticeBoard notices,
         PlayerProtection protection)
     {
         _protection = protection;
@@ -206,7 +205,7 @@ internal sealed class WarfieldService
         ulong target = offer.ConnectionId;
         GuildWarAction action = offer.OnAccept;
         string challengerTag = offer.ChallengerTag;
-        _ = _notices()?.Offer(
+        _ = _notices.Service?.Offer(
             target,
             offer.Kind,
             TimeSpan.FromSeconds(offer.Kind == SystemNoticeKind.GuildWarChallenge ? GuildWarRules.ChallengeSeconds : GuildWarRules.SignUpSeconds),

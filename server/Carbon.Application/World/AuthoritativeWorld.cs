@@ -259,6 +259,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly OutboundTickBuffer _outbound = new();
 
     private readonly AreaOfInterest _area;
+    private readonly Hosting.NoticeBoard _notices = new();
 
     private readonly PlayerUpdateReplicator _updates;
 
@@ -283,7 +284,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldTickClock _clock = new();
 
     private readonly WorldTraits _traits;
-
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AuthoritativeWorld"/> class from a bundled dependencies object.
@@ -348,15 +348,19 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
         _creatureCatalog = creatureContent.Catalog;
         _monsterIdByArchetype = BuildMonsterIdByArchetype(_creatureCatalog);
-        _creatures = Monsters.MonsterSpawnService.Register(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, WorldLayers.Monster, WorldLayers.Player, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
+        Hosting.Late<Combat.PlayerDamageService> damage = new();
+        Hosting.Late<StatusEffectService> statusOwner = new();
+        _creatures = Monsters.MonsterSpawnService.Register(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, WorldLayers.Monster, WorldLayers.Player, new Combat.MonsterAttackEffects(_chunkWorld, damage, this.TileSize), () => statusOwner.Value.Catalog);
         _simulation.RegisterSystem(new LootExpirationSystem());
         _aggro = new MonsterAggro(_simulation, WorldLayers.Monster);
+        Hosting.Late<AoiReplicator> replication = new();
+        void StackChanged(ulong lootNetId) => replication.Value.QueueSpawnRefresh(lootNetId);
         _groundLoot = new GroundLootService(
             _simulation,
             _tables,
             _ids,
             _clock,
-            this.QueueLootSpawnRefreshLocked,
+            StackChanged,
             _players.GetNetworkIdOfCharacter);
         _construction = new ConstructionService(
             _chunkWorld,
@@ -387,9 +391,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.NeedsConfig,
             dependencies.FoodCatalog,
             _entropy);
-        StatusSaveCodec savedStatuses = new(() => _statusEffects!.Catalog, this.TickRate);
+        StatusSaveCodec savedStatuses = new(() => statusOwner.Value.Catalog, this.TickRate);
         _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, savedStatuses);
-        _needsStatuses = new NeedsStatusEffects(_simulation, () => _statusEffects.Catalog);
+        statusOwner.Set(_statusEffects);
+        _needsStatuses = new NeedsStatusEffects(_simulation, _statusEffects);
         _monsterHits = new MonsterHitStatuses(_statusEffects, _creatureCatalog, _entropy);
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, savedStatuses, _time, characterWrites);
         Hosting.Late<Quests.QuestService> questLog = new();
@@ -416,34 +421,21 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _playerTrade = new PlayerTradeService(_players, _clock, trades, tradePair, new PlayerTradeRequestRule(trades, blocks, tradePair, this.TickRate),
             new PlayerTradeWindow(trades, _players, _clock, tradePair, swap, tradeAnnouncer), _invitations, tradeAnnouncer);
         _bagLocks = new BagLocks(_players, _tradeTable, _persistence);
-        _lootPickup = new GroundLootPickupService(
-            _simulation,
-            _groundLoot,
-            _tables,
-            _clock,
-            _outbound,
-            state => _changes.MarkDirty(state, inventoryChanged: true),
-            _codex.RecordItemDiscoveredLocked,
-            state => _bagLocks.IsBagLocked(state.Session.ConnectionId),
-            this.ShareGoldLocked,
-            this.MarkBagExchangedLocked);
         _commerce = new EconomyService(_entropy, this.TickRate, _tables, _clock, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression, _creatureCatalog, _tables,
             _clock, state => _changes.MarkDirty(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
-        _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects, _entropy, _clock, this.ResolveMonsterArchetypeLocked);
+        _enchantHooks = new EnchantStrikeHooks(_simulation, _statusEffects, _entropy, _clock, this.ResolveMonsterArchetypeLocked);
         Dictionary<string, ushort> archetypeByMonsterId = BuildArchetypeByMonsterId(_creatureCatalog);
         _enchantHooks.Configure(_tables.ItemRules, archetypeByMonsterId);
+        Hosting.Late<Combat.MonsterDeathService> deaths = new();
+        void Die(Entity monster) => deaths.Value.Die(monster);
         _combat = new CombatService(_simulation, _chunkWorld, WorldLayers.Monster, _outbound, _area.CollectViewers,
-            // The rewards are built further down, so these bind when they run.
-            monster => _deaths!.Die(monster), _clock, _enchantHooks,
-            (attacker, monster, damage, killed) =>
-            {
-                _deaths!.NoteHurt(attacker, monster);
-                _rewards!.OnDamaged(attacker, monster, damage, killed);
-            });
+            // The deaths are built further down, on top of combat.
+            Die, _clock, _enchantHooks,
+            (attacker, monster, damage, killed) => deaths.Value.OnHurt(attacker, monster, damage, killed));
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, _clock, this.TickRate, _tables);
         _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, _clock, _bagLocks);
-        _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _outboundSink, _tables, _clock);
+        _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _tables);
         _power = new Progression.PowerAwardService(_simulation, _progressionService, _updates);
         _towerBests = new Tower.TowerBests(_gate, dependencies.TowerStore, _logger);
         // Only the rift world clears rifts, and it cannot without the progress it pays by.
@@ -463,7 +455,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,
             _tables, _outbound, _flusher.MarkTileDirty, _area.AppendTileRecipients, _reach.IsWithinRange, _clock, _changes);
-        PlayerActionHost actionHost = new(this);
         _gear = new WornGear(_progressionService, _simulation, _updates);
         _wear = new EquipmentWearService(_tables, _outbound, _changes, _gear);
         _boats = new Boats.BoatService(_simulation, _chunkWorld, _outbound, _tables, _wear);
@@ -496,12 +487,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Harvested = this.OnPropHarvestedLocked,
         };
-        _projectiles = new ProjectileService(_simulation, _chunkWorld, WorldLayers.Monster, _ids, new ProjectileHits(this));
+        _projectiles = new ProjectileService(_simulation, _chunkWorld, WorldLayers.Monster, _ids);
 
         _stamina = new StaminaService(_simulation, dependencies.Stamina, _outbound);
         _protection = new Players.PlayerProtection(_simulation, _statusEffects, this.TickRate, _clock);
         _linger = new Players.LingerService(
             _players, this, !_traits.IsArena && !_traits.IsWar, this.TickRate, _clock);
+        void CollectKnowers(ulong networkId, List<ulong> knowers) => replication.Value.CollectKnowers(networkId, knowers);
         _acts = new PlayerActs(
             _players,
             _simulation,
@@ -509,28 +501,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _clock,
             this.TileSize,
             this.TickRate,
-            (networkId, knowers) => _replication!.CollectKnowers(networkId, knowers));
-        _actions = new PlayerActionService(
-            _simulation,
-            this.TickRate,
-            WorldLayers.Monster,
-            WorldLayers.Player,
-            _tables,
-            _clock,
-            _outbound,
-            _combat,
-            _projectiles,
-            _props,
-            _inventory,
-            _needs,
-            _stamina,
-            actionHost,
-            _entropy,
-            _wear,
-            _gear,
-            _acts,
-            _statusEffects,
-            () => _progressionService.Config);
+            CollectKnowers);
+        ConsumableEffects consumables = new(_simulation, _combat, _statusEffects);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound, _boats.IsAboardLocked);
         _playerEntry = new PlayerEntryService(_simulation, _tables, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         _weatherRules = dependencies.Weather;
@@ -549,7 +521,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _groundLoot,
             _flusher.MarkTileDirty,
-            this.ReplicateFurnaceLitLocked,
+            _area,
             this.OnBagExchangedWithChunkLocked,
             _bagLocks.IsBagLocked)
         {
@@ -571,12 +543,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _entropy,
             _clock,
             new CryptBossLock(_simulation, _actorsByNetworkId, this.TileSize, WorldLayers.Monster).IsLocked,
-            (tx, ty) => _guildVault!.IsGuildChest(tx, ty))
+            this.WorldId)
         {
             Succeeded = command => _acts.TellCommand(in command),
         };
+        _treasure = new Treasure.TreasureService(
+            _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _tables, _entropy, _outbound,
+            _groundLoot, _commerce, _partyShare, _treasureLedger, _logger, this.WorldId, this.WorldKind, this.TileSize, this.TickRate,
+            this.Frequency, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds);
         _crypts = new CavernCryptCoordinator(
-            this.RollCryptTreasureMapLocked,
+            _treasure,
             _chunkWorld,
             _players,
             _chat,
@@ -617,7 +593,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _changes.MarkDirty,
             _power.Grant,
-            (pos, drop, owner) => this.SpawnOwnedRewardLocked(pos, in drop, owner),
+            (pos, drop, owner) => _groundLoot.SpawnOwned(pos, in drop, owner),
             _logger,
             _commands,
             _chat,
@@ -632,26 +608,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
         _petIdentities = new Pets.PetIdentities(_monsterIdByArchetype, _creatureCatalog, creatureContent.Pets);
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, _tables, this.TickRate, _petIdentities.TryResolve).Resolve);
+        replication.Set(_replication);
         _creatures.Spawner.ViewHalfExtent = _replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
 
         // ADR-111: the features that are classes of their own.
         _fastTravel = new FastTravel.FastTravelService(
             _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _logger);
         _luckyWheel = new LuckyWheel.LuckyWheelService(
-            _gate, _players, _simulation, _actorsByNetworkId, _npcs, _tables, _entropy, _outbound, _outboundSink,
-            _clock, _changes, _bagLocks, _updates);
+            _gate, _players, _simulation, _actorsByNetworkId, _npcs, _tables, _entropy, _outbound,
+            _clock, _changes, _bagLocks);
         _worldBoss = new WorldBoss.WorldBossService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, _tables, _entropy, _groundLoot, _outbound, _time, _logger,
             this.WorldKind, _traits.IsArena, _traits.IsWar, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks,
-            _playerDeeds, _power, () => this.Notices, _chat, _area)
-        {
-            CountedAsKind = this.CountBossKindLocked,
-        };
-        _treasure = new Treasure.TreasureService(
-            _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _tables, _entropy, _outbound,
-            _groundLoot, _commerce, _partyShare, _treasureLedger, _logger, this.WorldId, this.WorldKind, this.TileSize, this.TickRate,
-            this.Frequency, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds);
+            _playerDeeds, _power, _notices, _chat, _area);
         _weather = new Weather.WeatherService(
             _weatherRules, _players, _simulation, _chunkWorld, _environment, _statusEffects, _combat, _actorsByNetworkId, _entropy,
             _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, WorldLayers.Player | WorldLayers.Monster, _clock, _area, _worldBoss, _treasure);
@@ -660,7 +630,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, _clock, _changes, _bagLocks, _playerDeeds,
             _wear, _treasure);
         _survival = new Needs.SurvivalService(
-            _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, _actions,
+            _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, consumables,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
             _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishing, _vehicles);
 
@@ -676,10 +646,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             saves);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, _tables, _npcReach.IsNearAuctioneer,
-            this.IsPerishableFoodLocked, s => _changes.MarkDirty(s, inventoryChanged: true), _bagLocks.IsBagLocked, _clock);
+            _needs, s => _changes.MarkDirty(s, inventoryChanged: true), _bagLocks.IsBagLocked, _clock);
         _mail = new Mail.MailWorldService(
-            _players, _simulation, _persistence, settlement, _tables, this.IsNearMailboxLocked,
-            this.IsPerishableFoodLocked, s => _changes.MarkDirty(s, inventoryChanged: true), _bagLocks.IsBagLocked, _clock);
+            _players, _simulation, _persistence, settlement, _tables, _chunkWorld,
+            _needs, s => _changes.MarkDirty(s, inventoryChanged: true), _bagLocks.IsBagLocked, _clock);
         _guildVault = new GuildVaultWorldService(
             this.WorldId,
             _players,
@@ -700,7 +670,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Duels.DuelPairCheck duelPair = new(proximity, !_traits.IsTown && !_traits.IsArena,
             connectionId => trades.TryGet(connectionId, out _) || _guildVault.IsBusy(connectionId), blocks);
         Duels.DuelRing ring = new(_simulation, proximity, this.TileSize);
-        Duels.DuelHold hold = new(_simulation, _statusEffects, this.OnDuelStartedLocked);
+        Hosting.Late<Bouts.BoutService> duelBouts = new();
+        Duels.DuelHold hold = new(_simulation, _statusEffects, duelBouts);
         Duels.DuelAnnouncer duelAnnouncer = new(_players, _outbound, _clock, this.TileSize, this.TickRate);
         Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, _achievementRecorder);
         _duels = new Duels.DuelService(_players, _clock, duels, new Duels.DuelRequests(duels, duelPair, ring, hold, ending, duelAnnouncer, this.TickRate),
@@ -732,10 +703,24 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Rift.RiftItemRewards(_tables, _outbound, _changes, _bagLocks), _playerDeeds);
         _warfield = new War.WarfieldService(
             _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _tradeTable, _guildVault,
-            _persistence, _clock, _playerDeeds, _baseDefence, () => this.Notices, _protection)
+            _persistence, _clock, _playerDeeds, _baseDefence, _notices, _protection)
         {
             Doors = _shutdownDoors,
         };
+        _partyRewards = new Parties.PartyRewards(
+            _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, _clock, _changes, _power);
+
+        _lootPickup = new GroundLootPickupService(
+            _simulation,
+            _groundLoot,
+            _tables,
+            _clock,
+            _outbound,
+            state => _changes.MarkDirty(state, inventoryChanged: true),
+            _codex.RecordItemDiscoveredLocked,
+            state => _bagLocks.IsBagLocked(state.Session.ConnectionId),
+            _partyRewards,
+            this.MarkBagExchangedLocked);
         Pets.LivingMonsters livingMonsters = new(_simulation);
         Pets.PetBag petBag = new(_bagLocks, _outbound);
         _petStable = new Pets.PetStable(_gate, _players, creatureContent.Pets, petBag, _changes);
@@ -767,9 +752,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             petFight, petTraits, new Pets.PetStatusReport(_time, _outbound));
 
 
-        _partyRewards = new Parties.PartyRewards(
-            _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, _clock, _changes, _power);
-
         _arenaFallen = new Death.ArenaFallen(_tower, _rift, _traits.IsTower, _traits.IsRift);
         _death = new Death.PlayerDeathService(
             _gate, _players, _simulation, _outbound, _tables, _actorsByNetworkId, _statusEffects, _persistence,
@@ -777,6 +759,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _bouts = new Bouts.BoutService(
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, _clock, _combat, _warfield, _survival, _mounts);
+        duelBouts.Set(_bouts);
 
         _claims = new Combat.KillClaims(_worldBoss, _treasure);
         _spoils = new Combat.KillSpoils(_groundLoot, _treasure, _seasons);
@@ -784,9 +767,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, _playerDeeds, _changes,
             _claims, _partyRewards, _spoils, _petAttention, _tameClaims, _petGrowth, this.WorldId, this.TickRate, _traits.IsArena);
+        _worldBoss.CountedAsKind = _rewards.CountKindLocked;
         _deaths = new Combat.MonsterDeathService(
             _simulation, _players, _actorsByNetworkId, _treasure.TryTakeKilledGuardLocked, _worldBoss.TryTakeKilledLocked,
             _rewards, _traits.IsArena, _rift.OnRiftMonsterKilledLocked, _crypts.OnMonsterDiedLocked);
+        deaths.Set(_deaths);
         _pulses = new StatusEffects.MonsterPulses(_worldBoss, _rewards, _deaths);
         _statusPulses = new StatusEffects.StatusPulseService(
             _players, _simulation, _statusEffects, _needsStatuses, new OwnerStatusList(_statusEffects, _needsStatuses, this.TickRate),
@@ -794,8 +779,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _boutExits = new Admin.BoutExits(_duels, _warfield);
         _creative = new Creative.CreativeModeService(
-            _gate, _players, _simulation, _tables, _tradeTable, _outbound, _outboundSink, _statsSnapshots, _codexSender, _progressionService,
-            DefaultEntityRadius, WorldLayers.Player, _clock, _changes, _achievementRecorder, _gear, _updates, _area);
+            _gate, _players, _simulation, _tables, _tradeTable, _outbound, _codexSender, _progressionService,
+            DefaultEntityRadius, WorldLayers.Player, _changes, _achievementRecorder, _gear);
         this.ConfigureAccessPolicy(
             dependencies.SingleplayerMode,
             dependencies.SingleplayerDefaultGameMode,
@@ -815,16 +800,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Admin.WorldAdminEnvironmentService(this.TickRate, _environment, _players, _outbound, _clock));
 
         _enchanting = new Enchanting.EnchantingService(
-            _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock);
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _tables, _progressionService, _changes);
         _sockets = new Sockets.SocketService(
-            _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, _changes, _clock, _playerDeeds, _chat);
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _progressionService, _changes, _playerDeeds, _chat);
         _wallets = new Commerce.PlayerWalletService(
-            _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, _changes, _clock);
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _progressionService, _changes);
         _bag = new Inventory.InventoryCommandService(
-            _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock,
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _tables, _progressionService, _changes,
             _chunkWorld, _codex, _power, _playerDeeds, _fishing, this.TileSize, _traits.IsArena, _chests);
         _enhancement = new Inventory.ForgeEnhancementService(
-            _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock,
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _tables, _progressionService, _changes,
             _power, _playerDeeds);
         _shrines = new Shrines.ShrineService(
             _players, _simulation, _chunkWorld, _reach, _statusEffects, _outbound, _clock, _changes, _time, state => _mounts.IsRidingLocked(state), this.TickRate);
@@ -839,13 +824,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _reserved = new Construction.ReservedGround(_worldBoss, _arrivalGround);
         _saplings = new SaplingPlanting(_propRegrowth, _arrivalGround, _traits.IsBuildingForbidden);
         _building = new Construction.BuildingService(
-            _gate, _players, _simulation, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
-            _tables, _stamina, _clock, _flusher, _reserved, _saplings,
+            _gate, _players, _construction, _permissions, _doors, _reach, _area, _outbound,
+            _tables, _stamina, _reserved, _saplings,
             new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, _changes, _chests, _bagLocks), this.TileSize, this.TickRate,
             _traits.IsBuildingForbidden);
         _harvest = new Props.PropHarvestCommandService(
-            _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
-            _tables, _clock, _vehicles, this.TickRate, _traits.IsBuildingForbidden);
+            _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound,
+            _tables, _vehicles, this.TickRate, _traits.IsBuildingForbidden);
         _chunkDeltas = new Replication.ChunkDeltaServer(
             _gate, _players, _simulation, _chunkWorld, _settlements, _cavePortals, _flusher, _logger, _clock, this.TileSize, this.TickRate,
             ChunkRequestReach);
@@ -855,12 +840,37 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _damage = new Combat.PlayerDamageService(
             _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _wear, _monsterHits, _creatures,
             _creatureCatalog, blows, _projectiles, _clock, _death, _blows, _petAttention);
+        damage.Set(_damage);
         _projectileImpacts = new Combat.ProjectileImpactService(
             _players, _simulation, _combat, _statusEffects, _entropy, _damage, _clock, _bouts, _blows, DefaultEntityRadius);
         _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, _clock);
+        PlayerActionContext actionContext = new(
+            _changes, _persistence, _survival, _protection, _boats, _mounts, _tables, _building, _fastTravel, _baseDefence,
+            _progressionService, _simulation, _updates, _combat, _petTaming, _treasure, _codex, _bouts, _skillStatuses);
+        _actions = new PlayerActionService(
+            _simulation,
+            this.TickRate,
+            WorldLayers.Monster,
+            WorldLayers.Player,
+            _tables,
+            _clock,
+            _outbound,
+            _combat,
+            _projectiles,
+            _props,
+            _inventory,
+            _needs,
+            _stamina,
+            consumables,
+            actionContext,
+            _entropy,
+            _wear,
+            _gear,
+            _acts,
+            () => _progressionService.Config);
 
         _siege = new Construction.MonsterSiegeService(
-            _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, _deaths, _clock, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
+            _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, _deaths, _clock, _worldBoss, this.TickRate, this.TileSize);
 
         _saves = new Persistence.WorldSaveService(
             _gate, _players, _trade, _treasureLedger, _persistence, _flusher, _worldBounties, _codexSaver, _towerBests, _rift, _farming, _clock, _time,
@@ -1049,7 +1059,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal StatusEffectService StatusRules => _statusEffects;
 
     /// <summary>Gets or sets the chat system-line API that mirrors trade requests in chat (ADR-058 D9, ADR-059 D10).</summary>
-    public Carbon.Abstractions.Chat.ISystemNoticeService? Notices { get; set; }
+    public Carbon.Abstractions.Chat.ISystemNoticeService? Notices
+    {
+        get => _notices.Service;
+        set => _notices.Service = value;
+    }
 
     /// <summary>Gets or sets the chat block lists; without them nobody blocks anybody.</summary>
     public Carbon.Abstractions.Chat.IChatBlockList? BlockList { get; set; }
@@ -1710,42 +1724,31 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1)
     {
         int requested = Math.Clamp((int)amount, 1, 1000);
-        PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
-        bool dispatchImmediate = false;
 
-        try
+        lock (_gate)
         {
-            lock (_gate)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !_simulation.Entities.IsAlive(state.Entity))
             {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state.IsDead ||
-                    !_simulation.Entities.IsAlive(state.Entity))
-                {
-                    return OpStatus.Forbidden;
-                }
-
-                OpStatus allocStatus = kind switch
-                {
-                    PointAllocationKind.Attribute => _progressionService.TryAllocateAttribute(state, (PrimaryAttributeId)targetId, (ushort)requested),
-                    PointAllocationKind.Skill => _progressionService.TryAllocateSkill(state, targetId, requested),
-                    _ => OpStatus.Invalid,
-                };
-                if (allocStatus != OpStatus.Ok)
-                {
-                    return allocStatus;
-                }
-
-                _updates.PrepareStats(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
+                return OpStatus.Forbidden;
             }
 
-            _updates.DispatchStats(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
-            return OpStatus.Ok;
+            OpStatus allocStatus = kind switch
+            {
+                PointAllocationKind.Attribute => _progressionService.TryAllocateAttribute(state, (PrimaryAttributeId)targetId, (ushort)requested),
+                PointAllocationKind.Skill => _progressionService.TryAllocateSkill(state, targetId, requested),
+                _ => OpStatus.Invalid,
+            };
+            if (allocStatus != OpStatus.Ok)
+            {
+                return allocStatus;
+            }
+
+            _updates.StageStats(state, leveledUp: false);
         }
-        finally
-        {
-            cooldownBuffer.Dispose();
-        }
+
+        return OpStatus.Ok;
     }
 
     /// <summary>
@@ -1755,103 +1758,75 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// </summary>
     public OpStatus TryCharacterRespec(ulong connectionId)
     {
-        PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
-        bool dispatchImmediate = false;
-        (ushort SlotIndex, ItemSlot Slot) consumedSlotChange = default;
-        bool hasSlotChange = false;
-
-        try
+        lock (_gate)
         {
-            lock (_gate)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !_simulation.Entities.IsAlive(state.Entity))
             {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state.IsDead ||
-                    !_simulation.Entities.IsAlive(state.Entity))
-                {
-                    return OpStatus.Forbidden;
-                }
+                return OpStatus.Forbidden;
+            }
 
-                if (state.Progression.GetTotalSpentAttributePoints() == 0)
-                {
-                    return OpStatus.Conflict;
-                }
+            if (state.Progression.GetTotalSpentAttributePoints() == 0)
+            {
+                return OpStatus.Conflict;
+            }
 
-                ushort elixirSlot = ushort.MaxValue;
-                uint elixirItemId = 0U;
-                if (!state.IsCreative)
+            ushort elixirSlot = ushort.MaxValue;
+            uint elixirItemId = 0U;
+            if (!state.IsCreative)
+            {
+                int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
+                ushort held = state.Session.SelectedHotbarSlot;
+                if (held < bagLimit && IsRespecElixirSlot(state.Inventory.GetSlot(held), out uint heldItemId))
                 {
-                    int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-                    ushort held = state.Session.SelectedHotbarSlot;
-                    if (held < bagLimit && IsRespecElixirSlot(state.Inventory.GetSlot(held), out uint heldItemId))
+                    elixirSlot = held;
+                    elixirItemId = heldItemId;
+                }
+                else
+                {
+                    for (ushort i = 0; i < bagLimit; i++)
                     {
-                        elixirSlot = held;
-                        elixirItemId = heldItemId;
-                    }
-                    else
-                    {
-                        for (ushort i = 0; i < bagLimit; i++)
+                        if (IsRespecElixirSlot(state.Inventory.GetSlot(i), out uint candidateId))
                         {
-                            if (IsRespecElixirSlot(state.Inventory.GetSlot(i), out uint candidateId))
-                            {
-                                elixirSlot = i;
-                                elixirItemId = candidateId;
-                                break;
-                            }
+                            elixirSlot = i;
+                            elixirItemId = candidateId;
+                            break;
                         }
                     }
-
-                    if (elixirSlot == ushort.MaxValue)
-                    {
-                        return OpStatus.NotFound;
-                    }
                 }
 
-                OpStatus resetStatus = _progressionService.TryResetAttributes(state, out _);
-                if (resetStatus != OpStatus.Ok)
+                if (elixirSlot == ushort.MaxValue)
                 {
-                    return resetStatus;
+                    return OpStatus.NotFound;
                 }
-
-                if (!state.IsCreative)
-                {
-                    _ = state.Inventory.TryConsumeOne(elixirSlot, out ItemSlot updatedSlot);
-                    _codex.RecordItemDiscoveredLocked(state, elixirItemId);
-                    _changes.MarkDirty(state, inventoryChanged: true);
-                    if (_clock.IsDrainingCommands)
-                    {
-                        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, elixirSlot, updatedSlot));
-                    }
-                    else
-                    {
-                        consumedSlotChange = (elixirSlot, updatedSlot);
-                        hasSlotChange = true;
-                    }
-                }
-
-                if (_simulation.Entities.HasTransform(state.Entity))
-                {
-                    Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-                    _updates.StageEquipment(state, pos);
-                    _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
-                }
-
-                _updates.PrepareStats(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
             }
 
-            if (hasSlotChange)
+            OpStatus resetStatus = _progressionService.TryResetAttributes(state, out _);
+            if (resetStatus != OpStatus.Ok)
             {
-                Span<(ushort, ItemSlot)> singleSlot = [consumedSlotChange];
-                _updates.SendSlots(connectionId, singleSlot);
+                return resetStatus;
             }
 
-            _updates.DispatchStats(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
-            return OpStatus.Ok;
+            if (!state.IsCreative)
+            {
+                _ = state.Inventory.TryConsumeOne(elixirSlot, out ItemSlot updatedSlot);
+                _codex.RecordItemDiscoveredLocked(state, elixirItemId);
+                _changes.MarkDirty(state, inventoryChanged: true);
+                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, elixirSlot, updatedSlot));
+            }
+
+            if (_simulation.Entities.HasTransform(state.Entity))
+            {
+                Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
+                _updates.StageEquipment(state, pos);
+                _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
+            }
+
+            _updates.StageStats(state, leveledUp: false);
         }
-        finally
-        {
-            cooldownBuffer.Dispose();
-        }
+
+        return OpStatus.Ok;
 
         bool IsRespecElixirSlot(in ItemSlot slot, out uint itemId)
         {
@@ -1868,64 +1843,52 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// </summary>
     public OpStatus TrySkillTraining(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation)
     {
-        PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
-        bool dispatchImmediate = false;
-
-        try
+        lock (_gate)
         {
-            lock (_gate)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !_simulation.Entities.IsAlive(state.Entity))
             {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state.IsDead ||
-                    !_simulation.Entities.IsAlive(state.Entity))
+                return OpStatus.Forbidden;
+            }
+
+            if (operation == Carbon.Contracts.Entities.SkillTrainingOp.Start || npcNetworkId != 0UL)
+            {
+                if (!_actorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npcMeta) ||
+                    npcMeta.Kind != EntityKind.Npc ||
+                    (_npcs.GetSpec(npcMeta.ArchetypeId).Capabilities & NpcCapabilities.SkillMaster) == 0)
+                {
+                    return OpStatus.Invalid;
+                }
+
+                if (!_simulation.TryGetEntityByNetworkId(npcNetworkId, out Entity npcEntity) ||
+                    !_simulation.Entities.HasTransform(state.Entity) ||
+                    !_simulation.Entities.HasTransform(npcEntity) ||
+                    Vector2.DistanceSquared(
+                        _simulation.Entities.GetTransform(state.Entity).Position,
+                        _simulation.Entities.GetTransform(npcEntity).Position) > EconomyService.VendorRangeSq)
                 {
                     return OpStatus.Forbidden;
                 }
-
-                if (operation == Carbon.Contracts.Entities.SkillTrainingOp.Start || npcNetworkId != 0UL)
-                {
-                    if (!_actorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npcMeta) ||
-                        npcMeta.Kind != EntityKind.Npc ||
-                        (_npcs.GetSpec(npcMeta.ArchetypeId).Capabilities & NpcCapabilities.SkillMaster) == 0)
-                    {
-                        return OpStatus.Invalid;
-                    }
-
-                    if (!_simulation.TryGetEntityByNetworkId(npcNetworkId, out Entity npcEntity) ||
-                        !_simulation.Entities.HasTransform(state.Entity) ||
-                        !_simulation.Entities.HasTransform(npcEntity) ||
-                        Vector2.DistanceSquared(
-                            _simulation.Entities.GetTransform(state.Entity).Position,
-                            _simulation.Entities.GetTransform(npcEntity).Position) > EconomyService.VendorRangeSq)
-                    {
-                        return OpStatus.Forbidden;
-                    }
-                }
-
-                long utcNowMs = _time.GetUtcNow().ToUnixTimeMilliseconds();
-                OpStatus opStatus = operation switch
-                {
-                    Carbon.Contracts.Entities.SkillTrainingOp.Start => _progressionService.TryStartSkillTraining(state, skillId, utcNowMs),
-                    Carbon.Contracts.Entities.SkillTrainingOp.SkipWithDiamonds => _progressionService.TrySkipSkillTraining(state, utcNowMs),
-                    Carbon.Contracts.Entities.SkillTrainingOp.Cancel => _progressionService.TryCancelSkillTraining(state),
-                    _ => OpStatus.Invalid,
-                };
-                if (opStatus != OpStatus.Ok)
-                {
-                    return opStatus;
-                }
-
-                _updates.PrepareStats(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
             }
 
-            _updates.DispatchStats(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
-            return OpStatus.Ok;
+            long utcNowMs = _time.GetUtcNow().ToUnixTimeMilliseconds();
+            OpStatus opStatus = operation switch
+            {
+                Carbon.Contracts.Entities.SkillTrainingOp.Start => _progressionService.TryStartSkillTraining(state, skillId, utcNowMs),
+                Carbon.Contracts.Entities.SkillTrainingOp.SkipWithDiamonds => _progressionService.TrySkipSkillTraining(state, utcNowMs),
+                Carbon.Contracts.Entities.SkillTrainingOp.Cancel => _progressionService.TryCancelSkillTraining(state),
+                _ => OpStatus.Invalid,
+            };
+            if (opStatus != OpStatus.Ok)
+            {
+                return opStatus;
+            }
+
+            _updates.StageStats(state, leveledUp: false);
         }
-        finally
-        {
-            cooldownBuffer.Dispose();
-        }
+
+        return OpStatus.Ok;
     }
 
     /// <summary>
@@ -1938,37 +1901,25 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             return OpStatus.Invalid;
         }
 
-        PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
-        bool dispatchImmediate = false;
-
-        try
+        lock (_gate)
         {
-            lock (_gate)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !_simulation.Entities.IsAlive(state.Entity))
             {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state.IsDead ||
-                    !_simulation.Entities.IsAlive(state.Entity))
-                {
-                    return OpStatus.Forbidden;
-                }
-
-                OpStatus equipStatus = _progressionService.TryEquipSkill(state, slotIndex, skillId);
-                if (equipStatus != OpStatus.Ok)
-                {
-                    return equipStatus;
-                }
-
-                _updates.PrepareStats(state, ref immediateSync, ref cooldownBuffer, ref dispatchImmediate);
+                return OpStatus.Forbidden;
             }
 
-            _updates.DispatchStats(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
-            return OpStatus.Ok;
+            OpStatus equipStatus = _progressionService.TryEquipSkill(state, slotIndex, skillId);
+            if (equipStatus != OpStatus.Ok)
+            {
+                return equipStatus;
+            }
+
+            _updates.StageStats(state, leveledUp: false);
         }
-        finally
-        {
-            cooldownBuffer.Dispose();
-        }
+
+        return OpStatus.Ok;
     }
 
     void ILingerHost.Remove(ulong connectionId) => _ = this.RemovePlayerLocked(connectionId);

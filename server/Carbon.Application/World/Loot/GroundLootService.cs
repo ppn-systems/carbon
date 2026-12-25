@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Players;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
@@ -198,6 +199,14 @@ internal sealed class GroundLootService
         {
             _unrearmedNetIds.Add(netId);
         }
+    }
+
+    /// <summary>Puts a reward on the ground that only <paramref name="owner"/> may pick up while the claim lasts.</summary>
+    public void SpawnOwned(Vector2 worldPos, in ItemSlot item, PlayerState owner)
+    {
+        ulong lifetime = this.UnclaimedLifetimeTicks();
+        LootClaim claim = new(owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
+        this.SpawnClaimed(worldPos, in item, in claim);
     }
 
     /// <summary>

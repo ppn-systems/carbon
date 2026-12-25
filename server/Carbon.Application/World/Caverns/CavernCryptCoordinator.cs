@@ -16,6 +16,8 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
 using Carbon.Application.World.WorldChat;
 
+using Carbon.Application.World.Treasure;
+
 namespace Carbon.Application.World.Caverns;
 
 /// <summary>
@@ -28,7 +30,7 @@ internal sealed class CavernCryptCoordinator
     private const int NoticeRadiusTiles = 30;
     private const string WardenId = "crypt_warden";
 
-    private readonly Func<int, int, long, uint> _rollTreasureMap;
+    private readonly TreasureService _treasure;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly PlayerRegistry _players;
     private readonly WorldChatService _notices;
@@ -48,7 +50,7 @@ internal sealed class CavernCryptCoordinator
 
     /// <summary>Initializes a new instance of the <see cref="CavernCryptCoordinator"/> class.</summary>
     public CavernCryptCoordinator(
-        Func<int, int, long, uint> rollTreasureMap,
+        TreasureService treasure,
         ChunkWorld2D chunkWorld,
         PlayerRegistry players,
         WorldChatService notices,
@@ -62,7 +64,7 @@ internal sealed class CavernCryptCoordinator
         IWorldClock clock,
         float tileSize)
     {
-        _rollTreasureMap = rollTreasureMap ?? throw new ArgumentNullException(nameof(rollTreasureMap));
+        _treasure = treasure ?? throw new ArgumentNullException(nameof(treasure));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _notices = notices ?? throw new ArgumentNullException(nameof(notices));
@@ -138,7 +140,7 @@ internal sealed class CavernCryptCoordinator
         long filledAt = _time.GetUtcNow().ToUnixTimeMilliseconds();
         Span<StoredItemSlot> loot = stackalloc StoredItemSlot[7];
         int count = CavernChestLootRoller.Roll(_entropy, _cachedTable, tileX, tileY, _clock.CurrentTick, filledAt, loot[..6]);
-        uint mapId = _rollTreasureMap(tileX, tileY, filledAt);
+        uint mapId = _treasure.RollCryptTreasureMapLocked(tileX, tileY, filledAt);
         if (mapId != 0U)
         {
             loot[count++] = new StoredItemSlot((ushort)mapId, 1);

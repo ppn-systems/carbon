@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.PlayerTrade;
@@ -29,12 +27,7 @@ namespace Carbon.Application.World.Creative;
 /// <summary>Creative mode (ADR-078): who may use it, what it changes on a player, the item catalog and flight.</summary>
 internal sealed class CreativeModeService : IGameModes
 {
-    private const int StackCooldownCap = 32;
-    private const int StackRecipientCap = 64;
-
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _mutationSlotScratch = new(8);
-    private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
-    private readonly List<ulong> _recipientScratch = new(64);
     private bool _singleplayerMode;
     private GameMode _singleplayerDefaultGameMode = GameMode.Survival;
     private ISingleplayerCheatsOverride? _singleplayerCheatsOverride;
@@ -46,18 +39,13 @@ internal sealed class CreativeModeService : IGameModes
     private readonly WorldTables _tables;
     private readonly PlayerTradeTable _trades;
     private readonly OutboundTickBuffer _outbound;
-    private readonly IWorldOutboundSink _outboundSink;
-    private readonly PlayerStatsSnapshotBuilder _statsSnapshots;
     private readonly CodexSender _codex;
     private readonly CharacterProgressionService _progression;
     private readonly float _entityRadius;
     private readonly uint _playerLayer;
-    private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
     private readonly ICreativeMarks _marks;
     private readonly IWornGear _gear;
-    private readonly PlayerUpdateReplicator _slots;
-    private readonly AreaOfInterest _viewers;
 
     public CreativeModeService(
         Lock gate,
@@ -66,18 +54,13 @@ internal sealed class CreativeModeService : IGameModes
         WorldTables tables,
         PlayerTradeTable trades,
         OutboundTickBuffer outbound,
-        IWorldOutboundSink outboundSink,
-        PlayerStatsSnapshotBuilder statsSnapshots,
         CodexSender codex,
         CharacterProgressionService progression,
         float entityRadius,
         uint playerLayer,
-        IWorldClock clock,
         ICharacterChanges characters,
         ICreativeMarks marks,
-        IWornGear gear,
-        PlayerUpdateReplicator slots,
-        AreaOfInterest viewers)
+        IWornGear gear)
     {
         _gate = gate;
         _players = players;
@@ -85,18 +68,13 @@ internal sealed class CreativeModeService : IGameModes
         _tables = tables;
         _trades = trades;
         _outbound = outbound;
-        _outboundSink = outboundSink;
-        _statsSnapshots = statsSnapshots;
         _codex = codex;
         _progression = progression;
         _entityRadius = entityRadius;
         _playerLayer = playerLayer;
-        _clock = clock;
         _characters = characters;
         _marks = marks;
         _gear = gear;
-        _slots = slots;
-        _viewers = viewers;
     }
 
     /// <summary>
@@ -305,180 +283,138 @@ internal sealed class CreativeModeService : IGameModes
         ushort targetSlot,
         CreativeInventoryOp operation)
     {
-        PlayerStatsSnapshot statsSnap = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
-        PostLockBuffer<(ushort SlotIndex, ItemSlot Slot)> slotBuffer = new(stackalloc (ushort, ItemSlot)[PlayerInventoryLayout.BagLimit]);
-        EquipmentLook look = default;
-        PostLockBuffer<ulong> recipientBuffer = new(stackalloc ulong[StackRecipientCap]);
         bool broadcastEquip = false;
-        bool dispatchImmediate = false;
 
-        try
+        lock (_gate)
         {
-            lock (_gate)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !state.IsCreative ||
+                _trades.IsBagFrozen(connectionId))
             {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state.IsDead ||
-                    !state.IsCreative ||
-                    _trades.IsBagFrozen(connectionId))
-                {
-                    return OpStatus.Forbidden;
-                }
+                return OpStatus.Forbidden;
+            }
 
-                _mutationSlotScratch.Clear();
-                switch (operation)
-                {
-                    case CreativeInventoryOp.ClearBackpack:
-                        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+            _mutationSlotScratch.Clear();
+            switch (operation)
+            {
+                case CreativeInventoryOp.ClearBackpack:
+                    for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+                    {
+                        if (!state.Inventory.GetSlot(i).IsEmpty)
                         {
-                            if (!state.Inventory.GetSlot(i).IsEmpty)
-                            {
-                                state.Inventory.SetSlot(i, ItemSlot.Empty);
-                                _mutationSlotScratch.Add(((ushort)i, ItemSlot.Empty));
-                            }
+                            state.Inventory.SetSlot(i, ItemSlot.Empty);
+                            _mutationSlotScratch.Add(((ushort)i, ItemSlot.Empty));
                         }
-                        break;
+                    }
+                    break;
 
-                    case CreativeInventoryOp.SetSlot:
-                        if (targetSlot >= state.Inventory.Capacity)
+                case CreativeInventoryOp.SetSlot:
+                    if (targetSlot >= state.Inventory.Capacity)
+                    {
+                        return OpStatus.Invalid;
+                    }
+
+                    if (itemId == 0 || quantity == 0)
+                    {
+                        if (!state.Inventory.GetSlot(targetSlot).IsEmpty)
                         {
-                            return OpStatus.Invalid;
+                            state.Inventory.SetSlot(targetSlot, ItemSlot.Empty);
+                            _mutationSlotScratch.Add((targetSlot, ItemSlot.Empty));
                         }
-
-                        if (itemId == 0 || quantity == 0)
-                        {
-                            if (!state.Inventory.GetSlot(targetSlot).IsEmpty)
-                            {
-                                state.Inventory.SetSlot(targetSlot, ItemSlot.Empty);
-                                _mutationSlotScratch.Add((targetSlot, ItemSlot.Empty));
-                            }
-                        }
-                        else
-                        {
-                            if (!_tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? setDef))
-                            {
-                                return OpStatus.Invalid;
-                            }
-
-                            ItemSlot newSlot = BuildCreativeItemSlot(setDef, quantity);
-                            if (!PlayerInventoryLayout.CanAcceptSlotItem(_tables.ItemRules, targetSlot, in newSlot))
-                            {
-                                return OpStatus.Invalid;
-                            }
-
-                            state.Inventory.SetSlot(targetSlot, in newSlot);
-                            _mutationSlotScratch.Add((targetSlot, newSlot));
-                        }
-                        break;
-
-                    case CreativeInventoryOp.AddToBag:
-                        if (itemId == 0 || !_tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? addDef))
+                    }
+                    else
+                    {
+                        if (!_tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? setDef))
                         {
                             return OpStatus.Invalid;
                         }
 
-                        int maxStack = Math.Max(1, addDef.MaxStackSize);
-                        int remaining = Math.Clamp(quantity, 1, maxStack);
-                        ItemSlot template = BuildCreativeItemSlot(addDef, 1);
-
-                        if (maxStack > 1)
+                        ItemSlot newSlot = BuildCreativeItemSlot(setDef, quantity);
+                        if (!PlayerInventoryLayout.CanAcceptSlotItem(_tables.ItemRules, targetSlot, in newSlot))
                         {
-                            for (int i = 0; i < PlayerInventoryLayout.BagLimit && remaining > 0; i++)
-                            {
-                                ItemSlot cur = state.Inventory.GetSlot(i);
-                                if (cur.IsEmpty || cur.ItemId != itemId || cur.Quantity >= maxStack)
-                                {
-                                    continue;
-                                }
-
-                                int add = Math.Min(remaining, maxStack - cur.Quantity);
-                                ItemSlot merged = cur with { Quantity = cur.Quantity + add };
-                                state.Inventory.SetSlot(i, in merged);
-                                _mutationSlotScratch.Add(((ushort)i, merged));
-                                remaining -= add;
-                            }
+                            return OpStatus.Invalid;
                         }
 
+                        state.Inventory.SetSlot(targetSlot, in newSlot);
+                        _mutationSlotScratch.Add((targetSlot, newSlot));
+                    }
+                    break;
+
+                case CreativeInventoryOp.AddToBag:
+                    if (itemId == 0 || !_tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? addDef))
+                    {
+                        return OpStatus.Invalid;
+                    }
+
+                    int maxStack = Math.Max(1, addDef.MaxStackSize);
+                    int remaining = Math.Clamp(quantity, 1, maxStack);
+                    ItemSlot template = BuildCreativeItemSlot(addDef, 1);
+
+                    if (maxStack > 1)
+                    {
                         for (int i = 0; i < PlayerInventoryLayout.BagLimit && remaining > 0; i++)
                         {
-                            if (!state.Inventory.GetSlot(i).IsEmpty)
+                            ItemSlot cur = state.Inventory.GetSlot(i);
+                            if (cur.IsEmpty || cur.ItemId != itemId || cur.Quantity >= maxStack)
                             {
                                 continue;
                             }
 
-                            int add = Math.Min(remaining, maxStack);
-                            ItemSlot placed = template with { Quantity = add };
-                            state.Inventory.SetSlot(i, in placed);
-                            _mutationSlotScratch.Add(((ushort)i, placed));
+                            int add = Math.Min(remaining, maxStack - cur.Quantity);
+                            ItemSlot merged = cur with { Quantity = cur.Quantity + add };
+                            state.Inventory.SetSlot(i, in merged);
+                            _mutationSlotScratch.Add(((ushort)i, merged));
                             remaining -= add;
                         }
-                        break;
-
-                    default:
-                        return OpStatus.Invalid;
-                }
-
-                if (_mutationSlotScratch.Count == 0)
-                {
-                    return OpStatus.Ok;
-                }
-
-                _characters.MarkDirty(state, inventoryChanged: true);
-                _progression.RecomputeDerivedStats(state);
-                state.IsStatsDirty = true;
-
-                for (int i = 0; i < _mutationSlotScratch.Count; i++)
-                {
-                    ushort modifiedSlot = _mutationSlotScratch[i].SlotIndex;
-                    if (modifiedSlot == state.Session.SelectedHotbarSlot || modifiedSlot >= PlayerInventoryLayout.BagLimit)
-                    {
-                        broadcastEquip = true;
-                        break;
-                    }
-                }
-
-                if (_clock.IsDrainingCommands)
-                {
-                    _outbound.StageSlotChanges(connectionId, _mutationSlotScratch);
-                    if (broadcastEquip)
-                    {
-                        _gear.BroadcastEquipment(state);
-                    }
-                }
-                else
-                {
-                    slotBuffer.CopyFrom(_mutationSlotScratch);
-                    statsSnap = _statsSnapshots.Build(state, clearLevelUpPending: false);
-                    this.SnapshotCooldownsLocked(state, ref cooldownBuffer);
-                    if (broadcastEquip)
-                    {
-                        look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
-                        this.SnapshotNearbyRecipientsLocked(state, ref recipientBuffer);
                     }
 
-                    dispatchImmediate = true;
-                }
+                    for (int i = 0; i < PlayerInventoryLayout.BagLimit && remaining > 0; i++)
+                    {
+                        if (!state.Inventory.GetSlot(i).IsEmpty)
+                        {
+                            continue;
+                        }
+
+                        int add = Math.Min(remaining, maxStack);
+                        ItemSlot placed = template with { Quantity = add };
+                        state.Inventory.SetSlot(i, in placed);
+                        _mutationSlotScratch.Add(((ushort)i, placed));
+                        remaining -= add;
+                    }
+                    break;
+
+                default:
+                    return OpStatus.Invalid;
             }
 
-            if (dispatchImmediate)
+            if (_mutationSlotScratch.Count == 0)
             {
-                _slots.SendSlots(connectionId, slotBuffer.Items);
-                IPlayerStateSink playerSink = _outboundSink;
-                playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldownBuffer.Items);
-                if (broadcastEquip && recipientBuffer.Count > 0)
+                return OpStatus.Ok;
+            }
+
+            _characters.MarkDirty(state, inventoryChanged: true);
+            _progression.RecomputeDerivedStats(state);
+            state.IsStatsDirty = true;
+
+            for (int i = 0; i < _mutationSlotScratch.Count; i++)
+            {
+                ushort modifiedSlot = _mutationSlotScratch[i].SlotIndex;
+                if (modifiedSlot == state.Session.SelectedHotbarSlot || modifiedSlot >= PlayerInventoryLayout.BagLimit)
                 {
-                    look.SendTo(_outboundSink, recipientBuffer.Items);
+                    broadcastEquip = true;
+                    break;
                 }
             }
 
-            return OpStatus.Ok;
+            _outbound.StageSlotChanges(connectionId, _mutationSlotScratch);
+            if (broadcastEquip)
+            {
+                _gear.BroadcastEquipment(state);
+            }
         }
-        finally
-        {
-            cooldownBuffer.Dispose();
-            slotBuffer.Dispose();
-            recipientBuffer.Dispose();
-        }
+
+        return OpStatus.Ok;
     }
 
     /// <summary>
@@ -486,61 +422,19 @@ internal sealed class CreativeModeService : IGameModes
     /// </summary>
     public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying)
     {
-        PlayerStatsSnapshot statsSnap = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
-        bool dispatchImmediate = false;
-
-        try
+        lock (_gate)
         {
-            lock (_gate)
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                state.IsDead ||
+                !state.IsCreative)
             {
-                if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                    state.IsDead ||
-                    !state.IsCreative)
-                {
-                    return OpStatus.Forbidden;
-                }
-
-                this.ApplyCreativeStateLocked(state, creative: true, flying: isFlying);
-                if (!_clock.IsDrainingCommands)
-                {
-                    statsSnap = _statsSnapshots.Build(state, clearLevelUpPending: false);
-                    this.SnapshotCooldownsLocked(state, ref cooldownBuffer);
-                    dispatchImmediate = true;
-                }
+                return OpStatus.Forbidden;
             }
 
-            if (dispatchImmediate)
-            {
-                IPlayerStateSink playerSink = _outboundSink;
-                playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldownBuffer.Items);
-            }
-
-            return OpStatus.Ok;
-        }
-        finally
-        {
-            cooldownBuffer.Dispose();
-        }
-    }
-
-    private void SnapshotCooldownsLocked(PlayerState state, ref PostLockBuffer<CooldownEntry> buffer)
-    {
-        _immediateCooldownScratch.Clear();
-        _statsSnapshots.CollectCooldowns(state, _immediateCooldownScratch);
-        buffer.CopyFrom(_immediateCooldownScratch);
-    }
-
-    private void SnapshotNearbyRecipientsLocked(PlayerState state, ref PostLockBuffer<ulong> buffer)
-    {
-        if (!_simulation.Entities.HasTransform(state.Entity))
-        {
-            buffer.Dispose();
-            return;
+            this.ApplyCreativeStateLocked(state, creative: true, flying: isFlying);
         }
 
-        _viewers.CollectViewers(_simulation.Entities.GetTransform(state.Entity).Position, _recipientScratch);
-        buffer.CopyFrom(_recipientScratch);
+        return OpStatus.Ok;
     }
 
     private static ItemSlot BuildCreativeItemSlot(ItemArchetype def, int requestedQuantity)

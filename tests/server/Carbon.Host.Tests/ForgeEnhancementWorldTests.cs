@@ -72,12 +72,13 @@ public sealed class ForgeEnhancementWorldTests
 
         long feePerAttempt = f.Economy.ItemRules.Enhancement.GetSteps(f.Economy.ItemRules.GetItemTier(StarterGameCatalog.IronSword))[7].Gold;
         long expectedGold = 100_000 - (feePerAttempt * attempts);
-        f.Sink.WalletSyncs.Should().Contain(w => w.ConnectionId == Smith && w.Gold == expectedGold, "non-tick calls dispatch wallet syncs immediately");
-        f.Sink.Announcements.Should().ContainSingle("only the +8 success is notable (announce.successMinLevel = 7) and non-tick calls dispatch immediately");
+        f.World.StepFixedTick();
+        f.Sink.WalletSyncs.Should().Contain(w => w.ConnectionId == Smith && w.Gold == expectedGold, "the next tick sends the wallet syncs");
+        f.Sink.Announcements.Should().ContainSingle("only the +8 success is notable (announce.successMinLevel = 7) and it is sent on the next tick");
         int walletSyncCountBeforeTick = f.Sink.WalletSyncs.Count;
 
         f.World.StepFixedTick();
-        f.Sink.WalletSyncs.Should().HaveCount(walletSyncCountBeforeTick, "tick must not re-send non-tick wallet syncs");
+        f.Sink.WalletSyncs.Should().HaveCount(walletSyncCountBeforeTick, "a later tick must not send the wallet syncs again");
         f.Sink.Announcements.Should().ContainSingle("tick must not re-send non-tick announcements");
         (ulong[] recipients, string name, ushort itemId, EnhancementOutcome announced, byte level) = f.Sink.Announcements[0];
         recipients.Should().BeEquivalentTo([Smith, Watcher], "the announcement goes to the whole world");
