@@ -63,10 +63,14 @@ public sealed class GraphicsDevice : IGraphicsDevice
     public long DrawCallCount { get; private set; }
 
     /// <inheritdoc/>
+    public long VertexCount { get; private set; }
+
+    /// <inheritdoc/>
     public unsafe void DrawElements(PrimitiveType primitiveType, uint indexCount, DrawElementsType indexType, nuint indexOffset = 0)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         this.DrawCallCount++;
+        this.VertexCount += indexCount;
         this.Gl.DrawElements(primitiveType, indexCount, indexType, (void*)indexOffset);
     }
 
@@ -75,6 +79,7 @@ public sealed class GraphicsDevice : IGraphicsDevice
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         this.DrawCallCount++;
+        this.VertexCount += vertexCount;
         this.Gl.DrawArrays(primitiveType, first, vertexCount);
     }
 
