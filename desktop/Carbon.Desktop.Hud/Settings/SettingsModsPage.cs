@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
@@ -58,6 +59,8 @@ internal static class SettingsModsPage
     private sealed class ItemTextCache
     {
         public int LocaleVersion = -1;
+        public IReadOnlyList<string>? Missing;
+        public bool IsApiCompatible;
         public string Description = string.Empty;
         public bool IsWarning;
         public string? WarnBadge;
@@ -68,9 +71,12 @@ internal static class SettingsModsPage
     {
         ItemTextCache cache = s_itemTextCache.GetOrCreateValue(item);
         int localeVer = GameText.Current.Version;
-        if (cache.LocaleVersion != localeVer)
+        // The mod state replaces the list of missing packs when the choices change what is missing.
+        if (cache.LocaleVersion != localeVer || !ReferenceEquals(cache.Missing, item.MissingDependencies) || cache.IsApiCompatible != item.IsApiCompatible)
         {
             cache.LocaleVersion = localeVer;
+            cache.Missing = item.MissingDependencies;
+            cache.IsApiCompatible = item.IsApiCompatible;
             cache.VersionText = string.IsNullOrWhiteSpace(item.Version)
                 ? string.Empty
                 : GameText.Format("settings.mods_version", new TextArg("version", item.Version));

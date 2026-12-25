@@ -288,6 +288,26 @@ public sealed class ModSettingsUiTests
     }
 
     [Fact]
+    public void ModRowTexts_AfterAMissingDependencyIsEnabled_DropTheWarning()
+    {
+        SettingsModState state = new();
+        state.SetForTesting(
+            "mods",
+            [],
+            [
+                new LocalModListItem("addon", "Addon", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false, description: "Adds", dependencies: ["lib"]),
+                new LocalModListItem("lib", "Lib", "1.0.0", isEnabled: false, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
+            ],
+            isConnected: false);
+        LocalModListItem addon = state.LocalMods[0];
+        SettingsModsPage.ResolveDescriptionAndWarn(addon).IsWarning.Should().BeTrue();
+
+        state.EnableLocalById("lib").Should().BeTrue();
+
+        SettingsModsPage.ResolveDescriptionAndWarn(addon).Should().Be(("Adds", false, null));
+    }
+
+    [Fact]
     public void ModAssetSyncBannerWidget_And_ModPackIconCache_ShouldHandleProgressOffsetAndMissingIconsSafely()
     {
         ModAssetSyncBannerWidget banner = new();
