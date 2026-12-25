@@ -776,14 +776,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Defence.OwedHorns owedHorns = new(raidMarks, _players, _bagLocks, _changes, _outbound, _tables);
         Defence.RaidStatus raidStatus = new(_outbound, _players, raidDefenders, posts);
         Defence.RaidWaves raidWaves = new(_simulation, _chunkWorld, _creatures, _creatureCatalog, _entropy, _clock, this.TileSize);
+        _raidMonsters = new Defence.RaidMonsters(_simulation, _actorsByNetworkId, _defence);
+        Defence.RaidSiege raidSiege = new(_simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, this.TileSize);
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, raidDefenders, posts, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _actorsByNetworkId, _construction, _defence, _furnaceRebuild,
+            _players, _simulation, raidDefenders, posts, raidSiege, _raidMonsters, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _construction, _defence, _furnaceRebuild,
             _fields?.Built, _progressionService, _commerce, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, _clock, _changes, _bagLocks, _playerDeeds)
         {
             Doors = _shutdownDoors,
         };
-        _spawnedRules = new Monsters.SpawnedMonsterRules(_baseDefence, _treasure, _chat);
+        _spawnedRules = new Monsters.SpawnedMonsterRules(_raidMonsters, _treasure, _chat);
         _monsterSpawns = new Monsters.MonsterSpawnService(
             _simulation, _actorsByNetworkId, _creatures, _creatureCatalog, _chunkWorld, _statusEffects, _progressionService, _entropy,
             _outbound, _area, _tables, _ids, _clock, _worldBoss, _spawnedRules, _traits.IsArena, this.TileSize, WorldLayers.Monster, WorldLayers.Player);

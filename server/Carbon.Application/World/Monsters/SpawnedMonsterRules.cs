@@ -9,9 +9,9 @@ using Carbon.Simulation.ECS;
 namespace Carbon.Application.World.Monsters;
 
 /// <summary>What a new monster is to the rest of the world. Call under the world lock.</summary>
-internal sealed class SpawnedMonsterRules(BaseDefenceService defence, TreasureService treasure, WorldChatService chat)
+internal sealed class SpawnedMonsterRules(RaidMonsters raids, TreasureService treasure, WorldChatService chat)
 {
-    public bool IsBattleMonster(Entity monster) => defence.IsBattleMonsterLocked(monster);
+    public bool IsBattleMonster(Entity monster) => raids.IsBattleMonster(monster);
 
     public bool IsTreasureGuard(Entity monster) => treasure.IsTreasureGuardLocked(monster);
 

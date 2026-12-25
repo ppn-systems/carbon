@@ -5,8 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World;
-using Carbon.AI.Components;
-using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Farming;
@@ -17,13 +15,10 @@ using Carbon.Application.World.Progression;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Maps.Building.Defence;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
-using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Defence;
@@ -42,12 +37,13 @@ internal sealed class BaseDefenceService
     private readonly WorldSimulation _simulation;
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
+    private readonly RaidSiege _siege;
+    private readonly RaidMonsters _monsters;
     private readonly RaidWaves _waves;
     private readonly RaidStatus _status;
     private readonly OwedHorns _horns;
     private readonly RaidMarks _marks;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
     private readonly FurnaceRebuild _furnaces;
@@ -68,12 +64,13 @@ internal sealed class BaseDefenceService
         WorldSimulation simulation,
         RaidDefenders defenders,
         GuardPosts posts,
+        RaidSiege siege,
+        RaidMonsters monsters,
         RaidWaves waves,
         RaidStatus status,
         OwedHorns horns,
         RaidMarks marks,
         ChunkWorld2D chunkWorld,
-        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         ConstructionService construction,
         DefenceGrounds defence,
         FurnaceRebuild furnaces,
@@ -93,12 +90,13 @@ internal sealed class BaseDefenceService
         _simulation = simulation;
         _defenders = defenders;
         _posts = posts;
+        _siege = siege;
+        _monsters = monsters;
         _waves = waves;
         _status = status;
         _horns = horns;
         _marks = marks;
         _chunkWorld = chunkWorld;
-        _actorsByNetworkId = actorsByNetworkId;
         _construction = construction;
         _defence = defence;
         _furnaces = furnaces;
@@ -116,19 +114,6 @@ internal sealed class BaseDefenceService
     }
 
     private DefenceRules DefenceRules => _construction.Catalog.Rules.Defence;
-
-    public bool IsBattleMonsterLocked(Entity entity)
-    {
-        foreach (DefenceBattle battle in _defence.Battles)
-        {
-            if (battle.Monsters.Contains(entity))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>Starts a battle at the guard post beside the player; a refusal is told to them and costs nothing.</summary>
     public bool TryStartDefenceLocked(PlayerState state)
@@ -235,7 +220,7 @@ internal sealed class BaseDefenceService
             RaidVerdict verdict = battle.Clock.Tick(_posts.Stands(battle.PostX, battle.PostY), _tickRate);
             if (verdict == RaidVerdict.SecondPassed)
             {
-                this.PruneBattleMonstersLocked(battle);
+                _monsters.Prune(battle);
                 verdict = battle.Clock.Second(_defenders.Holds(battle), battle.Monsters.Count);
             }
 
@@ -261,7 +246,7 @@ internal sealed class BaseDefenceService
                     continue;
             }
 
-            this.StepSiegeLocked(battle);
+            _siege.Strike(battle);
             if (_posts.Stands(battle.PostX, battle.PostY))
             {
                 _status.Push(battle, DefencePhase.Active);
@@ -269,86 +254,9 @@ internal sealed class BaseDefenceService
         }
     }
 
-    private void PruneBattleMonstersLocked(DefenceBattle battle)
-    {
-        for (int i = battle.Monsters.Count - 1; i >= 0; i--)
-        {
-            Entity monster = battle.Monsters[i];
-            if (!_simulation.Entities.IsAlive(monster) ||
-                (_simulation.Entities.HasHealth(monster) && _simulation.Entities.GetHealth(monster).IsDead))
-            {
-                battle.Monsters.RemoveAt(i);
-            }
-        }
-    }
-
-    /// <summary>Once a second each battle monster strikes the plot structure in its way, or the post beside it.</summary>
-    private void StepSiegeLocked(DefenceBattle battle)
-    {
-        for (int i = 0; i < battle.Monsters.Count; i++)
-        {
-            Entity monster = battle.Monsters[i];
-            if (!_simulation.Entities.IsAlive(monster) ||
-                !_simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity) ||
-                !_actorsByNetworkId.TryGetValue(identity.NetworkId, out NpcActorProfile meta))
-            {
-                continue;
-            }
-
-            Vector2 position = _simulation.Entities.GetTransform(monster).Position;
-            int tileX = (int)MathF.Floor(position.X / _tileSize);
-            int tileY = (int)MathF.Floor(position.Y / _tileSize);
-            float damage = MathF.Max(10f, meta.AttackDamage);
-            if (DefencePlots.IsBeside(battle.PostX, battle.PostY, tileX, tileY))
-            {
-                _ = _construction.DamageStructureFromMonster(battle.PostX, battle.PostY, damage);
-                continue;
-            }
-
-            Vector2 goal = new((battle.PostX + 0.5f) * _tileSize, (battle.PostY + 0.5f) * _tileSize);
-            AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(monster);
-            if (brain.State == AiState.Chase && brain.TargetEntity.IsValid && _simulation.Entities.IsAlive(brain.TargetEntity) &&
-                _simulation.Entities.HasTransform(brain.TargetEntity))
-            {
-                goal = _simulation.Entities.GetTransform(brain.TargetEntity).Position;
-            }
-
-            Vector2 toGoal = goal - position;
-            int stepX = Math.Sign(toGoal.X);
-            int stepY = Math.Sign(toGoal.Y);
-            bool xFirst = MathF.Abs(toGoal.X) >= MathF.Abs(toGoal.Y);
-            if (!this.TryStrikePlotLocked(tileX + (xFirst ? stepX : 0), tileY + (xFirst ? 0 : stepY), damage) &&
-                !this.TryStrikePlotLocked(tileX + (xFirst ? 0 : stepX), tileY + (xFirst ? stepY : 0), damage))
-            {
-                _ = this.TryStrikePlotLocked(tileX + stepX, tileY + stepY, damage);
-            }
-        }
-    }
-
-    private bool TryStrikePlotLocked(int tileX, int tileY, float damage) =>
-        _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
-        SiegeRules.MayBeStruck(in tile) &&
-        _defence.PlotAt(tileX, tileY) is not null &&
-        _construction.DamageStructureFromMonster(tileX, tileY, damage) == BuildOutcomeCode.Ok;
-
     private void EndDefenceLocked(DefenceBattle battle, DefencePhase outcome)
     {
-        foreach (Entity monster in battle.Monsters)
-        {
-            if (!_simulation.Entities.IsAlive(monster))
-            {
-                continue;
-            }
-
-            if (_simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity))
-            {
-                _ = _actorsByNetworkId.Remove(identity.NetworkId);
-            }
-
-            _simulation.DespawnEntity(monster);
-        }
-
-        battle.Monsters.Clear();
+        _monsters.Dismiss(battle);
         _ = _defence.Battles.Remove(battle);
         foreach ((int x, int y) in battle.Broken)
         {
