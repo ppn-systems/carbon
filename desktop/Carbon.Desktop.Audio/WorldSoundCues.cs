@@ -13,6 +13,7 @@ namespace Carbon.Desktop.Audio;
 /// <summary>Pure game-state → cue id tables (ADR-057). Returning <see langword="null"/> means "no sound".</summary>
 internal static class WorldSoundCues
 {
+
     /// <summary>Footstep cue for the surface under the hero: a floor tile wins over the biome.</summary>
     public static string StepCue(BiomeKind biome, StructureKind floor, SwimState swim)
     {
@@ -105,11 +106,14 @@ internal static class WorldSoundCues
         VfxClipId.None or VfxClipId.ImpactBlueSmall or VfxClipId.ImpactBlueLarge or VfxClipId.ImpactGoldLarge or VfxClipId.ImpactVioletLarge or VfxClipId.ImpactHeavyLarge or VfxClipId.ImpactWhiteSmall or VfxClipId.ImpactYellowLarge or VfxClipId.StunnedStars or _ => null,
     };
 
-    /// <summary>Harvest cue for a prop hit: ore clinks, trees thunk, bushes and grass rustle.</summary>
-    public static string HarvestCue(PropCategory category, MapPropKind prop) => category switch
+    /// <summary>
+    /// Harvest cue for a prop hit: ore clinks, trees thunk, bushes and grass rustle; a wall of stone or metal sounds like
+    /// rock and one of wood like wood.
+    /// </summary>
+    public static string HarvestCue(PropCategory category, MapPropKind prop, StructureMaterial material = StructureMaterial.Wood) => category switch
     {
         PropCategory.Mineral => AudioCueIds.HarvestMine,
-        PropCategory.Structure => AudioCueIds.HarvestChop,
+        PropCategory.Structure => material == StructureMaterial.Wood ? AudioCueIds.HarvestChop : AudioCueIds.HarvestMine,
         PropCategory.None or PropCategory.Flora or _ => prop switch
         {
             MapPropKind.Bush or MapPropKind.MushroomCluster or MapPropKind.DryBush or MapPropKind.DuneGrass or MapPropKind.FallenBranch or MapPropKind.Cactus or MapPropKind.CobwebCluster => AudioCueIds.HarvestPick,

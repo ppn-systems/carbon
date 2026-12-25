@@ -21,7 +21,7 @@ namespace Carbon.Desktop.Networking.World;
 
 /// <summary>
 /// Applies authoritative map mutations (prop durability, structure placement and door state) to the client world and
-/// queues the feedback they cause: dirty chunks for re-baking, prop impact VFX, floating combat text and tool-tier HUD
+/// queues the feedback they cause: dirty chunks for re-baking, prop impact events, tool-tier labels and HUD
 /// warnings (audit round 2, SRP-1). The caller holds the session's world gate; the output lists are the session's own.
 /// </summary>
 internal sealed class MapMutationApplier
@@ -40,7 +40,7 @@ internal sealed class MapMutationApplier
     /// <param name="dirtyChunks">Receives the chunks whose map picture a change alters.</param>
     /// <param name="meshChunks">Receives the chunks whose baked terrain mesh a change alters, each exactly.</param>
     /// <param name="propImpactEvents">Receives one impact event per prop state change.</param>
-    /// <param name="combatEvents">Receives floating damage numbers and tool warnings.</param>
+    /// <param name="combatEvents">Receives the floating tool warnings; the number of a blow is written when the blow is shown.</param>
     /// <param name="hudNotifications">Receives tool-tier and tool-misuse warnings.</param>
     public MapMutationApplier(
         List<(int ChunkX, int ChunkY)> dirtyChunks,
@@ -122,7 +122,8 @@ internal sealed class MapMutationApplier
                 updated.Destructibility.MaxDurability,
                 updated.Destructibility.HarvestTier,
                 isDestroyed,
-                wasTierBlocked));
+                wasTierBlocked,
+                previous));
 
             if (wasTierBlocked && heroCouldStrike)
             {
@@ -141,7 +142,7 @@ internal sealed class MapMutationApplier
                 _combatEvents.Add(new CombatFeedbackEvent(worldPos, 0f, IsCritical: false, IsHeal: false, Label: warn));
                 _hudNotifications.Add(HudNotice.Warning(warn));
             }
-            else if (damageDealt > 0.5f)
+            else if (heroCouldStrike && damageDealt > 0.5f)
             {
                 ItemSlot activeSlot = inventory.GetSlot(selectedSlot);
                 ToolTargetKind kind = updated.Category == PropCategory.Mineral
@@ -152,12 +153,7 @@ internal sealed class MapMutationApplier
                     in activeSlot,
                     kind,
                     updated.Destructibility.HarvestTier);
-                _combatEvents.Add(new CombatFeedbackEvent(
-                    worldPos,
-                    damageDealt,
-                    IsCritical: isDestroyed,
-                    IsHeal: false));
-                if (heroCouldStrike && eval.Outcome == ToolStrikeOutcome.SwordMisuseOnWood)
+                if (eval.Outcome == ToolStrikeOutcome.SwordMisuseOnWood)
                 {
                     _hudNotifications.Add(HudNotice.Warning(ToolWarningText.Describe(eval.Outcome, updated.Destructibility.HarvestTier)));
                 }
@@ -369,7 +365,8 @@ internal sealed class MapMutationApplier
                 MaxDurability: 100f,
                 HarvestTier: 0,
                 IsDestroyed: false,
-                WasTierBlocked: false));
+                WasTierBlocked: false,
+                Structure: existing.Type));
             return;
         }
 
@@ -445,7 +442,8 @@ internal sealed class MapMutationApplier
                 MaxDurability: 100f,
                 HarvestTier: 0,
                 IsDestroyed: structureType == 0,
-                WasTierBlocked: false));
+                WasTierBlocked: false,
+                Structure: stood ? before.Type : (StructureKind)structureType));
         }
     }
 
