@@ -52,7 +52,7 @@ internal static class LocalHostShutdown
             }
         }
 
-        if (!killed && process.ExitCode == 0)
+        if (SavedTheWorld(process, killed))
         {
             return default;
         }
@@ -72,7 +72,7 @@ internal static class LocalHostShutdown
             _ = process.WaitForExit(KillWaitMs);
         }
 
-        if (!killed && process.ExitCode == 0)
+        if (SavedTheWorld(process, killed))
         {
             return default;
         }
@@ -80,6 +80,9 @@ internal static class LocalHostShutdown
         _ = Task.WaitAll([run.ErrorDrain, run.OutputDrain], DrainWaitMs);
         return Unsaved(run, killed);
     }
+
+    // The host saved the world when it ended by itself with code 0.
+    private static bool SavedTheWorld(Process process, bool killed) => !killed && process.ExitCode == 0;
 
     private static LocalWorldStop Unsaved(LocalHostRun run, bool killed)
     {

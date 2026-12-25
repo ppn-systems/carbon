@@ -139,21 +139,18 @@ internal sealed class SeasonService
         {
             // A client that does not know its world yet is told by ShowLocked.
             PlayerState state = pair.Value;
-            if (state.ToldSeason >= 0 && state.ToldSeason != (int)season)
+            if (state.KnowsWorld && state.ToldSeason != (int)season)
             {
                 this.TellLocked(state, season, endsAt, tick);
             }
         }
     }
 
-    /// <summary>The player's client knows the world: tells it what runs, once.</summary>
+    /// <summary>The player's client knows the world from now on: tells it what runs.</summary>
     public void ShowLocked(PlayerState state, ulong tick)
     {
-        if (state.ToldSeason < 0)
-        {
-            SeasonKind season = this.Current(out long endsAt);
-            this.TellLocked(state, season, endsAt, tick);
-        }
+        SeasonKind season = this.Current(out long endsAt);
+        this.TellLocked(state, season, endsAt, tick);
     }
 
     private void TellLocked(PlayerState state, SeasonKind season, long endsAt, ulong tick)

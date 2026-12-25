@@ -11,7 +11,6 @@ using Carbon.Simulation.World;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -50,8 +49,6 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     private readonly Dictionary<Guid, TreasureSearch> _treasureSearches = [];
     private readonly Dictionary<Guid, Task> _treasureLoads = [];
 
-    // Who was told the world they are in, by the connection that was told: a resumed player is told again.
-    private readonly ConditionalWeakTable<PlayerState, StrongBox<ulong>> _shown = [];
     private readonly HashSet<Entity> _treasureGuards = [];
     private readonly List<Guid> _treasureScratch = new(4);
     private readonly TreasureHuntLedger _treasureLedger;
@@ -305,7 +302,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
                     _hunts[id] = hunt;
 
                     // A client that does not know its world yet is shown it by ShowLocked.
-                    if (_shown.TryGetValue(state, out StrongBox<ulong>? shown) && shown.Value == connectionId)
+                    if (state.KnowsWorld)
                     {
                         this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Circle, hunt);
                     }
@@ -332,7 +329,6 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     /// <summary>The player's client knows the world: shows it the circle of a hunt that is loaded.</summary>
     public void ShowLocked(PlayerState state)
     {
-        _shown.AddOrUpdate(state, new StrongBox<ulong>(state.Session.ConnectionId));
         if (_hunts.TryGetValue(state.SourceCharacter.Id, out TreasureHunt? hunt))
         {
             this.QueueTreasureStatusLocked(state.Session.ConnectionId, TreasureEvent.Circle, hunt);

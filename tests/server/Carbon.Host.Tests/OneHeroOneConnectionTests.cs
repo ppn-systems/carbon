@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Reflection;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -11,6 +12,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.World;
+using Carbon.Application.World.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Items.Catalog;
@@ -93,6 +95,26 @@ public sealed class OneHeroOneConnectionTests
         stale.Status.Should().Be(OpStatus.Conflict);
         server.Town.TryGetPendingCharacterSnapshot(read.Id, out CharacterRecord? waiting).Should().BeTrue();
         server.Directory.TryEnterWorld(Second, waiting!).Status.Should().Be(OpStatus.Ok);
+        await server.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+    }
+
+    [Fact]
+    public async Task WorldsEntry_WithACopyReadBeforeACommitPatchedTheWaitingRecord_IsRefused()
+    {
+        Server server = new();
+        CharacterRecord hero = server.Hero("Aria");
+        _ = server.Enter(First, hero);
+        server.Directory.LeaveWorld(First).Should().BeTrue();
+        server.Town.TryGetPendingCharacterSnapshot(hero.Id, out CharacterRecord? read).Should().BeTrue();
+
+        // A vault, auction or mail commit that ends between that read and the entry (ADR-103 D9).
+        CharacterPersistenceService persistence = (CharacterPersistenceService)typeof(AuthoritativeWorld)
+            .GetField("_persistence", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(server.Town)!;
+        persistence.TryPatchPending(hero.Id, record => record with { Gold = record.Gold + 5L }).Should().BeTrue();
+
+        server.Town.TryEnterWorld(Second, read!).Status.Should().Be(OpStatus.Conflict, "the copy lacks the goods");
+        server.Town.TryGetPendingCharacterSnapshot(hero.Id, out CharacterRecord? patched).Should().BeTrue();
+        server.Directory.TryEnterWorld(Second, patched!).Status.Should().Be(OpStatus.Ok);
         await server.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
     }
 

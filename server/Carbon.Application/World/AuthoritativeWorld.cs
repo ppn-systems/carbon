@@ -1416,8 +1416,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         lock (_gate)
         {
-            // A commit may have put goods into the waiting record since the caller read it (ADR-103 D9). One that was
-            // patched keeps the time of its snapshot. A character still playing here has no waiting record to lose.
+            // A commit may have put goods into the waiting record since the caller read it (ADR-103 D9), which gives it
+            // a later time. A character still playing here has no waiting record to lose.
             bool playing = false;
             foreach (KeyValuePair<ulong, PlayerState> pair in _players)
             {
@@ -1425,9 +1425,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             }
 
             if (!playing && _persistence.TryGetPending(_players.Values, given.Id, out CharacterRecord? waiting) && waiting is not null &&
-                (waiting.UpdatedAtUtc > given.UpdatedAtUtc ||
-                    (waiting.UpdatedAtUtc == given.UpdatedAtUtc &&
-                        (waiting.Gold != given.Gold || !ReferenceEquals(waiting.InventoryBlob, given.InventoryBlob)))))
+                waiting.UpdatedAtUtc > given.UpdatedAtUtc)
             {
                 return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             }
@@ -1604,8 +1602,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 _replication.Track(connectionId);
-                _seasons.ShowLocked(state, _clock.CurrentTick);
-                _treasure.ShowLocked(state);
+                if (!state.KnowsWorld)
+                {
+                    state.KnowsWorld = true;
+                    _seasons.ShowLocked(state, _clock.CurrentTick);
+                    _treasure.ShowLocked(state);
+                }
             }
         }
     }
