@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -498,10 +499,10 @@ public static class Program
         };
 
         ushort activeTcpPort = launch.Listeners.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
+        NetworkWebSocketOptions wsOptions = ConfigurationManager.Instance.Get<NetworkWebSocketOptions>();
+        ushort activeWsPort = !launch.Listeners.ListensOnWebSocket ? (ushort)0 : launch.Listeners.WebSocketPort ?? wsOptions.Port;
         if (logger.IsEnabled(LogLevel.Information))
         {
-            NetworkWebSocketOptions wsOptions = ConfigurationManager.Instance.Get<NetworkWebSocketOptions>();
-
             logger.LogInformation(
                 "Carbon.Host ready (Provider={Provider}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
                 launch.Database.Provider,
@@ -509,7 +510,7 @@ public static class Program
                 FixedTickClock.WorldTickRate,
                 activeTcpPort,
                 launch.Listeners.UdpPort,
-                !launch.Listeners.ListensOnWebSocket ? (ushort)0 : launch.Listeners.WebSocketPort ?? wsOptions.Port,
+                activeWsPort,
                 launch.Listeners.WebSocketPath ?? wsOptions.Path,
                 Convert.ToHexString(Nalix.Runtime.Handlers.HandshakeHandlers.ServerPublicKey.AsSpan()));
         }
@@ -526,7 +527,17 @@ public static class Program
         }
 
         Task operationsLoop = OperationsLoop.RunAsync(countdown, status, heartbeat, backups, logger, cts.Token);
-        int exitCode = await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
+        List<ListenerPort> ports =
+        [
+            new(SocketType.Stream, activeTcpPort, "CARBON_TCP_PORT ([NetworkSocket] Port)"),
+            new(SocketType.Dgram, launch.Listeners.UdpPort, "CARBON_UDP_PORT ([HostRuntime] UdpPort)"),
+        ];
+        if (activeWsPort != 0)
+        {
+            ports.Add(new(SocketType.Stream, activeWsPort, "CARBON_WS_PORT ([NetworkWebSocket] Port)"));
+        }
+
+        int exitCode = await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts, () => BusyPortReport.Write(logger, ports)).ConfigureAwait(false);
         await operationsLoop.ConfigureAwait(false);
         return exitCode;
     }

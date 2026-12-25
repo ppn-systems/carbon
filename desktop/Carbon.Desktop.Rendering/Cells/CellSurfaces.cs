@@ -80,14 +80,14 @@ internal sealed class CellSurfaces : IDisposable
     public void ResumeFrame() => _frame?.Bind();
 
     /// <summary>
-    /// Adds a picture to the frame with its upper left corner at cell (x, y), tinted by <paramref name="tint"/>, whose
-    /// colours are already multiplied by its alpha.
+    /// Adds a picture to the frame in <paramref name="box"/>, in cells, stretched with hard edges where the box is larger
+    /// than the picture, and tinted by <paramref name="tint"/>, whose colours are already multiplied by its alpha.
     /// </summary>
-    public void Compose(CellGrid grid, RenderTarget2D picture, int x, int y, ColorRgba tint)
+    public void Compose(CellGrid grid, RenderTarget2D picture, in RectangleF box, ColorRgba tint)
     {
         ArgumentNullException.ThrowIfNull(picture);
         _sprites.Begin(blendState: s_blit, transformMatrix: Projection(grid.Columns, grid.Rows, Matrix4x4.Identity));
-        _sprites.Draw(picture.Texture, new RectangleF(x, y, picture.Width, picture.Height), tint);
+        _sprites.Draw(picture.Texture, box, tint);
         _sprites.End();
     }
 
