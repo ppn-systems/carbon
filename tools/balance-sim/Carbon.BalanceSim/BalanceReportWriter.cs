@@ -62,20 +62,13 @@ internal static class BalanceReportWriter
         }
         else
         {
-            Line(md, $"{data.Critical.Count()} critical ({data.Unresolved.Count()} not covered by a pending owner decision), {data.Violations.Count - data.Critical.Count()} warnings.");
+            Line(md, $"{data.Critical.Count()} critical, {data.Violations.Count - data.Critical.Count()} warnings.");
             Line(md, $"");
-            if (BalanceAnalysis.PendingOwnerDecision.Count > 0)
-            {
-                Line(md, $"Critical rules waiting on an owner decision (two owner targets contradict each other, `docs/balance/README.md`): {string.Join(", ", BalanceAnalysis.PendingOwnerDecision.Select(kv => $"`{kv.Key}` ({kv.Value})"))}.");
-                Line(md, $"");
-            }
-
-            Line(md, $"| Severity | Rule | Pending | Subject | Detail |");
-            Line(md, $"| --- | --- | --- | --- | --- |");
+            Line(md, $"| Severity | Rule | Subject | Detail |");
+            Line(md, $"| --- | --- | --- | --- |");
             foreach (Violation v in data.Violations)
             {
-                string pending = v.Severity == Severity.Critical && BalanceAnalysis.PendingOwnerDecision.TryGetValue(v.Kind, out string? record) ? record : string.Empty;
-                Line(md, $"| {v.Severity} | {v.Kind} | {pending} | {v.Subject} | {v.Detail} |");
+                Line(md, $"| {v.Severity} | {v.Kind} | {v.Subject} | {v.Detail} |");
             }
         }
 
@@ -247,7 +240,7 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
-        Line(md, $"Fastest same-stage boss kill of any legal build: {data.Builds.Min(b => b.Power.BossTimeToKill):0} s (floor {BalanceAnalysis.MinBossKillSeconds:0} s).");
+        Line(md, $"Fastest same-stage boss kill of any legal build: {data.Builds.Min(b => b.Power.BossTimeToKill):0} s (floor {BossBuildModel.MinKillSeconds:0} s).");
         Line(md, $"");
         Line(md, $"### Tier ladder: tier N maxed vs tiers N+1 and N+2 at +0 (same stage)");
         Line(md, $"");

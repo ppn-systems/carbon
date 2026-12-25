@@ -10,6 +10,7 @@ using Carbon.Application.World;
 using Carbon.Creatures;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Maps.Weather;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
@@ -87,11 +88,11 @@ internal sealed class TickAllocationHarness : IDisposable
         TimeProvider clock = time ?? new TickClock(DefaultClockStart, 30, () => built?.CurrentTick ?? 0UL, DefaultClockTicks);
         AuthoritativeWorld world = TestWorld.Create(sink ?? new NullOutboundSink(), d => d with
         {
-            ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = characters,
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1337UL),
-            BountyStore = new SqliteBountyStore(factory),
+            BountyStore = new SqlBountyStore(new SqliteDatabase(factory)),
             Logger = logger ?? d.Logger,
             Weather = weather,
             Time = clock,

@@ -22,6 +22,7 @@ namespace Carbon.Combat.Attacks;
 /// <param name="Direction">Locked normalized facing direction.</param>
 /// <param name="Damage">Damage dealt per struck target.</param>
 /// <param name="TargetLayerMask">Collider layer mask of valid victims.</param>
+/// <param name="Accuracy">Share of the right lead on a moving target that the attacker takes (<see cref="AttackOrder.Accuracy"/>).</param>
 /// <param name="Hits">Targets already struck by this attack.</param>
 public readonly record struct AttackStateComponent(
     AttackPhase Phase,
@@ -37,6 +38,7 @@ public readonly record struct AttackStateComponent(
     Vector2 Direction,
     float Damage,
     uint TargetLayerMask,
+    float Accuracy,
     AttackHitList Hits)
 {
     /// <summary>Gets a value indicating whether an attack is in progress.</summary>
