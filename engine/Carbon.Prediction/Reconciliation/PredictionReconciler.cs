@@ -129,6 +129,7 @@ public sealed class PredictionReconciler
             Afloat = !_history.IsEmpty && MovementSystem.IsAfloat(_history[0].HullSpeed, pos, physics),
         };
 
+        bool jumped = false;
         for (int i = 0; i < _history.Count; i++)
         {
             ref PredictedTickRecord future = ref _history[i];
@@ -142,7 +143,7 @@ public sealed class PredictionReconciler
             }
 
             MoveIntent intent = new(future.MoveDirection, future.Speed, future.Jump, future.HullSpeed);
-            _ = MoveInputRule.Apply(in intent, pos, drag, physics, ref mover);
+            jumped |= MoveInputRule.Apply(in intent, pos, drag, physics, ref mover).Jumped;
 
             _ = MovementSystem.StepSingle(
                 ref pos,
@@ -163,9 +164,10 @@ public sealed class PredictionReconciler
             };
         }
 
-        if (hasJump)
+        // A first jump may begin in the replay, and the component comes with it.
+        if (hasJump || jumped)
         {
-            simulation.Entities.GetComponent<JumpComponent>(localEntity) = mover.Jump;
+            simulation.Entities.SetComponent(localEntity, in mover.Jump);
         }
 
         if (hasCol)

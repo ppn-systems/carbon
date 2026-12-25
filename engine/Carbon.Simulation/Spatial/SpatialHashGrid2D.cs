@@ -18,8 +18,7 @@ public sealed class SpatialHashGrid2D
 
     private readonly float _cellSize;
     private readonly float _invCellSize;
-    // The cells and the occupancy words are keyed by HashKey, not CellCoord.Key: the default hash of a ulong is the XOR of its halves,
-    // which puts every cell of a diagonal in one bucket (40,000 cells around the origin share 256 hash codes).
+    // The cells and the occupancy words are keyed by CellCoord.HashKey.
     private readonly Dictionary<ulong, List<int>> _cells = new(1024);
     private readonly CellOccupancy _occupancy = new();
     private readonly Dictionary<int, (CellCoord Min, CellCoord Max)> _entityBounds = new(2048);
@@ -175,7 +174,7 @@ public sealed class SpatialHashGrid2D
                 for (; occupied != 0UL; occupied &= occupied - 1UL)
                 {
                     int cx = (word << 6) + BitOperations.TrailingZeroCount(occupied);
-                    List<int> bucket = _cells[HashKey(new CellCoord(cx, cy))];
+                    List<int> bucket = _cells[new CellCoord(cx, cy).HashKey];
                     int bucketCount = bucket.Count;
                     for (int i = 0; i < bucketCount; i++)
                     {
@@ -269,12 +268,9 @@ public sealed class SpatialHashGrid2D
     private static bool ContainsCell(in CellCoord min, in CellCoord max, int x, int y) =>
         x >= min.X && x <= max.X && y >= min.Y && y <= max.Y;
 
-    // An odd multiplier is a bijection, so distinct cells keep distinct keys while their hash codes spread out.
-    internal static ulong HashKey(CellCoord cell) => cell.Key * 0x9E3779B97F4A7C15UL;
-
     private void AddEntityToCell(CellCoord cell, int entityId)
     {
-        ulong key = HashKey(cell);
+        ulong key = cell.HashKey;
         if (!_cells.TryGetValue(key, out List<int>? bucket))
         {
             bucket = _bucketPool.Count > 0 ? _bucketPool.Pop() : new List<int>(16);
@@ -287,7 +283,7 @@ public sealed class SpatialHashGrid2D
 
     private void RemoveEntityFromCell(CellCoord cell, int entityId)
     {
-        ulong key = HashKey(cell);
+        ulong key = cell.HashKey;
         if (_cells.TryGetValue(key, out List<int>? bucket))
         {
             _ = bucket.Remove(entityId);

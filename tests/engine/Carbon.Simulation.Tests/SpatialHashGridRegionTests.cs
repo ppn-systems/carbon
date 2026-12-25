@@ -112,7 +112,7 @@ public sealed class SpatialHashGridRegionTests
         {
             for (int y = -100; y < 100; y++)
             {
-                codes.Add(SpatialHashGrid2D.HashKey(new CellCoord(x, y)).GetHashCode());
+                codes.Add(new CellCoord(x, y).HashKey.GetHashCode());
             }
         }
 

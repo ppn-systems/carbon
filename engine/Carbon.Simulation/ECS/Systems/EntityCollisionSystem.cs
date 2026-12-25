@@ -73,7 +73,7 @@ public static class EntityCollisionSystem
             {
                 int slotA = slots[i];
                 Collider2D colA = colSpan[i];
-                if (!colA.BlocksOnWorld || resting.Has(slotA) || !transforms.Has(slotA))
+                if (!colA.IsSolid || colA.IsNoClip || resting.Has(slotA) || !transforms.Has(slotA))
                 {
                     continue;
                 }

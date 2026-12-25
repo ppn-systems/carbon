@@ -35,5 +35,5 @@ internal sealed class CellOccupancy
     /// <summary>Gets the occupied cells <c>word * 64</c> to <c>word * 64 + 63</c> of row <paramref name="y"/>, if any.</summary>
     public bool TryGetWord(int word, int y, out ulong occupied) => _words.TryGetValue(WordKey(word, y), out occupied);
 
-    private static ulong WordKey(int word, int y) => SpatialHashGrid2D.HashKey(new CellCoord(word, y));
+    private static ulong WordKey(int word, int y) => new CellCoord(word, y).HashKey;
 }

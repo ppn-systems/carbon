@@ -38,6 +38,9 @@ public sealed class SpatialHashGrid2DTests
         grid.EntityCount.Should().Be(1);
         Occupants(grid, new CellCoord(0, 0)).Should().Equal(1);
 
+        // A second entity far away stays, so that a query of an emptied grid still reaches the cells.
+        _ = grid.Update(2, At(5000f, 5000f));
+
         bool migrated = grid.Update(1, At(20f, 20f));
         migrated.Should().BeFalse();
 
@@ -46,7 +49,7 @@ public sealed class SpatialHashGrid2DTests
 
         bool removed = grid.Remove(1);
         removed.Should().BeTrue();
-        grid.EntityCount.Should().Be(0);
+        grid.EntityCount.Should().Be(1);
         Occupants(grid, new CellCoord(1, 0)).Should().BeEmpty();
     }
 
