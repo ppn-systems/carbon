@@ -21,7 +21,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>How a following pet moves, fights, hungers and points, through a real world (ADR-104).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class PetBehaviourTests
 {
     private const ulong Conn = PetWorldFixture.Conn;

@@ -21,7 +21,6 @@ using Carbon.Testing;
 namespace Carbon.Host.Tests;
 
 /// <summary>A journey between worlds leaves the player in exactly one world, with its character write closed.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldJourneyTests
 {
     private const ulong Conn = 61UL;

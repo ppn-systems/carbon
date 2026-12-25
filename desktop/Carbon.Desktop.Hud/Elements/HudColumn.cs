@@ -4,10 +4,8 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Clock;
-using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Graphics.Batching.Sprites;
@@ -32,14 +30,11 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
     /// <summary>Gets how many rows the status strip takes.</summary>
     public int StatusRows => statusStrip.Rows;
 
-    // The duel notice sits under the trade request when both show.
-    public float DuelNoticeTop => surface.State.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
-
-    // ADR-059: while a trade request shows, its notice takes the slot above the minimap and the column moves down.
+    // While invitations wait, their cards take the slot above the minimap and the column moves down.
     public void ApplyInset(float clockExtraHeight)
     {
         HudUiState state = surface.State;
-        float inset = this.DuelNoticeTop + (state.Duel is not null ? DuelWidget.ColumnInset : 0f);
+        float inset = state.Invitations.ColumnInset;
         minimap.ColumnInset = inset;
         minimap.Party = state.Party;
         worldMap.Party = state.Party;

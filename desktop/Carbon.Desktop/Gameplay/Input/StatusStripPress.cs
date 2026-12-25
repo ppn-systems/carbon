@@ -1,0 +1,13 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud;
+
+namespace Carbon.Desktop.Gameplay.Input;
+
+/// <summary>A click on a status icon opens its details; one outside open details closes them.</summary>
+internal sealed class StatusStripPress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
+{
+    public bool TryHandle(in WorldPress press) =>
+        press.HudShown && hud.StatusStrip.TryHandleStatusStripClick(session, press.Input.MouseScreenPosition, press.Width);
+}
