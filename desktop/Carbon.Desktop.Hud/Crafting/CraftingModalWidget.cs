@@ -331,7 +331,7 @@ internal sealed class CraftingModalWidget
         UiCheckBox.DrawText(spriteBatch, font, GameText.Get("craft.ready"), GetReadyRect(in layout), _readyOnly);
         UiTextField.DrawText(spriteBatch, skin, font, GetSearchRect(in layout), this.SearchInput, GameText.Get("craft.search"), magnifier: true, clearable: true);
         RectangleF count = GetCountRect(in layout);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch,
             font,
             _text.Count(_list.Count, this.CraftableTotal(world)),
@@ -371,7 +371,7 @@ internal sealed class CraftingModalWidget
         if (_list.Count == 0)
         {
             RectangleF card = GetListCardRect(in layout);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch, font, GameText.Get("craft.no_recipes"), in card, card.Width - UiMetrics.Space4, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
         }
 

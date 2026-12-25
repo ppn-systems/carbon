@@ -137,7 +137,7 @@ internal sealed class BountyBoardModalWidget
             : GameText.Get("bounty.rule_idle");
         ColorRgba color = asking || (noTurns && !hasActive) ? UiPalette.DangerText : ready ? UiPalette.SuccessText : hasActive ? UiPalette.TextWarm : UiPalette.TextMuted;
         RectangleF banner = BountyBoardLayout.BannerRect(ox, oy);
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, rule, in banner, banner.Width, color, outline, UiMetrics.BodyScale);
+        UiText.DrawCenteredTruncatedText(spriteBatch, font, rule, in banner, banner.Width, color, outline, UiMetrics.BodyScale);
 
         // A refusal takes the footer until the next answer, as the tower's window does.
         string? footerText = board.Refusal != BountyRefusal.None
@@ -147,7 +147,7 @@ internal sealed class BountyBoardModalWidget
         {
             RectangleF footer = BountyBoardLayout.FooterRect(ox, oy);
             ColorRgba footerColor = board.Refusal != BountyRefusal.None ? UiPalette.TextWarm : UiPalette.TextMuted;
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, footerText, in footer, footerColor, outline, UiMetrics.CaptionScale);
+            UiText.DrawCenteredText(spriteBatch, font, footerText, in footer, footerColor, outline, UiMetrics.CaptionScale);
         }
     }
 

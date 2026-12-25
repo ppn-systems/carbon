@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Hud.Codex;
 internal static class CodexText
 {
     public static void At(SpriteBatch spriteBatch, BitmapFont font, ReadOnlySpan<char> text, float x, float y, float width, ColorRgba color, float scale = UiMetrics.BodyScale) =>
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, text, new Vector2(MathF.Floor(x), MathF.Floor(y)), width, color, UiPalette.TextOutline, scale);
 
     /// <summary>A line at the left of <paramref name="box"/>, centred on its height.</summary>

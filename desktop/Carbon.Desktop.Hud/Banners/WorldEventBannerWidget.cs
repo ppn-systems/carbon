@@ -116,8 +116,8 @@ internal sealed class WorldEventBannerWidget
         RectangleF box = Box(font, viewportWidth, title, subtitle, this.Top);
         ColorRgba outline = WithAlpha(UiPalette.TextOutline, alpha);
         ColorRgba titleColor = _isActiveBlood ? s_bloodTitle : UiPalette.TextWarm;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, title, new RectangleF(box.X, box.Y + 4f, box.Width, 34f), WithAlpha(titleColor, alpha), outline, TitleScale);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, subtitle, new RectangleF(box.X, box.Y + 36f, box.Width, 22f), WithAlpha(UiPalette.TextPrimary, alpha), outline, 0.94f);
+        UiText.DrawCenteredText(spriteBatch, font, title, new RectangleF(box.X, box.Y + 4f, box.Width, 34f), WithAlpha(titleColor, alpha), outline, TitleScale);
+        UiText.DrawCenteredText(spriteBatch, font, subtitle, new RectangleF(box.X, box.Y + 36f, box.Width, 22f), WithAlpha(UiPalette.TextPrimary, alpha), outline, 0.94f);
     }
 
     private void TriggerBloodMoon(NightEventPhase phase)

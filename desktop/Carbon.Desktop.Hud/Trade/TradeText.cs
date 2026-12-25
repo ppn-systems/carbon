@@ -14,7 +14,7 @@ internal static class TradeText
 {
     public static void Draw(
         SpriteBatch spriteBatch, BitmapFont font, ReadOnlySpan<char> text, float x, float y, float width, ColorRgba color, float scale = UiMetrics.CaptionScale) =>
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, text, new Vector2(MathF.Floor(x), MathF.Floor(y)), width, color, UiPalette.TextOutline, scale);
 
     /// <summary>Gets where a line starts so that it is centred on <paramref name="middle"/>.</summary>

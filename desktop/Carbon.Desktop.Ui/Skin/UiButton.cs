@@ -62,7 +62,7 @@ public static class UiButton
     public static void DrawLabel(SpriteBatch spriteBatch, BitmapFont font, ReadOnlySpan<char> label, in RectangleF bounds, UiButtonState state, float scale = UiMetrics.BodyScale)
     {
         RectangleF at = LabelRect(in bounds, state);
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, label, in at, at.Width - UiMetrics.Space2, TextColor(state), UiPalette.TextOutline, scale);
+        UiText.DrawCenteredTruncatedText(spriteBatch, font, label, in at, at.Width - UiMetrics.Space2, TextColor(state), UiPalette.TextOutline, scale);
     }
 
     /// <summary>Draws the button in a window's skin pass.</summary>

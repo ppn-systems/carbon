@@ -143,7 +143,7 @@ internal sealed class ForgeGearList
         }
 
         RectangleF count = GetListCountRect(ox, oy);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch,
             fonts.Ui,
             _count.Format(_eligible.Count == 1 ? "forge.gear_count.one" : "forge.gear_count.other", new TextArg("count", _eligible.Count)),
