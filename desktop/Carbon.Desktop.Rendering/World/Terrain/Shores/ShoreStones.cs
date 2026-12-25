@@ -5,31 +5,34 @@ using System;
 namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 
 /// <summary>
-/// Where the stones of a rock shore stand: a group on some edges, bare stretches on the others. The bake draws them and
-/// the foam breaks on those that stand in the water.
+/// Where the rocks of a rock shore gather, and the stones that stand in the water there: a group every other tile along
+/// the coast, so a quiet stretch lies between. The bake draws them and the foam breaks on them.
 /// </summary>
 internal static class ShoreStones
 {
     /// <summary>The most stones of one edge.</summary>
-    public const int Most = 4;
+    public const int Most = 3;
 
-    /// <summary>Lays out the stones of the edge with <paramref name="seed"/>; returns how many.</summary>
-    public static int Layout(uint seed, Span<ShoreStone> stones)
+    /// <summary>Gets whether a group of rocks lies on the edge: on every other tile along its axis.</summary>
+    public static bool Gathers(in GroundEdge edge) =>
+        ((int)MathF.Floor((edge.From + edge.To) * 0.5f / (edge.To - edge.From)) & 1) == 0;
+
+    /// <summary>Lays out the stones of <paramref name="edge"/>, two or three or none; returns how many.</summary>
+    public static int Layout(in GroundEdge edge, uint seed, Span<ShoreStone> stones)
     {
         ShoreRandom random = new(seed ^ 0x57Eu);
-        if (!random.Chance(58))
+        if (!Gathers(in edge) || !random.Chance(75))
         {
             return 0;
         }
 
         int count = random.Next(2, Most);
-        int along = random.Next(0, 8);
+        int along = random.Next(1, 6);
         for (int i = 0; i < count; i++)
         {
-            int width = random.Next(3, 6);
-            bool wet = i == 1 || (i == 3 && random.Chance(60));
-            stones[i] = new ShoreStone(along, wet ? random.Next(3, 7) : -random.Next(1, 3), width, Math.Max(2, width - random.Next(1, 2)));
-            along += width - (wet ? 2 : 0) + random.Next(0, 2);
+            int width = random.Next(5, 7);
+            stones[i] = new ShoreStone(along, random.Next(6, 7) + (i == 1 ? 2 : 0), width, width - random.Next(1, 2));
+            along += width + random.Next(0, 1) - 1;
         }
 
         return count;

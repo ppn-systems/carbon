@@ -71,6 +71,7 @@ internal sealed class ShorePainter
         ShoreFacing.Front => edge.ShowsItsFace,
         ShoreFacing.Shaded => edge.IsShaded,
         ShoreFacing.Lit => !edge.IsShaded,
+        ShoreFacing.Back => !edge.ShowsItsFace,
         ShoreFacing.Any or _ => true,
     };
 

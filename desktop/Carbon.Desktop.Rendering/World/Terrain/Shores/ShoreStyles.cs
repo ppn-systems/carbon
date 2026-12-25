@@ -25,6 +25,7 @@ internal static class ShoreStyles
         Land: [],
         Water:
         [
+            new(2, 6, 0x24u, Rgb(0x9FD6CC), Cover: 0.42f, Facing: ShoreFacing.Back),
             new(5, 5, 0x22u, Rgb(0x2F6E78), Facing: ShoreFacing.Front),
             new(4, 4, 0x22u, Rgb(0x3E3140), Facing: ShoreFacing.Front),
             new(3, 3, 0x22u, Rgb(0x6B5138), Facing: ShoreFacing.Front),
@@ -56,7 +57,7 @@ internal static class ShoreStyles
         Land: [],
         Water:
         [
-            new(2, 2, 0x52u, Rgb(0x26303E), Cover: 0.62f),
+            new(2, 2, 0x52u, Rgb(0x26303E), Cover: 0.46f),
         ],
         ShoreDecor.Stones,
         ShoreFoam.Stones);

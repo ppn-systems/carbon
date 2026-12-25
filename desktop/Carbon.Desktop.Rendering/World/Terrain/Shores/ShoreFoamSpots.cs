@@ -69,16 +69,19 @@ internal static class ShoreFoamSpots
         }
 
         Span<ShoreStone> stones = stackalloc ShoreStone[ShoreStones.Most];
-        int count = ShoreStones.Layout(record.Seed, stones);
-        for (int i = 0; i < count; i++)
+        GroundEdge edge = record.Edge;
+        int count = ShoreStones.Layout(in edge, record.Seed, stones);
+        if (count == 0)
         {
-            if (stones[i].Out > 0)
-            {
-                spot = spot with { Along = Math.Max(0, stones[i].Along - 1), Length = stones[i].Width + 2, Out = stones[i].Out - 2 };
-                return true;
-            }
+            return false;
         }
 
-        return false;
+        // The wash breaks before the group, at the foot of its first stone as the screen shows it.
+        ShoreStone first = stones[0];
+        ShoreStone last = stones[count - 1];
+        float down = edge.ToLand.Y;
+        int foot = down > 0.1f ? -first.Height - 1 : down < -0.1f ? first.Height - 1 : 0;
+        spot = spot with { Along = Math.Max(0, first.Along - 1), Length = last.Along + last.Width - first.Along + 2, Out = first.Out + foot };
+        return true;
     }
 }

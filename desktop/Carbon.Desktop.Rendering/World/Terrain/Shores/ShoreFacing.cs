@@ -16,4 +16,7 @@ internal enum ShoreFacing
 
     /// <summary>Only where it looks away from it.</summary>
     Shaded,
+
+    /// <summary>Only where the water lies north, west or east of the land, so no bank is seen.</summary>
+    Back,
 }
