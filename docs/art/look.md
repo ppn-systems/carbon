@@ -19,6 +19,10 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 
 The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own.
 
+## Roofs
+
+A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Every room has a roof, up to the largest the engine calls a room; a large roof keeps its house's quad budget and gets wider rows and shingles. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
+
 ## Captures
 
 The first screens on these rules, before above and after below, at 1280x720: [title](../screenshots/one-skin/en_menu_start_out.jpg), [title, Vietnamese](../screenshots/one-skin/vi_menu_start_in.jpg), [server list](../screenshots/one-skin/en_menu_server.jpg), [inventory](../screenshots/one-skin/vi_inventory_open.jpg), [trade](../screenshots/one-skin/vi_trade_merchant.jpg), [quest book](../screenshots/one-skin/vi_quest_book.jpg), social guild ([English](../screenshots/one-skin/en_social_guild.jpg), [Vietnamese](../screenshots/one-skin/vi_social_guild.jpg)), options ([English](../screenshots/one-skin/en_settings_options.jpg), [Vietnamese](../screenshots/one-skin/vi_settings_options.jpg)).
