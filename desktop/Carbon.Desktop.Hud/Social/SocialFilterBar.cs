@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Hud.Social;
 /// <summary>The head of a list of people: the name search and the All and Online chips.</summary>
 internal readonly record struct SocialFilterBar(RectangleF Search, RectangleF All, RectangleF Online)
 {
-    private const float ChipWidth = 72f;
+    private const float ChipWidth = 92f;
 
     public static SocialFilterBar For(in RectangleF inner)
     {
