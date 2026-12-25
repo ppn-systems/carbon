@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Effects.Moments;
+using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Sky;
@@ -51,7 +52,12 @@ internal sealed class WorldEffectsPass
     {
         _moments.ReduceMotion = this.ReduceMotion;
         _moments.ReduceFlashes = this.ReduceFlashes;
-        _moments.DrawGround(batch, world, quality == GraphicsQuality.Low, lights, frameDt);
+        bool low = quality == GraphicsQuality.Low;
+        _moments.DrawGround(batch, world, low, lights, frameDt);
+        if (!low && !this.ReduceFlashes)
+        {
+            CastLights.Collect(lights, world);
+        }
     }
 
     public void Draw(
@@ -88,7 +94,7 @@ internal sealed class WorldEffectsPass
 
         _moments.DrawAir(batch);
         feedback.DrawDebrisParticles(batch);
-        WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion);
+        WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion, this.ReduceFlashes);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
         _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, sky.Night, sky.Rain, this.ReduceMotion || quality == GraphicsQuality.Low, steadyFlames);
     }

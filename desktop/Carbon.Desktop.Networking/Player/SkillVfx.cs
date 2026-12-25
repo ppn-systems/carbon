@@ -9,7 +9,10 @@ using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Networking.Player;
 
-/// <summary>The effects a skill cast shows, for the local player's cast and for one somebody else broadcast.</summary>
+/// <summary>
+/// The effects of a skill cast, for the local player's cast and for one somebody else broadcast. A sheet that would land on
+/// the caster's body is marked unseen: it is still heard, and the cast's own painter is what shows.
+/// </summary>
 internal static class SkillVfx
 {
     /// <summary>
@@ -61,10 +64,12 @@ internal static class SkillVfx
         else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
         {
             float dash = spec.CastRange > 0f ? spec.CastRange : 72f;
-            effects.Add(new WorldVfxEvent(VfxClipId.WarpDashLarge, vfxPos, rotation, tierScale * 0.75f, DelaySeconds: 0f));
+            effects.Add(new WorldVfxEvent(VfxClipId.WarpDashLarge, vfxPos, rotation, tierScale * 0.75f, DelaySeconds: 0f, Unseen: true));
             vfxPos += aimDir * dash;
         }
 
+        // Only a ground skill lands away from the one who casts it.
+        bool onCaster = skillDef.EffectKind != SkillEffectKind.GroundNova;
         bool follow = skillDef.EffectKind is SkillEffectKind.SelfRestore or SkillEffectKind.SelfBuff;
         uint primaryTint = tier >= 3
             ? WorldVfxEvent.PackRgba(255, 248, 220, 255)
@@ -77,7 +82,8 @@ internal static class SkillVfx
             tierScale,
             primaryTint,
             FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
-            FollowLocalPlayer: follow && followLocal));
+            FollowLocalPlayer: follow && followLocal,
+            Unseen: onCaster));
 
         if (tier >= 2 && skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.ArcStrike && skillDef.Id != SkillCatalog.WhirlwindId)
         {
@@ -87,7 +93,8 @@ internal static class SkillVfx
                 0f,
                 tier >= 3 ? 1.1f : 0.85f,
                 FollowEntityId: followLocal ? 0UL : followEntityId,
-                FollowLocalPlayer: followLocal));
+                FollowLocalPlayer: followLocal,
+                Unseen: true));
         }
 
         if (spec.AccentVfx != VfxClipId.None)
@@ -99,7 +106,8 @@ internal static class SkillVfx
                 tierScale * 1.1f,
                 DelaySeconds: 0.11f,
                 FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
-                FollowLocalPlayer: follow && followLocal));
+                FollowLocalPlayer: follow && followLocal,
+                Unseen: onCaster));
         }
     }
 }

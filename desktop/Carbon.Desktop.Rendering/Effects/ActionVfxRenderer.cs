@@ -26,7 +26,8 @@ public static class ActionVfxRenderer
         byte comboStep,
         uint itemId = 0U,
         float impactDistance = 0f,
-        bool reduceMotion = false)
+        bool reduceMotion = false,
+        bool reduceFlashes = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (kind == ActionAnimationKind.None || progress >= 1f)
@@ -36,6 +37,7 @@ public static class ActionVfxRenderer
 
         PixelSurface surface = new(batch);
         Paint(ref surface, origin, kind, direction, progress, comboStep, itemId == StarterGameCatalog.CrystalStaff, impactDistance, reduceMotion);
+        PaintFlash(ref surface, origin, kind, direction, progress, reduceFlashes);
     }
 
     /// <summary>Draws the part of an effect that lies behind its caster; call it before the figure is drawn.</summary>
@@ -161,8 +163,18 @@ public static class ActionVfxRenderer
         }
     }
 
-    // The colour of the motes that gather before a skill; other actions have none.
-    private static ColorRgba? MoteColour(ActionAnimationKind kind) => kind switch
+    // The flash of a skill at the hand, over whatever the skill itself paints; it keeps the cast's own time, so reduced
+    // motion does not hold it.
+    private static void PaintFlash(ref PixelSurface surface, Vector2 origin, ActionAnimationKind kind, Vector2 aim, float progress, bool reduceFlashes)
+    {
+        if (MoteColour(kind) is ColorRgba colour && new CastFlash(progress * ActionDurations.Seconds(kind)).IsShown)
+        {
+            CastFlashPainter.Paint(ref surface, CastFlash.Hand(origin, aim), colour, reduceFlashes);
+        }
+    }
+
+    /// <summary>Gets the colour of a skill's cast (its motes, flash and light); other actions have none.</summary>
+    internal static ColorRgba? MoteColour(ActionAnimationKind kind) => kind switch
     {
         ActionAnimationKind.SpinSlash => SpinSlashPainter.Mote,
         ActionAnimationKind.FlameBurst => FlameBurstPainter.Mote,
