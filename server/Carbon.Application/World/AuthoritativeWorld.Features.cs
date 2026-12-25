@@ -56,7 +56,6 @@ using Carbon.Application.World.Weather;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.WorldChat;
 using Carbon.Combat.Attacks;
-using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -93,9 +92,9 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
     IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, IPlayerVehicles, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    IMonsterBlowReactions, IDuelStrikes, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
+    IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
     private readonly FastTravelService _fastTravel;
 
@@ -673,18 +672,6 @@ public sealed partial class AuthoritativeWorld :
 
     void IMonsterBlowReactions.Struck(Entity attacker, float dealt) => this.OnRiftMonsterHit(attacker, dealt);
 
-    bool IDuelStrikes.Strike(
-        PlayerState attacker,
-        PlayerState defender,
-        Vector2 attackerPos,
-        Vector2 aimDir,
-        float damage,
-        bool isCritical,
-        float knockbackSpeed,
-        bool weaponStrike,
-        DamageKind kind) =>
-        this.StrikeOpponentLocked(attacker, defender, attackerPos, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
-
     private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp) => _updates.StageStats(state, leveledUp);
 
     private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos) => _updates.StageEquipment(state, worldPos);
@@ -1184,7 +1171,7 @@ public sealed partial class AuthoritativeWorld :
         public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
 
         public bool StrikeOpponent(PlayerState state, PlayerState opponent, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) =>
-            owner.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
+            owner._bouts.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
 
         public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec) =>
             owner._skillStatuses.ApplySelf(state, skill, in spec);
@@ -1605,8 +1592,6 @@ public sealed partial class AuthoritativeWorld :
 
     private void UnsaddleOnHitLocked(PlayerState victim) => _mounts.UnsaddleOnHitLocked(victim);
 
-    void IBoutDefeats.Defeat(PlayerState state, bool byEnemy) => this.DefeatFighterLocked(state, byEnemy);
-
     void ICasts.CancelCast(PlayerState state) => this.EndFishingLocked(state, FishingPhase.Cancelled);
 
     // Survival.
@@ -1662,9 +1647,6 @@ public sealed partial class AuthoritativeWorld :
 
     private void RespawnLocked(PlayerState state, bool teleportToSanctuary) => _death.RespawnLocked(state, teleportToSanctuary);
 
-    void IBoutPulses.Settle(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse) =>
-        this.SettleBoutPulseLocked(state, fighter, in pulse);
-
     void IMonsterPulses.Died(ushort archetypeId, Vector2 home) => _crypts.OnMonsterDiedLocked(archetypeId, home);
 
     void IMonsterPulses.Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed)
@@ -1698,23 +1680,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public bool IsDueling(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
-
-    private bool StrikeOpponentLocked(
-        PlayerState attacker,
-        PlayerState defender,
-        Vector2 attackerPos,
-        Vector2 aimDir,
-        float damage,
-        bool isCritical,
-        float knockbackSpeed,
-        bool weaponStrike,
-        DamageKind kind) =>
-        _bouts.StrikeOpponentLocked(attacker, defender, attackerPos, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
-
-    private void SettleBoutPulseLocked(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse) =>
-        _bouts.SettleBoutPulseLocked(state, fighter, in pulse);
-
-    private void DefeatFighterLocked(PlayerState state, bool byEnemy) => _bouts.DefeatFighterLocked(state, byEnemy);
 
     private void OnDuelStartedLocked(PlayerState state) => _bouts.OnDuelStartedLocked(state);
 

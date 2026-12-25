@@ -651,20 +651,23 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _mounts = new Mounts.MountService(
             _simulation, _chunkWorld, _statusEffects, _outbound, _tables, this.WorldKind, this.GeneratorKind, this, _chat);
 
+        Hosting.Late<Bouts.BoutService> bouts = new();
         _survival = new Needs.SurvivalService(
             _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, _actions,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
-            _traits.IsArena, _clock, this, this, this, _combat, this, this, this);
+            _traits.IsArena, _clock, this, this, this, _combat, bouts, this, this);
 
         _death = new Death.PlayerDeathService(
             _gate, _players, _simulation, _chunkWorld, _outbound, _tables, _actorsByNetworkId, _statusEffects, _persistence,
             _commerce, _progressionService, _duels, this.WorldKind, _traits.IsTower, _traits.IsRift, _clock, this, this, this, this, this, _protection);
 
-        _statusPulses = new StatusEffects.StatusPulseService(
-            _players, _simulation, _statusEffects, _oxygen, _needs, _outbound, _actorsByNetworkId, this, this, _combat, this, this);
-
         _bouts = new Bouts.BoutService(
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, _clock, _combat, this, this, this);
+
+        bouts.Set(_bouts);
+
+        _statusPulses = new StatusEffects.StatusPulseService(
+            _players, _simulation, _statusEffects, _oxygen, _needs, _outbound, _actorsByNetworkId, this, this, _combat, _bouts, this);
 
         _creative = new Creative.CreativeModeService(
             _gate, _players, _simulation, _tables, _playerTrade, _outbound, _outboundSink, _statsSnapshots, _codex, _progressionService,
@@ -725,7 +728,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _actions, _statusEffects, _creatures,
             _creatureCatalog, _projectiles, _chunkWorld, WorldLayers.Monster, _clock, this, this);
         _projectileImpacts = new Combat.ProjectileImpactService(
-            _players, _simulation, _combat, _statusEffects, _entropy, _damage, _clock, this, this, DefaultEntityRadius);
+            _players, _simulation, _combat, _statusEffects, _entropy, _damage, _clock, _bouts, this, DefaultEntityRadius);
         _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, _clock);
 
         _monsterSpawns = new Monsters.MonsterSpawnService(

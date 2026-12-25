@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Needs;
@@ -34,7 +35,7 @@ internal sealed class StatusPulseService
     private readonly ICharacterChanges _characters;
     private readonly IPlayerFates _fates;
     private readonly CombatService _hits;
-    private readonly IBoutPulses _bouts;
+    private readonly BoutService _bouts;
     private readonly IMonsterPulses _monsters;
 
     public StatusPulseService(
@@ -48,7 +49,7 @@ internal sealed class StatusPulseService
         ICharacterChanges characters,
         IPlayerFates fates,
         CombatService hits,
-        IBoutPulses bouts,
+        BoutService bouts,
         IMonsterPulses monsters)
     {
         _players = players;
@@ -89,7 +90,7 @@ internal sealed class StatusPulseService
 
                 if (state.Bout is { } fighter)
                 {
-                    _bouts.Settle(state, fighter, in pulse);
+                    _bouts.SettleBoutPulseLocked(state, fighter, in pulse);
                     state.IsStatsDirty = true;
                     continue;
                 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
@@ -59,7 +60,7 @@ internal sealed class SurvivalService
     private readonly IPlayerDeeds _deeds;
     private readonly IPlayerFates _fates;
     private readonly CombatService _hits;
-    private readonly IBoutDefeats _bouts;
+    private readonly Late<BoutService> _bouts;
     private readonly ICasts _casts;
     private readonly IPlayerVehicles _vehicles;
 
@@ -83,7 +84,7 @@ internal sealed class SurvivalService
         IPlayerDeeds deeds,
         IPlayerFates fates,
         CombatService hits,
-        IBoutDefeats bouts,
+        Late<BoutService> bouts,
         ICasts casts,
         IPlayerVehicles vehicles)
     {
@@ -267,7 +268,7 @@ internal sealed class SurvivalService
                 // ADR-084 D4: in a duel nobody dies; the fighter loses it. A duel that just restored them leaves them alive.
                 if (state.Bout is not null)
                 {
-                    _bouts.Defeat(state, byEnemy: false);
+                    _bouts.Value.DefeatFighterLocked(state, byEnemy: false);
                     continue;
                 }
 
