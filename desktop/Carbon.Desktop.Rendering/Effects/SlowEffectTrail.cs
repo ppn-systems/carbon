@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Rendering.Effects;
 
@@ -62,7 +63,8 @@ internal sealed class SlowEffectTrail
         for (int age = this.Count - 1; age >= 1; age--)
         {
             byte alpha = (byte)(110 * (1f - (age / (float)Capacity)));
-            batch.FillCircle(this.Get(age), radius * (1f - (age * 0.08f)), new ColorRgba(160, 210, 250, alpha), 12);
+            float size = radius * (1f - (age * 0.08f));
+            PixelGround.Disk(batch, this.Get(age), size, size * PixelGround.Flatten, new ColorRgba(160, 210, 250, alpha));
         }
     }
 }
