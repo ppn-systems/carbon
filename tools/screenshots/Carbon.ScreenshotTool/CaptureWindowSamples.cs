@@ -27,8 +27,10 @@ internal static class CaptureWindowSamples
         {
             case "vault":
             case "vault_log":
+            case "vault_donate":
                 state.GuildVault = Vault(world.Items.Rules.ItemCatalog);
                 state.GuildVaultView.ShowLog = modal == "vault_log";
+                state.GuildVaultView.ConfirmDonate = modal == "vault_donate" ? 2 : -1;
                 return true;
             case "wheel":
                 state.OpenLuckyWheel(0UL);

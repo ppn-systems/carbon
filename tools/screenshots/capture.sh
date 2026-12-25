@@ -121,7 +121,9 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
     fi
 
     scenario_failed=0
-    if ! run_client "$name" "$PLAYER_ENV" || [[ ! -f "$OUT_DIR/$name.bmp" ]]; then
+    password="$(owner_password "$name" "shots_$name")"
+    # A later word wins over the password every other account is registered with.
+    if ! run_client "$name" "$PLAYER_ENV${password:+ CARBON_PASSWORD=$password}" || [[ ! -f "$OUT_DIR/$name.bmp" ]]; then
         scenario_failed=1
         server_report "$name" ""
         # A scene that was not reached says so itself; anything else shows the end of the client log.

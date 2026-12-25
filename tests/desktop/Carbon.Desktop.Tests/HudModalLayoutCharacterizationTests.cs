@@ -78,90 +78,32 @@ public sealed class HudModalLayoutCharacterizationTests
     }
 
     [Fact]
-    public void TradeModalLayout_ScrolledStock_MatchesThePreExtractionWidget()
+    public void TradeModalLayout_At720p_StandsAsDesigned()
     {
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 12, 2);
+        TradeModalLayout layout = TradeModalLayout.For(1280, 720, 12, 2, saleLines: 7, saleScroll: 1);
 
-        layout.Ox.Should().Be(260f);
-        layout.Oy.Should().Be(34f);
-        layout.TotalStock.Should().Be(12);
-        layout.ScrollOffset.Should().Be(2);
-        layout.VisibleStock.Should().Be(8);
-        Expect(layout.CartCard, 276f, 490f, 396f, 148f);
-        Expect(layout.SellCard, 682f, 490f, 322f, 148f);
-        Expect(layout.CloseButton, 982f, 40f, 30f, 30f);
-        Expect(layout.RepairButton, 772f, 642f, 112f, 28f);
-        Expect(layout.EnhanceButton, 892f, 642f, 112f, 28f);
-        Expect(layout.ScrollUpButton, 648f, 108f, 16f, 18f);
-        Expect(layout.ScrollDownButton, 648f, 431f, 16f, 18f);
-        Expect(layout.ScrollTrack, 653f, 130f, 6f, 297f);
-        Expect(layout.ScrollThumb, 653f, 179.5f, 6f, 198f);
-        layout.HasScrollbar.Should().BeTrue();
-        Expect(layout.StockRow(0), 284f, 108f, 360f, 40f);
-        Expect(layout.BagCell(7), 743f, 159f, 50f, 50f);
-    }
-
-    [Fact]
-    public void TradeModalLayout_ShortStock_HasNoScrollbar()
-    {
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 5, 0);
-
-        layout.Ox.Should().Be(260f);
-        layout.Oy.Should().Be(34f);
-        layout.TotalStock.Should().Be(5);
-        layout.ScrollOffset.Should().Be(0);
-        layout.VisibleStock.Should().Be(5);
-        Expect(layout.CartCard, 276f, 490f, 396f, 148f);
-        Expect(layout.SellCard, 682f, 490f, 322f, 148f);
-        Expect(layout.CloseButton, 982f, 40f, 30f, 30f);
-        Expect(layout.RepairButton, 772f, 642f, 112f, 28f);
-        Expect(layout.EnhanceButton, 892f, 642f, 112f, 28f);
-        Expect(layout.ScrollUpButton, 648f, 108f, 16f, 18f);
-        Expect(layout.ScrollDownButton, 648f, 431f, 16f, 18f);
-        Expect(layout.ScrollTrack, 653f, 130f, 6f, 297f);
-        Expect(layout.ScrollThumb, 653f, 130f, 6f, 475.2f);
-        layout.HasScrollbar.Should().BeFalse();
-        Expect(layout.StockRow(0), 284f, 108f, 360f, 40f);
-        Expect(layout.BagCell(7), 743f, 159f, 50f, 50f);
+        Expect(layout.Window, 232f, 100f, 816f, 520f);
+        Expect(layout.Goods, 248f, 146f, 324f, 458f);
+        Expect(layout.Bag.Card, 580f, 146f, 452f, 242f);
+        Expect(layout.Sale, 580f, 396f, 452f, 208f);
+        layout.StockRows.Should().Be(8);
+        layout.FirstStock.Should().Be(2);
+        layout.SaleRows.Should().Be(5);
+        layout.GoodsScroll.Should().BeTrue();
+        layout.SaleScroll.Should().BeTrue();
+        layout.StockRow(7).Bottom.Should().BeLessThanOrEqualTo(layout.GoodsStatus.Y);
+        layout.SaleRow(4).Bottom.Should().BeLessThanOrEqualTo(layout.SaleStatus.Y);
+        layout.Buy.Bottom.Should().BeLessThanOrEqualTo(layout.Goods.Bottom);
+        layout.Sell.Bottom.Should().BeLessThanOrEqualTo(layout.Sale.Bottom);
     }
 
     [Fact]
     public void TradeModalLayout_ScrollPastTheEnd_ClampsToTheLastPage()
     {
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 20, 99);
-
-        layout.Ox.Should().Be(260f);
-        layout.Oy.Should().Be(34f);
-        layout.TotalStock.Should().Be(20);
-        layout.ScrollOffset.Should().Be(12);
-        layout.VisibleStock.Should().Be(8);
-        Expect(layout.CartCard, 276f, 490f, 396f, 148f);
-        Expect(layout.SellCard, 682f, 490f, 322f, 148f);
-        Expect(layout.CloseButton, 982f, 40f, 30f, 30f);
-        Expect(layout.RepairButton, 772f, 642f, 112f, 28f);
-        Expect(layout.EnhanceButton, 892f, 642f, 112f, 28f);
-        Expect(layout.ScrollUpButton, 648f, 108f, 16f, 18f);
-        Expect(layout.ScrollDownButton, 648f, 431f, 16f, 18f);
-        Expect(layout.ScrollTrack, 653f, 130f, 6f, 297f);
-        Expect(layout.ScrollThumb, 653f, 308.2f, 6f, 118.8f);
-        layout.HasScrollbar.Should().BeTrue();
-        Expect(layout.StockRow(0), 284f, 108f, 360f, 40f);
-        Expect(layout.BagCell(7), 743f, 159f, 50f, 50f);
-    }
-
-    [Fact]
-    public void TradeModalLayout_LineControlsAndOrigin_MatchThePreExtractionWidget()
-    {
-        RectangleF card = new(100f, 200f, 396f, 148f);
-        RectangleF line = new(108f, 251f, 380f, 23f);
-
-        Expect(TradeModalLayout.LineRect(card, 1), 108f, 251f, 380f, 23f);
-        Expect(TradeModalLayout.MinusRect(line), 358f, 253f, 20f, 19f);
-        Expect(TradeModalLayout.PlusRect(line), 412f, 253f, 20f, 19f);
-        Expect(TradeModalLayout.ActionRect(card), 396f, 316f, 90f, 24f);
-        Expect(TradeModalLayout.ClearRect(card), 326f, 316f, 64f, 24f);
-        TradeModalLayout.Origin(1280, 720).Should().Be((260f, 34f));
-        TradeModalLayout.Origin(1280, 500).Should().Be((260f, 0f), "a short window pins the panel to the top");
+        TradeModalLayout.For(1280, 720, 5, 3).FirstStock.Should().Be(0);
+        TradeModalLayout.For(1280, 720, 20, 99).FirstStock.Should().Be(12);
+        TradeModalLayout.For(1280, 720, 0, 0, saleLines: 36, saleScroll: 99).FirstSale.Should().Be(31);
+        TradeModalLayout.For(1280, 500, 0, 0).Window.Y.Should().Be(0f, "a short window pins the panel to the top");
     }
 
     [Fact]
