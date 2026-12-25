@@ -105,7 +105,7 @@ public sealed class ExploredMap
         _isBound = true;
         if (this.ResolveSavePath() is { } path)
         {
-            _loading = _worker.Read(path, worldSeed);
+            _loading = _worker.ReadAsync(path, worldSeed);
         }
 
         this.Chunks.Start(_map, savedComing: _loading is not null);

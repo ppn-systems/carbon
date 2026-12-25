@@ -28,7 +28,7 @@ internal sealed class ExploredMapWorker
     /// <summary>Gets whether that save has not finished.</summary>
     public bool IsSaving => this.PendingSave is { IsCompleted: false };
 
-    public Task<ExploredMapData> Read(string path, ulong seed) => this.Queue(() => ExploredMapData.Read(path, seed));
+    public Task<ExploredMapData> ReadAsync(string path, ulong seed) => this.QueueAsync(() => ExploredMapData.Read(path, seed));
 
     /// <summary>
     /// Takes the snapshot of <paramref name="map"/> on the calling thread and writes it in turn. Call it only while no
@@ -37,14 +37,14 @@ internal sealed class ExploredMapWorker
     public void Save(ExploredMapData map, ulong seed, string path)
     {
         _snapshot.Take(map, seed);
-        this.PendingSave = this.Queue(() => _snapshot.Write(path));
+        this.PendingSave = this.QueueAsync(() => _snapshot.Write(path));
     }
 
     /// <summary>
     /// Writes a map the frame has let go of. When it was left before its saved part arrived (<paramref name="unread"/>),
     /// what was seen meanwhile goes on top of that part.
     /// </summary>
-    public void WriteLeft(ExploredMapData left, Task<ExploredMapData>? unread, ulong seed, string path) => _ = this.Queue(() =>
+    public void WriteLeft(ExploredMapData left, Task<ExploredMapData>? unread, ulong seed, string path) => _ = this.QueueAsync(() =>
     {
         ExploredMapData whole = left;
         if (unread is not null)
@@ -61,7 +61,7 @@ internal sealed class ExploredMapWorker
     /// <summary>Returns once every job asked so far is done.</summary>
     public void Drain() => _last.GetAwaiter().GetResult();
 
-    private Task<T> Queue<T>(Func<T> job)
+    private Task<T> QueueAsync<T>(Func<T> job)
     {
         Task<T> next = _last.ContinueWith(
             _ =>
