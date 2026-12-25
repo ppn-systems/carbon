@@ -15,8 +15,8 @@ namespace Carbon.BalanceSim;
 /// <summary>
 /// Daily bounties (ADR-077): the gold of the tier that pays most an hour, from the run's hero of the stage, under the
 /// per-stage cap of <c>economy.json → bounty</c>. The kills
-/// are hunted where the species is weakest; loot of those kills is hunting and not counted. A world day lasts ten
-/// minutes, so the daily turn limit never binds.
+/// are hunted where the species is weakest; loot of those kills is hunting and not counted. A contract waits for its
+/// hunter however long it takes, and a world day lasts ten minutes, so the daily turn limit never binds.
 /// </summary>
 internal static class BountyRewardModel
 {

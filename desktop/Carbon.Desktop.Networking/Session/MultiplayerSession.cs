@@ -99,7 +99,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly MailSession _mail;
     private readonly ChestSession _chest;
     private readonly BountySession _bounties;
-    private readonly BountyClock _bountyClock;
     private readonly CodexSession _codex = new();
     private readonly PlayerTradeSession _playerTrade;
     private readonly DuelSession _duels;
@@ -168,10 +167,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public BountyBoardView BountyBoard => _bounties.CurrentView;
 
     /// <inheritdoc/>
-    public int? BountyClockDay => _bountyClock.Day;
+    public int? BountyClockDay => _sky.BountyClockDay;
 
     /// <inheritdoc/>
-    public float? BountyClockHour => _bountyClock.Hour;
+    public float? BountyClockHour => _sky.BountyClockHour;
 
     /// <inheritdoc/>
     public IBountySession Bounties => _bounties;
@@ -273,7 +272,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _mail = new MailSession(() => this.IsReady ? _connection.Tcp : null);
         _chest = new ChestSession(() => this.IsReady ? _connection.Tcp : null);
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
-        _bountyClock = new BountyClock(_clock, () => this.IsReady && _connection.IsConnected);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _achievements = new AchievementSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);

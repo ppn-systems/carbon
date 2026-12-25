@@ -43,6 +43,14 @@ Procedural subterranean caverns (ADR-076) introduced dark underground pockets, m
 - `WaystoneTravelService` resolves player-owned intact `WoodBed` and `Waystone` coordinates across `WorldDirectory` plus Skyhaven's plaza `Waystone`.
 - Fast travel reuses `PortalInteract` (`0x110C`) -> `WorldZoneTransfer` (`0x1134`) for both intra-world and cross-world teleports, requiring zero new wire opcodes and zero database migrations.
 
+#### Update 2026-12-25: a contract waits for its hunter
+
+- A contract that is accepted, or finished and not collected, keeps the character's board on the day it was accepted, with its slots, progress and turn count. Collecting or giving it up turns the board to the current day at once. Without one the board changes with the day.
+- A board is loaded by its newest day that holds such a contract, else by the current day. The cleaning of old days, and the start's cleaning, keep the whole board of that day on both databases.
+- The day of a board is the server's: the worlds tick together and a world's clock offset (`/time`) does not move it. The day count still starts again with each run.
+- A rank means a strength. The pools follow the starting level alone, for cavern species as for all others: Wood up to 6, Bronze up to 12, Iron 6 to 20, Silver 12 to 30, Gold from 18, Platinum from 24. A hunt is a cavern contract exactly when its species lives there.
+- Rolls take a key derived from the persisted gameplay secret, not the salted epoch key, so an accepted contract is the same after a restart. So that a new run offers new contracts, each board has a stamp from the boot-salted key, stored in its own row (slot 254) beside the turn counter (slot 255). No schema change.
+
 ## Consequences
 - `ProceduralWorldGenerator.GeneratorVersion` remains `1` with zero legacy cleanup logic.
 - All S2C packets stay strictly numeric/enum-driven (`ServerTextNeutralityTests`), and all gameplay randomness outside `Carbon.Maps` uses `IGameplayEntropy` (`GameplayEntropyGuardTests`).

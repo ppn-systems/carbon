@@ -107,6 +107,20 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
         }
     }
 
+    /// <summary>
+    /// The day the bounty boards share (ADR-077 D4): the server's ticks alone. A world's offset (<c>/time</c>), which moves
+    /// its sky, moves neither the day of a board nor the time left in it.
+    /// </summary>
+    public int? BountyClockDay =>
+        this.UnshiftedTick is ulong tick ? WorldProgression.ComputeDayNumber(tick, 0L, _clock.TickRate) : null;
+
+    /// <summary>The hour of <see cref="BountyClockDay"/>.</summary>
+    public float? BountyClockHour =>
+        this.UnshiftedTick is ulong tick ? WorldProgression.ComputeTimeOfDayHours(tick, _clock.TickRate) : null;
+
+    private ulong? UnshiftedTick =>
+        _online() && _clock.TickRate != 0 ? (ulong)Math.Max(0L, (long)Math.Round(_clock.Time * _clock.TickRate)) : null;
+
     /// <inheritdoc cref="Abstractions.World.IWorldReadModel"/>
     public MoonPhase? AuthoritativeMoonPhase
     {
