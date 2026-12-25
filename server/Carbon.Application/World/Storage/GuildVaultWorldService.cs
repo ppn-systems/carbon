@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -36,7 +37,7 @@ internal sealed class GuildVaultWorldService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly CharacterPersistenceService _persistence;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
     private readonly Func<ulong> _currentTick;
@@ -51,7 +52,7 @@ internal sealed class GuildVaultWorldService
         float tileSize,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
         Func<ulong> currentTick)
@@ -62,7 +63,7 @@ internal sealed class GuildVaultWorldService
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
         _persistence = persistence;
-        _itemRules = itemRules;
+        _tables = tables;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
         _currentTick = currentTick;
@@ -164,7 +165,7 @@ internal sealed class GuildVaultWorldService
         }
 
         InventoryContainer bag = state.Inventory;
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         Span<ItemSlot> vaultBefore = stackalloc ItemSlot[ticket.Vault.Length];
         ticket.Vault.CopyTo(vaultBefore);
         ItemSlot[] bagBefore = bag.Slots.ToArray();

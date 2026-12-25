@@ -24,7 +24,6 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Events;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
-using Carbon.Economy;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
@@ -52,7 +51,7 @@ internal sealed class MonsterSpawnService
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly AreaOfInterest _area;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly Func<ulong> _nextNetworkId;
     private readonly IWorldClock _clock;
     private readonly IEventBoss _eventBoss;
@@ -76,7 +75,7 @@ internal sealed class MonsterSpawnService
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         AreaOfInterest area,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         Func<ulong> nextNetworkId,
         IWorldClock clock,
         IEventBoss eventBoss,
@@ -96,7 +95,7 @@ internal sealed class MonsterSpawnService
         _entropy = entropy;
         _outbound = outbound;
         _area = area;
-        _economy = economy;
+        _tables = tables;
         _nextNetworkId = nextNetworkId;
         _clock = clock;
         _eventBoss = eventBoss;
@@ -181,7 +180,7 @@ internal sealed class MonsterSpawnService
                 evt.Level,
                 evt.Rank,
                 evt.IsNight,
-                _isArenaWorld ? null : _economy()?.Items,
+                _isArenaWorld ? null : _tables.Economy?.Items,
                 ref gearRng);
             if (isBattleMonster)
             {

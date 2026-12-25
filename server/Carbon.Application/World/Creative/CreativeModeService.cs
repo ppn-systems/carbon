@@ -43,7 +43,7 @@ internal sealed class CreativeModeService : IGameModes
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly PlayerTradeService _playerTrade;
     private readonly OutboundTickBuffer _outbound;
     private readonly IWorldOutboundSink _outboundSink;
@@ -63,7 +63,7 @@ internal sealed class CreativeModeService : IGameModes
         Lock gate,
         PlayerRegistry players,
         WorldSimulation simulation,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         PlayerTradeService playerTrade,
         OutboundTickBuffer outbound,
         IWorldOutboundSink outboundSink,
@@ -82,7 +82,7 @@ internal sealed class CreativeModeService : IGameModes
         _gate = gate;
         _players = players;
         _simulation = simulation;
-        _itemRules = itemRules;
+        _tables = tables;
         _playerTrade = playerTrade;
         _outbound = outbound;
         _outboundSink = outboundSink;
@@ -354,13 +354,13 @@ internal sealed class CreativeModeService : IGameModes
                         }
                         else
                         {
-                            if (!_itemRules().Items.TryGet(itemId, out ItemArchetype? setDef))
+                            if (!_tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? setDef))
                             {
                                 return OpStatus.Invalid;
                             }
 
                             ItemSlot newSlot = BuildCreativeItemSlot(setDef, quantity);
-                            if (!PlayerInventoryLayout.CanAcceptSlotItem(_itemRules(), targetSlot, in newSlot))
+                            if (!PlayerInventoryLayout.CanAcceptSlotItem(_tables.ItemRules, targetSlot, in newSlot))
                             {
                                 return OpStatus.Invalid;
                             }
@@ -371,7 +371,7 @@ internal sealed class CreativeModeService : IGameModes
                         break;
 
                     case CreativeInventoryOp.AddToBag:
-                        if (itemId == 0 || !_itemRules().Items.TryGet(itemId, out ItemArchetype? addDef))
+                        if (itemId == 0 || !_tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? addDef))
                         {
                             return OpStatus.Invalid;
                         }
@@ -451,7 +451,7 @@ internal sealed class CreativeModeService : IGameModes
                     this.SnapshotCooldownsLocked(state, ref cooldownBuffer);
                     if (broadcastEquip)
                     {
-                        look = EquipmentLook.Of(state, _itemRules().Enchantments);
+                        look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
                         this.SnapshotNearbyRecipientsLocked(state, ref recipientBuffer);
                     }
 

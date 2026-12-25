@@ -39,8 +39,7 @@ internal sealed class FishingService : ICasts
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldEnvironmentState _environment;
-    private readonly Func<GameEconomy?> _economy;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
@@ -64,8 +63,7 @@ internal sealed class FishingService : ICasts
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         WorldEnvironmentState environment,
-        Func<GameEconomy?> economy,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
@@ -87,8 +85,7 @@ internal sealed class FishingService : ICasts
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _environment = environment;
-        _economy = economy;
-        _itemRules = itemRules;
+        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _groundLoot = groundLoot;
@@ -114,7 +111,7 @@ internal sealed class FishingService : ICasts
     {
         lock (_gate)
         {
-            FishingTable? table = _economy()?.Fishing;
+            FishingTable? table = _tables.Economy?.Fishing;
             if (table is null ||
                 !_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 state.IsDead || _bags.IsBagLocked(connectionId) ||
@@ -252,7 +249,7 @@ internal sealed class FishingService : ICasts
     private bool IsCastBrokenLocked(PlayerState state)
     {
         ref FishingLine line = ref state.Fishing;
-        if (state.IsDead || _economy()?.Fishing is null || _bags.IsBagLocked(state.Session.ConnectionId) ||
+        if (state.IsDead || _tables.Economy?.Fishing is null || _bags.IsBagLocked(state.Session.ConnectionId) ||
             !_simulation.Entities.HasTransform(state.Entity) || !_simulation.Entities.HasHealth(state.Entity) ||
             state.Session.SelectedHotbarSlot != line.Slot)
         {
@@ -284,7 +281,7 @@ internal sealed class FishingService : ICasts
 
     private void LandFishLocked(PlayerState state)
     {
-        GameEconomy economy = _economy()!;
+        GameEconomy economy = _tables.Economy!;
         FishingTable table = economy.Fishing!;
         FishingLine line = state.Fishing;
         _ = table.TryGetRod(line.RodItemId, out FishingRod rod);
@@ -307,7 +304,7 @@ internal sealed class FishingService : ICasts
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
         Span<ItemSlot> draftBuffer = stackalloc ItemSlot[bagLimit];
         InventoryDraft draft = InventoryDraft.Begin(state.Inventory, draftBuffer, bagLimit);
-        if (draft.Add(in fish, _itemRules().GetMaxStackSize(fishId)) == 0)
+        if (draft.Add(in fish, _tables.ItemRules.GetMaxStackSize(fishId)) == 0)
         {
             draft.CommitTo(state.Inventory);
             _codex.RecordItemDiscoveredLocked(state, fishId);
@@ -341,7 +338,7 @@ internal sealed class FishingService : ICasts
         this.QueueFishingStatusLocked(connectionId, FishingPhase.Caught, line.TileX, line.TileY, fishId);
     }
 
-    private ulong FishingWindowTicksLocked() => (ulong)MathF.Round((_economy()?.Fishing?.ReelWindowSeconds ?? 0f) * _tickRate);
+    private ulong FishingWindowTicksLocked() => (ulong)MathF.Round((_tables.Economy?.Fishing?.ReelWindowSeconds ?? 0f) * _tickRate);
 
     private static DeterministicRandom CreateFishingRandom(GameplayKey key, ulong tick, ulong ownerId, ulong nonce) =>
         key.CreateRandom(GameplayDomain.Fishing, tick, ownerId, nonce);

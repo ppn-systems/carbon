@@ -9,7 +9,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Containers;
-using Carbon.Items.Catalog;
 using Carbon.Items.Enhancement;
 using Carbon.Application.World.WorldChat;
 
@@ -35,7 +34,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
     private readonly PlayerStatsSnapshotBuilder _statsSnapshots;
     private readonly WorldChatService _chat;
     private readonly IWorldOutboundSink _sink;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
     private readonly List<ulong> _recipientsScratch = new(64);
     private readonly List<CooldownEntry> _cooldownScratch = new(16);
@@ -47,7 +46,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
         PlayerStatsSnapshotBuilder statsSnapshots,
         WorldChatService chat,
         IWorldOutboundSink sink,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         IWorldClock clock)
     {
         _outbound = outbound;
@@ -55,7 +54,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
         _statsSnapshots = statsSnapshots;
         _chat = chat;
         _sink = sink;
-        _itemRules = itemRules;
+        _tables = tables;
         _clock = clock;
     }
 
@@ -99,7 +98,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
             _outbound.Pending.Recipients.Add(_recipientsScratch[i]);
         }
 
-        EquipmentLook look = EquipmentLook.Of(state, _itemRules().Enchantments);
+        EquipmentLook look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
         _outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
             offset,
             _recipientsScratch.Count,

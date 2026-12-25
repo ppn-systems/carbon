@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -197,11 +198,12 @@ public sealed class PropHarvestServiceTests
 
     private sealed class Harness
     {
+        private readonly WorldTables _tables = TestTables.Of(ItemRules.LoadShippedDefaults());
         private ulong _nextNetworkId = 8000UL;
 
         public Harness()
         {
-            GroundLootService loot = new(this.Simulation, () => this.Rules, () => ++_nextNetworkId, () => 100UL, (_, _) => { });
+            GroundLootService loot = new(this.Simulation, _tables, () => ++_nextNetworkId, () => 100UL, (_, _) => { });
             this.Loot = loot;
             ConstructionService construction = new(
                 this.Chunks,
@@ -209,7 +211,7 @@ public sealed class PropHarvestServiceTests
                 (_, _) => false,
                 this.Simulation,
                 TileSize,
-                () => this.Rules,
+                _tables,
                 this.Outbound,
                 this.DirtyChunks,
                 (_, _) => (0, 1),
@@ -220,10 +222,9 @@ public sealed class PropHarvestServiceTests
                 TileSize,
                 (_, _, _) => this.RegrowDelayTicks,
                 () => PropRegrowthRules.LoadEmbedded().Trees,
-                () => this.Harvest,
+                _tables,
                 30,
                 TestGameplayEntropy.Create(Seed),
-                () => this.Rules,
                 () => 100UL,
                 loot,
                 construction,
@@ -240,9 +241,13 @@ public sealed class PropHarvestServiceTests
             this.Player = new PlayerState(session, this.Simulation.SpawnNetworkEntity(900UL, Vector2.Zero, 7f), character, new InventoryContainer(4));
         }
 
-        public ItemRules Rules { get; } = ItemRules.LoadShippedDefaults();
+        public ItemRules Rules => _tables.ItemRules;
 
-        public PropHarvestTable Harvest { get; init; } = PropHarvestTable.LoadEmbedded();
+        public PropHarvestTable Harvest
+        {
+            get => _tables.PropHarvest;
+            init => _tables.SwapPropHarvest(value);
+        }
 
         public GroundLootService Loot { get; private set; } = null!;
 

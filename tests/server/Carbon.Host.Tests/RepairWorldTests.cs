@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -198,9 +199,10 @@ public sealed class RepairWorldTests
         public StationHarness()
         {
             WorldSimulation simulation = new();
-            GroundLootService loot = new(simulation, () => this.Rules, () => 9_000UL, () => 50UL, (_, _) => { });
+            WorldTables tables = TestTables.Of(this.Rules);
+            GroundLootService loot = new(simulation, tables, () => 9_000UL, () => 50UL, (_, _) => { });
             this.Inventory = new InventoryService(
-                simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), () => this.Rules, () => null, () => 50UL,
+                simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), tables, () => 50UL,
                 (_, _, _) => this.BlacksmithNearby, loot, new OutboundTickBuffer(), _ => { });
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Smith", 900UL, 0, 0);
             CharacterRecord character = new(session.CharacterId, session.AccountId, "Smith", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -50,7 +51,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     private readonly ChunkWorld2D _chunkWorld;
     private readonly IBuildPermissions _permissions;
     private readonly float _tileSize;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
     private readonly Action<int, int> _markChunkDirty;
@@ -79,7 +80,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         IBuildPermissions permissions,
         float tileSize,
         ushort tickRate,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
         Action<int, int> markChunkDirty,
@@ -95,7 +96,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
         _tileSize = tileSize;
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
@@ -107,7 +108,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _isGuildChest = isGuildChest ?? (static (_, _) => false);
         _ownerOf = this.OwnerOf;
         _execute = this.Execute;
-        this.Nearby = new NearbyChests(this, players, simulation, chunkWorld, tileSize, itemRules, outbound, markInventoryDirty, _isBagFrozen);
+        this.Nearby = new NearbyChests(this, players, simulation, chunkWorld, tileSize, tables, outbound, markInventoryDirty, _isBagFrozen);
         _watchers = new StorageWatchers(this.Nearby, players, simulation, tileSize, tickRate, outbound, _currentTick);
     }
 
@@ -182,7 +183,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
                 siteX,
                 siteY,
                 alreadySeededInSite,
-                _itemRules(),
+                _tables.ItemRules,
                 _entropy.KeyAt(_currentTick()),
                 out ChestState rolled))
         {
@@ -369,7 +370,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         ChestState workingPrimary = existingPrimary?.Clone() ?? new ChestState();
         ChestState? workingSecondary = pair.IsDouble ? (existingSecondary?.Clone() ?? new ChestState()) : null;
         int capacity = pair.Capacity;
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         InventoryContainer bag = state!.Inventory;
         ReadOnlySpan<ItemSlot> live = bag.Slots;
         Span<ItemSlot> before = stackalloc ItemSlot[live.Length];

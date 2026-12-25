@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Progression;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -47,8 +48,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly Func<ulong> _currentTick;
     private readonly ushort _tickRate;
     private readonly float _tileSize;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<ulong, long> _goldCap;
+    private readonly WorldTables _tables;
+    private readonly CharacterProgressionService _progression;
     private readonly Func<ulong, bool> _isBagLocked;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState, bool> _markCharacterDirtyLocked;
@@ -79,9 +80,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         Func<ulong> currentTick,
         ushort tickRate,
         float tileSize,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Func<ulong, bool> isBagLocked,
-        Func<ulong, long> goldCap,
+        CharacterProgressionService progression,
         OutboundTickBuffer outbound,
         Action<PlayerState, bool> markCharacterDirtyLocked,
         Action<PlayerState, ulong> grantExperienceLocked,
@@ -100,9 +101,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _tickRate = tickRate;
         _tileSize = tileSize;
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _isBagLocked = isBagLocked ?? throw new ArgumentNullException(nameof(isBagLocked));
-        _goldCap = goldCap ?? throw new ArgumentNullException(nameof(goldCap));
+        _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markCharacterDirtyLocked = markCharacterDirtyLocked ?? throw new ArgumentNullException(nameof(markCharacterDirtyLocked));
         _grantExperienceLocked = grantExperienceLocked ?? throw new ArgumentNullException(nameof(grantExperienceLocked));
@@ -335,7 +336,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         }
 
         // ADR-120: gold and diamonds are both asked before anything is taken.
-        int gold = (int)Math.Min(template.RewardGold, _goldCap(state.Power));
+        int gold = (int)Math.Min(template.RewardGold, this.GoldCapOf(state.Power));
         if (!WalletRoom.Fits(state, gold, template.RewardDiamonds))
         {
             WalletRoom.Tell(_notices, state, gold, template.RewardDiamonds);
@@ -738,7 +739,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;
         BountyContractEntry[] entries = new BountyContractEntry[templates.Length];
         InventoryContainer inv = state.Inventory;
-        long goldCap = _goldCap(state.Power);
+        long goldCap = this.GoldCapOf(state.Power);
 
         for (byte i = 0; i < templates.Length; i++)
         {
@@ -907,7 +908,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             _grantExperienceLocked(state, potential);
         }
 
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         if (rewardItemId != 0 && rewardItemCount > 0 && rules.Items.TryGet(rewardItemId, out ItemArchetype? itemDef))
         {
             InventoryContainer inv = state.Inventory;
@@ -965,4 +966,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         _outbound.Pending.Recipients.Add(connectionId);
         _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, _currentTick()));
     }
+
+    // A bounty pays no more gold than the stage of the claimant allows.
+    private long GoldCapOf(ulong power) =>
+        _tables.Economy?.Config.Bounty.GetGoldCap(_progression.Config.GetEquivalentStage(power)) ?? long.MaxValue;
 }

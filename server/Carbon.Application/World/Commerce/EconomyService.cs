@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System.Numerics;
 using System;
 using Carbon.Abstractions.World;
@@ -35,7 +36,7 @@ internal sealed class EconomyService
 
     private readonly IGameplayEntropy _entropy;
     private readonly ushort _tickRate;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly Func<ulong> _currentTick;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
@@ -44,14 +45,14 @@ internal sealed class EconomyService
     public EconomyService(
         IGameplayEntropy entropy,
         ushort tickRate,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         Func<ulong> currentTick,
         GroundLootService groundLoot,
         OutboundTickBuffer outbound)
     {
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
-        _economy = economy ?? throw new ArgumentNullException(nameof(economy));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
@@ -87,7 +88,7 @@ internal sealed class EconomyService
     public bool TryRollLoot(PlayerState killer, string? tableId, ushort monsterLevel, ulong victimNetworkId, Vector2 position, int killerStage = 1, PartyShare? share = null, int bonusRoll = 0)
     {
         ArgumentNullException.ThrowIfNull(killer);
-        GameEconomy? economy = _economy();
+        GameEconomy? economy = _tables.Economy;
         if (economy is null
             || tableId is null
             || !economy.Loot.TryGet(tableId, out LootTable? table))
@@ -129,7 +130,7 @@ internal sealed class EconomyService
     public void DropDefenceReward(PlayerState claimant, int level, ulong sourceId, Vector2 position)
     {
         ArgumentNullException.ThrowIfNull(claimant);
-        GameEconomy? economy = _economy();
+        GameEconomy? economy = _tables.Economy;
         if (economy is null || !economy.Loot.TryGet(DefenceRewardTableId, out LootTable? table))
         {
             return;
@@ -157,7 +158,7 @@ internal sealed class EconomyService
     public void SpawnOwnedDrop(PlayerState owner, Vector2 position, in ItemSlot item)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        LootClaim claim = this.CreateKillClaim((_economy()?.Config.GroundLoot) ?? new GroundLootConfig(), owner.Session, _currentTick());
+        LootClaim claim = this.CreateKillClaim((_tables.Economy?.Config.GroundLoot) ?? new GroundLootConfig(), owner.Session, _currentTick());
         _groundLoot.SpawnClaimed(position, in item, in claim);
     }
 
@@ -166,7 +167,7 @@ internal sealed class EconomyService
     /// </summary>
     public bool ShouldDropFallbackLoot(int playerLevel, int monsterLevel, bool isBoss, ref DeterministicRandom random)
     {
-        GameEconomy? economy = _economy();
+        GameEconomy? economy = _tables.Economy;
         if (economy is null)
         {
             return true;
@@ -186,7 +187,7 @@ internal sealed class EconomyService
     public long DropDeathGold(PlayerState victim, Vector2 position, int victimStage = 1)
     {
         ArgumentNullException.ThrowIfNull(victim);
-        GameEconomy? economy = _economy();
+        GameEconomy? economy = _tables.Economy;
         if (economy is null)
         {
             return 0L;

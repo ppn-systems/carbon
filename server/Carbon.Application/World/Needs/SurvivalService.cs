@@ -12,7 +12,6 @@ using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Rooms;
@@ -45,7 +44,7 @@ internal sealed class SurvivalService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly NeedsService _needs;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
     private readonly WorldCodexCoordinator _codex;
@@ -69,7 +68,7 @@ internal sealed class SurvivalService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         NeedsService needs,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         StatusEffectService statusEffects,
         OutboundTickBuffer outbound,
         WorldCodexCoordinator codex,
@@ -92,7 +91,7 @@ internal sealed class SurvivalService
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _needs = needs;
-        _itemRules = itemRules;
+        _tables = tables;
         _statusEffects = statusEffects;
         _outbound = outbound;
         _codex = codex;
@@ -306,7 +305,7 @@ internal sealed class SurvivalService
             return;
         }
 
-        if (_itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def))
+        if (_tables.ItemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
         {
             _codex.RecordItemDiscoveredLocked(state, slot.ItemId);
             float restoreScale = 1f;

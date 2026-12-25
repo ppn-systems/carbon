@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Numerics;
 using System;
@@ -42,8 +43,7 @@ internal sealed class InventoryService
     private readonly ushort _tickRate;
     private readonly WorldSimulation _simulation;
     private readonly IGameplayEntropy _entropy;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly Func<ulong> _currentTick;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
@@ -60,8 +60,7 @@ internal sealed class InventoryService
         BuildingGrid buildings,
         float tileSize,
         IGameplayEntropy entropy,
-        Func<ItemRules> itemRules,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         Func<ulong> currentTick,
         Func<Vector2, float, NpcCapabilities, bool> hasNearbyNpc,
         GroundLootService groundLoot,
@@ -72,8 +71,7 @@ internal sealed class InventoryService
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
-        _economy = economy ?? throw new ArgumentNullException(nameof(economy));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         this.Venues = new CraftingVenueQuery(buildings, tileSize, hasNearbyNpc);
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
@@ -91,7 +89,7 @@ internal sealed class InventoryService
         if (slotIndex < inventory.Capacity)
         {
             ItemSlot slot = inventory.GetSlot(slotIndex);
-            if (!slot.IsEmpty && _itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def))
+            if (!slot.IsEmpty && _tables.ItemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
             {
                 return def.HarvestTier;
             }
@@ -122,7 +120,7 @@ internal sealed class InventoryService
             return RepairAttempt.Refused(RepairError.InvalidRequest);
         }
 
-        RepairTable table = _itemRules().Repair;
+        RepairTable table = _tables.ItemRules.Repair;
         ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
         before.CopyTo(beforeSnap);
@@ -166,8 +164,8 @@ internal sealed class InventoryService
             return OpStatus.OutOfRange;
         }
 
-        ItemRules rules = _itemRules();
-        GameEconomy? economy = _economy();
+        ItemRules rules = _tables.ItemRules;
+        GameEconomy? economy = _tables.Economy;
         CraftContext context = new(recipe.Station, ushort.MaxValue, ushort.MaxValue);
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
         modified.Clear();
@@ -250,11 +248,11 @@ internal sealed class InventoryService
 
         return command.Kind switch
         {
-            InventorySlotCommandKind.Move => InventorySlotRules.Move(_itemRules(), state.Inventory, command.SlotA, command.SlotB, modified),
+            InventorySlotCommandKind.Move => InventorySlotRules.Move(_tables.ItemRules, state.Inventory, command.SlotA, command.SlotB, modified),
             InventorySlotCommandKind.Drop => this.Drop(state, command.SlotA, command.Quantity, playerPos, modified),
-            InventorySlotCommandKind.Split => InventorySlotRules.Split(_itemRules(), state.Inventory, command.SlotA, command.SlotB, command.Quantity, modified),
+            InventorySlotCommandKind.Split => InventorySlotRules.Split(_tables.ItemRules, state.Inventory, command.SlotA, command.SlotB, command.Quantity, modified),
             InventorySlotCommandKind.Destroy => InventorySlotRules.Destroy(state.Inventory, command.SlotA, command.Quantity, modified),
-            InventorySlotCommandKind.Sort => InventorySlotRules.Sort(_itemRules(), state.Inventory, modified),
+            InventorySlotCommandKind.Sort => InventorySlotRules.Sort(_tables.ItemRules, state.Inventory, modified),
             _ => OpStatus.Invalid,
         };
     }
@@ -300,7 +298,7 @@ internal sealed class InventoryService
         ulong tick = _currentTick();
         ulong nonce = ++_enhancementAttempts ^ ((ulong)deterministicRollSeed << 32);
         DeterministicRandom random = ForgeEnhancer.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, nonce);
-        attempt = ForgeEnhancer.TryEnhance(_itemRules(), state.Wallet, state.Inventory, slotIndex, protectionItemId, ref random, tick);
+        attempt = ForgeEnhancer.TryEnhance(_tables.ItemRules, state.Wallet, state.Inventory, slotIndex, protectionItemId, ref random, tick);
         if (attempt.Status != OpStatus.Ok)
         {
             return attempt.Status;
@@ -350,7 +348,7 @@ internal sealed class InventoryService
         ulong tick = _currentTick();
         DeterministicRandom random = Enchanter.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_enchantAttempts);
         EnchantAttempt attempt = Enchanter.TryApply(
-            _itemRules(), state.Wallet, state.Inventory, slotIndex, expectedItemId, action, scrollItemId, lineIndex, ref random, tick);
+            _tables.ItemRules, state.Wallet, state.Inventory, slotIndex, expectedItemId, action, scrollItemId, lineIndex, ref random, tick);
         if (attempt.IsOk)
         {
             InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
@@ -387,7 +385,7 @@ internal sealed class InventoryService
         ulong tick = _currentTick();
         DeterministicRandom random = GemWorkshop.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_gemCuts);
         SocketAttempt attempt = GemWorkshop.TryApply(
-            _itemRules(), state.Wallet, state.Inventory, action, slotIndex, socketIndex, gemSlotIndex, ref random, tick);
+            _tables.ItemRules, state.Wallet, state.Inventory, action, slotIndex, socketIndex, gemSlotIndex, ref random, tick);
         if (attempt.IsOk)
         {
             InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
@@ -423,7 +421,7 @@ internal sealed class InventoryService
         modified.Clear();
         modified.Add((slotIndex, remainder));
         // Same ground rules as kill loot (economy.json → groundLoot): reserved for the dropper, then anyone's, then gone.
-        GroundLootConfig rules = _economy()?.Config.GroundLoot ?? new GroundLootConfig();
+        GroundLootConfig rules = _tables.Economy?.Config.GroundLoot ?? new GroundLootConfig();
         LootClaim claim = LootClaim.FromRules(
             rules,
             state.Session.CharacterId,
@@ -445,7 +443,7 @@ internal sealed class InventoryService
     public bool MendNearbyEquipment(PlayerState observer, float durabilityPerPulse = 12f)
     {
         ArgumentNullException.ThrowIfNull(observer);
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         bool anyMended = false;
         for (int sIdx = 0; sIdx < observer.Inventory.Capacity; sIdx++)
         {

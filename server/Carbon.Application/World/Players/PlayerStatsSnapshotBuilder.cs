@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Actions;
@@ -27,7 +28,7 @@ internal sealed class PlayerStatsSnapshotBuilder
     private readonly NeedsService _needs;
     private readonly Func<ulong> _currentTick;
     private readonly ushort _tickRate;
-    private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
+    private readonly WorldTables _tables;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerStatsSnapshotBuilder"/> class.</summary>
     /// <param name="simulation">World simulation (health components and cooldown trackers).</param>
@@ -35,21 +36,21 @@ internal sealed class PlayerStatsSnapshotBuilder
     /// <param name="needs">Survival needs (their snapshot rides along).</param>
     /// <param name="currentTick">Returns the current tick (cooldowns remaining).</param>
     /// <param name="tickRate">Fixed simulation tick rate (ticks to seconds).</param>
-    /// <param name="skills">Optional skill registry accessor (defaults to embedded skills).</param>
+    /// <param name="tables">The tables as they are when read.</param>
     public PlayerStatsSnapshotBuilder(
         WorldSimulation simulation,
         CharacterProgressionService progression,
         NeedsService needs,
         Func<ulong> currentTick,
         ushort tickRate,
-        Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null)
+        WorldTables tables)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _tickRate = tickRate;
-        _skills = skills ?? (static () => SkillBookCatalog.Embedded);
+        _tables = tables;
     }
 
     /// <summary>Builds the stats snapshot of <paramref name="state"/>.</summary>
@@ -101,7 +102,7 @@ internal sealed class PlayerStatsSnapshotBuilder
             ? stackalloc (uint, uint)[32]
             : new (uint, uint)[cap];
         _ = tracker.TryCopyActive(now, active, out int count);
-        DefinitionRegistry<ushort, SkillDefinition> skillBook = _skills();
+        DefinitionRegistry<ushort, SkillDefinition> skillBook = _tables.Skills;
 
         for (int i = 0; i < count; i++)
         {

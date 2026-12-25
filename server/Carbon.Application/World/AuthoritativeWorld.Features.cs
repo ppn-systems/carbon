@@ -843,7 +843,7 @@ public sealed partial class AuthoritativeWorld :
     // A reward the bag had no room for stays its owner's while it lies there.
     private void SpawnOwnedRewardLocked(Vector2 worldPos, in ItemSlot item, PlayerState owner)
     {
-        ulong lifetime = (_economy?.Config.GroundLoot ?? new GroundLootConfig()).LifetimeTicks(this.TickRate);
+        ulong lifetime = (_tables.Economy?.Config.GroundLoot ?? new GroundLootConfig()).LifetimeTicks(this.TickRate);
         LootClaim claim = new(owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _currentTick + lifetime, lifetime);
         _groundLoot.SpawnClaimed(worldPos, in item, in claim);
     }
@@ -1001,7 +1001,7 @@ public sealed partial class AuthoritativeWorld :
     // The auction house (ADR-086): the rules live in AuctionWorldService.
 
     /// <summary>Gets the auction house terms of the active economy.</summary>
-    public AuctionConfig AuctionTerms => _economy?.Config.Auction ?? new AuctionConfig();
+    public AuctionConfig AuctionTerms => _tables.Economy?.Config.Auction ?? new AuctionConfig();
 
     /// <inheritdoc/>
     public ValueTask PrepareAuctionAsync(AuctionTicket ticket)
@@ -1020,7 +1020,7 @@ public sealed partial class AuthoritativeWorld :
     // Mail (ADR-110): the rules live in MailWorldService.
 
     /// <summary>Gets the mail terms of the active economy.</summary>
-    public MailConfig MailTerms => _economy?.Config.Mail ?? new MailConfig();
+    public MailConfig MailTerms => _tables.Economy?.Config.Mail ?? new MailConfig();
 
     /// <inheritdoc/>
     public ValueTask PrepareMailAsync(MailTicket ticket)
@@ -1172,7 +1172,7 @@ public sealed partial class AuthoritativeWorld :
 
         public bool IsRiding(PlayerState state) => owner.IsRidingLocked(state);
 
-        public float FireworkCooldownSeconds => owner._economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
+        public float FireworkCooldownSeconds => owner._tables.Economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner.TryBeginEatingActiveSlotLocked(state, in activeSlot);
 
@@ -1580,10 +1580,10 @@ public sealed partial class AuthoritativeWorld :
     // Chat.
 
     /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
-    public long GuildCreateGold => _economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
+    public long GuildCreateGold => _tables.Economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
 
     /// <summary>Gets the guild tunables (<c>economy.json → guild</c>).</summary>
-    public Carbon.Economy.Config.GuildConfig GuildConfig => _economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
+    public Carbon.Economy.Config.GuildConfig GuildConfig => _tables.Economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
 
     /// <inheritdoc/>
     public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output) =>

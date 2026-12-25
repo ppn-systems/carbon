@@ -19,7 +19,6 @@ using Carbon.Contracts.Maps;
 using Carbon.Creatures;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Catalog;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
@@ -38,7 +37,7 @@ internal sealed class MonsterRewardService
     private readonly WorldEnvironmentState _environment;
     private readonly CreatureSystems _creatures;
     private readonly GameplayEntropy _entropy;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly PartyShare _partyShare;
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly WorldCodexCoordinator _codex;
@@ -66,7 +65,7 @@ internal sealed class MonsterRewardService
         WorldEnvironmentState environment,
         CreatureSystems creatures,
         GameplayEntropy entropy,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         PartyShare partyShare,
         WorldBountyCoordinator worldBounties,
         WorldCodexCoordinator codex,
@@ -92,7 +91,7 @@ internal sealed class MonsterRewardService
         _environment = environment;
         _creatures = creatures;
         _entropy = entropy;
-        _itemRules = itemRules;
+        _tables = tables;
         _partyShare = partyShare;
         _worldBounties = worldBounties;
         _codex = codex;
@@ -232,7 +231,7 @@ internal sealed class MonsterRewardService
                     uint droppedItemId = MonsterEquipmentPolicy.PickRandomEquippedItem(in equippedLoadout, ref gearDropRng);
                     if (droppedItemId != 0U)
                     {
-                        float dur = _itemRules().Items.TryGet(droppedItemId, out ItemArchetype? droppedDef)
+                        float dur = _tables.ItemRules.Items.TryGet(droppedItemId, out ItemArchetype? droppedDef)
                             ? droppedDef.MaxDurability
                             : 0f;
                         ItemSlot gearLoot = new(droppedItemId, 1, 0, dur);

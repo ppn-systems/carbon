@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -251,24 +252,24 @@ public sealed class InventoryServiceTests
 
     internal sealed class Harness
     {
+        private readonly WorldTables _tables = TestTables.Of(ItemRules.LoadShippedDefaults());
         private ulong _nextNetworkId = 7000UL;
 
         public Harness()
         {
-            this.GroundLoot = new GroundLootService(this.Simulation, () => this.Rules, () => this.LastLootNetworkId = ++_nextNetworkId, () => this.Tick, (_, _) => { });
+            this.GroundLoot = new GroundLootService(this.Simulation, _tables, () => this.LastLootNetworkId = ++_nextNetworkId, () => this.Tick, (_, _) => { });
             this.Inventory = new InventoryService(
                 this.Simulation,
                 this.Buildings,
                 TileSize,
                 TestGameplayEntropy.Create(42UL),
-                () => this.Rules,
-                () => this.Economy,
+                _tables,
                 () => this.Tick,
                 (_, _, _) => false,
                 this.GroundLoot,
                 this.Outbound,
                 _ => this.DirtyMarks++);
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, () => this.Rules, () => this.Tick, this.Outbound, _ => this.DirtyMarks++);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, _tables, () => this.Tick, this.Outbound, _ => this.DirtyMarks++);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -282,9 +283,13 @@ public sealed class InventoryServiceTests
 
         public ulong Tick { get; set; } = 100UL;
 
-        public ItemRules Rules { get; } = ItemRules.LoadShippedDefaults();
+        public ItemRules Rules => _tables.ItemRules;
 
-        public Carbon.Economy.GameEconomy? Economy { get; set; }
+        public Carbon.Economy.GameEconomy? Economy
+        {
+            get => _tables.Economy;
+            init => _tables.SwapEconomy(value);
+        }
 
         public WorldSimulation Simulation { get; } = new();
 

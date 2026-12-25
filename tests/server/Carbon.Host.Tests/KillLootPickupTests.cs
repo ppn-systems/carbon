@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -259,9 +260,10 @@ public sealed class KillLootPickupTests
         public Harness()
         {
             GameEconomy economy = s_alwaysGold;
+            WorldTables tables = TestTables.Of(economy.ItemRules, economy);
             this.GroundLoot = new GroundLootService(
                 this.Simulation,
-                () => economy.ItemRules,
+                tables,
                 this.AllocateLootId,
                 () => this.Tick,
                 (_, _) => { },
@@ -271,15 +273,14 @@ public sealed class KillLootPickupTests
                 new BuildingGrid(),
                 32f,
                 TestGameplayEntropy.Create(1UL),
-                () => economy.ItemRules,
-                () => economy,
+                tables,
                 () => this.Tick,
                 (_, _, _) => false,
                 this.GroundLoot,
                 this.Outbound,
                 state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, () => economy.ItemRules, () => this.Tick, this.Outbound, state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, () => economy, () => this.Tick, this.GroundLoot, this.Outbound);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, () => this.Tick, this.Outbound, state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, () => this.Tick, this.GroundLoot, this.Outbound);
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }

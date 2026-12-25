@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Social;
 using Carbon.Abstractions.Chat;
 using System;
@@ -63,7 +64,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly Func<ulong> _tick;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _onTraded;
     private readonly ILogger _logger;
@@ -89,7 +90,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <param name="tileSize">Tile size in world units.</param>
     /// <param name="tickRate">World ticks per second.</param>
     /// <param name="tick">The current world tick.</param>
-    /// <param name="itemRules">Current item rules (stack sizes).</param>
+    /// <param name="tables">The tables as they are when read.</param>
     /// <param name="outbound">Outbound tick buffer.</param>
     /// <param name="onTraded">Called for each player after a swap changed their bag and wallet (stats, saving, broadcast).</param>
     /// <param name="logger">Audit log.</param>
@@ -101,7 +102,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         float tileSize,
         ushort tickRate,
         Func<ulong> tick,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         Action<PlayerState> onTraded,
         ILogger logger,
@@ -113,7 +114,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _tileSize = tileSize;
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
         _tick = tick ?? throw new ArgumentNullException(nameof(tick));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _onTraded = onTraded ?? throw new ArgumentNullException(nameof(onTraded));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -469,7 +470,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         Span<ItemSlot> beforeB = Scratch(b.Inventory, ref _beforeB);
         PlayerTradeExchangeSide sideA = new(a.Inventory, a.Wallet, a.Session.PlayerNetworkId, offerA.Lines, offerA.Gold);
         PlayerTradeExchangeSide sideB = new(b.Inventory, b.Wallet, b.Session.PlayerNetworkId, offerB.Lines, offerB.Gold);
-        switch (PlayerTradeExchange.Swap(in sideA, in sideB, beforeA, beforeB, _itemRules(), now))
+        switch (PlayerTradeExchange.Swap(in sideA, in sideB, beforeA, beforeB, _tables.ItemRules, now))
         {
             case PlayerTradeExchangeResult.OfferChanged:
                 return PlayerTradeResult.OfferChanged;

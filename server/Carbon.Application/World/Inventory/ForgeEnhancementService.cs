@@ -35,7 +35,7 @@ internal sealed class ForgeEnhancementService
     private readonly AreaOfInterest _area;
     private readonly OutboundTickBuffer _outbound;
     private readonly IWorldOutboundSink _sink;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
     private readonly IWorldClock _clock;
@@ -52,7 +52,7 @@ internal sealed class ForgeEnhancementService
         AreaOfInterest area,
         OutboundTickBuffer outbound,
         IWorldOutboundSink sink,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         CharacterProgressionService progression,
         ICharacterChanges changes,
         IWorldClock clock,
@@ -67,7 +67,7 @@ internal sealed class ForgeEnhancementService
         _area = area;
         _outbound = outbound;
         _sink = sink;
-        _itemRules = itemRules;
+        _tables = tables;
         _progression = progression;
         _changes = changes;
         _clock = clock;
@@ -139,7 +139,7 @@ internal sealed class ForgeEnhancementService
                 gold = state.Wallet.Gold;
                 diamonds = state.Wallet.Diamonds;
                 walletSequence = state.Wallet.Sequence;
-                announce = _itemRules().Enhancement.IsAnnounced(attempt.Outcome, attempt.NewLevel);
+                announce = _tables.ItemRules.Enhancement.IsAnnounced(attempt.Outcome, attempt.NewLevel);
                 announceLevel = attempt.IsDestroyed ? attempt.PreviousLevel : attempt.NewLevel;
 
                 if (_clock.IsDrainingCommands)
@@ -172,7 +172,7 @@ internal sealed class ForgeEnhancementService
                 {
                     statsSnap = _updates.BuildStats(state, clearLevelUpPending: true);
                     _updates.SnapshotCooldowns(state, ref cooldownBuffer);
-                    look = EquipmentLook.Of(state, _itemRules().Enchantments);
+                    look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
                     if (equipmentVisible)
                     {
                         _area.SnapshotNearby(state, ref recipientBuffer);

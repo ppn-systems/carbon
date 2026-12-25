@@ -256,7 +256,7 @@ public sealed class CharacterProgressionServiceTests
                 this.Simulation,
                 s_config,
                 s_creatures.Catalog,
-                () => s_rules,
+                TestTables.Of(s_rules),
                 () => 7UL,
                 this.Dirty.Add,
                 this.WalletSyncs.Add,

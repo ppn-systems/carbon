@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System.Numerics;
 using System;
 using System.Collections.Generic;
@@ -123,8 +124,9 @@ public sealed class EconomyServiceTests
         {
             ItemRules rules = economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
             WorldSimulation simulation = new();
-            this.GroundLoot = new GroundLootService(simulation, () => rules, () => ++_nextNetworkId, () => 50UL, (_, _) => { });
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, () => economy, () => 50UL, this.GroundLoot, this.Outbound);
+            WorldTables tables = TestTables.Of(rules, economy);
+            this.GroundLoot = new GroundLootService(simulation, tables, () => ++_nextNetworkId, () => 50UL, (_, _) => { });
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, tables, () => 50UL, this.GroundLoot, this.Outbound);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(

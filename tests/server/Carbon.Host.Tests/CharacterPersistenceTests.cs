@@ -250,7 +250,7 @@ public sealed class CharacterPersistenceTests
         public Harness()
         {
             ItemRules rules = ItemRules.LoadShippedDefaults();
-            NeedsService needs = new(this.Simulation, new BuildingGrid(), 32f, () => rules, () => null, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
+            NeedsService needs = new(this.Simulation, new BuildingGrid(), 32f, TestTables.Of(rules), new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             StatusEffectService statusEffects = new(this.Simulation, 30, null, CreatureContent.LoadDefault().Catalog, TestGameplayEntropy.Create(1UL));
             this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, TimeProvider.System);
         }

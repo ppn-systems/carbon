@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -28,7 +29,7 @@ internal sealed class MailWorldService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly CharacterPersistenceService _persistence;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Func<Vector2, bool> _isNearMailbox;
     private readonly Func<uint, bool> _isPerishable;
     private readonly Action<PlayerState> _markInventoryDirty;
@@ -40,7 +41,7 @@ internal sealed class MailWorldService
         WorldSimulation simulation,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Func<Vector2, bool> isNearMailbox,
         Func<uint, bool> isPerishable,
         Action<PlayerState> markInventoryDirty,
@@ -51,7 +52,7 @@ internal sealed class MailWorldService
         _simulation = simulation;
         _persistence = persistence;
         _settlement = settlement;
-        _itemRules = itemRules;
+        _tables = tables;
         _isNearMailbox = isNearMailbox;
         _isPerishable = isPerishable;
         _markInventoryDirty = markInventoryDirty;
@@ -242,7 +243,7 @@ internal sealed class MailWorldService
 
         for (int i = 0; i < stacks.Length; i++)
         {
-            if (GuildVaultRules.PutInBag(copy, in stacks[i], GuildVaultRules.AnySlot, _itemRules().GetMaxStackSize((ushort)stacks[i].ItemId)) != 0)
+            if (GuildVaultRules.PutInBag(copy, in stacks[i], GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId)) != 0)
             {
                 return false;
             }

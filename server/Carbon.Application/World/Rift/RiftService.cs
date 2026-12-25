@@ -5,7 +5,6 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Economy;
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Arenas;
@@ -58,7 +57,7 @@ internal sealed class RiftService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly NpcCatalog _npcs;
     private readonly StatusEffectService _statusEffects;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -81,7 +80,7 @@ internal sealed class RiftService
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         NpcCatalog npcs,
         StatusEffectService statusEffects,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         TimeProvider time,
@@ -114,7 +113,7 @@ internal sealed class RiftService
         _actorsByNetworkId = actorsByNetworkId;
         _npcs = npcs;
         _statusEffects = statusEffects;
-        _economy = economy;
+        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _time = time;
@@ -140,7 +139,7 @@ internal sealed class RiftService
         {
             lock (_gate)
             {
-                return _economy()?.Rift;
+                return _tables.Economy?.Rift;
             }
         }
     }
@@ -247,7 +246,7 @@ internal sealed class RiftService
                 member.IsGone |= !here;
             }
 
-            if (run.ActiveCount < RiftRules.MinMembers || _economy()?.Rift is not { } table)
+            if (run.ActiveCount < RiftRules.MinMembers || _tables.Economy?.Rift is not { } table)
             {
                 this.ReadRiftConnectionsLocked(run);
                 this.EndRiftLocked(run, RiftEndReason.Cancelled);
@@ -330,7 +329,7 @@ internal sealed class RiftService
     public void DieInRiftLocked(PlayerState victim)
     {
         RiftMember? member = this.FindRiftMemberLocked(victim.SourceCharacter.Id, out RiftRun? run);
-        if (member is null || !run!.IsStarted || member.IsLeaving || _economy()?.Rift is not { } table)
+        if (member is null || !run!.IsStarted || member.IsLeaving || _tables.Economy?.Rift is not { } table)
         {
             HealthComponent hp = _simulation.Entities.GetHealth(victim.Entity);
             _simulation.Entities.SetHealth(victim.Entity, new HealthComponent(hp.Max, hp.Max));
@@ -505,7 +504,7 @@ internal sealed class RiftService
 
     private void StepRiftRunLocked(RiftRun run, bool second)
     {
-        if (_economy()?.Rift is not { } table)
+        if (_tables.Economy?.Rift is not { } table)
         {
             return;
         }

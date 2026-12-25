@@ -44,7 +44,7 @@ internal sealed class QuestService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly OutboundTickBuffer _outbound;
     private readonly CharacterProgressionService _progression;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly CharacterPersistenceService _persistence;
     private readonly QuestRules _quests;
     private readonly bool _isRiftWorld;
@@ -63,7 +63,7 @@ internal sealed class QuestService
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         OutboundTickBuffer outbound,
         CharacterProgressionService progression,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         CharacterPersistenceService persistence,
         QuestRules quests,
         bool isRiftWorld,
@@ -82,7 +82,7 @@ internal sealed class QuestService
         _actorsByNetworkId = actorsByNetworkId;
         _outbound = outbound;
         _progression = progression;
-        _itemRules = itemRules;
+        _tables = tables;
         _persistence = persistence;
         _quests = quests;
         _isRiftWorld = isRiftWorld;
@@ -173,9 +173,9 @@ internal sealed class QuestService
             for (int i = 0; i < quest.Items.Count; i++)
             {
                 uint itemId = _quests.RewardItemId(index, i);
-                float durability = _itemRules().Items.TryGet(itemId, out Carbon.Items.Definitions.ItemArchetype? item) ? item.MaxDurability : 0f;
+                float durability = _tables.ItemRules.Items.TryGet(itemId, out Carbon.Items.Definitions.ItemArchetype? item) ? item.MaxDurability : 0f;
                 ItemSlot reward = new(itemId, (ushort)quest.Items[i].Count, 0, durability);
-                if (draft.Add(in reward, _itemRules().GetMaxStackSize(itemId)) != 0)
+                if (draft.Add(in reward, _tables.ItemRules.GetMaxStackSize(itemId)) != 0)
                 {
                     return OpStatus.InventoryFull;
                 }

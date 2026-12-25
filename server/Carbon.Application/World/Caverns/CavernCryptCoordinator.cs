@@ -36,14 +36,13 @@ internal sealed class CavernCryptCoordinator
     private readonly PlayerRegistry _players;
     private readonly ISystemNotices _notices;
     private readonly IReadOnlyDictionary<ushort, string> _monsterIds;
-    private readonly Func<float> _refillHours;
+    private readonly WorldTables _tables;
     private readonly TimeProvider _time;
     private readonly List<(int X, int Y)> _refilled = new(2);
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly ChestService _chests;
     private readonly IGameplayEntropy _entropy;
-    private readonly Func<ItemCatalog> _itemCatalog;
     private readonly Func<ulong> _currentTick;
     private readonly float _tileSize;
     private readonly uint _monsterLayer;
@@ -59,13 +58,12 @@ internal sealed class CavernCryptCoordinator
         PlayerRegistry players,
         ISystemNotices notices,
         IReadOnlyDictionary<ushort, string> monsterIds,
-        Func<float> refillHours,
+        WorldTables tables,
         TimeProvider time,
         WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         ChestService chests,
         IGameplayEntropy entropy,
-        Func<ItemCatalog> itemCatalog,
         Func<ulong> currentTick,
         float tileSize,
         uint monsterLayer)
@@ -75,13 +73,12 @@ internal sealed class CavernCryptCoordinator
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _notices = notices ?? throw new ArgumentNullException(nameof(notices));
         _monsterIds = monsterIds ?? throw new ArgumentNullException(nameof(monsterIds));
-        _refillHours = refillHours ?? throw new ArgumentNullException(nameof(refillHours));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _actorsByNetworkId = actorsByNetworkId ?? throw new ArgumentNullException(nameof(actorsByNetworkId));
         _chests = chests ?? throw new ArgumentNullException(nameof(chests));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _itemCatalog = itemCatalog ?? throw new ArgumentNullException(nameof(itemCatalog));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _tileSize = tileSize;
         _monsterLayer = monsterLayer;
@@ -129,7 +126,7 @@ internal sealed class CavernCryptCoordinator
             return;
         }
 
-        float hours = _refillHours();
+        float hours = _tables.Economy?.Treasure?.Settings.CryptRefillHours ?? 0f;
         if (hours <= 0f)
         {
             return;
@@ -167,7 +164,7 @@ internal sealed class CavernCryptCoordinator
     /// <summary>Fills an empty <c>CryptChest</c> at (<paramref name="tileX"/>, <paramref name="tileY"/>).</summary>
     public void SeedCavernChestLocked(int tileX, int tileY)
     {
-        ItemCatalog catalog = _itemCatalog();
+        ItemCatalog catalog = _tables.ItemRules.ItemCatalog;
         if (!ReferenceEquals(catalog, _cachedCatalog) || _cachedTable is null)
         {
             _cachedCatalog = catalog;

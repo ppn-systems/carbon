@@ -9,7 +9,6 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
-using System;
 
 namespace Carbon.Application.World.Boats;
 
@@ -24,20 +23,20 @@ internal sealed class BoatService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly IHeldItemWear _wear;
 
     public BoatService(
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         OutboundTickBuffer outbound,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         IHeldItemWear wear)
     {
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _outbound = outbound;
-        _itemRules = itemRules;
+        _tables = tables;
         _wear = wear;
     }
 
@@ -45,7 +44,7 @@ internal sealed class BoatService
     public float HullSpeedLocked(PlayerState state) =>
         state.IsDead || state.IsCreativeFlying
             ? 0f
-            : BoatRules.HullSpeedOf(_itemRules(), state.Inventory, state.Session.SelectedHotbarSlot);
+            : BoatRules.HullSpeedOf(_tables.ItemRules, state.Inventory, state.Session.SelectedHotbarSlot);
 
     public bool IsAboardLocked(PlayerState state) =>
         _simulation.Entities.HasTransform(state.Entity) &&

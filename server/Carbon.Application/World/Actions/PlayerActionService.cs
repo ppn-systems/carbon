@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Numerics;
 using Carbon.Application.World.Bouts;
@@ -18,7 +19,6 @@ using Carbon.Combat.Hitboxes;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -65,7 +65,7 @@ internal sealed class PlayerActionService
     private readonly int _tickRate;
     private readonly uint _monsterLayer;
     private readonly uint _playerLayer;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Func<ulong> _currentTick;
     private readonly OutboundTickBuffer _outbound;
     private readonly CombatService _combat;
@@ -77,7 +77,6 @@ internal sealed class PlayerActionService
     private readonly IPlayerActionContext _host;
     private readonly IGameplayEntropy _entropy;
     private readonly EquipmentWearService _wear;
-    private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
     private readonly StatusEffectService? _statusEffects;
     private readonly Func<Carbon.Progression.Config.ProgressionConfig> _progression;
     private readonly Entity[] _hitScratch = new Entity[32];
@@ -89,7 +88,7 @@ internal sealed class PlayerActionService
         int tickRate,
         uint monsterLayer,
         uint playerLayer,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Func<ulong> currentTick,
         OutboundTickBuffer outbound,
         CombatService combat,
@@ -100,7 +99,6 @@ internal sealed class PlayerActionService
         StaminaService stamina,
         IPlayerActionContext host,
         IGameplayEntropy entropy,
-        Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null,
         StatusEffectService? statusEffects = null,
         Func<Carbon.Progression.Config.ProgressionConfig>? progression = null)
     {
@@ -108,7 +106,7 @@ internal sealed class PlayerActionService
         _tickRate = tickRate;
         _monsterLayer = monsterLayer;
         _playerLayer = playerLayer;
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _combat = combat ?? throw new ArgumentNullException(nameof(combat));
@@ -119,13 +117,12 @@ internal sealed class PlayerActionService
         _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _wear = new EquipmentWearService(_itemRules, _outbound, _host, _host);
-        _skills = skills ?? (static () => SkillBookCatalog.Embedded);
+        _wear = new EquipmentWearService(_tables, _outbound, _host, _host);
         _statusEffects = statusEffects;
         _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
     }
 
-    private ItemRules Rules => _itemRules();
+    private ItemRules Rules => _tables.ItemRules;
 
     // The stats' chance is already capped; a skill tier's bonus comes on top of the cap.
     private bool RollCritical(PlayerState state, float skillTierBonus = 0f) =>
@@ -281,7 +278,7 @@ internal sealed class PlayerActionService
         float manaCost = 0f;
         if (rangedDef is not null)
         {
-            rangedMastery = SkillMasteryPolicy.EvaluateRanged(rangedDef, _skills(), state.Progression);
+            rangedMastery = SkillMasteryPolicy.EvaluateRanged(rangedDef, _tables.Skills, state.Progression);
             manaCost = rangedMastery.ShotManaCost(rangedDef.AttackManaCost);
             if (!state.HasMana(manaCost))
             {
@@ -351,7 +348,7 @@ internal sealed class PlayerActionService
         }
 
         CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
-        MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, _skills(), in activeSlot, state.Progression);
+        MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, _tables.Skills, in activeSlot, state.Progression);
         bool isCrit = combatEval.Outcome == ToolStrikeOutcome.Optimal &&
             this.RollMeleeCritical(state, meleeMastery);
         float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier * meleeMastery.DamageMultiplier, isCrit, state.Stats.CritDamage);
@@ -735,7 +732,7 @@ internal sealed class PlayerActionService
             return false;
         }
 
-        if (!_skills().TryGet(skillId, out SkillDefinition? skillDef) ||
+        if (!_tables.Skills.TryGet(skillId, out SkillDefinition? skillDef) ||
             !skillDef.IsAllowedForRace(state.SourceCharacter.Look.RaceId))
         {
             return false;
@@ -840,7 +837,7 @@ internal sealed class PlayerActionService
         }
 
         byte rank = state.Progression.GetSkillRank(skillId);
-        if (rank == 0 || !IsSkillEquipped(state.Progression, skillId) || !_skills().TryGet(skillId, out SkillDefinition? skillDef))
+        if (rank == 0 || !IsSkillEquipped(state.Progression, skillId) || !_tables.Skills.TryGet(skillId, out SkillDefinition? skillDef))
         {
             return;
         }

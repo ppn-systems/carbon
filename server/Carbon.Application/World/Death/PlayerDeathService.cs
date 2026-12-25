@@ -14,7 +14,6 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
@@ -40,7 +39,7 @@ internal sealed class PlayerDeathService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly StatusEffectService _statusEffects;
     private readonly CharacterPersistenceService _persistence;
@@ -64,7 +63,7 @@ internal sealed class PlayerDeathService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         OutboundTickBuffer outbound,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         StatusEffectService statusEffects,
         CharacterPersistenceService persistence,
@@ -88,7 +87,7 @@ internal sealed class PlayerDeathService
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _outbound = outbound;
-        _economy = economy;
+        _tables = tables;
         _actorsByNetworkId = actorsByNetworkId;
         _statusEffects = statusEffects;
         _persistence = persistence;
@@ -130,7 +129,7 @@ internal sealed class PlayerDeathService
 
             if (mode == RespawnMode.InPlaceWithDiamond)
             {
-                long diamondCost = _economy()?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1L;
+                long diamondCost = _tables.Economy?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1L;
                 if (diamondCost > 0L)
                 {
                     if (!state.Wallet.TrySpend(CurrencyKind.Diamond, diamondCost, CurrencyReason.InPlaceRevive, _clock.CurrentTick).IsOk)
@@ -240,7 +239,7 @@ internal sealed class PlayerDeathService
         long goldDropped = _persistence.IsHeld(victim.SourceCharacter.Id) || _persistence.IsOwedElsewhere(victim.SourceCharacter.Id)
             ? 0L
             : _commerce.DropDeathGold(victim, deathPos, _progression.Config.GetEquivalentStage(victim.Power));
-        ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(_economy()?.Config.DeathPenalty.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
+        ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(_tables.Economy?.Config.DeathPenalty.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
         _outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
             victim.Session.ConnectionId,
             new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds)));

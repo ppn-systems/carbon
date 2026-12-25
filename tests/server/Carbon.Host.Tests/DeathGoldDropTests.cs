@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -103,9 +104,10 @@ public sealed class DeathGoldDropTests
         public Harness()
         {
             GameEconomy economy = KillLootPickupTests.AlwaysGoldEconomy;
+            WorldTables tables = TestTables.Of(economy.ItemRules, economy);
             this.GroundLoot = new GroundLootService(
                 this.Simulation,
-                () => economy.ItemRules,
+                tables,
                 this.AllocateLootId,
                 () => this.Tick,
                 (_, _) => { },
@@ -115,15 +117,14 @@ public sealed class DeathGoldDropTests
                 new BuildingGrid(),
                 32f,
                 TestGameplayEntropy.Create(1UL),
-                () => economy.ItemRules,
-                () => economy,
+                tables,
                 () => this.Tick,
                 (_, _, _) => false,
                 this.GroundLoot,
                 this.Outbound,
                 _ => { });
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, () => economy.ItemRules, () => this.Tick, this.Outbound, _ => { });
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, () => economy, () => this.Tick, this.GroundLoot, this.Outbound);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, () => this.Tick, this.Outbound, _ => { });
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, () => this.Tick, this.GroundLoot, this.Outbound);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -23,7 +24,7 @@ internal sealed class GroundLootPickupService
 {
     private readonly WorldSimulation _simulation;
     private readonly GroundLootService _groundLoot;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Func<ulong> _currentTick;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _markInventoryDirty;
@@ -36,7 +37,7 @@ internal sealed class GroundLootPickupService
     public GroundLootPickupService(
         WorldSimulation simulation,
         GroundLootService groundLoot,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Func<ulong> currentTick,
         OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
@@ -47,7 +48,7 @@ internal sealed class GroundLootPickupService
         _markExchanged = markExchanged;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
@@ -103,7 +104,7 @@ internal sealed class GroundLootPickupService
         }
 
         ItemSlot metaItem = meta.Item;
-        int maxStack = _itemRules().GetMaxStackSize(metaItem.ItemId);
+        int maxStack = _tables.ItemRules.GetMaxStackSize(metaItem.ItemId);
         ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
         Span<ItemSlot> snapshot = stackalloc ItemSlot[before.Length];
         before.CopyTo(snapshot);

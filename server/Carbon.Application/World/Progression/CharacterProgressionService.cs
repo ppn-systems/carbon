@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -8,7 +9,6 @@ using Carbon.Combat.Damage;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
-using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
@@ -30,13 +30,12 @@ namespace Carbon.Application.World.Progression;
 internal sealed class CharacterProgressionService
 {
     private readonly WorldSimulation _simulation;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Func<ulong> _currentTick;
     private readonly IGameplayEntropy _entropy;
     private readonly Action<PlayerState> _markCharacterDirty;
     private readonly Action<PlayerState> _queueWalletSync;
     private readonly HashSet<ushort> _casterArchetypes;
-    private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
     private readonly SkillTrainingService _skillTraining;
     private ProgressionConfig _config;
 
@@ -44,36 +43,33 @@ internal sealed class CharacterProgressionService
     /// <param name="simulation">World simulation (player health components).</param>
     /// <param name="config">Initial progression tuning.</param>
     /// <param name="monsters">Monster catalog (casters are monsters with a spell attack).</param>
-    /// <param name="itemRules">Returns the current item rules (gear stats).</param>
+    /// <param name="tables">The tables as they are when read.</param>
     /// <param name="currentTick">Returns the current tick (wallet ledger).</param>
     /// <param name="markCharacterDirty">Queues a character for persistence.</param>
     /// <param name="queueWalletSync">Queues a wallet sync after a paid reset.</param>
     /// <param name="entropy">Secret roll key source for evasion rolls (ADR-026).</param>
-    /// <param name="skills">Optional skill registry accessor (defaults to embedded skills).</param>
     public CharacterProgressionService(
         WorldSimulation simulation,
         ProgressionConfig config,
         MonsterCatalog monsters,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Func<ulong> currentTick,
         Action<PlayerState> markCharacterDirty,
         Action<PlayerState> queueWalletSync,
-        IGameplayEntropy entropy,
-        Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null)
+        IGameplayEntropy entropy)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _config = config ?? throw new ArgumentNullException(nameof(config));
         ArgumentNullException.ThrowIfNull(monsters);
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _markCharacterDirty = markCharacterDirty ?? throw new ArgumentNullException(nameof(markCharacterDirty));
         _queueWalletSync = queueWalletSync ?? throw new ArgumentNullException(nameof(queueWalletSync));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _casterArchetypes = BuildCasterArchetypes(monsters);
-        _skills = skills ?? (static () => SkillBookCatalog.Embedded);
         _skillTraining = new SkillTrainingService(
             () => this.Config,
-            _skills,
+            _tables,
             _currentTick,
             _markCharacterDirty,
             _queueWalletSync,
@@ -115,7 +111,7 @@ internal sealed class CharacterProgressionService
     {
         ArgumentNullException.ThrowIfNull(state);
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(
-            _itemRules(),
+            _tables.ItemRules,
             this.Config,
             state.Inventory,
             state.Session.SelectedHotbarSlot,
@@ -123,7 +119,7 @@ internal sealed class CharacterProgressionService
             state.RaceModifiers);
         state.Stats = stats;
         state.StatsGear = GearSignature.Of(state);
-        ItemRules itemRules = _itemRules();
+        ItemRules itemRules = _tables.ItemRules;
         state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot));
         state.BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(
             state.Inventory,
@@ -224,7 +220,7 @@ internal sealed class CharacterProgressionService
         ArgumentNullException.ThrowIfNull(state);
         if (skillId != 0)
         {
-            if (!_skills().TryGet(skillId, out SkillDefinition? equipDef) || equipDef.IsPassive)
+            if (!_tables.Skills.TryGet(skillId, out SkillDefinition? equipDef) || equipDef.IsPassive)
             {
                 return OpStatus.Invalid;
             }

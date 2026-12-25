@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Data.Registry;
 using Carbon.Economy.Currency;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Progression;
 internal sealed class SkillTrainingService
 {
     private readonly Func<ProgressionConfig> _getConfig;
-    private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
+    private readonly WorldTables _tables;
     private readonly Func<ulong> _currentTick;
     private readonly Action<PlayerState> _markCharacterDirty;
     private readonly Action<PlayerState> _queueWalletSync;
@@ -26,14 +26,14 @@ internal sealed class SkillTrainingService
 
     public SkillTrainingService(
         Func<ProgressionConfig> getConfig,
-        Func<DefinitionRegistry<ushort, SkillDefinition>> skills,
+        WorldTables tables,
         Func<ulong> currentTick,
         Action<PlayerState> markCharacterDirty,
         Action<PlayerState> queueWalletSync,
         Action<PlayerState> applyAllocationChange)
     {
         _getConfig = getConfig ?? throw new ArgumentNullException(nameof(getConfig));
-        _skills = skills ?? throw new ArgumentNullException(nameof(skills));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _markCharacterDirty = markCharacterDirty ?? throw new ArgumentNullException(nameof(markCharacterDirty));
         _queueWalletSync = queueWalletSync ?? throw new ArgumentNullException(nameof(queueWalletSync));
@@ -50,7 +50,7 @@ internal sealed class SkillTrainingService
             return OpStatus.Conflict;
         }
 
-        if (!_skills().TryGet(skillId, out SkillDefinition? skillDef))
+        if (!_tables.Skills.TryGet(skillId, out SkillDefinition? skillDef))
         {
             return OpStatus.Invalid;
         }
@@ -108,7 +108,7 @@ internal sealed class SkillTrainingService
 
         if (utcNowMs < prog.TrainingFinishUtcMs && !state.IsCreative)
         {
-            byte tier = _skills().TryGet(prog.TrainingSkillId, out SkillDefinition? skillDef) ? skillDef.TrainingTier : (byte)1;
+            byte tier = _tables.Skills.TryGet(prog.TrainingSkillId, out SkillDefinition? skillDef) ? skillDef.TrainingTier : (byte)1;
             int diamonds = _getConfig().SkillTraining.ComputeRemainingSkipDiamonds(
                 prog.TrainingTargetRank,
                 tier,
@@ -159,7 +159,7 @@ internal sealed class SkillTrainingService
         byte targetRank = prog.TrainingTargetRank;
         prog.ClearTraining();
 
-        if (skillId == 0 || targetRank == 0 || !_skills().TryGet(skillId, out SkillDefinition? skillDef))
+        if (skillId == 0 || targetRank == 0 || !_tables.Skills.TryGet(skillId, out SkillDefinition? skillDef))
         {
             state.IsStatsDirty = true;
             _markCharacterDirty(state);

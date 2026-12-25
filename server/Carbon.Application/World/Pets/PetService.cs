@@ -16,7 +16,6 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.StatusEffects;
 using System.Collections.Frozen;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Streaming;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
@@ -73,7 +72,7 @@ internal sealed class PetService
     private readonly PartyShare _partyShare;
     private readonly MonsterCatalog _creatureCatalog;
     private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Func<ulong> _nextNetworkId;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
@@ -105,7 +104,7 @@ internal sealed class PetService
         MonsterCatalog creatureCatalog,
         FrozenDictionary<ushort, string> monsterIdByArchetype,
         PetRules? petRules,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Func<ulong> nextNetworkId,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
@@ -137,7 +136,7 @@ internal sealed class PetService
         _creatureCatalog = creatureCatalog;
         _monsterIdByArchetype = monsterIdByArchetype;
         _petRules = petRules;
-        _itemRules = itemRules;
+        _tables = tables;
         _nextNetworkId = nextNetworkId;
         _entropy = entropy;
         _outbound = outbound;
@@ -641,7 +640,7 @@ internal sealed class PetService
         ItemSlot held = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
             ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
             : ItemSlot.Empty;
-        float strike = ToolUsagePolicy.EvaluateCombatStrike(_itemRules(), in held, state.Stats.DamageBonus).Damage * state.Stats.AttackMultiplier;
+        float strike = ToolUsagePolicy.EvaluateCombatStrike(_tables.ItemRules, in held, state.Stats.DamageBonus).Damage * state.Stats.AttackMultiplier;
         _petBiteTarget[0] = target;
         companion.IsBiting = true;
         _ = _combat.ApplyMonsterHits(

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Numerics;
@@ -40,7 +41,7 @@ internal sealed class TradeService : IWorldTradeService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
     private readonly Func<ulong, bool> _isBagFrozen;
@@ -59,7 +60,7 @@ internal sealed class TradeService : IWorldTradeService
         PlayerRegistry players,
         WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actors,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         TimeProvider time,
         Func<ulong> tick,
@@ -72,7 +73,7 @@ internal sealed class TradeService : IWorldTradeService
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _actors = actors ?? throw new ArgumentNullException(nameof(actors));
-        _economy = economy ?? throw new ArgumentNullException(nameof(economy));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _tick = tick ?? throw new ArgumentNullException(nameof(tick));
@@ -372,7 +373,7 @@ internal sealed class TradeService : IWorldTradeService
     private OpStatus TryResolve(ulong connectionId, ulong traderNetworkId, out PlayerState? state, out TraderIdentity trader, out GameEconomy? economy)
     {
         trader = default;
-        economy = _economy();
+        economy = _tables.Economy;
         if (!_players.TryGetByConnection(connectionId, out state) || state.IsDead || !_simulation.Entities.HasTransform(state.Entity))
         {
             return OpStatus.Forbidden;

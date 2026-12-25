@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -7,7 +8,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
-using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
@@ -35,19 +35,18 @@ internal sealed class GroundLootService
     private const float DropperRearmRadius = 48f;
 
     private readonly WorldSimulation _simulation;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Func<ulong> _allocateNetworkId;
     private readonly Func<ulong> _currentTick;
     private readonly Action<ulong, Vector2> _onStackChanged;
     private readonly Func<Guid, ulong> _ownerNetworkId;
-    private readonly Func<GroundLootConfig?> _groundLootRules;
     private readonly Dictionary<ulong, GroundLootEntry> _byNetworkId = new();
     private readonly List<ulong> _scratch = new(32);
     private readonly List<ulong> _unrearmedNetIds = new(16);
 
     /// <summary>Initializes a new instance of the <see cref="GroundLootService"/> class.</summary>
     /// <param name="simulation">The world simulation that owns the loot entities.</param>
-    /// <param name="itemRules">Current item rules (they can be swapped by a config reload).</param>
+    /// <param name="tables">The tables as they are when read.</param>
     /// <param name="allocateNetworkId">Allocates a fresh network id for a new loot entity.</param>
     /// <param name="currentTick">Current authoritative tick.</param>
     /// <param name="onStackChanged">Called when an existing stack's contents change, so observers can be refreshed.</param>
@@ -55,26 +54,20 @@ internal sealed class GroundLootService
     /// Current player network id of an online character (0 when offline), so a reconnected owner is replicated under its
     /// new id. Defaults to "offline", which replicates the id recorded at the kill.
     /// </param>
-    /// <param name="groundLootRules">
-    /// Current <c>economy.json → groundLoot</c> rules (they can be swapped by a config reload), for the lifetime of unclaimed
-    /// stacks. Defaults to none, which uses the <see cref="GroundLootConfig"/> defaults.
-    /// </param>
     public GroundLootService(
         WorldSimulation simulation,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Func<ulong> allocateNetworkId,
         Func<ulong> currentTick,
         Action<ulong, Vector2> onStackChanged,
-        Func<Guid, ulong>? ownerNetworkId = null,
-        Func<GroundLootConfig?>? groundLootRules = null)
+        Func<Guid, ulong>? ownerNetworkId = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _allocateNetworkId = allocateNetworkId ?? throw new ArgumentNullException(nameof(allocateNetworkId));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _onStackChanged = onStackChanged ?? throw new ArgumentNullException(nameof(onStackChanged));
         _ownerNetworkId = ownerNetworkId ?? (static _ => 0UL);
-        _groundLootRules = groundLootRules ?? (static () => null);
     }
 
     /// <summary>Gets the number of tracked ground stacks.</summary>
@@ -142,7 +135,7 @@ internal sealed class GroundLootService
             return;
         }
 
-        int maxStack = _itemRules().GetMaxStackSize(item.ItemId);
+        int maxStack = _tables.ItemRules.GetMaxStackSize(item.ItemId);
         if (maxStack > 1 && item.IsStackable && _byNetworkId.Count > 0)
         {
             Span<Entity> nearby = stackalloc Entity[32];
@@ -256,12 +249,12 @@ internal sealed class GroundLootService
             {
                 CurrencyKind.Gold => "Gold",
                 CurrencyKind.Diamond => "Diamonds",
-                _ => _itemRules().GetDisplayName(item.ItemId),
+                _ => _tables.ItemRules.GetDisplayName(item.ItemId),
             },
             Archetype = entry.IsCurrency ? (ushort)0 : (ushort)item.ItemId,
             LootCount = entry.IsCurrency ? (int)Math.Min(int.MaxValue, entry.CurrencyAmount) : item.Quantity,
             WeaponUpgrade = entry.IsCurrency ? (byte)0 : ItemEnhancementPolicy.GetUpgradeLevel(in item),
-            WeaponEnchantLines = entry.IsCurrency ? (byte)0 : _itemRules().Enchantments.GetGlow(item.Enchantments).Pack(),
+            WeaponEnchantLines = entry.IsCurrency ? (byte)0 : _tables.ItemRules.Enchantments.GetGlow(item.Enchantments).Pack(),
             LootCurrency = (LootCurrency)entry.Currency,
             LootOwnerNetworkId = isProtected ? this.ResolveOwnerNetworkId(in entry) : 0UL,
             LootProtectionMs = protectionMs,
@@ -478,7 +471,7 @@ internal sealed class GroundLootService
     /// Lifetime of an unclaimed stack (harvest drops, top-ups): <c>economy.json → groundLoot.killLootLifetimeSeconds</c> at
     /// the world's tick rate, or the <see cref="GroundLootConfig"/> default when no economy is loaded (audit MAGIC-1).
     /// </summary>
-    private ulong UnclaimedLifetimeTicks() => (_groundLootRules() ?? new GroundLootConfig()).LifetimeTicks(_simulation.Clock.TickRate);
+    private ulong UnclaimedLifetimeTicks() => (_tables.Economy?.Config.GroundLoot ?? new GroundLootConfig()).LifetimeTicks(_simulation.Clock.TickRate);
 
     private ulong SpawnEntity(Vector2 worldPos, in ItemSlot item, in LootClaim claim, CurrencyKind currency, long amount, CurrencyReason creditReason = CurrencyReason.MonsterLoot)
     {
