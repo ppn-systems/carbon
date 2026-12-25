@@ -18,7 +18,9 @@ internal static class RigShapePainter
     private const int EllipsePts = 12;
     private const float FarSideMix = 0.25f;
     private const float DarkShare = 0.25f;
+    private const int RingPts = 16;
     private static readonly Vector2[] s_unitCircle = BuildUnitCircle(EllipsePts);
+    private static readonly Vector2[] s_ringCircle = BuildUnitCircle(RingPts);
 
     /// <summary>A colour on the far side of a profile: a quarter of the way to the ink.</summary>
     internal static ColorRgba FarSide(ColorRgba c) => new(
@@ -129,7 +131,8 @@ internal static class RigShapePainter
         bool supportsModularHuman,
         byte alpha,
         RigOverlay overlays,
-        ArmLayer layer = default)
+        ArmLayer layer = default,
+        bool? headgear = null)
     {
         for (int i = 0; i < shapes.Length; i++)
         {
@@ -143,7 +146,8 @@ internal static class RigShapePainter
                 }
             }
 
-            if (!layer.Draws(shape.Bone))
+            // A face goes between a figure and what it wears on its head: null takes both.
+            if (!layer.Draws(shape.Bone) || (headgear is bool only && shape.Bone == VectorBoneId.Headgear != only))
             {
                 continue;
             }
@@ -263,15 +267,55 @@ internal static class RigShapePainter
                 }
 
             case VectorShapeKind.Ring:
-                {
-                    Vector2 c = RigSpace.Transform(s.P0, bonePivot, in bone, origin, sx, sy, cosBone, sinBone);
-                    float r = s.P1.X * MathF.Abs(sx);
-                    batch.DrawCircle(c, r, fill, 16, MathF.Max(1f, s.Thickness * MathF.Abs(sx)));
-                    break;
-                }
+                DrawRing(batch, in s, bonePivot, in bone, origin, sx, sy, cosBone, sinBone, fill);
+                break;
 
             default:
                 break;
+        }
+    }
+
+    private static Vector2 Turn(float x, float y, float cos, float sin) => new((x * cos) - (y * sin), (x * sin) + (y * cos));
+
+    // An ellipse: rx and ry, turned with the shape and its bone.
+    private static void DrawRing(
+        GeometryBatch batch,
+        in CompiledVectorShape s,
+        Vector2 bonePivot,
+        in BonePose bone,
+        Vector2 origin,
+        float sx,
+        float sy,
+        float cosB,
+        float sinB,
+        ColorRgba colour)
+    {
+        // Sixteen quads between an outer and an inner ellipse, sharing their edges: no wedge at a corner, nothing blended twice.
+        float scale = MathF.Max(MathF.Abs(sx), 1e-4f);
+        float pixel = MathF.Max(1f, batch.MinLineThickness);
+        float half = MathF.Max(pixel, s.Thickness * scale) * 0.5f / scale;
+        Span<Vector2> outer = stackalloc Vector2[RingPts];
+        Span<Vector2> inner = stackalloc Vector2[RingPts];
+        float cosL = MathF.Cos(s.RotRad);
+        float sinL = MathF.Sin(s.RotRad);
+        for (int i = 0; i < RingPts; i++)
+        {
+            Vector2 u = s_ringCircle[i];
+            Vector2 far = Turn(u.X * (s.P1.X + half), u.Y * (s.P1.Y + half), cosL, sinL) + s.P0;
+            Vector2 near = Turn(u.X * MathF.Max(0f, s.P1.X - half), u.Y * MathF.Max(0f, s.P1.Y - half), cosL, sinL) + s.P0;
+            outer[i] = RigSpace.Transform(far, bonePivot, in bone, origin, sx, sy, cosB, sinB);
+            inner[i] = RigSpace.Transform(near, bonePivot, in bone, origin, sx, sy, cosB, sinB);
+        }
+
+        Span<Vector2> quad = stackalloc Vector2[4];
+        for (int i = 0; i < RingPts; i++)
+        {
+            int next = (i + 1) % RingPts;
+            quad[0] = outer[i];
+            quad[1] = outer[next];
+            quad[2] = inner[next];
+            quad[3] = inner[i];
+            batch.FillConvexPolygon(quad, colour);
         }
     }
 

@@ -18,7 +18,8 @@ internal sealed record LoadBotsOptions
         "  --reconnect-seconds <n>    each bot signs out and back in this often; 0 never (default 60)\n" +
         "  --host <address>           server to connect to (default 127.0.0.1)\n" +
         "  --tcp-port <port>          connect to a server that already runs; without it the tool starts its own\n" +
-        "  --allow-remote             permit a host that is not this machine";
+        "  --allow-remote             permit a host that is not this machine\n" +
+        "  --join-together            each bot waits signed in until all are, then all enter the world at once";
 
     public int Bots { get; init; } = 50;
 
@@ -34,6 +35,9 @@ internal sealed record LoadBotsOptions
     public ushort? TcpPort { get; init; }
 
     public bool AllowRemote { get; init; }
+
+    /// <summary>Whether the first entries of all bots are asked for at the same moment.</summary>
+    public bool JoinTogether { get; init; }
 
     /// <summary>Whether <paramref name="host"/> names this machine. A name is never resolved: only <c>localhost</c> counts.</summary>
     public static bool IsLoopback(string host) =>
@@ -51,6 +55,12 @@ internal sealed record LoadBotsOptions
             if (name == "--allow-remote")
             {
                 options = options with { AllowRemote = true };
+                continue;
+            }
+
+            if (name == "--join-together")
+            {
+                options = options with { JoinTogether = true };
                 continue;
             }
 

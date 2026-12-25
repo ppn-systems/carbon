@@ -2,7 +2,8 @@
 # Runs every solution build and test step declared in .github/workflows/ci.yml (without CI-only shard/no-build
 # flags), from a clean build output, and stops at the first failure. Use it before every push so a PR is
 # never red for a reason a local run could have caught. Two CI jobs are not repeated here: "Test PostgreSQL stores"
-# (docs/persistence.md) and "Debug build and drawn frame" (tools/screenshots/README.md).
+# (docs/persistence.md) and "Debug build and drawn frame" (tools/screenshots/README.md), of which only the self-test of
+# the capture script runs: it needs no build and no display.
 #
 #   tools/ci/verify.sh                 # verify the working tree as it is
 #   tools/ci/verify.sh --merge-master  # verify HEAD merged onto the latest origin/master (what GitHub tests)
@@ -18,7 +19,7 @@ MERGE_MASTER=0
 for arg in "$@"; do
     case "$arg" in
         --merge-master) MERGE_MASTER=1 ;;
-        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
         *) echo "verify: unknown argument '$arg'" >&2; exit 2 ;;
     esac
 done
@@ -51,6 +52,11 @@ fi
 
 cd "$WORK_DIR"
 rm -rf artifacts
+echo "verify: tools/screenshots/capture.sh --self-test"
+if ! tools/screenshots/capture.sh --self-test; then
+    echo "verify: FAILED at: tools/screenshots/capture.sh --self-test" >&2
+    exit 1
+fi
 for step in "${STEPS[@]}"; do
     echo "verify: $step"
     # A failing test prints its message and stack: a failure that does not come back is read from this run.

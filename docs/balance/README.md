@@ -49,10 +49,10 @@ The half-way Power lies above the half-way stage, because Power per stage grows.
 
 | Tier | Realm | Hours |
 | ---: | --- | ---: |
-| 9 | `voidcrown_sovereign` | 1,518 |
-| 10 | `eclipsed_demigod` | 9,459 |
-| 11 | `harbinger_of_ruin` | 30,249 |
-| 12 | `abyssal_elder_god` | 78,652 |
+| 9 | `voidcrown_sovereign` | 1,789 |
+| 10 | `eclipsed_demigod` | 11,467 |
+| 11 | `harbinger_of_ruin` | 36,907 |
+| 12 | `abyssal_elder_god` | 97,073 |
 
 The values are those of `balance-report.md`; regenerate both together.
 
@@ -101,7 +101,15 @@ The values are those of `balance-report.md`; regenerate both together.
 - Bounties: the best-paying rank under the gold cap, with `BountyTripSeconds` per contract and `BossSearchSeconds` per boss or elite (`BalanceProfile`). Target pools mirror `BountyBoardPolicy`, pinned by `IncomeSourceTests`.
 - Lucky wheel: Diamonds have no gold price and count for nothing.
 
+### Accepted warnings
+
+- `dead-material`: species that go on into the far lands drop their parts for as long as a hero hunts there, far more than the recipes use. The sinks are a balance task of their own.
+- `ttk-outlier` (`bloom_moth`, `skeleton_archer`): frail species with low base health keep appearing at the high stages, next to species made for them.
+- `wheel-stake` below stage 35: see the rule above.
+
+The loot tables of the species that go on keep their old `maxLevel`: the server does not read it when it rolls loot, but `GameEconomy.EstimateBandKillGoldPerHour` does, so the estimate of kill gold at high levels leaves these species out (issue #568).
+
 ## Post-ADR-080 balance & ecosystem updates
 
-1. **Open-ended regional & cavern monster scaling (`ADR-080` §4)**: Extended `maxLevel` to `100` (open-ended `1..65,535`) across 14 mid-to-endgame regional and cavern species (`rock_golem`, `ash_wraith`, `moss_warden`, `bog_lurker`, `dune_scorpion`, `shade_panther`, `cinder_salamander`, `storm_harpy`, `dust_djinn`, `sand_wyrm`, `tundra_yeti`, `crypt_spider`, `bone_stalker`, `abyss_gazer`) and their loot tables so every biome and cavern pocket remains populated past Stage 85 while starter critters (`wild_slime`, `sand_crawler_hatchling`, etc.) stay in early zones.
+1. **A species at every level (`ADR-080` §4)**: a species whose `maxLevel` in `resources/config/monsters.json` is `100` or more has no upper end (`MonsterDefinition.HasLevelCap`). Every land and water table of `resources/config/spawning.json` holds such a species, so nothing is empty however far out; the deep and abyssal water begin at a later level (issue #564). Which species go on, and where each lives, is the data itself and is not listed here; `FarLandsTests` guards both.
 2. **Repeatable alchemy & workshop material sinks (`recipes.json` `169..175`)**: Added repeatable alchemy brewing and mid-game material refinement (`distill_salamander_ember_tonic`, `brew_chitin_ward_elixir`, `scribe_storm_ancient_scroll`, `condense_slime_core`, `split_shade_pelt_to_boar_hide`, `carve_wolf_fangs_from_bone_and_ectoplasm`, `carve_boar_tusks_from_yeti_and_bone`) so high-realm players can consume surplus monster parts (`salamander_scale`, `chitin_plate`, `ember_shard`, `storm_feather`, `ectoplasm`, `slime_gel`, `gold_ingot`, `arcane_dust`) and never hit gray-mob crafting deadlocks.

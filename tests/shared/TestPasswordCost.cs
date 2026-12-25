@@ -7,8 +7,8 @@ using Nalix.Environment.Configuration;
 namespace Carbon.Testing;
 
 /// <summary>
-/// Makes password hashing cheap for the whole test process. The count is one setting of the process and is not stored
-/// with a hash, so it is set once, before any test runs; a test that changed it would break the sign-ins of the others.
+/// Makes password hashing cheap for the whole test process. The count is one setting of the process, so it is set once,
+/// before any test runs; a test that changes it runs alone and puts it back.
 /// </summary>
 internal static class TestPasswordCost
 {
