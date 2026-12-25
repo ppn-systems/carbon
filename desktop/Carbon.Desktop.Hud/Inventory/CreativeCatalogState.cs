@@ -59,9 +59,6 @@ internal sealed class CreativeCatalogState
     /// <summary>Gets the total number of rows in the current filtered result.</summary>
     public int TotalRows => (_filtered.Count + GridColumns - 1) / GridColumns;
 
-    /// <summary>Gets the maximum valid <see cref="ScrollRow"/> for the current filtered result.</summary>
-    public int MaxScrollRow => Math.Max(0, this.TotalRows - GridRows);
-
     /// <summary>Clears any Creative cursor item without sending a drop.</summary>
     public void ClearCarried()
     {

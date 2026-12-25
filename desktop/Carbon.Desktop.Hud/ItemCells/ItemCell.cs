@@ -42,7 +42,6 @@ internal static class ItemCell
     private static readonly ColorRgba s_filled = new(255, 255, 255, 20);
     private static readonly ColorRgba s_empty = new(255, 255, 255, 12);
     private static readonly ColorRgba s_emptyRing = new(255, 255, 255, 32);
-    private static readonly ColorRgba s_locked = new(6, 8, 14, 150);
 
     public static float Side(ItemCellSize size) => size switch
     {
@@ -78,7 +77,7 @@ internal static class ItemCell
         ArgumentNullException.ThrowIfNull(skin);
         if (state.Locked)
         {
-            skin.DrawFill(spriteBatch, in cell, s_locked);
+            skin.DrawFill(spriteBatch, in cell, UiPalette.CellVeil);
             return;
         }
 
