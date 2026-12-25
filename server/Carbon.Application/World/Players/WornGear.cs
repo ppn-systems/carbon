@@ -14,6 +14,22 @@ internal sealed class WornGear(CharacterProgressionService progression, WorldSim
     /// <summary>Recomputes the player's derived stats from level, gear and progression.</summary>
     public void RecomputeDerivedStats(PlayerState state) => progression.RecomputeDerivedStats(state);
 
+    /// <summary>Chests, shops, letters, crafting and pickups move items without saying so: compare what is held and worn.</summary>
+    public void SyncLocked(PlayerState state)
+    {
+        GearSignature gear = GearSignature.Of(state);
+        if (gear != state.StatsGear)
+        {
+            this.RecomputeDerivedStats(state);
+            state.IsStatsDirty = true;
+        }
+
+        if (gear != state.LookGear)
+        {
+            this.BroadcastEquipment(state);
+        }
+    }
+
     /// <summary>Broadcasts the player's visible armor and held weapon to nearby players (after an item broke, ADR-035).</summary>
     public void BroadcastEquipment(PlayerState state)
     {

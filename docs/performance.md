@@ -359,7 +359,7 @@ completed, which fails a run.
 
 | Candidate | Measured cost | Why not taken |
 | :--- | :--- | :--- |
-| Replication of players standing together (`SpatialAoiTracker`, `AuthoritativeWorld.TickAndAoi.cs`) | about 4 ms of a 7–9 ms tick at 200 together; 22 ms of the 200-spread tick before these changes | Server files outside the paths of this work |
+| Replication of players standing together (`SpatialAoiTracker`, `PlayerObservationStep`) | about 4 ms of a 7–9 ms tick at 200 together; 22 ms of the 200-spread tick before these changes | Server files outside the paths of this work |
 | AI behaviour of the monsters that still think | 4.2 ms of a 15.7 ms tick at 200 spread | The budget is met |
 | Movement of every entity | 3.7 ms of the same tick | The budget is met |
 | Monster steering raycasts and navigation clearance | about 11 ms at 200 spread before the spatial changes | Fewer rays would change monster behaviour; needs its own measurement and proof |

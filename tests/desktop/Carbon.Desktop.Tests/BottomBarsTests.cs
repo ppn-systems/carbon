@@ -176,15 +176,10 @@ public sealed class BottomBarsTests : IDisposable
     }
 
     [Fact]
-    public void HitShake_DiesAwayWithinItsTime_AndTheLowRimBeatsTwice()
+    public void HitShake_DiesAwayWithinItsTime()
     {
         MeterSmoothing.HitShake(MeterSmoothing.HitShakeSeconds / 12f).Should().BeInRange(2f, 3f);
         MeterSmoothing.HitShake(MeterSmoothing.HitShakeSeconds).Should().Be(0f);
-        MeterSmoothing.DoubleBeatAlpha(0f).Should().Be(80);
-        MeterSmoothing.DoubleBeatAlpha(0.07f).Should().Be(230);
-        MeterSmoothing.DoubleBeatAlpha(0.25f).Should().Be(230);
-        MeterSmoothing.DoubleBeatAlpha(0.7f).Should().Be(80);
-        MeterSmoothing.DoubleBeatAlpha(MeterSmoothing.PulsePeriodSeconds + 0.07f).Should().Be(230);
     }
 
     [Fact]

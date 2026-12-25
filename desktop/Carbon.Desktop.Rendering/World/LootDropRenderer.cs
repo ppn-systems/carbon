@@ -54,6 +54,10 @@ internal static class LootDropRenderer
         ItemRarity.Common or ItemRarity.Uncommon or _ => (0f, 0f),
     };
 
+    /// <summary>Gets the y in world units of the top of a drop's icon as it is drawn in <paramref name="pose"/>.</summary>
+    public static float IconTop(in RemoteEntityView remote, in LootPose pose) =>
+        remote.Position.Y + pose.Offset.Y - RestLift - ((remote.LootCurrency == LootCurrency.None ? ItemSize : CurrencySize) * 0.5f);
+
     /// <summary>The marks on the ground under a drop: its shadow, the ring of its rarity and the legendary star.</summary>
     public static void DrawGround(GeometryBatch batch, in RemoteEntityView remote, in LootLook look)
     {

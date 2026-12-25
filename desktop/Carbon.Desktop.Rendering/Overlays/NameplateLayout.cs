@@ -16,12 +16,9 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Config;
@@ -35,20 +32,59 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// </summary>
 internal sealed class NameplateLayout
 {
+    // World units between the top of a figure and the foot of its plate.
+    private const float CrownClearance = 4f;
+
     private const float NameplateRadiusSq = 380f * 380f;
     private const float VillagerRadiusSq = 160f * 160f;
     private const float DarkNameplateMinRadius = 135f;
     private const ulong LocalPlateId = ulong.MaxValue;
-    private const float SailAheadOfSeat = 5f;
+
+    // How much of the hero, from the hat down, no plate may cover.
+    private const float HeadAndChest = 0.66f;
+
+    // The head of the target in world units, from the top of its art down, and half its width.
+    private const float TargetHeadHeight = 16f;
+    private const float TargetHeadHalfWidth = 11f;
+
+    // Screen pixels a plate keeps from the sail beside its owner.
+    private const float SailGap = 6f;
 
     private readonly NameplatePlacement _placement = new();
-    private readonly NameplateFades _fades = new();
+    private readonly NameplateMemories _memories = new();
     private readonly NameplateTitleCache _titles = new();
     private readonly NameplatePlate[] _plates = new NameplatePlate[NameplatePlacement.Capacity];
+    private RectangleF _targetHead;
     private float _lastTime;
 
     /// <summary>Gets the plates of the last <see cref="Layout"/>; one with no alpha is not drawn.</summary>
     public ReadOnlySpan<NameplatePlate> Plates => _plates.AsSpan(0, _placement.Count);
+
+    /// <summary>
+    /// Gets the screen y of the top of the plate of <paramref name="id"/>, as last placed; positive infinity when it has
+    /// none on screen.
+    /// </summary>
+    public float TextTopOf(ulong id)
+    {
+        RectangleF box = this.BoxOf(id);
+        return box.Width > 0f ? box.Y : float.PositiveInfinity;
+    }
+
+    /// <summary>Gets the box of the hero's own plate on screen, as last placed; empty when it has none.</summary>
+    public RectangleF HeroPlateBox => this.BoxOf(LocalPlateId);
+
+    private RectangleF BoxOf(ulong id)
+    {
+        for (int i = 0; i < _placement.Count; i++)
+        {
+            if (_plates[i].Id == id && _placement.IsShown(i))
+            {
+                return _placement.RectOf(i);
+            }
+        }
+
+        return default;
+    }
 
     /// <summary>Chooses, sizes and places every plate of this frame.</summary>
     public void Layout(
@@ -66,12 +102,15 @@ internal sealed class NameplateLayout
         bool showRealmTitles,
         BuildingGrid? buildings,
         HousesInView? interiorHouses,
-        int activeBuilding)
+        int activeBuilding,
+        RectangleF heroBadge,
+        bool reduceMotion)
     {
         float dt = Math.Clamp(animTime - _lastTime, 0f, 0.1f);
         _lastTime = animTime;
         _placement.Clear();
-        _fades.BeginFrame();
+        _memories.BeginFrame();
+        _targetHead = default;
 
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
         bool filterExterior = activeBuilding >= 0 && interiorHouses is not null && buildings is not null;
@@ -100,7 +139,7 @@ internal sealed class NameplateLayout
             // A newcomer gets its plate once it is there (ADR-134).
             bool wanted = (distSq <= radiusSq || isTarget) && ShouldShowMonsterOverlay(in r, distSq, nightDarkness, lights) &&
                 !(r.Kind == EntityKind.Monster && ArrivalBeats.IsArriving(r.Rank, r.ArrivalSeconds));
-            if (!wanted && _fades.AlphaOf(r.NetworkId) <= 0f)
+            if (!wanted && _memories.AlphaOf(r.NetworkId) <= 0f)
             {
                 continue;
             }
@@ -112,7 +151,13 @@ internal sealed class NameplateLayout
                 continue;
             }
 
-            bool attacking = r.Kind == EntityKind.Monster && _fades.Attacking(r.NetworkId, r.AttackAnimRemaining > 0f, dt);
+            if (isTarget && r.NetworkId == (target != 0UL ? target : hovered))
+            {
+                _targetHead = OnScreen(cameraRig, new RectangleF(
+                    crownWorld.X - TargetHeadHalfWidth, crownWorld.Y + CrownClearance, TargetHeadHalfWidth * 2f, TargetHeadHeight));
+            }
+
+            bool attacking = r.Kind == EntityKind.Monster && _memories.Attacking(r.NetworkId, r.AttackAnimRemaining > 0f, dt);
             NameplatePlate plate = new()
             {
                 Id = r.NetworkId,
@@ -129,6 +174,10 @@ internal sealed class NameplateLayout
                 BesideSail(ref plate, art, r.EquippedWeaponId, ActorClipResolver.Facing(in r), r.Position, cameraRig);
             }
 
+            float radius = r.Radius > 0f ? r.Radius : HeroOutline.FootOffset;
+            Vector2 feet = new(r.Position.X, r.Position.Y + radius);
+            float feetY = cameraRig.Camera.WorldToScreen(in feet).Y;
+
             if (plate.BarWidth > 0f)
             {
                 plate.Health = Math.Clamp(r.CurrentHealth / r.MaxHealth, 0f, 1f);
@@ -137,9 +186,8 @@ internal sealed class NameplateLayout
 
             PlatePriority priority = !wanted ? PlatePriority.Leaving
                 : isTarget ? PlatePriority.Target
-                : r.Kind == EntityKind.Player ? PlatePriority.Player
-                : PlatePriority.Other;
-            this.Place(in plate, priority, distSq);
+                : PlatePriority.Near;
+            this.Place(in plate, feetY, priority, distSq, mustShow: isTarget);
         }
 
         if (showRealmTitles && world.LocalPlayerHealth > 0f && !string.IsNullOrWhiteSpace(world.ActiveCharacterName))
@@ -147,13 +195,60 @@ internal sealed class NameplateLayout
             this.LayoutLocal(world, art, cameraRig, font, fontSet, progression, viewportWidth, viewportHeight);
         }
 
-        _placement.Solve();
+        OverlayReserve reserve = this.Reserve(world, art, cameraRig, heroBadge);
+        _placement.Solve(in reserve, dt);
         for (int i = 0; i < _placement.Count; i++)
         {
             ref NameplatePlate plate = ref _plates[i];
-            plate.Alpha = _fades.Step(plate.Id, plate.Wanted, _placement.IsShown(i), dt);
-            plate.Bottom -= _placement.LiftOf(i);
+            bool shown = _placement.IsShown(i);
+            if (shown)
+            {
+                RectangleF rect = _placement.RectOf(i);
+                Vector2 offset = _memories.Move(plate.Id, _placement.SeatOf(i), new Vector2(rect.X, rect.Y) - plate.Own, dt, reduceMotion);
+                plate.CentreX += offset.X;
+                plate.Bottom += offset.Y;
+            }
+
+            plate.Alpha = _memories.Step(plate.Id, plate.Wanted, shown, dt);
         }
+    }
+
+    // What no plate may cover this frame, in a fixed order.
+    private OverlayReserve Reserve(IWorldReadModel world, IVectorArtLibrary? art, CameraRig2D cameraRig, RectangleF heroBadge)
+    {
+        OverlayReserve reserve = default;
+        bool alive = world.LocalPlayerHealth > 0f;
+        if (alive)
+        {
+            RectangleF hero = HeroOutline.LocalBox(world, art);
+            reserve.Add(OnScreen(cameraRig, hero with { Height = hero.Height * HeadAndChest }));
+        }
+
+        if (heroBadge.Width > 0f)
+        {
+            reserve.Add(OnScreen(cameraRig, heroBadge));
+        }
+
+        reserve.Add(in _targetHead);
+        if (alive && BoatAboard.IsLocal(world) && BoatAboard.ArtOf(art, HeroOutline.HeldItemId(world)) is { } boat)
+        {
+            RectangleF sail = SailOutline.World(boat, world.LocalPlayerInterpolatedPosition, DirectionExtensions.FromVector(world.LocalFacingDirection, Direction8.South));
+            if (sail.Width > 0f)
+            {
+                reserve.Add(OnScreen(cameraRig, sail));
+            }
+        }
+
+        return reserve;
+    }
+
+    private static RectangleF OnScreen(CameraRig2D cameraRig, RectangleF world)
+    {
+        Vector2 min = new(world.X, world.Y);
+        Vector2 max = new(world.X + world.Width, world.Y + world.Height);
+        Vector2 a = cameraRig.Camera.WorldToScreen(in min);
+        Vector2 b = cameraRig.Camera.WorldToScreen(in max);
+        return new RectangleF(a.X, a.Y, b.X - a.X, b.Y - a.Y);
     }
 
     /// <summary>
@@ -178,7 +273,7 @@ internal sealed class NameplateLayout
             }
             else if (remote.Kind == EntityKind.Player && CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out CompiledVectorRig? cr, out _) && cr is not null)
             {
-                worldHeight = cr.WorldHeight;
+                worldHeight = HeroOutline.Height(art, cr, remote.EquippedHeadId);
             }
         }
 
@@ -186,7 +281,7 @@ internal sealed class NameplateLayout
         float lift = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f)
             ? SaddleLift(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : 0f;
-        return new Vector2(remote.Position.X, footY - worldHeight - lift - 4f) +
+        return new Vector2(remote.Position.X, footY - worldHeight - lift - CrownClearance) +
             (BoatAboard.Is(world, in remote) ? Sailing(art, remote.EquippedWeaponId, ActorClipResolver.Facing(in remote)) : Vector2.Zero);
     }
 
@@ -196,19 +291,20 @@ internal sealed class NameplateLayout
             ? BoatSeat.Of(boat, DirectionExtensions.FromVector(facing, Direction8.South))
             : Vector2.Zero;
 
-    // Seen from the side, a sail begins just ahead of the sailor: their plate hangs aft of it.
+    // The sail beside a sailor, on screen: their plate stands on their own side of it, in every view.
     private static void BesideSail(ref NameplatePlate plate, IVectorArtLibrary? art, uint heldItemId, Vector2 facing, Vector2 position, CameraRig2D cameraRig)
     {
         Direction8 direction = DirectionExtensions.FromVector(facing, Direction8.South);
-        if (BoatAboard.ArtOf(art, heldItemId) is not { Drive: RideDrive.Sail } boat || RigPoser.ViewOf(direction) != RigView.Side)
+        if (BoatAboard.ArtOf(art, heldItemId) is not { } boat)
         {
             return;
         }
 
-        float ahead = VectorRigRenderer.IsMirrored(direction) ? -1f : 1f;
-        Vector2 sail = position + new Vector2(BoatSeat.Of(boat, direction).X + (ahead * SailAheadOfSeat), 0f);
-        plate.SailX = cameraRig.Camera.WorldToScreen(in sail).X;
-        plate.SailSide = (sbyte)ahead;
+        RectangleF sail = SailOutline.World(boat, position, direction);
+        if (sail.Width > 0f)
+        {
+            plate.Sail = OnScreen(cameraRig, sail);
+        }
     }
 
     // How far the saddle under a character raises their plate, 0 on foot.
@@ -336,18 +432,8 @@ internal sealed class NameplateLayout
         int viewportHeight)
     {
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
-        float height = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out CompiledVectorRig? rig, out _) && rig is not null
-            ? rig.WorldHeight
-            : 36f;
-        ItemSlot held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
-            ? world.GetInventorySlot(world.SelectedHotbarSlot)
-            : ItemSlot.Empty;
-        float saddle = SaddleLift(art, world, held.ItemId, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, playerPos);
-        Vector2 crown = new(playerPos.X, playerPos.Y + 7f - height - saddle - 4f);
-        if (BoatAboard.IsLocal(world))
-        {
-            crown += Sailing(art, held.ItemId, world.LocalFacingDirection);
-        }
+        Vector2 feet = HeroOutline.LocalFeet(world, art);
+        Vector2 crown = new(feet.X, feet.Y - HeroOutline.LocalHeight(world, art) - CrownClearance);
         Vector2 head = cameraRig.Camera.WorldToScreen(in crown);
         if (head.X < -90f || head.X > viewportWidth + 90f || head.Y < -70f || head.Y > viewportHeight + 70f)
         {
@@ -381,14 +467,14 @@ internal sealed class NameplateLayout
         };
         if (BoatAboard.IsLocal(world))
         {
-            BesideSail(ref plate, art, held.ItemId, world.LocalFacingDirection, playerPos, cameraRig);
+            BesideSail(ref plate, art, HeroOutline.HeldItemId(world), world.LocalFacingDirection, playerPos, cameraRig);
         }
 
-        this.Place(in plate, PlatePriority.Player, 0f);
+        this.Place(in plate, cameraRig.Camera.WorldToScreen(in feet).Y, PlatePriority.Near, 0f, mustShow: true);
     }
 
     // The room a plate takes: its rows from the bottom up.
-    private void Place(in NameplatePlate plate, PlatePriority priority, float distSq)
+    private void Place(in NameplatePlate plate, float feetY, PlatePriority priority, float distSq, bool mustShow)
     {
         float width = plate.BarWidth > 0f ? plate.BarWidth + (plate.Diamonds * NameplatePlate.DiamondStep * 2f) + 3f : 0f;
         float height = plate.BarWidth > 0f ? plate.BarHeight + 2f : 0f;
@@ -403,18 +489,21 @@ internal sealed class NameplateLayout
             width = height = NameplatePlate.PipSize + 4f;
         }
 
-        float centre = plate.SailSide switch
+        float centre = plate.CentreX;
+        if (plate.Sail.Width > 0f)
         {
-            > 0 => MathF.Floor(MathF.Min(plate.CentreX, plate.SailX - (width * 0.5f))),
-            < 0 => MathF.Ceiling(MathF.Max(plate.CentreX, plate.SailX + (width * 0.5f))),
-            _ => plate.CentreX,
-        };
+            centre = centre < plate.Sail.X + (plate.Sail.Width * 0.5f)
+                ? MathF.Floor(MathF.Min(centre, plate.Sail.X - SailGap - (width * 0.5f)))
+                : MathF.Ceiling(MathF.Max(centre, plate.Sail.X + plate.Sail.Width + SailGap + (width * 0.5f)));
+        }
+
         RectangleF rect = new(MathF.Floor(centre - (width * 0.5f)), plate.Bottom - height, width, height);
-        int slot = _placement.Add(in rect, priority, distSq);
+        int slot = _placement.Add(in rect, feetY, priority, distSq, _memories.SeatOf(plate.Id), mustShow);
         if (slot >= 0)
         {
             _plates[slot] = plate;
             _plates[slot].CentreX = centre;
+            _plates[slot].Own = new Vector2(rect.X, rect.Y);
         }
     }
 
