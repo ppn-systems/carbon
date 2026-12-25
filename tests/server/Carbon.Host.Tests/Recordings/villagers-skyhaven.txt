@@ -1,0 +1,15 @@
+1001 Npc 203 "Shrine Keeper" level=12 at=16,-144 health=200 speed=70 radius=8 patrol=8 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1002 Npc 205 "Village Merchant" level=8 at=-464,-208 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=merchant key=7960286522194355700 style=0 departs=0
+1003 Npc 206 "General Trader" level=8 at=-752,-208 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=general key=487617019471545679 style=0 departs=0
+1004 Npc 208 "Food Provisioner" level=8 at=-496,144 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=provisioner key=17909611376780542444 style=0 departs=0
+1005 Npc 207 "Ore Broker" level=10 at=-496,272 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=ore_broker key=1961750202426094747 style=0 departs=0
+1006 Npc 204 "Master Blacksmith" level=15 at=-624,464 health=200 speed=40 radius=8.5 patrol=6 damage=0 reward=0 profile=blacksmith key=6038094601263162090 style=0 departs=0
+1007 Npc 209 "Scroll Merchant" level=12 at=656,-208 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=scroll_merchant key=3207296026000306913 style=0 departs=0
+1008 Npc 201 "Village Guard" level=10 at=-48,1136 health=200 speed=70 radius=8 patrol=8 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1009 Npc 201 "Village Guard" level=10 at=624,272 health=200 speed=70 radius=8 patrol=8 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1010 Npc 210 "Fortune Teller" level=15 at=16,176 health=200 speed=70 radius=8 patrol=8 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1011 Npc 215 "Elder" level=20 at=112,-80 health=200 speed=70 radius=8 patrol=8 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1012 Npc 211 "Auctioneer" level=20 at=144,80 health=200 speed=0 radius=8 patrol=0 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1013 Npc 213 "Tower Keeper" level=20 at=-304,-240 health=200 speed=40 radius=8 patrol=0 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1014 Npc 214 "Rift Keeper" level=20 at=208,-240 health=200 speed=40 radius=8 patrol=0 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1016 Npc 216 "Festival Keeper" level=15 at=-208,48 health=200 speed=0 radius=8 patrol=0 damage=0 reward=0 profile=- key=0 style=0 departs=0
