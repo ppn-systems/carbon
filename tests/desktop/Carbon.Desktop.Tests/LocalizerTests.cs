@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Maps.Biomes;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -247,17 +248,15 @@ public sealed class LocalizerTests
             string longId = new('x', 130);
             GameText.ItemName(longId, "Long Fallback").Should().Be("Very Long Item");
 
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 100; i++)
+            AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, call =>
             {
                 _ = GameText.ItemName("wood_axe", "Fallback");
                 _ = GameText.ItemHint("wood_axe", "Fallback Hint");
                 _ = GameText.MonsterName("slime", "Fallback Monster");
                 _ = GameText.ItemName("missing_item", "Missing Name");
-            }
+            });
 
-            long after = GC.GetAllocatedBytesForCurrentThread();
-            (after - before).Should().Be(0, "steady-state derived lookups on Localizer use stackalloc + AlternateLookup");
+            window.Bytes.Should().Be(0, "steady-state derived lookups on Localizer use stackalloc + AlternateLookup ({0})", window);
 
             GameText.Current = new StubLocalizer();
             GameText.ItemName("wood_axe", "Fallback").Should().Be("stub:item.wood_axe.name");
