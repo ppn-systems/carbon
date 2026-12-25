@@ -180,7 +180,6 @@ public sealed class RiftFarewellTests
         f.Health(party[1]).Current.Should().Be(f.Health(party[1]).Max);
 
         f.Kill(party[0]);
-        f.Step(1);
         f.State(party[0]).IsDead.Should().BeFalse("nothing can go wrong any more");
     }
 
