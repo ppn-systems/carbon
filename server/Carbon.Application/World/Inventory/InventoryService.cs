@@ -25,7 +25,6 @@ using Carbon.Maps.Building;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Catalog.Tools;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Inventory;
@@ -85,13 +84,13 @@ internal sealed class InventoryService
     /// <summary>Gets the crafting, forge and repair stations in reach of a position.</summary>
     public CraftingVenueQuery Venues { get; }
 
-    /// <summary>Gets the harvest tier of the item in <paramref name="slotIndex"/> (0 for an empty slot, non-tool or an item above <paramref name="playerLevel"/>).</summary>
-    public byte ResolveHarvestTier(InventoryContainer inventory, byte slotIndex, ushort playerLevel)
+    /// <summary>Gets the harvest tier of the item in <paramref name="slotIndex"/> (0 for an empty slot or a non-tool).</summary>
+    public byte ResolveHarvestTier(InventoryContainer inventory, byte slotIndex)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         if (slotIndex < inventory.Capacity)
         {
-            ItemSlot slot = ToolUsagePolicy.GetWieldable(_itemRules(), inventory.GetSlot(slotIndex), playerLevel);
+            ItemSlot slot = inventory.GetSlot(slotIndex);
             if (!slot.IsEmpty && _itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def))
             {
                 return def.HarvestTier;
@@ -251,7 +250,7 @@ internal sealed class InventoryService
 
         return command.Kind switch
         {
-            InventorySlotCommandKind.Move => InventorySlotRules.Move(_itemRules(), state.Inventory, command.SlotA, command.SlotB, ushort.MaxValue, modified),
+            InventorySlotCommandKind.Move => InventorySlotRules.Move(_itemRules(), state.Inventory, command.SlotA, command.SlotB, modified),
             InventorySlotCommandKind.Drop => this.Drop(state, command.SlotA, command.Quantity, playerPos, modified),
             InventorySlotCommandKind.Split => InventorySlotRules.Split(_itemRules(), state.Inventory, command.SlotA, command.SlotB, command.Quantity, modified),
             InventorySlotCommandKind.Destroy => InventorySlotRules.Destroy(state.Inventory, command.SlotA, command.Quantity, modified),

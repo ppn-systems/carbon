@@ -4,9 +4,9 @@ using Carbon.Abstractions.Persistence;
 using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Props;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Maps.Props.Growth;
@@ -29,7 +29,7 @@ public sealed class PropRegrowthWorldTests
     {
         (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.Boulder, outsideClearing: true);
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
-            RegrowthWorldFixture.Rules(ForageSeconds), x, y, new ItemSlot(StarterGameCatalog.CrystalPickaxe, 1, 0, 500f)).ConfigureAwait(true);
+            RegrowthWorldFixture.Rules(ForageSeconds), x, y, new ItemSlot(TestItemIds.CrystalPickaxe, 1, 0, 500f)).ConfigureAwait(true);
 
         f.StrikeUntilGone(x, y);
         f.Step(120 * TickRate);

@@ -149,7 +149,7 @@ internal sealed class InventoryCommandService
                     _fishing.CancelCast(state);
                 }
 
-                byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex, ushort.MaxValue);
+                byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex);
                 if (state.Session.SelectedHotbarSlot != slotIndex || state.Session.SelectedHarvestTier != tier)
                 {
                     state.Session = state.Session with { SelectedHotbarSlot = slotIndex, SelectedHarvestTier = tier };
@@ -238,7 +238,7 @@ internal sealed class InventoryCommandService
                     return status;
                 }
 
-                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, state.Session.SelectedHotbarSlot, ushort.MaxValue);
+                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, state.Session.SelectedHotbarSlot);
                 if (state.Session.SelectedHarvestTier != newTier)
                 {
                     state.Session = state.Session with { SelectedHarvestTier = newTier };
@@ -364,7 +364,7 @@ internal sealed class InventoryCommandService
                 }
 
                 byte selected = state.Session.SelectedHotbarSlot;
-                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, selected, ushort.MaxValue);
+                byte newTier = _inventory.ResolveHarvestTier(state.Inventory, selected);
                 if (state.Session.SelectedHarvestTier != newTier)
                 {
                     state.Session = state.Session with { SelectedHarvestTier = newTier };

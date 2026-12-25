@@ -19,6 +19,7 @@ internal static class HudComposition
         HudElement.Clock, HudElement.Mail,
         HudElement.Minimap,
         HudElement.WayArrows,
+        HudElement.PlayerFrame,
         HudElement.PlayerTargetFrame,
         HudElement.PetFrame,
         HudElement.TradeInvite,
@@ -50,14 +51,14 @@ internal static class HudComposition
     // the mod sync banner makes room for the connection banner stepped before it.
     private static readonly HudElement[] s_stepOrder =
     [
-        HudElement.PetFrame, HudElement.Toasts, HudElement.WorldEventBanner, HudElement.ConnectionBanner,
-        HudElement.ModAssetSyncBanner, HudElement.LevelUpBanner, HudElement.AchievementBanner, HudElement.PinnedRecipes,
+        HudElement.PlayerFrame, HudElement.PetFrame, HudElement.Toasts, HudElement.WorldEventBanner, HudElement.ConnectionBanner,
+        HudElement.ModAssetSyncBanner, HudElement.LevelUpBanner, HudElement.AchievementBanner, HudElement.PinnedRecipes, HudElement.DeathScreen,
     ];
 
     private static readonly HudElement[] s_worldReadOrder = [HudElement.TargetFrame, HudElement.PlayerTargetFrame];
 
     // After the column inset is applied; the skill bar starts under the status strip's last row.
-    private static readonly HudElement[] s_layoutOrder = [HudElement.StatusEffects, HudElement.SkillBar];
+    private static readonly HudElement[] s_layoutOrder = [HudElement.StatusEffects, HudElement.SkillBar, HudElement.QuestTracker];
 
     private static readonly HudElement[] s_deathVeil = [HudElement.DeathVeil];
 

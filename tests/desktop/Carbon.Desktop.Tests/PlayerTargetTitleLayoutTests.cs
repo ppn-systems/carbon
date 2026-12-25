@@ -21,6 +21,8 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The target frame holds a name and a title (ADR-108): both are read whole, at any name.</summary>
 public sealed class PlayerTargetTitleLayoutTests
 {
+    private const float Top = 66f;
+
     [Theory]
     [InlineData("wwwwwwwwwwwwwwwwwwwwwwww")]
     [InlineData("mmmmwwwwmmmmwwwwmmmm")]
@@ -30,7 +32,7 @@ public sealed class PlayerTargetTitleLayoutTests
     {
         ArgumentNullException.ThrowIfNull(name);
         using BitmapFont font = Bake();
-        RectangleF card = PlayerTargetWidget.CardRect();
+        RectangleF card = PlayerTargetWidget.CardRect(Top);
         TextMeasureOutcome shownName = font.MeasureString(name, TextLayoutOptions.Default, PlayerTargetWidget.FitNameScale(font, name));
         float nameRight = card.X + 10f + shownName.Width;
         nameRight.Should().BeLessThanOrEqualTo(card.Right - 9.9f, "the whole name is shown");
@@ -43,12 +45,12 @@ public sealed class PlayerTargetTitleLayoutTests
 
         foreach (string title in titles)
         {
-            ReadOnlySpan<char> fitted = PlayerTargetWidget.FitTitle(font, name, title, scratch, out Vector2 at);
+            ReadOnlySpan<char> fitted = PlayerTargetWidget.FitTitle(font, name, title, Top, scratch, out Vector2 at);
 
             fitted.ToString().Should().Be(title);
             TextMeasureOutcome size = font.MeasureString(fitted, TextLayoutOptions.Default, 0.78f);
             (at.X + size.Width).Should().BeLessThanOrEqualTo(card.Right - 9.9f);
-            (at.Y + size.Height).Should().BeLessThanOrEqualTo(PlayerTargetWidget.HealthRect().Y, "it stays above the health bar");
+            (at.Y + size.Height).Should().BeLessThanOrEqualTo(PlayerTargetWidget.HealthRect(Top).Y, "it stays above the health bar");
             bool beside = at.X > nameRight;
             bool below = at.Y >= card.Y + 5f + shownName.Height - 1f;
             (beside || below).Should().BeTrue($"{title} must not cover {name}");

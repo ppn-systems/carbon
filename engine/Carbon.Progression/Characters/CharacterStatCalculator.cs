@@ -25,7 +25,6 @@ public static class CharacterStatCalculator
     /// </summary>
     /// <param name="rules">Item rules (armor and weapon stats).</param>
     /// <param name="config">Progression tuning.</param>
-    /// <param name="level">Character level.</param>
     /// <param name="inventory">Inventory with equipment slots.</param>
     /// <param name="selectedHotbarSlot">Held hotbar slot (<see cref="byte.MaxValue"/> = none).</param>
     /// <param name="progression">Attribute allocations.</param>
@@ -34,14 +33,13 @@ public static class CharacterStatCalculator
     public static DerivedCharacterStats Compute(
         ItemRules rules,
         ProgressionConfig config,
-        ushort level,
         InventoryContainer inventory,
         byte selectedHotbarSlot,
         CharacterProgressionState? progression,
         StatBlock? raceModifiers = null)
     {
         ArgumentNullException.ThrowIfNull(config);
-        GearStatBonus gear = SumGear(rules, inventory, selectedHotbarSlot, level);
+        GearStatBonus gear = SumGear(rules, inventory, selectedHotbarSlot);
         return config.ComputeStats(progression, in gear, raceModifiers);
     }
 
@@ -52,9 +50,8 @@ public static class CharacterStatCalculator
     /// <param name="rules">Item rules.</param>
     /// <param name="inventory">Inventory with equipment slots.</param>
     /// <param name="selectedHotbarSlot">Held hotbar slot (<see cref="byte.MaxValue"/> = none).</param>
-    /// <param name="level">Character level; not read, since gear has no level requirement (ADR-080).</param>
     /// <returns>The summed gear bonuses.</returns>
-    public static GearStatBonus SumGear(ItemRules rules, InventoryContainer inventory, byte selectedHotbarSlot, ushort level)
+    public static GearStatBonus SumGear(ItemRules rules, InventoryContainer inventory, byte selectedHotbarSlot)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -103,7 +100,6 @@ public static class CharacterStatCalculator
             }
         }
 
-        _ = level;
         crit += (sets.CritChancePercent + gems[GemStat.CritChancePercent]) * 0.01f;
         attackSpeed += (sets.AttackSpeedPercent + gems[GemStat.AttackSpeedPercent]) * 0.01f;
         moveSpeed += sets.MoveSpeedPercent * 0.01f;

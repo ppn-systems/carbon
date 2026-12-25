@@ -98,8 +98,7 @@ public static class MonsterFactory
             def.LeashRange,
             stats.MoveSpeed,
             TargetLayerMask: targetLayerMask,
-            PatrolRadius: def.PatrolRadius,
-            ExternalAttackControl: true));
+            PatrolRadius: def.PatrolRadius));
         entities.SetComponent(monster, new AiTacticsComponent(
             PackId: catalog.GetPackId(monsterIndex),
             AssistRadius: behavior.AssistRadius,

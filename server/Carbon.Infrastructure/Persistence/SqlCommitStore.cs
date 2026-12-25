@@ -8,7 +8,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Infrastructure.Persistence.Sql;
 
 namespace Carbon.Infrastructure.Persistence;
 
@@ -18,38 +18,14 @@ namespace Carbon.Infrastructure.Persistence;
 /// </summary>
 public abstract class SqlCommitStore
 {
-    /// <summary>
-    /// The PostgreSQL statement behind <see cref="OperationLockSql"/>. The two-key form has its own key space, so it never
-    /// meets the schema creation's single-key lock.
-    /// </summary>
-    protected const string PostgresOperationLockSql = "SELECT pg_advisory_xact_lock(@lockClass, @lockKey);";
-
     private const int OperationLockClass = 0x434F5053; // "COPS"
 
-    /// <summary>
-    /// Locks one operation id until the transaction ends, or <see langword="null"/> where a commit has ended by the time
-    /// its caller hears of it (SQLite, in process). A server database can still be committing when the answer is lost, so
-    /// the commit takes this lock before any write and the look-up takes it before it reads.
-    /// </summary>
-    protected internal virtual string? OperationLockSql => null;
+    /// <summary>Initializes a new instance of the <see cref="SqlCommitStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    protected SqlCommitStore(SqlDatabase database) => this.Database = database ?? throw new ArgumentNullException(nameof(database));
 
-    /// <summary>Opens a connection.</summary>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>An open connection the caller disposes.</returns>
-    protected abstract Task<DbConnection> OpenAsync(CancellationToken ct);
-
-    /// <summary>Converts an id to the value the provider stores.</summary>
-    /// <param name="id">The id.</param>
-    /// <returns>The parameter value.</returns>
-    protected abstract object IdValue(Guid id);
-
-    /// <summary>Updates the character row inside <paramref name="tx"/>.</summary>
-    /// <param name="conn">Open connection.</param>
-    /// <param name="tx">The commit's transaction.</param>
-    /// <param name="character">The record.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>A task that completes when the row is written.</returns>
-    protected abstract Task WriteCharacterAsync(DbConnection conn, DbTransaction tx, CharacterRecord character, CancellationToken ct);
+    /// <summary>The database the store runs on.</summary>
+    protected SqlDatabase Database { get; }
 
     /// <summary>Reads an integer column of either provider.</summary>
     protected static long Number(DbDataReader reader, int ordinal)
@@ -67,10 +43,10 @@ public abstract class SqlCommitStore
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
-    /// <summary>Takes <see cref="OperationLockSql"/>: the first statement of a commit that can be looked up later.</summary>
+    /// <summary>Takes <see cref="SqlDatabase.OperationLockSql"/>: the first statement of a commit that can be looked up later.</summary>
     protected async Task LockOperationAsync(DbConnection conn, DbTransaction tx, Guid operationId, CancellationToken ct)
     {
-        if (this.OperationLockSql is not { } sql)
+        if (this.Database.OperationLockSql is not { } sql)
         {
             return;
         }
@@ -89,18 +65,18 @@ public abstract class SqlCommitStore
     /// </summary>
     protected async Task<bool> IsOperationCommittedAsync(string countSql, Guid operationId, CancellationToken ct)
     {
-        if (this.OperationLockSql is null)
+        if (this.Database.OperationLockSql is null)
         {
-            return await this.ScalarAsync(countSql, ct, ("@op", this.IdValue(operationId))).ConfigureAwait(false) > 0L;
+            return await this.ScalarAsync(countSql, ct, ("@op", this.Database.IdValue(operationId))).ConfigureAwait(false) > 0L;
         }
 
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         // READ COMMITTED whatever the server's default: the read below must see what ended while the lock waited.
         DbTransaction tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
         await this.LockOperationAsync(conn, tx, operationId, ct).ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, tx, countSql, ("@op", this.IdValue(operationId)));
+        DbCommand cmd = SqlStatements.Command(conn, tx, countSql, ("@op", this.Database.IdValue(operationId)));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0L;
     }
@@ -108,7 +84,7 @@ public abstract class SqlCommitStore
     /// <summary>Reads one number on its own connection.</summary>
     protected async Task<long> ScalarAsync(string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);

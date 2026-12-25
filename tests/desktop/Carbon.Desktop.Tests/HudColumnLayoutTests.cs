@@ -3,6 +3,7 @@
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -69,11 +70,11 @@ public sealed class HudColumnLayoutTests
     [Theory]
     [InlineData(1, 1)]
     [InlineData(6, 2)]
-    [InlineData(9, 3)]
-    public void Icon_1_6_9Effects_WrapIntoRowsInsideTheStripWidthWithoutOverlapping(int count, int expectedRows)
+    [InlineData(11, 3)]
+    public void Icon_1_6_11Effects_WrapIntoRowsInsideTheStripWidthWithoutOverlapping(int count, int expectedRows)
     {
         const int Width = 1280;
-        StatusEffectStripLayout.IconsPerRow(Width).Should().Be(4, "four 34 px icons with 6 px gaps fit the 196 px column");
+        StatusEffectStripLayout.IconsPerRow(Width).Should().Be(5, "five 38 px icons with 6 px gaps fill the 232 px column");
         int rows = StatusEffectStripLayout.Rows(count, Width);
         rows.Should().Be(expectedRows);
         RectangleF strip = HudColumnLayout.GetStatusStripRect(Width, showMinimap: true, rows);
@@ -93,12 +94,12 @@ public sealed class HudColumnLayoutTests
             }
         }
 
-        icons[0].Right.Should().Be(strip.Right - 3f, "the first effect sits at the strip's right edge");
+        icons[0].Right.Should().Be(strip.Right - 9f, "the first effect sits at the strip's right edge");
         icons[count - 1].Y.Should().Be(strip.Y + ((expectedRows - 1) * HudColumnLayout.StatusRowHeight) + 3f, "the last effect is on the last row");
-        if (count > 4)
+        if (count > 5)
         {
-            icons[4].Right.Should().Be(icons[0].Right, "the fifth icon starts the second row at the right edge");
-            icons[4].Y.Should().Be(icons[0].Y + HudColumnLayout.StatusRowHeight);
+            icons[5].Right.Should().Be(icons[0].Right, "the sixth icon starts the second row at the right edge");
+            icons[5].Y.Should().Be(icons[0].Y + HudColumnLayout.StatusRowHeight);
         }
     }
 

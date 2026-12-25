@@ -44,6 +44,12 @@ public sealed class ChestState
         }
     }
 
+    /// <summary>
+    /// Gets a value indicating whether there is nothing to store: no item, and no fill time that a refill waits for
+    /// (ADR-126 D1).
+    /// </summary>
+    public bool IsBlank => this.FilledAtUnixMs == 0L && this.IsEmpty;
+
     /// <summary>Gets the number of non-empty slots.</summary>
     public int OccupiedCount
     {

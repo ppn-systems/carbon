@@ -186,7 +186,7 @@ public sealed class ConstructionPhase2BuildTests
         restoredSite.Stage.Should().Be(ConstructionStage.Frame);
         restoredSite.IsReplacement.Should().BeTrue();
         restoredSite.WorkDone.Should().BeApproximately(12.5f, 0.001f);
-        restored.IsNoRoof(4, 7).Should().BeTrue();
+        restored.NoRoofTiles.Should().Contain(ChunkDelta.ToLocalIndex(4, 7));
     }
 
     private void BuildComplete(int x, int y, StructureKind type, FakeInventory materials)
