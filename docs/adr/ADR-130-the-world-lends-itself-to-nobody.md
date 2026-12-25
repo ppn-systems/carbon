@@ -3,7 +3,7 @@
 - **Date**: 2026-12-25
 - **Status**: Proposed
 - **Scope**: `server/Carbon.Application/World`, `tests/`
-- **Amends**: [ADR-111](ADR-111-world-feature-composition.md), D2 and D3
+- **Amends**: [ADR-111](ADR-111-world-features-as-classes.md), D2 and D3
 
 ## Context
 
