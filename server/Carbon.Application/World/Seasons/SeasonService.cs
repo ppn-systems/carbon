@@ -48,7 +48,7 @@ internal sealed class SeasonService
     private readonly Lock _gate;
     private readonly GameplayEntropy _entropy;
     private readonly GroundLootService _groundLoot;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexDiscoveries _codex;
     private readonly ushort _tickRate;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
@@ -73,7 +73,7 @@ internal sealed class SeasonService
         Lock gate,
         GameplayEntropy entropy,
         GroundLootService groundLoot,
-        WorldCodexCoordinator codex,
+        CodexDiscoveries codex,
         ushort tickRate,
         IWorldClock clock,
         ICharacterChanges characters)

@@ -10,7 +10,7 @@ namespace Carbon.Application.World.Persistence;
 /// <summary>What follows a change to a character: it is saved, the items held are discovered and the quest is read again.</summary>
 internal sealed class CharacterChanges(
     CharacterPersistenceService persistence,
-    WorldCodexCoordinator codex,
+    CodexDiscoveries codex,
     Late<QuestService> quests) : ICharacterChanges
 {
     /// <inheritdoc/>
