@@ -11,7 +11,8 @@ namespace Carbon.Desktop.Gameplay.Duels;
 
 /// <summary>
 /// The screenshot tool's duelist (<c>CARBON_DUEL</c>): <c>invite</c> challenges the nearest player, <c>accept</c> and
-/// <c>counting</c> accept, <c>forfeit</c> accepts and then gives up; <c>won</c> accepts and waits for the other to give up.
+/// <c>counting</c> accept, <c>forfeit</c> accepts and then gives up, <c>yield</c> challenges and then gives up; <c>won</c>
+/// accepts and waits for the other to give up.
 /// Real requests only, at most one every 30 frames.
 /// </summary>
 /// <param name="session">World session.</param>
@@ -20,6 +21,7 @@ internal sealed class DuelCaptureAutomation(IWorldSession session, string? mode)
 {
     private const int FrameLimit = 1800;
     private const int SettleFrames = 45;
+    private const int EndingFrames = 8;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private DuelPhase _phase;
@@ -35,7 +37,7 @@ internal sealed class DuelCaptureAutomation(IWorldSession session, string? mode)
         "invited" => duel is not { Phase: DuelPhase.Invited },
         "counting" => duel is not { Phase: DuelPhase.Countdown } || frame < _countdownFrame + (SettleFrames / 2),
         "accept" => duel is not { Phase: DuelPhase.Fighting } || frame < _fightFrame + SettleFrames,
-        "forfeit" or "won" => _endFrame == 0 || frame < _endFrame + (SettleFrames / 2),
+        "forfeit" or "won" => _endFrame == 0 || frame < _endFrame + EndingFrames,
         _ => false,
     };
 
@@ -71,7 +73,7 @@ internal sealed class DuelCaptureAutomation(IWorldSession session, string? mode)
 
     private void Act(int frame, DuelView? duel)
     {
-        if (mode == "invite" && duel is null)
+        if (mode is "invite" or "yield" && duel is null)
         {
             IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
             for (int i = 0; i < remotes.Count; i++)
@@ -88,7 +90,7 @@ internal sealed class DuelCaptureAutomation(IWorldSession session, string? mode)
         {
             _ = _session.Duels.TrySend(DuelAction.Accept, duel.OpponentNetworkId);
         }
-        else if (mode == "forfeit" && duel is { Phase: DuelPhase.Fighting } && frame > _fightFrame + SettleFrames)
+        else if (mode is "forfeit" or "yield" && duel is { Phase: DuelPhase.Fighting } && frame > _fightFrame + SettleFrames)
         {
             _ = _session.Duels.TrySend(DuelAction.Forfeit, 0UL);
         }

@@ -15,7 +15,8 @@ internal static class GroundRingPainter
     private static readonly ColorRgba s_shade = new(18, 22, 40, 185);
     private static readonly ColorRgba s_nearSoil = new(120, 92, 48, 200);
     private static readonly ColorRgba s_nearChalk = new(255, 240, 196, 255);
-    private static readonly ColorRgba s_burnSoil = new(150, 52, 18, 225);
+    private static readonly ColorRgba s_burnSoil = new(206, 78, 24, 240);
+    private static readonly ColorRgba s_burnShade = new(236, 112, 36, 240);
     private static readonly ColorRgba s_burnChalk = new(255, 154, 60, 255);
 
     /// <summary>Paints the ring.</summary>
@@ -44,7 +45,7 @@ internal static class GroundRingPainter
             ColorRgba color = run.Cell switch
             {
                 RingCell.Chalk => state == RingGlow.Burning ? burning : state == RingGlow.Near ? s_nearChalk : chalk,
-                RingCell.Shade => s_shade,
+                RingCell.Shade => state == RingGlow.Burning ? s_burnShade : s_shade,
                 RingCell.Soil or _ => state == RingGlow.Burning ? s_burnSoil : state == RingGlow.Near ? s_nearSoil : s_soil,
             };
             PixelGround.Block(batch, px, run.Column, run.Row, run.Length, 1, color.WithAlphaFactor(alpha));

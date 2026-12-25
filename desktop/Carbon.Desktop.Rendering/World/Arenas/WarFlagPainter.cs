@@ -32,7 +32,7 @@ internal static class WarFlagPainter
     /// <param name="wind">Wind strength.</param>
     public static void Draw(GeometryBatch batch, Vector2 foot, GuildWarFlagOwner owner, float hoisted, float time, float wind)
     {
-        float px = PixelGround.Pixel(batch);
+        float px = PropPixel.Of(batch);
         int x = (int)MathF.Floor(foot.X / px);
         int y = (int)MathF.Floor(foot.Y / px);
 

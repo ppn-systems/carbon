@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Graphics.Batching.Common;
@@ -24,8 +26,13 @@ public sealed class DuelRingPresenter
     private const float NearArc = 0.21f;
     private const float BurnArc = 0.34f;
     private const float PulseRate = 7f;
+    private const float DimNight = 0.25f;
+    private const float LightHeight = 9f;
+    private const float LightRadius = 46f;
+    private const float LightIntensity = 0.42f;
 
     private static readonly ColorRgba s_dust = new(196, 172, 128, 255);
+    private static readonly ColorRgba s_lamp = new(0xFF, 0x9A, 0x3C);
 
     private readonly GroundRingShape _shape = new();
     private readonly RingGlow[] _glow = new RingGlow[GroundRingShape.Segments];
@@ -74,6 +81,25 @@ public sealed class DuelRingPresenter
     {
         this.IsShown = false;
         _breaking = 0f;
+    }
+
+    /// <summary>Gives each standing stake a faint glow after dark, so the ring is found at night.</summary>
+    internal void AppendLights(List<PointLight> lights, float night)
+    {
+        if (!this.IsShown || night < DimNight)
+        {
+            return;
+        }
+
+        float share = night * (1f - (_breaking / DissolveSeconds));
+        for (int i = 0; i < Stakes; i++)
+        {
+            float angle = StakeAngle(i);
+            if (_glow[SegmentOf(angle)] != RingGlow.Gone)
+            {
+                lights.Add(new PointLight(this.FootOf(angle) - new Vector2(0f, LightHeight), LightRadius, s_lamp, LightIntensity * share));
+            }
+        }
     }
 
     internal GroundRingShape Shape => _shape;
@@ -166,18 +192,23 @@ public sealed class DuelRingPresenter
     {
         for (int i = 0; i < Stakes; i++)
         {
-            float angle = (i + 0.5f) * MathF.Tau / Stakes;
-            int segment = Math.Min(GroundRingShape.Segments - 1, (int)(angle / MathF.Tau * GroundRingShape.Segments));
-            if (_glow[segment] == RingGlow.Gone)
+            float angle = StakeAngle(i);
+            if (_glow[SegmentOf(angle)] == RingGlow.Gone)
             {
                 continue;
             }
 
-            Vector2 foot = _sight.Centre + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * _sight.Radius);
+            Vector2 foot = this.FootOf(angle);
             int lift = still ? 0 : (int)MathF.Round(MathF.Sin((time * 2.6f) + (i * 1.7f)));
             RingStakePainter.Draw(batch, foot, lift, alpha);
         }
     }
+
+    private static float StakeAngle(int stake) => (stake + 0.5f) * MathF.Tau / Stakes;
+
+    private static int SegmentOf(float angle) => Math.Min(GroundRingShape.Segments - 1, (int)(angle / MathF.Tau * GroundRingShape.Segments));
+
+    private Vector2 FootOf(float angle) => _sight.Centre + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * _sight.Radius);
 
     // A few crumbs rise where the line has just broken, on both fronts.
     private void DrawDust(GeometryBatch batch, float broken)

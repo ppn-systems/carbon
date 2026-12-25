@@ -292,6 +292,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         bool plain = this.Quality == GraphicsQuality.Low;
         this.DuelRing.Draw(_geometryBatch, _animTime, frameDt, this.Feel, plain);
+        if (!plain)
+        {
+            this.DuelRing.AppendLights(_lights, _atmosphere.Night);
+        }
+
         this.WarFlags.Draw(_geometryBatch, tileSize, _animTime, frameDt, _frameWindStrength, this.Feel, plain);
     }
 

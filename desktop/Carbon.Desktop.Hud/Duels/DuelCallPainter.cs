@@ -17,9 +17,9 @@ namespace Carbon.Desktop.Hud.Duels;
 /// </summary>
 internal static class DuelCallPainter
 {
-    private const float NumberScale = 1.7f;
+    private const float NumberScale = 4.6f;
     private const float WordScale = 2.8f;
-    private const float ReturnScale = 1f;
+    private const float ReturnScale = 2.6f;
     private const float StrikeOver = 0.7f;
 
     private static readonly string[] s_numbers = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
@@ -65,6 +65,6 @@ internal static class DuelCallPainter
     {
         TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, scale);
         Vector2 at = new(MathF.Floor((viewportWidth - size.Width) * 0.5f), MathF.Floor(middle - (size.Height * 0.5f)));
-        spriteBatch.DrawOutlinedString(font, text, at, color, UiPalette.TextOutline.WithAlphaFactor(color.A / 255f), 2, scale);
+        spriteBatch.DrawOutlinedString(font, text, at, color, UiPalette.TextOutline.WithAlphaFactor(color.A / 255f), 1, scale);
     }
 }
