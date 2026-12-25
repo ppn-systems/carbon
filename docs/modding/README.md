@@ -100,7 +100,7 @@ Mod config files merge deterministically onto shipped `resources/config/*.json` 
 ## 5. Tier 3 — Sandboxed Declarative Scripts (`scripts/*.script.json`)
 
 - **Events**: `on_world_start`, `on_player_join`, `on_command`, `on_monster_killed`, `on_night_start`, `on_blood_moon_start`.
-- **Conditions**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`.
+- **Conditions**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`. `monsterId` is the `id` of the monster in `monsters.json` (`frost_wolf`), not its loot table.
 - **Actions**: `announce`, `reply`, `grant_item`, `grant_gold`, `grant_xp`, `apply_effect`, `summon_monster`, `set_weather`, `set_night_event`.
 - **Security**: Built-in server slash commands cannot be shadowed or overridden by mod scripts, and every event trigger is capped at `64` action steps.
 - Run `/mods` in chat or server console to inspect active mods, and `/reload` to hot-reload config overlays, scripts, and synced client resource packs.

@@ -470,6 +470,8 @@
   "armorVisual": {
     "primaryColor": "#4F46E5",
     "secondaryColor": "#818CF8",
-    "trimColor": "#FACC15"
+    "trimColor": "#FACC15",
+    "style": "robe",
+    "capeColor": "#3730A3"
   }
 }

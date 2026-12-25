@@ -52,7 +52,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         foreach (ChunkDelta delta in server.Deltas)
         {
             byte[] bytes = delta.Serialize(currentTick: 0);
-            ChunkDelta decoded = ChunkDelta.Deserialize(bytes, currentTick: 0);
+            ChunkDelta decoded = ChunkDelta.Deserialize(bytes, currentTick: 0, TestStructures.Shipped);
             Assert.Equal(bytes, decoded.Serialize(currentTick: 0));
             Assert.Equal(delta.Revision, decoded.Revision);
             client.ImportDelta(decoded);
@@ -74,7 +74,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         bytes[2] = 0;
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
 
-        bool imported = world.ImportDelta(ChunkDelta.Deserialize(bytes, currentTick: 0));
+        bool imported = world.ImportDelta(ChunkDelta.Deserialize(bytes, currentTick: 0, TestStructures.Shipped));
 
         Assert.False(imported);
         Assert.False(world.TryGetDelta(1, 2, out _));
@@ -100,7 +100,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         foreach (ChunkDelta delta in server.Deltas)
         {
             byte[] encoded = delta.Serialize(currentTick: 0);
-            ChunkDelta decoded = ChunkDelta.Deserialize(encoded, currentTick: 0);
+            ChunkDelta decoded = ChunkDelta.Deserialize(encoded, currentTick: 0, TestStructures.Shipped);
             Assert.Equal(encoded, decoded.Serialize(currentTick: 0));
             client.ImportDelta(decoded);
         }
@@ -120,7 +120,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         // Demolish on server and re-sync delta to client
         Assert.True(server.Buildings.TryDemolishStructure(sx, sy));
         Assert.True(server.TryGetDelta(Chunk2D.ToChunkCoord(sx), Chunk2D.ToChunkCoord(sy), out ChunkDelta? updatedDelta));
-        client.ImportDelta(ChunkDelta.Deserialize(updatedDelta!.Serialize(currentTick: 0), currentTick: 0));
+        client.ImportDelta(ChunkDelta.Deserialize(updatedDelta!.Serialize(currentTick: 0), currentTick: 0, TestStructures.Shipped));
 
         Assert.False(client.Buildings.TryGetStructure(sx, sy, out _));
         Assert.False(client.Buildings.IsSolidAt(sx, sy));
@@ -145,7 +145,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         Assert.Equal(source.ChunkY, packet.ChunkY);
         Assert.Equal(42U, packet.Revision);
 
-        ChunkDelta roundTripped = ChunkDeltaPacketMapper.FromPacket(packet);
+        ChunkDelta roundTripped = ChunkDeltaPacketMapper.FromPacket(packet, TestStructures.Shipped);
         Assert.Equal(42U, roundTripped.Revision);
         Assert.True(roundTripped.Tiles.TryGetValue(ChunkDelta.ToLocalIndex(5, 6), out MapTile rtTile));
         Assert.Equal(BiomeKind.LushPlains, rtTile.Biome);
@@ -170,9 +170,9 @@ public sealed partial class DeltaSyncAndDeterminismTests
         delta.SetTile(1, 1, new MapTile(Biomes.BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0, 0));
         byte[] bytes = delta.Serialize(currentTick: 0);
 
-        _ = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(bytes.AsSpan(0, bytes.Length - 3), currentTick: 0));
+        _ = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(bytes.AsSpan(0, bytes.Length - 3), currentTick: 0, TestStructures.Shipped));
         bytes[0] = 99;
-        _ = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(bytes, currentTick: 0));
+        _ = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(bytes, currentTick: 0, TestStructures.Shipped));
     }
 
     [GeneratedRegex(@"\bMathF?\.(Sin|Cos|Tan|Asin|Acos|Atan|Atan2|Log|Log2|Log10|Exp|Pow|Cbrt|Sinh|Cosh|Tanh)\s*\(")]

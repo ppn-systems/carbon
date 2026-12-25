@@ -302,7 +302,7 @@ internal abstract class MenuScene : GameScene
         ColorRgba black = UiPalette.TextOutline;
         if (this.ShowGlobalTitle)
         {
-            BitmapFont displayFont = this.Flow.Ui.FontSet?.DisplayTitle ?? this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
+            BitmapFont displayFont = this.Flow.Ui.FontSet?.Wordmark ?? font;
             this.DrawTitle(spriteBatch, skin, displayFont, font, canvasWidth, this.GetTitleTop(canvasHeight));
         }
 

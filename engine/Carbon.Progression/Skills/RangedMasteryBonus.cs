@@ -9,4 +9,10 @@ public readonly record struct RangedMasteryBonus(
     float DamageMultiplier,
     float ManaCostMultiplier,
     float ProjectileSpeedMultiplier,
-    bool UsesSpellPower);
+    bool UsesSpellPower)
+{
+    /// <summary>Gets the mana one shot costs a character with this mastery.</summary>
+    /// <param name="attackManaCost">The mana cost of the weapon.</param>
+    /// <returns>The mana the shot takes.</returns>
+    public float ShotManaCost(float attackManaCost) => attackManaCost * this.ManaCostMultiplier;
+}

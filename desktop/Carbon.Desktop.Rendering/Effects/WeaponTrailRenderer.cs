@@ -178,6 +178,7 @@ public static class WeaponTrailRenderer
         float uniformScale = rig.WorldHeight / rig.DesignHeight;
         bool mirrorX = VectorRigRenderer.IsMirrored(dir8);
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
+        RigView view = RigPoser.ViewOf(dir8 == Direction8.North, dir8 is not (Direction8.North or Direction8.South));
         int last = outer.Length - 1;
         for (int i = 0; i <= last; i++)
         {
@@ -185,6 +186,7 @@ public static class WeaponTrailRenderer
             ActionState at = action with { RemainingSeconds = action.DurationSeconds * (1f - t) };
             Vector2 foot = footPos + LeanOffset(in at, in timing, t);
             rig.EvaluatePose(clip, "idle", t, isNormalized: true, bones);
+            float restWeight = RigPoser.Pose(rig, bones, view, clip, item, in at, 0f);
             if (weapon is null)
             {
                 Vector2 hand = EquippedItemPose.Hand(rig, foot, dir8, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront]);
@@ -193,7 +195,7 @@ public static class WeaponTrailRenderer
             }
             else
             {
-                HeldItemPose held = EquippedItemPose.Compute(rig, weapon, foot, dir8, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in at, 0f);
+                HeldItemPose held = EquippedItemPose.Compute(rig, weapon, foot, dir8, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in at, 0f, restWeight);
                 outer[i] = held.ToWorld(weapon.TipPoint);
                 inner[i] = held.ToWorld(Vector2.Lerp(weapon.GripPoint, weapon.TipPoint, InnerShare));
             }

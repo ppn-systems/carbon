@@ -9,6 +9,7 @@ using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Animation.Directions;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Enchanting;
 
@@ -74,7 +75,7 @@ public static class VectorRigRenderer
         bool isNorth = direction == Direction8.North;
         bool isSide = direction is Direction8.East or Direction8.West or Direction8.SouthEast or Direction8.SouthWest or Direction8.NorthEast or Direction8.NorthWest;
         bool isSouth = !isNorth && !isSide;
-        bool isModularHuman = rig.SupportsModularHuman || string.Equals(rig.Id, "base_hero", StringComparison.OrdinalIgnoreCase);
+        bool isModularHuman = RigPoser.IsModularHuman(rig);
         bool hasEquippedArmor = equipment.HeadId != 0 || equipment.ChestId != 0 || equipment.LegsId != 0 || equipment.FeetId != 0;
         CharacterPalette look = palette ?? CharacterPalette.Default;
 
@@ -120,18 +121,41 @@ public static class VectorRigRenderer
             JumpPoseCompositor.ApplyPoseOverlay(bones, in jumpPose, isSide, isNorth);
         }
 
-        // If North-facing, draw item behind torso first; render non-cape shapes, then promote Cape back shapes on top of torso.
-        if (isNorth && equippedItem is not null)
+        RigView view = RigPoser.ViewOf(isNorth, isSide);
+        if (!RigPoser.ShowsHeldItem(clipName))
         {
-            HeldItemRenderer.Draw(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime, reduceFlashes);
+            equippedItem = null;
         }
 
-        if ((isModularHuman || hasEquippedArmor) && !isNorth && equipment.ChestId != 0)
+        HeldRestStyle rest = equippedItem?.HeldRest ?? HeldRestStyle.Free;
+        float restWeight = RigPoser.Pose(rig, bones, view, clipName, equippedItem, in action, swingTimer);
+        bool raisedFront = isModularHuman && RigPoser.IsRaised(rig, bones, view, VectorBoneId.ArmFront, clipName);
+        bool raisedBack = isModularHuman && RigPoser.IsRaised(rig, bones, view, VectorBoneId.ArmBack, clipName);
+        ArmLayer under = ArmLayer.Under(raisedFront, raisedBack);
+
+        // A shoulder weapon or a sword on the back lies under the head; from behind, anything else is hidden by the body.
+        bool underHead = isModularHuman && restWeight > 0.5f && HeldRest.GoesBehindHead(rest, view);
+        bool behindBody = isNorth && !underHead;
+        bool onBack = underHead && rest == HeldRestStyle.Sword;
+        ColorRgba fist = isModularHuman && !onBack ? HitFlash.Apply(look.Skin, hitFlash) : default;
+        if (behindBody && equippedItem is not null)
         {
-            CapeRenderer.Draw(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: false, equipment.ChestId, art, hitFlash);
+            DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes);
         }
 
+        bool hasCape = (isModularHuman || hasEquippedArmor) && equipment.ChestId != 0;
+        if (hasCape && !isNorth)
+        {
+            CapeRenderer.Draw(batch, rig, in bones[(int)VectorBoneId.Cape], layers.CapeRadians, footPosition, sx * rig.TorsoWidthScale, sy, view, equipment.ChestId, art, hitFlash);
+        }
+
+        ArmourStyle headStyle = ArmorFinish.StyleOf(equipment.HeadId, art);
+        bool showsHead = isModularHuman && !HeadArmorPainter.HidesFaceAndHair(headStyle);
         RigOverlayPainter.DrawBehind(batch, rig, bones, footPosition, sx, sy, overlayTime, alpha, overlays);
+        if (showsHead)
+        {
+            HairRenderer.DrawBehind(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, view, in look, hitFlash);
+        }
 
         // A phased boss swaps its whole shape list; the Low preset keeps the palette and leaves the tagged shapes out.
         RigPhaseArt? phase = rig.ArtFor(RigOverlayPainter.PhaseOf(overlays));
@@ -144,48 +168,63 @@ public static class VectorRigRenderer
             ground++;
         }
 
-        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(0, ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays);
+        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(0, ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under);
         RigOverlayPainter.DrawFlames(batch, rig, footPosition, sx, isSide, overlayTime, alpha, overlays);
-        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays);
+        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under);
         if (isNorth)
         {
-            RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha, overlays);
+            RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha, overlays, under);
         }
 
         if (isModularHuman || hasEquippedArmor)
         {
-            LegArmorPainter.Draw(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment, art, hitFlash, overlayTime);
-            TorsoArmorPainter.Draw(batch, rig, in bones, footPosition, sx, sy, isNorth, isSide, equipment.ChestId, art, hitFlash, equipment.ArmorFx.ChestLevel, equipment.ArmorFx.ChestGlow, overlayTime);
-            if (isNorth && equipment.ChestId != 0)
+            LegArmorPainter.Draw(batch, rig, in bones, footPosition, sx, sy, view, equipment, art, hitFlash, overlayTime);
+            TorsoArmorPainter.Draw(batch, rig, in bones, footPosition, sx, sy, view, equipment.ChestId, art, hitFlash, equipment.ArmorFx.ChestLevel, equipment.ArmorFx.ChestGlow, overlayTime, under);
+            if (hasCape && isNorth)
             {
-                CapeRenderer.Draw(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: true, equipment.ChestId, art, hitFlash);
+                CapeRenderer.Draw(batch, rig, in bones[(int)VectorBoneId.Cape], layers.CapeRadians, footPosition, sx * rig.TorsoWidthScale, sy, view, equipment.ChestId, art, hitFlash);
             }
 
-            if (isModularHuman && !HeadArmorPainter.HidesFaceAndHair(equipment.HeadId))
+            if (underHead && equippedItem is not null)
+            {
+                DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes);
+            }
+
+            if (showsHead)
             {
                 ref readonly BonePose headPose = ref bones[(int)VectorBoneId.Head];
                 if (!isNorth)
                 {
-                    FaceRenderer.Draw(batch, rig, in headPose, footPosition, sx, sy, isSouth, isSide, in look, hitFlash);
+                    FaceExpression face = FaceExpression.Of(clipName, layers.HitRemaining, overlayTime, ActorSeed(in look));
+                    FaceRenderer.Draw(batch, rig, in headPose, footPosition, sx, sy, isSouth, isSide, in look, hitFlash, face);
                 }
 
-                HairRenderer.Draw(batch, rig, in headPose, footPosition, sx, sy, isSouth, isSide, isNorth, in look, hitFlash);
+                float hairLine = equipment.HeadId == 0 ? float.NegativeInfinity : HeadArmorModels.HairLine(headStyle);
+                HairRenderer.DrawOver(batch, rig, in headPose, footPosition, sx, sy, view, hairLine, in look, hitFlash);
             }
 
-            HeadArmorPainter.Draw(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, isSouth, isNorth, equipment.HeadId, art, hitFlash, equipment.ArmorFx.HeadLevel, equipment.ArmorFx.HeadGlow, overlayTime);
+            HeadArmorPainter.Draw(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, view, equipment.HeadId, art, hitFlash, equipment.ArmorFx.HeadLevel, equipment.ArmorFx.HeadGlow, overlayTime);
+            // A raised arm passes in front of the hair and the hat.
+            if (raisedFront || raisedBack)
+            {
+                ArmLayer over = ArmLayer.Over(raisedFront, raisedBack);
+                RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: false, hitFlash, look, isModularHuman, alpha, overlays, over);
+                TorsoArmorPainter.Draw(batch, rig, in bones, footPosition, sx, sy, view, equipment.ChestId, art, hitFlash, equipment.ArmorFx.ChestLevel, equipment.ArmorFx.ChestGlow, overlayTime, over);
+            }
+
             EnchantGlow armorGlow = equipment.ArmorFx.Strongest;
             if (armorGlow.Lines > 0)
             {
-                // Prompt #19: enchanted worn armour sends its rune motes around the body (outlines are drawn per piece).
+                // Prompt #19: enchanted worn armour sends its rune motes around the body (its lit edges glow per piece).
                 (float px, GraphicsQuality fx) = EffectDetail.For(batch, uniformScale);
                 Vector2 bodyCenter = footPosition + new Vector2(0f, -15f * uniformScale * stretch.Y);
                 EnchantAura.DrawInFront(batch, bodyCenter, armorGlow, px, new Vector2(10f * uniformScale, 5f * uniformScale), overlayTime, fx);
             }
         }
 
-        if (!isNorth && equippedItem is not null)
+        if (!behindBody && !underHead && equippedItem is not null)
         {
-            HeldItemRenderer.Draw(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime, reduceFlashes);
+            DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes);
         }
 
         RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, isSide, isNorth, overlayTime, alpha, overlays);
@@ -257,6 +296,29 @@ public static class VectorRigRenderer
         float rotationRad = 0f,
         byte alpha = 255) =>
         RigShapePainter.DrawItemIcon(batch, item, center, targetSize, rotationRad, alpha);
+
+    private static void DrawHeld(
+        GeometryBatch batch,
+        CompiledVectorRig rig,
+        CompiledItemVectorArt item,
+        Vector2 footPosition,
+        Direction8 direction,
+        float uniformScale,
+        bool mirrorX,
+        in BonePose frontArm,
+        in ActionState action,
+        float swingTimer,
+        float restWeight,
+        in VisualEquipmentLoadout equipment,
+        Vector2 stretch,
+        float time,
+        ColorRgba fist,
+        bool reduceFlashes) =>
+        HeldItemRenderer.Draw(batch, rig, item, footPosition, direction, uniformScale, mirrorX, in frontArm, in action, swingTimer, restWeight, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, time, fist, reduceFlashes);
+
+    // The same look blinks the same way; the caller's clock already tells remote players apart.
+    private static int ActorSeed(in CharacterPalette look) =>
+        (look.Skin.R * 7919) + (look.Hair.R * 104729) + (look.Iris.G * 31) + (look.HairPart * 613) + look.EyeStyle;
 
     /// <summary>Converts a 0..1 opacity to an alpha byte; exactly 255 when fully opaque so the default path is unchanged.</summary>
     private static byte OpacityToAlpha(float opacity) =>

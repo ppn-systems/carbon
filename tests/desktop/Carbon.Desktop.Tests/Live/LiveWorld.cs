@@ -1,0 +1,157 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Economy;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
+using Carbon.Maps.Building.Structures;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Serialization;
+using FluentAssertions;
+
+namespace Carbon.Desktop.Tests.Live;
+
+/// <summary>What a hero's stored character holds before it enters.</summary>
+internal sealed record HeroSeed
+{
+    /// <summary>Gets the world the hero is saved in.</summary>
+    public string WorldId { get; init; } = LiveWorld.Skyhaven;
+
+    /// <summary>Gets the tile the hero stands on.</summary>
+    public (int X, int Y) Tile { get; init; }
+
+    public long Gold { get; init; }
+
+    public Action<InventoryContainer>? Bag { get; init; }
+}
+
+/// <summary>
+/// A <see cref="LiveServer"/> with real clients entered into it, which a scenario drives frame by frame. Waits are on
+/// conditions, never on a fixed time.
+/// </summary>
+internal sealed class LiveWorld : IAsyncDisposable
+{
+    public const string Skyhaven = "skyhaven";
+    public const string Overworld = "overworld";
+    public const float TileSize = LiveServer.TileSize;
+
+    private readonly List<LiveHeroClient> _heroes = [];
+    private readonly LiveServer _server;
+
+    private LiveWorld(LiveServer server) => _server = server;
+
+    public WorldDirectory Worlds => _server.Worlds;
+
+    public GameEconomy Economy => _server.Economy;
+
+    public static async Task<LiveWorld> StartAsync() => new(await LiveServer.StartAsync().ConfigureAwait(true));
+
+    public AuthoritativeWorld World(string worldId)
+    {
+        foreach (AuthoritativeWorld world in this.Worlds.Worlds)
+        {
+            if (world.WorldId == worldId)
+            {
+                return world;
+            }
+        }
+
+        throw new ArgumentException($"no world '{worldId}'", nameof(worldId));
+    }
+
+    public uint Item(string code) => this.Economy.Items.ResolveId(code);
+
+    /// <summary>Gets the tile a new arrival of a world stands on.</summary>
+    public (int X, int Y) SpawnTile(string worldId)
+    {
+        Vector2 spawn = this.World(worldId).DefaultSpawnWorldPosition;
+        return ((int)MathF.Floor(spawn.X / TileSize), (int)MathF.Floor(spawn.Y / TileSize));
+    }
+
+    /// <summary>Puts a structure in a world, owned by nobody.</summary>
+    public void Place(string worldId, int tileX, int tileY, StructureKind kind) =>
+        this.World(worldId).Chunks.Buildings.ForcePlaceStructure(tileX, tileY, kind);
+
+    /// <summary>Registers an account, creates its character, seeds the stored row and enters the world.</summary>
+    public async Task<LiveHeroClient> JoinAsync(string name, HeroSeed seed)
+    {
+        string account = $"account{_heroes.Count}";
+        // Listed before it enters, so disposing the world disposes its client whatever happens next.
+        LiveHeroClient hero = new(name, this.NewClient(name));
+        _heroes.Add(hero);
+        MultiplayerSession client = hero.Client;
+        Guid id = await LiveHeroClient.CreateCharacterAsync(client, _server.TcpPort, account, name).ConfigureAwait(true);
+        CharacterRecord record = (await _server.Characters.FindByIdAsync(id).ConfigureAwait(true))!;
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        seed.Bag?.Invoke(bag);
+        await _server.Characters.SaveBatchAsync([record with
+        {
+            // Strong enough that nothing wandering by can end a scenario.
+            Power = 1_000_000_000UL,
+            Gold = seed.Gold,
+            WorldId = seed.WorldId,
+            PositionX = (seed.Tile.X + 0.5f) * TileSize,
+            PositionY = (seed.Tile.Y + 0.5f) * TileSize,
+            InventoryBlob = InventoryBinaryCodec.Serialize(bag),
+            ProgressionBlob = CharacterProgressionBinaryCodec.Serialize(new CharacterProgressionState()),
+        }]).ConfigureAwait(true);
+
+        (bool entered, string message) = await client.EnterWorldAsync(id).ConfigureAwait(true);
+        entered.Should().BeTrue(message);
+        client.SelectHotbarSlot(0);
+        await this.UntilAsync(() => client.IsReady && client.TryGetChunkWorld() is not null, $"{name} is in the world").ConfigureAwait(true);
+        return hero;
+    }
+
+    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds; fails after 10 seconds.</summary>
+    /// <param name="until">The condition.</param>
+    /// <param name="expected">What the failure says was expected.</param>
+    /// <param name="ask">Sends a query again, at the start and then every half second, for an answer the server only gives when asked.</param>
+    public Task UntilAsync(Func<bool> until, string expected, Action? ask = null) =>
+        LiveWait.UntilAsync(this.FrameAsync, until, expected, ask);
+
+    /// <summary>Fails unless every one of <paramref name="packets"/> reached a handler of this server.</summary>
+    /// <remarks>The guard <c>LiveTestRulesTests</c> reads these calls.</remarks>
+    public void ShouldHaveSent(params Type[] packets)
+    {
+        foreach (Type packet in packets)
+        {
+            _server.Sent.Contains(packet).Should().BeTrue($"the scenario claims to send {packet.Name}");
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (LiveHeroClient hero in _heroes)
+        {
+            await hero.DisposeAsync().ConfigureAwait(true);
+        }
+
+        await _server.DisposeAsync().ConfigureAwait(true);
+    }
+
+    private MultiplayerSession NewClient(string name) => new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = _server.TcpPort, CharacterName = name });
+
+    private async Task FrameAsync()
+    {
+        foreach (LiveHeroClient hero in _heroes)
+        {
+            hero.Client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+        }
+
+        await _server.StepAsync().ConfigureAwait(true);
+        await Task.Delay(5).ConfigureAwait(true);
+        foreach (LiveHeroClient hero in _heroes)
+        {
+            hero.Drain();
+        }
+    }
+}

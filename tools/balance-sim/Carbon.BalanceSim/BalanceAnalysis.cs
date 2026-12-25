@@ -50,7 +50,7 @@ internal static class BalanceAnalysis
         GearLadder ladder = simulator.Ladder;
         BuildSearch search = new(content, profile, simulator.Combat, ladder);
         IReadOnlyList<PowerRealmRow> realms = MeasurePowerRealms(content, profile, simulator.Combat, ladder, search, run);
-        IReadOnlyList<UpgradeCostRow> upgrades = new UpgradeCostModel(content, profile).Measure(ladder, run);
+        IReadOnlyList<UpgradeCostRow> upgrades = new UpgradeCostModel(content, profile).Measure(ladder);
         IReadOnlyList<BuildRow> builds = search.Measure();
         IReadOnlyList<LadderRow> ladderRows = TierLadder(search, ladder);
         IReadOnlyList<CombatRow> combat = CombatBands(content, simulator.Combat, run, ladder, search);

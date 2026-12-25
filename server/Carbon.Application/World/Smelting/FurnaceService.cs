@@ -165,7 +165,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
                 _ = _stocked.Add(key);
                 if (FurnaceSmelter.CanProgress(kvp.Value, table))
                 {
-                    this.Activate(key);
+                    this.Activate(key, kvp.Value);
                 }
             }
         }
@@ -210,7 +210,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _ = _stocked.Add(key);
         if (FurnaceSmelter.CanProgress(state, _itemRules().RecipeCatalog.Smelting))
         {
-            this.Activate(key);
+            this.Activate(key, in state);
         }
 
         _markChunkDirty(tileX, tileY);
@@ -341,7 +341,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
         if (FurnaceSmelter.CanProgress(in furnace, table))
         {
-            this.Activate(key);
+            this.Activate(key, in furnace);
         }
 
         _modified.Clear();
@@ -597,11 +597,20 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
     }
 
-    private void Activate(long key)
+    // A smelt already under way is lit here: the tick lights a furnace only when it starts one, so a furnace that becomes
+    // active part-way through (world start, built again after a battle, output taken out) would otherwise stay dark.
+    private void Activate(long key, in FurnaceState furnace)
     {
-        if (_activeSet.Add(key))
+        if (!_activeSet.Add(key))
         {
-            _active.Add(key);
+            return;
+        }
+
+        _active.Add(key);
+        if (furnace.IsSmelting)
+        {
+            Unpack(key, out int tileX, out int tileY);
+            this.SetLit(tileX, tileY, lit: true);
         }
     }
 

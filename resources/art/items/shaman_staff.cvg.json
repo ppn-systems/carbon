@@ -5,6 +5,7 @@
   "displayName": "Shaman Staff",
   "tier": 3,
   "categoryLabel": "Magic Staff",
+  "heldRest": "staff",
   "accentColor": "#A855F7",
   "gripX": -3.8,
   "gripY": 3.8,

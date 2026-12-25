@@ -115,6 +115,38 @@ public sealed class FurnaceWorldTests
         finished.OutputCount.Should().Be(2);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Furnace_BecomingActiveMidSmelt_IsLit(bool builtAgainAfterABattle)
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        FurnaceState midSmelt = new()
+        {
+            InputItemId = (ushort)f.CopperOre,
+            InputCount = 1,
+            FuelCharge = 8,
+            FuelChargeMax = 8,
+            IsSmelting = true,
+            ProgressTicks = 10,
+        };
+
+        if (builtAgainAfterABattle)
+        {
+            f.World.Furnaces.RestoreLocked(f.FurnaceX, f.FurnaceY, in midSmelt);
+        }
+        else
+        {
+            f.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(f.FurnaceX), Chunk2D.ToChunkCoord(f.FurnaceY), out ChunkDelta? delta).Should().BeTrue();
+            delta!.SetFurnace(Chunk2D.ToLocalCoord(f.FurnaceX), Chunk2D.ToLocalCoord(f.FurnaceY), in midSmelt);
+            f.World.Furnaces.RebuildLocked();
+        }
+
+        f.Step(2);
+
+        f.Structure().DoorState.Should().Be(DoorState.Open);
+    }
+
     [Fact]
     public async Task Furnace_ActiveTick_AllocatesNothing()
     {
