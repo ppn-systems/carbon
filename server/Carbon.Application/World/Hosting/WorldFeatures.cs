@@ -93,7 +93,7 @@ internal sealed class WorldFeatures
     public required MapStudy MapStudy { get; init; }
     public required HuntStep Hunts { get; init; }
     public required PrizeDrop Prizes { get; init; }
-    public required BaseDefenceService BaseDefence { get; init; }
+    public required RaidRound BaseDefence { get; init; }
     public required WorldBossService WorldBoss { get; init; }
     public required ProjectileService Projectiles { get; init; }
     public required ProjectileImpactService ProjectileImpacts { get; init; }

@@ -68,7 +68,7 @@ internal sealed class WorldTickOrder
             new("map-study", world.MapStudy.StepLocked),
             new("treasure-hunts", world.Hunts.StepLocked),
             new("treasure-prizes", world.Prizes.StepLocked),
-            new("base-defence", world.BaseDefence.StepDefenceLocked),
+            new("base-defence", world.BaseDefence.TickLocked),
             new("world-boss", world.WorldBoss.StepLocked),
             new("spawned-monsters", world.MonsterSpawns.BindSpawned),
             new("monster-attack-phases", world.MonsterSpawns.QueueAttackPhases),
