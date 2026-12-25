@@ -201,6 +201,15 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
+    public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchActionRefusedAsync(conn, requestOpCode, status, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
@@ -480,6 +489,23 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(StaminaStatusSync), ex);
+        }
+    }
+
+    private static async Task DispatchActionRefusedAsync(IConnection connection, ushort requestOpCode, OpStatus status, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<MutationResult> lease = PacketFactory<MutationResult>.Acquire();
+            MutationResult pkt = lease.Value;
+            pkt.RequestOpCode = requestOpCode;
+            pkt.Status = status;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(MutationResult), ex);
         }
     }
 
