@@ -14,13 +14,13 @@ using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>
 /// The auction house over plain ADO.NET (ADR-086; tables <c>auction_listings</c> and <c>auction_claims</c>). A listing leaves the active state by one conditional update, always the first write of its
 /// transaction, so of two racing steps exactly one changes the row.
 /// </summary>
-public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
+public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
 {
     private const string ItemColumns = "item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count, sockets";
 
@@ -74,6 +74,13 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
         "SELECT (SELECT COUNT(*) FROM auction_listings WHERE created_op = @op OR closed_op = @op) + " +
         "(SELECT COUNT(*) FROM auction_claims WHERE claimed_op = @op);";
 
+    /// <summary>Initializes a new instance of the <see cref="SqlAuctionStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlAuctionStore(SqlDatabase database)
+        : base(database)
+    {
+    }
+
     /// <inheritdoc/>
     public async Task ExpireAsync(long nowUnixMs, CancellationToken ct = default)
     {
@@ -83,8 +90,8 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
             return;
         }
 
-        object op = this.IdValue(Guid.NewGuid());
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        object op = this.Database.IdValue(Guid.NewGuid());
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
@@ -145,19 +152,19 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<AuctionListingRecord>> ListBySellerAsync(Guid characterId, CancellationToken ct = default) =>
-        this.ListingsAsync(BySellerSql, ct, ("@seller", this.IdValue(characterId)));
+        this.ListingsAsync(BySellerSql, ct, ("@seller", this.Database.IdValue(characterId)));
 
     /// <inheritdoc/>
     public async Task<AuctionClaimRecord?> FindClaimAsync(Guid characterId, long listingId, CancellationToken ct = default)
     {
         IReadOnlyList<AuctionClaimRecord> rows = await this.ClaimRowsAsync(
-            ClaimSql, ct, ("@id", listingId), ("@character", this.IdValue(characterId))).ConfigureAwait(false);
+            ClaimSql, ct, ("@id", listingId), ("@character", this.Database.IdValue(characterId))).ConfigureAwait(false);
         return rows.Count == 0 ? null : rows[0];
     }
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<AuctionClaimRecord>> ListClaimsAsync(Guid characterId, int limit, CancellationToken ct = default) =>
-        this.ClaimRowsAsync(ClaimsSql, ct, ("@character", this.IdValue(characterId)), ("@limit", limit));
+        this.ClaimRowsAsync(ClaimsSql, ct, ("@character", this.Database.IdValue(characterId)), ("@limit", limit));
 
     /// <inheritdoc/>
     public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) =>
@@ -167,9 +174,9 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
     public async Task<AuctionResultCode> CommitAsync(AuctionCommit commit, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(commit);
-        object op = this.IdValue(commit.OperationId);
+        object op = this.Database.IdValue(commit.OperationId);
         AuctionListingRecord listing = commit.Listing;
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
@@ -180,7 +187,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
         {
             case AuctionRequestKind.Create:
                 await this.InsertAsync(conn, tx, op, listing, ct).ConfigureAwait(false);
-                DbCommand count = SqlStatements.Command(conn, tx, ActiveCountSql, ("@seller", this.IdValue(listing.SellerId)));
+                DbCommand count = SqlStatements.Command(conn, tx, ActiveCountSql, ("@seller", this.Database.IdValue(listing.SellerId)));
                 await using (ConfiguredAsyncDisposable countScope = count.ConfigureAwait(false))
                 {
                     if (Convert.ToInt64(await count.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > commit.MaxListings)
@@ -201,7 +208,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
                     ("@id", listing.ListingId),
                     ("@price", listing.Price),
                     ("@now", commit.NowUnixMs),
-                    ("@account", this.IdValue(commit.ActorAccount))).ConfigureAwait(false) != 1)
+                    ("@account", this.Database.IdValue(commit.ActorAccount))).ConfigureAwait(false) != 1)
                 {
                     return AuctionResultCode.ListingGone;
                 }
@@ -217,7 +224,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
 
             case AuctionRequestKind.Cancel:
                 if (await ExecuteAsync(
-                    conn, tx, CancelSql, ct, ("@op", op), ("@id", listing.ListingId), ("@now", commit.NowUnixMs), ("@seller", this.IdValue(commit.ActorId)))
+                    conn, tx, CancelSql, ct, ("@op", op), ("@id", listing.ListingId), ("@now", commit.NowUnixMs), ("@seller", this.Database.IdValue(commit.ActorId)))
                     .ConfigureAwait(false) != 1)
                 {
                     return AuctionResultCode.ListingGone;
@@ -228,7 +235,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
 
             case AuctionRequestKind.Claim:
                 if (await ExecuteAsync(
-                    conn, tx, CollectSql, ct, ("@op", op), ("@id", listing.ListingId), ("@character", this.IdValue(commit.ActorId)))
+                    conn, tx, CollectSql, ct, ("@op", op), ("@id", listing.ListingId), ("@character", this.Database.IdValue(commit.ActorId)))
                     .ConfigureAwait(false) != 1)
                 {
                     return AuctionResultCode.ListingGone;
@@ -243,7 +250,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
 
         if (commit.Character is not null)
         {
-            await this.WriteCharacterAsync(conn, tx, commit.Character, ct).ConfigureAwait(false);
+            await this.Database.WriteCharactersAsync(conn, tx, [commit.Character], requireRows: true, ct).ConfigureAwait(false);
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
@@ -270,8 +277,8 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
             ct,
             ("@op", op),
             ("@id", listing.ListingId),
-            ("@seller", this.IdValue(listing.SellerId)),
-            ("@account", this.IdValue(listing.SellerAccount)),
+            ("@seller", this.Database.IdValue(listing.SellerId)),
+            ("@account", this.Database.IdValue(listing.SellerAccount)),
             ("@name", listing.SellerName),
             ("@category", (int)listing.Category),
             ("@tier", (int)listing.Tier),
@@ -291,7 +298,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
     private async Task<IReadOnlyList<AuctionListingRecord>> ListingsAsync(
         string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
@@ -318,7 +325,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
     private async Task<IReadOnlyList<AuctionClaimRecord>> ClaimRowsAsync(
         string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
