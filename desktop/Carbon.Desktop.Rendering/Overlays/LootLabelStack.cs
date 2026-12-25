@@ -35,6 +35,7 @@ internal sealed class LootLabelStack
     private readonly RectangleF[] _blocks = new RectangleF[Capacity];
     private readonly int[] _order = new int[Capacity];
     private readonly bool[] _heaped = new bool[Capacity];
+    private readonly float[] _highest = new float[Capacity];
     private readonly LootLine[] _lines = new LootLine[Capacity];
     private int _drop;
     private int _line;
@@ -57,6 +58,12 @@ internal sealed class LootLabelStack
             _drops[_drop++] = new Drop(source, world, icon, width, rank);
         }
     }
+
+    /// <summary>
+    /// Gets the screen y at which the highest line of the heap holding the drop asked as number <paramref name="index"/>
+    /// ends, after <see cref="Solve"/>.
+    /// </summary>
+    public float HighestLineOf(int index) => _highest[index];
 
     /// <summary>Places every name of the frame.</summary>
     public void Solve()
@@ -155,6 +162,12 @@ internal sealed class LootLabelStack
             _lines[_line++] = new LootLine(-1, members.Length - names, centre, floor - (names * LineStep));
         }
 
+        float highest = floor - ((rows - 1) * LineStep);
+        foreach (int i in members)
+        {
+            _highest[i] = highest;
+        }
+
         return block;
     }
 
@@ -162,7 +175,7 @@ internal sealed class LootLabelStack
     {
         for (int i = 0; i < placed; i++)
         {
-            if (OverlayReserve.Overlap(in block, _blocks[i]))
+            if (block.Overlaps(_blocks[i]))
             {
                 return true;
             }

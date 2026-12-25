@@ -67,7 +67,7 @@ public sealed class NothingOnTheHeroTests
         foreach (NameplatePlate plate in shown)
         {
             RectangleF bar = new(plate.CentreX - (plate.BarWidth * 0.5f), plate.Bottom - plate.BarHeight, plate.BarWidth, plate.BarHeight);
-            OverlayReserve.Overlap(in bar, in head).Should().BeFalse($"the plate of {plate.Id} covers the head of the hero");
+            bar.Overlaps(in head).Should().BeFalse($"the plate of {plate.Id} covers the head of the hero");
         }
     }
 
@@ -163,6 +163,63 @@ public sealed class NothingOnTheHeroTests
     }
 
     [Fact]
+    public void A_wait_starts_again_when_another_place_is_the_better_one()
+    {
+        PlateSeat seat = new(PlatePlace.Below, 0f);
+        seat = seat.Next(PlatePlace.Left, keptFree: true, 0.3f);
+        seat = seat.Next(PlatePlace.Own, keptFree: true, 0.3f);
+
+        seat.Place.Should().Be(PlatePlace.Below, "neither place was free for 400 ms");
+        seat.Next(PlatePlace.Own, keptFree: true, 0.15f).Place.Should().Be(PlatePlace.Own);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_prompt_over_a_thing_clears_the_text_that_stands_over_it(bool drop)
+    {
+        StillWorld world = new();
+        Vector2 hero = new(40f * 32f, 40f * 32f);
+        world.StandHero(hero);
+        world.Entities.Clear();
+        Vector2 at = hero + new Vector2(0f, -40f); // north of the hero: under the thing is where they stand
+        world.Add(6UL, drop ? EntityKind.LootDrop : EntityKind.Monster, "Loot", at, 2, loot: drop ? 3 : 0);
+        if (!drop)
+        {
+            world.Entities.Clear();
+            world.Entities.Add(Monster(6UL, at));
+        }
+
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        NameplateLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
+        LootLabelRenderer labels = new(new LootDropTracker());
+        labels.Layout(font, null, camera, world, null, null, -1, 0f, reduceMotion: false);
+        float textTop = drop ? labels.TextTopOf(6UL) : layout.TextTopOf(6UL);
+        textTop.Should().NotBe(float.PositiveInfinity);
+        Vector2 screen = camera.Camera.WorldToScreen(in at);
+        RectangleF thing = new(screen.X - 20f, textTop, 40f, screen.Y + 10f - textTop);
+        Vector2 feet = camera.Camera.WorldToScreen(in hero);
+        InteractionPrompt prompt = new(InteractionKind.PickUp, thing, new RectangleF(feet.X - 22f, screen.Y + 12f, 44f, 72f));
+
+        RectangleF placed = prompt.Place(70f, 22f);
+
+        (placed.Y + placed.Height).Should().BeLessThanOrEqualTo(textTop, "it stands over the text, not on it");
+    }
+
+    [Fact]
+    public void A_prompt_that_goes_over_its_thing_stays_off_the_heros_name()
+    {
+        RectangleF hero = new(612f, 290f, 56f, 80f);
+        RectangleF plate = new(593f, 250f, 93f, 34f);
+        InteractionPrompt prompt = new(InteractionKind.PickUp, new RectangleF(560f, 297f, 45f, 60f), hero) { HeroPlate = plate };
+
+        RectangleF placed = prompt.Place(70f, 22f);
+
+        placed.Overlaps(in plate).Should().BeFalse($"{placed}");
+        placed.Overlaps(in hero).Should().BeFalse($"{placed}");
+    }
+
+    [Fact]
     public void A_hat_lifts_the_plate()
     {
         _ = CharacterLookResolver.TryResolve(HeroArt.Library, new StillWorld().Races.Current, default, out CompiledVectorRig? rig, out _);
@@ -176,24 +233,57 @@ public sealed class NothingOnTheHeroTests
     }
 
     [Fact]
-    public void Two_ticks_on_one_target_do_not_share_a_place()
+    public void Two_ticks_on_the_hero_share_neither_a_place_nor_their_face()
     {
+        StillWorld world = new();
+        Vector2 hero = new(40f * 32f, 40f * 32f);
+        world.StandHero(hero);
         CombatTextFeed feed = new();
-        CombatFeedbackEvent poison = new(Vector2.Zero, 7f, false, false, StatusEffectId: 1, IsLocalVictim: true, StatusEffectLevel: 2);
+        CombatFeedbackEvent poison = new(hero, 7f, false, false, StatusEffectId: 1, IsLocalVictim: true, StatusEffectLevel: 2);
         CombatFeedbackEvent bleed = poison with { Amount = 3f, StatusEffectId = 2, StatusEffectLevel = 3 };
-
         feed.Add(in poison, ColorRgba.White);
         feed.Update(0.05f);
         feed.Add(in bleed, ColorRgba.White);
+        CameraRig2D camera = new(new Camera2D(1280, 720), false);
+        camera.SnapTo(hero);
+        RectangleF body = HeroOutline.LocalBox(world, HeroArt.Library);
+        Vector2 top = camera.Camera.WorldToScreen(new Vector2(body.X, body.Y));
+        Vector2 chest = camera.Camera.WorldToScreen(new Vector2(body.X + body.Width, body.Y + (body.Height * 0.66f)));
+        RectangleF head = new(top.X, top.Y, chest.X - top.X, chest.Y - top.Y);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
 
-        FloatingCombatText first = feed.FromOldest(CombatTextFeed.Capacity - 2);
-        FloatingCombatText second = feed.FromOldest(CombatTextFeed.Capacity - 1);
-        first.Slot.Should().Be(0);
-        second.Slot.Should().Be(1);
-        CombatTextFeed.SlotOffset(second.Slot).Should().Be(new Vector2(16f, -14f));
-        second.Side.Should().Be(1f, "it drifts away from the first");
-        CombatTextFeed.SlotOffset(2).X.Should().Be(-16f);
-        CombatTextFeed.SlotOffset(3).X.Should().Be(32f);
+        for (int step = 0; step < 8; step++)
+        {
+            RectangleF first = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 2), font, camera, reduceMotion: false);
+            RectangleF second = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 1), font, camera, reduceMotion: false);
+            first.Overlaps(in second).Should().BeFalse($"step {step}: {first} and {second}");
+            first.Overlaps(in head).Should().BeFalse($"step {step}: {first} covers the face");
+            second.Overlaps(in head).Should().BeFalse($"step {step}: {second} covers the face");
+            feed.Update(0.1f);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Hits_on_one_monster_stand_a_line_apart(bool critical)
+    {
+        CombatTextFeed feed = new();
+        CombatFeedbackEvent hit = new(Vector2.Zero, 12f, false, false, TargetNetworkId: 7UL);
+        feed.Add(in hit, ColorRgba.White);
+        feed.Update(0.15f);
+        CombatFeedbackEvent next = hit with { IsCritical = critical };
+        feed.Add(in next, ColorRgba.White);
+        CameraRig2D camera = new(new Camera2D(1280, 720), false);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+
+        for (float age = 0.15f; age < 0.7f; age += 0.1f)
+        {
+            feed.Update(0.1f);
+            RectangleF first = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 2), font, camera, reduceMotion: false);
+            RectangleF second = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 1), font, camera, reduceMotion: false);
+            first.Overlaps(in second).Should().BeFalse($"age {age}: {first} and {second}");
+        }
     }
 
     [Fact]
@@ -206,7 +296,7 @@ public sealed class NothingOnTheHeroTests
         feed.Update(0.3f);
         feed.Add(in hit, ColorRgba.White);
 
-        feed.FromOldest(CombatTextFeed.Capacity - 1).Slot.Should().Be(0);
+        feed.FromOldest(CombatTextFeed.Capacity - 1).Lift.Should().Be(0f);
     }
 
     [Fact]
@@ -295,8 +385,8 @@ public sealed class NothingOnTheHeroTests
 
         RectangleF placed = prompt.Place(110f, 24f);
 
-        OverlayReserve.Overlap(in placed, in thing).Should().BeFalse();
-        OverlayReserve.Overlap(in placed, in hero).Should().BeFalse();
+        placed.Overlaps(in thing).Should().BeFalse();
+        placed.Overlaps(in hero).Should().BeFalse();
     }
 
     [Fact]

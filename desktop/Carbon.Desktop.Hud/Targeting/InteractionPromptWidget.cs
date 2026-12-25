@@ -200,7 +200,7 @@ internal sealed class InteractionPromptWidget
         return true;
     }
 
-    internal bool TryLayout(BitmapFont font, in InteractionPrompt prompt, out RectangleF box, out RectangleF keyCap, out RectangleF labelBounds, out string label)
+    private bool TryLayout(BitmapFont font, in InteractionPrompt prompt, out RectangleF box, out RectangleF keyCap, out RectangleF labelBounds, out string label)
     {
         if (!this.Measure(font, in prompt))
         {

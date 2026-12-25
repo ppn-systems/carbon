@@ -122,6 +122,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
+    private Func<ulong, float>? _textTopOf;
     private readonly Action<int, int> _evictDistantMeshes;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
     private bool _signedOutMenuOpened;
@@ -565,7 +566,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer.QualityInUse = _worldRenderer.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
-        _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _worldRenderer.VectorArt)) : null;
+        _hudState.InteractPrompt = _session.LocalDeath is null ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _worldRenderer.VectorArt), _textTopOf ??= _worldRenderer.TextTopOf, _worldRenderer.HeroPlateBox) : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
         if (_hudRenderer.LinkState is SessionLinkState.SignedOut or SessionLinkState.PlayedElsewhere && !_signedOutMenuOpened)

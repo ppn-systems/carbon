@@ -61,11 +61,6 @@ public readonly record struct MapProp(
     public bool HasCanopy => this.CanopyRadius > 0.001f && !this.Destructibility.IsDestroyed && this.IsFullStage;
 
     /// <summary>
-    /// Gets the world coordinate center of the overhead canopy in 2.5D space.
-    /// </summary>
-    public Vector2 CanopyCenter => new(this.WorldPositionX, this.WorldPositionY + this.CanopyOffsetY);
-
-    /// <summary>
     /// Gets the vertical anchor coordinate in world space used for 2.5D depth sorting (Layer 2).
     /// Represents the bottom-most ground contact footprint where the prop anchors into the terrain.
     /// In top-down / 2.5D rendering, objects with smaller footprints are drawn earlier (north/back),

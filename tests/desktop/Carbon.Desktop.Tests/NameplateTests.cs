@@ -88,30 +88,30 @@ public sealed class NameplateTests
     public void Placing_64_plates_allocates_nothing()
     {
         NameplatePlacement placement = new();
-        NameplateFades fades = new();
+        NameplateMemories memories = new();
 
         AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, frame =>
         {
-            fades.BeginFrame();
+            memories.BeginFrame();
             placement.Clear();
             OverlayReserve reserve = default;
             reserve.Add(new RectangleF(60f, 30f, 24f, 30f));
             for (int i = 0; i < 80; i++)
             {
                 RectangleF rect = new(i * 37 % 160, i * 53 % 90, 60f, 18f);
-                _ = placement.Add(in rect, rect.Y + 40f, PlatePriority.Near, i, fades.SeatOf((ulong)i));
+                _ = placement.Add(in rect, rect.Y + 40f, PlatePriority.Near, i, memories.SeatOf((ulong)i));
             }
 
             placement.Solve(in reserve, 0.016f);
             for (int i = 0; i < placement.Count; i++)
             {
-                _ = fades.Attacking((ulong)i, i % 2 == 0, 0.016f);
+                _ = memories.Attacking((ulong)i, i % 2 == 0, 0.016f);
                 if (placement.IsShown(i))
                 {
-                    _ = fades.Move((ulong)i, placement.SeatOf(i), new Vector2(frame % 3, 0f), 0.016f, reduceMotion: false);
+                    _ = memories.Move((ulong)i, placement.SeatOf(i), new Vector2(frame % 3, 0f), 0.016f, reduceMotion: false);
                 }
 
-                _ = fades.Step((ulong)i, wanted: true, placement.IsShown(i), 0.016f);
+                _ = memories.Step((ulong)i, wanted: true, placement.IsShown(i), 0.016f);
             }
         });
 
@@ -153,27 +153,27 @@ public sealed class NameplateTests
     [Fact]
     public void Fade_Takes150Milliseconds_AndALostPlaceIsGoneAtOnce()
     {
-        NameplateFades fades = new();
-        fades.BeginFrame();
-        fades.Step(1UL, wanted: true, hasPlace: true, 0.075f).Should().BeApproximately(0.5f, 1e-4f);
-        fades.BeginFrame();
-        fades.Step(1UL, wanted: true, hasPlace: true, 0.075f).Should().Be(1f);
-        fades.BeginFrame();
-        fades.Step(1UL, wanted: false, hasPlace: true, 0.075f).Should().BeApproximately(0.5f, 1e-4f);
-        fades.BeginFrame();
-        fades.Step(1UL, wanted: true, hasPlace: false, 0.075f).Should().Be(0f);
+        NameplateMemories memories = new();
+        memories.BeginFrame();
+        memories.Step(1UL, wanted: true, hasPlace: true, 0.075f).Should().BeApproximately(0.5f, 1e-4f);
+        memories.BeginFrame();
+        memories.Step(1UL, wanted: true, hasPlace: true, 0.075f).Should().Be(1f);
+        memories.BeginFrame();
+        memories.Step(1UL, wanted: false, hasPlace: true, 0.075f).Should().BeApproximately(0.5f, 1e-4f);
+        memories.BeginFrame();
+        memories.Step(1UL, wanted: true, hasPlace: false, 0.075f).Should().Be(0f);
     }
 
     [Fact]
     public void Attacking_HoldsForAMoment_SoANameDoesNotBlink()
     {
-        NameplateFades fades = new();
-        fades.BeginFrame();
-        fades.Attacking(3UL, attacksNow: true, 0.016f).Should().BeTrue();
-        fades.BeginFrame();
-        fades.Attacking(3UL, attacksNow: false, 1.5f).Should().BeTrue();
-        fades.BeginFrame();
-        fades.Attacking(3UL, attacksNow: false, 0.6f).Should().BeFalse();
+        NameplateMemories memories = new();
+        memories.BeginFrame();
+        memories.Attacking(3UL, attacksNow: true, 0.016f).Should().BeTrue();
+        memories.BeginFrame();
+        memories.Attacking(3UL, attacksNow: false, 1.5f).Should().BeTrue();
+        memories.BeginFrame();
+        memories.Attacking(3UL, attacksNow: false, 0.6f).Should().BeFalse();
     }
 
     private static void Solve(NameplatePlacement placement)

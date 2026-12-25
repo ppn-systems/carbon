@@ -364,6 +364,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets the screen y of the top of the text the last frame drew over the entity <paramref name="networkId"/>; positive
+    /// infinity when there was none.
+    /// </summary>
+    public float TextTopOf(ulong networkId) => _overlays.TextTopOf(networkId);
+
+    /// <summary>Gets the box of the hero's own plate as the last frame drew it; empty when there was none.</summary>
+    public RectangleF HeroPlateBox => _overlays.HeroPlateBox;
+
     /// <summary>Executes the full multi-pass 2.5D frame render pipeline.</summary>
     public void Render(
         IWorldReadModel world,
@@ -586,7 +595,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _actors.Spectacle.Collect(world, _groundRemotes, _impact, this.Feel, this.Quality == GraphicsQuality.Low, frameDt);
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt, _actors.Spectacle);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
-        _sight.BeginFrame(frameDt, world.LocalPlayerHealth > 0f ? HeroOutline.LocalBox(world, _art) : default);
+        _sight.BeginFrame(frameDt, HeroOutline.LocalBox(world, _art));
         this.DrawYSortedPass(world, tileSize, trample);
         _actors.DrawActCells(_geometryBatch); // over what is worked and who works it
 

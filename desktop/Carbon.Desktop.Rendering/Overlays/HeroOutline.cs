@@ -23,8 +23,8 @@ internal static class HeroOutline
     /// <summary>World units from a character's position down to their feet.</summary>
     public const float FootOffset = 7f;
 
-    // Half the width of a person's body with arms and cape, in world units.
-    private const float HalfWidth = 11f;
+    /// <summary>Half the width of a person's body with arms and cape, in world units.</summary>
+    public const float HalfWidth = 11f;
 
     // The height of a character whose art is missing.
     private const float FallbackHeight = 36f;
@@ -96,6 +96,6 @@ internal static class HeroOutline
         return new RectangleF(feet.X - HalfWidth, feet.Y - height, HalfWidth * 2f, height);
     }
 
-    private static uint HeldItemId(IWorldReadModel world) =>
+    internal static uint HeldItemId(IWorldReadModel world) =>
         world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? world.GetInventorySlot(world.SelectedHotbarSlot).ItemId : 0U;
 }

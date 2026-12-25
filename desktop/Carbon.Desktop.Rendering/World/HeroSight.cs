@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -35,9 +34,6 @@ internal sealed class HeroSight
     private float _step;
     private uint _frame;
 
-    /// <summary>Gets the box of the hero this frame; empty when there is nobody to see.</summary>
-    public RectangleF Hero => _hero;
-
     /// <summary>Starts a frame <paramref name="dt"/> seconds after the last one, with the hero in <paramref name="hero"/>.</summary>
     public void BeginFrame(float dt, RectangleF hero)
     {
@@ -56,14 +52,14 @@ internal sealed class HeroSight
 
     /// <summary>Gets the opacity of a thing drawn over everyone: a crown or a balloon.</summary>
     public byte Over(ulong key, in RectangleF drawn, float faded = Faded) =>
-        this.Step(key, _hero.Width > 0f && OverlayReserve.Overlap(in drawn, in _hero), faded);
+        this.Step(key, _hero.Width > 0f && drawn.Overlaps(in _hero), faded);
 
     /// <summary>
     /// Gets the opacity of a trunk, which is drawn over the hero only when their feet are north of its foot at
     /// <paramref name="footY"/>.
     /// </summary>
     public byte Trunk(ulong key, in RectangleF drawn, float footY) =>
-        this.Step(key, _hero.Width > 0f && _hero.Y + _hero.Height < footY && OverlayReserve.Overlap(in drawn, in _hero), Faded);
+        this.Step(key, _hero.Width > 0f && _hero.Y + _hero.Height < footY && drawn.Overlaps(in _hero), Faded);
 
     private byte Step(ulong key, bool covers, float faded)
     {

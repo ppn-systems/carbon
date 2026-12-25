@@ -150,7 +150,7 @@ internal sealed class NameplatePlacement
         for (int i = 0; i < earlier.Length; i++)
         {
             int other = earlier[i];
-            if (_shown[other] && OverlayReserve.Overlap(in rect, _rects[other]))
+            if (_shown[other] && rect.Overlaps(_rects[other]))
             {
                 return false;
             }

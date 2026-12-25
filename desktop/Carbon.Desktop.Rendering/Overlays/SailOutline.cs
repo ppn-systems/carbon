@@ -52,40 +52,10 @@ internal static class SailOutline
     {
         foreach (ref readonly CompiledVectorShape shape in rig.Shapes.AsSpan())
         {
-            if (shape.Bone is not (VectorBoneId.Head or VectorBoneId.Headgear or VectorBoneId.Aura) || !IsSeen(shape.Facing, view))
+            if (shape.Bone is VectorBoneId.Head or VectorBoneId.Headgear or VectorBoneId.Aura && shape.IsSeenFrom(view))
             {
-                continue;
-            }
-
-            if (shape.PolygonPoints is { } points)
-            {
-                foreach (Vector2 point in points)
-                {
-                    min = Vector2.Min(min, point);
-                    max = Vector2.Max(max, point);
-                }
-            }
-            else if (shape.Kind is VectorShapeKind.Ellipse)
-            {
-                min = Vector2.Min(min, shape.P0 - shape.P1);
-                max = Vector2.Max(max, shape.P0 + shape.P1);
-            }
-            else
-            {
-                Vector2 half = new(shape.Thickness * 0.5f);
-                Vector2 end = shape.Kind is VectorShapeKind.Rect ? shape.P0 + shape.P1 : shape.P1;
-                min = Vector2.Min(min, Vector2.Min(shape.P0, end) - half);
-                max = Vector2.Max(max, Vector2.Max(shape.P0, end) + half);
+                shape.Grow(ref min, ref max);
             }
         }
     }
-
-    private static bool IsSeen(VectorFacingFilter facing, RigView view) => facing switch
-    {
-        VectorFacingFilter.South => view == RigView.Front,
-        VectorFacingFilter.Side => view == RigView.Side,
-        VectorFacingFilter.North => view == RigView.Back,
-        VectorFacingFilter.NotNorth => view != RigView.Back,
-        VectorFacingFilter.Any or _ => true,
-    };
 }

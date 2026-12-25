@@ -17,9 +17,6 @@ internal struct OverlayReserve
     private Rects _rects;
     private int _count;
 
-    /// <summary>Gets how many rectangles are held.</summary>
-    public readonly int Count => _count;
-
     /// <summary>Holds <paramref name="rect"/>; one without an area, or one too many, is not held.</summary>
     public void Add(in RectangleF rect)
     {
@@ -34,7 +31,7 @@ internal struct OverlayReserve
     {
         for (int i = 0; i < _count; i++)
         {
-            if (Overlap(in rect, _rects[i]))
+            if (rect.Overlaps(_rects[i]))
             {
                 return true;
             }
@@ -42,10 +39,6 @@ internal struct OverlayReserve
 
         return false;
     }
-
-    /// <summary>Gets whether two rectangles share an area.</summary>
-    public static bool Overlap(in RectangleF a, in RectangleF b) =>
-        a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
 
     [InlineArray(Capacity)]
     private struct Rects

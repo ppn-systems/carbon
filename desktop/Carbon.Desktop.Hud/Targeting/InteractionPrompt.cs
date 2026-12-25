@@ -13,21 +13,32 @@ namespace Carbon.Desktop.Hud.Targeting;
 /// <param name="Plot">The farm plot the player aims at or stands nearest, shown above the action.</param>
 public readonly record struct InteractionPrompt(InteractionKind Kind, RectangleF Thing, RectangleF Hero, FarmPlotView? Plot = null)
 {
+    /// <summary>The box of the hero's own name plate on screen; empty when there is none.</summary>
+    public RectangleF HeroPlate { get; init; }
+
     /// <summary>Screen pixels between a prompt and the thing it names.</summary>
     public const float Gap = 8f;
 
     /// <summary>
     /// Gets where a prompt of <paramref name="width"/> by <paramref name="height"/> stands: centred under the thing, or over
-    /// it where it would cover the hero.
+    /// it where it would cover the hero or their name, and then over those too.
     /// </summary>
     public RectangleF Place(float width, float height)
     {
         float x = System.MathF.Floor(this.Thing.X + (this.Thing.Width * 0.5f) - (width * 0.5f));
-        float below = System.MathF.Floor(this.Thing.Y + this.Thing.Height + Gap);
-        float y = this.Hero.Width > 0f && x < this.Hero.X + this.Hero.Width && this.Hero.X < x + width &&
-            below < this.Hero.Y + this.Hero.Height && this.Hero.Y < below + height
-                ? System.MathF.Floor(this.Thing.Y - Gap - height)
-                : below;
-        return new RectangleF(x, y, width, height);
+        RectangleF placed = new(x, System.MathF.Floor(this.Thing.Y + this.Thing.Height + Gap), width, height);
+        if (!Covers(this.Hero, placed) && !Covers(this.HeroPlate, placed))
+        {
+            return placed;
+        }
+
+        placed = placed with { Y = System.MathF.Floor(this.Thing.Y - Gap - height) };
+        placed = Over(this.Hero, placed);
+        return Over(this.HeroPlate, placed);
     }
+
+    private static bool Covers(RectangleF box, RectangleF placed) => box.Width > 0f && placed.Overlaps(in box);
+
+    private static RectangleF Over(RectangleF box, RectangleF placed) =>
+        Covers(box, placed) ? placed with { Y = System.MathF.Floor(box.Y - Gap - placed.Height) } : placed;
 }

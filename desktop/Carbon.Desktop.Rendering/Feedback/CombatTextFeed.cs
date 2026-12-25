@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Ui.Skin;
@@ -28,11 +29,10 @@ internal sealed class CombatTextFeed
     private const float HeadHeight = 34f;
     private const float StarHeight = 38f;
     private const float ChestHeight = 20f;
-    // Numbers of one target that start within this share the space beside it.
+    // Numbers of one target that start within this stand in one column, each a line over the last.
     private const float SlotSeconds = 0.25f;
-    private const int Slots = 4;
-    private const float SlotAside = 16f;
-    private const float SlotRise = 14f;
+    // Screen pixels one line of combat text takes at the size of a plain hit.
+    private const float LineHeight = 32f;
 
     // World units within which two numbers without a known target are over the same one.
     private const float SameTargetSpan = 24f;
@@ -46,20 +46,6 @@ internal sealed class CombatTextFeed
 
     /// <summary>Gets the slot that is <paramref name="index"/> places after the oldest; a dead one is as old as the life.</summary>
     public ref readonly FloatingCombatText FromOldest(int index) => ref _ring[(_next + index) % Capacity];
-
-    /// <summary>
-    /// Gets how far in screen pixels the number in <paramref name="slot"/> stands from where it would alone: to the right,
-    /// to the left, then further right, each one higher.
-    /// </summary>
-    public static Vector2 SlotOffset(int slot) => new(
-        slot switch
-        {
-            1 => SlotAside,
-            2 => -SlotAside,
-            3 => 2f * SlotAside,
-            _ => 0f,
-        },
-        -SlotRise * slot);
 
     /// <summary>Gets whether <paramref name="text"/> is still on screen.</summary>
     public static bool IsAlive(in FloatingCombatText text) => text.Age < LifeSeconds;
@@ -123,11 +109,11 @@ internal sealed class CombatTextFeed
             CombatTextKind.Dealt or CombatTextKind.Heal or CombatTextKind.Xp or CombatTextKind.Label or _ => HeadHeight,
         };
         Vector2 position = ev.WorldPosition + new Vector2(0f, -height);
-        int slot = this.FreeSlot(ev.TargetNetworkId, position);
 
-        // A number beside its target drifts away from the others; the first of a group takes its side in turn.
+        // A number alone takes its side in turn; one that joins a column starts where it did and drifts as it does.
         _left = !_left;
-        float side = slot == 0 ? (_left ? -1f : 1f) : (SlotOffset(slot).X < 0f ? -1f : 1f);
+        float side = _left ? -1f : 1f;
+        float lift = this.Stack(ev.TargetNetworkId, kind, ref position, ref side);
         _ring[_next] = new FloatingCombatText(
             position,
             ComposeText(in ev, _levels),
@@ -137,7 +123,7 @@ internal sealed class CombatTextFeed
             ev.Amount,
             ev.TargetNetworkId,
             ev.StatusEffectId,
-            Slot: slot,
+            Lift: lift,
             Summed: ev.Label is null);
         _next = (_next + 1) % Capacity;
     }
@@ -172,10 +158,12 @@ internal sealed class CombatTextFeed
         return false;
     }
 
-    // The lowest slot no number that just started over the same target stands in.
-    private int FreeSlot(ulong target, Vector2 position)
+    // How far in screen pixels a new number starts above its place: a line over whatever just started on the same
+    // target. Those it joins fall behind it or keep their distance, so the column never closes up.
+    private float Stack(ulong target, CombatTextKind kind, ref Vector2 position, ref float side)
     {
-        int taken = 0;
+        float lift = 0f;
+        Vector2 start = position;
         for (int i = 0; i < Capacity; i++)
         {
             ref readonly FloatingCombatText text = ref _ring[i];
@@ -186,21 +174,16 @@ internal sealed class CombatTextFeed
 
             bool same = target != 0UL && text.TargetNetworkId != 0UL
                 ? text.TargetNetworkId == target
-                : Vector2.DistanceSquared(text.Position, position) <= SameTargetSpan * SameTargetSpan;
+                : Vector2.DistanceSquared(text.Position, start) <= SameTargetSpan * SameTargetSpan;
             if (same)
             {
-                taken |= 1 << text.Slot;
+                float line = LineHeight * 0.5f * (CombatTextMotion.KindScale(kind) + CombatTextMotion.KindScale(text.Kind));
+                lift = MathF.Min(lift, text.Lift + CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion: false).Y - line);
+                position = text.Position;
+                side = text.Side;
             }
         }
 
-        for (int slot = 0; slot < Slots; slot++)
-        {
-            if ((taken & (1 << slot)) == 0)
-            {
-                return slot;
-            }
-        }
-
-        return Slots - 1;
+        return lift;
     }
 }

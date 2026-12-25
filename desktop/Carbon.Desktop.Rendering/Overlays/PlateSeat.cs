@@ -8,8 +8,9 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// <see cref="BetterSeconds"/>, so plates do not hop about in a crowd.
 /// </summary>
 /// <param name="Place">The place held.</param>
-/// <param name="BetterFor">Seconds a better place has been free.</param>
-internal readonly record struct PlateSeat(PlatePlace Place, float BetterFor)
+/// <param name="BetterFor">Seconds <paramref name="Waiting"/> has been free.</param>
+/// <param name="Waiting">The better place waited for; another one starts the wait again.</param>
+internal readonly record struct PlateSeat(PlatePlace Place, float BetterFor, PlatePlace Waiting = PlatePlace.None)
 {
     /// <summary>Seconds a better place must be free before a plate goes to it.</summary>
     public const float BetterSeconds = 0.4f;
@@ -35,10 +36,10 @@ internal readonly record struct PlateSeat(PlatePlace Place, float BetterFor)
 
         if (first > this.Place)
         {
-            return this with { BetterFor = 0f };
+            return new PlateSeat(this.Place, 0f);
         }
 
-        float waited = this.BetterFor + dt;
-        return waited >= BetterSeconds ? new PlateSeat(first, 0f) : this with { BetterFor = waited };
+        float waited = (first == this.Waiting ? this.BetterFor : 0f) + dt;
+        return waited >= BetterSeconds ? new PlateSeat(first, 0f) : new PlateSeat(this.Place, waited, first);
     }
 }

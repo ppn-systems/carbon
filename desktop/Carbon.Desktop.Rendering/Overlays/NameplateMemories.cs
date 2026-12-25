@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// What is kept of every plate from frame to frame: its fade (150 ms), the short memory that keeps an attacker's name from
 /// blinking, the place it holds and the glide to it.
 /// </summary>
-internal sealed class NameplateFades
+internal sealed class NameplateMemories
 {
     public const float FadeSeconds = 0.15f;
 
@@ -63,20 +63,15 @@ internal sealed class NameplateFades
         ref NameplateMemory memory = ref CollectionsMarshal.GetValueRefOrAddDefault(_plates, id, out _);
         if (!stood)
         {
-            memory.From = offset;
-            memory.Offset = offset;
-            memory.Moving = PlateGlide.Seconds;
+            memory.Move = PlateMove.At(offset);
         }
         else if (memory.Seat.Place != seat.Place)
         {
-            memory.From = PlateGlide.At(memory.From, memory.Offset, memory.Moving, reduceMotion);
-            memory.Moving = 0f;
+            memory.Move.SetOff(reduceMotion);
         }
 
         memory.Seat = seat;
-        memory.Offset = offset;
-        memory.Moving += dt;
-        return PlateGlide.At(memory.From, offset, memory.Moving, reduceMotion);
+        return memory.Move.Advance(offset, dt, reduceMotion);
     }
 
     /// <summary>Notes an attack or lets its memory run out; gets whether the actor counts as attacking.</summary>

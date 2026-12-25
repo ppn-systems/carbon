@@ -31,7 +31,6 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
     private const float LabelRadiusSq = 175f * 175f;
     private const byte LockedAlpha = 160;
 
-    private static readonly ColorRgba s_common = new(236, 240, 245);
     private static readonly string[] s_more = BuildMore();
 
     private readonly LootLabelStack _stack = new();
@@ -39,6 +38,26 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
     // The drops named this frame, as Layout saw them: the draw calls do not read the world's list again, which may
     // have lost or reordered entries since.
     private readonly RemoteEntityView[] _named = new RemoteEntityView[LootLabelStack.Capacity];
+
+    private int _count;
+    private float _lineHeight;
+
+    /// <summary>
+    /// Gets the screen y of the top of the names over the heap of the drop <paramref name="networkId"/>, as last placed;
+    /// positive infinity for a drop with none.
+    /// </summary>
+    public float TextTopOf(ulong networkId)
+    {
+        for (int i = 0; i < _count; i++)
+        {
+            if (_named[i].NetworkId == networkId)
+            {
+                return _stack.HighestLineOf(i) - _lineHeight;
+            }
+        }
+
+        return float.PositiveInfinity;
+    }
 
     /// <summary>Gets the lines of this frame.</summary>
     public ReadOnlySpan<LootLine> Lines => _stack.Lines;
@@ -76,6 +95,10 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
         }
 
         _stack.Solve();
+        _count = named;
+        _lineHeight = MathF.Max(
+            font.MeasureString("Ag", TextLayoutOptions.Default, 1f).Height,
+            (fontSet?.Arcane ?? font).MeasureString("Ag", TextLayoutOptions.Default, 1f).Height);
     }
 
     public void DrawGeometry(GeometryBatch batch, BitmapFont font, GameFontSet? fontSet, IWorldReadModel world)
@@ -109,7 +132,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
     }
 
     /// <summary>Gets the colour of the name of a drop of <paramref name="rarity"/>.</summary>
-    internal static ColorRgba ColorOf(ItemRarity rarity) => rarity == ItemRarity.Common ? s_common : RarityPalette.Of(rarity);
+    internal static ColorRgba ColorOf(ItemRarity rarity) => rarity == ItemRarity.Common ? UiPalette.TextPrimary : RarityPalette.Of(rarity);
 
     internal static BitmapFont FontOf(in RemoteEntityView r, BitmapFont font, GameFontSet? fontSet) =>
         r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;
@@ -132,7 +155,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
         if (line.Source < 0)
         {
             labelFont = font;
-            color = s_common;
+            color = UiPalette.TextPrimary;
             return s_more[Math.Min(line.More, s_more.Length - 1)];
         }
 
