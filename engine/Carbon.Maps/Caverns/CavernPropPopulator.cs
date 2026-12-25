@@ -24,9 +24,7 @@ internal static class CavernPropPopulator
         FractalNoise2D floorNoise,
         float tileSize,
         List<CavernPropEntry> props,
-        bool hasGrandHall = false,
-        (int TileX, int TileY) grandHallBossTile = default,
-        (int TileX, int TileY) grandHallChestTile = default)
+        GrandHallSites? hall)
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         const int GridSize = CavernPocketPlan.GridSize;
@@ -54,9 +52,9 @@ internal static class CavernPropPopulator
                 }
 
                 int wx = site.TileX + (lx - HalfExtent);
-                if (hasGrandHall &&
-                    (DistSq(wx, wy, grandHallBossTile.TileX, grandHallBossTile.TileY) <= 9 ||
-                     DistSq(wx, wy, grandHallChestTile.TileX, grandHallChestTile.TileY) <= 9))
+                if (hall is GrandHallSites sites &&
+                    (DistSq(wx, wy, sites.BossTile.TileX, sites.BossTile.TileY) <= 9 ||
+                     DistSq(wx, wy, sites.ChestTile.TileX, sites.ChestTile.TileY) <= 9))
                 {
                     continue;
                 }
