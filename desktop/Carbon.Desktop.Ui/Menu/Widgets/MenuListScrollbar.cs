@@ -10,26 +10,6 @@ namespace Carbon.Desktop.Ui.Menu.Widgets;
 /// </summary>
 internal static class MenuListScrollbar
 {
-    /// <summary>Adjusts <paramref name="scrollOffset"/> so <paramref name="selectedIndex"/> remains visible inside the viewport.</summary>
-    internal static int EnsureVisible(int selectedIndex, int totalCount, int visibleRows, int scrollOffset)
-    {
-        if (selectedIndex < 0 || totalCount <= 0 || visibleRows <= 0)
-        {
-            return 0;
-        }
-
-        if (selectedIndex < scrollOffset)
-        {
-            scrollOffset = selectedIndex;
-        }
-        else if (selectedIndex >= scrollOffset + visibleRows)
-        {
-            scrollOffset = selectedIndex - visibleRows + 1;
-        }
-
-        return Math.Clamp(scrollOffset, 0, Math.Max(0, totalCount - visibleRows));
-    }
-
     /// <summary>Advances <paramref name="scrollOffset"/> by 1 row for non-zero vertical mouse wheel movement.</summary>
     internal static int StepWheel(float wheelDeltaY, int totalCount, int visibleRows, int scrollOffset)
     {

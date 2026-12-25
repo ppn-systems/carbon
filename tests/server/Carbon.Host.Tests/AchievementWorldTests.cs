@@ -93,7 +93,7 @@ public sealed class AchievementWorldTests
         (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements);
         await world.WaitForCodexHydrationAsync();
         world.Players.TryGetByConnection(Conn, out PlayerState? player).Should().BeTrue();
-        WorldCodexCoordinator codex = WorldProbe.Codex(world);
+        CodexDiscoveries codex = WorldProbe.Codex(world);
         MonsterCatalog monsters = WorldProbe.Creatures(world);
         ushort boss = monsters.Definitions.ToArray().First(m => m.IsBoss).ArchetypeId;
 

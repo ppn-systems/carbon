@@ -133,11 +133,7 @@ internal sealed class MountStage
         return cells;
     }
 
-    private static Vector2 At(HeadlessGeometry geometry, int index)
-    {
-        Vector3 position = geometry.Vertices[index].Position;
-        return new Vector2(position.X, position.Y);
-    }
+    private static Vector2 At(HeadlessGeometry geometry, int index) => geometry.Vertices[index].Position;
 
     private static float Cross(Vector2 a, Vector2 b) => (a.X * b.Y) - (a.Y * b.X);
 }

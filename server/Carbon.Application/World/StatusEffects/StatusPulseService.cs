@@ -29,6 +29,8 @@ internal sealed class StatusPulseService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly StatusEffectService _statusEffects;
+    private readonly NeedsStatusEffects _needsStatuses;
+    private readonly OwnerStatusList _statusList;
     private readonly OxygenService _oxygen;
     private readonly NeedsService _needs;
     private readonly OutboundTickBuffer _outbound;
@@ -43,6 +45,8 @@ internal sealed class StatusPulseService
         PlayerRegistry players,
         WorldSimulation simulation,
         StatusEffectService statusEffects,
+        NeedsStatusEffects needsStatuses,
+        OwnerStatusList statusList,
         OxygenService oxygen,
         NeedsService needs,
         OutboundTickBuffer outbound,
@@ -56,6 +60,8 @@ internal sealed class StatusPulseService
         _players = players;
         _simulation = simulation;
         _statusEffects = statusEffects;
+        _needsStatuses = needsStatuses;
+        _statusList = statusList;
         _oxygen = oxygen;
         _needs = needs;
         _outbound = outbound;
@@ -177,7 +183,7 @@ internal sealed class StatusPulseService
         }
 
         uint version = buffer.Version;
-        int derived = _statusEffects.ComputeDerivedSignature(state.Entity, _needs.Config);
+        int derived = _needsStatuses.Signature(state.Entity, _needs.Config);
         if (version == state.StatusSyncedVersion && derived == state.StatusSyncedDerived)
         {
             return;
@@ -193,7 +199,7 @@ internal sealed class StatusPulseService
         state.StatusSyncedDerived = derived;
         OutboundBatch pending = _outbound.Pending;
         int offset = pending.StatusEntries.Count;
-        _statusEffects.CollectEntries(state.Entity, _needs.Config, pending.StatusEntries);
+        _statusList.Collect(state.Entity, _needs.Config, pending.StatusEntries);
         pending.StatusSyncs.Add(new OutboundStatusSync(state.Session.ConnectionId, offset, pending.StatusEntries.Count - offset));
     }
 }

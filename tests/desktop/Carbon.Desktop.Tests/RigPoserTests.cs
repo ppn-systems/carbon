@@ -80,7 +80,7 @@ public sealed class RigPoserTests
     {
         CompiledVectorRig rig = HeroArt.Rig("base_hero.cvg.json");
         HeroArt.Library.TryGetItem(3, out CompiledItemVectorArt? sword).Should().BeTrue();
-        HeadlessGeometry geometry = new(1.5f);
+        using HeadlessGeometry geometry = new(1.5f);
 
         VectorRigRenderer.DrawEntityRig(geometry.Batch, rig, new Vector2(100f, 100f), Direction8.East, clip, 0.4f, isNormalized: false);
         int emptyHanded = geometry.VertexCount;
@@ -102,7 +102,7 @@ public sealed class RigPoserTests
     {
         CompiledVectorRig rig = HeroArt.Rig(file);
         HeroArt.Library.TryGetItem(3, out CompiledItemVectorArt? sword).Should().BeTrue();
-        HeadlessGeometry geometry = new(1.5f);
+        using HeadlessGeometry geometry = new(1.5f);
         Vector2 foot = new(100f, 100f);
         float scale = rig.WorldHeight / rig.DesignHeight;
         VectorRigRenderer.DrawEntityRig(

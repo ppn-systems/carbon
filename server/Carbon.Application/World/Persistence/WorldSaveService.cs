@@ -30,7 +30,7 @@ internal sealed class WorldSaveService
     private readonly CharacterPersistenceService _persistence;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly WorldBountyCoordinator _worldBounties;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexSaver _codex;
     private readonly TowerBests _towerBests;
     private readonly RiftService _rift;
     private readonly FarmingService _farming;
@@ -50,7 +50,7 @@ internal sealed class WorldSaveService
         CharacterPersistenceService persistence,
         WorldPersistenceFlusher flusher,
         WorldBountyCoordinator worldBounties,
-        WorldCodexCoordinator codex,
+        CodexSaver codex,
         TowerBests towerBests,
         RiftService rift,
         FarmingService farming,

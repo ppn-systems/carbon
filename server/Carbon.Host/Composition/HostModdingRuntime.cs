@@ -2,6 +2,7 @@
 
 using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.World;
+using Carbon.Application.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Configuration.Modding.Scripting.Ports;
 
@@ -14,4 +15,5 @@ internal sealed record HostModdingRuntime(
     IModCatalog ModCatalog,
     ReloadableScriptRuntime Scripts,
     IScriptContext Context,
+    ModScriptRolls Rolls,
     IWorldLifecycleObserver LifecycleObserver);

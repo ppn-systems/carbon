@@ -203,7 +203,7 @@ internal static class BossShowcaseSheet
             Vector2 impact = SignatureTarget(foot, kind, MathF.Min(68f, worldRadius * RigScale * 0.5f));
             RectangleF src = clip.Frames[clip.Frames.Length / 2];
             float scale = MathF.Min(1.6f, 120f / MathF.Max(1f, src.Width));
-            sprites.Draw(clip.Texture, impact, src, ColorRgba.White, 0f, clip.Origin, new Vector2(scale, scale), SpriteEffects.None, 0f, 0f, 0);
+            sprites.Draw(clip.Texture, impact, src, ColorRgba.White, 0f, clip.Origin, new Vector2(scale, scale), 0f);
         }
 
         sprites.End();

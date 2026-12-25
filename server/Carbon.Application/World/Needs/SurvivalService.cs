@@ -52,7 +52,7 @@ internal sealed class SurvivalService
     private readonly WorldTables _tables;
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexDiscoveries _codex;
     private readonly PlayerActionService _actions;
     private readonly RoomComfort _comfort;
     private readonly float _tileSize;
@@ -74,7 +74,7 @@ internal sealed class SurvivalService
         WorldTables tables,
         StatusEffectService statusEffects,
         OutboundTickBuffer outbound,
-        WorldCodexCoordinator codex,
+        CodexDiscoveries codex,
         PlayerActionService actions,
         RoomComfort comfort,
         float tileSize,

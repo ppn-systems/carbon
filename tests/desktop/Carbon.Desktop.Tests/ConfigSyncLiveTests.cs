@@ -114,7 +114,7 @@ public sealed class ConfigSyncLiveTests
                 };
                 DateTime itemsStamp = File.GetLastWriteTimeUtc(Path.Combine(cacheDir, "items.json"));
                 await File.WriteAllTextAsync(Path.Combine(configDir, "monsters.json"), "[{\"id\":7,\"hp\":45}]").ConfigureAwait(true);
-                config.Reload().Changed.Should().Equal("monsters");
+                config.Reload().Outcome.Changed.Should().Equal("monsters");
 
                 ConfigCatalog updated = await reloaded.Task.WaitAsync(s_timeout).ConfigureAwait(true);
                 System.Text.Encoding.UTF8.GetString(updated.GetUtf8("monsters")).Should().Be("[{\"id\":7,\"hp\":45}]");

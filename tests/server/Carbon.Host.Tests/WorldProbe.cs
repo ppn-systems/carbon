@@ -51,7 +51,7 @@ internal static class WorldProbe
 
     public static MonsterCatalog Creatures(AuthoritativeWorld world) => Field<MonsterCatalog>(world, "_creatureCatalog");
 
-    public static WorldCodexCoordinator Codex(AuthoritativeWorld world) => Field<WorldCodexCoordinator>(world, "_codex");
+    public static CodexDiscoveries Codex(AuthoritativeWorld world) => Field<CodexDiscoveries>(world, "_codex");
 
     public static SettlementNpcSpawner Settlements(AuthoritativeWorld world) => Field<SettlementNpcSpawner>(world, "_settlements");
 
