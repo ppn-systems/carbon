@@ -41,7 +41,7 @@ internal readonly record struct SkyLight(
     public float Night => SkyLightRule.NightOf(this.ClearAmbient, this.Thunder);
 
     /// <summary>Gets normalized nocturnal darkness (0 = bright day, 1 = moonless black night).</summary>
-    public float Darkness => SkyLightRule.DarknessOf(this.NightDepth, this.Moon, this.BloodMoon);
+    public float Darkness => SkyLightRule.NightDarkness(this.NightDepth, this.Moon, this.BloodMoon);
 
     /// <summary>Gets the light one frame of <paramref name="dt"/> seconds nearer <paramref name="wanted"/>.</summary>
     /// <param name="wanted">The light the rule asks for.</param>

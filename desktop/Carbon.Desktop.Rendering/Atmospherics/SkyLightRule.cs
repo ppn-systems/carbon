@@ -131,7 +131,7 @@ internal static class SkyLightRule
         MathF.Max(DarknessOf(clearAmbient), ThunderNightFloor * thunder);
 
     /// <summary>Gets the darkness of the night by its depth, the moon and a Blood Moon.</summary>
-    public static float DarknessOf(float nightDepth, float moon, float bloodMoon)
+    public static float NightDarkness(float nightDepth, float moon, float bloodMoon)
     {
         float moonDarkness = nightDepth * (1f - (moon * 0.72f));
         float bloodDarkness = nightDepth * 0.55f * bloodMoon;
