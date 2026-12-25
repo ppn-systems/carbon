@@ -353,7 +353,7 @@ card_longest       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:3 | CAR
 card_keyboard      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=crafting CARBON_UI_PREVIEW=focus:12
 
 # The menu lists with more rows than fit (prompt 172).
-world_list         | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=world_list
+world_list         | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=world_list CARBON_WORLDS_DIR=/tmp/carbon-capture-worlds
 language_list      | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=language_list
 mods_list          | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=mods_list CARBON_MODS_DIR=/tmp/carbon-capture-mods
 settings_mods      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=mods CARBON_MODS_DIR=/tmp/carbon-capture-mods
