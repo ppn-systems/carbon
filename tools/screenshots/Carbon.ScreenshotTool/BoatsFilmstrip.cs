@@ -4,6 +4,11 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json.Nodes;
+using Carbon.Maps.Streaming;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Data;
+using Carbon.Maps.Biomes;
 using Silk.NET.OpenGL;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Capture;
@@ -37,6 +42,8 @@ internal static class BoatsFilmstrip
     private const float FirstX = 66f;
     private const float FirstY = 172f;
     private const ulong Sailor = 7UL;
+    private const int SeaMargin = 8;
+    private const int SeaReach = 64;
 
     private static readonly (uint Item, string File)[] s_boats = [(403U, "boats_wood"), (404U, "boats_sail")];
 
@@ -44,6 +51,8 @@ internal static class BoatsFilmstrip
         [("east", Direction8.East), ("west", Direction8.West), ("south", Direction8.South), ("north", Direction8.North)];
 
     private static readonly string[] s_columns = ["rest", "A", "B", "C", "D", "boarding", "low", "black", "black rest"];
+
+    private static readonly ChunkWorld2D s_sea = Sea();
 
     /// <summary>Renders one page per boat into <paramref name="outputDir"/>.</summary>
     public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, string artRoot, Matrix4x4 ortho, string outputDir)
@@ -170,8 +179,8 @@ internal static class BoatsFilmstrip
         }
 
         ActorFeedbackRenderer.DrawContactShadow(geom, foot, boat.ShadowRadius);
-        BoatWakePainter.Draw(geom, choreography.Wake, scene.Time, scene.Still);
-        BoatPresenter.DrawBehind(geom, in scene);
+        BoatWakePainter.Draw(geom, choreography.Wake, s_sea, scene.Time, scene.Still);
+        BoatPresenter.DrawBehind(geom, in scene, s_sea);
         if (hero is not null)
         {
             string clip = scene.SailorClip ?? "idle";
@@ -179,7 +188,24 @@ internal static class BoatsFilmstrip
             VectorRigRenderer.DrawEntityRig(geom, hero, scene.SailorFoot, direction, clip, time, isNormalized: scene.SailorFollowsStroke, art: art);
         }
 
-        BoatPresenter.DrawFront(geom, in scene);
+        BoatPresenter.DrawFront(geom, in scene, s_sea);
+    }
+
+    // Open water under the whole sheet, which is what a waterline and a wake are drawn on.
+    private static ChunkWorld2D Sea()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), 32f);
+        MapTile water = new(BiomeKind.ShallowWater, WaterDepth.ToElevation(0.03f), 0.5f, 0.5f, false, 0);
+        for (int y = -SeaMargin; y <= SeaReach; y++)
+        {
+            for (int x = -SeaMargin; x <= SeaReach; x++)
+            {
+                world.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y))
+                    .SetTile(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in water);
+            }
+        }
+
+        return world;
     }
 
     // The same boats with every colour black, loaded the way a mod would replace them.

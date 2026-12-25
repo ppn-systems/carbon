@@ -92,26 +92,21 @@ internal static class AmbientAnimator
         }
     }
 
-    /// <summary>
-    /// Ripples on open water: pairs of light glints that swell, drift with the current and fade, each on
-    /// its own phase so the surface twinkles instead of pulsing in unison.
-    /// </summary>
+    /// <summary>Draws the foam that breaks on the coast; the light on open water is <c>Water</c>'s.</summary>
     /// <param name="batch">The world geometry batch.</param>
-    /// <param name="spots">The chunk's ripple spots.</param>
+    /// <param name="spots">The chunk's water spots.</param>
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="tileSize">Tile size in world units.</param>
-    /// <param name="sky">The sky colour the open water reflects (<see cref="SkyTint"/>).</param>
     /// <param name="stillFoam">Whether shore foam lies still (the Low preset).</param>
     /// <param name="minX">Visible world minimum X bound.</param>
     /// <param name="maxX">Visible world maximum X bound.</param>
     /// <param name="minY">Visible world minimum Y bound.</param>
     /// <param name="maxY">Visible world maximum Y bound.</param>
-    public static void DrawRipples(
+    public static void DrawShoreFoam(
         GeometryBatch batch,
         ReadOnlySpan<ChunkTerrainRenderer.RippleSpot> spots,
         float time,
         float tileSize,
-        ColorRgba sky,
         bool stillFoam,
         float minX,
         float maxX,
@@ -119,47 +114,13 @@ internal static class AmbientAnimator
         float maxY)
     {
         float pad = tileSize * 2.5f;
-        float cullMinX = minX - pad;
-        float cullMaxX = maxX + pad;
-        float cullMinY = minY - pad;
-        float cullMaxY = maxY + pad;
-
         for (int i = 0; i < spots.Length; i++)
         {
             ChunkTerrainRenderer.RippleSpot spot = spots[i];
-            if (spot.Centre.X < cullMinX || spot.Centre.X > cullMaxX || spot.Centre.Y < cullMinY || spot.Centre.Y > cullMaxY)
-            {
-                continue;
-            }
-
-            uint seed = (uint)spot.Seed;
-            if (spot.IsShore)
+            if (spot.IsShore && spot.Centre.X >= minX - pad && spot.Centre.X <= maxX + pad && spot.Centre.Y >= minY - pad && spot.Centre.Y <= maxY + pad)
             {
                 ShoreFoamRenderer.Draw(batch, in spot, time, tileSize, stillFoam);
-                continue;
             }
-
-            if (!spot.IsDeep)
-            {
-                DrawCaustic(batch, in spot, time, tileSize);
-            }
-
-            DrawSheen(batch, in spot, time, tileSize, sky);
-
-            float phase = Frac((time * (0.22f + (Hash01(seed, 1) * 0.12f))) + Hash01(seed, 2));
-            float life = MathF.Sin(phase * MathF.PI);
-            if (life < 0.05f)
-            {
-                continue;
-            }
-
-            float drift = (phase - 0.5f) * 10f;
-            Vector2 c = spot.Centre + new Vector2(((Hash01(seed, 3) - 0.5f) * 18f) + drift, (Hash01(seed, 4) - 0.5f) * 18f);
-            float w = 6f + (life * 8f);
-            byte a = (byte)(life * (spot.IsDeep ? 70f : 120f));
-            ColorRgba glint = spot.IsDeep ? new ColorRgba(150, 190, 230, a) : new ColorRgba(230, 248, 255, a);
-            batch.FillRectangle(new RectangleF(c.X - (w * 0.5f), c.Y, w, 1.5f), glint);
-            batch.FillRectangle(new RectangleF(c.X - (w * 0.3f) + 4f, c.Y + 4f, w * 0.6f, 1.5f), new ColorRgba(glint.R, glint.G, glint.B, (byte)(a * 0.6f)));
         }
     }
 
@@ -198,37 +159,6 @@ internal static class AmbientAnimator
             (byte)(baseSky.G + ((42f - baseSky.G) * mix)),
             (byte)(baseSky.B + ((48f - baseSky.B) * mix)),
             255);
-    }
-
-    // Open water: a broad, slowly breathing band of reflected sky with a thin specular streak riding its crest.
-    private static void DrawSheen(GeometryBatch batch, in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize, ColorRgba sky)
-    {
-        uint seed = (uint)spot.Seed;
-        float phase = Frac((time * (0.05f + (Hash01(seed, 8) * 0.04f))) + Hash01(seed, 9));
-        float life = MathF.Sin(phase * MathF.PI);
-        float drift = (phase - 0.5f) * tileSize * 0.8f;
-        Vector2 c = spot.Centre + new Vector2(drift, (Hash01(seed, 10) - 0.5f) * tileSize);
-        byte band = (byte)(life * (spot.IsDeep ? 30f : 40f));
-        batch.FillRadialGradient(c, tileSize * 2.2f, sky.WithAlpha(band), sky.WithAlpha(0), 12, 0.22f);
-
-        float streak = tileSize * (0.6f + (life * 0.7f));
-        byte glint = (byte)(life * life * (spot.IsDeep ? 80f : 120f));
-        batch.FillRectangle(new RectangleF(c.X - (streak * 0.5f), c.Y - 0.75f, streak, 1.5f), new ColorRgba(255, 252, 240, glint));
-    }
-
-    // Shallow water: soft horizontal sunlight glints drifting across the bottom.
-    private static void DrawCaustic(GeometryBatch batch, in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize)
-    {
-        uint seed = (uint)spot.Seed;
-        for (int k = 0; k < 2; k++)
-        {
-            float drift = MathF.Sin((time * (0.45f + (k * 0.14f))) + (Hash01(seed, 40 + k) * MathF.Tau)) * tileSize * 0.20f;
-            float offsetY = ((Hash01(seed, 45 + k) - 0.5f) * tileSize * 0.45f) + (k == 0 ? -3f : 3.5f);
-            float pulse = 0.5f + (0.5f * MathF.Sin((time * 1.6f) + k + Hash01(seed, 50)));
-            float len = 5f + (Hash01(seed, 55 + k) * 3f);
-            byte alpha = (byte)(18f + (26f * pulse));
-            batch.FillRectangle(new RectangleF(spot.Centre.X + drift - (len * 0.5f), spot.Centre.Y + offsetY, len, 1.4f), new ColorRgba(225, 250, 255, alpha));
-        }
     }
 
     /// <summary>Fractional part.</summary>

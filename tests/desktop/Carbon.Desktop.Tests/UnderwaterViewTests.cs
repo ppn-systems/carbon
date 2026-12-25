@@ -55,16 +55,14 @@ public sealed class UnderwaterViewTests
     }
 
     [Fact]
-    public void For_SwimmingOnTheSurface_TintsLightlyWithCausticsAndNoFogDarkOrShafts()
+    public void For_SwimmingOnTheSurface_DrawsNothingOverTheScreen()
     {
         WaterView water = new(SwimState.Swimming, WaterDepthTier.Medium, 0.07f, 30f, 30f);
 
         UnderwaterLook look = UnderwaterLook.For(in water, night: 0f);
 
-        look.IsVisible.Should().BeTrue();
-        look.IsSubmerged.Should().BeFalse("a swimmer's head is above the surface");
+        look.IsVisible.Should().BeFalse("at the surface the water is in the world");
         look.Fog.A.Should().Be(0, "the view is not fogged on the surface");
-        look.CausticsAlpha.Should().BeGreaterThan(0);
         look.ShaftStrength.Should().Be(0f);
         DepthLight.For(in water).Apply(Vector3.One).Should().Be(Vector3.One, "the surface is in daylight");
     }
@@ -76,11 +74,10 @@ public sealed class UnderwaterViewTests
     {
         UnderwaterLook look = UnderwaterLook.For(Diving(depth), night);
 
-        look.IsSubmerged.Should().BeTrue();
+        look.IsVisible.Should().BeTrue();
         look.Tint.A.Should().Be((byte)tint);
         look.Fog.A.Should().Be((byte)fog);
         look.ClearRadiusFraction.Should().BeApproximately(radius, 0.001f);
-        look.CausticsAlpha.Should().Be(0, "caustics end with medium water");
     }
 
     [Fact]

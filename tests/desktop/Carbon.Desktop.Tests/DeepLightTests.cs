@@ -30,6 +30,8 @@ namespace Carbon.Desktop.Tests;
 /// <summary>ADR-032 D13: the light a diver carries and the lights of the creatures of the deep.</summary>
 public sealed class DeepLightTests
 {
+    private static readonly ChunkWorld2D s_ground = FlatGround.Water(reach: 32);
+
     private const float Tile = 32f;
     private const ushort DriftJelly = 112;
     private const ushort AbyssEel = 113;
@@ -97,7 +99,7 @@ public sealed class DeepLightTests
     {
         List<PointLight> lights = [];
 
-        CreatureLights.Collect(lights, s_art, [Monster(1, archetype, default)], in s_view, 0f, steady: true, afterDark: false);
+        CreatureLights.Collect(lights, s_art, [Monster(1, archetype, default)], in s_view, 0f, steady: true, afterDark: false, s_ground);
 
         lights.Should().HaveCount(count);
         lights.Max(l => l.Radius).Should().Be(widest);
@@ -109,8 +111,8 @@ public sealed class DeepLightTests
         List<PointLight> east = [];
         List<PointLight> west = [];
 
-        CreatureLights.Collect(east, s_art, [Monster(1, Leviathan, new Vector2(1f, 0f))], in s_view, 0f, steady: true, afterDark: false);
-        CreatureLights.Collect(west, s_art, [Monster(1, Leviathan, new Vector2(-1f, 0f))], in s_view, 0f, steady: true, afterDark: false);
+        CreatureLights.Collect(east, s_art, [Monster(1, Leviathan, new Vector2(1f, 0f))], in s_view, 0f, steady: true, afterDark: false, s_ground);
+        CreatureLights.Collect(west, s_art, [Monster(1, Leviathan, new Vector2(-1f, 0f))], in s_view, 0f, steady: true, afterDark: false, s_ground);
 
         east[0].Position.X.Should().BeGreaterThan(0f);
         west[0].Position.Should().Be(new Vector2(-east[0].Position.X, east[0].Position.Y));
@@ -123,8 +125,8 @@ public sealed class DeepLightTests
         List<PointLight> winding = [];
         AttackPhaseView windup = new(default, AttackPhase.Windup, 0.5f, default, default, 0f, 0f, default);
 
-        CreatureLights.Collect(calm, s_art, [Monster(1, Leviathan, default)], in s_view, 0f, steady: true, afterDark: false);
-        CreatureLights.Collect(winding, s_art, [Monster(1, Leviathan, default) with { Attack = windup }], in s_view, 0f, steady: true, afterDark: false);
+        CreatureLights.Collect(calm, s_art, [Monster(1, Leviathan, default)], in s_view, 0f, steady: true, afterDark: false, s_ground);
+        CreatureLights.Collect(winding, s_art, [Monster(1, Leviathan, default) with { Attack = windup }], in s_view, 0f, steady: true, afterDark: false, s_ground);
 
         winding.Select(l => l.Intensity).Should().Equal(calm.Select(l => l.Intensity * 2f));
     }
@@ -137,9 +139,9 @@ public sealed class DeepLightTests
         List<PointLight> still = [];
         RemoteEntityView[] jelly = [Monster(1, DriftJelly, default)];
 
-        CreatureLights.Collect(first, s_art, jelly, in s_view, 0f, steady: false, afterDark: false);
-        CreatureLights.Collect(later, s_art, jelly, in s_view, 1.2f, steady: false, afterDark: false);
-        CreatureLights.Collect(still, s_art, jelly, in s_view, 1.2f, steady: true, afterDark: false);
+        CreatureLights.Collect(first, s_art, jelly, in s_view, 0f, steady: false, afterDark: false, s_ground);
+        CreatureLights.Collect(later, s_art, jelly, in s_view, 1.2f, steady: false, afterDark: false, s_ground);
+        CreatureLights.Collect(still, s_art, jelly, in s_view, 1.2f, steady: true, afterDark: false, s_ground);
 
         later[0].Intensity.Should().NotBeApproximately(first[0].Intensity, 0.01f, "half a breath later the glow has turned");
         still[0].Intensity.Should().Be(0.7f);
@@ -151,7 +153,7 @@ public sealed class DeepLightTests
         RemoteEntityView[] swarm = [.. Enumerable.Range(1, 40).Select(i => Monster((ulong)i, AbyssEel, default))];
         List<PointLight> lights = [];
 
-        CreatureLights.Collect(lights, s_art, swarm, in s_view, 0f, steady: true, afterDark: false);
+        CreatureLights.Collect(lights, s_art, swarm, in s_view, 0f, steady: true, afterDark: false, s_ground);
 
         lights.Should().HaveCount(CreatureLights.MaxLights);
     }
@@ -162,8 +164,8 @@ public sealed class DeepLightTests
         RectangleF elsewhere = new(5000f, 5000f, 100f, 100f);
         List<PointLight> lights = [];
 
-        CreatureLights.Collect(lights, s_art, [Monster(1, Leviathan, default)], in elsewhere, 0f, steady: true, afterDark: false);
-        CreatureLights.Collect(lights, s_art, [Player(2, default)], in s_view, 0f, steady: true, afterDark: false);
+        CreatureLights.Collect(lights, s_art, [Monster(1, Leviathan, default)], in elsewhere, 0f, steady: true, afterDark: false, s_ground);
+        CreatureLights.Collect(lights, s_art, [Player(2, default)], in s_view, 0f, steady: true, afterDark: false, s_ground);
 
         lights.Should().BeEmpty();
     }
@@ -316,8 +318,8 @@ public sealed class DeepLightTests
     {
         List<PointLight> drawn = [];
         List<PointLight> east = [];
-        CreatureLights.Collect(drawn, s_art, [creature], in s_view, 0f, steady: true, afterDark: false);
-        CreatureLights.Collect(east, s_art, [Monster(1, Leviathan, new Vector2(1f, 0f))], in s_view, 0f, steady: true, afterDark: false);
+        CreatureLights.Collect(drawn, s_art, [creature], in s_view, 0f, steady: true, afterDark: false, s_ground);
+        CreatureLights.Collect(east, s_art, [Monster(1, Leviathan, new Vector2(1f, 0f))], in s_view, 0f, steady: true, afterDark: false, s_ground);
 
         drawn.Select(l => l.Position.X).Should().Equal(east.Select(l => mirrored ? -l.Position.X : l.Position.X));
     }

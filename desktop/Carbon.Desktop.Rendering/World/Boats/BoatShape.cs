@@ -32,6 +32,16 @@ internal static class BoatShape
         };
     }
 
+    /// <summary>Gets the centre and the half axes of the curve a hull's bottom meets the water on.</summary>
+    public static (Vector2 Centre, float Across, float Along) Waterline(in BoatScene scene)
+    {
+        float length = scene.Boat!.Length;
+        float beam = scene.Boat.Beam;
+        return scene.View == RigView.Side
+            ? (scene.Hull + new Vector2(scene.Mirrored ? 2f : -2f, -1f), (length * 0.5f) - 5f, beam * 0.24f)
+            : (scene.Hull + new Vector2(0f, -length * (FarShare - NearShare) * 0.5f), beam * 0.5f, length * NearShare);
+    }
+
     private static Vector2 End(in BoatScene scene, float ahead)
     {
         float length = scene.Boat!.Length;

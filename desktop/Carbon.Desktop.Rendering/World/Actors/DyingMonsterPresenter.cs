@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -25,6 +26,9 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// </summary>
 internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpDustVfx dust)
 {
+    // Vertices a rig may need, so that it stays in one piece for the water to tint.
+    private const int RigRoom = 8192;
+
     // Must match DyingMonsterBuffer.Capacity in the networking assembly, which is internal and not referenceable here.
     private const int MaxTracked = 32;
     private const float DustIntensity = 0.6f;
@@ -158,7 +162,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
     }
 
     /// <summary>Draws collected monster <paramref name="index"/>: its body, the water around it and the squares it gives off.</summary>
-    public void Draw(GeometryBatch batch, IWorldReadModel world, int index, bool isNight, float animTime)
+    public void Draw(GeometryBatch batch, IWorldReadModel world, int index, bool isNight, bool plain, float animTime)
     {
         if (_slotOf[index] < 0 || art is null)
         {
@@ -180,9 +184,10 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
             WadingRenderer.Wade wade = footing.Wade;
             bool inWater = wade.IsWading && !footing.ClearOfWater;
             uint seed = (uint)monster.NetworkId;
+            WaterFeel water = new(_feel.ReduceMotion, _feel.ReduceFlashes, plain);
             if (inWater)
             {
-                WadingRenderer.DrawBehind(batch, footing.Foot, in wade, animTime, seed);
+                WadingRenderer.DrawBehind(batch, footing.Foot, in wade, Vector2.Zero, animTime, seed, water);
             }
 
             // Alive until it lands: its eyes go out with it.
@@ -198,10 +203,11 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
             }
 
             Vector2 foot = footing.Foot + new Vector2(0f, inWater ? wade.Sink : 0f) - new Vector2(0f, footing.Jump);
+            int bodyMark = batch.BeginVeil(RigRoom);
             DrawBody(batch, rig, art, foot, ActorClipResolver.Facing(in monster), fallen.Blow, height, fallen.Pose, in frame, overlays, fallen.Loadout, fallen.Weapon);
             if (inWater)
             {
-                WadingRenderer.DrawFront(batch, art, world.ChunkWorld.TileSize, footing.Foot, in wade, Vector2.Zero, animTime, seed);
+                WadingRenderer.DrawFront(batch, bodyMark, art, world.ChunkWorld.TileSize, footing.Foot, in wade, Vector2.Zero, animTime, seed, water);
             }
         }
 

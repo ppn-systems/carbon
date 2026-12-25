@@ -145,14 +145,15 @@ public sealed class LivingWildsTests : IDisposable
     {
         MoonPools pools = new();
         List<PointLight> wide = [];
-        pools.Collect(wide, 0f, new Vector2(-2000f), new Vector2(2000f), 0.3f);
+        ChunkWorld2D ground = FlatGround.Plain(80);
+        pools.Collect(wide, 0f, new Vector2(-2000f), new Vector2(2000f), 0.3f, ground);
         PointLight pool = wide[0];
 
         // A view that stops short of the pool's place, but not of its light.
         Vector2 min = pool.Position + new Vector2(pool.Radius * 0.6f, -10f);
         MoonPools near = new();
         List<PointLight> lights = [];
-        near.Collect(lights, 0f, min, min + new Vector2(20f), 0.3f);
+        near.Collect(lights, 0f, min, min + new Vector2(20f), 0.3f, ground);
         lights.Should().Contain(l => l.Radius == pool.Radius);
     }
 
@@ -223,14 +224,15 @@ public sealed class LivingWildsTests : IDisposable
 
         MoonPools pools = new();
         List<PointLight> lights = [];
-        pools.Collect(lights, 0f, Vector2.Zero, new Vector2(4000f, 4000f), 0f);
+        ChunkWorld2D ground = FlatGround.Plain(140);
+        pools.Collect(lights, 0f, Vector2.Zero, new Vector2(4000f, 4000f), 0f, ground);
         lights.Should().BeEmpty();
 
-        pools.Collect(lights, 0f, Vector2.Zero, new Vector2(4000f, 4000f), 0.4f);
+        pools.Collect(lights, 0f, Vector2.Zero, new Vector2(4000f, 4000f), 0.4f, ground);
         lights.Should().HaveCount(MoonPools.Max);
         lights.Should().OnlyContain(l => l.Radius >= 90f && l.Radius <= 150f);
         List<PointLight> later = [];
-        pools.Collect(later, 3.5f, Vector2.Zero, new Vector2(4000f, 4000f), 0.4f);
+        pools.Collect(later, 3.5f, Vector2.Zero, new Vector2(4000f, 4000f), 0.4f, ground);
         for (int i = 0; i < lights.Count; i++)
         {
             Vector2.Distance(lights[i].Position, later[i].Position).Should().BeInRange(1f, 48f, "a pool drifts about its place");

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Graphics.Batching.Vertices;
 
 namespace Carbon.Graphics.Batching.Geometry;
@@ -17,8 +18,13 @@ internal sealed class ShapeBuffer
 
     private readonly VertexColor[] _vertices = new VertexColor[MaxVertices];
     private readonly ushort[] _indices = new ushort[MaxIndices];
+    // The triangles of a group while they are being split at a line.
+    private readonly ushort[] _split = new ushort[MaxIndices];
     private int _vertexCount;
     private int _indexCount;
+
+    // Vertices less opaque than this cast no edge: a shadow or a glow is not the body.
+    private const uint SolidAlpha = 200u;
 
     /// <summary>Gets the queued vertices.</summary>
     public ReadOnlySpan<VertexColor> Vertices => _vertices.AsSpan(0, _vertexCount);
@@ -52,20 +58,120 @@ internal sealed class ShapeBuffer
     public void Veil(int first, float top, float bottom, uint colour, float mix)
     {
         uint share = (uint)(Math.Clamp(mix, 0f, 1f) * 256f);
-        uint keep = 256u - share;
         for (int i = Math.Max(0, first); i < _vertexCount; i++)
         {
             VertexColor vertex = _vertices[i];
             uint c = vertex.Color;
             if (share > 0u)
             {
-                uint low = ((((c & 0x00FF00FFu) * keep) + ((colour & 0x00FF00FFu) * share)) >> 8) & 0x00FF00FFu;
-                uint green = ((((c & 0x0000FF00u) * keep) + ((colour & 0x0000FF00u) * share)) >> 8) & 0x0000FF00u;
-                c = (c & 0xFF000000u) | low | green;
+                c = Towards(c, colour, share);
             }
 
             _vertices[i] = new VertexColor(vertex.Position.X, Math.Clamp(vertex.Position.Y, top, bottom), c);
         }
+    }
+
+    /// <summary>
+    /// Takes the colours below <paramref name="line"/> of the triangles queued since <paramref name="first"/>
+    /// <paramref name="mix"/> of the way to <paramref name="colour"/>, keeping their alpha. A triangle that crosses the
+    /// line is split there, so no colour changes outside what was drawn.
+    /// </summary>
+    /// <returns>Where the solid triangles meet the line; left above right when none does.</returns>
+    public (float Left, float Right) TintBelow(int first, float line, uint colour, float mix)
+    {
+        first = Math.Max(0, first);
+        int start = _indexCount;
+        while (start >= 3 && _indices[start - 3] >= first)
+        {
+            start -= 3;
+        }
+
+        int count = _indexCount - start;
+        _indices.AsSpan(start, count).CopyTo(_split);
+        _indexCount = start;
+
+        int queued = _vertexCount;
+        uint share = (uint)(Math.Clamp(mix, 0f, 1f) * 256f);
+        (float Left, float Right) edge = (float.PositiveInfinity, float.NegativeInfinity);
+        for (int t = 0; t < count; t += 3)
+        {
+            int a = _split[t];
+            int b = _split[t + 1];
+            int c = _split[t + 2];
+            bool belowA = _vertices[a].Position.Y > line;
+            bool belowB = _vertices[b].Position.Y > line;
+            bool belowC = _vertices[c].Position.Y > line;
+            if (belowA == belowB && belowB == belowC)
+            {
+                this.AddTriangle(a, b, c);
+                continue;
+            }
+
+            // The corner alone on its side goes first.
+            (int apex, int left, int right) = belowA != belowB && belowA != belowC ? (a, b, c) : belowB != belowC && belowB != belowA ? (b, c, a) : (c, a, b);
+            if (!this.Fits(4, 9 + (count - t - 3)))
+            {
+                this.AddTriangle(a, b, c);
+                continue;
+            }
+
+            this.Split(apex, left, right, line, colour, share, ref edge);
+        }
+
+        for (int i = first; i < queued; i++)
+        {
+            VertexColor vertex = _vertices[i];
+            if (vertex.Position.Y > line)
+            {
+                _vertices[i] = new VertexColor(vertex.Position.X, vertex.Position.Y, Towards(vertex.Color, colour, share));
+            }
+        }
+
+        return edge;
+    }
+
+    private void Split(int apex, int left, int right, float line, uint colour, uint share, ref (float Left, float Right) edge)
+    {
+        (Vector2 first, uint firstColor) = this.Meet(apex, left, line);
+        (Vector2 second, uint secondColor) = this.Meet(apex, right, line);
+        if ((_vertices[apex].Color >> 24) >= SolidAlpha)
+        {
+            edge = (MathF.Min(edge.Left, MathF.Min(first.X, second.X)), MathF.Max(edge.Right, MathF.Max(first.X, second.X)));
+        }
+
+        bool apexBelow = _vertices[apex].Position.Y > line;
+        int upperFirst = _vertexCount;
+        this.AddVertex(first.X, first.Y, firstColor);
+        this.AddVertex(second.X, second.Y, secondColor);
+        int lowerFirst = _vertexCount;
+        this.AddVertex(first.X, first.Y, Towards(firstColor, colour, share));
+        this.AddVertex(second.X, second.Y, Towards(secondColor, colour, share));
+
+        // The apex's side is a triangle, the other side a quad.
+        int tip = apexBelow ? lowerFirst : upperFirst;
+        int foot = apexBelow ? upperFirst : lowerFirst;
+        this.AddTriangle(apex, tip, tip + 1);
+        this.AddTriangle(foot, left, right);
+        this.AddTriangle(foot, right, foot + 1);
+    }
+
+    // Where the edge from one vertex to another crosses the line, and its colour there.
+    private (Vector2 At, uint Color) Meet(int from, int to, float line)
+    {
+        Vector2 a = _vertices[from].Position;
+        Vector2 b = _vertices[to].Position;
+        float t = Math.Clamp((line - a.Y) / (b.Y - a.Y), 0f, 1f);
+        return (new Vector2(a.X + ((b.X - a.X) * t), line), Towards(_vertices[from].Color, _vertices[to].Color, (uint)(t * 256f), alpha: true));
+    }
+
+    // Every channel of a colour, or every one but alpha, share/256 of the way to another.
+    private static uint Towards(uint from, uint to, uint share, bool alpha = false)
+    {
+        uint keep = 256u - share;
+        uint low = ((((from & 0x00FF00FFu) * keep) + ((to & 0x00FF00FFu) * share)) >> 8) & 0x00FF00FFu;
+        uint green = ((((from & 0x0000FF00u) * keep) + ((to & 0x0000FF00u) * share)) >> 8) & 0x0000FF00u;
+        uint opacity = alpha ? ((((from >> 24) * keep) + ((to >> 24) * share)) >> 8) << 24 : from & 0xFF000000u;
+        return opacity | low | green;
     }
 
     /// <summary>Forgets every queued shape.</summary>

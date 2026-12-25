@@ -5,78 +5,61 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Boats;
 
-/// <summary>
-/// The wake of a boat: broken runs of cells at the marks of <see cref="BoatWake"/>, which widen from the beam to twice the
-/// beam and fade away where the boat was.
-/// </summary>
+/// <summary>Paints the <see cref="WakeFoam"/> of the marks in <see cref="BoatWake"/>, where there is still water.</summary>
 internal static class BoatWakePainter
 {
-    private static readonly ColorRgba s_foam = new(226, 244, 255, 245);
+    private static readonly ColorRgba s_foam = new(226, 244, 255, 235);
 
-    // The ground is seen at a tilt: depth on screen is foreshortened.
-    private const float Depth = 0.65f;
+    // The shape of a cluster as column and row steps: ragged, longer than it is tall.
+    private static readonly (sbyte Along, sbyte Across)[] s_cluster = [(0, 0), (1, 0), (1, 1), (2, 1), (-1, 0)];
 
     /// <summary>Draws every wake on the water, whoever is aboard by now.</summary>
     /// <param name="batch">The world batch.</param>
     /// <param name="wake">The marks.</param>
+    /// <param name="world">The terrain: nothing is drawn where it is not water.</param>
     /// <param name="time">Render clock in seconds.</param>
-    /// <param name="still">Whether motion is reduced: a mark then fades where it is.</param>
-    public static void Draw(GeometryBatch batch, BoatWake wake, float time, bool still)
+    /// <param name="still">Whether motion is reduced: a cluster then keeps its size.</param>
+    public static void Draw(GeometryBatch batch, BoatWake wake, ChunkWorld2D world, float time, bool still)
     {
         ArgumentNullException.ThrowIfNull(wake);
+        ArgumentNullException.ThrowIfNull(world);
         float px = PixelGround.Pixel(batch);
         for (int slot = 0; slot < BoatWake.Boats; slot++)
         {
             int count = wake.CountAt(slot, time);
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i + 1 < count; i++)
             {
-                Paint(batch, px, wake.MarkAt(slot, i), i, time, still);
+                WakeMark mark = wake.MarkAt(slot, i);
+                if (MathF.Floor(mark.Travelled / WakeFoam.Every) == MathF.Floor(wake.MarkAt(slot, i + 1).Travelled / WakeFoam.Every))
+                {
+                    continue;
+                }
+
+                WakeFoam foam = WakeFoam.Of(in mark, wake.TravelledAt(slot) - mark.Travelled, time, still);
+                ColorRgba colour = s_foam.WithAlpha((byte)(s_foam.A * foam.Alpha));
+                Cluster(batch, px, world, foam.Port, mark.Heading, foam.Cells, colour);
+                Cluster(batch, px, world, foam.Starboard, mark.Heading, foam.Cells, colour);
             }
         }
     }
 
-    private static void Paint(GeometryBatch batch, float px, in WakeMark mark, int index, float time, bool still)
+    private static void Cluster(GeometryBatch batch, float px, ChunkWorld2D world, Vector2 at, Vector2 heading, int cells, ColorRgba colour)
     {
-        float age = (time - mark.Born) / BoatWake.Seconds;
-        float spread = still ? 0.5f : 0.5f + (0.5f * age);
-        Vector2 side = new(-mark.Heading.Y * mark.Beam * spread, mark.Heading.X * mark.Beam * spread * Depth);
-        // Bright for most of its life and gone quickly at the end; the young foam is two cells thick.
-        ColorRgba colour = s_foam.WithAlpha((byte)(s_foam.A * (1f - (age * age))));
-        int thick = age < 0.55f ? 2 : 1;
-
-        // Chance by place, so a mark keeps its gaps for as long as it lives.
-        int chance = Hash((int)(mark.Position.X / px), (int)(mark.Position.Y / px));
-        if ((chance & 7) != 0)
+        if (world.GetWaterDepthAt(at) <= 0f)
         {
-            Run(batch, px, mark.Position + side, mark.Heading, 4 + ((chance >> 2) & 3), thick, colour);
+            return;
         }
 
-        if (((chance >> 3) & 7) != 0)
-        {
-            Run(batch, px, mark.Position - side, mark.Heading, 4 + ((chance >> 4) & 3), thick, colour);
-        }
-
-        // The churned water right behind the stern.
-        if (index < 5)
-        {
-            Vector2 aside = new Vector2(-mark.Heading.Y, mark.Heading.X * Depth) * (((chance & 3) - 1.5f) * 2f * px);
-            Run(batch, px, mark.Position + aside, mark.Heading, 2 + (chance & 1), thick, colour);
-        }
-    }
-
-    // A few cells on the grid along the way the boat went.
-    private static void Run(GeometryBatch batch, float px, Vector2 from, Vector2 heading, int cells, int thick, ColorRgba colour)
-    {
-        Vector2 step = new(heading.X * px, heading.Y * px);
+        Vector2 ahead = heading * px;
+        Vector2 across = new(-heading.Y * px, heading.X * px);
         for (int i = 0; i < cells; i++)
         {
-            Vector2 at = from - (step * i);
-            PixelGround.Block(batch, px, (int)MathF.Round(at.X / px), (int)MathF.Round(at.Y / px), thick, thick, colour);
+            Vector2 cell = at - (ahead * s_cluster[i].Along) + (across * s_cluster[i].Across);
+            PixelGround.Block(batch, px, (int)MathF.Round(cell.X / px), (int)MathF.Round(cell.Y / px), 1, 1, colour);
         }
     }
-
-    private static int Hash(int x, int y) => (int)(((uint)((x * 73856093) ^ (y * 19349663)) >> 7) & 63u);
 }

@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -27,6 +28,9 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
 internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, MonsterSpectacle spectacle)
 {
+    // Vertices a rig may need, so that it stays in one piece for the water to tint.
+    private const int RigRoom = 8192;
+
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
 
@@ -72,6 +76,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         WadingRenderer.Wade wade = footing.Wade;
         bool remoteRiding = footing.IsRiding;
         bool suppressWade = footing.ClearOfWater;
+        WaterFeel water = new(feel.ReduceMotion, feel.ReduceFlashes, plain);
         MountScene mounted = default;
         if (remote.Kind == EntityKind.Player)
         {
@@ -93,12 +98,12 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         }
         else if (boat.Boat is not null)
         {
-            BoatPresenter.DrawBehind(batch, in boat);
+            BoatPresenter.DrawBehind(batch, in boat, world.ChunkWorld);
         }
 
         if (mounted.Mount is null && !boat.ShowsHull && wade.IsWading && !suppressWade)
         {
-            WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, wadeSeed);
+            WadingRenderer.DrawBehind(batch, footPos, in wade, remote.Velocity, animTime, wadeSeed, water);
         }
 
         // While it arrives or rears, the spectacle says how the figure stands.
@@ -314,6 +319,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 }
 
                 int veil = arriving ? batch.BeginVeil() : 0;
+                int bodyMark = batch.BeginVeil(RigRoom);
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
@@ -347,6 +353,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                         Upright = acting && feel.ReduceMotion,
                     }, remote.HitFlashRemaining, remoteDead),
                     reduceFlashes: feel.ReduceFlashes);
+                if (!suppressWade && !boat.ShowsHull && !arriving)
+                {
+                    WadingRenderer.DrawFront(batch, bodyMark, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, animTime, wadeSeed, water);
+                }
+
                 if (arriving)
                 {
                     ArrivalVeil.End(batch, veil, in posed, stand.Y, drawnHeight);
@@ -362,12 +373,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     spectacle.Draw(batch, remote.NetworkId, ArrivalLayer.Front);
                 }
 
-                if (!suppressWade && !boat.ShowsHull && !arriving)
-                {
-                    WadingRenderer.DrawFront(batch, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, animTime, wadeSeed);
-                }
-
-                BoatPresenter.DrawFront(batch, in boat);
+                BoatPresenter.DrawFront(batch, in boat, world.ChunkWorld);
                 MountPresenter.DrawFront(batch, in mounted);
 
                 if (!remoteDead && !arriving)

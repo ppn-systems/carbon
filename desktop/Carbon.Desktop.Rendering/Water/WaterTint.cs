@@ -1,0 +1,41 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Biomes;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
+
+namespace Carbon.Desktop.Rendering.Water;
+
+/// <summary>What colour the water takes a body to, and how far.</summary>
+internal static class WaterTint
+{
+    /// <summary>How far a diver's colours go to the water of their depth.</summary>
+    public const float Diving = 0.35f;
+
+    private const float Shallow = 110f / 255f;
+    private const float Deepest = 190f / 255f;
+
+    private static readonly BiomeSurfaceStyle s_fallback = BiomeSurfaceStyle.FromGround(new Vector3(56f, 155f, 184f));
+
+    /// <summary>Gets how strong the water is over the part of a body under its surface, at a wading depth of 0 to 1.</summary>
+    public static float Under(float depth) => float.Lerp(Shallow, Deepest, Math.Clamp(depth, 0f, 1f));
+
+    /// <summary>
+    /// Gets the colour of the water at a place: the shallow-water ground, lifted towards the sandy shelf where it is
+    /// shallow, as the terrain bakes its shore.
+    /// </summary>
+    public static ColorRgba At(IVectorArtLibrary? art, Vector2 place, float tileSize, float depth)
+    {
+        BiomeSurfaceStyle style = art is not null && art.TryGetBiome((byte)BiomeKind.ShallowWater, out CompiledBiomeArt? water)
+            ? water.Surface
+            : s_fallback;
+        TerrainSurface.Field field = TerrainSurface.Sample(place.X / tileSize, place.Y / tileSize);
+        float shelf = Math.Clamp((0.6f - depth) * 0.6f, 0f, 0.36f);
+        return TerrainSurface.ToColor(Vector3.Lerp(TerrainSurface.Ground(style, 0, in field), ShoreShelf.Color, shelf), 255);
+    }
+}

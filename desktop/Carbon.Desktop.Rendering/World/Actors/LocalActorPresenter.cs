@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -31,6 +32,9 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts)
 {
     private const string DownedClip = "downed";
+
+    // Vertices a rig may need, so that it stays in one piece for the water to tint.
+    private const int RigRoom = 8192;
     private const string WalkClip = "walk";
     private const ulong LocalActorTrackKey = ulong.MaxValue;
 
@@ -122,6 +126,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             clip = "idle";
         }
 
+        WaterFeel water = new(feel.ReduceMotion, feel.ReduceFlashes, plain);
         BoatSailor sailor = new(LocalActorTrackKey, footing.Boat, footPos, dir8, velocity);
         BoatScene boat = boats.Prepare(in sailor, feel, batch.MinLineThickness > 0f, animTime);
         if (footing.Aboard && !isNorm && restClip is null && clip != ActorClipResolver.EatClip)
@@ -160,12 +165,12 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         }
         else if (boat.Boat is not null)
         {
-            BoatPresenter.DrawBehind(batch, in boat);
+            BoatPresenter.DrawBehind(batch, in boat, world.ChunkWorld);
         }
 
         if (mounted.Mount is null && !boat.ShowsHull && wade.IsWading && !suppressWade)
         {
-            WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, 1u);
+            WadingRenderer.DrawBehind(batch, footPos, in wade, velocity, animTime, 1u, water);
         }
 
         float eval = downed
@@ -262,6 +267,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
             }
 
+            int bodyMark = batch.BeginVeil(RigRoom);
             VectorRigRenderer.DrawEntityRig(
                 batch,
                 rig,
@@ -297,6 +303,11 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 reduceFlashes: feel.ReduceFlashes,
                 heldTipAngle: fishing.RodAngle,
                 heldTip: _rodTip);
+            if (!suppressWade && !boat.ShowsHull)
+            {
+                WadingRenderer.DrawFront(batch, bodyMark, art, tileSize, footPos, in wade, velocity, animTime, 1u, water);
+            }
+
             rodTip = _rodTip.Position ?? rodTip;
             if (!downed)
             {
@@ -323,12 +334,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             ActorFeedbackRenderer.DrawEatFeedback(batch, stand + jumpOffset, dir8, world.LocalPlayerEatProgress, animTime);
         }
 
-        if (!suppressWade && !boat.ShowsHull)
-        {
-            WadingRenderer.DrawFront(batch, art, tileSize, footPos, in wade, velocity, animTime, 1u);
-        }
-
-        BoatPresenter.DrawFront(batch, in boat);
+        BoatPresenter.DrawFront(batch, in boat, world.ChunkWorld);
         MountPresenter.DrawFront(batch, in mounted);
         FishingPresenter.Draw(batch, art, in fishing, rodTip, entityPos);
     }

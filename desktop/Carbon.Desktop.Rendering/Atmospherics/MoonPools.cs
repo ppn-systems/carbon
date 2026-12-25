@@ -4,12 +4,17 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
+using Carbon.Maps.Props;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
 /// Pools of moonlight: soft cool lights standing on a hashed grid of the world and drifting slowly, so a night has
-/// shape. Only the pools are lighter; the darkness around them is ADR-068's.
+/// shape. Only the pools are lighter; the darkness around them is ADR-068's. A pool is light in a clearing: none lies
+/// on water, in the deep shade of trees or in a cave.
 /// </summary>
 internal sealed class MoonPools
 {
@@ -26,6 +31,10 @@ internal sealed class MoonPools
 
     // How far from its place a pool's light can fall: the largest radius and the drift.
     private const float PoolHalfWidth = 150f + DriftUnits;
+
+    // This many crowns about a place make its shade deep.
+    private const int DeepShadeTrees = 2;
+    private const float ShadeReach = 80f;
 
     private readonly WildSpots _spots = new(Max);
 
@@ -52,8 +61,10 @@ internal sealed class MoonPools
     /// <param name="min">View top-left.</param>
     /// <param name="max">View bottom-right.</param>
     /// <param name="intensity">From <see cref="Intensity"/>.</param>
-    public void Collect(List<PointLight> lights, float time, Vector2 min, Vector2 max, float intensity)
+    /// <param name="world">The ground the pools ask.</param>
+    public void Collect(List<PointLight> lights, float time, Vector2 min, Vector2 max, float intensity, ChunkWorld2D world)
     {
+        ArgumentNullException.ThrowIfNull(world);
         if (intensity <= 0f)
         {
             return;
@@ -74,7 +85,7 @@ internal sealed class MoonPools
 
                 // Only a pool whose light can touch the view.
                 Vector2 home = WildGrid.Point(cx, cy, Cell, seed);
-                if (Vector2.Distance(home, Vector2.Clamp(home, min, max)) <= Radius(seed) + DriftUnits)
+                if (Vector2.Distance(home, Vector2.Clamp(home, min, max)) <= Radius(seed) + DriftUnits && Takes(world, home, Radius(seed)))
                 {
                     _spots.Offer(home, seed);
                 }
@@ -85,5 +96,45 @@ internal sealed class MoonPools
         {
             lights.Add(new PointLight(Position(spot.Position, spot.Seed, time), Radius(spot.Seed), s_moon, intensity));
         }
+    }
+
+    /// <summary>Gets whether the ground at a place takes a pool of this radius.</summary>
+    public static bool Takes(ChunkWorld2D world, Vector2 home, float radius)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        float half = radius * 0.5f;
+        return WildGrid.BiomeAt(world, world.TileSize, home) != BiomeKind.Cavern &&
+            IsDry(world, home) &&
+            IsDry(world, home + new Vector2(half, 0f)) &&
+            IsDry(world, home - new Vector2(half, 0f)) &&
+            IsDry(world, home + new Vector2(0f, half)) &&
+            IsDry(world, home - new Vector2(0f, half)) &&
+            !IsDeepShade(world, home);
+    }
+
+    private static bool IsDry(ChunkWorld2D world, Vector2 at) => world.GetWaterDepthAt(at) <= 0f;
+
+    private static bool IsDeepShade(ChunkWorld2D world, Vector2 at)
+    {
+        int crowns = 0;
+        foreach (Chunk2D chunk in world.ActiveChunks)
+        {
+            chunk.GetBounds(world.TileSize, out float minX, out float minY, out float maxX, out float maxY);
+            if (at.X < minX - ShadeReach || at.X > maxX + ShadeReach || at.Y < minY - ShadeReach || at.Y > maxY + ShadeReach)
+            {
+                continue;
+            }
+
+            for (int i = 0; i < chunk.Props.Count && crowns < DeepShadeTrees; i++)
+            {
+                MapProp tree = chunk.Props[i];
+                if (tree.HasCanopy && !tree.Destructibility.IsDestroyed && Vector2.DistanceSquared(tree.WorldPosition, at) < ShadeReach * ShadeReach)
+                {
+                    crowns++;
+                }
+            }
+        }
+
+        return crowns >= DeepShadeTrees;
     }
 }
