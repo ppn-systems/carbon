@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -38,82 +39,176 @@ public sealed class HostSignalShutdownTests
     private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(60);
 
     [LinuxAndMacFact]
-    public async Task Host_Sigterm_SavesUnflushedStateAndExitsZero()
+    public Task Host_Sigterm_SavesUnflushedStateAndExitsZero() => WithUnsavedGrantAsync(static async running =>
+    {
+        // Twice: a repeated signal must not end the process before the flush.
+        await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
+        await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
+    });
+
+    [LinuxAndMacFact]
+    public Task Host_SigtermDuringTheFinalSave_FinishesTheSaveAndExitsZero() => WithUnsavedGrantAsync(static async running =>
+    {
+        await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
+        await FinalSaveBegunAsync(running).ConfigureAwait(true);
+        await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
+    });
+
+    // A real host with one grant saved and a second one that only its final flush can save, ended by <paramref name="end"/>.
+    // Saves of a grant fail while the test's trigger stands, so no periodic flush can write the second one, even one that
+    // is still going through the other worlds; the trigger goes once the final save is under way.
+    private static async Task WithUnsavedGrantAsync(Func<RunningHost, Task> end)
     {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-sigterm-");
-        string database = Path.Combine(directory.FullName, "carbon.db");
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
-        ConcurrentQueue<string> log = new();
-        using Process host = new();
-        bool started = false;
         try
         {
-            ushort tcpPort = FreeTcpPort();
-            TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            Configure(host.StartInfo, directory.FullName, database, tcpPort);
-            host.OutputDataReceived += (_, e) => Record(e.Data);
-            host.ErrorDataReceived += (_, e) => Record(e.Data);
-            started = host.Start();
-            host.BeginOutputReadLine();
-            host.BeginErrorReadLine();
-            await Task.WhenAny(ready.Task, host.WaitForExitAsync()).WaitAsync(s_timeout).ConfigureAwait(true);
-            ready.Task.IsCompleted.Should().BeTrue("the host must start; its log:\n{0}", string.Join('\n', log));
-
-            TcpSession owner = await EnterWorldAsync(tcpPort, "sigtermowner").ConfigureAwait(true);
-            await using (owner.ConfigureAwait(true))
+            RunningHost running = await RunningHost.StartAsync(directory.FullName).ConfigureAwait(true);
+            await using (running.ConfigureAwait(true))
             {
-                TcpSession guest = await EnterWorldAsync(tcpPort, "sigtermguest").ConfigureAwait(true);
+                TcpSession owner = running.Owner;
+                TcpSession guest = await EnterWorldAsync(running.Port, "sigtermguest").ConfigureAwait(true);
                 await using (guest.ConfigureAwait(true))
                 {
                     // The first grant reaching the database marks a periodic flush, so the next one is ten seconds away.
                     await GrantAsync(owner, "sigtermguest").ConfigureAwait(true);
-                    using CancellationTokenSource flushDeadline = new(s_timeout);
-                    while (CountGrants(database) < 1)
-                    {
-                        await Task.Delay(100, flushDeadline.Token).ConfigureAwait(true);
-                    }
+                    await Eventually.UntilAsync(() => CountGrants(running.Database) >= 1, "the first grant reaches the database", pauseMilliseconds: 100).ConfigureAwait(true);
 
+                    await ExecuteAsync(running.Database, "CREATE TRIGGER held BEFORE INSERT ON build_permissions BEGIN SELECT RAISE(ABORT, 'held by the test'); END;").ConfigureAwait(true);
                     await GrantAsync(guest, "sigtermowner").ConfigureAwait(true);
-                    CountGrants(database).Should().Be(1, "the second grant must still be unsaved when the signal arrives");
+                    CountGrants(running.Database).Should().Be(1, "the second grant must still be unsaved when the signal arrives");
 
-                    // Twice: a repeated signal must not end the process before the flush.
-                    await SendSigtermAsync(host.Id).ConfigureAwait(true);
-                    await SendSigtermAsync(host.Id).ConfigureAwait(true);
-                    await host.WaitForExitAsync().WaitAsync(s_timeout).ConfigureAwait(true);
-                }
-            }
-
-            // Both, so a failure shows whether the state was lost and how the process ended.
-            using AssertionScope outcome = new();
-            CountGrants(database).Should().Be(2, "the final flush saves what no periodic flush had");
-            host.ExitCode.Should().Be(0, "SIGTERM is an orderly stop; the host's log:\n{0}", string.Join('\n', log));
-
-            void Record(string? line)
-            {
-                if (line is null)
-                {
-                    return;
+                    await end(running).ConfigureAwait(true);
+                    await FinalSaveBegunAsync(running).ConfigureAwait(true);
+                    await ExecuteAsync(running.Database, "DROP TRIGGER held;").ConfigureAwait(true);
+                    await running.WaitForExitAsync().ConfigureAwait(true);
                 }
 
-                log.Enqueue(line);
-                if (line.Contains("Carbon.Host ready", StringComparison.Ordinal))
-                {
-                    _ = ready.TrySetResult();
-                }
+                // Both, so a failure shows whether the state was lost and how the process ended.
+                using AssertionScope outcome = new();
+                CountGrants(running.Database).Should().Be(2, "the final flush saves what no periodic flush had");
+                running.ExitCode.Should().Be(0, "SIGTERM is an orderly stop; the host's log:\n{0}", running.Log);
             }
         }
         finally
         {
-            if (started && !host.HasExited)
-            {
-                host.Kill(entireProcessTree: true);
-                await host.WaitForExitAsync().ConfigureAwait(true);
-            }
-
             PacketRegistry.Configure(null);
             SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
+        }
+    }
+
+    private static Task FinalSaveBegunAsync(RunningHost running) =>
+        Eventually.UntilAsync(() => running.Logged("Final persistence flush failed"), "the final save begins");
+
+    private static async Task ExecuteAsync(string database, string sql)
+    {
+        using SqliteConnection connection = new("Data Source=" + database + ";Pooling=False");
+        await connection.OpenAsync().ConfigureAwait(true);
+        using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = sql;
+        _ = await command.ExecuteNonQueryAsync().ConfigureAwait(true);
+    }
+
+    // The host process, its log and the session of the first player in it.
+    private sealed class RunningHost : IAsyncDisposable
+    {
+        private const int StartAttempts = 3;
+
+        private readonly Process _process = new();
+        private readonly ConcurrentQueue<string> _log = new();
+        private bool _started;
+
+        private RunningHost(string directory)
+        {
+            this.Database = Path.Combine(directory, "carbon.db");
+            this.Port = FreeTcpPort();
+            Configure(_process.StartInfo, directory, this.Database, this.Port);
+            _process.OutputDataReceived += (_, e) => this.Record(e.Data);
+            _process.ErrorDataReceived += (_, e) => this.Record(e.Data);
+        }
+
+        public string Database { get; }
+
+        public ushort Port { get; }
+
+        public TcpSession Owner { get; private set; } = null!;
+
+        public int ProcessId => _process.Id;
+
+        public int ExitCode => _process.ExitCode;
+
+        public string Log => string.Join('\n', _log);
+
+        public bool Logged(string text) => _log.Any(line => line.Contains(text, StringComparison.Ordinal));
+
+        /// <summary>
+        /// Starts the host and signs the first player in. A free port can be taken before the host binds it, so a host
+        /// that says so is started again with new ones.
+        /// </summary>
+        public static async Task<RunningHost> StartAsync(string directory)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                RunningHost running = new(directory);
+                try
+                {
+                    await running.LaunchAsync().ConfigureAwait(true);
+                    return running;
+                }
+                catch (Exception failure) when (failure is not OutOfMemoryException)
+                {
+                    // A host that lost the port is on its way out; its whole log is read once it is gone.
+                    await running.DisposeAsync().ConfigureAwait(true);
+                    bool portTaken = running.Logged("Address already in use");
+                    if (!portTaken || attempt == StartAttempts)
+                    {
+                        throw new InvalidOperationException($"the host did not start; its log:\n{running.Log}", failure);
+                    }
+                }
+            }
+        }
+
+        public Task WaitForExitAsync() => _process.WaitForExitAsync().WaitAsync(s_timeout);
+
+        public async ValueTask DisposeAsync()
+        {
+            if (this.Owner is not null)
+            {
+                await this.Owner.DisposeAsync().ConfigureAwait(true);
+            }
+
+            if (_started)
+            {
+                if (!_process.HasExited)
+                {
+                    _process.Kill(entireProcessTree: true);
+                }
+
+                // Also for one that left by itself: this is what reads the rest of its output.
+                await _process.WaitForExitAsync().ConfigureAwait(true);
+            }
+
+            _process.Dispose();
+        }
+
+        private async Task LaunchAsync()
+        {
+            _started = _process.Start();
+            _process.BeginOutputReadLine();
+            _process.BeginErrorReadLine();
+            (await Eventually.HoldsAsync(() => this.Logged("Carbon.Host ready") || _process.HasExited, pauseMilliseconds: 50, limit: s_timeout).ConfigureAwait(true))
+                .Should().BeTrue("the host starts, within {0} seconds", s_timeout.TotalSeconds);
+            this.Owner = await EnterWorldAsync(this.Port, "sigtermowner").ConfigureAwait(true);
+        }
+
+        private void Record(string? line)
+        {
+            if (line is not null)
+            {
+                _log.Enqueue(line);
+            }
         }
     }
 

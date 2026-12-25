@@ -7,6 +7,7 @@ using System.IO.Compression;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Rendering.Capture;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -24,7 +25,7 @@ public sealed class ScreenshotTests : IDisposable
     public async Task TwoPicturesOfOneSecond_AreTwoFiles_AndEachNoticeNamesItsOwn()
     {
         string folder = Path.Combine(_root, "screenshots");
-        ScreenshotKeeper keeper = new(new PictureFolder(folder), new Stopped());
+        ScreenshotKeeper keeper = new(new PictureFolder(folder), new ManualClock(new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero)));
 
         keeper.Keep(Picture());
         keeper.Keep(Picture());
@@ -44,7 +45,7 @@ public sealed class ScreenshotTests : IDisposable
     {
         string file = Path.Combine(_root, "not-a-folder");
         await File.WriteAllTextAsync(file, "taken").ConfigureAwait(true);
-        ScreenshotKeeper keeper = new(new PictureFolder(file), new Stopped());
+        ScreenshotKeeper keeper = new(new PictureFolder(file), new ManualClock(new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero)));
 
         keeper.Keep(Picture());
         await keeper.Writing.ConfigureAwait(true);
@@ -60,7 +61,7 @@ public sealed class ScreenshotTests : IDisposable
         int made = 0;
         ScreenshotKeeper keeper = new(
             new PictureFolder(folder, file => ++made == 1 ? new FullDisk(file) : throw new InvalidOperationException("Tried another name.")),
-            new Stopped());
+            new ManualClock(new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero)));
 
         keeper.Keep(Picture());
         await keeper.Writing.ConfigureAwait(true);
@@ -102,11 +103,4 @@ public sealed class ScreenshotTests : IDisposable
     }
 
     private static FramePicture Picture() => new(2, 2, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-
-    private sealed class Stopped : TimeProvider
-    {
-        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
-
-        public override DateTimeOffset GetUtcNow() => new(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
-    }
 }

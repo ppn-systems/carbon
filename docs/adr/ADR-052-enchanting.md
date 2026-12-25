@@ -79,9 +79,10 @@ so an XP-priced table would compete with levelling. The only per-item progressio
   gear list, the art and the input routing, so no new structure, recipe, art or placement rule. The tab is visual, with
   no explanatory sentences in the panel or the HUD: item slot, scroll slot (icon + count), the item's lines (name and
   rank), line pips (filled / empty / locked), the gold cost as a coin + number, a scroll picker (icon + count), a confirm
-  button, a pixel rune result effect with the new line's name floating up, and a shake plus red flash on a refusal.
-  Line effects, tier, budgets, how many enchants can still roll, the cleanse/reroll price and why the button is off
-  appear only in hover tips.
+  button, a pixel rune result effect with the new line's name floating up, and a shake with red sparks on a refusal.
+  Each line shows its effect beside its name, and why the button is off stands above the button (amended by prompt
+  177: a tip nobody opens explained neither). Tier, budgets, how many enchants can still roll and the cleanse/reroll
+  price appear in hover tips.
   Tooltips list lines as `Keen Edge III (+6% damage)`; enchanted items get a crisp pixel glint in slots, on loot drops
   and at the held weapon's tip (corner ticks at Low quality, twinkling stars from Medium, a sheen at High).
 

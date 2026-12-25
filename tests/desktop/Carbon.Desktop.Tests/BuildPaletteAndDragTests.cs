@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
@@ -62,7 +64,7 @@ public sealed class BuildPaletteAndDragTests
     {
         RectangleF standard = BuildPaletteWidget.ComputePanelBounds(1280, 720);
         standard.Width.Should().Be(680f);
-        standard.Height.Should().Be(220f);
+        standard.Height.Should().Be(228f);
         standard.X.Should().Be(300f);
         standard.Bottom.Should().Be(720f - 14f);
 
@@ -96,7 +98,7 @@ public sealed class BuildPaletteAndDragTests
         state.Rotation.Should().Be(StructureRotation.East);
 
         // Orders tab (7th tab)
-        RectangleF ordersRect = BuildPaletteLayout.GetTabRect(in panel, 6);
+        RectangleF ordersRect = UiTabStrip.TabRect(BuildPaletteLayout.GetTabsRect(in panel), 6, BuildCategoryTabs.Count);
         Vector2 ordersTab = new(ordersRect.X + (ordersRect.Width * 0.5f), ordersRect.Y + (ordersRect.Height * 0.5f));
         widget.TryHandleClick(ordersTab, world, state, 1280, 720).Should().BeTrue();
         state.IsOrdersTabSelected.Should().BeTrue();
@@ -139,7 +141,7 @@ public sealed class BuildPaletteAndDragTests
         IWorldReadModel world = Substitute.For<IWorldReadModel>();
         world.StructureDefinitions.Returns(StructureCatalog.LoadEmbedded());
         RectangleF panel = BuildPaletteWidget.ComputePanelBounds(1280, 720);
-        RectangleF tab = BuildPaletteLayout.GetTabRect(in panel, 6);
+        RectangleF tab = UiTabStrip.TabRect(BuildPaletteLayout.GetTabsRect(in panel), 6, BuildCategoryTabs.Count);
         Vector2 ordersTab = new(tab.X + (tab.Width * 0.5f), tab.Y + (tab.Height * 0.5f));
         state.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
 
@@ -151,35 +153,53 @@ public sealed class BuildPaletteAndDragTests
         state.ToolMode.Should().Be(BuildToolMode.Repair);
     }
 
-    [Fact]
-    public void BuildPaletteWidget_PageButton_ReachesEveryDecorationPieceAndWrapsAround()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BuildPaletteWidget_PagerAndWheel_ReachEveryPieceOfTheLongestCategoryBothWays(bool wheel)
     {
         BuildPaletteWidget widget = new();
         BuildPaletteState state = new() { IsOpen = true };
+        StructureCatalog catalog = StructureCatalog.LoadEmbedded();
         state.SelectCategory(StructureCategory.Furniture);
         IWorldReadModel world = Substitute.For<IWorldReadModel>();
-        world.StructureDefinitions.Returns(StructureCatalog.LoadEmbedded());
+        world.StructureDefinitions.Returns(catalog);
         RectangleF panel = BuildPaletteWidget.ComputePanelBounds(1280, 720);
-        RectangleF last = BuildPaletteLayout.GetCardRect(in panel, 7);
-        Vector2 pager = new(last.X + (last.Width * 0.5f), last.Y + (last.Height * 0.5f));
-        HashSet<StructureKind> reached = [];
+        RectangleF pager = BuildPaletteLayout.GetPagerRect(in panel);
+        StructureKind[] every = [.. catalog.Definitions.Where(d => d.Buildable && d.Category == StructureCategory.Furniture).Select(d => d.Type)];
+        every.Length.Should().BeGreaterThan(8, "the longest category has pages");
 
-        int turns = 0;
-        do
+        foreach (int direction in new[] { 1, -1 })
         {
-            for (int i = 0; i < 7; i++)
+            HashSet<StructureKind> reached = [];
+            int pages = 0;
+            int page;
+            do
             {
-                RectangleF card = BuildPaletteLayout.GetCardRect(in panel, i);
-                _ = widget.TryHandleClick(new Vector2(card.X + 5f, card.Y + 5f), world, state, 1280, 720);
-                _ = reached.Add(state.SelectedStructure);
+                page = state.CategoryPage;
+                for (int i = 0; i < BuildPaletteLayout.CardsPerPage(in panel); i++)
+                {
+                    RectangleF card = BuildPaletteLayout.GetCardRect(in panel, i);
+                    _ = widget.TryHandleClick(new Vector2(card.X + 5f, card.Y + 5f), world, state, 1280, 720);
+                    _ = reached.Add(state.SelectedStructure);
+                }
+
+                if (wheel)
+                {
+                    widget.TryHandleWheel(new Vector2(panel.X + 40f, panel.Y + 80f), direction, world, state, 1280, 720).Should().BeTrue();
+                }
+                else
+                {
+                    RectangleF arrow = direction > 0 ? UiPager.NextRect(in pager) : UiPager.PreviousRect(in pager);
+                    _ = widget.TryHandleClick(new Vector2(arrow.X + 2f, arrow.Y + 2f), world, state, 1280, 720);
+                }
+
+                pages++;
             }
+            while (state.CategoryPage != page && pages < 10);
 
-            widget.TryHandleClick(pager, world, state, 1280, 720).Should().BeTrue();
-            turns++;
+            reached.Should().Contain(every, "direction {0}", direction);
+            pages.Should().BeGreaterThan(1);
         }
-        while (state.CategoryPage != 0 && turns < 10);
-
-        state.CategoryPage.Should().Be(0);
-        reached.Should().Contain([StructureKind.RugSmall, StructureKind.FishTank]);
     }
 }

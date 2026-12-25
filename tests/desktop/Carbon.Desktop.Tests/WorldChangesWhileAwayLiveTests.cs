@@ -231,7 +231,7 @@ public sealed class WorldChangesWhileAwayLiveTests
 
             float after = Durability(this.World.Chunks, _tree);
             after.Should().BeLessThan(before, "the chop landed");
-            (await _hero.StepAsync(90, () => Durability(this.Client.ChunkWorld, _tree) <= after).ConfigureAwait(true))
+            (await _hero.StepUntilAsync(() => Durability(this.Client.ChunkWorld, _tree) <= after).ConfigureAwait(true))
                 .Should().BeTrue("the hero is told of the chop wherever they stand");
             this.Client.DrainHudNotifications(notices);
             return [.. notices.Select(notice => notice.Text).Where(text => text == ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, 0))];
@@ -247,7 +247,7 @@ public sealed class WorldChangesWhileAwayLiveTests
             notices.Clear();
 
             this.Client.TryHarvestNearbyProp(out _).Should().BeTrue();
-            (await _hero.StepAsync(90, () => Durability(this.Client.ChunkWorld, _tree) < before).ConfigureAwait(true))
+            (await _hero.StepUntilAsync(() => Durability(this.Client.ChunkWorld, _tree) < before).ConfigureAwait(true))
                 .Should().BeTrue("the key struck the tree");
             this.Client.DrainHudNotifications(notices);
             return [.. notices.Select(notice => notice.Text).Where(text => text == ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, 0))];
@@ -263,7 +263,7 @@ public sealed class WorldChangesWhileAwayLiveTests
         {
             PlayerState hero = this.HeroState();
             this.World.Simulation.EnqueueCommand(SimulationCommand.Teleport(hero.Entity, target));
-            (await _hero.StepAsync(90, () => Vector2.Distance(this.Client.LocalPlayerInterpolatedPosition, target) < 8f).ConfigureAwait(true))
+            (await _hero.StepUntilAsync(() => Vector2.Distance(this.Client.LocalPlayerInterpolatedPosition, target) < 8f).ConfigureAwait(true))
                 .Should().BeTrue("the client follows the hero");
             await this.StepAsync(30).ConfigureAwait(true);
         }
@@ -324,7 +324,7 @@ public sealed class WorldChangesWhileAwayLiveTests
 
         public async Task AssertClientSeesServerAsync()
         {
-            _ = await _hero.StepAsync(90, () => this.Differences().Length == 0).ConfigureAwait(true);
+            _ = await _hero.StepUntilAsync(() => this.Differences().Length == 0).ConfigureAwait(true);
             this.Differences().Should().BeEmpty();
         }
 
@@ -515,11 +515,11 @@ public sealed class WorldChangesWhileAwayLiveTests
             throw new InvalidOperationException("The hero is not in the world.");
         }
 
-        private async Task StepAsync(int ticks) => _ = await _hero.StepAsync(ticks).ConfigureAwait(true);
+        private async Task StepAsync(int ticks) => await _hero.StepAsync(ticks).ConfigureAwait(true);
 
         private async Task<T> RunAsync<T>(Task<T> command)
         {
-            _ = await _hero.StepAsync(30, () => command.IsCompleted).ConfigureAwait(true);
+            _ = await _hero.StepUntilAsync(() => command.IsCompleted).ConfigureAwait(true);
             return await command.ConfigureAwait(true);
         }
 
@@ -535,16 +535,14 @@ public sealed class WorldChangesWhileAwayLiveTests
             }
 
             placed.Should().Be(OpStatus.Ok, "a {0} goes on {1}", kind, tile);
-            (await _hero.StepAsync(300, () => this.World.Chunks.Buildings.TryGetStructure(tile.X, tile.Y, out StructureTile built) && built.Type == kind).ConfigureAwait(true))
+            (await _hero.StepUntilAsync(() => this.World.Chunks.Buildings.TryGetStructure(tile.X, tile.Y, out StructureTile built) && built.Type == kind).ConfigureAwait(true))
                 .Should().BeTrue($"the {kind} is built");
         }
 
         private async Task DemolishAsync((int X, int Y) tile)
         {
             this.World.TryDemolishStructure(Builder, tile.X, tile.Y).Status.Should().Be(OpStatus.Ok);
-            (await _hero.StepAsync(
-                    300,
-                    () => !this.World.Chunks.Buildings.TryGetStructure(tile.X, tile.Y, out _) &&
+            (await _hero.StepUntilAsync(() => !this.World.Chunks.Buildings.TryGetStructure(tile.X, tile.Y, out _) &&
                         !this.World.Chunks.Construction.TryGetSiteAt(tile.X, tile.Y, out _, out _, out _)).ConfigureAwait(true))
                 .Should().BeTrue($"the tile {tile} is cleared");
         }

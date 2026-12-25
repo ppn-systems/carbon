@@ -13,10 +13,10 @@ using Carbon.Contracts.Identity;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -117,7 +117,7 @@ public sealed class TownHubSafeZoneTests
                 "safezone",
                 "SAFEZONE",
                 new PasswordVerifier(string.Empty),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 false)).ConfigureAwait(true);
 
             CharacterRecord hero = new(
@@ -132,7 +132,7 @@ public sealed class TownHubSafeZoneTests
                 100f,
                 0,
                 [],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 WorldId: worldId);
             _ = await characters.TryCreateAsync(hero).ConfigureAwait(true);
 
