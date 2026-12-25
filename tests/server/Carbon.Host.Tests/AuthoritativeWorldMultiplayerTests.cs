@@ -411,6 +411,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
             List<(ushort SlotIndex, ItemSlot Slot)> advInv = [];
             world.TryGetInventorySnapshot(405UL, advInv).Should().BeTrue();
             advInv.Single(s => s.SlotIndex == 5).Slot.Quantity.Should().Be(1);
+            for (int cdTick = 0; cdTick < 30; cdTick++)
+            {
+                world.StepFixedTick(); // a refused scroll starts its wait too, as the client does
+            }
 
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), 8).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
