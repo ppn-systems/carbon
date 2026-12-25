@@ -93,7 +93,7 @@ internal static class CaptureCompletenessSamples
 
         using CodexStatusSync status = new()
         {
-            DiscoveredBiomeMask = uint.MaxValue,
+            DiscoveredBiomeMask = ushort.MaxValue,
             MonsterArchetypeIds = [CrimsonOverlord],
             MonsterKillCounts = [200U],
             DiscoveredItemIds = [.. found],
