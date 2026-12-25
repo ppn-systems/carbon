@@ -23,5 +23,5 @@ public sealed record DefenceRuin(
     ulong OwnerId,
     int Width,
     int Height,
-    IReadOnlyList<StructureKind> Floors,
+    IReadOnlyList<CoveredFloor> Floors,
     FurnaceState Furnace);

@@ -7,12 +7,16 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
+using Carbon.Items.Repair;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
 /// <summary>How worn a piece is: the share of its durability and the colour of that share, one answer for every view.</summary>
 internal readonly record struct ItemWear(float Share, ColorRgba Color)
 {
+    /// <summary>Gets the colour of a share of durability, for a gauge that moves.</summary>
+    public static ColorRgba ColorOf(RepairTable repair, float share) => DurabilityBarStyle.GetFill(repair, share, 1f);
+
     /// <summary>Gets the wear of <paramref name="item"/>, or nothing when it cannot wear or is whole.</summary>
     public static ItemWear? Of(ItemRules rules, in ItemSlot item)
     {
