@@ -49,7 +49,7 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public WorldDirectory World { get; private set; } = null!;
 
-    public SocialService Social { get; private set; } = null!;
+    public SocialParts Social { get; private set; } = null!;
 
     public GameEconomy Economy { get; } = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
@@ -88,7 +88,7 @@ internal sealed class GuildVaultFixture : IDisposable
         f.Vault = new GateVaultStore(f.Stores.GuildVault);
         f.World = f.NewDirectory();
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
-        f.Social = new SocialService(
+        f.Social = new SocialParts(
             new SocialRules(),
             f.Sink,
             f.Lines,
@@ -99,7 +99,7 @@ internal sealed class GuildVaultFixture : IDisposable
             vault: f.Vault,
             vaultWorld: vaultWorld?.Invoke(f) ?? f.World,
             vaultConfig: () => f.Config);
-        f.Social.LoadGuilds(await f.Stores.Social.LoadGuildsAsync().ConfigureAwait(true));
+        f.Social.Load(await f.Stores.Social.LoadGuildsAsync().ConfigureAwait(true));
         return f;
     }
 
@@ -157,7 +157,7 @@ internal sealed class GuildVaultFixture : IDisposable
         EnterWorldOutcome entered = (world ?? this.World).TryEnterWorld(connection, record);
         entered.Status.Should().Be(OpStatus.Ok);
         this.NetworkIds[connection] = entered.PlayerNetworkId;
-        this.Social.OnPlayerEntered(connection, record.Id, record.Name, connection);
+        this.Social.Presence.OnPlayerEntered(connection, record.Id, record.Name, connection);
     }
 
     public async Task<CharacterRecord> JoinWorldAsync(ulong connection, string name, long gold = 0L, params (int Slot, ItemSlot Item)[] bag)
@@ -170,7 +170,7 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public async Task FoundAsync(ulong leader, params (ulong Connection, string Name)[] members)
     {
-        await this.Social.GuildAsync(leader, GuildAction.Create, null, "Iron Oath", "IO").ConfigureAwait(true);
+        await this.Social.Requests.GuildAsync(leader, GuildAction.Create, null, "Iron Oath", "IO").ConfigureAwait(true);
         foreach ((ulong connection, string name) in members)
         {
             await this.InviteAsync(leader, connection, name).ConfigureAwait(true);
@@ -179,9 +179,9 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public async Task InviteAsync(ulong leader, ulong connection, string name)
     {
-        await this.Social.GuildAsync(leader, GuildAction.Invite, name).ConfigureAwait(true);
+        await this.Social.Requests.GuildAsync(leader, GuildAction.Invite, name).ConfigureAwait(true);
         this.Lines.Accept(connection);
-        await this.Social.FlushAsync().ConfigureAwait(true);
+        await this.Social.Flushing.FlushAsync().ConfigureAwait(true);
     }
 
     /// <summary>Sends a vault command and steps the worlds until it is answered.</summary>
@@ -200,7 +200,7 @@ internal sealed class GuildVaultFixture : IDisposable
     }
 
     public Task Start(ulong connection, GuildVaultAction action, int vaultSlot = byte.MaxValue, int bagSlot = ushort.MaxValue, int quantity = 0, long gold = 0L) =>
-        this.Social.GuildVaultAsync(connection, new GuildVaultRequest(action, (byte)vaultSlot, (ushort)bagSlot, (ushort)quantity, 0, gold)).AsTask();
+        this.Social.Requests.GuildVaultAsync(connection, new GuildVaultRequest(action, (byte)vaultSlot, (ushort)bagSlot, (ushort)quantity, 0, gold)).AsTask();
 
     public async Task PumpAsync(Task task, WorldDirectory? other = null)
     {

@@ -66,7 +66,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     {
         using SeasonStatus christmas = new() { Season = SeasonKind.Christmas };
         ((SeasonSession)this.SessionField("_season")).OnStatus(christmas);
-        ushort costume = this._session.Festivals.Get(SeasonKind.Christmas)!.CostumeMonster;
+        ushort costume = this._session.Season.Festivals.Get(SeasonKind.Christmas)!.CostumeMonster;
         s_art.TryGetMonster(costume, out CompiledVectorRig? rig).Should().BeTrue();
         RemoteEntityView monster = new(1UL, EntityKind.Monster, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, costume, Rank: rank);
 

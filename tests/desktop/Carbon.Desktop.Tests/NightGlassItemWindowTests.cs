@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Windows;
@@ -95,7 +96,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         _hud.Input.TryHitTestModalCloseButton(cross, Width, Height).Should().BeTrue();
         IGameplayController controller = Substitute.For<IGameplayController>();
         HudPointer pointer = new(
-            Substitute.For<IWorldReadModel>(), controller, Substitute.For<ITraderSession>(),
+            QuietWorld.For<IWorldReadModel>(), controller, Substitute.For<ITraderSession>(),
             Substitute.For<ISocialSession>(), cross, Width, Height);
         _hud.Input.DeliverClick(in pointer).Should().BeTrue();
 

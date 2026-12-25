@@ -54,7 +54,8 @@ internal static class VectorPropRenderer
         float hitFlash = 0f,
         float swayX = 0f,
         float scaleY = 1f,
-        float shine = 0f)
+        float shine = 0f,
+        byte alpha = 255)
     {
         if (art is null)
         {
@@ -83,12 +84,11 @@ internal static class VectorPropRenderer
             return;
         }
 
-        uint h = Seed(in prop);
+        Stand stand = StandOf(in prop, propArt);
+        uint h = stand.Hash;
         CompiledVectorShape[] shapes = propArt.GroundShapesOf(h);
-
-        float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
-        bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
-        float sx = mirror ? -scale : scale;
+        float scale = stand.Scale;
+        float sx = stand.ScaleX;
         float sy = scale * scaleY;
 
         float leanRad = (VectorArtHash.Hash01(h, 1) - 0.5f) * 0.08f;
@@ -113,17 +113,16 @@ internal static class VectorPropRenderer
         };
 
         // Damaged, it leans about its foot, as its crown does; struck, a bush is pressed down to it.
-        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(shapes) * scale));
-        Vector2 origin = AboutFoot(foot, prop.WorldPosition, DamageLean(in prop), scaleY) + shakeOffset;
+        Vector2 origin = AboutFoot(stand.Foot, prop.WorldPosition, DamageLean(in prop), scaleY) + shakeOffset;
 
         // A tree standing on its canopy shade needs no oval of its own under the trunk.
         int first = prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
         for (int i = first; i < shapes.Length; i++)
         {
-            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash);
+            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash, alpha);
         }
 
-        DamageMarks marks = new(origin, 0f, SnappedCell(batch.MinLineThickness, scale));
+        DamageMarks marks = new(origin, 0f, SnappedCell(batch.MinLineThickness, scale), alpha);
         DrawDamage(batch, in prop, propArt, in marks, scale, (leanRad + DamageLean(in prop)) * 26f);
         if (shine > 0f && prop.Category == PropCategory.Mineral)
         {
@@ -182,14 +181,15 @@ internal static class VectorPropRenderer
             return;
         }
 
-        uint h = Seed(in prop);
-        int variant = propArt.SelectVariantIndex(h, out _);
-        bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
-        float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
+        Stand stand = StandOf(in prop, propArt);
+        uint h = stand.Hash;
+        int variant = stand.Variant;
+        bool mirror = stand.Mirror;
+        float scale = stand.Scale;
         BonePose pose = BonePose.Identity;
         pose.TiltRadians = radians;
         CompiledVectorShape[] ground = propArt.GroundShapesOf(h);
-        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(ground) * scale));
+        Vector2 foot = stand.Foot;
 
         // The shadow under it does not turn with it.
         int first = IsContactShadow(ground) ? 1 : 0;
@@ -236,21 +236,18 @@ internal static class VectorPropRenderer
             return;
         }
 
-        uint h = Seed(in prop);
-        int variantIdx = propArt.SelectVariantIndex(h, out _);
-        CompiledVectorShape[] shapes = propArt.CanopyCrowns[propArt.SelectCrownIndex(h)][variantIdx];
-
-        float trunkScale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
+        Stand stand = StandOf(in prop, propArt);
+        CompiledVectorShape[] shapes = propArt.CanopyCrowns[propArt.SelectCrownIndex(stand.Hash)][stand.Variant];
+        float trunkScale = stand.Scale;
         float scale = trunkScale * CanopyScale(in prop);
         float tint = CanopyTint(in prop);
-        bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
+        bool mirror = stand.Mirror;
         float sx = mirror ? -scale : scale;
         float sy = scale;
         float lean = DamageLean(in prop);
         BonePose pose = BonePose.Identity;
         pose.TiltRadians = lean;
-        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(propArt.GroundShapesOf(h)) * trunkScale));
-        Vector2 origin = AboutFoot(foot, prop.WorldPosition + CrownOffset(in prop, propArt, trunkScale, scale, mirror), lean, 1f) + new Vector2(swayX, 0f);
+        Vector2 origin = AboutFoot(stand.Foot, prop.WorldPosition + CrownOffset(in prop, propArt, trunkScale, scale, mirror), lean, 1f) + new Vector2(swayX, 0f);
         origin = SnapToArtPixel(origin, batch.MinLineThickness);
         for (int i = 0; i < shapes.Length; i++)
         {
@@ -259,9 +256,75 @@ internal static class VectorPropRenderer
         }
     }
 
+    /// <summary>Gets the box in world units the crown of <paramref name="prop"/> is drawn in, sway aside.</summary>
+    public static RectangleF CrownBox(in MapProp prop, IVectorArtLibrary? art)
+    {
+        if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt) || !propArt.HasCanopy)
+        {
+            return default;
+        }
+
+        Stand stand = StandOf(in prop, propArt);
+        CompiledVectorShape[] shapes = propArt.CanopyCrowns[propArt.SelectCrownIndex(stand.Hash)][stand.Variant];
+        float scale = stand.Scale * CanopyScale(in prop);
+        Vector2 origin = prop.WorldPosition + CrownOffset(in prop, propArt, stand.Scale, scale, stand.Mirror);
+        return BoxOf(shapes, 0, origin, stand.Mirror ? -scale : scale, scale, stand.Foot, DamageLean(in prop));
+    }
+
+    /// <summary>Gets the box in world units the trunk of <paramref name="prop"/> is drawn in, its shadow aside.</summary>
+    public static RectangleF TrunkBox(in MapProp prop, IVectorArtLibrary? art)
+    {
+        if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt))
+        {
+            return default;
+        }
+
+        Stand stand = StandOf(in prop, propArt);
+        CompiledVectorShape[] shapes = propArt.GroundShapesOf(stand.Hash);
+        return BoxOf(shapes, IsContactShadow(shapes) ? 1 : 0, prop.WorldPosition, stand.ScaleX, stand.Scale, stand.Foot, DamageLean(in prop));
+    }
+
+    // How a prop of full art stands: which variant, how large, which way round and where its foot is.
+    private static Stand StandOf(in MapProp prop, CompiledPropArt propArt)
+    {
+        uint h = Seed(in prop);
+        int variant = propArt.SelectVariantIndex(h, out _);
+        float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
+        Vector2 foot = new(prop.WorldPositionX, prop.WorldPositionY + (BaseOf(propArt.GroundShapesOf(h)) * scale));
+        return new Stand(h, variant, scale, propArt.AllowMirror && ((h >> 5) & 1u) != 0, foot);
+    }
+
+    // The box of shapes hung at an origin, then leaned about the foot as they are drawn.
+    private static RectangleF BoxOf(CompiledVectorShape[] shapes, int first, Vector2 origin, float sx, float sy, Vector2 foot, float lean)
+    {
+        Vector2 min = new(float.MaxValue);
+        Vector2 max = new(float.MinValue);
+        for (int i = first; i < shapes.Length; i++)
+        {
+            shapes[i].Grow(ref min, ref max);
+        }
+
+        if (min.X > max.X)
+        {
+            return default;
+        }
+
+        Vector2 low = new(float.MaxValue);
+        Vector2 high = new(float.MinValue);
+        ReadOnlySpan<Vector2> corners = [min, new Vector2(max.X, min.Y), max, new Vector2(min.X, max.Y)];
+        foreach (Vector2 corner in corners)
+        {
+            Vector2 at = AboutFoot(foot, origin + new Vector2(corner.X * sx, corner.Y * sy), lean, 1f);
+            low = Vector2.Min(low, at);
+            high = Vector2.Max(high, at);
+        }
+
+        return new RectangleF(low.X, low.Y, high.X - low.X, high.Y - low.Y);
+    }
+
     /// <summary>
-    /// Gets how large this tree's crown is drawn (0.86, 1 or 1.14), by where it stands. Only the drawn crown changes: the
-    /// trunk, the collision and the radius that hides what is under it stay.
+    /// Gets how large this tree's crown is drawn (0.86, 1 or 1.14), by where it stands. It changes the drawn crown, the box
+    /// it fades by and the shade under it; the trunk and the collision stay.
     /// </summary>
     public static float CanopyScale(in MapProp prop)
     {
@@ -504,4 +567,9 @@ internal static class VectorPropRenderer
 
     // Where the marks of damage are painted: the prop's origin, how far it has turned, the cell of the grid and its alpha.
     private readonly record struct DamageMarks(Vector2 Origin, float Turn, float Cell, byte Alpha = 255);
+
+    private readonly record struct Stand(uint Hash, int Variant, float Scale, bool Mirror, Vector2 Foot)
+    {
+        public float ScaleX => this.Mirror ? -this.Scale : this.Scale;
+    }
 }

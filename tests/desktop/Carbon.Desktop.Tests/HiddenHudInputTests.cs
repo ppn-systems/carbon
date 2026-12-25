@@ -54,14 +54,14 @@ public sealed partial class WorldGameplaySceneInputTests
     public void HiddenHud_OnDeath_ShowsTheDeathScreenAndItsButtonWorks()
     {
         this.Press(Key.F1);
-        _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+        _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
         RectangleF respawn = DeathWindowLayout.Respawn(1280, 720);
         this.Watch(1.2);
 
         this.Click(MouseButton.Left, new Vector2(respawn.X + (respawn.Width * 0.5f), respawn.Y + (respawn.Height * 0.5f)));
 
         this.Hud.IsVisible.Should().BeTrue();
-        _session.Received().TryRequestRespawn(RespawnMode.Sanctuary);
+        _session.Death.Received().TryRequestRespawn(RespawnMode.Sanctuary);
     }
 
     [Fact]

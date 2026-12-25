@@ -53,8 +53,8 @@ public sealed class LongNameTests
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
-        world.BountyBoard.Returns(new BountyBoardView(
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
+        world.Bounties.Board.Returns(new BountyBoardView(
             1, [new BountyContractView(0, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Completed, 1, 8, 8, 40, 0, 0, 0, 2)]));
         world.Items.Returns(new SyncedItemCatalog());
         world.MonsterIds.Returns([]);

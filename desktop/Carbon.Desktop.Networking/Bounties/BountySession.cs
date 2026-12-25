@@ -23,14 +23,22 @@ namespace Carbon.Desktop.Networking.Bounties;
 /// line, before or after the answer, says that a refusal was about room for the money.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class BountySession(PacketOutbox outbox) : SessionFeature, IBountySession
+/// <param name="clock">The day and hour the boards go by.</param>
+internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : SessionFeature, IBountySession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
+    private readonly BountyClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     private Snapshot _snapshot = new(BountyBoardView.Empty);
     private volatile bool _walletFull;
 
     /// <summary>Gets the latest cached daily bounty board snapshot.</summary>
-    public BountyBoardView CurrentView => Volatile.Read(ref _snapshot).View;
+    public int? ClockDay => _clock.Day;
+
+    /// <inheritdoc/>
+    public float? ClockHour => _clock.Hour;
+
+    /// <inheritdoc/>
+    public BountyBoardView Board => Volatile.Read(ref _snapshot).View;
 
     /// <inheritdoc/>
     public bool TryQuery(int tileX = 0, int tileY = 0) =>
@@ -76,7 +84,7 @@ internal sealed class BountySession(PacketOutbox outbox) : SessionFeature, IBoun
         }
 
         _walletFull = true;
-        BountyBoardView view = this.CurrentView;
+        BountyBoardView view = this.Board;
         if (view.Refusal == BountyRefusal.NotPossible)
         {
             Volatile.Write(ref _snapshot, new Snapshot(view with { Refusal = BountyRefusal.NoRoom }));
@@ -97,7 +105,7 @@ internal sealed class BountySession(PacketOutbox outbox) : SessionFeature, IBoun
         };
         if (pkt.Status != OpStatus.Ok && pkt.SlotIndices.Length == 0)
         {
-            Volatile.Write(ref _snapshot, new Snapshot(this.CurrentView with { Refusal = refusal }));
+            Volatile.Write(ref _snapshot, new Snapshot(this.Board with { Refusal = refusal }));
             return;
         }
 

@@ -24,12 +24,12 @@ public sealed class DeathLiveTests
             LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed { WorldId = LiveWorld.Overworld, Tile = (x, y) }).ConfigureAwait(true);
 
             await OrderAsync(live, alice, WorldAdminActionKind.KillTarget).ConfigureAwait(true);
-            await live.UntilAsync(() => alice.Client.LocalDeath is not null, "the death screen has come").ConfigureAwait(true);
+            await live.UntilAsync(() => alice.Client.Death.View is not null, "the death screen has come").ConfigureAwait(true);
             await OrderAsync(live, alice, WorldAdminActionKind.HealPlayer).ConfigureAwait(true);
-            alice.Client.LocalDeath.Should().NotBeNull("a heal says nothing of the death to the client");
+            alice.Client.Death.View.Should().NotBeNull("a heal says nothing of the death to the client");
 
-            alice.Client.TryRequestRespawn().Should().BeTrue();
-            await live.UntilAsync(() => alice.Client.LocalDeath is null, "the death screen has gone").ConfigureAwait(true);
+            alice.Client.Death.TryRequestRespawn().Should().BeTrue();
+            await live.UntilAsync(() => alice.Client.Death.View is null, "the death screen has gone").ConfigureAwait(true);
 
             Vector2 from = alice.Position;
             await live.UntilAsync(

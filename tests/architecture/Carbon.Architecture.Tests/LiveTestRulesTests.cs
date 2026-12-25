@@ -101,7 +101,8 @@ public sealed partial class LiveTestRulesTests
         int rest = Array.FindIndex(steps, static s => s.StartsWith("name: Test desktop\n", StringComparison.Ordinal));
 
         job.Should().NotContain("matrix:", "parallel jobs are what CI waits for, so the desktop tests are one job");
-        steps[rest].Should().Contain(Run + "\"FullyQualifiedName!~Carbon.Desktop.Tests.Live.\"");
+        steps[rest].Should().Contain("run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx ")
+            .And.Contain("--exclude Carbon.Desktop.Tests.Live. ");
         steps[rest + 1].Should().StartWith("name: Test two live clients\n")
             .And.Contain(Run + "\"FullyQualifiedName~Carbon.Desktop.Tests.Live.\"")
             .And.Contain("timeout-minutes: 3\n")

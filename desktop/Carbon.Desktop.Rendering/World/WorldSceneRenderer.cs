@@ -88,6 +88,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly WorldEffectsPass _effects = new();
     private readonly TownSky _townSky = new();
     private readonly LootDropTracker _loot = new();
+    private readonly HeroSight _sight = new();
     private int _dyingCount;
     private readonly GroundPass _ground;
     private readonly WorldBossOmenPainter _omen = new();
@@ -363,6 +364,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets the screen y of the top of the text the last frame drew over the entity <paramref name="networkId"/>; positive
+    /// infinity when there was none.
+    /// </summary>
+    public float TextTopOf(ulong networkId) => _overlays.TextTopOf(networkId);
+
+    /// <summary>Gets the box of the hero's own plate as the last frame drew it; empty when there was none.</summary>
+    public RectangleF HeroPlateBox => _overlays.HeroPlateBox;
+
     /// <summary>Executes the full multi-pass 2.5D frame render pipeline.</summary>
     public void Render(
         IWorldReadModel world,
@@ -568,7 +578,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         this.DrawArenas(tileSize, frameDt); // on the ground, under everything that stands
         _effects.DrawGround(_geometryBatch, world, this.Quality, _lights, frameDt);
-        RiftView rift = world.Rift;
+        RiftView rift = world.Rift.View;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
@@ -585,6 +595,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _actors.Spectacle.Collect(world, _groundRemotes, _impact, this.Feel, this.Quality == GraphicsQuality.Low, frameDt);
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt, _actors.Spectacle);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
+        _sight.BeginFrame(frameDt, HeroOutline.LocalBox(world, _art));
         this.DrawYSortedPass(world, tileSize, trample);
         _actors.DrawActCells(_geometryBatch); // over what is worked and who works it
 
@@ -593,9 +604,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawRoofs(chunkWorld, playerPos, minX, minY, maxX, maxY);
 
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
-        this.DrawCanopies(playerPos);
+        this.DrawCanopies();
 
-        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, in skyFrame, _lights, _houses?.InView, _feedback, frameDt, _animTime, _townSky, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
+        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, in skyFrame, _lights, _houses?.InView, _feedback, frameDt, _animTime, _townSky, this.Feel.ReduceFlashes, _sight, minX, minY, maxX, maxY);
         this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _sky.Scene.Gloom > 0.02f, this.IsNight(world));
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
@@ -674,7 +685,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     internal void UpdateLightning(IWorldReadModel world, float tileSize, float frameDt)
     {
-        (uint landed, Vector2 strike) = world.LandedStrikes;
+        (uint landed, Vector2 strike) = world.Lightning.Landed();
         float trauma = _lightningImpulse.Step(frameDt, landed, strike, world.LocalPlayerInterpolatedPosition, tileSize, this.Feel.ReduceFlashes);
         _sky.Scene.StrikeBoost = _lightningImpulse.Boost;
         if (trauma > 0f && this.Feel.ScreenShake)
@@ -693,7 +704,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DrawLightning(IWorldReadModel world, in Matrix4x4 viewProj, float tileSize)
     {
         Span<LightningView> strikes = stackalloc LightningView[16];
-        int count = world.CopyLightning(strikes);
+        int count = world.Lightning.Copy(strikes);
         if (count == 0)
         {
             return;
@@ -747,7 +758,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
                     VectorPropRenderer.DrawGround(
                         _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
-                        propPayload.ScaleY, propPayload.Shine);
+                        propPayload.ScaleY, propPayload.Shine, this.TrunkAlpha(in propPayload.Prop));
                     this.DimSpentShrine(world, in propPayload.Prop, tileSize);
                     break;
                 case GroundItemKind.FallingProp:
@@ -784,7 +795,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)
     {
         if (prop.Type == MapPropKind.AncientShrine &&
-            world.Shrines.IsSpent(
+            world.Travel.Shrines.IsSpent(
                 (int)MathF.Floor(prop.WorldPositionX / tileSize),
                 (int)MathF.Floor(prop.WorldPositionY / tileSize)))
         {
@@ -811,7 +822,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _houses?.Lights.Collect(_lights, minX, minY, maxX, maxY, _animTime, _sky.Scene.Light.Night);
     }
 
-    private void DrawCanopies(Vector2 playerPos)
+    // A trunk that stands before the hero lets them show through.
+    private byte TrunkAlpha(in MapProp prop) => prop.HasCanopy
+        ? _sight.Trunk(SightKey(in prop, trunk: true), VectorPropRenderer.TrunkBox(in prop, _art), prop.GroundFootprintY)
+        : byte.MaxValue;
+
+    // Trees do not move, so where one stands names it.
+    private static ulong SightKey(in MapProp prop, bool trunk) =>
+        (((ulong)BitConverter.SingleToUInt32Bits(prop.WorldPositionX) << 32) ^ ((ulong)BitConverter.SingleToUInt32Bits(prop.WorldPositionY) << 1) ^ (trunk ? 1UL : 0UL)) | (1UL << 63);
+
+    private void DrawCanopies()
     {
         _canopyKeys.Sort();
         Span<CanopySortKey> canopyKeys = CollectionsMarshal.AsSpan(_canopyKeys);
@@ -821,7 +841,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             ref readonly CanopyRenderPayload canopyItem = ref payloads[canopyKeys[i].Index];
             MapProp tree = canopyItem.Prop;
             float sway = WindField.SwayWithStrength(_animTime, tree.WorldPosition, _frameWindStrength, tree.Scale);
-            byte alpha = tree.IsUnderCanopy(playerPos) ? (byte)90 : (byte)255;
+            byte alpha = _sight.Over(SightKey(in tree, trunk: false), VectorPropRenderer.CrownBox(in tree, _art), HeroSight.CrownFaded);
             VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX);
             if (alpha == 255)
             {
@@ -878,7 +898,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 this.Feel,
                 showCombatNumbers,
                 fontSet,
-                staticShapes: this.Quality == GraphicsQuality.Low);
+                staticShapes: this.Quality == GraphicsQuality.Low,
+                heroBadge: _vfxLayer.HeroBadgeBox);
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -889,10 +910,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 _feedback,
                 cameraRig,
                 showCombatNumbers,
-                fontSet,
-                chunkWorld.Buildings,
-                maskHouses,
-                activeBuilding);
+                fontSet);
             _placementGhost.DrawText(spriteBatch, overlayFont, cameraRig, tileSize);
             _constructionSites.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);
             spriteBatch.End();

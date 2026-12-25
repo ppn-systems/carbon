@@ -19,6 +19,9 @@ public sealed partial class MultiplayerSessionPartsTests
 {
     private const string Folder = "desktop/Carbon.Desktop.Networking/Session/";
 
+    private const int GameplayControllerMembers = 43;
+    private const int WorldReadModelMembers = 127;
+
     /// <summary>The files that may declare a part of <c>MultiplayerSession</c>. The list only shrinks: do NOT add entries.</summary>
     private static readonly HashSet<string> s_parts = new(StringComparer.Ordinal)
     {
@@ -27,7 +30,6 @@ public sealed partial class MultiplayerSessionPartsTests
         Folder + "MultiplayerSession.Auth.cs",
         Folder + "MultiplayerSession.Config.cs",
         Folder + "MultiplayerSession.Construction.cs",
-        Folder + "MultiplayerSession.Features.cs",
     };
 
     [Fact]
@@ -78,6 +80,77 @@ public sealed partial class MultiplayerSessionPartsTests
         string[] found = [.. FindFeaturesTakingTheSession([("New.cs", text)])];
 
         found.Should().Equal(takes ? ["New.cs"] : []);
+    }
+
+    /// <summary>
+    /// What <c>MultiplayerSession</c> forwards one member at a time, its views included. Both numbers only shrink: a
+    /// feature gets an interface of its own that its session implements, and one property that hands it out.
+    /// </summary>
+    [Theory]
+    [InlineData("IGameplayController", GameplayControllerMembers)]
+    [InlineData("IWorldReadModel", WorldReadModelMembers)]
+    public void SessionInterface_ShouldOnlyShrink(string name, int limit)
+    {
+        Dictionary<string, string> sources = RepositoryLayout.Projects
+            .Where(p => p.Layer == "desktop")
+            .SelectMany(RepositoryLayout.SourceFiles)
+            .Where(path => Path.GetFileName(path).StartsWith('I'))
+            .GroupBy(path => Path.GetFileNameWithoutExtension(path), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => File.ReadAllText(g.First()), StringComparer.Ordinal);
+
+        CountMembers(name, sources).Should().Be(
+            limit,
+            "a new feature gets its own interface and one property (ADR-111); when a member goes, lower the number");
+    }
+
+    [Theory]
+    [InlineData("public interface IA\n{\n    void F();\n\n    int P { get; }\n}", 2)]
+    [InlineData("public interface IA\n{\n    bool F(out (int X, int Y) at)\n    {\n        at = default;\n        return false;\n    }\n\n    bool P => true;\n}", 2)]
+    [InlineData("public interface IA : IB\n{\n    // void Gone();\n    void F();\n}\npublic interface IB\n{\n    void G();\n}", 2)]
+    public void CountMembers_CountsEachMemberOnce_InheritedOnesToo(string text, int members)
+    {
+        Dictionary<string, string> sources = new(StringComparer.Ordinal) { ["IA"] = text, ["IB"] = text };
+
+        CountMembers("IA", sources).Should().Be(members);
+    }
+
+    private static int CountMembers(string name, IReadOnlyDictionary<string, string> sources)
+    {
+        if (!sources.TryGetValue(name, out string? source))
+        {
+            return 0;
+        }
+
+        string code = CommentRegex().Replace(source, string.Empty);
+        Match declaration = Regex.Match(code, $@"\binterface\s+{name}\b(?<bases>[^{{]*)\{{", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        declaration.Success.Should().BeTrue($"{name}.cs declares {name}");
+
+        int members = 0;
+        foreach (string parent in declaration.Groups["bases"].Value.Split([':', ','], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            members += CountMembers(parent, sources);
+        }
+
+        int braces = 0;
+        for (int i = declaration.Index + declaration.Length; i < code.Length && braces >= 0; i++)
+        {
+            char next = code[i];
+            if (next == '{')
+            {
+                braces++;
+            }
+            else if (next == '}')
+            {
+                braces--;
+                members += braces == 0 ? 1 : 0;
+            }
+            else if (next == ';' && braces == 0)
+            {
+                members++;
+            }
+        }
+
+        return members;
     }
 
     private static IEnumerable<string> FindFeaturesTakingTheSession(IEnumerable<(string Path, string Text)> sources) =>

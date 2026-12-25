@@ -70,7 +70,7 @@ public sealed partial class WorldGameplaySceneInputTests
                     this.KeyWhileHeld(scene, Key.E, left);
                     break;
                 case DragEnd.Death:
-                    _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+                    _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
                     this.Pointer(scene, left, down: true, wasDown: true);
                     break;
                 case DragEnd.LeavingTheWorld:

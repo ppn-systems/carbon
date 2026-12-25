@@ -25,7 +25,7 @@ internal static class FarmInteraction
     /// <summary>Adds the farm candidates and returns how many.</summary>
     public static int Collect(IWorldSession session, Span<InteractionCandidate> output)
     {
-        if (session.FarmPlots is not { Rules: { } rules } plots || session.StructureDefinitions is not { } structures)
+        if (session.Farming.Plots is not { Rules: { } rules } plots || session.StructureDefinitions is not { } structures)
         {
             return 0;
         }
@@ -79,7 +79,7 @@ internal static class FarmInteraction
     /// </summary>
     public static FarmPlotView? Shown(IWorldSession session, Vector2? aim, in InteractionTarget current)
     {
-        if (session.FarmPlots is not { Rules: not null } plots || session.StructureDefinitions is not { } structures)
+        if (session.Farming.Plots is not { Rules: not null } plots || session.StructureDefinitions is not { } structures)
         {
             return null;
         }

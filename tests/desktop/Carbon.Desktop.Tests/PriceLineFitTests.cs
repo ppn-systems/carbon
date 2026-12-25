@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -35,8 +36,13 @@ namespace Carbon.Desktop.Tests;
 /// auction's highest price (100,000,000), the gold cap (2,000,000,000) and the last steps of each attribute.
 /// </summary>
 [Collection(GameTextGroup.Name)]
-public sealed class PriceLineFitTests
+public sealed class PriceLineFitTests : IDisposable
 {
+    // Initialize changes the language of the localizer itself, so putting that object back does not restore it.
+    private readonly string _language = GameText.Current.Language;
+
+    public void Dispose() => _ = GameText.Current.SetLanguage(_language);
+
     private const long MaxGold = 2_000_000_000L;
     private const long MaxPrice = 100_000_000L;
     private const float Body = UiMetrics.BodyScale;

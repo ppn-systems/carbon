@@ -93,7 +93,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         this.Local.Draw(batch, world, entity, impact, feel, previewDowned, plain, animTime);
 
     /// <summary>Whether the own character lies down: on the death screen, or fallen in a rift, which shows none (ADR-106).</summary>
-    internal static bool IsLocalFallen(IWorldReadModel world) => world.LocalDeath is not null || world.Rift.IsSelfDown;
+    internal static bool IsLocalFallen(IWorldReadModel world) => world.Death.View is not null || world.Rift.View.IsSelfDown;
 
     public void DrawRemoteEntity(
         GeometryBatch batch,

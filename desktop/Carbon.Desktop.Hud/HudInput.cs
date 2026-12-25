@@ -172,7 +172,7 @@ public sealed class HudInput
             return 0;
         }
 
-        if (world.LocalDeath is not null)
+        if (world.Death.View is not null)
         {
             // No button takes the focus before the window stands: Enter would answer what is not shown.
             if (_surface.Death.IsWindowStanding)

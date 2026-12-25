@@ -34,7 +34,7 @@ public sealed class GuildVaultRightsTests
         await f.FoundAsync(Ann, (Bob, "Bob")).ConfigureAwait(true);
         if (rank == GuildRank.Officer)
         {
-            await f.Social.GuildAsync(Ann, GuildAction.Promote, "Bob").ConfigureAwait(true);
+            await f.Social.Requests.GuildAsync(Ann, GuildAction.Promote, "Bob").ConfigureAwait(true);
         }
 
         ulong actor = rank == GuildRank.Leader ? Ann : Bob;
