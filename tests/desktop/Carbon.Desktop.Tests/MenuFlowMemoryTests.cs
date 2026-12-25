@@ -3,7 +3,6 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
@@ -42,11 +41,10 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     }
 
     [Fact]
-    public void PollModAssetRefresh_TwoChangesBeforeOnePoll_AreOneRefreshThroughTheGivenLoader()
+    public void PollModAssetRefresh_TwoChangesBeforeOnePoll_AreOneRefresh()
     {
 #pragma warning disable CA2000 // The flow only listens to the session; GameAudio owns the engine and its backend.
         RecordingWorldSession session = new();
-        int loads = 0;
         using GameAudio audio = NamedAudio.Create().Audio;
 #pragma warning restore CA2000
         using MenuFlow flow = new MenuFlowBuilder
@@ -58,20 +56,15 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
             Servers = _servers,
             Probe = _probe,
             Audio = audio,
-            LoadProfileSettings = () =>
-            {
-                loads++;
-                return new UiSettings();
-            },
         }.Build();
-        loads = 0;
+        int before = flow.Mods.ModAssetsVersion;
 
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
 
         flow.Mods.PollModAssetRefresh().Should().BeTrue();
         flow.Mods.PollModAssetRefresh().Should().BeFalse("there is nothing new");
-        loads.Should().Be(1);
+        flow.Mods.ModAssetsVersion.Should().Be(before + 1);
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Settings;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -202,7 +202,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     [Fact]
     public void Options_TabAndEnterOpenASubPageAndDoneReturns()
     {
-        using MenuSettingsScene scene = new(_flow, new UiSettings { Language = "en" });
+        using MenuSettingsScene scene = new(_flow);
         scene.Enter(_context);
 
         for (int i = 0; i < 4; i++)
@@ -212,28 +212,28 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
         scene.HubFocus.Should().Be(3);
         this.PressOn(scene, Key.Enter);
-        scene.ActiveView.Should().Be(MenuSettingsScene.SettingsHubPage.Audio);
+        scene.CurrentPage.Should().Be(SettingsPage.Audio);
 
         // Shift is not held here, so Up from nothing lands on Done, the last stop.
         this.PressOn(scene, Key.Up);
         this.PressOn(scene, Key.Enter);
-        scene.ActiveView.Should().Be(MenuSettingsScene.SettingsHubPage.Hub);
+        scene.CurrentPage.Should().Be(SettingsPage.Menu);
     }
 
     [Fact]
     public void AudioOptions_ArrowsMoveAVolumeSlider()
     {
-        UiSettings settings = UiSettings.LoadOrDefault(Path.Combine(_dir, "settings.ini"));
-        settings.MasterVolume = 50;
-        using MenuSettingsScene scene = new(_flow, settings);
+        UiSettings settings = _flow.Files.Settings.Settings;
+        settings.Audio.MasterVolume = 50;
+        using MenuSettingsScene scene = new(_flow);
         scene.Enter(_context);
-        scene.SelectHubView(MenuSettingsScene.SettingsHubPage.Audio);
+        scene.SelectHubView(SettingsPage.Audio);
 
         this.PressOn(scene, Key.Tab);
         this.PressOn(scene, Key.Left);
 
         scene.PageFocus.Should().Be(0);
-        settings.MasterVolume.Should().Be(45);
+        settings.Audio.MasterVolume.Should().Be(45);
     }
 
     private void TabUntil(ServerSelectScene scene, System.Func<bool> reached)

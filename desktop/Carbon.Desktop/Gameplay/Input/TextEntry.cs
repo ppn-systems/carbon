@@ -32,7 +32,7 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
             _ = hudState.Chat.InputLine.Insert(ch);
         }
         // The typed '/' opens it too while the chat key is Slash, for layouts that put '/' on another key.
-        else if (ch == '/' && settings.Keys[GameAction.Chat] == KeyBindings.Default(GameAction.Chat) && !hudState.HasActiveModal && session.LocalDeath is null)
+        else if (ch == '/' && settings.Keys.Bindings[GameAction.Chat] == KeyBindings.Default(GameAction.Chat) && !hudState.HasActiveModal && session.LocalDeath is null)
         {
             hudState.Chat.BeginCommandTyping();
         }

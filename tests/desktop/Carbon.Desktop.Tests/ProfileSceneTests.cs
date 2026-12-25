@@ -39,7 +39,6 @@ public sealed class ProfileSceneTests : IDisposable
     private readonly List<IScene> _changes = [];
     private readonly SceneContext _context;
     private readonly MenuFlow _flow;
-    private readonly UiSettings _settings;
     private readonly List<Action<char>> _charHandlers = [];
     private KeyboardSnapshot _keyboard = new(new bool[512], new bool[512]);
     private MouseSnapshot _mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
@@ -63,7 +62,6 @@ public sealed class ProfileSceneTests : IDisposable
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
         _session.Races.Returns(TestRaces.Synced());
 
-        _settings = UiSettings.LoadOrDefault(_settingsPath);
         _flow = new MenuFlowBuilder
         {
             Session = _session,
@@ -72,7 +70,7 @@ public sealed class ProfileSceneTests : IDisposable
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
             Probe = Substitute.For<IServerProbe>(),
-            LoadProfileSettings = () => UiSettings.LoadOrDefault(_settingsPath),
+            Files = SettingsFiles.At(_settingsPath),
         }.Build();
     }
 
@@ -87,16 +85,14 @@ public sealed class ProfileSceneTests : IDisposable
         _flow.Dispose();
         _scenes.Dispose();
         _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
-        if (File.Exists(_settingsPath))
-        {
-            File.Delete(_settingsPath);
-        }
+        File.Delete(_settingsPath);
+        File.Delete(SettingsFiles.HeroPathBeside(_settingsPath));
     }
 
     [Fact]
     public void ProfileScene_SavePersistsNameAndSkin_AndCancelLeavesSettingsUntouched()
     {
-        using ProfileScene scene = new(_flow, settings: _settings, races: TestRaces.Synced().Current);
+        using ProfileScene scene = new(_flow, races: TestRaces.Synced().Current);
         scene.Enter(_context);
         scene.Update(_context, 0.016);
 
@@ -119,12 +115,13 @@ public sealed class ProfileSceneTests : IDisposable
         this.Click(CenterOf(scene.CancelButtonBounds));
         scene.Update(_context, 0.016);
         _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
-        File.Exists(_settingsPath).Should().BeFalse("Cancel must not save profile changes");
+        File.Exists(SettingsFiles.HeroPathBeside(_settingsPath)).Should().BeFalse("Cancel must not save profile changes");
+        File.Exists(_settingsPath).Should().BeFalse("the profile screen writes no setting");
 
-        // Re-open, apply edits again, click Save -> persists to temp settings.ini.
+        // Re-open, apply edits again, click Save -> persists to the temp hero's file.
         _changes.Clear();
         this.ClearInput();
-        using ProfileScene editAgain = new(_flow, settings: _settings, races: TestRaces.Synced().Current);
+        using ProfileScene editAgain = new(_flow, races: TestRaces.Synced().Current);
         editAgain.Enter(_context);
         editAgain.Update(_context, 0.016);
         this.Click(RightHalfOf(editAgain.BodyToggleBounds));
@@ -136,15 +133,15 @@ public sealed class ProfileSceneTests : IDisposable
         editAgain.Update(_context, 0.016);
         _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
 
-        UiSettings reloaded = UiSettings.LoadOrDefault(_settingsPath);
-        reloaded.CharacterName.Should().Be("kestrel");
-        reloaded.GetCharacterLook().Should().Be(savedLook);
+        HeroStore reloaded = SettingsFiles.Heroes(_settingsPath);
+        reloaded.Profile.Name.Should().Be("kestrel");
+        reloaded.Profile.Look.Should().Be(savedLook);
     }
 
     [Fact]
     public void ProfileScene_InvalidShortName_BlocksSaveUntilCorrected()
     {
-        using ProfileScene scene = new(_flow, settings: _settings, races: TestRaces.Synced().Current);
+        using ProfileScene scene = new(_flow, races: TestRaces.Synced().Current);
         scene.Enter(_context);
         scene.Update(_context, 0.016);
 
@@ -159,11 +156,10 @@ public sealed class ProfileSceneTests : IDisposable
     [Fact]
     public async Task EnterAsync_CreatesWhenEmpty_AndSyncsLookWhenExisting()
     {
-        UiSettings profile = UiSettings.LoadOrDefault(_settingsPath);
-        profile.CharacterName = "solstice";
+        HeroStore heroes = _flow.Files.Heroes;
+        heroes.Profile.Name = "solstice";
         CharacterLook firstLook = new(1, 1, [2, 1, 0, 3]);
-        profile.SetCharacterLook(firstLook);
-        profile.Save();
+        heroes.Profile.Look = firstLook;
 
         Guid heroId = Guid.NewGuid();
         int listCalls = 0;
@@ -186,8 +182,7 @@ public sealed class ProfileSceneTests : IDisposable
 
         // Next session with changed skin syncs new look to the existing character without creating a second one.
         CharacterLook updatedLook = new(1, 0, [1, 3, 2, 1]);
-        profile.SetCharacterLook(updatedLook);
-        profile.Save();
+        heroes.Profile.Look = updatedLook;
         _session.ClearReceivedCalls();
         _session.ListCharactersAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([new CharacterRosterEntry(heroId, "solstice", 5, 1, 0f, 0f, firstLook)]));
