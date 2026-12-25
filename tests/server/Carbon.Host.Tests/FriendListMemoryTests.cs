@@ -110,7 +110,8 @@ public sealed class FriendListMemoryTests
         desk.Enter(Ann);
 
         await desk.Social.FriendAsync(Ann, FriendAction.Remove, "Bob").ConfigureAwait(true);
-        desk.Sink.NoticesTo(Ann).Should().NotContain(SystemNoticeKind.PlayerNotFound, "an unread list holds nobody to look for");
+        desk.Sink.NoticesTo(Ann).Should().EndWith(SystemNoticeKind.FriendsUnavailable)
+            .And.NotContain(SystemNoticeKind.PlayerNotFound, "an unread list holds nobody to look for");
 
         store.FailReads = false;
         await desk.Social.FriendAsync(Ann, FriendAction.Remove, "Bob").ConfigureAwait(true);
@@ -120,23 +121,64 @@ public sealed class FriendListMemoryTests
         (await store.RowsAsync(desk.Id(Ann)).ConfigureAwait(true)).Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(FriendAction.Request)]
+    [InlineData(FriendAction.Remove)]
+    public async Task Command_WhileTheListIsBeingRead_SaysSoInsteadOfNothing(FriendAction action)
+    {
+        HeldSocialStore store = new();
+        SocialDesk desk = new SocialDesk(store).EnterAll();
+        desk.Leave(Ann);
+        TaskCompletionSource read = store.HoldNextRead();
+        desk.Enter(Ann);
+
+        await desk.Social.FriendAsync(Ann, action, "Bob").ConfigureAwait(true);
+
+        desk.Sink.NoticesTo(Ann).Should().EndWith(SystemNoticeKind.FriendsUnavailable);
+        read.SetResult();
+    }
+
     [Fact]
-    public async Task Accept_WhileTheRequestersListIsUnread_MakesNoFriendship()
+    public async Task Request_ToAPlayerWhoseListIsUnread_SaysSo_AndOnlyAnUnknownNameIsNotFound()
+    {
+        HeldSocialStore store = new();
+        SocialDesk desk = new SocialDesk(store).EnterAll();
+        desk.Leave(Bob);
+        store.FailReads = true;
+        desk.Enter(Bob);
+
+        await desk.Social.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
+        desk.Sink.NoticesTo(Ann).Should().EndWith(SystemNoticeKind.FriendsUnavailable);
+        await desk.Social.FriendAsync(Ann, FriendAction.Request, "Nobody").ConfigureAwait(true);
+        desk.Sink.NoticesTo(Ann).Should().EndWith(SystemNoticeKind.PlayerNotFound);
+    }
+
+    [Fact]
+    public async Task Accept_WhileTheRequestersListIsUnread_SaysSo_AndTheOfferStays()
     {
         HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         await desk.Social.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
-        uint offer = desk.Sink.Notices.Last(n => n.Kind == SystemNoticeKind.FriendInvite).NoticeId;
         desk.Leave(Ann);
         store.FailReads = true;
         desk.Enter(Ann);
+        await desk.Time.NextTimerAsync().ConfigureAwait(true);
 
-        desk.Chat.Answers.Answer(Bob, offer, accept: true);
-        await desk.Social.FlushAsync().ConfigureAwait(true);
+        desk.Chat.Answers.Answer(Bob, LastInvite(desk), accept: true);
 
-        desk.Sink.NoticesTo(Bob).Should().EndWith(SystemNoticeKind.OfferExpired);
+        desk.Sink.NoticesTo(Bob).Should().EndWith([SystemNoticeKind.FriendsUnavailable, SystemNoticeKind.FriendInvite]);
         (await store.RowsAsync(desk.Id(Bob)).ConfigureAwait(true)).Should().BeEmpty("a list that was not read cannot be counted");
+
+        store.FailReads = false;
+        int before = desk.Sink.FriendListCount(Ann);
+        desk.Time.Advance(TimeSpan.FromSeconds(5));
+        await Eventually.UntilAsync(() => desk.Sink.FriendListCount(Ann) > before, "the list is read again").ConfigureAwait(true);
+        desk.Chat.Answers.Answer(Bob, LastInvite(desk), accept: true);
+
+        desk.Sink.LastFriendList(Ann).Should().Equal("Bob");
     }
+
+    private static uint LastInvite(SocialDesk desk) => desk.Sink.Notices.Last(n => n.Kind == SystemNoticeKind.FriendInvite).NoticeId;
 
     private static void Block(HeldSocialStore store, bool held)
     {

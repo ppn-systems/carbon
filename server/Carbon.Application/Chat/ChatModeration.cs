@@ -142,9 +142,7 @@ internal sealed class ChatModeration(Guid characterId)
     }
 
     /// <summary>Gets the row to write, or <see langword="null"/> while the saved one was not read.</summary>
-    public ChatModerationRecord? ToRecord() => this.ToRecord(out _);
-
-    /// <summary>The same with the revision to report to <see cref="MarkStored"/> once it is written.</summary>
+    /// <param name="revision">What to report to <see cref="MarkStored"/> once the row is written.</param>
     public ChatModerationRecord? ToRecord(out long revision)
     {
         lock (_gate)

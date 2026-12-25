@@ -20,9 +20,6 @@ internal sealed class HeldSocialStore : ISocialStore
 
     public bool FailReads { get; set; }
 
-    /// <summary>Gets how many friend lists were asked for.</summary>
-    public int Reads { get; private set; }
-
     public void HoldWrites() => _writes = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public void ReleaseWrites()
@@ -40,7 +37,6 @@ internal sealed class HeldSocialStore : ISocialStore
 
     public async Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default)
     {
-        this.Reads++;
         if (this.FailReads)
         {
             throw new IOException("the store is down");

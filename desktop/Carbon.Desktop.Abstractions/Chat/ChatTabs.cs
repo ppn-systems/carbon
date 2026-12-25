@@ -35,7 +35,7 @@ public static class ChatTabs
             SystemNoticeKind.Blocked or SystemNoticeKind.Unblocked or SystemNoticeKind.MessageRejected or
             SystemNoticeKind.OfferExpired or SystemNoticeKind.TooManyRequests or SystemNoticeKind.RequestDeclined or
             SystemNoticeKind.FriendRequestSent or SystemNoticeKind.FriendAdded or SystemNoticeKind.FriendRemoved or
-            SystemNoticeKind.FriendListFull or SystemNoticeKind.AlreadyFriends or SystemNoticeKind.GuildUnavailable or
+            SystemNoticeKind.FriendListFull or SystemNoticeKind.AlreadyFriends or SystemNoticeKind.FriendsUnavailable or SystemNoticeKind.GuildUnavailable or
             SystemNoticeKind.GuildCreated or SystemNoticeKind.GuildInviteSent or SystemNoticeKind.GuildNameInvalid or
             SystemNoticeKind.GuildNameTaken or SystemNoticeKind.GuildFull or SystemNoticeKind.GuildPermissionDenied or
             SystemNoticeKind.AlreadyInGuild or SystemNoticeKind.NotInGuild or SystemNoticeKind.InsufficientGold or

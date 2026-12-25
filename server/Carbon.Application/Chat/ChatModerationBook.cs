@@ -22,9 +22,6 @@ namespace Carbon.Application.Chat;
 /// <param name="loaded">Told when a character's saved row was applied.</param>
 internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvider time, ILogger logger, Action<ChatModeration> loaded)
 {
-    /// <summary>The pause before a store call that failed is tried again.</summary>
-    internal static readonly TimeSpan RetryPause = TimeSpan.FromSeconds(5);
-
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, Entry> _entries = [];
 
@@ -189,7 +186,7 @@ internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvid
             _ = later?.TrySetResult();
             if (!written)
             {
-                await Task.Delay(RetryPause, time).ConfigureAwait(false);
+                await Task.Delay(StoreRetry.Pause, time).ConfigureAwait(false);
                 lock (_gate)
                 {
                     entry.IsPausing = false;
@@ -225,7 +222,7 @@ internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvid
                 }
             }
 
-            await Task.Delay(RetryPause, time).ConfigureAwait(false);
+            await Task.Delay(StoreRetry.Pause, time).ConfigureAwait(false);
         }
 
         loaded(moderation);

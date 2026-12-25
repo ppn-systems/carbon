@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Application.Chat;
 using Carbon.Application.Persistence;
 using Carbon.Progression.Achievements;
 
@@ -24,7 +23,7 @@ internal sealed class FriendLists(SocialState state, FriendshipLedger ledger, IS
     {
         lock (state.Gate)
         {
-            if (member.FriendsLoaded || member.FriendsReading || !this.IsOnlineLocked(member))
+            if (member.FriendsLoaded || member.FriendsReading || !state.IsCurrentLocked(member))
             {
                 return false;
             }
@@ -40,7 +39,7 @@ internal sealed class FriendLists(SocialState state, FriendshipLedger ledger, IS
             // Changes are made under the gate, so none slips in between the merge and the member's list.
             lock (state.Gate)
             {
-                if (!this.IsOnlineLocked(member))
+                if (!state.IsCurrentLocked(member))
                 {
                     return false;
                 }
@@ -69,6 +68,7 @@ internal sealed class FriendLists(SocialState state, FriendshipLedger ledger, IS
     }
 
     /// <summary>Gets a member's list ready for a request, reading it now when an earlier read failed.</summary>
+    /// <returns>Whether the list is there.</returns>
     public async ValueTask<bool> IsReadyAsync(SocialMember member)
     {
         lock (state.Gate)
@@ -79,13 +79,17 @@ internal sealed class FriendLists(SocialState state, FriendshipLedger ledger, IS
             }
         }
 
-        if (!await this.ReadAsync(member).ConfigureAwait(false))
+        if (await this.ReadAsync(member).ConfigureAwait(false))
         {
-            return false;
+            this.Announce(member);
+            return true;
         }
 
-        this.Announce(member);
-        return true;
+        // Another read may have brought it meanwhile; that one announces it.
+        lock (state.Gate)
+        {
+            return member.FriendsLoaded;
+        }
     }
 
     /// <summary>Reads again after each pause until the list is there or the member left.</summary>
@@ -93,10 +97,10 @@ internal sealed class FriendLists(SocialState state, FriendshipLedger ledger, IS
     {
         while (true)
         {
-            await Task.Delay(ChatModerationBook.RetryPause, time).ConfigureAwait(false);
+            await Task.Delay(StoreRetry.Pause, time).ConfigureAwait(false);
             lock (state.Gate)
             {
-                if (member.FriendsLoaded || !this.IsOnlineLocked(member))
+                if (member.FriendsLoaded || !state.IsCurrentLocked(member))
                 {
                     return;
                 }
@@ -118,7 +122,7 @@ internal sealed class FriendLists(SocialState state, FriendshipLedger ledger, IS
         uint count;
         lock (state.Gate)
         {
-            if (!this.IsOnlineLocked(member))
+            if (!state.IsCurrentLocked(member))
             {
                 return;
             }
@@ -178,7 +182,4 @@ internal sealed class FriendLists(SocialState state, FriendshipLedger ledger, IS
 
         return new FriendListView(names, online, powers, classIds, lastOnline);
     }
-
-    private bool IsOnlineLocked(SocialMember member) =>
-        state.ByConnection.TryGetValue(member.ConnectionId, out SocialMember? current) && current == member;
 }

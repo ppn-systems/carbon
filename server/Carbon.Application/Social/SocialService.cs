@@ -395,7 +395,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
         string ownTag = string.Empty;
         lock (_state.Gate)
         {
-            if (!_state.ByConnection.TryGetValue(member.ConnectionId, out SocialMember? current) || current != member)
+            if (!_state.IsCurrentLocked(member))
             {
                 return;
             }

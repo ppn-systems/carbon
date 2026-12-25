@@ -156,6 +156,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.FriendRemoved => GameText.Format("chat.notice.friend_removed", new TextArg("name", a0)),
             SystemNoticeKind.FriendListFull => GameText.Format("chat.notice.friend_list_full", new TextArg("name", a0)),
             SystemNoticeKind.AlreadyFriends => GameText.Format("chat.notice.already_friends", new TextArg("name", a0)),
+            SystemNoticeKind.FriendsUnavailable => GameText.Get("chat.notice.friends_unavailable"),
             SystemNoticeKind.RequestDeclined => GameText.Format("chat.notice.request_declined", new TextArg("name", a0)),
             SystemNoticeKind.TooManyRequests => GameText.Get("chat.notice.too_many_requests"),
             SystemNoticeKind.GuildCreated => GameText.Format("chat.notice.guild_created", new TextArg("guild", a0), new TextArg("tag", a1)),

@@ -88,6 +88,10 @@ internal sealed class SocialState : IDisposable
         }
     }
 
+    /// <summary>Whether this member is still the session of its connection; call it under <see cref="Gate"/>.</summary>
+    public bool IsCurrentLocked(SocialMember member) =>
+        this.ByConnection.TryGetValue(member.ConnectionId, out SocialMember? current) && current == member;
+
     public ValueTask RefuseAsync(ulong connectionId, SystemNoticeKind kind, params string[] args)
     {
         this.Notices.Notify(connectionId, kind, args);
