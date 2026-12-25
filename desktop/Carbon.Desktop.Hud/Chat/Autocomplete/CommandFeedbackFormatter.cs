@@ -108,6 +108,9 @@ internal static class CommandFeedbackFormatter
             CommandFeedbackCode.BountySummary => GameText.Get("cmd.bounty_summary"),
             CommandFeedbackCode.GameModeUpdated => GameText.Format("cmd.gamemode_updated", new TextArg("player", a0), new TextArg("mode", LocalizeGameMode(a1))),
             CommandFeedbackCode.SeasonSet => GameText.Format("cmd.season.set", new TextArg("season", SeasonNames.Of(a0))),
+            CommandFeedbackCode.ReportSent => GameText.Format("cmd.report_sent", new TextArg("player", a0)),
+            CommandFeedbackCode.ReportSelf => GameText.Get("cmd.report_self"),
+            CommandFeedbackCode.ReportLimit => GameText.Format("cmd.report_limit", new TextArg("limit", a0), new TextArg("minutes", a1)),
             CommandFeedbackCode.None => string.Empty,
             _ => string.Empty,
         };
