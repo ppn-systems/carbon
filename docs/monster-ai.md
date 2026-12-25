@@ -5,7 +5,8 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 ## 1. Pipeline & State Machine
 
 - `AiBehaviorSystem` (`Carbon.AI`): `Idle/Patrol → Chase → Attack → Flee → ReturnHome` (leash + 12.5% HP/s regen while walking home, full heal on arrival). A chase that makes no progress for 160 ticks gives up and walks home; only a walk home that itself stalls for 120 ticks teleports.
-- `MonsterBrainSystem` (`Carbon.Creatures`): Owns positioning and attack selection while in `Attack` (`ExternalAttackControl`).
+- The brain decides where, the attack system decides when: `AiStateMachine` enters `Attack` with the target in reach and sight and leaves it beyond 1.18 × the attack range or out of sight. A wind-up that is under way holds it in `Attack` (`AiBehaviorSystem.IsWindingUp`, wired to `AttackStateComponent` by `CreatureSystems`).
+- `MonsterBrainSystem` (`Carbon.Creatures`): Owns positioning and attack selection while in `Attack`.
 - `AttackSystem` (`Carbon.Combat`) & `CombatService`: Resolves timelines and adds player-hit threat + pack alerts.
 
 ## 2. Tactical Keys (`monsters.json → behavior`)

@@ -114,7 +114,7 @@ public sealed class PredictionReconciler
 
         float dt = simulation.Clock.DeltaTime;
         float drag = simulation.Entities.HasVelocity(localEntity) ? simulation.Entities.GetVelocity(localEntity).Drag : 0f;
-        IWorldPhysics2D? physics = simulation.WorldPhysics ?? simulation.ObstacleGrid;
+        IWorldPhysics2D? physics = simulation.WorldPhysics;
         bool hasCol = simulation.Entities.HasCollider(localEntity);
         Collider2D col = hasCol ? simulation.Entities.GetCollider(localEntity) : default;
         bool hasJump = simulation.Entities.HasComponent<JumpComponent>(localEntity);

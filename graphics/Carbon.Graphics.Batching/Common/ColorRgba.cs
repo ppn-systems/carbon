@@ -39,16 +39,6 @@ public readonly record struct ColorRgba(byte R, byte G, byte B, byte A = 255)
     public static readonly ColorRgba Red = new(255, 0, 0, 255);
 
     /// <summary>
-    /// Pure green color (0, 255, 0, 255).
-    /// </summary>
-    public static readonly ColorRgba Green = new(0, 255, 0, 255);
-
-    /// <summary>
-    /// Pure blue color (0, 0, 255, 255).
-    /// </summary>
-    public static readonly ColorRgba Blue = new(0, 0, 255, 255);
-
-    /// <summary>
     /// Multiplies two colors component-wise (modulate blending).
     /// </summary>
     public static ColorRgba operator *(ColorRgba a, ColorRgba b) => new(

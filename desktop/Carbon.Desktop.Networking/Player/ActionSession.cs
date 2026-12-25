@@ -266,7 +266,7 @@ internal sealed class ActionSession
         float actionLock;
         lock (_world.Gate)
         {
-            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, _local.RaceId, 1, _local.Progression.UnlockedSkillMask);
+            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, _local.RaceId, _local.Progression.UnlockedSkillMask);
             rank = _local.Progression.GetSkillRank(skillId);
             currentMana = _local.Mana;
             maxMana = _local.MaxMana;
