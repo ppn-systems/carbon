@@ -16,6 +16,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Maps.Building;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
@@ -76,7 +77,8 @@ internal sealed class ShrineService
     /// <summary>Starts a prayer at the shrine on the tile. A refused request changes nothing.</summary>
     public OpStatus TryPrayLocked(ulong connectionId, int tileX, int tileY)
     {
-        if (!_reach.TryResolveAlivePlayer(connectionId, tileX, tileY, out PlayerState? state, out WorldMutationOutcome failure))
+        ThingReach reach = InteractionReach.Of(MapPropKind.AncientShrine, _reach.PlacementReachTiles);
+        if (!_reach.TryResolveAlivePlayer(connectionId, tileX, tileY, reach, out PlayerState? state, out WorldMutationOutcome failure))
         {
             return failure.Status;
         }

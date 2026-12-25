@@ -162,7 +162,7 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     // ---- Everything below is outside inventory input and deliberately unsupported. ----
     public bool IsConnected => Unused<bool>();
-    public float BuildReachTiles => Unused<float>();
+    public float BuildReachTiles => this.World is null ? Unused<float>() : 4f;
     public StructureCatalog? StructureDefinitions => this.FarmPlots is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
     public string ActiveCharacterName => Unused<string>();

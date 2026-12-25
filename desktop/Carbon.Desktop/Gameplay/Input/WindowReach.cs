@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
@@ -53,7 +54,8 @@ internal sealed class WindowReach(IWorldSession session, HudUiState hudState, De
 
         // ADR-126: the waystone window belongs to the stone it was opened at.
         if (hudState.ShowWaystoneModal &&
-            !Interaction.StationWindowReach.CanStillReach(session, hudState.WaystoneTile.TileX, hudState.WaystoneTile.TileY))
+            !Interaction.StationWindowReach.CanStillReach(
+                session, hudState.WaystoneTile.TileX, hudState.WaystoneTile.TileY, InteractionReach.Of(StructureKind.Waystone)))
         {
             hudState.ShowWaystoneModal = false;
         }

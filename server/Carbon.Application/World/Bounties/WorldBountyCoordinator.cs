@@ -19,6 +19,7 @@ using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
@@ -33,7 +34,6 @@ namespace Carbon.Application.World.Bounties;
 /// </summary>
 internal sealed class WorldBountyCoordinator : IWorldBountyService
 {
-    private const float BountyBoardReachTiles = 4.5f;
 
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
@@ -794,13 +794,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             return false;
         }
 
-        Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-        float cx = (tileX + 0.5f) * _tileSize;
-        float cy = (tileY + 0.5f) * _tileSize;
-        float maxDist = BountyBoardReachTiles * _tileSize;
-        float dx = pos.X - cx;
-        float dy = pos.Y - cy;
-        if ((dx * dx) + (dy * dy) > maxDist * maxDist)
+        if (!InteractionReach.Of(StructureKind.BountyBoard).Covers(_simulation.Entities.GetTransform(state.Entity).Position, _tileSize, tileX, tileY))
         {
             return false;
         }
