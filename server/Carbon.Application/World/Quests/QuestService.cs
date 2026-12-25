@@ -11,7 +11,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Social;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -54,6 +53,7 @@ internal sealed class QuestService
     private readonly WorldChatService _notices;
     private readonly PowerAwardService _power;
     private readonly PlayerUpdateReplicator _updates;
+    private readonly QuestJournal _journal;
 
     public QuestService(
         Lock gate,
@@ -94,6 +94,7 @@ internal sealed class QuestService
         _notices = notices;
         _power = power;
         _updates = updates;
+        _journal = new QuestJournal(outbound, persistence, notices, quests);
         this.Bests = bests;
     }
 
@@ -191,8 +192,8 @@ internal sealed class QuestService
 
             _power.Grant(state, (ulong)quest.Xp);
             _updates.StageStats(state, leveledUp: state.HasLeveledUpPending);
-            _notices.QueueSystemNoticeLocked(connectionId, SystemNoticeKind.QuestCompleted, _quests.NoticeArgs(index));
-            this.QueueQuestStatusLocked(state);
+            _journal.TellCompleted(state, index);
+            _journal.Tell(state);
             _characters.MarkDirty(state, inventoryChanged: true);
             return OpStatus.Ok;
         }
@@ -214,9 +215,7 @@ internal sealed class QuestService
                 return verdict == QuestVerdict.ChainOver ? OpStatus.NotFound : OpStatus.Invalid;
             }
 
-            state.Quest = state.Quest.PassOn(_quests.Catalog);
-            this.QueueQuestStatusLocked(state);
-            _persistence.MarkDirty(state, inventoryChanged: false);
+            _journal.Write(state, state.Quest.PassOn(_quests.Catalog));
             return OpStatus.Ok;
         }
     }
@@ -231,9 +230,7 @@ internal sealed class QuestService
                 return OpStatus.Forbidden;
             }
 
-            state.Quest = state.Quest.Track(tracked);
-            this.QueueQuestStatusLocked(state);
-            _persistence.MarkDirty(state, inventoryChanged: false);
+            _journal.Write(state, state.Quest.Track(tracked));
             return OpStatus.Ok;
         }
     }
@@ -248,7 +245,7 @@ internal sealed class QuestService
         }
         else
         {
-            this.QueueQuestStatusLocked(state);
+            _journal.Tell(state);
             this.ReadStoredBestLocked(state);
         }
     }
@@ -258,8 +255,7 @@ internal sealed class QuestService
         CharacterQuest placed = state.Quest.FoundIn(_quests.Catalog);
         if (placed != state.Quest)
         {
-            state.Quest = placed;
-            _persistence.MarkDirty(state, inventoryChanged: false);
+            _journal.Keep(state, placed);
         }
     }
 
@@ -299,9 +295,7 @@ internal sealed class QuestService
 
     private void AcceptQuestLocked(PlayerState state)
     {
-        state.Quest = state.Quest.Accept(_quests.Catalog);
-        this.QueueQuestStatusLocked(state);
-        _persistence.MarkDirty(state, inventoryChanged: false);
+        _journal.Write(state, state.Quest.Accept(_quests.Catalog));
 
         int index = state.Quest.Completed;
         QuestDefinition quest = _quests.Catalog[index];
@@ -369,17 +363,12 @@ internal sealed class QuestService
             return;
         }
 
-        state.Quest = next;
-        this.QueueQuestStatusLocked(state);
-        _persistence.MarkDirty(state, inventoryChanged: false);
+        _journal.Write(state, next);
         if (ready)
         {
-            _notices.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.QuestReady, _quests.NoticeArgs(index));
+            _journal.TellReady(state, index);
         }
     }
-
-    private void QueueQuestStatusLocked(PlayerState state) =>
-        _outbound.Pending.QuestStatuses.Add(new OutboundQuestStatus(state.Session.ConnectionId, state.Quest));
 
     private bool IsBesideNpcLocked(PlayerState state, ulong npcNetworkId, ushort archetypeId) =>
         _actorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npc) &&
