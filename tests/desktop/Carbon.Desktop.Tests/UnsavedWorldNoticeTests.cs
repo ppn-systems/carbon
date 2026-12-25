@@ -1,9 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
+using Carbon.Graphics.Batching.Camera;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -24,5 +31,21 @@ public sealed class UnsavedWorldNoticeTests
             GameText.Get("login.world_unsaved_file"),
             System.IO.Path.Combine("worlds", "one"),
             "host-shutdown.log");
+    }
+
+    [Fact]
+    public async Task Flow_HandsOverAnUnsavedWorld_Once()
+    {
+        LocalWorldStop stop = new(LocalWorldSave.NotSaved, "host-shutdown.log");
+        ILocalWorld localWorld = Substitute.For<ILocalWorld>();
+        localWorld.IsRunning.Returns(true);
+        localWorld.StopAsync().Returns(Task.FromResult(stop));
+        using MenuFlow flow = new(Substitute.For<IWorldSession>(), new DesktopOptions(), new Camera2D(1280f, 720f),
+            Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), localWorld: localWorld);
+
+        await flow.ReturnToTitleAsync().ConfigureAwait(true);
+
+        flow.TakeUnsavedWorld().Should().Be(stop);
+        flow.TakeUnsavedWorld().Should().BeNull();
     }
 }
