@@ -108,6 +108,7 @@
     "moveSpeed": 1.40
   },
   "healthRegenMaxHealthFraction": 0.0175,
+  "manaRegenMaxManaFraction": 0.015,
   "armorMagicResistFraction": 0.5,
   "mitigation": {
     "physical": { "k": 50, "perAttackerLevel": 5, "cap": 0.75 },

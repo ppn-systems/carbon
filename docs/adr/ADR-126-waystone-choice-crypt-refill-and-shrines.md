@@ -4,6 +4,8 @@
 - **Status**: Accepted
 - **Amends**: [ADR-077](ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md) D2, D5
 - **Scope**: `contracts/`, `engine/Carbon.Maps`, `engine/Carbon.Combat`, `server/`, `desktop/`, `resources/`
+- **Updated**: 2026-12-25, D13: `ShrineStatus` no longer carries the day. The server sends the empty list when the UTC
+  day turns, so no client reads it (prompt 193). The day stored with the character stays.
 
 ## Context
 
@@ -54,7 +56,7 @@ first places it. The `AncientShrine` prop exists and does nothing.
   day and the tiles used on it, nothing older. A used shrine is refused with `Conflict`, the daily limit with
   `RateLimited`.
 - **D13.** `ShrineStatus` (`0x113A`) tells one player the prayer state and the tiles used today, so the client dims
-  them.
+  them. On the first tick of a new UTC day it sends the empty list to everybody whose list is of another day.
 - **D14.** The numbers are in `status_effects.json` (the four effects and the `shrines` block).
 
 ### Saved data
