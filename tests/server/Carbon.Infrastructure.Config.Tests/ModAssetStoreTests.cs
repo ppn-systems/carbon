@@ -100,7 +100,7 @@ public sealed class ModAssetStoreTests : IDisposable
         store.AssetManifestChanged += events.Add;
 
         await File.WriteAllTextAsync(locPath, "[items]\nkey=two\n");
-        ConfigReloadOutcome configReload = store.Reload();
+        ConfigReloadOutcome configReload = store.Reload().Outcome;
 
         configReload.HasChanges.Should().BeFalse();
         events.Should().ContainSingle();

@@ -44,7 +44,7 @@ internal sealed class FishingService
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexDiscoveries _codex;
     private readonly CombatService _combat;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
@@ -68,7 +68,7 @@ internal sealed class FishingService
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
-        WorldCodexCoordinator codex,
+        CodexDiscoveries codex,
         CombatService combat,
         float tileSize,
         ushort tickRate,

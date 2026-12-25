@@ -3,6 +3,24 @@
 The server writes `config/server.ini` when it first starts and reads it on every start. A `CARBON_*` variable, where
 one exists, wins over the file.
 
+## The owner's account
+
+List the owners in `[HostRuntime] OwnerAccounts` (`CARBON_OWNER_ACCOUNTS`), separated by commas. At start the server
+creates each listed account that does not exist yet, with a random password, and writes it to `owner-<name>.txt` beside
+`server.ini`, readable for the server's own user only. The log names the file, never the password.
+
+Sign in with that password, change it under Settings, Account, and delete the file. A listed name that already has an
+account stays as it is: the server changes no password and writes no file. A listed name that no player could register
+(not 2 to 24 letters, digits or `_`) is skipped with a warning. The desktop client signs in with 2 to 20 letters and
+digits only: a longer name, or one with `_`, gets its account and a warning. The log lists the owners at every start.
+Singleplayer creates nothing.
+
+## Stopping the server
+
+`/stop` asks for the shutdown once its answer is sent. The shutdown saves the world, in up to four tries within 15 s,
+before the process ends; a world that could not be saved gives a failing exit code. `/stop <seconds>` announces the stop
+first. `/save` and `/backup` say that they have begun when they take longer than two seconds, and run to their end.
+
 ## Limits per client address
 
 Every player of one house, cafe or mobile operator reaches the server from the same address. What one player sends is
@@ -53,3 +71,26 @@ Every stored password carries the count it was hashed with, so the count may be 
 ([ADR-131](adr/ADR-131-a-password-that-knows-its-cost.md)). Restart the server; nobody is locked out. A password with a
 lower count is hashed again, at the new one, after its next right sign-in; until then it is checked at its own count, so
 such an account answers faster than an unknown name does. Lowering the count changes nothing that is stored.
+
+## Reloading the config while the server runs
+
+The server watches `resources/config` (`CARBON_CONFIG_DIR`) and takes a changed file over about half a second after it
+is saved. `CARBON_CONFIG_HOT_RELOAD=0` turns the watching off; `/reload` does the same work on demand, and reads the
+mods again. Editing only a mod's file starts nothing: use `/reload`.
+
+A reload takes everything or nothing. When a file cannot be taken, the server keeps what it had, goes on running and
+writes one line that names the file:
+
+```text
+Config reload refused, skills.json: skills.json is malformed: ... Path: $.skills ... Manifest v3 stays.
+```
+
+Repair the file and save it again. A `null` where a value is needed, a list included, is refused like any other mistake.
+At start a refused file still stops the server.
+
+| Files | A reload |
+| :--- | :--- |
+| `achievements`, `chat`, `farming`, `farming_odds`, `monsters`, `npcs`, `pets`, `quests`, `spawning`, `structures`, `weather`, `worlds` | Is refused until the server is restarted. |
+| `village_buildings` | Is refused. The server and the client read the copy built into them, so an edit needs a new build. |
+| `roles` | Takes the roles over and applies them to everyone signed in. A mod cannot change this file; the log says so when one tries. |
+| Every other file | Takes it over. |

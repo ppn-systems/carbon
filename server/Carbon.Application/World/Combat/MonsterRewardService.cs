@@ -40,7 +40,7 @@ internal sealed class MonsterRewardService
     private readonly WorldTables _tables;
     private readonly PartyShare _partyShare;
     private readonly WorldBountyCoordinator _worldBounties;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexDiscoveries _codex;
     private readonly WorldLifecycleEventBuffer _lifecycleEvents;
     private readonly Func<bool> _isObserved;
     private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
@@ -68,7 +68,7 @@ internal sealed class MonsterRewardService
         WorldTables tables,
         PartyShare partyShare,
         WorldBountyCoordinator worldBounties,
-        WorldCodexCoordinator codex,
+        CodexDiscoveries codex,
         WorldLifecycleEventBuffer lifecycleEvents,
         Func<bool> isObserved,
         FrozenDictionary<ushort, string> monsterIdByArchetype,

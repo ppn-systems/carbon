@@ -359,7 +359,6 @@ internal sealed class WorldPostPipeline : IDisposable
         }
 
         cache.SetBlendState(BlendState.Opaque);
-        cache.SetDepthStencilState(DepthStencilState.None);
         _emptyVao.Bind();
         _device.DrawArrays(PrimitiveType.Triangles, 0, 3);
 

@@ -32,7 +32,7 @@ public sealed class SceneDirectorRenderGuardTests
         IGameWindow window = Window(width, height, minimized: false);
         using SceneDirector director = new(window, new Camera2D(800f, 600f));
         IScene scene = Substitute.For<IScene>();
-        director.PushScene(scene);
+        director.ChangeScene(scene);
 
         director.Render(s_batch, 0.016);
 
@@ -47,7 +47,7 @@ public sealed class SceneDirectorRenderGuardTests
         IGameWindow window = Window(1280, 720, minimized: true);
         using SceneDirector director = new(window, new Camera2D(800f, 600f));
         IScene scene = Substitute.For<IScene>();
-        director.PushScene(scene);
+        director.ChangeScene(scene);
 
         director.Render(s_batch, 0.016);
 
@@ -61,7 +61,7 @@ public sealed class SceneDirectorRenderGuardTests
         IGameWindow window = Window(0, 0, minimized: true);
         using SceneDirector director = new(window, new Camera2D(800f, 600f));
         IScene scene = Substitute.For<IScene>();
-        director.PushScene(scene);
+        director.ChangeScene(scene);
 
         director.Update(0.016);
         director.Render(s_batch, 0.016);

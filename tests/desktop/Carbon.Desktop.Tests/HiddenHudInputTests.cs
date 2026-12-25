@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Configuration.Modding;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -54,6 +55,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(Key.F1);
         _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
         RectangleF respawn = DeathScreenWidget.GetRespawnButtonRect(1280, 720);
+        this.Watch(0.6);
 
         this.Click(MouseButton.Left, new Vector2(respawn.X + (respawn.Width * 0.5f), respawn.Y + (respawn.Height * 0.5f)));
 
@@ -74,9 +76,65 @@ public sealed partial class WorldGameplaySceneInputTests
         _ = Directory.CreateDirectory(Path.Combine(_modsDirectory, "mods.json"));
 
         this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetModsDoneButtonRectForTesting(1280, 720)));
+        this.Frame(); // the choices are written once the page is gone
 
         this.Hud.ShowSettingsModal.Should().BeTrue();
         this.Toasts().Should().Contain(GameText.Get("settings.mods_save_failed"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PauseMenu_LeavingThePackPageWithoutDone_SavesTheChoices(bool clickOutside)
+    {
+        string pack = Path.Combine(_modsDirectory, "off");
+        _ = Directory.CreateDirectory(pack);
+        File.WriteAllText(Path.Combine(pack, "mod.json"), """{"id":"off","name":"off","version":"1.0.0","enabled":false}""");
+        this.Press(Key.Escape);
+        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetMenuModsRectForTesting(1280, 720)));
+        (float x, float y, _, _) = SettingsModalLayout.Frame(SettingsPage.Mods, 1280, 720);
+        this.Click(MouseButton.Left, Centre(SettingsModsPage.GetAvailableEmblemRect(x, y, 0)));
+
+        if (clickOutside)
+        {
+            this.Click(MouseButton.Left, new Vector2(4f, 4f));
+            this.Hud.ShowSettingsModal.Should().BeFalse();
+            this.Press(Key.F13);
+        }
+        else
+        {
+            this.Press(Key.Escape);
+        }
+
+        ModToggleStore.Read(_modsDirectory).LoadOrder.Should().Equal("off");
+    }
+
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.Space)]
+    public void PauseMenu_ThePackPageAnswersTheKeyboard(Key activate)
+    {
+        foreach (string id in (string[])["aaa", "bbb"])
+        {
+            string pack = Path.Combine(_modsDirectory, id);
+            _ = Directory.CreateDirectory(pack);
+            File.WriteAllText(Path.Combine(pack, "mod.json"), $$"""{"id":"{{id}}","name":"{{id}}","version":"1.0.0","enabled":false}""");
+        }
+
+        this.Press(Key.Escape);
+        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetMenuModsRectForTesting(1280, 720)));
+
+        this.Press(Key.Tab); // Available, on aaa
+        this.Press(Key.Down); // bbb
+        this.Press(activate); // bbb is chosen, the cursor goes with it
+        this.Press(Key.Left); // back to Available, on aaa
+        this.Press(activate); // aaa is chosen after bbb, so below it
+        this.Press(Key.Tab); // Done, the stop after the Selected column
+        this.Press(activate);
+        this.Frame(); // the choices are written once the page is gone
+
+        this.Hud.ShowSettingsModal.Should().BeTrue("Done goes back to the game menu");
+        ModToggleStore.Read(_modsDirectory).LoadOrder.Should().Equal("aaa", "bbb");
     }
 
     [Fact]

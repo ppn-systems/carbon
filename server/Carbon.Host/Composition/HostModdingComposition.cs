@@ -12,8 +12,10 @@ using Carbon.Application.Modding;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
+using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
+using Carbon.Primitives.Random;
 using Microsoft.Extensions.Logging;
 using Carbon.Configuration.Modding.Scripting.Ports;
 
@@ -29,6 +31,7 @@ internal static class HostModdingComposition
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(logger);
+        OperatorOverlayLog.Write(config, logger);
         if (!logger.IsEnabled(LogLevel.Information))
         {
             return;
@@ -53,6 +56,7 @@ internal static class HostModdingComposition
         WorldDirectory world,
         ChatService chat,
         WorldOutboundSink outboundSink,
+        IGameplayEntropy entropy,
         ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -63,10 +67,11 @@ internal static class HostModdingComposition
 
         ReloadableScriptRuntime scripts = new(ScriptRuntime.LoadFromMods(config.LoadedMods));
         IScriptContext context = new WorldScriptContext(world, chat, outboundSink, () => world.CurrentTick, logger);
-        IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, world.WorldSeed);
+        ModScriptRolls rolls = new(entropy);
+        IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, rolls);
         world.LifecycleObserver = observer;
 
-        return new HostModdingRuntime(config, scripts, context, observer);
+        return new HostModdingRuntime(config, scripts, context, rolls, observer);
     }
 
     /// <summary>
@@ -92,7 +97,7 @@ internal static class HostModdingComposition
         config.AddModReloadStep(nextMods =>
         {
             ScriptRuntime compiled = ScriptRuntime.LoadFromMods(nextMods);
-            List<ISlashCommand> modCommands = new ModScriptCommands(compiled, modding.Context, world, roster, tickRate).CreateCommands();
+            List<ISlashCommand> modCommands = new ModScriptCommands(compiled, modding.Context, modding.Rolls, world, roster, tickRate).CreateCommands();
             return () =>
             {
                 modding.Scripts.Replace(compiled);

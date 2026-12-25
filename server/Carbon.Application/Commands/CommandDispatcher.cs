@@ -105,7 +105,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchron
             return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, command.Descriptor.Usage);
         }
 
-        if (!_authorization.CanExecute(caller, command.Descriptor.PermissionNode))
+        if (!command.Descriptor.IsOpenTo(caller, _authorization))
         {
             _auditLogger.LogResult(caller, rawCommand, CommandFeedbackCode.PermissionDenied);
             return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, command.Descriptor.Name);
@@ -117,10 +117,11 @@ public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchron
         {
             outcome = await command.ExecuteAsync(invocation, ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        // Only the end of what was asked for passes: a store's own time-out is a failure like any other.
+        catch (Exception ex) when (ex is not OutOfMemoryException && !(ex is OperationCanceledException && ct.IsCancellationRequested))
         {
             _auditLogger.LogFailure(ex, rawCommand, caller.CharacterName);
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, command.Descriptor.Usage);
+            return CommandOutcome.Fail(CommandFeedbackCode.Failed, command.Descriptor.Name);
         }
 
         _auditLogger.LogResult(caller, rawCommand, outcome.Code);

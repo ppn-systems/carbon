@@ -97,6 +97,8 @@ internal sealed class ServerConsoleCommandLoop
                         await this.WriteOutcomeAsync(extra[i]).ConfigureAwait(false);
                     }
                 }
+
+                outcome.AfterAnswer?.Invoke();
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

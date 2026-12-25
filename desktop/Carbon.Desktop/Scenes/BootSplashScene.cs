@@ -129,7 +129,7 @@ internal sealed class BootSplashScene : GameScene
 
         _shown = true;
         context.Device.SetClearColor(new Vector4(s_splashBg.R / 255f, s_splashBg.G / 255f, s_splashBg.B / 255f, 1f));
-        context.Device.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
+        context.Device.Clear(ClearBufferMask.ColorBufferBit);
 
         int cw = _flow.Ui.CanvasWidth;
         int ch = _flow.Ui.CanvasHeight;

@@ -12,6 +12,7 @@ using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
+using Carbon.Infrastructure.Persistence.Caching;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
@@ -65,12 +66,13 @@ public sealed class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
 
     private const string CommittedSql = "SELECT COUNT(*) FROM guild_vault_log WHERE op_id = @op;";
 
+    private readonly CachedCharacterStore _characters;
+
     /// <summary>Initializes a new instance of the <see cref="SqlGuildVaultStore"/> class.</summary>
     /// <param name="database">The database the store runs on.</param>
-    public SqlGuildVaultStore(SqlDatabase database)
-        : base(database)
-    {
-    }
+    /// <param name="characters">The character cache a commit keeps right.</param>
+    public SqlGuildVaultStore(SqlDatabase database, CachedCharacterStore characters)
+        : base(database) => _characters = characters ?? throw new ArgumentNullException(nameof(characters));
 
     /// <inheritdoc/>
     public async Task<GuildVaultRecord> LoadAsync(Guid guildId, CancellationToken ct = default)
@@ -161,13 +163,14 @@ public sealed class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
     {
         ArgumentNullException.ThrowIfNull(commit);
         object guild = this.Database.IdValue(commit.GuildId);
+        using CharacterRowCommit row = new(this.Database, _characters, [commit.Character]);
         DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
         await this.LockOperationAsync(conn, tx, commit.OperationId, ct).ConfigureAwait(false);
-        await this.Database.WriteCharactersAsync(conn, tx, [commit.Character], requireRows: true, ct).ConfigureAwait(false);
+        await row.WriteAsync(conn, tx, ct).ConfigureAwait(false);
         for (int i = 0; i < commit.Slots.Count; i++)
         {
             (byte slot, ItemSlot item) = commit.Slots[i];
@@ -231,6 +234,6 @@ public sealed class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
             ("@last", seq - SocialLimits.GuildVaultLogLines),
             ("@kind", (int)GuildVaultLogKind.Withdraw),
             ("@day", commit.DayStartUnixMs)).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+        await row.CommitAsync(tx, ct).ConfigureAwait(false);
     }
 }

@@ -216,10 +216,7 @@ internal sealed class SpriteVfxLayer
                 draw.Rotation,
                 art > 0f ? new Vector2(MathF.Round(clip.Origin.X), MathF.Round(clip.Origin.Y)) : clip.Origin,
                 new Vector2(draw.Scale, draw.Scale),
-                SpriteEffects.None,
-                0f,
-                inst.Position.Y,
-                0);
+                inst.Position.Y);
         }
 
         if (begun)

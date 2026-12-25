@@ -74,9 +74,14 @@ public sealed class BuildPaletteState
     /// <summary>Gets or sets the card page of the active category, for a category with more cards than the palette holds.</summary>
     public int CategoryPage { get; set; }
 
-    /// <summary>Switches to a structure category tab.</summary>
+    /// <summary>Switches to a structure category tab; an order tool is put away.</summary>
     public void SelectCategory(StructureCategory category)
     {
+        if (this.ToolMode is not (BuildToolMode.None or BuildToolMode.Place))
+        {
+            this.ClearTool();
+        }
+
         this.IsOrdersTabSelected = false;
         if (this.ActiveCategory != category)
         {
@@ -84,6 +89,16 @@ public sealed class BuildPaletteState
         }
 
         this.ActiveCategory = category;
+    }
+
+    /// <summary>Switches to the orders tab, which arms nothing: a blueprint is put away, and a chosen order stays.</summary>
+    public void ShowOrdersTab()
+    {
+        if (!this.IsOrdersTabSelected)
+        {
+            this.ClearTool();
+            this.IsOrdersTabSelected = true;
+        }
     }
 
     /// <summary>Selects a blueprint type and resets rotation/draw mode appropriately.</summary>

@@ -48,7 +48,7 @@ internal sealed class CreativeModeService : IGameModes
     private readonly OutboundTickBuffer _outbound;
     private readonly IWorldOutboundSink _outboundSink;
     private readonly PlayerStatsSnapshotBuilder _statsSnapshots;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexSender _codex;
     private readonly CharacterProgressionService _progression;
     private readonly float _entityRadius;
     private readonly uint _playerLayer;
@@ -68,7 +68,7 @@ internal sealed class CreativeModeService : IGameModes
         OutboundTickBuffer outbound,
         IWorldOutboundSink outboundSink,
         PlayerStatsSnapshotBuilder statsSnapshots,
-        WorldCodexCoordinator codex,
+        CodexSender codex,
         CharacterProgressionService progression,
         float entityRadius,
         uint playerLayer,
@@ -134,6 +134,7 @@ internal sealed class CreativeModeService : IGameModes
                 foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
                 {
                     PlayerState state = kvp.Value;
+                    state.IsGodMode = false;
                     this.ApplyCreativeStateLocked(state, forceCreative, flying: forceCreative && state.IsCreativeFlying);
                 }
 

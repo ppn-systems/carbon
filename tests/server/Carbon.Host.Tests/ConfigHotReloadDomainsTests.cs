@@ -55,7 +55,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         _world = TestWorld.Create(Substitute.For<IWorldOutboundSink>(), d => d with
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_db)),
-            CharacterStore = new SqliteCharacterStore(_db),
+            CharacterStore = new SqlCharacterStore(new SqliteDatabase(_db)),
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
             Economy = data.Economy,
@@ -92,7 +92,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         ProgressionConfig before = _world.Progression;
         this.Edit("progression.json", json => json.Replace("\"graceLevels\": 5,", "\"graceLevels\": 7,", StringComparison.Ordinal));
 
-        ConfigReloadOutcome result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload().Outcome;
 
         result.Changed.Should().BeEquivalentTo("progression");
         _world.Progression.Should().NotBeSameAs(before);
@@ -106,9 +106,9 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         uint manifestBefore = _config.ManifestVersion;
         this.Edit("progression.json", json => json.Replace("\"critChance\": 0.5,", "\"critChance\": 3,", StringComparison.Ordinal));
 
-        Action reload = () => _config.Reload();
+        ConfigReloadResult reload = _config.Reload();
 
-        reload.Should().Throw<InvalidDataException>();
+        reload.IsTaken.Should().BeFalse();
         _world.Progression.Should().BeSameAs(before);
         _config.ManifestVersion.Should().Be(manifestBefore);
     }
@@ -118,7 +118,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     {
         this.Edit("status_effects.json", json => json.Replace("\"moveSpeedMultiplier\": 0.6", "\"moveSpeedMultiplier\": 0.5", StringComparison.Ordinal));
 
-        ConfigReloadOutcome result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload().Outcome;
 
         result.Changed.Should().BeEquivalentTo("status_effects");
         _world.StatusEffects.TryGetByKey("slowed", out StatusEffectDefinition slowed).Should().BeTrue();
@@ -131,9 +131,9 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         StatusEffectCatalog before = _world.StatusEffects;
         this.Edit("status_effects.json", json => json.Replace("\"monster\": \"ash_wraith\"", "\"monster\": \"giant_spider\"", StringComparison.Ordinal));
 
-        Action reload = () => _config.Reload();
+        ConfigReloadResult reload = _config.Reload();
 
-        reload.Should().Throw<InvalidDataException>().WithMessage("*giant_spider*");
+        reload.Refusal!.Reason.Should().Match("*giant_spider*");
         _world.StatusEffects.Should().BeSameAs(before);
     }
 
@@ -143,7 +143,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         WaterRules before = _world.WaterRules;
         this.Edit("water.json", json => json.Replace("\"maxSeconds\": 30", "\"maxSeconds\": 45", StringComparison.Ordinal));
 
-        ConfigReloadOutcome result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload().Outcome;
 
         result.Changed.Should().BeEquivalentTo("water");
         _world.WaterRules.Should().NotBeSameAs(before);
@@ -156,9 +156,9 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         WaterRules before = _world.WaterRules;
         this.Edit("water.json", json => json.Replace("\"drowningEffect\": \"drowning\"", "\"drowningEffect\": \"suffocating\"", StringComparison.Ordinal));
 
-        Action reload = () => _config.Reload();
+        ConfigReloadResult reload = _config.Reload();
 
-        reload.Should().Throw<InvalidDataException>().WithMessage("*suffocating*");
+        reload.Refusal!.Reason.Should().Match("*suffocating*");
         _world.WaterRules.Should().BeSameAs(before);
     }
 
@@ -168,7 +168,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         PropRegrowthRules before = _world.PropRegrowth;
         this.Edit("props.json", json => json.Replace("\"respawnSeconds\": 45", "\"respawnSeconds\": 60", StringComparison.Ordinal));
 
-        ConfigReloadOutcome result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload().Outcome;
 
         result.Changed.Should().BeEquivalentTo("props");
         _world.PropRegrowth.Should().NotBeSameAs(before);
@@ -181,9 +181,9 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         PropRegrowthRules before = _world.PropRegrowth;
         this.Edit("props.json", json => json.Replace("\"bush\": 600", "\"bush\": 600, \"ironVein\": 600", StringComparison.Ordinal));
 
-        Action reload = () => _config.Reload();
+        ConfigReloadResult reload = _config.Reload();
 
-        reload.Should().Throw<InvalidDataException>().WithMessage("*ironVein*");
+        reload.Refusal!.Reason.Should().Match("*ironVein*");
         _world.PropRegrowth.Should().BeSameAs(before);
     }
 
@@ -206,7 +206,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
 
         this.Edit("items.json", json => json.Replace($"\"name\": \"{first.Name}\"", "\"name\": \"Hot Reloaded Name\"", StringComparison.Ordinal));
         this.Edit("needs.json", json => FoodMaxPattern().Replace(json, $"\"foodMax\": {foodMaxBefore + 50f}"));
-        ConfigReloadOutcome result = _config.Reload();
+        ConfigReloadOutcome result = _config.Reload().Outcome;
 
         result.Changed.Should().BeEquivalentTo("items", "needs");
         raisedFor.Should().Be(1);
@@ -239,9 +239,9 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         this.Edit("items.json", json => json.Replace($"\"id\": {second.Id},", $"\"id\": {first.Id},", StringComparison.Ordinal));
         this.Edit("needs.json", json => json + " ");
 
-        Action reload = () => _config.Reload();
+        ConfigReloadResult reload = _config.Reload();
 
-        reload.Should().Throw<InvalidDataException>();
+        reload.IsTaken.Should().BeFalse();
         raised.Should().BeFalse();
         _config.ManifestVersion.Should().Be(manifestBefore);
         this.HashOf("items").Should().Be(itemsHashBefore);
@@ -259,11 +259,21 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         this.Edit($"{document}.json", json => json.Insert(json.IndexOf('{', StringComparison.Ordinal) + 1, "\"_note\": \"edited\","));
         this.Edit("items.json", json => json.Replace("\"name\": \"", "\"name\": \"X", StringComparison.Ordinal));
 
-        Action reload = () => _config.Reload();
+        ConfigReloadResult reload = _config.Reload();
 
-        reload.Should().Throw<InvalidDataException>().WithMessage($"*{document}*restart*");
+        reload.Refusal!.Reason.Should().Match($"*{document}*restart*");
         _config.ManifestVersion.Should().Be(manifestBefore);
         _world.Economy.Should().BeSameAs(economyBefore, "a rejected reload swaps no domain, even ones that were valid");
+    }
+
+    [Fact]
+    public void Reload_DocumentBuiltIntoTheGameChanged_AsksForANewBuild()
+    {
+        this.Edit("village_buildings.json", json => json.Insert(json.IndexOf('{', StringComparison.Ordinal) + 1, "\"_note\": \"edited\","));
+
+        ConfigReloadResult reload = _config.Reload();
+
+        reload.Refusal!.Reason.Should().Contain("village_buildings").And.Contain("new build").And.NotContain("restart");
     }
 
     public void Dispose()

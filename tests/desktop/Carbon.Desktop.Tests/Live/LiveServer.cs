@@ -46,6 +46,7 @@ internal sealed class LiveServer : IAsyncDisposable
     private AuthService _auth = null!;
     private SocialService _social = null!;
     private NetworkApplication _app = null!;
+    private ChatService _chat = null!;
     private readonly SessionTransportRegistry _transports = new();
     private ICharacterStore _characters = null!;
 
@@ -71,6 +72,12 @@ internal sealed class LiveServer : IAsyncDisposable
     public int ConnectionCount => _transports.ResolveHub()!.ListConnections().Count;
 
     public ushort TcpPort { get; private set; }
+
+    /// <summary>Gets the connection of the online hero named <paramref name="name"/>.</summary>
+    public ulong ConnectionOf(string name) =>
+        _chat.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found)
+            ? found.ConnectionId
+            : throw new InvalidOperationException($"{name} is not online");
 
     /// <summary>Gets the packets that reached a handler.</summary>
     public SentPackets Sent { get; } = new();
@@ -144,8 +151,8 @@ internal sealed class LiveServer : IAsyncDisposable
         // No wandering monsters: a scenario is about what two players see, and one beside a hero takes their actions.
         CreatureContent creatures = data.Creatures;
         creatures.Spawning.PlayerBudget = 0;
-        WorldTemplateCatalog templates = WorldTemplateCatalog.LoadFromFileOrEmbedded(Path.Combine(configDir, "worlds.json"));
-        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(Path.Combine(configDir, "chat.json"));
+        WorldTemplateCatalog templates = WorldTemplateCatalogLoader.Load(config.Catalog);
+        ChatRules chatRules = ChatRulesLoader.Load(config.Catalog);
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
         this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sink) with
         {
@@ -175,6 +182,7 @@ internal sealed class LiveServer : IAsyncDisposable
         });
 
         ChatService chat = new(chatRules, sink, this.Worlds, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
+        _chat = chat;
         _social = new SocialService(
             new SocialRules(),
             sink,

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Threading;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
@@ -27,6 +29,7 @@ using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
 using Nalix.Runtime.Middleware.Standard;
 using Carbon.Handlers.Chat;
+using Carbon.Application.Commands.Orders;
 
 namespace Carbon.Host.Composition;
 
@@ -52,7 +55,9 @@ internal static class HostStartupBindings
         IPartyService? party = null,
         IMailService? mail = null,
         IPasswordChangeService? passwords = null,
-        IPacketMiddleware<IPacket>? probe = null)
+        IPacketMiddleware<IPacket>? probe = null,
+        ICommandAnswerPort? commandAnswers = null,
+        CancellationToken shutdownToken = default)
     {
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords, sessionSuperseded: new SupersededSessionCloser(transportRegistry, logger).Dismiss))
@@ -104,7 +109,10 @@ internal static class HostStartupBindings
 
         if (commandDispatcher is not null && roleTracker is not null && commandRoster is not null)
         {
-            builder = builder.MapHandlers(() => new CommandHandlers(commandDispatcher, roleTracker, commandRoster, transportRegistry, () => world.CurrentTick));
+            ArgumentNullException.ThrowIfNull(commandAnswers);
+            CommandAnswerDelivery delivery = new(commandAnswers, () => world.CurrentTick, logger);
+            CommandOrders orders = new(commandDispatcher, delivery, logger, shutdownToken);
+            builder = builder.MapHandlers(() => new CommandHandlers(orders, commandAnswers, roleTracker, commandRoster, transportRegistry, () => world.CurrentTick));
         }
 
         return builder;

@@ -1,0 +1,169 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using System.Numerics;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Ui.Menu;
+using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
+using Carbon.Graphics.Fonts.Rendering;
+
+namespace Carbon.Desktop.Scenes;
+
+/// <summary>
+/// What a world's row shows over the shared row: the seed emblem, the name, when it was played, its mode, id and seed,
+/// and the play mark. The texts of a slot are built once per world and language.
+/// </summary>
+internal sealed class LocalWorldRowPainter(int slots)
+{
+    private static readonly ColorRgba s_modePillFill = new(22, 54, 44, 220);
+    private static readonly ColorRgba s_modePillBorder = new(82, 152, 118, 195);
+    private static readonly ColorRgba s_modePillText = new(166, 234, 194, 255);
+    private static readonly ColorRgba s_playRestFill = new(28, 36, 52, 175);
+    private static readonly ColorRgba s_playSelectedFill = new(38, 92, 66, 235);
+    private static readonly ColorRgba s_timestampText = new(170, 184, 206, 235);
+    private static readonly ColorRgba s_idText = new(148, 162, 184, 220);
+    private static readonly ColorRgba s_seedText = new(138, 152, 176, 220);
+    private static readonly ColorRgba s_titleShadow = new(4, 6, 12, 195);
+
+    private readonly RowTexts[] _texts = new RowTexts[slots];
+
+    /// <summary>Draws the emblem, the mode pill and the play mark of the row in <paramref name="b"/>.</summary>
+    public void DrawGeometry(
+        GeometryBatch geometry, BitmapFont captionFont, int slot, LocalWorldEntry world, in RectangleF b, bool selected, bool hovered)
+    {
+        ref RowTexts cache = ref this.Texts(slot, world);
+        float hot = hovered ? 1f : 0f;
+        RectangleF thumb = new(b.X + 14f, b.Y + 9f, 56f, 56f);
+        MenuEmblems.DrawWorldEmblem(geometry, in thumb, world.Seed, selected);
+
+        float textX = b.X + 82f;
+        float modeW = captionFont.MeasureString(cache.ModeText, TextLayoutOptions.Default, 1f).Width;
+        float pillW = MathF.Min(modeW + 14f, b.Width - 150f);
+        RectangleF modePill = new(textX, b.Y + 33f, pillW, 18f);
+        geometry.FillRectangle(in modePill, s_modePillFill);
+        geometry.DrawRectangle(in modePill, s_modePillBorder, 1f);
+
+        Vector2 playCenter = new(b.Right - 28f, b.Y + (b.Height * 0.5f));
+        ColorRgba playFill = selected ? s_playSelectedFill : s_playRestFill;
+        ColorRgba playRing = selected ? UiPalette.ConfirmBorder : MenuPalette.Lerp(UiPalette.BorderSubtle, UiPalette.BorderOuter, hot);
+        ColorRgba arrowColor = selected ? UiPalette.TextPrimary : MenuPalette.Lerp(UiPalette.TextMuted, UiPalette.TextPrimary, hot);
+        geometry.FillCircle(playCenter, 14f, playFill, segments: 20);
+        geometry.DrawCircle(playCenter, 14f, playRing, segments: 20, thickness: 1.5f);
+        geometry.FillTriangle(
+            playCenter + new Vector2(-4f, -5.5f),
+            playCenter + new Vector2(6f, 0f),
+            playCenter + new Vector2(-4f, 5.5f),
+            arrowColor);
+    }
+
+    /// <summary>Draws the texts of the row in <paramref name="b"/>.</summary>
+    public void DrawTexts(
+        SpriteBatch spriteBatch, BitmapFont titleFont, BitmapFont captionFont, int slot, LocalWorldEntry world, in RectangleF b, bool selected)
+    {
+        float textX = b.X + 82f;
+        float rightEdge = b.Right - 54f;
+        ref RowTexts cache = ref this.Texts(slot, world);
+
+        float playedW = captionFont.MeasureString(cache.PlayedText, TextLayoutOptions.Default, 1f).Width;
+        float playedX = MathF.Max(textX + 90f, rightEdge - playedW);
+        spriteBatch.DrawString(captionFont, cache.PlayedText, new Vector2(playedX, b.Y + 11f), TextLayoutOptions.Default, s_timestampText, 1f);
+
+        float titleMaxW = MathF.Max(40f, playedX - textX - 12f);
+        DrawTruncatedCleanString(spriteBatch, titleFont, world.Name, new Vector2(textX, b.Y + 9f), titleMaxW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, s_titleShadow);
+
+        float modeW = captionFont.MeasureString(cache.ModeText, TextLayoutOptions.Default, 1f).Width;
+        float pillW = MathF.Min(modeW + 14f, b.Width - 150f);
+        DrawTruncatedCleanString(spriteBatch, captionFont, cache.ModeText, new Vector2(textX + 7f, b.Y + 35f), pillW - 14f, s_modePillText);
+
+        float idX = textX + pillW + 10f;
+        DrawTruncatedCleanString(spriteBatch, captionFont, world.Id, new Vector2(idX, b.Y + 35f), rightEdge - idX, s_idText);
+
+        DrawTruncatedCleanString(spriteBatch, captionFont, cache.SeedLine, new Vector2(textX, b.Y + 54f), rightEdge - textX, s_seedText);
+    }
+
+    private ref RowTexts Texts(int slot, LocalWorldEntry world)
+    {
+        int localeVersion = GameText.Current.Version;
+        ref RowTexts cache = ref _texts[slot];
+        if (!string.Equals(cache.WorldId, world.Id, StringComparison.Ordinal) ||
+            cache.LastPlayedUtc != world.LastPlayedUtc ||
+            cache.Seed != world.Seed ||
+            cache.DefaultGameMode != world.DefaultGameMode ||
+            cache.LocaleVersion != localeVersion)
+        {
+            cache.WorldId = world.Id;
+            cache.LastPlayedUtc = world.LastPlayedUtc;
+            cache.Seed = world.Seed;
+            cache.DefaultGameMode = world.DefaultGameMode;
+            cache.LocaleVersion = localeVersion;
+            cache.PlayedText = world.LastPlayedUtc.ToLocalTime().ToString(GameText.Get("singleplayer.date_format"), CultureInfo.InvariantCulture);
+            cache.ModeText = GameText.Get(world.DefaultGameMode == GameMode.Creative ? "singleplayer.mode_creative" : "singleplayer.mode_survival");
+            cache.SeedLine = GameText.Format("singleplayer.seed_line", new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        return ref cache;
+    }
+
+    private static void DrawTruncatedCleanString(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        ReadOnlySpan<char> text,
+        Vector2 position,
+        float maxWidth,
+        ColorRgba color,
+        ColorRgba? dropShadow = null)
+    {
+        if (text.IsEmpty || maxWidth <= 8f)
+        {
+            return;
+        }
+
+        int capacity = text.Length + 2;
+        char[]? rented = null;
+        Span<char> scratch = capacity <= 256
+            ? stackalloc char[256]
+            : (rented = System.Buffers.ArrayPool<char>.Shared.Rent(capacity));
+        try
+        {
+            ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(font, text, maxWidth, scratch, out _, 1f);
+            if (fitted.IsEmpty)
+            {
+                return;
+            }
+
+            if (dropShadow is { } shadow)
+            {
+                spriteBatch.DrawString(font, fitted, position + Vector2.One, TextLayoutOptions.Default, shadow, 1f);
+            }
+
+            spriteBatch.DrawString(font, fitted, position, TextLayoutOptions.Default, color, 1f);
+        }
+        finally
+        {
+            if (rented is not null)
+            {
+                System.Buffers.ArrayPool<char>.Shared.Return(rented);
+            }
+        }
+    }
+
+    private struct RowTexts
+    {
+        public string? WorldId;
+        public DateTimeOffset LastPlayedUtc;
+        public ulong Seed;
+        public GameMode DefaultGameMode;
+        public int LocaleVersion;
+        public string PlayedText;
+        public string ModeText;
+        public string SeedLine;
+    }
+}
