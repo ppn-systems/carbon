@@ -39,7 +39,7 @@ and use it, and anybody else is refused. A village furnace, or one nobody owns, 
 In the window, click a bag item to load it into the slot it belongs in (ore on top, fuel below), drag it onto a slot,
 or click a furnace slot to take the stack back into the bag.
 
-The window says what each slot takes. When a cold furnace cannot work it says why (nothing to smelt, out of fuel, ingot
+Each slot of the window says what it takes when the pointer is on it. When a cold furnace cannot work it says why (nothing to smelt, out of fuel, ingot
 slot full or holding other ingots), and a transfer that cannot happen says why instead of doing nothing.
 
 ## Fuel
