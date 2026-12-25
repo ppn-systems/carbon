@@ -1,0 +1,290 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Rain and snow fall on the world, the night belongs to the hour, and the sky shows what the server said last.</summary>
+public sealed class WeatherPictureTests
+{
+    private const float TileSize = 32f;
+
+    [Fact]
+    public void Gloom_RainAtNoon_LightsNoLamp_AndThunderDoesWithoutTheSoundsOfTheNight()
+    {
+        Atmosphere rain = At(12f, WeatherKind.Rain, 0.7f);
+        Atmosphere thunder = At(12f, WeatherKind.Thunder, 1f);
+
+        rain.Gloom.Should().BeLessThan(0.02f);
+        thunder.Gloom.Should().BeGreaterThanOrEqualTo(0.02f);
+        thunder.Night.Should().BeLessThanOrEqualTo(0.5f, "the sounds of the night start above 0.5");
+    }
+
+    [Theory]
+    [InlineData(19.2f, false, false)]
+    [InlineData(23f, false, false)]
+    [InlineData(23f, true, false)]
+    [InlineData(23f, false, true)]
+    public void Night_UnderRain_IsTheNightOfTheHour(float hour, bool bloodMoon, bool nightVision)
+    {
+        Atmosphere clear = At(hour, WeatherKind.Clear, 0f, bloodMoon, nightVision);
+        Atmosphere rain = At(hour, WeatherKind.Rain, 0.7f, bloodMoon, nightVision);
+
+        rain.Night.Should().BeApproximately(clear.Night, 1e-4f);
+    }
+
+    [Fact]
+    public void NullFromTheSession_KeepsTheSkyOfTheFrameBefore()
+    {
+        Atmosphere atmosphere = At(23f, WeatherKind.Rain, 0.7f);
+        atmosphere.SyncLunarAndEvent(MoonPhase.NewMoon, NightEventKind.BloodMoon, NightEventPhase.Active);
+        atmosphere.Update(0f);
+
+        atmosphere.SyncWeather(null, null);
+        atmosphere.SyncLunarAndEvent(null, NightEventKind.None, NightEventPhase.None);
+        for (int frame = 0; frame < 600; frame++)
+        {
+            atmosphere.Update(1f / 60f);
+        }
+
+        atmosphere.Rain.Should().BeApproximately(0.7f, 1e-3f);
+        atmosphere.MoonPhase.Should().Be(MoonPhase.NewMoon);
+        atmosphere.NightEvent.Should().Be(NightEventKind.BloodMoon);
+    }
+
+    [Fact]
+    public void BeforeTheServerSpeaks_TheSkyIsClear_AndAForcedRainIsTheServersRain()
+    {
+        Atmosphere quiet = new(12f, 1440f, forcedRain: null);
+        for (int frame = 0; frame < 3600; frame++)
+        {
+            quiet.Update(1f);
+        }
+
+        Atmosphere forced = new(12f, 1440f, forcedRain: true);
+        forced.Update(0f);
+
+        quiet.Rain.Should().Be(0f);
+        forced.Rain.Should().BeApproximately(0.7f, 1e-6f);
+    }
+
+    [Fact]
+    public void Streak_LiesAlongItsOwnMotion_AndStaysInTheWorldWhenTheViewMoves()
+    {
+        RainField rain = new();
+        rain.Advance(0.5f, 1.5f, straight: false);
+        RectangleF window = new(0f, 0f, 2000f, 2000f);
+        RectangleF moved = new(40f, 0f, 2000f, 2000f);
+        Vector2 before = rain.HeadOf(4, in window);
+        Vector2 aside = rain.HeadOf(4, in moved);
+        rain.Advance(0.001f, 1.5f, straight: false);
+        Vector2 after = rain.HeadOf(4, in window);
+
+        Vector2.Dot(Vector2.Normalize(after - before), rain.Axis).Should().BeGreaterThan(0.999f);
+        rain.Axis.X.Should().BeGreaterThan(0f, "the wind tilts the rain");
+        for (int i = 0; i < RainField.Streaks; i++)
+        {
+            Vector2 head = rain.HeadOf(i, in window);
+            if (head.X >= moved.X)
+            {
+                Vector2.Distance(head, rain.HeadOf(i, in moved)).Should().BeLessThan(0.01f);
+            }
+        }
+
+        aside.Should().NotBe(default(Vector2));
+    }
+
+    [Fact]
+    public void Splashes_StayInTheWorldWhenTheViewMoves()
+    {
+        RectangleF window = new(0f, 0f, 800f, 600f);
+        RectangleF moved = new(40f, 0f, 800f, 600f);
+        for (int i = 0; i < RainSplashes.Places; i++)
+        {
+            (Vector2 at, float age) = RainSplashes.PlaceOf(i, 3.2f, in window);
+            (Vector2 other, float otherAge) = RainSplashes.PlaceOf(i, 3.2f, in moved);
+            otherAge.Should().Be(age);
+            if (at.X >= moved.X)
+            {
+                Vector2.Distance(at, other).Should().BeLessThan(0.01f);
+            }
+        }
+    }
+
+    [Fact]
+    public void Splashes_NoneOnARoofedTile()
+    {
+        ChunkWorld2D world = World(Vector2.Zero);
+        for (int i = 2; i <= 8; i++)
+        {
+            world.Buildings.ForcePlaceStructure(i, 2, StructureKind.WoodWall);
+            world.Buildings.ForcePlaceStructure(i, 8, StructureKind.WoodWall);
+            world.Buildings.ForcePlaceStructure(2, i, StructureKind.WoodWall);
+            world.Buildings.ForcePlaceStructure(8, i, StructureKind.WoodWall);
+        }
+
+        world.Buildings.IsRoofedAt(5, 5).Should().BeTrue();
+        RectangleF room = new(3f * TileSize, 3f * TileSize, 4f * TileSize, 4f * TileSize);
+        using GeometryCapture capture = new();
+
+        for (float time = 0f; time < 2f; time += 0.05f)
+        {
+            float now = time;
+            capture.Draw(b => RainSplashes.Draw(b, world, in room, 1f, now)).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public void Splashes_RingsOnWaterOnly()
+    {
+        (int x, int y) = TileOf(BiomeKind.ShallowWater);
+        ChunkWorld2D world = World(new Vector2(x * TileSize, y * TileSize));
+        RectangleF pond = new((x * TileSize) + 4f, (y * TileSize) + 4f, 20f, 20f);
+        RectangleF land = new(0f, 0f, 20f, 20f);
+        using GeometryCapture capture = new();
+
+        // A ring lives 450 ms and has four runs; a drop on land lives 200 ms and has three cells.
+        IReadOnlyList<VertexColor> onWater = capture.Draw(b => RainSplashes.Draw(b, world, in pond, 1f / RainSplashes.Places, 0.3f));
+        IReadOnlyList<VertexColor> onLand = capture.Draw(b => RainSplashes.Draw(b, World(Vector2.Zero), in land, 1f / RainSplashes.Places, 0.1f));
+
+        (onWater.Count % 16).Should().Be(0);
+        onWater.Should().NotBeEmpty();
+        (onLand.Count % 12).Should().Be(0);
+    }
+
+    [Fact]
+    public void Snow_FallsOnlyInTheTwoSnowBiomes()
+    {
+        Enum.GetValues<BiomeKind>().Where(Precipitation.IsSnowBiome)
+            .Should().BeEquivalentTo([BiomeKind.FrozenTundra, BiomeKind.AlpinePeaks]);
+        (int x, int y) = TileOf(BiomeKind.FrozenTundra);
+        Vector2 tundra = new(x * TileSize, y * TileSize);
+        Precipitation snow = new();
+        Precipitation rain = new();
+
+        for (int frame = 0; frame < 180; frame++)
+        {
+            snow.Advance(1f / 60f, World(tundra), tundra);
+            rain.Advance(1f / 60f, World(Vector2.Zero), Vector2.Zero);
+        }
+
+        snow.SnowShare.Should().Be(1f);
+        rain.SnowShare.Should().Be(0f);
+    }
+
+    [Theory]
+    [InlineData(RainField.Streaks)]
+    [InlineData(RainField.LowStreaks)]
+    public void Rain_NeverPassesItsCount(int limit)
+    {
+        using GeometryCapture capture = new();
+        RainField rain = new();
+        RectangleF view = new(0f, 0f, 1200f, 700f);
+
+        IReadOnlyList<VertexColor> vertices = capture.Draw(b => rain.Draw(b, in view, 3f, 1f, bands: false, limit));
+        IReadOnlyList<VertexColor> snow = capture.Draw(b => SnowField.Draw(b, in view, 3f, 1f, false, limit));
+
+        vertices.Count.Should().Be(limit * 4);
+        snow.Count.Should().Be(limit * 4);
+    }
+
+    [Fact]
+    public void RainAtNight_WithManyFires_AllocatesNothing()
+    {
+        ChunkWorld2D world = World(Vector2.Zero);
+        world.Buildings.ForcePlaceStructure(12, 2, StructureKind.RoofPillar);
+        for (int i = 0; i < 40; i++)
+        {
+            world.Buildings.ForcePlaceStructure(i % 10, i / 10, (i % 2) == 0 ? StructureKind.Campfire : StructureKind.StandingTorch);
+        }
+
+        Atmosphere atmosphere = At(23f, WeatherKind.Rain, 0.7f);
+        StationFires fires = new();
+        PillarLampRenderer lamps = new();
+        RectangleF view = new(-100f, -100f, 640f, 360f);
+        using GeometryCapture capture = new();
+        List<PointLight> lights = new(256);
+        GeometryBatch batch = capture.Batch;
+
+        void Frame(int i)
+        {
+            atmosphere.Update(1f / 60f);
+            lights.Clear();
+            for (int light = 0; light < 128; light++)
+            {
+                lights.Add(new PointLight(new Vector2(light, light), 50f, new ColorRgba(255, 255, 255), 0.5f));
+            }
+
+            batch.Begin();
+            atmosphere.DrawCloudShadows(batch, -100f, -100f, 540f, 260f);
+            FireScene scene = new(i / 60f, 1.5f, atmosphere.Rain, true, false, false, true);
+            RainSplashes.Draw(batch, world, in view, atmosphere.Rain, i / 60f);
+            fires.Draw(batch, world, lights, in view, in scene);
+            lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, atmosphere.Gloom);
+            atmosphere.DrawOverlay(batch, -100f, -100f, 540f, 260f, Vector2.Zero);
+            batch.End();
+        }
+
+        AllocationResult result = AllocationProbe.Measure(600, warmupIterations: 600, Frame);
+
+        result.Bytes.Should().Be(0, result.ToString());
+    }
+
+    private static ChunkWorld2D World(Vector2 around)
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: TileSize);
+        world.UpdateAroundPosition(around, chunkRadius: 1, evictionRadius: 2);
+        return world;
+    }
+
+    private static (int X, int Y) TileOf(BiomeKind biome)
+    {
+        ProceduralWorldGenerator generator = new(1337UL);
+        for (int ring = 0; ring < 100; ring++)
+        {
+            for (int i = -ring; i <= ring; i++)
+            {
+                foreach ((int x, int y) in new[] { (i * 16, -ring * 16), (i * 16, ring * 16), (-ring * 16, i * 16), (ring * 16, i * 16) })
+                {
+                    if (generator.SampleTile(x, y).Biome == biome && generator.SampleTile(x + 1, y + 1).Biome == biome)
+                    {
+                        return (x, y);
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException($"no {biome} near the origin");
+    }
+
+    private static Atmosphere At(float hour, WeatherKind weather, float rain, bool bloodMoon = false, bool nightVision = false)
+    {
+        Atmosphere atmosphere = new(hour, 1440f, forcedRain: null);
+        atmosphere.SetNightVision(nightVision);
+        atmosphere.SyncWeather(weather, rain);
+        atmosphere.SyncLunarAndEvent(
+            MoonPhase.FullMoon,
+            bloodMoon ? NightEventKind.BloodMoon : NightEventKind.None,
+            bloodMoon ? NightEventPhase.Active : NightEventPhase.None);
+        atmosphere.Update(0f);
+        return atmosphere;
+    }
+}

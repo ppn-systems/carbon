@@ -1,0 +1,351 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Text.Json;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Firelight is warm at every hour, costs one quad and comes from one table; stall lamps hang where a trader stands.</summary>
+public sealed class FireLightTests
+{
+    private const float TileSize = 32f;
+    private const float LightMapShare = 0.70f;
+    private const float LowShare = 0.45f;
+
+    // The grey stone the hub and the villages are paved with.
+    private static readonly Vector3 s_paving = new(0.55f, 0.57f, 0.60f);
+
+    [Theory]
+    [InlineData(19.7f, MoonPhase.FullMoon)]
+    [InlineData(23f, MoonPhase.FullMoon)]
+    [InlineData(23f, MoonPhase.NewMoon)]
+    public void Composite_PavingBesideACampfire_IsWarmAtDuskAndNight(float hour, MoonPhase moon)
+    {
+        Atmosphere atmosphere = At(hour, moon);
+        StationLights.TryGet(StructureKind.Campfire, out StationLight fire).Should().BeTrue();
+        float k = fire.Intensity * MathF.Pow(atmosphere.Gloom, 1.1f);
+        Vector3 colour = new(fire.Color.R / 255f, fire.Color.G / 255f, fire.Color.B / 255f);
+        Vector3 ambient = atmosphere.SceneAmbient;
+        Vector3 light = ambient + (colour * (2f * LightMapShare * k * WorldLightingPass.LampFalloff(20f / fire.Radius)));
+        ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Hour, 0f, atmosphere.EffectiveMoonIllumination, 0f);
+
+        Vector3 pixel = Composite(s_paving, light, ambient, in grade, stepBack: true);
+
+        HueOf(pixel).Should().BeInRange(25f, 45f, $"the pixel is {pixel * 255f}");
+    }
+
+    [Theory]
+    [InlineData(19.7f)]
+    [InlineData(23f)]
+    public void Composite_AnUnlitPixel_IsGradedAsBefore(float hour)
+    {
+        Atmosphere atmosphere = At(hour, MoonPhase.FullMoon);
+        Vector3 ambient = atmosphere.SceneAmbient;
+        ColorGrade grade = TimeOfDayGrading.Sample(atmosphere.Hour, 0f, atmosphere.EffectiveMoonIllumination, 0f);
+
+        Vector3 now = Composite(s_paving, ambient, ambient, in grade, stepBack: true);
+        Vector3 before = Composite(s_paving, ambient, ambient, in grade, stepBack: false);
+
+        Vector3.Distance(now, before).Should().BeLessThan(1f / 255f);
+    }
+
+    [Fact]
+    public void Composite_TheShaderStepsTheGradeBackAsTheCopyDoes()
+    {
+        string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string shader = File.ReadAllText(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "PostProcessing", "WorldPostPipeline.cs"));
+
+        shader.Should().Contain("vec3 lift = uLift * (1.0 - (0.6 * lit));").And.Contain("vec3 gain = mix(uGain, vec3(1.0), 0.6 * lit);");
+    }
+
+    [Theory]
+    [InlineData(0.40f, 0.30f, LightMapShare)]
+    [InlineData(0.25f, 0.20f, LowShare)]
+    public void OneQuad_IsWithinTwoStepsOfTheTwoGlowsItReplaced(float outer, float core, float share)
+    {
+        for (int i = 0; i < 32; i++)
+        {
+            float d = i / 31f;
+            float two = (outer * (1f - d)) + (core * MathF.Max(0f, 1f - (d / 0.45f)));
+
+            float one = share * WorldLightingPass.LampFalloff(d);
+
+            one.Should().BeApproximately(two, 2f / 255f, $"at {d} of the radius");
+        }
+
+        (byte alpha, bool ring) = Atmosphere.QuadOf(new PointLight(Vector2.Zero, 100f, new ColorRgba(255, 255, 255), 1f), 1f, share);
+        alpha.Should().Be((byte)(255f * share));
+        ring.Should().BeFalse();
+    }
+
+    [Fact]
+    public void EveryStructureWithALightRadius_HasAStationLight()
+    {
+        string file = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "resources", "config", "structures.json");
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file));
+        List<StructureKind> shining = [];
+        Collect(document.RootElement, shining);
+
+        shining.Should().Contain([StructureKind.Campfire, StructureKind.Fireplace, StructureKind.Chandelier, StructureKind.StarLantern, StructureKind.JackOLantern]);
+        foreach (StructureKind kind in shining)
+        {
+            StationLights.TryGet(kind, out _).Should().BeTrue($"{kind} has a lightRadius");
+        }
+    }
+
+    [Fact]
+    public void Shine_WithReducedFlashes_DoesNotFlicker()
+    {
+        StationLights.TryGet(StructureKind.Campfire, out StationLight fire);
+        RectangleF view = new(-100f, -100f, 200f, 200f);
+        List<PointLight> lights = [];
+        for (int frame = 0; frame < 120; frame++)
+        {
+            StationLights.Shine(lights, in fire, Vector2.Zero, frame / 60f, 0.3f, steady: true, in view);
+        }
+
+        lights.Select(l => (l.Radius, l.Intensity)).Distinct().Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Shine_ALightIsCulledByItsOwnReach()
+    {
+        StationLights.TryGet(StructureKind.StandingTorch, out StationLight torch);
+        RectangleF view = new(0f, 0f, 100f, 100f);
+        List<PointLight> lights = [];
+
+        StationLights.Shine(lights, in torch, new Vector2(-(torch.Radius * 1.07f) + 2f, 50f), 0f, 0f, steady: true, in view);
+        StationLights.Shine(lights, in torch, new Vector2(-(torch.Radius * 1.07f) - 2f, 50f), 0f, 0f, steady: true, in view);
+
+        lights.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void PixelFlame_WithReducedMotion_ShowsOnePicture()
+    {
+        using GeometryCapture capture = new();
+
+        IReadOnlyList<VertexColor> first = capture.Draw(b => PixelFlame.Draw(b, FlameShape.Campfire, new Vector2(16f, 22f), 1.5f, PixelFlame.PictureAt(0f, 0.4f, still: true), false, false));
+        IReadOnlyList<VertexColor> later = capture.Draw(b => PixelFlame.Draw(b, FlameShape.Campfire, new Vector2(16f, 22f), 1.5f, PixelFlame.PictureAt(7.31f, 0.4f, still: true), false, false));
+
+        later.Should().Equal(first);
+        first.Count.Should().BeLessThanOrEqualTo(19 * 4, "a campfire costs at most 19 quads");
+    }
+
+    [Fact]
+    public void PixelFlame_AnyOtherFire_CostsAtMostTenQuads()
+    {
+        using GeometryCapture capture = new();
+        foreach (FlameShape shape in new[] { FlameShape.Torch, FlameShape.Hearth, FlameShape.RiftTorch })
+        {
+            for (int picture = 0; picture < PixelFlame.Pictures; picture++)
+            {
+                IReadOnlyList<VertexColor> vertices = capture.Draw(b => PixelFlame.Draw(b, shape, Vector2.Zero, 1.5f, picture, true, false));
+
+                vertices.Count.Should().BeLessThanOrEqualTo(10 * 4, $"{shape}");
+            }
+        }
+    }
+
+    [Fact]
+    public void Flames_AreDrawnBeforeTheFigures()
+    {
+        string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string hub = File.ReadAllText(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldSceneRenderer.cs"));
+
+        int ground = hub.IndexOf(".DrawGroundLife(", StringComparison.Ordinal);
+        int figures = hub.IndexOf("_actors.Draw", StringComparison.Ordinal);
+
+        ground.Should().BeGreaterThan(0, "DrawGroundLife draws the flames");
+        figures.Should().BeGreaterThan(ground);
+        string late = File.ReadAllText(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldEffectsPass.cs"));
+        late.Should().NotContain("PixelFlame").And.NotContain("StationFires");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void StallLamp_InEveryTurn_LiesAtMost68UnitsFromItsTrader(int turns)
+    {
+        // The 5x4 pavilion of VillagePrefabTemplates: pillars on its corners, the trader behind the counter at (1,0) or (2,0).
+        foreach (int traderX in new[] { 1, 2 })
+        {
+            ChunkWorld2D world = Loaded();
+            foreach ((int x, int y) in new[] { (0, 0), (4, 0), (0, 3), (4, 3) })
+            {
+                (int tx, int ty) = Turned(x, y, turns);
+                world.Buildings.ForcePlaceStructure(tx + 5, ty + 5, StructureKind.RoofPillar);
+            }
+
+            (int counterX, int counterY) = Turned(traderX, 0, turns);
+            Vector2 trader = new((counterX + 5.5f) * TileSize, (counterY + 5.5f) * TileSize);
+            PillarLampRenderer lamps = new();
+
+            Hang(lamps, world, WorldKind.TownHub);
+
+            lamps.Lanterns.Should().HaveCount(2, "only the front pillars carry a lantern");
+            lamps.Lamps.Should().ContainSingle();
+            Vector2.Distance(lamps.Lamps[0], trader).Should().BeLessThanOrEqualTo(68f);
+        }
+    }
+
+    [Fact]
+    public void Lanterns_HangOnAVillage_AndNotOnAPillarAPlayerBuilt()
+    {
+        ProceduralWorldGenerator generator = new(1337UL);
+        (int x, int y) = LandmarkTile(generator);
+        ChunkWorld2D village = new(generator, tileSize: TileSize);
+        village.UpdateAroundPosition(new Vector2(x * TileSize, y * TileSize), chunkRadius: 1, evictionRadius: 2);
+        village.Buildings.ForcePlaceStructure(x, y, StructureKind.RoofPillar);
+        PillarLampRenderer lamps = new();
+
+        Hang(lamps, village, WorldKind.Overworld);
+
+        lamps.Lanterns.Should().Contain((x, y));
+
+        ChunkWorld2D wild = Loaded();
+        (int wx, int wy) = WildTile(generator);
+        wild.UpdateAroundPosition(new Vector2(wx * TileSize, wy * TileSize), chunkRadius: 1, evictionRadius: 2);
+        wild.Buildings.ForcePlaceStructure(wx, wy, StructureKind.RoofPillar);
+        PillarLampRenderer none = new();
+
+        Hang(none, wild, WorldKind.Overworld);
+
+        none.Lanterns.Should().BeEmpty();
+        none.Lamps.Should().BeEmpty();
+    }
+
+    private static void Hang(PillarLampRenderer lamps, ChunkWorld2D world, WorldKind kind)
+    {
+        using GeometryCapture capture = new();
+        FireScene scene = new(0f, 1.5f, 0f, true, false, true, true);
+        RectangleF view = new(-100_000f, -100_000f, 200_000f, 200_000f);
+        _ = capture.Draw(b => lamps.Draw(b, world, kind, [], in view, in scene, 1f));
+    }
+
+    private static (int X, int Y) Turned(int x, int y, int turns) => turns switch
+    {
+        0 => (x, y),
+        1 => (3 - y, x),
+        2 => (4 - x, 3 - y),
+        _ => (y, 4 - x),
+    };
+
+    private static ChunkWorld2D Loaded()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: TileSize);
+        world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
+        return world;
+    }
+
+    private static (int X, int Y) LandmarkTile(ProceduralWorldGenerator generator)
+    {
+        for (int y = -600; y <= 600; y += 4)
+        {
+            for (int x = -600; x <= 600; x += 4)
+            {
+                if (generator.Landmarks.TryGetAt(x, y, out _))
+                {
+                    return (x, y);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("no landmark near the origin");
+    }
+
+    private static (int X, int Y) WildTile(ProceduralWorldGenerator generator)
+    {
+        for (int x = 8; x < 400; x++)
+        {
+            if (!generator.Landmarks.TryGetAt(x, 8, out _))
+            {
+                return (x, 8);
+            }
+        }
+
+        throw new InvalidOperationException("landmarks everywhere");
+    }
+
+    private static void Collect(JsonElement element, List<StructureKind> shining)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            if (element.TryGetProperty("lightRadius", out JsonElement radius) && radius.GetDouble() > 0d)
+            {
+                shining.Add(Enum.Parse<StructureKind>(element.GetProperty("type").GetString()!, ignoreCase: true));
+            }
+
+            foreach (JsonProperty property in element.EnumerateObject())
+            {
+                Collect(property.Value, shining);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement item in element.EnumerateArray())
+            {
+                Collect(item, shining);
+            }
+        }
+    }
+
+    private static Atmosphere At(float hour, MoonPhase moon)
+    {
+        Atmosphere atmosphere = new(hour, 1440f, forcedRain: false);
+        atmosphere.SyncLunarAndEvent(moon, NightEventKind.None, NightEventPhase.None);
+        atmosphere.Update(0f);
+        return atmosphere;
+    }
+
+    // The composite shader of WorldPostPipeline without its bloom, vignette and dither.
+    private static Vector3 Composite(Vector3 scene, Vector3 light, Vector3 ambient, in ColorGrade grade, bool stepBack)
+    {
+        Vector3 luma = new(0.2126f, 0.7152f, 0.0722f);
+        Vector3 c = scene * light;
+        float lit = Math.Clamp((Vector3.Dot(light, luma) - Vector3.Dot(ambient, luma)) * 2.5f, 0f, 1f);
+        float lum = Vector3.Dot(c, luma);
+        if (lum > 0.7f)
+        {
+            float d = lum - 0.7f;
+            c *= (0.7f + (0.3f * d / (d + 0.3f))) / lum;
+        }
+
+        float back = stepBack ? 0.6f * lit : 0f;
+        Vector3 lift = grade.Lift * (1f - back);
+        Vector3 gain = Vector3.Lerp(grade.Gain, Vector3.One, back);
+        c = lift + (c * (gain - lift));
+        c = ((c - new Vector3(0.5f)) * grade.Contrast) + new Vector3(0.5f);
+        float grey = Vector3.Dot(c, luma);
+        float saturation = float.Lerp(grade.Saturation, MathF.Max(grade.Saturation, 1.04f), lit);
+        return Vector3.Clamp(Vector3.Lerp(new Vector3(grey), c, saturation), Vector3.Zero, Vector3.One);
+    }
+
+    private static float HueOf(Vector3 c)
+    {
+        float max = MathF.Max(c.X, MathF.Max(c.Y, c.Z));
+        float range = max - MathF.Min(c.X, MathF.Min(c.Y, c.Z));
+        float hue = max == c.X ? (c.Y - c.Z) / range : max == c.Y ? 2f + ((c.Z - c.X) / range) : 4f + ((c.X - c.Y) / range);
+        return ((hue * 60f) + 360f) % 360f;
+    }
+}
