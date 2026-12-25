@@ -43,9 +43,24 @@ Every key is one table, `KeyBindings`: the input controller polls it, the Contro
 
 The Controls page at 1280x720, [English above Vietnamese](hud-ui/controls-page.jpg).
 
+## HUD frames
+
+The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate`), not the window rules above.
+
+1. **Right column**: 232 px, right edge at viewport width minus 16, 6 px between cards: round minimap with a bezel, one-line clock, status strip, quest, bounty, treasure, pinned recipe, world boss. A card's meaning is its 3 px left bar.
+2. **Left column** (`HudLeftColumn`): the player frame, the targeted player, the party and the pet, 6 px apart. Within 8 px of the chat box the party rows shrink from 40 to 28 px (name and health).
+3. **Player frame**: a bust of the hero's own look in a frame of the realm's colour, name, realm, and a notched gauge of the way to the next realm's power. A hit washes the portrait red for 180 ms.
+4. **Boss bar and target card**: the boss bar drops in while its health fills, and flashes then eases to the new colour on a phase change. The target card fades over 150 ms.
+5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap.
+6. **Moments**: the realm breakthrough banner grows a line, opens a band and raises motes; the death screen's veil fades in and its title settles, with the buttons live from the first frame.
+
+`ReduceMotion` leaves fades only, `ReduceFlashes` weakens the phase flash and the hurt wash, and the Low preset draws no motes and no portrait motion.
+
 ## Captures
 
 The first windows on these rules, before and after, at 1280x720: [Vietnamese](hud-ui/before-after-vi.jpg), [English](hud-ui/before-after-en.jpg).
+
+The HUD frames, before and after, at 1280x720, are in [docs/screenshots/hud-frames](../screenshots/hud-frames/).
 
 ## Bottom of the screen
 

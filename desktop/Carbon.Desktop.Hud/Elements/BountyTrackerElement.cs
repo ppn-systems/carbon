@@ -15,9 +15,6 @@ internal sealed class BountyTrackerElement(HudColumn column) : HudElementView
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
         _widget.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, column.BountyTrackerTop(f.World, f.ViewportWidth));
 
-    internal override void DrawGeometry(in HudFrame f) =>
-        _widget.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, column.BountyTrackerTop(f.World, f.ViewportWidth));
-
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
         _widget.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, column.BountyTrackerTop(f.World, f.ViewportWidth));
 }

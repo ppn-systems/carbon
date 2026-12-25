@@ -102,7 +102,7 @@ internal sealed class WayArrowsElement(HudSurface surface) : HudElementView
         float half = font.MeasureString(name, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, UiMetrics.CaptionScale).Width / 2f;
         spriteBatch.DrawOutlinedString(font, name, new Vector2(at.X - half, at.Y + 14f), color, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
         Span<char> buffer = stackalloc char[32];
-        ReadOnlySpan<char> distance = MinimapRadarWidget.FormatDistance(tiles, GameText.Get("world_map.distance_unit"), buffer);
+        ReadOnlySpan<char> distance = MinimapNavigationBanner.FormatDistance(tiles, GameText.Get("world_map.distance_unit"), buffer);
         spriteBatch.DrawOutlinedString(font, distance, new Vector2(at.X - half, at.Y + 28f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
     }
 }
