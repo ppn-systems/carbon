@@ -24,11 +24,11 @@ internal interface IPlayerActionContext : ICharacterChanges, IWornGear
     /// <summary>Starts a meal when the active slot holds food; returns whether the item was handled as food.</summary>
     bool TryBeginEating(PlayerState state, in ItemSlot activeSlot);
 
-    /// <summary>Uses a placeable kit (places its blueprint).</summary>
     /// <summary>Gets the pause between one player's fireworks (<c>festival.json</c>, ADR-109 D5).</summary>
     float FireworkCooldownSeconds { get; }
 
-    void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype);
+    /// <summary>Uses a placeable kit or a sapling on the aimed tile; returns whether anything was put down.</summary>
+    bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype);
 
     /// <summary>Applies self-targeted status cleanses or buffs from an active player skill (ADR-048).</summary>
     /// <summary>A duel strike on the attacker's opponent (ADR-084); <see langword="true"/> when damage was dealt.</summary>

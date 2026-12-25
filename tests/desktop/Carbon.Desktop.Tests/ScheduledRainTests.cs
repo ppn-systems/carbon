@@ -28,7 +28,7 @@ public sealed class ScheduledRainTests
     [InlineData(WeatherKind.Clear, true)]
     public void Plots_UnderASetWeather_AreWateredByTheSchedule(WeatherKind shown, bool rains)
     {
-        FarmingSession farming = new(() => null, new SessionFeedback(new Lock()));
+        FarmingSession farming = new(() => null, new SessionFeedback(new Lock()), static (_, _, _) => { });
         EnvironmentSession sky = new(new ServerClock(), new Lock(), farming, () => true);
         using WorldEnvironmentSync packet = new() { Weather = shown, ScheduleRains = rains };
 

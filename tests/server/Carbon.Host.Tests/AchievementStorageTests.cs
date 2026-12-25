@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Progression.Achievements;
 using FluentAssertions;
 using Xunit;

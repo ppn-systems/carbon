@@ -43,6 +43,8 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
     public List<(ulong EntityNetworkId, ArmorVfxSnapshot ArmorFx)> ArmorFxChanges { get; } = [];
     public List<(ulong ConnectionId, ulong Power, ulong Potential, float Defense, ushort VitPoints, byte Skill1Rank)> StatsSyncs { get; } = [];
     public List<(ulong CasterNetworkId, byte AbilitySlot)> SkillCasts { get; } = [];
+
+    public List<(ulong[] Recipients, ulong NetworkId, PlayerAct Act, ushort ItemId, float AimX, float AimY)> PlayerActs { get; } = [];
     public List<(ulong ConnectionId, AttackPhaseSnapshot Snapshot)> AttackPhases { get; } = [];
     public Dictionary<ulong, PlayerStatsSnapshot> LatestStats { get; } = [];
     public List<(ulong ConnectionId, long Gold, long Diamonds, ulong Sequence)> WalletSyncs { get; } = [];
@@ -286,6 +288,12 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
             snapshot.Defense,
             (ushort)prog.GetAttribute(PrimaryAttributeId.MaxHealth),
             prog.GetSkillRank(SkillCatalog.WhirlwindId)));
+    }
+
+    public void SendPlayerActed(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, PlayerAct act, ushort itemId, float aimX, float aimY)
+    {
+        this.PlayerActs.Add((recipientConnectionIds.ToArray(), networkId, act, itemId, aimX, aimY));
+        this.DispatchOrder.Add($"act:{networkId}");
     }
 
     public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY)

@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Hud;
@@ -23,6 +23,9 @@ internal sealed class WorldExplorationTracker
     private bool _dead;
     private DeathLootTrail? _fallen;
     private string? _fallenCharacter;
+
+    // A frame that builds a world takes long; the film must not jump over what it was to show meanwhile.
+    private const float LongestStep = 1f / 15f;
 
     /// <summary>Initializes a new instance of the <see cref="WorldExplorationTracker"/> class.</summary>
     /// <param name="mapsDirectory">The folder of the maps; <see cref="string.Empty"/> stores nothing.</param>
@@ -104,7 +107,7 @@ internal sealed class WorldExplorationTracker
             (_lastObservedWorldKind == WorldKind.TownHub || world.WorldKind == WorldKind.TownHub) &&
             !ArenaWorlds.Contains(_lastObservedWorldId) && !ArenaWorlds.Contains(world.WorldId))
         {
-            this.AirshipFlightRemaining = AirshipFlightCutscene.DurationSeconds;
+            this.AirshipFlightRemaining = FlightTimeline.Duration;
             this.AirshipFlightAscending = world.WorldKind == WorldKind.TownHub;
         }
 
@@ -113,5 +116,5 @@ internal sealed class WorldExplorationTracker
     }
 
     public void StepCutscene(float frameDt) =>
-        this.AirshipFlightRemaining = Math.Max(0f, this.AirshipFlightRemaining - frameDt);
+        this.AirshipFlightRemaining = Math.Max(0f, this.AirshipFlightRemaining - MathF.Min(frameDt, LongestStep));
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -27,7 +28,7 @@ internal sealed class ShorePainter : IScenePainting
             int bottom = layout.Rows;
             canvas.Fill(x, top, 1, bottom - top, s_soil);
             canvas.Fill(x, top, 1, 1, s_lip);
-            canvas.Fill(x, top + 1, 1, 3 + (int)(SceneHash.Value(x / 3, 81) * 3f), s_grass);
+            canvas.Fill(x, top + 1, 1, 3 + (int)(CellHash.Value(x / 3, 81) * 3f), s_grass);
             int deep = layout.Y(0.945f) + (int)(MathF.Sin(x * 0.07f) * 3f) + ((x % 3) == 0 ? 1 : 0);
             canvas.Fill(x, deep, 1, bottom - deep, s_deep);
         }
@@ -40,12 +41,12 @@ internal sealed class ShorePainter : IScenePainting
         for (int i = 0; i < 16; i++)
         {
             bool left = i < 8;
-            int clusterX = left ? layout.X(0.02f + (SceneHash.Value(i, 83) * 0.30f)) : layout.X(0.66f + (SceneHash.Value(i, 83) * 0.33f));
-            int clusterY = Math.Max(layout.GroundEdge(clusterX) + 4, layout.Y(0.86f) + SceneHash.Range(i, 84, -8, 22));
+            int clusterX = left ? layout.X(0.02f + (CellHash.Value(i, 83) * 0.30f)) : layout.X(0.66f + (CellHash.Value(i, 83) * 0.33f));
+            int clusterY = Math.Max(layout.GroundEdge(clusterX) + 4, layout.Y(0.86f) + CellHash.Range(i, 84, -8, 22));
             for (int k = 0; k < 4; k++)
             {
-                int x = clusterX + SceneHash.Range(i, 85 + k, -7, 7);
-                int y = clusterY + SceneHash.Range(i, 95 + k, -2, 2);
+                int x = clusterX + CellHash.Range(i, 85 + k, -7, 7);
+                int y = clusterY + CellHash.Range(i, 95 + k, -2, 2);
                 canvas.Fill(x, y - 2, 1, 2, s_tuft);
                 canvas.Fill(x + 2, y - 1, 1, 1, s_tuft);
                 canvas.Fill(x - 1, y, 4, 1, s_grass);
@@ -61,9 +62,9 @@ internal sealed class ShorePainter : IScenePainting
         // Stones along the water.
         for (int i = 0; i < 9; i++)
         {
-            int x = layout.X(0.28f + (i * 0.055f) + (SceneHash.Value(i, 87) * 0.02f));
+            int x = layout.X(0.28f + (i * 0.055f) + (CellHash.Value(i, 87) * 0.02f));
             int y = layout.GroundEdge(x);
-            int w = SceneHash.Range(i, 88, 2, 6);
+            int w = CellHash.Range(i, 88, 2, 6);
             canvas.Fill(x, y - 1, w, 3, s_stone);
             canvas.Fill(x + 1, y - 2, w - 2, 1, s_stoneLit);
         }

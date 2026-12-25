@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Abstractions.World.Sinks;
 
@@ -46,6 +47,15 @@ public interface ICombatEventSink
         float aimY,
         byte skillRank) =>
         this.SendSkillCastBroadcast(recipientConnectionIds, casterNetworkId, abilitySlot, aimX, aimY);
+
+    /// <summary>Tells the connections that know a player what that player does (ADR-135).</summary>
+    void SendPlayerActed(
+        ReadOnlySpan<ulong> recipientConnectionIds,
+        ulong networkId,
+        PlayerAct act,
+        ushort itemId,
+        float aimX,
+        float aimY);
 
     /// <summary>Broadcasts the start of a monster attack phase to AoI observers.</summary>
     void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot);

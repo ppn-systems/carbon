@@ -5,7 +5,6 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Infrastructure.Persistence.InMemory;
 
 namespace Carbon.Host.Tests;
 

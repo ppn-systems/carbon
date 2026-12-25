@@ -8,7 +8,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Maps.War;
-using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.War;
 
@@ -21,7 +20,6 @@ internal sealed class GuildWarMoves
     private readonly string _battlefieldId;
     private readonly float _tileSize;
     private readonly ShutdownDoors _doors;
-    private readonly ILogger? _logger;
 
     /// <summary>Initializes the moves of one battlefield.</summary>
     /// <param name="journeys">Moves the fighters.</param>
@@ -30,15 +28,13 @@ internal sealed class GuildWarMoves
     /// <param name="battlefieldId">The battlefield world.</param>
     /// <param name="tileSize">Tile size of the battlefield.</param>
     /// <param name="doors">A stopping server takes nobody to war.</param>
-    /// <param name="logger">The log.</param>
     public GuildWarMoves(
         IWorldJourneys journeys,
         WarfieldService battlefield,
         IReadOnlyDictionary<string, WarfieldService> lasting,
         string battlefieldId,
         float tileSize,
-        ShutdownDoors doors,
-        ILogger? logger)
+        ShutdownDoors doors)
     {
         _journeys = journeys;
         _battlefield = battlefield;
@@ -46,7 +42,6 @@ internal sealed class GuildWarMoves
         _battlefieldId = battlefieldId;
         _tileSize = tileSize;
         _doors = doors;
-        _logger = logger;
     }
 
     public async Task RunAsync(GuildWarMove move)
@@ -73,11 +68,6 @@ internal sealed class GuildWarMoves
                     new WorldJourney(move.ConnectionId, _battlefieldId, WorldTransferPurpose.War) { Destination = camp, WarMatchId = move.MatchId }).ConfigureAwait(false);
                 arrived = transfer.Status == OpStatus.Ok;
             }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // The player has moved or stayed; only the save failed, and the next flush retries it.
-            _logger?.LogWarning(ex, "A guild war move of character {CharacterId} failed.", move.CharacterId);
         }
         finally
         {

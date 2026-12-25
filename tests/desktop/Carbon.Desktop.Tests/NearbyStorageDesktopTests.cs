@@ -73,7 +73,7 @@ public sealed class NearbyStorageDesktopTests
     [Fact]
     public void WatchStorage_UnchangedPurposeEveryFrame_AllocatesNothing()
     {
-        ChestSession session = new(() => null);
+        ChestSession session = new(() => null, static (_, _, _) => { });
         session.WatchStorage(StorageWatchPurpose.None);
 
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -88,7 +88,7 @@ public sealed class NearbyStorageDesktopTests
     [Fact]
     public void TotalsPushedAfterTheWindowClosed_AreDropped()
     {
-        ChestSession session = new(() => null);
+        ChestSession session = new(() => null, static (_, _, _) => { });
         using NearbyStorage packet = new() { ItemIds = [7], Totals = [9] };
 
         session.OnNearbyStorage(packet);
@@ -99,7 +99,7 @@ public sealed class NearbyStorageDesktopTests
     [Fact]
     public void ForgetWatch_DropsTheTotalsOfTheWorldLeft_AndTakesNoMore()
     {
-        ChestSession session = new(() => null);
+        ChestSession session = new(() => null, static (_, _, _) => { });
         using NearbyStorage packet = new() { ItemIds = [7], Totals = [9] };
         session.Remember(StorageWatchPurpose.Building);
         session.OnNearbyStorage(packet);

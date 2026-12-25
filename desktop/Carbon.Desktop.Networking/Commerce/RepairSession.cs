@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
@@ -22,7 +23,8 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
 /// <param name="notify">Queues a HUD toast (thread-safe).</param>
-public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) : IRepairSession
+/// <param name="began">Starts the player's own act where they stand.</param>
+public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify, Action<PlayerAct> began) : IRepairSession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Action<string> _notify = notify ?? throw new ArgumentNullException(nameof(notify));
@@ -78,6 +80,7 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify) 
             return false;
         }
 
+        began(PlayerAct.Hammer);
         _ = this.SendAsync(session, slotIndex, expectedItemId, steps, venue);
         return true;
     }

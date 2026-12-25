@@ -29,6 +29,7 @@ internal sealed class VoyageCaptureDriver(IWorldSession session, string? plan)
     private bool _ready;
     private Vector2 _water;
     private bool _found;
+    private (Vector2 Heading, int Frames)? _rest;
 
     /// <summary>Gets what the driver was asked to do and has not, or <see langword="null"/>.</summary>
     public string? Failure => _plan.Length > 0 && !_ready ? $"the voyage '{_plan}'" : null;
@@ -50,10 +51,9 @@ internal sealed class VoyageCaptureDriver(IWorldSession session, string? plan)
         int age = _frame - _since;
         if (_plan.StartsWith("rest:", StringComparison.Ordinal))
         {
-            string[] parts = _plan["rest:".Length..].Split(',');
-            int sail = parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : SailFrames;
+            (Vector2 heading, int sail) = _rest ??= Rest(_plan["rest:".Length..].Split(','));
             _ready |= age >= sail + SettleFrames;
-            return age < sail ? Heading(parts) : Vector2.Zero;
+            return age < sail ? heading : Vector2.Zero;
         }
 
         if (_plan == "turn")
@@ -77,7 +77,9 @@ internal sealed class VoyageCaptureDriver(IWorldSession session, string? plan)
         return !_ready && _found && Vector2.DistanceSquared(_water, player) > 4f ? Vector2.Normalize(_water - player) : Vector2.Zero;
     }
 
-    private static Vector2 Heading(string[] parts) => Vector2.Normalize(new Vector2(
-        float.Parse(parts[0], CultureInfo.InvariantCulture),
-        float.Parse(parts[1], CultureInfo.InvariantCulture)));
+    private static (Vector2 Heading, int Frames) Rest(string[] parts) => (
+        Vector2.Normalize(new Vector2(
+            float.Parse(parts[0], CultureInfo.InvariantCulture),
+            float.Parse(parts[1], CultureInfo.InvariantCulture))),
+        parts.Length > 2 ? int.Parse(parts[2], CultureInfo.InvariantCulture) : SailFrames);
 }
