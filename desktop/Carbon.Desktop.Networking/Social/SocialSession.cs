@@ -22,15 +22,16 @@ namespace Carbon.Desktop.Networking.Social;
 /// (network thread) into an immutable <see cref="SocialSnapshot"/> and a name-to-tag map the UI reads.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="vaultReached">Told that the player reaches for the guild chest.</param>
 /// <param name="titleOf">Gets the title id a player shows; absent in tools that show no titles.</param>
-public sealed class SocialSession(Func<TcpSession?> tcp, Func<string, string>? titleOf = null) : ISocialSession
+public sealed class SocialSession(Func<TcpSession?> tcp, Action vaultReached, Func<string, string>? titleOf = null) : ISocialSession
 {
     private readonly Func<string, string>? _titleOf = titleOf;
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Lock _gate = new();
     private readonly Dictionary<string, string> _tags = new(StringComparer.OrdinalIgnoreCase);
     private SocialSnapshot _snapshot = SocialSnapshot.Empty;
-    private readonly GuildVaultSession _vault = new(tcp);
+    private readonly GuildVaultSession _vault = new(tcp, vaultReached);
 
     /// <inheritdoc/>
     public IGuildVaultSession Vault => _vault;

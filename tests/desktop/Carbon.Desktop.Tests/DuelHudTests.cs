@@ -40,7 +40,7 @@ public sealed class DuelHudTests : IDisposable
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(device, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
         // The renderer stamps its frames with the real clock, so what must not run out ends far ahead of any run.
         DateTimeOffset now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);

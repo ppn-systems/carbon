@@ -304,7 +304,9 @@ public sealed partial class MapHandlers
         transfer.PositionX = outcome.PositionX;
         transfer.PositionY = outcome.PositionY;
         transfer.ServerTick = outcome.ServerTick;
-        await sender.ReplyAsync(transfer, ct).ConfigureAwait(false);
+
+        // The player has moved (ADR-138): their client is told also when the request's time has run out.
+        await sender.ReplyAsync(transfer, CancellationToken.None).ConfigureAwait(false);
         _visibility?.RefreshPlayerVisibility(connectionId);
 
         if (_admin is not null)
@@ -322,7 +324,7 @@ public sealed partial class MapHandlers
             envPkt.NightEventPhase = env.NightEventPhase;
             envPkt.MoonPhaseOverride = env.MoonPhaseOverride;
             envPkt.ScheduleRains = env.ScheduleRains;
-            await sender.ReplyAsync(envPkt, ct).ConfigureAwait(false);
+            await sender.ReplyAsync(envPkt, CancellationToken.None).ConfigureAwait(false);
         }
     }
 

@@ -1,6 +1,6 @@
 # Duels
 
-Two players fight by consent, and the loser loses nothing. The decision and its numbers are in [ADR-084](adr/ADR-084-consensual-duels.md), amended by [ADR-090](adr/ADR-090-duel-damage-factor.md); the timings and distances are constants in `server/Carbon.Application/World/Duels/DuelService.cs`.
+Two players fight by consent, and the loser loses nothing. The decision and its numbers are in [ADR-084](adr/ADR-084-consensual-duels.md), amended by [ADR-090](adr/ADR-090-duel-damage-factor.md); the timings and distances are constants in `server/Carbon.Application/World/Duels/ActiveDuel.cs` (the reach in `server/Carbon.Application/World/Pairs/PairProximity.cs`).
 
 ## Flow
 
@@ -23,7 +23,7 @@ With ReduceMotion nothing slides or grows, only fades. With ReduceFlashes the bu
 
 ## Rules while it runs
 
-- A strike on the opponent uses the same stats, armour, evasion and critical rules as against a monster, times `DuelService.DamageFactor`.
+- A strike on the opponent uses the same stats, armour, evasion and critical rules as against a monster, times `ActiveDuel.DamageFactor`.
 - Duel strikes reach the opponent only. Nobody else can hit, heal or affect either fighter.
 - A monster hit, an admin command or a server shutdown cancels the duel with no winner. Both are restored first, and a monster hit then counts in full.
 - Weapons and armour do not wear. There is no Power, Potential, mastery, gold, codex or bounty progress.

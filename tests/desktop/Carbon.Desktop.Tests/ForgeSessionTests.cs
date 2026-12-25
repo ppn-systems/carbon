@@ -100,5 +100,6 @@ public sealed class ForgeSessionTests
             _forgeCallbacks++;
             _forgeCallbackHeldLock = _gate.IsHeldByCurrentThread;
         },
-        (_, _) => _enchantCallbacks++);
+        (_, _) => _enchantCallbacks++,
+        static _ => { });
 }
