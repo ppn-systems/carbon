@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud.Minimap.Pins;
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
 /// <summary>
-/// The pointer and the wheel over the World Map: panning, zooming, the toolbar and the side panel.
+/// The pointer and the wheel over the World Map: panning, zooming, the toolbar and the marks on the map.
 /// </summary>
 internal sealed class WorldMapInputController
 {
@@ -168,9 +168,9 @@ internal sealed class WorldMapInputController
             state.IsEditingPinName = false;
         }
 
-        if (!TryHandleToolbarClick(mouseCanvas, state, playerTile, in layout) && !TryHandleInspectorClick(mouseCanvas, state, pins, way, in panel, now))
+        if (!TryHandleToolbarClick(mouseCanvas, state, playerTile, in layout) && !WorldMapSidePanelInput.TryClickInspector(mouseCanvas, state, pins, way, in panel, now))
         {
-            HandleListClick(mouseCanvas, state, pins, way, in panel, now);
+            WorldMapSidePanelInput.ClickList(mouseCanvas, state, pins, way, in panel, now);
         }
 
         return true;
@@ -259,117 +259,6 @@ internal sealed class WorldMapInputController
         }
 
         return false;
-    }
-
-    private static bool TryHandleInspectorClick(
-        Vector2 mouseCanvas, WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapSidePanel panel, double now)
-    {
-        if (panel.Kind == WorldMapInspectorKind.Pin && pins.Find(state.SelectedPinId) is { } pin)
-        {
-            if (panel.NameField.Contains(mouseCanvas))
-            {
-                state.SelectPin(pin, focusNameEditor: true);
-                return true;
-            }
-
-            for (int i = 0; i < WorldMapLayout.PinIconCount; i++)
-            {
-                if (panel.IconButton(i).Contains(mouseCanvas))
-                {
-                    _ = pins.SetIcon(pin.Id, (MapPinIconKind)i);
-                    return true;
-                }
-            }
-
-            if (panel.TrackButton.Contains(mouseCanvas))
-            {
-                way.TrackPin(way.ActivePinId == pin.Id ? 0 : pin.Id);
-                return true;
-            }
-
-            if (panel.DeleteButton.Contains(mouseCanvas))
-            {
-                Delete(state, pins, way, pin.Id, now);
-                return true;
-            }
-        }
-        else if (panel.Kind == WorldMapInspectorKind.Death)
-        {
-            if (panel.TrackButton.Contains(mouseCanvas))
-            {
-                way.TrackDeath(!way.IsTrackingDeath);
-                return true;
-            }
-
-            if (panel.DeleteButton.Contains(mouseCanvas))
-            {
-                Delete(state, pins, way, WorldMapUiState.DeathMarker, now);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // A pin is gone for good, so the first press only asks.
-    private static void Delete(WorldMapUiState state, MapPins pins, WayMarker way, long subject, double now)
-    {
-        if (!state.PinDelete.Press(subject, now))
-        {
-            return;
-        }
-
-        if (subject == WorldMapUiState.DeathMarker)
-        {
-            way.ClearDeath();
-            state.SelectedDeathMarker = false;
-            return;
-        }
-
-        bool chosen = state.SelectedPinId == subject;
-        _ = pins.Remove(subject);
-        if (chosen)
-        {
-            state.SelectPin(null);
-        }
-    }
-
-    private static void HandleListClick(Vector2 mouseCanvas, WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapSidePanel panel, double now)
-    {
-        if (!panel.List.TryHit(mouseCanvas, out int index) || !panel.List.TryGetRect(index, out RectangleF row))
-        {
-            return;
-        }
-
-        int deathRows = WorldMapSidePanel.DeathRows(way);
-        bool cross = WorldMapSidePanel.RowDelete(in row).Contains(mouseCanvas);
-        if (index < deathRows)
-        {
-            if (cross)
-            {
-                Delete(state, pins, way, WorldMapUiState.DeathMarker, now);
-                return;
-            }
-
-            state.SelectPin(null);
-            state.SelectedDeathMarker = true;
-            if (way.LastDeathTile is (float dx, float dy))
-            {
-                state.CenterOnTile(dx, dy);
-            }
-
-            return;
-        }
-
-        MapPinEntry pin = pins.All[index - deathRows];
-        if (cross)
-        {
-            Delete(state, pins, way, pin.Id, now);
-            return;
-        }
-
-        state.SelectPin(pin, focusNameEditor: false);
-        state.CenterOnTile(pin.TileX, pin.TileY);
     }
 
     // The panel opens over the right of the map: a mark chosen there slides out from under it.
