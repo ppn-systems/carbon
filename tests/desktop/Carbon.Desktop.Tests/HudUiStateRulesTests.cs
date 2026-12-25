@@ -14,7 +14,6 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Targeting;
 
@@ -35,7 +34,7 @@ public sealed class HudUiStateRulesTests : IDisposable
 
     // The rules live on HudUiState; OpenSettings and the minimap wheel stay on the renderer, which reads the same state.
     public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-        Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        Substitute.For<IVectorArtLibrary>(), _state);
 
     [Fact]
     public void NewHud_StartsVisibleWithNoWindowOpen()
@@ -226,7 +225,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     public void TryZoomMinimap_OverTheMap_ZoomsOnlyWhenVisibleShownAndNoWindowIsOpen()
     {
         Vector2 overMap = PointOverMinimap();
-        _hud.Settings.ShowMinimap = true;
+        _hud.Settings.Display.ShowMinimap = true;
         _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeTrue();
 
         _state.ShowForgeModal = true;
@@ -237,7 +236,7 @@ public sealed class HudUiStateRulesTests : IDisposable
         _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden HUD takes nothing");
         _state.IsVisible = true;
 
-        _hud.Settings.ShowMinimap = false;
+        _hud.Settings.Display.ShowMinimap = false;
         _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden minimap takes nothing");
     }
 

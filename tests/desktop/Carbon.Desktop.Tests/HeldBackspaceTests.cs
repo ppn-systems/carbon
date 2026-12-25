@@ -30,7 +30,7 @@ public sealed class HeldBackspaceTests : IDisposable
 
     public HeldBackspaceTests() =>
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
 
     public void Dispose()
     {

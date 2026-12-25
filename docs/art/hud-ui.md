@@ -31,7 +31,7 @@ How the windows of quests, knowledge and people use those parts. Every list is r
 2. **Ask first** before what cannot be taken back: releasing a pet, abandoning a bounty, skipping a quest, leaving or disbanding a guild, removing a friend, deleting a map pin. A double click does not confirm.
 3. **Rewards are cells** with the item card, then money and experience, as in the quest book, the tower and the rift.
 4. **Quest book**: the finished quests and the current one by chapter on the left, the letter of the chosen one on the right. Later quests are not listed.
-5. **Settings**: 36 u rows with a check box or the value at the right end; the controls page has a key cap in each row.
+5. **Settings**: 36 u rows with a check box or the value at the right end; the controls page has a key cap in each row. A volume slider follows the pointer while the button is held, over a world as in the menu, and is written once, when the drag ends.
 6. **World map**: the legend is closed at first and the side panel shows only when it has something to say.
 
 ## Keyboard
@@ -60,7 +60,7 @@ The line has a caret (`ChatDraft`); it has no selection and no clipboard. Other 
 
 Every key is one table, `KeyBindings`: the input controller polls it, the Controls page edits it, and hints, keycaps and slot corners name keys from it.
 
-1. `settings.ini` keeps only the changed bindings, in `[keybinds]`. An action has one key, a key with Ctrl, or one of the five mouse buttons.
+1. `settings.ini` keeps only the changed bindings, one `keys.<action>` line each. An action has one key, a key with Ctrl, or one of the five mouse buttons.
 2. **Fixed keys**: Esc, Enter, Delete, Backspace, F3 and the zoom keys cannot be bound, and the arrows always move too. Tab can be bound to the target lock only, since it also walks a window's controls. Full screen works while typing, so it takes only a function key, a Ctrl binding or a side mouse button.
 3. **Defaults**: the nine skill slots are Ctrl+1 to Ctrl+9, and plain 1 to 9 pick the hotbar slot. Shift changes no binding, so sprinting and picking a slot work together. A Ctrl binding never stops the walk: the four movement keys keep working with Ctrl held.
 4. **Controls page**: click a row and press a key; Esc keeps the old one, Delete clears it. A key already in use swaps places, and both rows are marked. "Reset to defaults" restores all.
