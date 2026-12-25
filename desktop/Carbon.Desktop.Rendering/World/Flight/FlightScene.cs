@@ -28,8 +28,11 @@ internal sealed class FlightScene
             FlightClouds.Paint(stage.Cells, in view, CloudDepth.Far, clouds, ascending);
         }
 
-        this.Land(stage, in view, in moment, ascending, settings.Low);
+        this.Land(stage, in view, in moment, settings.Low);
         FlightClouds.Paint(stage.Cells, in view, CloudDepth.Middle, clouds, ascending);
+
+        // The island hangs nearer than the passing clouds, so none of them covers its roofs.
+        this.Island(stage, in view, in moment, ascending);
         if (birds)
         {
             BirdFlock.Paint(stage.Cells, in view, clouds);
@@ -50,17 +53,20 @@ internal sealed class FlightScene
     }
 
     // The farther a layer lies, the less it moves; on the low preset all move as one.
-    private void Land(IFlightStage stage, in FlightView view, in FlightMoment moment, bool ascending, bool low)
+    private void Land(IFlightStage stage, in FlightView view, in FlightMoment moment, bool low)
+    {
+        float away = (1f - moment.Rise) * view.Rows;
+        stage.Still(_farShore, (int)MathF.Round(away * (low ? 0.36f : 0.26f)));
+        stage.Still(_river, (int)MathF.Round(away * (low ? 0.36f : 0.34f)));
+        stage.Still(_village, (int)MathF.Round(away * (low ? 0.36f : 0.44f)));
+    }
+
+    private void Island(IFlightStage stage, in FlightView view, in FlightMoment moment, bool ascending)
     {
         if (ascending && moment.IslandDrop > 0f)
         {
             stage.Still(_island, -(int)MathF.Round((1f - moment.IslandDrop) * view.Rows * 0.66f));
         }
-
-        float away = (1f - moment.Rise) * view.Rows;
-        stage.Still(_farShore, (int)MathF.Round(away * (low ? 0.36f : 0.26f)));
-        stage.Still(_river, (int)MathF.Round(away * (low ? 0.36f : 0.34f)));
-        stage.Still(_village, (int)MathF.Round(away * (low ? 0.36f : 0.44f)));
     }
 
     private static void Balloon(IFlightStage stage, in FlightView view, in FlightMoment moment, bool ascending, in FlightSettings settings, float time)

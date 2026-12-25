@@ -38,18 +38,20 @@ internal static class CloudBank
         int middle = view.Columns / 2;
         for (int y = 0; y < view.Rows; y++)
         {
-            int edge = Edge(y, left);
+            int end = middle + Edge(y, left: true) - shift;
+            int start = middle - Overlap + Edge(y, left: false) + shift;
+
+            // Where the halves still touch there is no rim: a shaded or lit edge there would draw a seam down the bank.
+            bool parted = start > end;
             if (left)
             {
-                int end = middle + edge - shift;
                 canvas.Span(0, end - 3, y, body);
-                canvas.Span(end - 3, end, y, under);
+                canvas.Span(end - 3, end, y, parted ? under : body);
             }
             else
             {
-                int start = middle - Overlap + edge + shift;
                 canvas.Span(start + 3, view.Columns, y, body);
-                canvas.Span(start, start + 3, y, lit);
+                canvas.Span(start, start + 3, y, parted ? lit : body);
             }
         }
 
