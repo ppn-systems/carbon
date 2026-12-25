@@ -18,7 +18,6 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Scenes;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Host;
@@ -210,11 +209,11 @@ public sealed class LoginFlowTests : IDisposable
     [Theory]
     [InlineData("play.example.com", "play.example.com", 57207)]
     [InlineData("10.0.0.5:6000", "10.0.0.5", 6000)]
-    public void ServerSelectTryParseAddress_AcceptsNameOrNameAndPort(string raw, string host, int port)
+    public void ServerAddressTryParse_AcceptsNameOrNameAndPort(string raw, string host, int port)
     {
-        ServerSelectScene.TryParseAddress(raw, out string parsedHost, out ushort parsedPort).Should().BeTrue();
-        parsedHost.Should().Be(host);
-        parsedPort.Should().Be((ushort)port);
+        ServerAddress.TryParse(raw, out ServerAddress address).Should().BeTrue();
+        address.Host.Should().Be(host);
+        address.Port.Should().Be((ushort)port);
     }
 
     [Fact]
@@ -240,12 +239,12 @@ public sealed class LoginFlowTests : IDisposable
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
             await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
-            SqliteCharacterStore characters = new(dbFactory);
+            SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using AuthService authService = new(
-                new SqliteAccountStore(dbFactory),
+                new SqlAccountStore(new SqliteDatabase(dbFactory)),
                 characters,
                 new Pbkdf2PasswordHasher(),
-                rememberTokens: new SqliteRememberTokenStore(dbFactory));
+                rememberTokens: new SqlRememberTokenStore(new SqliteDatabase(dbFactory)));
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
             HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f, TickRate = 30, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };

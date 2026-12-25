@@ -76,6 +76,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
 
         ReloadableScriptRuntime reloadableScripts = new(ScriptRuntime.LoadFromMods(store.LoadedMods));
         WorldScriptContext context = new(world, chat, null, () => world.CurrentTick, NullLogger.Instance);
+        ModScriptRolls rolls = new(TestGameplayEntropy.Create(77UL));
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
@@ -90,6 +91,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
             ModCatalog = store,
             ModScripts = reloadableScripts,
             ModScriptContext = context,
+            ModScriptRolls = rolls,
         });
 
         store.AddModReloadStep(nextMods =>
@@ -98,6 +100,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
             IReadOnlyList<ISlashCommand> ext = new Application.Commands.BuiltIn.ModScriptCommands(
                 compiled,
                 context,
+                rolls,
                 world,
                 chat,
                 world.TickRate).CreateCommands();

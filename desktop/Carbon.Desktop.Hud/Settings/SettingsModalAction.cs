@@ -23,9 +23,6 @@ public enum SettingsModalAction : byte
     /// <summary>Toggles singleplayer Allow Cheats live in-game and persists it to world.ini.</summary>
     ToggleLocalCheats = 5,
 
-    /// <summary>Persists <c>mods/mods.json</c> changes and hot-reloads client mod resource overlays (ADR-071).</summary>
-    ModsChanged = 6,
-
     /// <summary>Toggles singleplayer Survival/Creative mode when Allow Cheats is active (ADR-078).</summary>
     ToggleLocalGameMode = 7,
 

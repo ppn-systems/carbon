@@ -91,6 +91,8 @@ Mod config files merge deterministically onto shipped `resources/config/*.json` 
 - **Every other array is appended** to the one of the base game, also a recipe's `ingredients` or a trader's `entries`. To replace it, say `"$replace": true` in the object around it and write that object whole, for example the whole recipe.
 - **`npcs.json` changes existing people** (name, level, radius, capabilities). It places no new ones: an added `archetypeId` appears nowhere in the world.
 - **Append helper**: `{"$append": [...]}` appends elements to a base array.
+- **No `null` in a list**, and none where a value is needed: the file is refused. The `null` that removes a key (above) is the only one.
+- **`roles.json` is the server operator's own**: an overlay of it is left out, and the server log says so.
 - Server-syncable documents (such as `items.json`, `food.json`, `recipes.json`, `status_effects.json`, `skills.json`, `npcs.json`, `worlds.json`) are synced automatically to connecting clients with zero version drift.
 - **Skill ids**: an active skill (every `effectKind` but passive mastery, `6`) needs an id from `1` to `109`, the range a cast can be sent with. The shipped skills use the low numbers, so number a mod's skills down from `109`. Loading `skills.json` fails on a higher id and names the skill.
 
@@ -156,7 +158,10 @@ An item's art may add `iconShapes`, drawn only in its icon; `heldRest: "rod"` ca
 - **Conditions**: `minLevel`, `worldId`, `isNight`, `isBloodMoon`, `monsterId`, `chance`. `monsterId` is the `id` of the monster in `monsters.json` (`frost_wolf`), not its loot table.
 - **Actions**: `announce`, `reply`, `grant_item`, `grant_gold`, `grant_xp`, `apply_effect`, `summon_monster`, `set_weather`, `set_night_event`.
 - **Security**: Built-in server slash commands cannot be shadowed or overridden by mod scripts, and every event trigger is capped at `64` action steps.
-- Run `/mods` in chat or server console to inspect active mods, and `/reload` to hot-reload config overlays, scripts, and synced client resource packs.
+- **A command belongs to one mod.** Two mods that declare the same command name are refused at load, with both names.
+- **One rule, one right.** `requiredPermission` is asked for each `on_command` rule when the command runs; a rule without one is for everyone who may run `/mods`. The rules the caller may not run are left out, and the command is refused only when none is left. It is listed for whoever may run at least one of its rules.
+- **`chance` cannot be foretold**: it is rolled from the server's secret, and two equal events roll apart.
+- Run `/mods` in chat or server console to inspect active mods, and `/reload` to take over changed config overlays, scripts, and synced client resource packs. A `/reload` takes everything or nothing: a broken file or script is named in the answer and the server keeps what it had. Files that need a restart are listed in [server settings](../server-settings.md#reloading-the-config-while-the-server-runs).
 
 ## 6. Server-to-Client Resource Pack Sync & In-Game Manager
 

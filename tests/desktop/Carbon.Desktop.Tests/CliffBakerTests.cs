@@ -3,12 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using FluentAssertions;
@@ -61,21 +59,18 @@ public sealed class CliffBakerTests
             }
         }
 
-        const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-        List<uint> indices = (List<uint>)typeof(ChunkMeshBuilder).GetField("_indices", Private)!.GetValue(builder)!;
-        ReadOnlySpan<VertexColor> vertices = builder.Vertices;
-        List<(Vector2, Vector2, Vector2)> triangles = new(indices.Count / 3);
-        for (int i = 0; i + 2 < indices.Count; i += 3)
+        ReadOnlySpan<uint> indices = builder.Indices;
+        ReadOnlySpan<GroundVertex> vertices = builder.Vertices;
+        List<(Vector2, Vector2, Vector2)> triangles = new(indices.Length / 3);
+        for (int i = 0; i + 2 < indices.Length; i += 3)
         {
             triangles.Add((
-                Flat(vertices[(int)indices[i]].Position),
-                Flat(vertices[(int)indices[i + 1]].Position),
-                Flat(vertices[(int)indices[i + 2]].Position)));
+                vertices[(int)indices[i]].Position,
+                vertices[(int)indices[i + 1]].Position,
+                vertices[(int)indices[i + 2]].Position));
         }
 
         return triangles;
-
-        static Vector2 Flat(Vector3 v) => new(v.X, v.Y);
     }
 
     private static bool Covered(List<(Vector2 A, Vector2 B, Vector2 C)> triangles, Vector2 p)

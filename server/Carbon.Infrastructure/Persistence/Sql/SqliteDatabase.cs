@@ -6,9 +6,7 @@ using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Persistence.Sqlite;
-using Microsoft.Data.Sqlite;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
@@ -33,19 +31,20 @@ public sealed class SqliteDatabase : SqlDatabase
     public override object TimeValue(DateTimeOffset value) => value.ToUnixTimeMilliseconds();
 
     /// <inheritdoc/>
-    public override async Task ExecuteRowsAsync(
+    public override async Task<int> ExecuteRowsAsync(
         DbConnection conn, DbTransaction tx, string sql, IReadOnlyList<(string Name, object Value)[]> rows, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(rows);
         if (rows.Count == 0)
         {
-            return;
+            return 0;
         }
 
         // In process there is no round trip to save: one prepared command runs for every row.
         DbCommand cmd = SqlStatements.Command(conn, tx, sql, rows[0]);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         await cmd.PrepareAsync(ct).ConfigureAwait(false);
+        int changed = 0;
         for (int i = 0; i < rows.Count; i++)
         {
             (string Name, object Value)[] row = rows[i];
@@ -54,8 +53,10 @@ public sealed class SqliteDatabase : SqlDatabase
                 cmd.Parameters[j].Value = row[j].Value;
             }
 
-            _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            changed += await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
+
+        return changed;
     }
 
     /// <inheritdoc/>
@@ -66,10 +67,8 @@ public sealed class SqliteDatabase : SqlDatabase
     }
 
     /// <inheritdoc/>
-    public override string Larger(string first, string second) => $"MAX({first}, {second})";
+    public override string InsertionOrder(string otherwise) => "rowid";
 
     /// <inheritdoc/>
-    protected override Task UpdateCharacterRowsAsync(
-        DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct) =>
-        SqliteCharacterStore.WriteBatchAsync((SqliteConnection)conn, (SqliteTransaction)tx, characters, requireRows, ct);
+    public override string Larger(string first, string second) => $"MAX({first}, {second})";
 }

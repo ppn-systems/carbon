@@ -3,11 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
@@ -122,11 +124,11 @@ public sealed class ModSettingsUiTests
             .Should().Be(SettingsModalAction.SettingChanged);
         modal.ModState.EnabledLocalCount.Should().Be(2);
 
-        // Done with dirty mod changes returns ModsChanged and clears dirty flag.
+        // Done goes back to the menu; the choices stay dirty for whoever writes them on leaving the page.
         modal.HandleClick(CenterOf(SettingsModalWidget.GetModsDoneButtonRectForTesting(1280, 720)), settings, 1280, 720)
-            .Should().Be(SettingsModalAction.ModsChanged);
+            .Should().Be(SettingsModalAction.SettingChanged);
         modal.CurrentPage.Should().Be(SettingsPage.Menu);
-        modal.ModState.IsDirty.Should().BeFalse();
+        modal.ModState.IsDirty.Should().BeTrue();
     }
 
     [Fact]
@@ -278,13 +280,162 @@ public sealed class ModSettingsUiTests
         LocalModListItem addon = state.LocalMods[0];
         addon.IsApiCompatible.Should().BeFalse();
         addon.MissingDependencies.Should().Equal("base_lib");
-        addon.HasWarning.Should().BeTrue();
 
         // Enabling base_lib clears missing dependency warning while keeping incompatible API warning.
         state.EnableLocalById("base_lib").Should().BeTrue();
         addon.MissingDependencies.Should().BeEmpty();
         addon.IsApiCompatible.Should().BeFalse();
-        addon.HasWarning.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ModRowTexts_AfterAMissingDependencyIsEnabled_DropTheWarning()
+    {
+        SettingsModState state = new();
+        state.SetForTesting(
+            "mods",
+            [],
+            [
+                new LocalModListItem("addon", "Addon", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false, description: "Adds", dependencies: ["lib"]),
+                new LocalModListItem("lib", "Lib", "1.0.0", isEnabled: false, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
+            ],
+            isConnected: false);
+        LocalModListItem addon = state.LocalMods[0];
+        ModPackList packs = new(state);
+        Row(packs, addon.Id).IsWarning.Should().BeTrue();
+
+        state.EnableLocalById("lib").Should().BeTrue();
+
+        Row(packs, addon.Id).Should().Match<ModPackRow>(row => row.Description == "Adds" && !row.IsWarning && row.WarnBadge == null);
+    }
+
+    [Fact]
+    public async Task ModsScene_AnswersTheKeyboardLikeTheOtherLists()
+    {
+        string mods = Path.Combine(Path.GetTempPath(), $"carbon-mods-keys-{Guid.NewGuid():N}");
+        foreach (string id in (string[])["aaa", "bbb"])
+        {
+            _ = Directory.CreateDirectory(Path.Combine(mods, id));
+            await File.WriteAllTextAsync(
+                Path.Combine(mods, id, "mod.json"), $$"""{"id":"{{id}}","name":"{{id}}","version":"1.0.0","enabled":false}""").ConfigureAwait(true);
+        }
+
+        _ = GameText.Initialize("en");
+        IWorldSession session = Substitute.For<IWorldSession>();
+        IInputState input = Substitute.For<IInputState>();
+        KeyboardSnapshot keyboard = new(new bool[512], new bool[512]);
+        input.Keyboard.Returns(_ => keyboard);
+        MouseSnapshot mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
+        input.Mouse.Returns(_ => mouse);
+        using IGameWindow window = Substitute.For<IGameWindow>();
+        window.Width.Returns(1280);
+        window.Height.Returns(720);
+        window.Input.Returns(input);
+        using ISceneDirector director = Substitute.For<ISceneDirector>();
+        SceneContext context = new(window, new Camera2D(1280f, 720f), director);
+        using MenuFlow flow = new(
+            session,
+            new DesktopOptions { ModsDirectory = mods },
+            new Camera2D(1280f, 720f),
+            Substitute.For<IRememberedAccountStore>(),
+            ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            new DummyProbe());
+        bool left = false;
+        using ModsScene scene = new(flow, () =>
+        {
+            left = true;
+            return new StartScene(flow);
+        });
+        scene.Enter(context);
+        scene.Update(context, 0.016);
+
+        void Press(Key key, bool shift = false)
+        {
+            bool[] down = new bool[512];
+            down[(int)key] = true;
+            down[(int)Key.ShiftLeft] = shift;
+            keyboard = new KeyboardSnapshot(down, new bool[512]);
+            scene.Update(context, 0.016);
+            keyboard = new KeyboardSnapshot(new bool[512], new bool[512]);
+        }
+
+        try
+        {
+            // The search box keeps its keys: nothing is chosen from it.
+            Press(Key.Down);
+            Press(Key.Enter);
+            scene.AvailableCount.Should().Be(2);
+            scene.Cursor.Column.Should().Be(ModPackColumn.None);
+
+            Press(Key.Tab);
+            scene.Cursor.Column.Should().Be(ModPackColumn.Available);
+            Press(Key.Down);
+            scene.Cursor.IsOn(scene.Packs.Available[1]).Should().BeTrue("Down moves to bbb");
+            Press(Key.Space);
+            scene.Cursor.IsOn(scene.Packs.Chosen[0]).Should().BeTrue("the cursor goes with the pack");
+
+            Press(Key.Left);
+            scene.Cursor.IsOn(scene.Packs.Available[0]).Should().BeTrue();
+            Press(Key.Enter);
+            scene.AvailableCount.Should().Be(0);
+
+            Press(Key.Tab);
+            Press(Key.Tab);
+            Press(Key.Tab, shift: true);
+            Press(Key.Tab);
+            Press(Key.Tab);
+            left.Should().BeFalse();
+            Press(Key.Enter); // Done: after the chosen column come the pack folder, Refresh and Done
+
+            left.Should().BeTrue();
+            ModToggleStore.Read(mods).LoadOrder.Should().Equal("aaa", "bbb");
+
+            Press(Key.Tab, shift: true);
+            Press(Key.Tab, shift: true);
+            Press(Key.Tab, shift: true);
+            scene.Cursor.Column.Should().Be(ModPackColumn.Chosen);
+            bool[] button = new bool[8];
+            button[(int)MouseButton.Left] = true;
+            Vector2 search = new(640f, 70f);
+            mouse = new MouseSnapshot(search, search, Vector2.Zero, button, new bool[8]);
+            scene.Update(context, 0.016);
+            scene.Cursor.Column.Should().Be(ModPackColumn.None, "the search box has the keys now");
+        }
+        finally
+        {
+            await session.DisposeAsync().ConfigureAwait(true);
+            Directory.Delete(mods, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ModPackCursor_WithALocalAndAServerRowOfOnePack_TellsThemApart()
+    {
+        SettingsModState state = new();
+        state.SetForTesting(
+            "mods",
+            [new ServerModSummary("pack", "Pack", "1.0.0")],
+            [new LocalModListItem("pack", "Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false)],
+            isConnected: true);
+        ModPackList packs = new(state);
+        packs.Sync(string.Empty);
+        ModPackCursor cursor = new(packs);
+
+        cursor.Enter(ModPackColumn.Chosen);
+        cursor.Move(1);
+        cursor.IsOn(packs.Chosen[0]).Should().BeFalse("the cursor is on the server's row");
+        cursor.IsOn(packs.Chosen[1]).Should().BeTrue();
+        cursor.Activate().Should().BeFalse("the server's pack is locked");
+        state.LocalMods[0].IsEnabled.Should().BeTrue();
+
+        cursor.Move(1);
+        cursor.IsOn(packs.Chosen[2]).Should().BeTrue("Down reaches the default pack");
+    }
+
+    // The row the mod lists show for one pack.
+    private static ModPackRow Row(ModPackList packs, string id)
+    {
+        packs.Sync(string.Empty);
+        return packs.Available.Concat(packs.Chosen).Single(row => row.Id == id);
     }
 
     [Fact]

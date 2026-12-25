@@ -132,14 +132,14 @@ public sealed class MountMotionTests
         MountStage twin = new();
         MountScene first = stage.Frame(mount, 10f);
         _ = twin.Frame(mount, 10f);
-        float[] still = [.. stage.Draw(in first).Vertices.ToArray().Select(v => v.Position.Y)];
+        float[] still = Heights(stage, in first);
         bool changed = false;
         for (float time = 10.1f; time < 15f; time += 0.05f)
         {
             MountScene scene = stage.Frame(mount, time);
             MountScene other = twin.Frame(mount, time);
-            float[] now = [.. stage.Draw(in scene).Vertices.ToArray().Select(v => v.Position.Y)];
-            twin.Draw(in other).Vertices.ToArray().Select(v => v.Position.Y).Should().Equal(now);
+            float[] now = Heights(stage, in scene);
+            Heights(twin, in other).Should().Equal(now);
             changed |= !now.SequenceEqual(still);
         }
 
@@ -152,13 +152,13 @@ public sealed class MountMotionTests
         CompiledRideArt mount = MountStage.Mount(440U);
         MountStage stage = new();
         MountScene first = stage.Frame(mount, 10f, feel: MountStage.Reduced);
-        float[] still = [.. stage.Draw(in first).Vertices.ToArray().Select(v => v.Position.Y)];
+        float[] still = Heights(stage, in first);
 
         for (float time = 10.1f; time < 25f; time += 0.1f)
         {
             MountScene scene = stage.Frame(mount, time, feel: MountStage.Reduced);
 
-            stage.Draw(in scene).Vertices.ToArray().Select(v => v.Position.Y).Should().Equal(still, $"at {time:F1}");
+            Heights(stage, in scene).Should().Equal(still, $"at {time:F1}");
         }
     }
 
@@ -347,5 +347,11 @@ public sealed class MountMotionTests
         Vector2 pivot = rig.GetBonePivot(leg);
         BonePose pose = bones[(int)leg];
         return pivot.X + pose.Dx - (MathF.Sin(pose.RotRad) * -pivot.Y / MathF.Cos(pose.RotRad));
+    }
+
+    private static float[] Heights(MountStage stage, in MountScene scene)
+    {
+        using HeadlessGeometry drawn = stage.Draw(in scene);
+        return [.. drawn.Vertices.ToArray().Select(v => v.Position.Y)];
     }
 }

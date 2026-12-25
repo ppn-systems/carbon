@@ -2,17 +2,15 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Numerics;
 using Carbon.Configuration.Modding;
-using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Ui.Menu;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -20,7 +18,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
@@ -34,37 +31,31 @@ namespace Carbon.Desktop.Scenes;
 /// </summary>
 internal sealed class ModsScene : MenuScene
 {
-    private const int VisibleRows = 5;
-    private const float RowHeight = 80f;
-    private const float RowGap = 4f;
-    private const float RowPadY = 7f;
-    private const float EmblemSize = 56f;
-    private const string CarbonDefaultId = "carbon_default";
+    private const float DoubleClickSeconds = 0.35f;
 
-    private static readonly ColorRgba s_selectedRowFill = new(27, 36, 52, 245);
-    private static readonly ColorRgba s_lockedRowFill = new(15, 21, 32, 236);
-    private static readonly ColorRgba s_selectedBrassWash = new(212, 186, 130, 18);
+    // Tab order: the search box, the two columns, then the footer as it reads.
+    private const int SearchStop = 0;
+    private const int AvailableStop = 1;
+    private const int ChosenStop = 2;
+    private const int OpenFolderStop = 3;
+    private const int RefreshStop = 4;
+    private const int DoneStop = 5;
+    private const int NoStop = -1;
+
     private static readonly ColorRgba s_headerStripFill = new(14, 19, 29, 232);
-    private static readonly ColorRgba s_serverPillFill = new(18, 66, 76, 232);
-    private static readonly ColorRgba s_serverPillBorder = new(78, 178, 186, 232);
-    private static readonly ColorRgba s_basePillFill = new(60, 50, 28, 232);
-    private static readonly ColorRgba s_basePillBorder = new(178, 146, 76, 232);
-    private static readonly ColorRgba s_warnBorder = new(214, 142, 56, 235);
-    private static readonly ColorRgba s_warnTextColor = new(250, 198, 108, 255);
 
     private readonly Func<GameScene> _back;
     private readonly SettingsModState _modState = new();
     private readonly ModPackIconCache _iconCache = new();
-    private SettingsModsPage.BadgeWidthCache _badgeWidthCache;
-    private IGraphicsDevice? _device;
-
-    private readonly List<LocalModListItem> _availableView = [];
-    private readonly List<SelectedPackEntry> _selectedView = [];
+    private readonly ModPackList _packs;
+    private readonly ModPackCursor _cursor;
+    private readonly ModPackRowPainter _painter = new(ModPackRowStyle.Screen);
+    private readonly ModPackColumnPainter _columns;
+    private readonly UiScrollBar _availableBar = new();
+    private readonly UiScrollBar _chosenBar = new();
     private readonly CachedText _availHeaderText = new();
     private readonly CachedText _selHeaderText = new();
-    private readonly CachedText _searchEmptyText = new();
-    private readonly CachedText[] _availVersionTexts = CachedText.CreateArray(VisibleRows);
-    private readonly CachedText[] _selVersionTexts = CachedText.CreateArray(VisibleRows);
+    private IGraphicsDevice? _device;
 
     private readonly MenuTextField _searchField = new(
         string.Empty,
@@ -81,35 +72,41 @@ internal sealed class ModsScene : MenuScene
     private RectangleF _selectedHeaderRect;
     private RectangleF _availableListRect;
     private RectangleF _selectedListRect;
+    private UiRowList _availableList;
+    private UiRowList _chosenList;
     private RectangleF _availableScrollTrack;
-    private RectangleF _availableScrollThumb;
-    private RectangleF _selectedScrollTrack;
-    private RectangleF _selectedScrollThumb;
+    private RectangleF _chosenScrollTrack;
 
-    private string? _focusedAvailableId;
-    private string? _focusedSelectedId;
+    private int _button = NoStop;
     private string? _lastClickedId;
     private float _lastClickTime = -10f;
     private float _elapsed;
     private Vector2 _lastMousePos = new(-1000f, -1000f);
-    private string? _lastSearchQuery;
-    private int _lastLocaleVersion = -1;
 
     public ModsScene(MenuFlow flow, Func<GameScene>? back = null, UiSettings? settings = null)
         : base(nameof(ModsScene), flow, "mods")
     {
         _back = back ?? (() => new MenuSettingsScene(this.Flow, settings));
         _searchField.IsFocused = true;
+        _packs = new ModPackList(_modState);
+        _cursor = new ModPackCursor(_packs);
+        _columns = new ModPackColumnPainter(_painter, _packs, _cursor);
         this.AttachSounds(_openFolderButton, _refreshButton, _doneButton);
         this.ReloadMods();
         this.ShowLeftOut();
     }
 
     /// <summary>Gets current visible item count in Available (for unit testing).</summary>
-    internal int AvailableCount => _availableView.Count;
+    internal int AvailableCount => _packs.Available.Count;
 
     /// <summary>Gets current visible item count in Selected (for unit testing).</summary>
-    internal int SelectedCount => _selectedView.Count;
+    internal int SelectedCount => _packs.Chosen.Count;
+
+    /// <summary>Gets the list the two columns show (for tests).</summary>
+    internal ModPackList Packs => _packs;
+
+    /// <summary>Gets the row the keys act on (for tests).</summary>
+    internal ModPackCursor Cursor => _cursor;
 
     internal RectangleF DoneButtonBounds => _doneButton.Bounds;
 
@@ -121,8 +118,11 @@ internal sealed class ModsScene : MenuScene
     }
 
     /// <summary>Computes the emblem rectangle for visible slot <paramref name="slot"/> in Available (for tests).</summary>
-    internal RectangleF GetAvailableEmblemRect(int slot) =>
-        ComputeEmblemRect(this.ComputeAvailableRowRect(slot));
+    internal RectangleF GetAvailableEmblemRect(int slot)
+    {
+        _ = _availableList.TryGetRect(_availableList.Range.First + slot, out RectangleF row);
+        return _painter.Emblem(in row);
+    }
 
     protected override bool ShowCardWindow => false;
 
@@ -162,25 +162,10 @@ internal sealed class ModsScene : MenuScene
         _availableListRect = new RectangleF(leftX, listTop, colW, listH);
         _selectedListRect = new RectangleF(rightX, listTop, colW, listH);
 
-        MenuListScrollbar.ComputeGeometry(
-            _availableListRect.Right - 10f,
-            _availableListRect.Y + 8f,
-            _availableListRect.Height - 16f,
-            _availableView.Count,
-            VisibleRows,
-            _modState.AvailableScroll,
-            out _availableScrollTrack,
-            out _availableScrollThumb);
-
-        MenuListScrollbar.ComputeGeometry(
-            _selectedListRect.Right - 10f,
-            _selectedListRect.Y + 8f,
-            _selectedListRect.Height - 16f,
-            _selectedView.Count,
-            VisibleRows,
-            _modState.SelectedScroll,
-            out _selectedScrollTrack,
-            out _selectedScrollThumb);
+        _availableList = _painter.Rows(in _availableListRect, _packs.AvailableRows);
+        _chosenList = _painter.Rows(in _selectedListRect, _packs.ChosenRows);
+        _availableScrollTrack = Track(_availableListRect);
+        _chosenScrollTrack = Track(_selectedListRect);
 
         float btnY = bandBottom + 24f;
         float btnH = 40f;
@@ -210,62 +195,106 @@ internal sealed class ModsScene : MenuScene
         if (leftPressed)
         {
             _searchField.IsFocused = _searchField.Bounds.Contains(mousePos);
+            _button = NoStop;
+            if (_searchField.IsFocused)
+            {
+                _cursor.Clear();
+            }
         }
 
-        if (_searchField.Text != _lastSearchQuery || GameText.Current.Version != _lastLocaleVersion)
-        {
-            this.RebuildFilteredViews();
-        }
-        this.ClampScrolls();
+        _packs.Sync(_searchField.Text);
 
         if (MathF.Abs(mouse.ScrollDelta.Y) > 0.01f)
         {
-            if (_selectedListRect.Contains(mousePos))
-            {
-                _modState.SelectedScroll = MenuListScrollbar.StepWheel(
-                    mouse.ScrollDelta.Y,
-                    _selectedView.Count,
-                    VisibleRows,
-                    _modState.SelectedScroll);
-            }
-            else if (_availableListRect.Contains(mousePos))
-            {
-                _modState.AvailableScroll = MenuListScrollbar.StepWheel(
-                    mouse.ScrollDelta.Y,
-                    _availableView.Count,
-                    VisibleRows,
-                    _modState.AvailableScroll);
-            }
+            ScrollRange? column = _selectedListRect.Contains(mousePos) ? _packs.ChosenRows
+                : _availableListRect.Contains(mousePos) ? _packs.AvailableRows
+                : null;
+            _ = column?.Step(mouse.ScrollDelta.Y > 0f ? -1 : 1);
         }
 
-        if (_openFolderButton.Update(mousePos, leftDown, leftPressed, dt))
+        this.MoveFocus(kb);
+        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
+        bool activate = !_searchField.IsFocused && (enter || kb.IsKeyPressed(Key.Space));
+        _openFolderButton.IsFocused = _button == OpenFolderStop;
+        _refreshButton.IsFocused = _button == RefreshStop;
+        _doneButton.IsFocused = _button == DoneStop;
+
+        if (this.Pressed(_openFolderButton, OpenFolderStop, activate, mousePos, leftDown, leftPressed, dt))
         {
             this.OpenPackFolder();
             return;
         }
 
-        if (_refreshButton.Update(mousePos, leftDown, leftPressed, dt))
+        if (this.Pressed(_refreshButton, RefreshStop, activate, mousePos, leftDown, leftPressed, dt))
         {
             this.RefreshMods();
             return;
         }
 
-        if (_doneButton.Update(mousePos, leftDown, leftPressed, dt) || kb.IsKeyPressed(Key.Escape))
+        if (this.Pressed(_doneButton, DoneStop, activate, mousePos, leftDown, leftPressed, dt) || kb.IsKeyPressed(Key.Escape))
         {
             this.PersistAndReturn(context);
             return;
         }
 
-        if (kb.IsKeyPressed(Key.Enter) && !_searchField.IsFocused)
+        if (activate && _cursor.Column != ModPackColumn.None)
+        {
+            if (_cursor.Activate())
+            {
+                this.PlayClickSound();
+            }
+
+            return;
+        }
+
+        // Enter with nothing focused leaves, as Done does.
+        if (enter && activate && _button == NoStop)
         {
             this.PersistAndReturn(context);
             return;
         }
 
-        if (leftPressed)
+        bool barUsedPointer = _availableBar.HandlePointer(in _availableScrollTrack, _packs.AvailableRows, mousePos, leftPressed, leftDown);
+        barUsedPointer |= _chosenBar.HandlePointer(in _chosenScrollTrack, _packs.ChosenRows, mousePos, leftPressed, leftDown);
+        if (leftPressed && !barUsedPointer)
         {
             this.HandleListClick(mousePos);
         }
+    }
+
+    // Tab walks the ring; in a column Up and Down move and Left and Right change column. The search box keeps its own keys.
+    private void MoveFocus(KeyboardSnapshot kb)
+    {
+        if (kb.IsKeyPressed(Key.Tab))
+        {
+            int current = _searchField.IsFocused ? SearchStop : _cursor.Column switch
+            {
+                ModPackColumn.Available => AvailableStop,
+                ModPackColumn.Chosen => ChosenStop,
+                ModPackColumn.None or _ => _button,
+            };
+            int stop = _cursor.Tab(current, kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight), before: 1, after: 3);
+            _searchField.IsFocused = stop == SearchStop;
+            _button = stop >= OpenFolderStop ? stop : NoStop;
+            return;
+        }
+
+        if (_searchField.IsFocused)
+        {
+            return;
+        }
+
+        if (_cursor.Arrows(in kb))
+        {
+            _button = NoStop;
+        }
+    }
+
+    // A click or Enter/Space on the focused button; the button is updated either way, so its animation runs.
+    private bool Pressed(MenuButton button, int stop, bool activate, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
+    {
+        bool clicked = button.Update(mousePos, leftDown, leftPressed, dt);
+        return clicked || (activate && _button == stop);
     }
 
     /// <inheritdoc/>
@@ -273,9 +302,7 @@ internal sealed class ModsScene : MenuScene
     {
         if (_searchField.IsFocused && _searchField.AppendChar(ch))
         {
-            _modState.AvailableScroll = 0;
-            _modState.SelectedScroll = 0;
-            this.RebuildFilteredViews();
+            _packs.Sync(_searchField.Text);
         }
     }
 
@@ -285,9 +312,7 @@ internal sealed class ModsScene : MenuScene
         if (_searchField.IsFocused)
         {
             _searchField.Backspace();
-            _modState.AvailableScroll = 0;
-            _modState.SelectedScroll = 0;
-            this.RebuildFilteredViews();
+            _packs.Sync(_searchField.Text);
         }
     }
 
@@ -302,83 +327,26 @@ internal sealed class ModsScene : MenuScene
         skin.DrawInset(spriteBatch, in _availableListRect, UiPalette.SlotFill, UiPalette.BorderSubtle);
         skin.DrawInset(spriteBatch, in _selectedListRect, UiPalette.SlotFill, UiPalette.BorderSubtle);
 
-        Vector2 mousePos = _lastMousePos;
-
-        // Draw all UiSkin buttons before custom mod icons so SpriteBatch does not alternate atlas textures per row.
-        int availVisible = Math.Min(VisibleRows, _availableView.Count - _modState.AvailableScroll);
-        for (int slot = 0; slot < availVisible; slot++)
-        {
-            LocalModListItem item = _availableView[_modState.AvailableScroll + slot];
-            RectangleF rowRect = this.ComputeAvailableRowRect(slot);
-            bool hovered = rowRect.Contains(mousePos);
-            bool selected = string.Equals(item.Id, _focusedAvailableId, StringComparison.Ordinal);
-            ColorRgba fill = (hovered || selected) ? s_selectedRowFill : UiPalette.CardFill;
-            ColorRgba border = selected
-                ? UiPalette.BorderActive
-                : (item.HasWarning ? s_warnBorder : (hovered ? MenuPalette.HoverBorder : UiPalette.BorderSubtle));
-            skin.DrawButton(spriteBatch, in rowRect, fill, border);
-        }
-
-        int selVisible = Math.Min(VisibleRows, _selectedView.Count - _modState.SelectedScroll);
-        for (int slot = 0; slot < selVisible; slot++)
-        {
-            SelectedPackEntry entry = _selectedView[_modState.SelectedScroll + slot];
-            RectangleF rowRect = this.ComputeSelectedRowRect(slot);
-            bool locked = entry.Kind != ModPackEmblemKind.Local;
-            bool hovered = rowRect.Contains(mousePos);
-            bool selected = !locked && string.Equals(entry.Id, _focusedSelectedId, StringComparison.Ordinal);
-            bool hasWarning = entry.LocalItem is { HasWarning: true };
-            ColorRgba fill = locked
-                ? s_lockedRowFill
-                : ((hovered || selected) ? s_selectedRowFill : UiPalette.CardFill);
-            ColorRgba border = selected
-                ? UiPalette.BorderActive
-                : (hasWarning ? s_warnBorder : (!locked && hovered ? MenuPalette.HoverBorder : UiPalette.BorderSubtle));
-            skin.DrawButton(spriteBatch, in rowRect, fill, border);
-        }
+        _columns.DrawSkin(spriteBatch, skin, _availableList, _packs.Available, _lastMousePos);
+        _columns.DrawSkin(spriteBatch, skin, _chosenList, _packs.Chosen, _lastMousePos);
+        _availableBar.Draw(spriteBatch, skin, in _availableScrollTrack, _packs.AvailableRows, _lastMousePos);
+        _chosenBar.Draw(spriteBatch, skin, in _chosenScrollTrack, _packs.ChosenRows, _lastMousePos);
 
         _openFolderButton.DrawSkin(spriteBatch, skin);
         _refreshButton.DrawSkin(spriteBatch, skin);
         _doneButton.DrawSkin(spriteBatch, skin);
 
-        for (int slot = 0; slot < availVisible; slot++)
-        {
-            LocalModListItem item = _availableView[_modState.AvailableScroll + slot];
-            this.DrawCustomIconIfPresent(spriteBatch, this.ComputeAvailableRowRect(slot), item.IconPath);
-        }
-
-        for (int slot = 0; slot < selVisible; slot++)
-        {
-            SelectedPackEntry entry = _selectedView[_modState.SelectedScroll + slot];
-            if (entry.Kind == ModPackEmblemKind.Local && entry.LocalItem is not null)
-            {
-                this.DrawCustomIconIfPresent(spriteBatch, this.ComputeSelectedRowRect(slot), entry.LocalItem.IconPath);
-            }
-        }
+        // Icons last, so SpriteBatch does not alternate atlas textures per row.
+        _columns.DrawIcons(spriteBatch, _availableList, _packs.Available, _iconCache, _device);
+        _columns.DrawIcons(spriteBatch, _chosenList, _packs.Chosen, _iconCache, _device);
     }
 
     /// <inheritdoc/>
     protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
         _searchField.DrawCursorGeometry(geometry, font);
-
-        Vector2 mousePos = _lastMousePos;
-
-        this.DrawAvailableGeometry(geometry, font, mousePos);
-        this.DrawSelectedGeometry(geometry, font, mousePos);
-
-        if (_availableScrollTrack.Width > 0f)
-        {
-            geometry.FillRectangle(in _availableScrollTrack, UiPalette.BarTrack);
-            geometry.FillRectangle(in _availableScrollThumb, UiPalette.BorderActive);
-        }
-
-        if (_selectedScrollTrack.Width > 0f)
-        {
-            geometry.FillRectangle(in _selectedScrollTrack, UiPalette.BarTrack);
-            geometry.FillRectangle(in _selectedScrollThumb, UiPalette.BorderActive);
-        }
-
+        _columns.DrawMarks(geometry, font, _availableList, _packs.Available, _lastMousePos, this.Elapsed, _iconCache, _device);
+        _columns.DrawMarks(geometry, font, _chosenList, _packs.Chosen, _lastMousePos, this.Elapsed, _iconCache, _device);
         _openFolderButton.DrawOverlay(geometry);
         _refreshButton.DrawOverlay(geometry);
         _doneButton.DrawOverlay(geometry);
@@ -392,411 +360,82 @@ internal sealed class ModsScene : MenuScene
 
         string availHeader = _availHeaderText.Format(
             "settings.mods_available_header",
-            new TextArg("count", _availableView.Count));
+            new TextArg("count", _packs.Available.Count));
         string selHeader = _selHeaderText.Format(
             "settings.mods_selected_header",
-            new TextArg("count", _selectedView.Count));
+            new TextArg("count", _packs.Chosen.Count));
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, availHeader, in _availableHeaderRect, UiPalette.TextWarm, black, 0.98f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, selHeader, in _selectedHeaderRect, UiPalette.TextWarm, black, 0.98f);
 
-        this.DrawAvailableTexts(spriteBatch, font, black);
-        this.DrawSelectedTexts(spriteBatch, font, black);
+        this.DrawColumnTexts(spriteBatch, font, _availableList, _packs.Available, in _availableListRect, _packs.AvailableEmptyText);
+        this.DrawColumnTexts(spriteBatch, font, _chosenList, _packs.Chosen, in _selectedListRect, _packs.ChosenEmptyText);
 
         _openFolderButton.DrawText(spriteBatch, font);
         _refreshButton.DrawText(spriteBatch, font);
         _doneButton.DrawText(spriteBatch, font);
     }
 
-    private void DrawAvailableGeometry(GeometryBatch geometry, BitmapFont font, Vector2 mousePos)
+    private static RectangleF Track(RectangleF column) => new(column.Right - 10f, column.Y + 8f, UiScrollBar.Width, column.Height - 16f);
+
+    private void DrawColumnTexts(
+        SpriteBatch spriteBatch, BitmapFont font, UiRowList rows, IReadOnlyList<ModPackRow> packs, in RectangleF column, string emptyText)
     {
-        int availVisible = Math.Min(VisibleRows, _availableView.Count - _modState.AvailableScroll);
-        for (int slot = 0; slot < availVisible; slot++)
+        if (packs.Count == 0)
         {
-            LocalModListItem item = _availableView[_modState.AvailableScroll + slot];
-            RectangleF rowRect = this.ComputeAvailableRowRect(slot);
-            bool hovered = rowRect.Contains(mousePos);
-            bool focused = string.Equals(item.Id, _focusedAvailableId, StringComparison.Ordinal);
-
-            if (focused)
-            {
-                RectangleF wash = new(rowRect.X + 4f, rowRect.Y + 4f, rowRect.Width - 8f, rowRect.Height - 8f);
-                geometry.FillRectangle(in wash, s_selectedBrassWash);
-            }
-
-            RectangleF emblemRect = ComputeEmblemRect(in rowRect);
-            if (_iconCache.GetOrLoad(_device, item.IconPath) is not null)
-            {
-                ModPackEmblemRenderer.DrawEmblemFrame(geometry, in emblemRect, hovered || focused);
-            }
-            else
-            {
-                ModPackEmblemRenderer.DrawEmblem(geometry, in emblemRect, item.Id, ModPackEmblemKind.Local, hovered || focused);
-            }
-
-            if (hovered || focused)
-            {
-                ModPackEmblemRenderer.DrawAvailableOverlay(geometry, in emblemRect, emblemRect.Contains(mousePos));
-            }
-
-            SettingsModsPage.DrawCapabilityPillsGeometry(
-                geometry,
-                font,
-                in rowRect,
-                item.HasAssets,
-                item.HasConfig,
-                item.HasScripts,
-                SettingsModsPage.ResolveWarnBadge(item),
-                rightInset: 14f,
-                bottomOffset: 27f,
-                pillHeight: 18f,
-                pillPad: 12f,
-                pillGap: 6f,
-                scale: 0.78f);
-        }
-    }
-
-    private void DrawSelectedGeometry(GeometryBatch geometry, BitmapFont font, Vector2 mousePos)
-    {
-        int selVisible = Math.Min(VisibleRows, _selectedView.Count - _modState.SelectedScroll);
-        for (int slot = 0; slot < selVisible; slot++)
-        {
-            SelectedPackEntry entry = _selectedView[_modState.SelectedScroll + slot];
-            RectangleF rowRect = this.ComputeSelectedRowRect(slot);
-            bool locked = entry.Kind != ModPackEmblemKind.Local;
-            bool hovered = rowRect.Contains(mousePos);
-            bool focused = !locked && string.Equals(entry.Id, _focusedSelectedId, StringComparison.Ordinal);
-
-            if (focused)
-            {
-                RectangleF wash = new(rowRect.X + 4f, rowRect.Y + 4f, rowRect.Width - 8f, rowRect.Height - 8f);
-                geometry.FillRectangle(in wash, s_selectedBrassWash);
-            }
-
-            RectangleF emblemRect = ComputeEmblemRect(in rowRect);
-            if (entry.Kind == ModPackEmblemKind.Local && _iconCache.GetOrLoad(_device, entry.LocalItem?.IconPath) is not null)
-            {
-                ModPackEmblemRenderer.DrawEmblemFrame(geometry, in emblemRect, hovered || focused);
-            }
-            else
-            {
-                ModPackEmblemRenderer.DrawEmblem(geometry, in emblemRect, entry.Id, entry.Kind, !locked && (hovered || focused));
-            }
-
-            if (!locked && (hovered || focused))
-            {
-                int localIdx = _modState.IndexOfLocal(entry.Id);
-                bool canUp = localIdx > 0;
-                bool canDown = localIdx >= 0 && (localIdx + 1) < _modState.EnabledLocalCount;
-                SelectedEmblemAction hoverAction = ModPackEmblemRenderer.HitTestSelectedEmblem(in emblemRect, mousePos, canUp, canDown);
-                ModPackEmblemRenderer.DrawSelectedOverlay(geometry, in emblemRect, canUp, canDown, hoverAction);
-            }
-
-            if (locked)
-            {
-                RectangleF lockRect = new(rowRect.Right - 28f, rowRect.Y + 12f, 14f, 14f);
-                ModPackEmblemRenderer.DrawLockIcon(geometry, in lockRect, UiPalette.TextMuted);
-
-                string badgeText = entry.Kind == ModPackEmblemKind.ServerSynced
-                    ? GameText.Get("settings.mods_badge_server")
-                    : GameText.Get("settings.mods_badge_base");
-                float pillW = font.MeasureString(badgeText, scale: 0.78f).Width + 14f;
-                RectangleF pill = new(rowRect.Right - pillW - 14f, rowRect.Bottom - 27f, pillW, 18f);
-                ColorRgba fill = entry.Kind == ModPackEmblemKind.ServerSynced ? s_serverPillFill : s_basePillFill;
-                ColorRgba border = entry.Kind == ModPackEmblemKind.ServerSynced ? s_serverPillBorder : s_basePillBorder;
-                ModPackEmblemRenderer.DrawPill(geometry, in pill, fill, border);
-            }
-            else if (entry.LocalItem is not null)
-            {
-                SettingsModsPage.DrawCapabilityPillsGeometry(
-                    geometry,
-                    font,
-                    in rowRect,
-                    entry.LocalItem.HasAssets,
-                    entry.LocalItem.HasConfig,
-                    entry.LocalItem.HasScripts,
-                    SettingsModsPage.ResolveWarnBadge(entry.LocalItem),
-                    rightInset: 14f,
-                    bottomOffset: 27f,
-                    pillHeight: 18f,
-                    pillPad: 12f,
-                    pillGap: 6f,
-                    scale: 0.78f);
-            }
-        }
-    }
-
-    private void DrawAvailableTexts(SpriteBatch spriteBatch, BitmapFont font, ColorRgba black)
-    {
-        if (_availableView.Count == 0)
-        {
-            string msg = string.IsNullOrWhiteSpace(_searchField.Text)
-                ? GameText.Get("settings.mods_available_empty")
-                : GameText.Format("settings.mods_search_empty", new TextArg("query", _searchField.Text.Trim()));
-            RectangleF emptyRect = new(_availableListRect.X + 18f, _availableListRect.Y + 24f, _availableListRect.Width - 36f, 60f);
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, msg, in emptyRect, emptyRect.Width - 16f, UiPalette.TextMuted, black, 0.90f);
+            RectangleF empty = new(column.X + 18f, column.Y + 24f, column.Width - 36f, 60f);
+            NineSliceUiSkin.DrawCenteredTruncatedText(
+                spriteBatch, font, emptyText, in empty, empty.Width - 16f, UiPalette.TextMuted, UiPalette.TextOutline, 0.90f);
             return;
         }
 
-        int availVisible = Math.Min(VisibleRows, _availableView.Count - _modState.AvailableScroll);
-        for (int slot = 0; slot < availVisible; slot++)
-        {
-            LocalModListItem item = _availableView[_modState.AvailableScroll + slot];
-            RectangleF rowRect = this.ComputeAvailableRowRect(slot);
-            (string descText, bool descWarn, string? warnBadge) = SettingsModsPage.ResolveDescriptionAndWarn(item);
-            this.DrawPackRowTexts(
-                spriteBatch,
-                font,
-                black,
-                in rowRect,
-                _availVersionTexts[slot],
-                item.Name,
-                item.Version,
-                descText,
-                descWarn,
-                warnBadge,
-                ModPackEmblemKind.Local,
-                item.HasAssets,
-                item.HasConfig,
-                item.HasScripts);
-        }
-    }
-
-    private void DrawSelectedTexts(SpriteBatch spriteBatch, BitmapFont font, ColorRgba black)
-    {
-        if (_selectedView.Count == 0)
-        {
-            string msg = _searchEmptyText.Format("settings.mods_search_empty", new TextArg("query", _searchField.Text.Trim()));
-            RectangleF emptyRect = new(_selectedListRect.X + 18f, _selectedListRect.Y + 24f, _selectedListRect.Width - 36f, 60f);
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, msg, in emptyRect, emptyRect.Width - 16f, UiPalette.TextMuted, black, 0.90f);
-            return;
-        }
-
-        int selVisible = Math.Min(VisibleRows, _selectedView.Count - _modState.SelectedScroll);
-        for (int slot = 0; slot < selVisible; slot++)
-        {
-            SelectedPackEntry entry = _selectedView[_modState.SelectedScroll + slot];
-            RectangleF rowRect = this.ComputeSelectedRowRect(slot);
-            bool hasAssets = entry.LocalItem?.HasAssets ?? false;
-            bool hasConfig = entry.LocalItem?.HasConfig ?? false;
-            bool hasScripts = entry.LocalItem?.HasScripts ?? false;
-            string descText = entry.Description;
-            bool descWarn = false;
-            string? warnBadge = null;
-            if (entry.LocalItem is not null)
-            {
-                (descText, descWarn, warnBadge) = SettingsModsPage.ResolveDescriptionAndWarn(entry.LocalItem);
-            }
-
-            this.DrawPackRowTexts(
-                spriteBatch,
-                font,
-                black,
-                in rowRect,
-                _selVersionTexts[slot],
-                entry.Name,
-                entry.Version,
-                descText,
-                descWarn,
-                warnBadge,
-                entry.Kind,
-                hasAssets,
-                hasConfig,
-                hasScripts);
-        }
-    }
-
-    private void DrawPackRowTexts(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        ColorRgba black,
-        in RectangleF rowRect,
-        CachedText versionCache,
-        string name,
-        string version,
-        string description,
-        bool isWarningDescription,
-        string? warnBadge,
-        ModPackEmblemKind kind,
-        bool hasAssets,
-        bool hasConfig,
-        bool hasScripts)
-    {
-        float textX = rowRect.X + EmblemSize + 24f;
-        float rightEdge = rowRect.Right - (kind == ModPackEmblemKind.Local ? 14f : 34f);
-        string verText = string.IsNullOrWhiteSpace(version)
-            ? string.Empty
-            : versionCache.Format("settings.mods_version", new TextArg("version", version));
-        float verWidth = string.IsNullOrEmpty(verText) ? 0f : font.MeasureString(verText, scale: 0.82f).Width;
-
-        float nameMaxW = MathF.Max(60f, rightEdge - textX - (verWidth > 0f ? verWidth + 10f : 0f));
-        ColorRgba titleColor = kind == ModPackEmblemKind.Local ? UiPalette.TextPrimary : UiPalette.TextWarm;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
-            font,
-            name,
-            new Vector2(textX, rowRect.Y + 12f),
-            nameMaxW,
-            titleColor,
-            black,
-            0.96f);
-
-        if (!string.IsNullOrEmpty(verText))
-        {
-            float nameDrawW = MathF.Min(nameMaxW, font.MeasureString(name, scale: 0.96f).Width);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
-                spriteBatch,
-                font,
-                verText,
-                new Vector2(textX + nameDrawW + 8f, rowRect.Y + 14f),
-                verWidth + 4f,
-                UiPalette.TextMuted,
-                black,
-                0.82f);
-        }
-
-        float badgeSpan = SettingsModsPage.MeasureCapabilityBadgesWidth(ref _badgeWidthCache, font, kind, hasAssets, hasConfig, hasScripts, warnBadge, scale: 0.78f, badgePad: 18f);
-        float descMaxW = MathF.Max(60f, rowRect.Right - 14f - badgeSpan - 8f - textX);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
-            font,
-            description,
-            new Vector2(textX, rowRect.Y + 40f),
-            descMaxW,
-            isWarningDescription ? s_warnTextColor : UiPalette.TextMuted,
-            black,
-            0.84f);
-
-        if (kind == ModPackEmblemKind.Local)
-        {
-            SettingsModsPage.DrawCapabilityBadgesText(
-                spriteBatch,
-                font,
-                black,
-                in rowRect,
-                hasAssets,
-                hasConfig,
-                hasScripts,
-                warnBadge,
-                rightInset: 14f,
-                bottomOffset: 27f,
-                pillHeight: 18f,
-                pillPad: 12f,
-                pillGap: 6f,
-                scale: 0.78f);
-        }
-        else
-        {
-            string badgeText = kind == ModPackEmblemKind.ServerSynced
-                ? GameText.Get("settings.mods_badge_server")
-                : GameText.Get("settings.mods_badge_base");
-            float pillW = font.MeasureString(badgeText, scale: 0.78f).Width + 14f;
-            RectangleF pill = new(rowRect.Right - pillW - 14f, rowRect.Bottom - 27f, pillW, 18f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, badgeText, in pill, UiPalette.TextPrimary, black, 0.78f);
-        }
-    }
-
-    private void DrawCustomIconIfPresent(SpriteBatch spriteBatch, in RectangleF rowRect, string? iconPath)
-    {
-        if (_iconCache.GetOrLoad(_device, iconPath) is Texture2D texture)
-        {
-            RectangleF emblemRect = ComputeEmblemRect(in rowRect);
-            RectangleF dest = new(emblemRect.X + 2f, emblemRect.Y + 2f, emblemRect.Width - 4f, emblemRect.Height - 4f);
-            spriteBatch.Draw(texture, in dest);
-        }
+        _columns.DrawTexts(spriteBatch, font, rows, packs);
     }
 
     private void HandleListClick(Vector2 mousePos)
     {
-        int availVisible = Math.Min(VisibleRows, _availableView.Count - _modState.AvailableScroll);
-        for (int slot = 0; slot < availVisible; slot++)
+        if (_availableList.TryHit(mousePos, out int index))
         {
-            RectangleF rowRect = this.ComputeAvailableRowRect(slot);
-            if (!rowRect.Contains(mousePos))
+            _ = _availableList.TryGetRect(index, out RectangleF row);
+            ModPackRow pack = _packs.Available[index];
+            _cursor.Put(pack);
+            bool doubleClicked = this.IsDoubleClick(pack.Id);
+            if ((_painter.Emblem(in row).Contains(mousePos) || doubleClicked) && _cursor.Activate())
             {
-                continue;
-            }
-
-            LocalModListItem item = _availableView[_modState.AvailableScroll + slot];
-            _focusedAvailableId = item.Id;
-            _focusedSelectedId = null;
-
-            RectangleF emblemRect = ComputeEmblemRect(in rowRect);
-            bool doubleClicked = string.Equals(_lastClickedId, item.Id, StringComparison.Ordinal) && (_elapsed - _lastClickTime) < 0.35f;
-            _lastClickedId = item.Id;
-            _lastClickTime = _elapsed;
-
-            if (emblemRect.Contains(mousePos) || doubleClicked)
-            {
-                if (_modState.EnableLocalById(item.Id))
-                {
-                    _focusedSelectedId = item.Id;
-                    _focusedAvailableId = null;
-                    this.PlayClickSound();
-                    this.RebuildFilteredViews();
-                }
+                this.PlayClickSound();
             }
 
             return;
         }
 
-        int selVisible = Math.Min(VisibleRows, _selectedView.Count - _modState.SelectedScroll);
-        for (int slot = 0; slot < selVisible; slot++)
+        if (!_chosenList.TryHit(mousePos, out index) || _packs.Chosen[index].IsLocked)
         {
-            RectangleF rowRect = this.ComputeSelectedRowRect(slot);
-            if (!rowRect.Contains(mousePos))
-            {
-                continue;
-            }
-
-            SelectedPackEntry entry = _selectedView[_modState.SelectedScroll + slot];
-            if (entry.Kind != ModPackEmblemKind.Local)
-            {
-                return;
-            }
-
-            _focusedSelectedId = entry.Id;
-            _focusedAvailableId = null;
-
-            int localIdx = _modState.IndexOfLocal(entry.Id);
-            bool canUp = localIdx > 0;
-            bool canDown = localIdx >= 0 && (localIdx + 1) < _modState.EnabledLocalCount;
-            RectangleF emblemRect = ComputeEmblemRect(in rowRect);
-            SelectedEmblemAction action = ModPackEmblemRenderer.HitTestSelectedEmblem(in emblemRect, mousePos, canUp, canDown);
-
-            bool doubleClicked = string.Equals(_lastClickedId, entry.Id, StringComparison.Ordinal) && (_elapsed - _lastClickTime) < 0.35f;
-            _lastClickedId = entry.Id;
-            _lastClickTime = _elapsed;
-
-            if (action == SelectedEmblemAction.MoveLeft || (action == SelectedEmblemAction.None && doubleClicked))
-            {
-                if (_modState.DisableLocalById(entry.Id))
-                {
-                    _focusedAvailableId = entry.Id;
-                    _focusedSelectedId = null;
-                    this.PlayClickSound();
-                    this.RebuildFilteredViews();
-                }
-            }
-            else if (action == SelectedEmblemAction.MoveUp)
-            {
-                if (_modState.MovePriorityUpById(entry.Id))
-                {
-                    this.PlayClickSound();
-                    this.RebuildFilteredViews();
-                }
-            }
-            else if (action == SelectedEmblemAction.MoveDown)
-            {
-                if (_modState.MovePriorityDownById(entry.Id))
-                {
-                    this.PlayClickSound();
-                    this.RebuildFilteredViews();
-                }
-            }
-
             return;
         }
+
+        _ = _chosenList.TryGetRect(index, out RectangleF chosenRow);
+        ModPackRow chosen = _packs.Chosen[index];
+        _cursor.Put(chosen);
+
+        RectangleF emblem = _painter.Emblem(in chosenRow);
+        SelectedEmblemAction arrow = ModPackEmblemRenderer.HitTestSelectedEmblem(
+            in emblem, mousePos, _packs.CanMoveUp(chosen.Id), _packs.CanMoveDown(chosen.Id));
+        bool twice = this.IsDoubleClick(chosen.Id);
+        bool changed = arrow is SelectedEmblemAction.MoveLeft || (arrow == SelectedEmblemAction.None && twice)
+            ? _cursor.Activate()
+            : _packs.Press(chosen.Id, arrow);
+        if (changed)
+        {
+            this.PlayClickSound();
+        }
+    }
+
+    private bool IsDoubleClick(string id)
+    {
+        bool twice = string.Equals(_lastClickedId, id, StringComparison.Ordinal) && (_elapsed - _lastClickTime) < DoubleClickSeconds;
+        _lastClickedId = id;
+        _lastClickTime = _elapsed;
+        return twice;
     }
 
     private void PlayClickSound() => this.Flow.Audio?.Click();
@@ -808,7 +447,7 @@ internal sealed class ModsScene : MenuScene
             this.Flow.Options.ResolveEffectiveModsDirectory(),
             this.Flow.Session.ServerModAssets?.ServerMods ?? [],
             this.Flow.Session.IsConnected);
-        this.RebuildFilteredViews();
+        this.Relist();
         this.ShowLeftOut();
     }
 
@@ -852,7 +491,14 @@ internal sealed class ModsScene : MenuScene
             this.Flow.Options.ResolveEffectiveModsDirectory(),
             this.Flow.Session.ServerModAssets?.ServerMods ?? [],
             this.Flow.Session.IsConnected);
-        this.RebuildFilteredViews();
+        this.Relist();
+    }
+
+    private void Relist()
+    {
+        _packs.Sync(_searchField.Text);
+        _packs.Rewind();
+        _cursor.Clear();
     }
 
     /// <inheritdoc/>
@@ -864,92 +510,6 @@ internal sealed class ModsScene : MenuScene
         }
 
         base.Dispose(disposing);
-    }
-
-    private void RebuildFilteredViews()
-    {
-        _lastSearchQuery = _searchField.Text;
-        _lastLocaleVersion = GameText.Current.Version;
-        _availableView.Clear();
-        _selectedView.Clear();
-
-        string query = _searchField.Text.Trim();
-        ReadOnlyCollection<LocalModListItem> allLocal = _modState.LocalMods;
-
-        for (int i = 0; i < allLocal.Count; i++)
-        {
-            LocalModListItem item = allLocal[i];
-            if (!MatchesQuery(query, item.Name, item.Id, item.Description))
-            {
-                continue;
-            }
-
-            if (item.IsEnabled)
-            {
-                string desc = string.IsNullOrWhiteSpace(item.Description) ? item.Id : item.Description;
-                _selectedView.Add(new SelectedPackEntry(item.Id, item.Name, item.Version, desc, ModPackEmblemKind.Local, item));
-            }
-            else
-            {
-                _availableView.Add(item);
-            }
-        }
-
-        if (_modState.IsConnectedToServer)
-        {
-            string serverDesc = GameText.Get("settings.mods_server_desc");
-            for (int i = 0; i < _modState.ServerMods.Count; i++)
-            {
-                ServerModSummary serverMod = _modState.ServerMods[i];
-                if (!MatchesQuery(query, serverMod.Name, serverMod.Id, serverDesc))
-                {
-                    continue;
-                }
-
-                _selectedView.Add(new SelectedPackEntry(
-                    serverMod.Id,
-                    serverMod.Name,
-                    serverMod.Version,
-                    serverDesc,
-                    ModPackEmblemKind.ServerSynced,
-                    null));
-            }
-        }
-
-        string defaultName = GameText.Get("settings.mods_default_name");
-        string defaultDesc = GameText.Get("settings.mods_default_desc");
-        if (MatchesQuery(query, defaultName, CarbonDefaultId, defaultDesc))
-        {
-            _selectedView.Add(new SelectedPackEntry(
-                CarbonDefaultId,
-                defaultName,
-                string.Empty,
-                defaultDesc,
-                ModPackEmblemKind.DefaultCarbon,
-                null));
-        }
-
-        this.ClampScrolls();
-    }
-
-    private static bool MatchesQuery(string query, string name, string id, string description)
-    {
-        if (string.IsNullOrEmpty(query))
-        {
-            return true;
-        }
-
-        return name.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || id.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || description.Contains(query, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private void ClampScrolls()
-    {
-        int maxAvail = Math.Max(0, _availableView.Count - VisibleRows);
-        int maxSel = Math.Max(0, _selectedView.Count - VisibleRows);
-        _modState.AvailableScroll = Math.Clamp(_modState.AvailableScroll, 0, maxAvail);
-        _modState.SelectedScroll = Math.Clamp(_modState.SelectedScroll, 0, maxSel);
     }
 
     private void OpenPackFolder()
@@ -1002,29 +562,4 @@ internal sealed class ModsScene : MenuScene
 
         ChangeTo(context, _back);
     }
-
-    private RectangleF ComputeAvailableRowRect(int slot)
-        => new(
-            _availableListRect.X + 8f,
-            _availableListRect.Y + RowPadY + (slot * (RowHeight + RowGap)),
-            _availableListRect.Width - 24f,
-            RowHeight);
-
-    private RectangleF ComputeSelectedRowRect(int slot)
-        => new(
-            _selectedListRect.X + 8f,
-            _selectedListRect.Y + RowPadY + (slot * (RowHeight + RowGap)),
-            _selectedListRect.Width - 24f,
-            RowHeight);
-
-    private static RectangleF ComputeEmblemRect(in RectangleF rowRect)
-        => new(rowRect.X + 10f, rowRect.Y + ((rowRect.Height - EmblemSize) * 0.5f), EmblemSize, EmblemSize);
-
-    private readonly record struct SelectedPackEntry(
-        string Id,
-        string Name,
-        string Version,
-        string Description,
-        ModPackEmblemKind Kind,
-        LocalModListItem? LocalItem);
 }

@@ -3,7 +3,7 @@
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.StatusEffects;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Social;
 
 namespace Carbon.Application.World.War;
@@ -49,7 +49,7 @@ internal sealed class WarFighter(GuildWarMatch match, int side, PlayerState stat
     public override PlayerState OpponentAt(int index) => this.Match.Sides[1 - this.Side].Fighters[index]!.State;
 
     /// <inheritdoc/>
-    public override CharacterRecord ApplyHeld(CharacterRecord record, StatusEffectService statusEffects) => record with
+    public override CharacterRecord ApplyHeld(CharacterRecord record, StatusSaveCodec savedStatuses) => record with
     {
         WorldId = this.Home.WorldId,
         PositionX = this.Home.PositionX,

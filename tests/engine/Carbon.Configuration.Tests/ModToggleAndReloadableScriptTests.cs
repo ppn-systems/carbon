@@ -50,6 +50,25 @@ public sealed class ModToggleAndReloadableScriptTests : IDisposable
         all[2].IsEnabled.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("""{"version":1,"rules":null}""")]
+    [InlineData("""{"version":1,"rules":[null]}""")]
+    [InlineData("""{"version":1,"rules":[{"event":"on_player_join","actions":null}]}""")]
+    [InlineData("""{"version":1,"rules":[{"event":"on_player_join","actions":[null]}]}""")]
+    [InlineData("""{"version":1,"rules":[{"event":"on_player_join","actions":[{"type":"reply","text":null}]}]}""")]
+    public void LoadFromMods_ScriptWithANull_IsRefusedAndNamesTheScript(string script)
+    {
+        this.WriteMod("mod_alpha", "Alpha Pack", loadOrder: 10);
+        string scripts = Path.Combine(_root, "mod_alpha", "scripts");
+        _ = Directory.CreateDirectory(scripts);
+        File.WriteAllText(Path.Combine(scripts, "bad.script.json"), script);
+
+        Action load = () => ScriptRuntime.LoadFromMods(ModDiscovery.Discover(_root));
+
+        load.Should().Throw<InvalidDataException>()
+            .Which.Should().Match<Exception>(static refused => RefusedConfigFile.NameIn(refused) == "mod_alpha/scripts/bad.script.json");
+    }
+
     [Fact]
     public void ReloadableScriptRuntime_ShouldSwapRulesAndCommandsAtomically()
     {
@@ -94,11 +113,50 @@ public sealed class ModToggleAndReloadableScriptTests : IDisposable
         StubScriptContext ctx = new();
         DeterministicRandom rng = new(1);
         ScriptEvent evt = new("overworld", false, false, 7UL, "Hero", 1, string.Empty);
-        runtime.TryExecuteCommand("modhello", in evt, ctx, ref rng, out int oldSteps).Should().BeFalse();
-        oldSteps.Should().Be(0);
-        runtime.TryExecuteCommand("modworld", in evt, ctx, ref rng, out int newSteps).Should().BeTrue();
-        newSteps.Should().BeGreaterThan(0);
+        runtime.ExecuteCommand("modhello", in evt, ctx, ref rng, static _ => true).Should().Be(ScriptCommandStatus.Unknown);
+        runtime.ExecuteCommand("modworld", in evt, ctx, ref rng, static _ => true).Should().Be(ScriptCommandStatus.Ran);
         ctx.Replies.Should().Equal("two");
+    }
+
+    [Fact]
+    public void LoadFromMods_TwoModsUnderOneCommandName_IsRefusedWithBothNames()
+    {
+        this.WriteScript("mod_alpha", loadOrder: 10, """{"rules":[{"event":"on_command","command":"feast","actions":[]}]}""");
+        this.WriteScript("mod_beta", loadOrder: 20, """{"rules":[{"event":"on_command","command":"Feast","actions":[]}]}""");
+
+        Action load = () => ScriptRuntime.LoadFromMods(ModDiscovery.Discover(_root));
+
+        load.Should().Throw<InvalidDataException>().WithMessage("*mod_alpha*mod_beta*")
+            .Which.Should().Match<Exception>(static refused => RefusedConfigFile.NameIn(refused) == "mod_beta/scripts/test.script.json");
+    }
+
+    [Fact]
+    public void ExecuteCommand_AsksForEachRulesPermissionAndRunsOnlyTheAllowedOnes()
+    {
+        this.WriteScript("mod_alpha", loadOrder: 10, """
+            {"rules":[
+              {"event":"on_command","command":"feast","actions":[{"type":"reply","text":"free"}]},
+              {"event":"on_command","command":"feast","requiredPermission":"command.gold","actions":[{"type":"reply","text":"paid"}]}
+            ]}
+            """);
+        ScriptRuntime runtime = ScriptRuntime.LoadFromMods(ModDiscovery.Discover(_root));
+        StubScriptContext context = new();
+        DeterministicRandom rng = new(1);
+        ScriptEvent args = new("overworld", false, false, 7UL, "Hero", 1, string.Empty);
+
+        runtime.RegisteredCommands.Should().ContainSingle().Which.RequiredPermissions.Should().Equal(string.Empty, "command.gold");
+        runtime.ExecuteCommand("feast", in args, context, ref rng, static required => required.Length == 0).Should().Be(ScriptCommandStatus.Ran);
+        context.Replies.Should().Equal("free");
+        runtime.ExecuteCommand("feast", in args, context, ref rng, static _ => false).Should().Be(ScriptCommandStatus.Refused);
+        context.Replies.Should().Equal("free");
+    }
+
+    private void WriteScript(string modId, int loadOrder, string script)
+    {
+        this.WriteMod(modId, modId, loadOrder);
+        string scripts = Path.Combine(_root, modId, "scripts");
+        _ = Directory.CreateDirectory(scripts);
+        File.WriteAllText(Path.Combine(scripts, "test.script.json"), script);
     }
 
     private void WriteMod(string id, string name, int loadOrder)

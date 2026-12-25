@@ -47,11 +47,11 @@ public sealed class FishingTests
             _ = choreography.Prepare(in view, s_fisher, Tile, true, ImpactFeelOptions.Default, 2f);
             FishingScene scene = choreography.Prepare(in view, s_fisher, Tile, true, ImpactFeelOptions.Default, 3f);
 
-            HeadlessGeometry figure = new(ArtPixel);
+            using HeadlessGeometry figure = new(ArtPixel);
             HeldTip tip = new();
             VectorRigRenderer.DrawEntityRig(figure.Batch, hero, s_fisher, scene.Facing, scene.Clip!, 0f, isNormalized: false,
                 equippedItem: rod, art: HeroArt.Library, heldTipAngle: scene.RodAngle, heldTip: tip);
-            HeadlessGeometry line = new(ArtPixel);
+            using HeadlessGeometry line = new(ArtPixel);
             FishingPresenter.Draw(line.Batch, HeroArt.Library, in scene, tip.Position!.Value, s_fisher);
 
             Nearest(figure, tip.Position.Value).Should().BeLessThanOrEqualTo(ArtPixel * 1.5f, $"the tip is where the rod is drawn, {direction}");
@@ -72,7 +72,7 @@ public sealed class FishingTests
 
         FishingView view = new(FishingPhase.Waiting, 9, 6);
         FishingScene scene = new FishingChoreography().Prepare(in view, s_fisher, Tile, false, ImpactFeelOptions.Default, 1f);
-        HeadlessGeometry geometry = new(ArtPixel);
+        using HeadlessGeometry geometry = new(ArtPixel);
         FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in scene, s_fisher, s_fisher);
 
         scene.Shows.Should().BeFalse();
@@ -141,7 +141,7 @@ public sealed class FishingTests
     [Fact]
     public void TenBoatsAndALine_AllocateNothing()
     {
-        HeadlessGeometry geometry = new(ArtPixel);
+        using HeadlessGeometry geometry = new(ArtPixel);
         BoatStage[] boats = new BoatStage[10];
         for (int i = 0; i < boats.Length; i++)
         {
@@ -154,7 +154,7 @@ public sealed class FishingTests
 
         AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, frame =>
         {
-            geometry.Rewind();
+            geometry.Clear();
             float time = 10f + (frame / 60f);
             for (int i = 0; i < boats.Length; i++)
             {

@@ -4,6 +4,7 @@ using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -29,8 +30,6 @@ namespace Carbon.Desktop.Hud.Codex;
 /// </summary>
 internal sealed class CodexBestiaryPage
 {
-    private const int TierTwoKillsThreshold = 5;
-    private const int TierThreeKillsThreshold = 10;
 
     private readonly List<MonsterDefinition> _filteredMonsters = new(64);
 
@@ -113,7 +112,7 @@ internal sealed class CodexBestiaryPage
             palette: palette,
             art: art);
 
-        bool tier3 = isCreative || kills >= TierThreeKillsThreshold || (mon.IsBoss && kills >= 1U);
+        bool tier3 = isCreative || BestiaryTiers.KnowsDrops(kills, mon.IsBoss);
         if (!tier3)
         {
             return;
@@ -180,8 +179,8 @@ internal sealed class CodexBestiaryPage
 
         uint monKills = codex.GetKillCount(mon.ArchetypeId);
         bool tier1 = isCreative || monKills >= 1U;
-        bool tier2 = isCreative || monKills >= TierTwoKillsThreshold || (mon.IsBoss && monKills >= 1U);
-        bool tier3 = isCreative || monKills >= TierThreeKillsThreshold || (mon.IsBoss && monKills >= 1U);
+        bool tier2 = isCreative || BestiaryTiers.KnowsValues(monKills, mon.IsBoss);
+        bool tier3 = isCreative || BestiaryTiers.KnowsDrops(monKills, mon.IsBoss);
 
         float tx = layout.RightPane.X + MathF.Round(140f * s);
         float ty = layout.RightPane.Y + MathF.Round(20f * s);
@@ -215,14 +214,14 @@ internal sealed class CodexBestiaryPage
         }
         else
         {
-            spriteBatch.DrawOutlinedString(font, _tierTwoText.Format("codex.tier2_locked", new TextArg("need", TierTwoKillsThreshold)), new Vector2(bodyX, bodyY), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, _tierTwoText.Format("codex.tier2_locked", new TextArg("need", BestiaryTiers.ValuesKills)), new Vector2(bodyX, bodyY), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
         }
 
         float dropHdrY = layout.RightPane.Y + MathF.Round(318f * s);
         spriteBatch.DrawOutlinedString(font, GameText.Get("codex.drops_header"), new Vector2(bodyX, dropHdrY), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
         if (!tier3)
         {
-            spriteBatch.DrawOutlinedString(font, _tierThreeText.Format("codex.tier3_locked", new TextArg("need", TierThreeKillsThreshold)), new Vector2(bodyX, dropHdrY + MathF.Round(28f * s)), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, _tierThreeText.Format("codex.tier3_locked", new TextArg("need", BestiaryTiers.DropsKills)), new Vector2(bodyX, dropHdrY + MathF.Round(28f * s)), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
         }
         else if (codex.GetUnlockedDrops(mon.ArchetypeId).Length == 0)
         {
@@ -272,7 +271,7 @@ internal sealed class CodexBestiaryPage
         {
             CodexView codex = world.Codex;
             uint kills = codex.GetKillCount(mon.ArchetypeId);
-            bool tier3 = world.IsLocalPlayerCreative || kills >= TierThreeKillsThreshold || (mon.IsBoss && kills >= 1U);
+            bool tier3 = world.IsLocalPlayerCreative || BestiaryTiers.KnowsDrops(kills, mon.IsBoss);
             if (tier3)
             {
                 ReadOnlySpan<ushort> drops = codex.GetUnlockedDrops(mon.ArchetypeId);
