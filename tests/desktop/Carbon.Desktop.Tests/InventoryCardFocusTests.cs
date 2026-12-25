@@ -127,7 +127,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
         _state.IsCreativeMode = true;
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
-        CreativeCatalogPanel panel = new(_state);
+        CatalogPointerCard card = new(new CreativeCatalogPanel(_state.CreativeCatalog));
         ItemCatalogEntry[] items = [.. _state.CreativeCatalog.GetFilteredItems(_items.Rules.ItemCatalog)];
         int sword = Array.FindIndex(items, static item => item.Id == StarterGameCatalog.IronSword);
         sword.Should().BeGreaterThanOrEqualTo(0);
@@ -137,10 +137,10 @@ public sealed class InventoryCardFocusTests : IDisposable
         HudWindowFrame frame = new(
             _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
 
-        panel.DrawCard(in frame, in layout);
+        card.Draw(in frame, in layout);
 
-        panel.CardContent.IsEmpty.Should().BeFalse();
-        panel.CardContent.Compares.Should().BeFalse();
+        card.Content.IsEmpty.Should().BeFalse();
+        card.Content.Compares.Should().BeFalse();
     }
 
     private RectangleF Draw(Vector2? pointer)
@@ -149,9 +149,9 @@ public sealed class InventoryCardFocusTests : IDisposable
         HudWindowFrame frame = new(
             _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
         _geometry.Begin(Matrix4x4.Identity);
-        int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, pointer, 1f, GraphicsQuality.High, _font);
+        int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, pointer, 1f, GraphicsQuality.High);
         _geometry.End();
         widget.DrawCard(in frame, hovered);
-        return widget.CardBounds;
+        return widget.PointerCards.Slot.Bounds;
     }
 }
