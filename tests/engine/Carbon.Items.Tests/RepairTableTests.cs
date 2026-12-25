@@ -164,12 +164,13 @@ public sealed class RepairTableTests
     }
 
     [Fact]
-    public void LoadShippedDefaults_EveryItemWithDurability_HasAFamily()
+    public void LoadShippedDefaults_EveryItemWithDurabilityButTheWateringCan_HasAFamily()
     {
         foreach (Definitions.ItemCatalogEntry item in s_rules.ItemCatalog.All)
         {
-            Table.TryGetFamily(item.Id, out RepairFamily? family).Should().Be(item.MaxDurability > 0f, item.Code);
-            if (item.MaxDurability > 0f)
+            bool repairable = item.MaxDurability > 0f && item.Code != "watering_can";
+            Table.TryGetFamily(item.Id, out RepairFamily? family).Should().Be(repairable, item.Code);
+            if (repairable)
             {
                 family!.Materials.Length.Should().BePositive(item.Code);
             }
