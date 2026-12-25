@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -331,6 +332,15 @@ internal static class ArtShowcaseRunner
             DrawGearSheetLabels(sprites, font);
             sprites.End();
             ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "gear_effects_icons.bmp"));
+
+            window.Device.Clear(ClearBufferMask.ColorBufferBit);
+            using (NineSliceUiSkin skin = NineSliceUiSkin.Load(window.Device))
+            using (GameFontSet cellFonts = new(font))
+            {
+                GearEffectsSheet.DrawCells(geom, sprites, skin, cellFonts, art, itemRules, in ortho);
+            }
+
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "item_cells.bmp"));
 
             for (int frame = 0; frame < 3; frame++)
             {
