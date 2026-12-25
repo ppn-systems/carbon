@@ -39,10 +39,10 @@ public sealed class WorldCompositionTests
     /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
     /// included. May only shrink (ADR-130 D4).
     /// </summary>
-    private const int WorldInterfaces = 50;
+    private const int WorldInterfaces = 49;
 
     /// <summary>Times a constructor of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
-    private const int WorldPassesItself = 110;
+    private const int WorldPassesItself = 106;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'

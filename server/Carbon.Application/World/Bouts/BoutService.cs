@@ -30,7 +30,7 @@ internal sealed class BoutService
     private readonly DuelService _duels;
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly IWorldClock _clock;
-    private readonly ICombatHits _hits;
+    private readonly CombatService _hits;
     private readonly IWarFallen _war;
     private readonly IMealInterrupts _meals;
     private readonly IRiders _riders;
@@ -44,7 +44,7 @@ internal sealed class BoutService
         DuelService duels,
         Func<ISystemNoticeService?> notices,
         IWorldClock clock,
-        ICombatHits hits,
+        CombatService hits,
         IWarFallen war,
         IMealInterrupts meals,
         IRiders riders)
@@ -115,7 +115,7 @@ internal sealed class BoutService
             defender, damage, kind, _progression.Config.GetEquivalentStage(attacker.Power), out bool avoided);
         if (avoided)
         {
-            _hits.QueueHit(targetPos, attackerId, targetId, 0f, hp.Current, false, false);
+            _hits.QueueCombatHit(targetPos, attackerId, targetId, 0f, hp.Current, false, false);
             return false;
         }
 
@@ -141,7 +141,7 @@ internal sealed class BoutService
             _simulation.MarkDirty(target, EntityDirtyMask.Velocity);
         }
 
-        _hits.QueueHit(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
+        _hits.QueueCombatHit(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
         if (finishing)
         {
             this.DefeatFighterLocked(defender, byEnemy: true);
@@ -169,7 +169,7 @@ internal sealed class BoutService
             _simulation.Entities.SetHealth(state.Entity, hp);
         }
 
-        _hits.QueueHit(
+        _hits.QueueCombatHit(
             _simulation.Entities.GetTransform(state.Entity).Position,
             _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster)
                 ? caster.NetworkId

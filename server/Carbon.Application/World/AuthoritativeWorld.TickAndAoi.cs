@@ -529,7 +529,7 @@ public sealed partial class AuthoritativeWorld
         bool killed = nextHp <= 0f;
         if (_simulation.TryGetNetworkIdentity(state.Entity, out NetworkIdentity netId))
         {
-            this.QueueCombatHitLocked(pos, 0UL, netId.NetworkId, effect.Damage, nextHp, false, killed);
+            _combat.QueueCombatHit(pos, 0UL, netId.NetworkId, effect.Damage, nextHp, false, killed);
         }
 
         if (killed)

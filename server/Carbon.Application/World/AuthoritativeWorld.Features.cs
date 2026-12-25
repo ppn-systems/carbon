@@ -93,7 +93,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
     IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, IPlayerVehicles, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, IDuelStrikes, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
@@ -652,18 +652,6 @@ public sealed partial class AuthoritativeWorld :
         float knockbackSpeed,
         bool weaponStrike = false) =>
         _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
-
-    private void QueueCombatHitLocked(
-        Vector2 worldPos,
-        ulong attackerNetId,
-        ulong defenderNetId,
-        float damage,
-        float remainingHealth,
-        bool isCritical,
-        bool isKilled,
-        ushort statusEffectId = 0,
-        byte statusEffectLevel = 0) =>
-        _combat.QueueCombatHit(worldPos, attackerNetId, defenderNetId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
 
     private bool DegradeActiveSlotDurabilityLocked(PlayerState state, in ItemSlot activeSlot, float loss, out ItemSlot updatedSlot) =>
         _actions.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
@@ -1616,19 +1604,6 @@ public sealed partial class AuthoritativeWorld :
     private void UnsaddleForDuelLocked(PlayerState state) => _mounts.UnsaddleForDuelLocked(state);
 
     private void UnsaddleOnHitLocked(PlayerState victim) => _mounts.UnsaddleOnHitLocked(victim);
-
-    void ICombatHits.QueueHit(
-        Vector2 worldPos,
-        ulong attackerNetworkId,
-        ulong defenderNetworkId,
-        float damage,
-        float remainingHealth,
-        bool isCritical,
-        bool isKilled,
-        ushort statusEffectId,
-        byte statusEffectLevel) =>
-        this.QueueCombatHitLocked(
-            worldPos, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
 
     void IBoutDefeats.Defeat(PlayerState state, bool byEnemy) => this.DefeatFighterLocked(state, byEnemy);
 

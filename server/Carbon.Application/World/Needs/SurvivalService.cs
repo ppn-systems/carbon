@@ -26,6 +26,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Application.World.Combat;
 
 namespace Carbon.Application.World.Needs;
 
@@ -57,7 +58,7 @@ internal sealed class SurvivalService
     private readonly ICharacterChanges _characters;
     private readonly IPlayerDeeds _deeds;
     private readonly IPlayerFates _fates;
-    private readonly ICombatHits _hits;
+    private readonly CombatService _hits;
     private readonly IBoutDefeats _bouts;
     private readonly ICasts _casts;
     private readonly IPlayerVehicles _vehicles;
@@ -81,7 +82,7 @@ internal sealed class SurvivalService
         ICharacterChanges characters,
         IPlayerDeeds deeds,
         IPlayerFates fates,
-        ICombatHits hits,
+        CombatService hits,
         IBoutDefeats bouts,
         ICasts casts,
         IPlayerVehicles vehicles)
@@ -278,7 +279,7 @@ internal sealed class SurvivalService
                 // Starvation (health is already 0) enters the same dead state as a monster kill (ADR-031).
                 Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
                 _fates.Kill(state, 0UL, deathPos, DeathCause.Starvation);
-                _hits.QueueHit(deathPos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, 0f, 0f, false, true);
+                _hits.QueueCombatHit(deathPos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, 0f, 0f, false, true);
             }
         }
 

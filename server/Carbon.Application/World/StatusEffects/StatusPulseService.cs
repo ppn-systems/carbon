@@ -14,6 +14,7 @@ using Carbon.Simulation.World;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Application.World.Combat;
 
 namespace Carbon.Application.World.StatusEffects;
 
@@ -32,7 +33,7 @@ internal sealed class StatusPulseService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly ICharacterChanges _characters;
     private readonly IPlayerFates _fates;
-    private readonly ICombatHits _hits;
+    private readonly CombatService _hits;
     private readonly IBoutPulses _bouts;
     private readonly IMonsterPulses _monsters;
 
@@ -46,7 +47,7 @@ internal sealed class StatusPulseService
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         ICharacterChanges characters,
         IPlayerFates fates,
-        ICombatHits hits,
+        CombatService hits,
         IBoutPulses bouts,
         IMonsterPulses monsters)
     {
@@ -101,7 +102,7 @@ internal sealed class StatusPulseService
                 // Flag only: the next flush builds the record (audit round 3, ALLOC-2). Snapshotting here built a whole
                 // CharacterRecord, progression blob and status string included, on every pulse of every afflicted player.
                 state.IsPersistenceDirty = true;
-                _hits.QueueHit(
+                _hits.QueueCombatHit(
                     _simulation.Entities.GetTransform(state.Entity).Position,
                     attackerNetId,
                     victimNetId,
@@ -118,7 +119,7 @@ internal sealed class StatusPulseService
                     Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
                     DeathCause cause = _oxygen.IsDrowningEffect((ushort)pulse.EffectId) ? DeathCause.Drowning : DeathCause.Monster;
                     _fates.Kill(state, attackerNetId, deathPos, cause);
-                    _hits.QueueHit(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
+                    _hits.QueueCombatHit(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
                 }
             }
             else if (_simulation.TryGetNetworkIdentity(pulse.Target, out NetworkIdentity monsterNet))
@@ -132,7 +133,7 @@ internal sealed class StatusPulseService
                     _monsters.Hurt(dotCaster, monsterNet.NetworkId, pulse.Applied, killed);
                 }
 
-                _hits.QueueHit(
+                _hits.QueueCombatHit(
                     mPos,
                     attackerNetId,
                     monsterNet.NetworkId,
