@@ -5,20 +5,23 @@ using System;
 namespace Carbon.Application.World.Hosting;
 
 /// <summary>
-/// Closes a cycle between two features of one world: one takes the holder, the world sets it once the other is built.
+/// Closes a cycle: a feature takes the holder, and whoever builds the other part sets it once it is built.
 /// </summary>
-/// <typeparam name="T">The feature that is built later.</typeparam>
-internal sealed class Late<T>
+/// <typeparam name="T">What is built later.</typeparam>
+public sealed class Late<T>
     where T : class
 {
     private T? _value;
 
-    /// <summary>Gets the feature.</summary>
+    /// <summary>Gets what was set.</summary>
     /// <exception cref="InvalidOperationException">It was read before it was set.</exception>
     public T Value => _value ?? throw new InvalidOperationException($"{typeof(T).Name} is read before the world built it.");
 
-    /// <summary>Sets the feature, once.</summary>
-    /// <param name="value">The feature the world has built.</param>
+    /// <summary>Gets what was set, or <see langword="null"/> where the host runs without it.</summary>
+    public T? OrNull => _value;
+
+    /// <summary>Sets it, once.</summary>
+    /// <param name="value">The part that has been built.</param>
     /// <exception cref="InvalidOperationException">It is set already.</exception>
     public void Set(T value)
     {

@@ -52,7 +52,7 @@ public sealed class FishingWorldTests
     {
         Fixture f = new();
         AchievementProbe achievements = new();
-        f.World.Achievements = achievements.Ledger;
+        f.World.Shared.Achievements.Set(achievements.Ledger);
         f.Cast().Should().Be(OpStatus.Ok);
         ulong castTick = f.World.CurrentTick;
 

@@ -477,7 +477,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         SkyFrame skyFrame = _sky.Frame(this.Quality != GraphicsQuality.Low);
 
-        // Pass 2..4: Ambient ripples, ground remnants, Y-sorted props & vector-rig entities, canopies & VFX
+        // Pass 2..4: Shore foam, ground remnants, Y-sorted props & vector-rig entities, canopies & VFX
         _geometryBatch.Begin(viewProj);
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
@@ -491,10 +491,20 @@ public sealed partial class WorldSceneRenderer : IDisposable
             });
         }
 
-        // Under the ripples and the waterfalls, which lie on the water.
+        // Under the foam and the waterfalls, which lie on the water.
         WaterBody.Draw(_geometryBatch, in water, _sky.Scene.Light.NightDepth, _sky.Scene.NightVisionActive, chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
 
+        WaterFeel waterFeel = new(this.Feel.ReduceMotion, this.Feel.ReduceFlashes, this.Quality == GraphicsQuality.Low);
+        RectangleF seen = new(minX, minY, maxX - minX, maxY - minY);
+        SeaBedPainter.Draw(_geometryBatch, in water, chunkWorld, in seen, _animTime, waterFeel);
         ColorRgba sky = AmbientAnimator.SkyTint(_sky.Clock.Hour, _sky.Scene.Light.BloodMoon);
+        SurfaceLightPainter.Glints(_geometryBatch, in water, chunkWorld, in seen, sky, _animTime, waterFeel);
+        if (!isDungeon)
+        {
+            float moon = MoonPools.Moonlight(_sky.Scene.Light.NightDepth * SkyLightRule.MoonBrightness(skyFrame.Moon), skyFrame.Rain);
+            SurfaceLightPainter.Moon(_geometryBatch, in water, chunkWorld, in seen, world.LocalPlayerInterpolatedPosition, moon, _animTime, waterFeel);
+        }
+
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
             chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
@@ -503,7 +513,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawShoreFoam(_geometryBatch, _terrainRenderer.GetShoreSpots(chunk.Key), _animTime, tileSize, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
             // A town in the sky draws its own falls.
             if (world.WorldKind != Contracts.Common.WorldKind.TownHub)
             {
@@ -582,7 +592,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
 
-        _actors.DrawWakes(_geometryBatch, playerPos, this.Feel, _animTime);
+        _actors.DrawWakes(_geometryBatch, chunkWorld, playerPos, this.Feel, _animTime);
         _actors.DrawJumpDust(_geometryBatch);
 
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
@@ -773,7 +783,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     this.DrawFestivalCostume(world, in remotes[key.Index]);
                     break;
                 case GroundItemKind.DyingMonster:
-                    _actors.Dying.Draw(_geometryBatch, world, key.Index, isNight, _animTime);
+                    _actors.Dying.Draw(_geometryBatch, world, key.Index, isNight, this.Quality == GraphicsQuality.Low, _animTime);
                     break;
                 default:
                     break;
@@ -966,7 +976,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _diverLights.Collect(_lights, in water, playerPos, world, in view, frameDt, lit, this.Quality == GraphicsQuality.Low);
         if (lit)
         {
-            CreatureLights.Collect(_lights, _art, world.RemoteEntities, in view, _animTime, this.Feel.ReduceFlashes || this.Quality == GraphicsQuality.Low, isNight);
+            CreatureLights.Collect(_lights, _art, world.RemoteEntities, in view, _animTime, this.Feel.ReduceFlashes || this.Quality == GraphicsQuality.Low, isNight, world.ChunkWorld);
         }
     }
 

@@ -5,12 +5,13 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Boats;
 
 /// <summary>
-/// The water at a hull: its shadow with a hard edge, the ring of a boat at rest or just boarded, and the line of light
-/// cells where the water touches the planks.
+/// The water at a hull: its shadow with a hard edge, the ring of a boat at rest or just boarded, and its
+/// <see cref="HullWaterline"/>. Where there is no water only the shadow is drawn.
 /// </summary>
 internal static class BoatWaterPainter
 {
@@ -19,14 +20,16 @@ internal static class BoatWaterPainter
 
     private static readonly ColorRgba s_shade = new(18, 22, 40, 90);
     private static readonly ColorRgba s_foam = new(222, 240, 255, 215);
+    private static readonly ColorRgba s_edge = new(30, 58, 95, 170);
 
     /// <summary>Draws the shadow and the rings, under the hull.</summary>
-    public static void DrawUnder(GeometryBatch batch, in BoatScene scene, bool detailed)
+    public static void DrawUnder(GeometryBatch batch, in BoatScene scene, ChunkWorld2D world, bool detailed)
     {
+        ArgumentNullException.ThrowIfNull(world);
         (Vector2 centre, float across, float along) = BoatShape.Footprint(in scene);
         centre.Y += 2f;
         PixelGround.Disk(batch, centre, across, along, s_shade.WithAlpha((byte)(s_shade.A * scene.Boarding.Rise)));
-        if (!detailed || scene.Still)
+        if (!detailed || scene.Still || world.GetWaterDepthAt(scene.Hull) <= 0f)
         {
             return;
         }
@@ -47,22 +50,38 @@ internal static class BoatWaterPainter
         }
     }
 
-    /// <summary>Draws the light cells along the near side of the hull, over it.</summary>
-    public static void DrawTouching(GeometryBatch batch, in BoatScene scene)
+    /// <summary>Draws the waterline along the near side of the hull, over it.</summary>
+    public static void DrawWaterline(GeometryBatch batch, in BoatScene scene, ChunkWorld2D world)
     {
+        ArgumentNullException.ThrowIfNull(world);
         if (scene.Boarding.Rise < 1f)
         {
             return;
         }
 
-        (Vector2 centre, float across, float along) = BoatShape.Footprint(in scene);
-        centre.Y += 2f;
-        float creep = scene.Still ? 0f : MathF.Floor(scene.Time * 3f) % 2f * 0.14f;
-        for (int i = 0; i < BrokenRing.Runs; i++)
+        (Vector2 centre, float across, float along) = BoatShape.Waterline(in scene);
+        float px = PixelGround.Pixel(batch);
+        int middle = (int)MathF.Round(centre.X / px);
+        int half = (int)MathF.Round(across / px);
+        for (int column = -half; column <= half; column++)
         {
-            // Runs of light with gaps between them, on the lower half only: the far side is hidden by the hull.
-            float from = 0.15f + (i * ((MathF.PI - 0.3f) / BrokenRing.Runs)) + creep;
-            PixelGround.Arc(batch, centre, across - 1f, along, from, i % 3 == 1 ? 0.14f : 0.26f, s_foam.WithAlpha((byte)(i % 2 == 0 ? 190 : 120)));
+            float x = column * px;
+            Vector2 at = new(centre.X + x, centre.Y + HullWaterline.Height(scene.View, x, across, along));
+            if (world.GetWaterDepthAt(at) <= 0f)
+            {
+                continue;
+            }
+
+            int row = (int)MathF.Round(at.Y / px);
+            if (HullWaterline.Shaded(column))
+            {
+                PixelGround.Block(batch, px, middle + column, row, 1, 1, s_edge);
+            }
+
+            if (HullWaterline.Foams(column, scene.Time, scene.Still))
+            {
+                PixelGround.Block(batch, px, middle + column, row + 1, 1, 1, s_foam.WithAlpha(190));
+            }
         }
     }
 }

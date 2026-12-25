@@ -44,6 +44,7 @@ internal sealed class RiftOfferService
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly ShutdownDoors _doors;
+    private readonly Late<PartyRoster> _parties;
     private readonly ILogger? _logger;
     private ulong _riftTicks;
 
@@ -58,6 +59,7 @@ internal sealed class RiftOfferService
     /// <param name="tileSize">Tile size of the rift world.</param>
     /// <param name="tickRate">Ticks a second.</param>
     /// <param name="doors">A stopping server takes no new offer.</param>
+    /// <param name="parties">The party roster; without one nobody is offered a rift.</param>
     /// <param name="logger">The log.</param>
     public RiftOfferService(
         IWorldJourneys journeys,
@@ -70,6 +72,7 @@ internal sealed class RiftOfferService
         float tileSize,
         ushort tickRate,
         ShutdownDoors doors,
+        Late<PartyRoster> parties,
         ILogger? logger)
     {
         _journeys = journeys;
@@ -82,11 +85,12 @@ internal sealed class RiftOfferService
         _tileSize = tileSize;
         _tickRate = tickRate;
         _doors = doors;
+        _parties = parties;
         _logger = logger;
     }
 
-    /// <summary>Gets or sets the party roster; without it nobody is offered a rift.</summary>
-    public PartyRoster? Parties { get; set; }
+    // Without a roster nobody is offered a rift.
+    private PartyRoster? Parties => _parties.OrNull;
 
     /// <summary>Answers one request of a player about rifts.</summary>
     public async ValueTask<RiftStatusSnapshot> SubmitAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier)

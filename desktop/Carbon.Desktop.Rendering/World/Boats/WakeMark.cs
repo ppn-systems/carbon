@@ -9,4 +9,5 @@ namespace Carbon.Desktop.Rendering.World.Boats;
 /// <param name="Heading">The way the boat went then, of length 1.</param>
 /// <param name="Born">When, on the render clock.</param>
 /// <param name="Beam">The width of the boat that left it, so the water needs nothing more of the boat.</param>
-internal readonly record struct WakeMark(Vector2 Position, Vector2 Heading, float Born, float Beam);
+/// <param name="Travelled">How far the boat had gone then, which says how far behind the stern the mark lies now.</param>
+internal readonly record struct WakeMark(Vector2 Position, Vector2 Heading, float Born, float Beam, float Travelled);

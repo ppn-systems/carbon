@@ -377,7 +377,7 @@ public sealed partial class WorldMessageStreamTests
         {
             WorldDirectory directory = this.Directory(out _, out _);
             GuildWarFixture.FakeRoster roster = new();
-            await directory.AttachGuildWarAsync(roster, new MemoryGuildWarStore()).ConfigureAwait(true);
+            await directory.OpenGuildWarsAsync(roster, new MemoryGuildWarStore()).ConfigureAwait(true);
             _ = directory.TryGetWorld("warfield", out AuthoritativeWorld? found);
             _ = directory.TryGetWorld("skyhaven", out AuthoritativeWorld? town);
             AuthoritativeWorld field = found!;
