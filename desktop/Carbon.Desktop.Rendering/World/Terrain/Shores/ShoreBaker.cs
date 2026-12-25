@@ -25,6 +25,20 @@ internal sealed class ShoreBaker(ChunkGroundSampler ground, ShoreEdgeFinder find
     /// <summary>Finds the edges of the chunk whose north west tile is (<paramref name="baseX"/>, <paramref name="baseY"/>).</summary>
     public void Find(int baseX, int baseY, float size, IVectorArtLibrary? art) => finder.Find(_edges, baseX, baseY, size, art);
 
+    /// <summary>Gets whether a corner of the tile is water.</summary>
+    public bool IsCut(int lx, int ly)
+    {
+        foreach (ref readonly ShoreEdgeRecord record in _edges.Of(lx, ly, out _))
+        {
+            if (record.IsCut)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Bakes the shore in the cell of one tile.</summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Bake(ChunkMeshBuilder builder, int lx, int ly, float x, float y, float size, IVectorArtLibrary? art)

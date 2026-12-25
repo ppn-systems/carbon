@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Terrain.Cliffs;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
@@ -34,8 +35,8 @@ internal static class TurfPainter
         {
             int length = random.Next(3, 6);
             int hang = random.Next(1, 2);
-            brush.Strip(along, length, -1, hang, ColorShade.Of(turf, 0.9f));
-            brush.Strip(along + 1, length - 2, 1, 1, ColorShade.Of(turf, 1.12f));
+            brush.Strip(along, length, -1, hang, CliffRock.Scale(turf, 0.9f));
+            brush.Strip(along + 1, length - 2, 1, 1, CliffRock.Scale(turf, 1.12f));
         }
 
         for (int i = random.Next(1, 2); i > 0; i--)

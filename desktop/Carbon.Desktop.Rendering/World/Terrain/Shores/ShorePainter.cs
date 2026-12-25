@@ -3,6 +3,8 @@
 using System;
 using System.Runtime.CompilerServices;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
@@ -19,13 +21,17 @@ internal sealed class ShorePainter
     private readonly int[] _near = new int[MostNear];
     private int _count;
     private int _layers;
+    private bool _cut;
 
     /// <summary>Paints the cell of the tile (<paramref name="lx"/>, <paramref name="ly"/>).</summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Paint(ChunkMeshBuilder builder, ShoreEdges edges, ChunkGroundSampler ground, int lx, int ly, in CellRect cell)
     {
-        bool water = WaterWading.IsWater(ground.Tile(lx, ly).Biome);
-        if (!this.Gather(edges, lx, ly, water))
+        ref readonly MapTile tile = ref ground.Tile(lx, ly);
+        bool water = WaterWading.IsWater(tile.Biome);
+
+        // Nothing of a shore belongs on the abyss.
+        if (tile.Biome == BiomeKind.SkyAbyss || !this.Gather(edges, lx, ly, tile.HeightLevel))
         {
             return;
         }
@@ -44,7 +50,7 @@ internal sealed class ShorePainter
         this.PaintWaterBands(builder, edges, lx, ly, in cell, caps: false);
     }
 
-    private bool Gather(ShoreEdges edges, int lx, int ly, bool water)
+    private bool Gather(ShoreEdges edges, int lx, int ly, byte height)
     {
         _count = 0;
         _layers = 0;
@@ -55,12 +61,24 @@ internal sealed class ShorePainter
                 ReadOnlySpan<ShoreEdgeRecord> found = edges.Of(lx + dx, ly + dy, out int first);
                 for (int i = 0; i < found.Length && _count < MostNear; i++)
                 {
+                    // A cliff top or a lower floor beside the shore gets none of it.
+                    if (found[i].Height != height)
+                    {
+                        continue;
+                    }
+
                     _near[_count++] = first + i;
-                    _layers = Math.Max(_layers, water ? found[i].Style.Water.Length : found[i].Style.Land.Length);
                     _layers = Math.Max(_layers, found[i].Style.Water.Length);
                     _layers = Math.Max(_layers, found[i].Style.Land.Length);
                 }
             }
+        }
+
+        // A cut leaves water in a corner of the tile, where no neighbour's land may reach.
+        _cut = false;
+        foreach (ref readonly ShoreEdgeRecord own in edges.Of(lx, ly, out _))
+        {
+            _cut |= own.IsCut;
         }
 
         return _count > 0;
@@ -121,7 +139,7 @@ internal sealed class ShorePainter
                 ShoreBand[] bands = record.Style.Land;
 
                 // On the water only the land that reaches over its own edge is land at all.
-                if (layer >= bands.Length || (water && !record.IsAcross(lx, ly)))
+                if (layer >= bands.Length || (water && !record.IsAcross(lx, ly)) || (_cut && !Owns(in record, lx, ly)))
                 {
                     continue;
                 }
@@ -137,7 +155,8 @@ internal sealed class ShorePainter
                     StripKind.Band, 1, band.Least, band.Most, band.Salt, band.Beyond, !water,
                     record.Land.Under(band.Color, band.Cover), TerrainShader.Ground)
                 {
-                    FromEdge = !water && IsSoft(in band),
+                    // On a cut the band starts at the drawn line: from the slanted edge it would leave bare ground.
+                    FromEdge = !water && !record.IsCut && IsSoft(in band),
                 };
                 EdgeStrip.Paint(builder, in cell, in edge, edges.Line(_near[i]), in strip, edges.Swing(_near[i], layer, water: false));
             }

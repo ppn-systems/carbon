@@ -38,9 +38,6 @@ internal sealed class ChunkGroundSampler
     // Shore water is lifted towards the sandy shelf over about two tiles.
     private const float ShoreShelfBlend = 0.35f;
 
-    /// <summary>Gets the tiles of the chunk and its border.</summary>
-    public ReadOnlySpan<MapTile> Tiles => _bakeTiles;
-
     /// <summary>Gets the tile at local coordinates of the chunk, up to four tiles outside it.</summary>
     public ref readonly MapTile Tile(int lx, int ly) => ref _bakeTiles[((ly + BakeBorder) * BakeStride) + lx + BakeBorder];
 

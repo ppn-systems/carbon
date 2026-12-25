@@ -128,7 +128,7 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
         edges.Add(new ShoreEdgeRecord(
             edge, style, tile.Biome, corners, lx, ly, side, TerrainSurface.Hash(baseX + lx, baseY + ly, 0x5A01u + (uint)side),
             new ColorPair(ground.CornerColor(ax, ay, in water, art), ground.CornerColor(bx, by, in water, art)),
-            new ColorPair(ground.CornerColor(ax, ay, in tile, art), ground.CornerColor(bx, by, in tile, art))));
+            new ColorPair(ground.CornerColor(ax, ay, in tile, art), ground.CornerColor(bx, by, in tile, art)), tile.HeightLevel));
     }
 
     // +1 where the land turns the corner (its own side there is a shore too), -1 where the water does (land goes on
@@ -176,7 +176,7 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
         edges.Add(new ShoreEdgeRecord(
             edge, style, tile.Biome, corners, lx, ly, TileSides.Count + corner, TerrainSurface.Hash(baseX + lx, baseY + ly, 0x5B01u + (uint)corner),
             new ColorPair(ground.CornerColor(westX, westY, in water, art), ground.CornerColor(eastX, eastY, in water, art)),
-            new ColorPair(ground.CornerColor(westX, westY, in tile, art), ground.CornerColor(eastX, eastY, in tile, art))));
+            new ColorPair(ground.CornerColor(westX, westY, in tile, art), ground.CornerColor(eastX, eastY, in tile, art)), tile.HeightLevel));
     }
 
     // Near deep water the depth is large at the tile edge already, so no line may leave the land there.

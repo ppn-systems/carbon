@@ -47,7 +47,7 @@ internal static class CliffSlopePainter
             CliffSlab.Add(builder, a, b, 0f, 1f, FaceHeight + CliffFootPainter.ShadeNear, CliffFootPainter.ShadeFar, CliffFootPainter.Far);
         }
 
-        AddFace(builder, waterfalls, a, b, isWater, wtx, wty, in rock, ground);
+        CliffFace.Add(builder, waterfalls, a, b, isWater, wtx, wty, in rock, ground);
 
         // Fallen stones along the foot of the slope, inside the cut-away triangle.
         if (!isWater)
@@ -67,19 +67,5 @@ internal static class CliffSlopePainter
         {
             CliffSidePainter.Corner(around, builder, lx, ly - 1, wtx, wty, east ? x + s : x, y, isEast: east, art);
         }
-    }
-
-    /// <summary>A rock face, or the curtain of a waterfall, hanging under the edge a-b.</summary>
-    public static void AddFace(
-        ChunkMeshBuilder builder, List<WaterfallEdge> waterfalls, Vector2 a, Vector2 b, bool isWater, int wtx, int wty,
-        in CliffRock rock, ColorRgba ground)
-    {
-        if (isWater)
-        {
-            WaterfallPainter.Curtain(builder, waterfalls, a, b, wtx, wty);
-            return;
-        }
-
-        CliffFacePainter.Add(builder, a, b, wtx, wty, in rock, ground);
     }
 }

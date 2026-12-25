@@ -16,7 +16,6 @@ internal static class ShoreFoamSpots
     public const int RectsPerTile = 8;
 
     private const int MostSpots = 4;
-    private const int FacePixels = 4;
 
     /// <summary>Adds the spots of the tile (<paramref name="lx"/>, <paramref name="ly"/>); returns whether it has a shore.</summary>
     public static bool Collect(
@@ -61,7 +60,7 @@ internal static class ShoreFoamSpots
     {
         ShoreFoam foam = record.Style.Foam;
         // An earth face stands in the water, and the foam breaks at its foot.
-        int face = foam == ShoreFoam.Thin && record.Edge.ShowsItsFace ? FacePixels : 0;
+        int face = foam == ShoreFoam.Thin && record.Edge.ShowsItsFace ? ShoreStyles.EarthFace : 0;
         spot = new ShoreFoamSpot(record.Edge, record.Corners, foam, 0, (int)record.Edge.Pixels, face, 0);
         if (foam != ShoreFoam.Stones)
         {

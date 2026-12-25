@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 
@@ -44,8 +45,12 @@ internal static class MarshPainter
         int middle = random.Next(4, 17);
         for (int i = random.Next(5, 8); i > 0; i--)
         {
-            Vector2 at = brush.At(middle + random.Next(-5, 4), random.Next(1, 7));
+            int offset = random.Next(-5, 4);
+            int @out = random.Next(1, 7);
             int width = random.Next(2, 4);
+
+            // A patch and its shadow end where the side does.
+            Vector2 at = brush.At(Math.Clamp(middle + offset, 0, Math.Max(0, (int)record.Edge.Pixels - width - 1)), @out);
             brush.Fill(at, 1, 1, width, 1, s_scumDark);
             brush.Fill(at, 0, 0, width, 1, s_scum);
             if (width > 2)

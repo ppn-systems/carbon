@@ -27,10 +27,18 @@ internal static class ShoreStones
         }
 
         int count = random.Next(2, Most);
-        int along = random.Next(1, 6);
+        int along = random.Next(1, 3);
+        int end = (int)edge.Pixels;
         for (int i = 0; i < count; i++)
         {
-            int width = random.Next(5, 7);
+            int width = random.Next(5, 6);
+
+            // With its wash a stone ends where the side does.
+            if (along + width + 1 > end)
+            {
+                return i;
+            }
+
             stones[i] = new ShoreStone(along, random.Next(6, 7) + (i == 1 ? 2 : 0), width, width - random.Next(1, 2));
             along += width + random.Next(0, 1) - 1;
         }

@@ -35,9 +35,10 @@ internal sealed class SeamBaker(ChunkGroundSampler ground)
     /// <param name="size">Its side.</param>
     /// <param name="art">The art, for the plants.</param>
     /// <param name="detail">Whether patches and plants are drawn, or the line alone.</param>
+    /// <param name="cut">Whether a corner of the tile is water: then only its own sides reach it, to their ends.</param>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Bake(
-        ChunkMeshBuilder builder, int lx, int ly, float x, float y, float size, IVectorArtLibrary? art, bool detail)
+        ChunkMeshBuilder builder, int lx, int ly, float x, float y, float size, IVectorArtLibrary? art, bool detail, bool cut = false)
     {
         ref readonly MapTile tile = ref ground.Tile(lx, ly);
         if (!SeamStrength.Takes(in tile))
@@ -54,30 +55,37 @@ internal sealed class SeamBaker(ChunkGroundSampler ground)
                 ReadOnlySpan<SeamEdge> seams = _edges.Of(lx + dx, ly + dy, out int first);
                 for (int i = 0; i < seams.Length; i++)
                 {
-                    this.PaintLine(builder, in cell, in seams[i], _edges.Line(first + i), biome);
+                    ref readonly SeamEdge seam = ref seams[i];
+                    bool side = (dx == 0 && dy == 0) || (dx == -1 && dy == 0 && seam.Edge.Upright) ||
+                        (dx == 0 && dy == -1 && !seam.Edge.Upright);
+                    if (seam.Height == tile.HeightLevel && (side || !cut))
+                    {
+                        this.PaintLine(builder, in cell, in seam, _edges.Line(first + i), biome, caps: !cut);
+                    }
                 }
             }
         }
 
-        if (detail)
+        if (detail && !cut)
         {
             this.PaintDetail(builder, in cell, lx, ly, biome, art);
         }
     }
 
     // The line, round the corners: the upper ground over this tile, or the lower one into it.
-    private void PaintLine(ChunkMeshBuilder builder, in CellRect cell, in SeamEdge seam, ReadOnlySpan<sbyte> line, BiomeKind biome)
+    private void PaintLine(
+        ChunkMeshBuilder builder, in CellRect cell, in SeamEdge seam, ReadOnlySpan<sbyte> line, BiomeKind biome, bool caps)
     {
         GroundEdge edge = seam.Edge;
         if (biome == seam.Weak)
         {
             EdgeStrip.Paint(builder, in cell, in edge, line,
-                new Strip(StripKind.Flood, 0, 0, 0, 0u, 0, true, seam.StrongColor, TerrainShader.Ground));
+                new Strip(StripKind.Flood, 0, 0, 0, 0u, 0, caps, seam.StrongColor, TerrainShader.Ground));
         }
         else if (biome == seam.Strong)
         {
             EdgeStrip.Paint(builder, in cell, in edge, line,
-                new Strip(StripKind.Spit, 0, 0, 0, 0u, 0, true, seam.WeakColor, TerrainShader.Ground));
+                new Strip(StripKind.Spit, 0, 0, 0, 0u, 0, caps, seam.WeakColor, TerrainShader.Ground));
         }
 
         // Grass stands above the ground south of it and shades a pixel of it.

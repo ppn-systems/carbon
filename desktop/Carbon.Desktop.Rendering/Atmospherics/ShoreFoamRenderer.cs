@@ -76,10 +76,26 @@ internal static class ShoreFoamRenderer
     /// <summary>Draws the foam of one stretch of coast.</summary>
     public static void Draw(GeometryBatch batch, in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize, bool still)
     {
+        Span<(RectangleF Area, ColorRgba Color)> rects = stackalloc (RectangleF, ColorRgba)[ShoreFoamSpots.RectsPerTile];
+        int count = Rects(in spot, time, tileSize, still, rects);
+        for (int i = 0; i < count; i++)
+        {
+            batch.FillRectangle(rects[i].Area, rects[i].Color);
+        }
+    }
+
+    /// <summary>
+    /// Lays out what <see cref="Draw"/> draws at a moment, as many rectangles as the spot may; returns how many. The foam
+    /// of every dash comes first: the wet band takes only what is left over.
+    /// </summary>
+    public static int Rects(
+        in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize, bool still,
+        Span<(RectangleF Area, ColorRgba Color)> rects)
+    {
         ShoreFoamSpot shore = spot.Shore;
         Span<(int From, int Length)> dashes = stackalloc (int, int)[Dashes];
         int count = Layout((uint)spot.Seed, shore.Length, dashes);
-        int left = shore.Rects;
+        int most = Math.Min(shore.Rects, rects.Length);
         bool surf = shore.Foam == ShoreFoam.Surf;
         (ColorRgba color, float strength) = shore.Foam switch
         {
@@ -92,50 +108,49 @@ internal static class ShoreFoamRenderer
         // Sparse foam leaves every other dash out: always when still, and on basalt.
         int stride = still || shore.Foam == ShoreFoam.Grey ? 2 : 1;
         GroundEdge edge = shore.Edge;
-        for (int i = 0; i < count && left > 0; i += stride)
+        int used = 0;
+        for (int pass = 0; pass < (surf && !still ? 2 : 1); pass++)
         {
-            int along = shore.Along + dashes[i].From;
-            int column = ArtPixels.At(edge.From) + along;
-            Vector2 point = edge.PointAt((column + 0.5f) * ArtPixels.Size);
-            (float run, float alpha) = still ? (1f, 0.7f) : Wave(Phase(time, point, tileSize));
-            if (alpha <= 0.02f)
+            for (int i = 0; i < count && used < most; i += stride)
             {
-                continue;
-            }
+                int column = ArtPixels.At(edge.From) + shore.Along + dashes[i].From;
+                Vector2 point = edge.PointAt((column + 0.5f) * ArtPixels.Size);
+                (float run, float alpha) = still ? (1f, 0.7f) : Wave(Phase(time, point, tileSize));
+                if (alpha <= 0.02f || (pass == 1 && run < 1f))
+                {
+                    continue;
+                }
 
-            // The line nearer the water of the dash's two ends, so no part of it lies on the land.
-            int line = Math.Min(
-                ShoreLine.At(in edge, column, shore.Corners), ShoreLine.At(in edge, column + dashes[i].Length - 1, shore.Corners));
-            int offset = line - shore.Out - 1 - (int)MathF.Round(RunPixels * (1f - run));
-            left -= Fill(batch, in edge, column, dashes[i].Length, offset, color.WithAlpha((byte)(strength * alpha)), left);
-            if (surf && !still && run >= 1f && left > 0)
-            {
-                left -= Fill(batch, in edge, column, dashes[i].Length, line, s_wet.WithAlpha((byte)(70f * alpha)), left);
+                // The line nearer the water of the dash's two ends, so no part of it lies on the land.
+                int line = Math.Min(
+                    ShoreLine.At(in edge, column, shore.Corners),
+                    ShoreLine.At(in edge, column + dashes[i].Length - 1, shore.Corners));
+                int offset = pass == 0 ? line - shore.Out - 1 - (int)MathF.Round(RunPixels * (1f - run)) : line;
+                ColorRgba tint = pass == 0 ? color.WithAlpha((byte)(strength * alpha)) : s_wet.WithAlpha((byte)(70f * alpha));
+                used += Fill(rects[used..most], in edge, column, dashes[i].Length, offset, tint);
             }
         }
+
+        return used;
     }
 
     // A dash of one pixel's width, `offset` art pixels from the edge into the land. Along a cut it goes in steps of two
-    // pixels. Returns how many rectangles it took, at most `most`.
+    // pixels. Returns how many rectangles it took, at most as many as there is room for.
     private static int Fill(
-        GeometryBatch batch, in GroundEdge edge, int column, int length, int offset, ColorRgba color, int most)
+        Span<(RectangleF Area, ColorRgba Color)> rects, in GroundEdge edge, int column, int length, int offset, ColorRgba color)
     {
         int step = edge.IsDiagonal ? 2 : length;
         int used = 0;
-        for (int at = 0; at < length && used < most; at += step)
+        for (int at = 0; at < length && used < rects.Length; at += step)
         {
             int width = Math.Min(step, length - at);
             float along = (column + at) * ArtPixels.Size;
-            float perp = ArtPixels.Snap(edge.PerpAt(along + (width * ArtPixels.Size * 0.5f)));
-            float slope = edge.IsDiagonal ? 1.41421356f : 1f;
-            float from = perp + (edge.Inland * ArtPixels.Size * MathF.Round(offset * slope));
+            float from = edge.Across(along + (width * ArtPixels.Size * 0.5f), offset);
             float low = MathF.Min(from, from + (edge.Inland * ArtPixels.Size));
             float run = width * ArtPixels.Size;
-            RectangleF area = edge.Upright
+            rects[used++] = (edge.Upright
                 ? new RectangleF(low, along, ArtPixels.Size, run)
-                : new RectangleF(along, low, run, ArtPixels.Size);
-            batch.FillRectangle(area, color);
-            used++;
+                : new RectangleF(along, low, run, ArtPixels.Size), color);
         }
 
         return used;

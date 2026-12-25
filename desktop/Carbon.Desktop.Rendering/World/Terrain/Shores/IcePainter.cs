@@ -9,8 +9,6 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 internal static class IcePainter
 {
     private static readonly ColorRgba s_crack = new(0x8F, 0xB4, 0xCE, 255);
-    private static readonly ColorRgba s_snow = new(0xEE, 0xF3, 0xF8, 255);
-    private static readonly ColorRgba s_ice = new(0xBF, 0xD9, 0xEA, 255);
     private static readonly ColorRgba s_under = new(0x6D, 0x97, 0xB8, 255);
 
     public static void Paint(in ShoreBrush brush, in ShoreEdgeRecord record)
@@ -38,9 +36,9 @@ internal static class IcePainter
         Vector2 floe = brush.At(random.Next(3, 15), random.Next(7, 11));
         int width = random.Next(4, 7);
         brush.Fill(floe, 1, 3, width - 1, 1, s_under);
-        brush.Fill(floe, 1, 0, width - 2, 1, s_snow);
-        brush.Fill(floe, 0, 1, width, 1, s_snow);
-        brush.Fill(floe, 0, 2, width, 1, s_ice);
+        brush.Fill(floe, 1, 0, width - 2, 1, ShoreStyles.SnowLip);
+        brush.Fill(floe, 0, 1, width, 1, ShoreStyles.SnowLip);
+        brush.Fill(floe, 0, 2, width, 1, ShoreStyles.IceRim);
         brush.Fill(floe, width - 1, 2, 1, 1, s_under);
     }
 }

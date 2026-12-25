@@ -9,8 +9,4 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 /// <param name="RoundTo">The same at the other end.</param>
 /// <param name="FloorFrom">The least line there: 0 near deep water, so nobody wades on drawn land, else -3.</param>
 /// <param name="FloorTo">The same at the other end.</param>
-internal readonly record struct ShoreCorners(int RoundFrom, int RoundTo, int FloorFrom, int FloorTo)
-{
-    /// <summary>A corner that is neither rounded nor near deep water.</summary>
-    public static ShoreCorners Plain { get; } = new(0, 0, -ShoreLine.Bound, -ShoreLine.Bound);
-}
+internal readonly record struct ShoreCorners(int RoundFrom, int RoundTo, int FloorFrom, int FloorTo);

@@ -19,7 +19,7 @@ internal static class SeamPatches
     public const int Spacing = 3;
 
     /// <summary>Gets whether the side carries a cluster.</summary>
-    public static bool HasCluster(in SeamEdge seam) => ((seam.Along % Spacing) + Spacing) % Spacing == 0;
+    public static bool HasCluster(in SeamEdge seam) => seam.Cluster;
 
     /// <summary>Paints the patches that the cell of a tile of <paramref name="biome"/> holds.</summary>
     public static void Paint(ChunkMeshBuilder builder, in CellRect cell, in SeamEdge seam, ReadOnlySpan<sbyte> line, BiomeKind biome)
@@ -49,7 +49,7 @@ internal static class SeamPatches
             float position = edge.From + (along * ArtPixels.Size);
             int column = Math.Clamp(ArtPixels.At(position) - edge.FirstColumn, 0, line.Length - 1);
             int depth = line[column] + (toward * random.Next(3, 10 - width));
-            float perp = ArtPixels.Snap(edge.PerpFrom) + (edge.Inland * depth * ArtPixels.Size);
+            float perp = edge.Across(position, depth);
             Vector2 at = edge.Upright
                 ? new Vector2(perp, ArtPixels.Snap(position))
                 : new Vector2(ArtPixels.Snap(position), perp);

@@ -49,9 +49,6 @@ internal sealed class SeamEdges
         return CollectionsMarshal.AsSpan(_edges).Slice(start, count);
     }
 
-    /// <summary>Gets one seam.</summary>
-    public ref readonly SeamEdge Edge(int index) => ref CollectionsMarshal.AsSpan(_edges)[index];
-
     /// <summary>Gets the line of a seam, from its <see cref="GroundEdge.FirstColumn"/>.</summary>
     public ReadOnlySpan<sbyte> Line(int index) =>
         CollectionsMarshal.AsSpan(_lines).Slice(index * GroundEdge.Columns, GroundEdge.Columns);
@@ -64,6 +61,52 @@ internal sealed class SeamEdges
         ref readonly MapTile second = ref ground.Tile(ox, oy);
         return SeamStrength.Meet(in first, in second) && (firstWins ? first : second).Biome == strong &&
             (firstWins ? second : first).Biome == weak;
+    }
+
+    private static bool IsSeam(ChunkGroundSampler ground, int lx, int ly, bool upright) => SeamStrength.Meet(
+        in ground.Tile(lx, ly), in ground.Tile(upright ? lx + 1 : lx, upright ? ly : ly + 1));
+
+    // Whether the side along would carry a cluster by its place alone.
+    private static bool IsSpaced(int lx, int ly, bool upright, int baseX, int baseY)
+    {
+        int along = upright ? baseY + ly : baseX + lx;
+        return ((along % SeamPatches.Spacing) + SeamPatches.Spacing) % SeamPatches.Spacing == 0;
+    }
+
+    // A side gives way to one that stands less than a bare tile off: of two alike to the one west or north of it, and a
+    // lying side to an upright one. All of it is read from the tiles, so every chunk says the same.
+    private static bool HasCluster(ChunkGroundSampler ground, int lx, int ly, bool upright, int baseX, int baseY)
+    {
+        if (!IsSpaced(lx, ly, upright, baseX, baseY))
+        {
+            return false;
+        }
+
+        for (int back = 1; back <= 2; back++)
+        {
+            if (IsSeam(ground, upright ? lx - back : lx, upright ? ly : ly - back, upright))
+            {
+                return false;
+            }
+        }
+
+        if (upright)
+        {
+            return true;
+        }
+
+        for (int j = ly - 1; j <= ly + 2; j++)
+        {
+            for (int i = lx - 2; i <= lx + 1; i++)
+            {
+                if (IsSpaced(i, j, upright: true, baseX, baseY) && IsSeam(ground, i, j, upright: true))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private void TryAdd(ChunkGroundSampler ground, int lx, int ly, bool upright, int baseX, int baseY, float size, IVectorArtLibrary? art)
@@ -98,7 +141,9 @@ internal sealed class SeamEdges
             new ColorPair(ground.CornerColor(ox, oy, in strong, art), ground.CornerColor(endX, endY, in strong, art)),
             new ColorPair(ground.CornerColor(ox, oy, in weak, art), ground.CornerColor(endX, endY, in weak, art)),
             upright ? baseY + ly : baseX + lx,
-            TerrainSurface.Hash(baseX + ox, baseY + oy, upright ? 0x5EB1u : 0x5EB2u)));
+            TerrainSurface.Hash(baseX + ox, baseY + oy, upright ? 0x5EB1u : 0x5EB2u),
+            strong.HeightLevel,
+            HasCluster(ground, lx, ly, upright, baseX, baseY)));
         int firstColumn = _lines.Count;
         CollectionsMarshal.SetCount(_lines, firstColumn + GroundEdge.Columns);
         Span<sbyte> line = CollectionsMarshal.AsSpan(_lines)[firstColumn..];

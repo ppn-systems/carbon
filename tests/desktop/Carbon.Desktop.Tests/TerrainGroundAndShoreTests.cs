@@ -156,10 +156,10 @@ public sealed class TerrainGroundAndShoreTests
         {
             for (int i = -400; i < 400; i++)
             {
-                int here = ShoreLine.Offset(i, row);
+                int here = Line(i, row);
                 here.Should().BeInRange(-ShoreLine.Bound, ShoreLine.Bound);
-                Math.Abs(ShoreLine.Offset(i + 1, row) - here).Should().BeLessThanOrEqualTo(1);
-                Math.Abs(ShoreLine.Offset(i, row + 1) - here).Should().BeLessThanOrEqualTo(1);
+                Math.Abs(Line(i + 1, row) - here).Should().BeLessThanOrEqualTo(1);
+                Math.Abs(Line(i, row + 1) - here).Should().BeLessThanOrEqualTo(1);
             }
         }
     }
@@ -172,8 +172,8 @@ public sealed class TerrainGroundAndShoreTests
         {
             for (int start = -900; start < 900; start += 11)
             {
-                Enumerable.Range(start, run).Select(i => ShoreLine.Offset(i, row)).Distinct().Should().HaveCountGreaterThanOrEqualTo(4);
-                Enumerable.Range(start, run).Select(i => ShoreLine.Offset(row, i)).Distinct().Should().HaveCountGreaterThanOrEqualTo(4);
+                Enumerable.Range(start, run).Select(i => Line(i, row)).Distinct().Should().HaveCountGreaterThanOrEqualTo(4);
+                Enumerable.Range(start, run).Select(i => Line(row, i)).Distinct().Should().HaveCountGreaterThanOrEqualTo(4);
             }
         }
     }
@@ -181,7 +181,7 @@ public sealed class TerrainGroundAndShoreTests
     [Fact]
     public void ShoreLine_EveryEdgeAndCorner_StaysInItsBoundAndStepsOnePixelAtMost()
     {
-        ShoreCorners[] ends = [ShoreCorners.Plain, new(1, 1, -3, -3), new(-1, -1, -3, -3), new(1, -1, 0, 0), new(0, 0, 0, -3)];
+        ShoreCorners[] ends = [new(0, 0, -3, -3), new(1, 1, -3, -3), new(-1, -1, -3, -3), new(1, -1, 0, 0), new(0, 0, 0, -3)];
         for (int tile = -200; tile < 200; tile++)
         {
             float from = tile * TileSize;
@@ -219,8 +219,8 @@ public sealed class TerrainGroundAndShoreTests
                 int same = 0;
                 for (int i = -600; i < 600; i++)
                 {
-                    bool parallel = ShoreLine.Offset(i, row) + ShoreLine.Reach(i, row, least, most, salt) ==
-                        ShoreLine.Offset(i + 1, row) + ShoreLine.Reach(i + 1, row, least, most, salt);
+                    bool parallel = Line(i, row) + ShoreLine.Reach(i, row, least, most, salt) ==
+                        Line(i + 1, row) + ShoreLine.Reach(i + 1, row, least, most, salt);
                     same = parallel ? same + 1 : 0;
                     same.Should().BeLessThanOrEqualTo(twoTiles, $"salt {salt}, row {row}, pixel {i}");
                 }
@@ -239,7 +239,7 @@ public sealed class TerrainGroundAndShoreTests
 
         for (int row = 0; row < ArtPixels.At(Border); row++)
         {
-            int line = ShoreLine.Offset(ArtPixels.At(Border), row);
+            int line = Line(ArtPixels.At(Border), row);
             float y = (row + 0.5f) * ArtPixels.Size;
             seen.Add(line);
 
@@ -248,15 +248,194 @@ public sealed class TerrainGroundAndShoreTests
             {
                 QuadsAt(land, y).Where(q => q.Mark == TerrainShader.WaterGround).Min(q => q.Left)
                     .Should().Be(coast - (line * ArtPixels.Size), $"row {row}");
+                QuadsAt(water, y).Should().NotContain(q => q.Mark == TerrainShader.Ground, $"row {row}");
             }
-            else if (line < 0)
+            else
             {
-                QuadsAt(water, y).Where(q => q.Mark == TerrainShader.Ground).Max(q => q.Right)
-                    .Should().Be(coast - (line * ArtPixels.Size), $"row {row}");
+                QuadsAt(land, y).Should().NotContain(q => q.Mark == TerrainShader.WaterGround && q.Left < coast - 0.01f, $"row {row}");
+                if (line < 0)
+                {
+                    QuadsAt(water, y).Where(q => q.Mark == TerrainShader.Ground).Max(q => q.Right)
+                        .Should().Be(coast - (line * ArtPixels.Size), $"row {row}");
+                }
             }
+
+            // The water chunk's shallows end their reach past the same line.
+            float shallows = QuadsAt(water, y).Where(q => q.Mark == TerrainShader.WaterGround && q.Right < Border + (TileSize * 0.9f))
+                .Max(q => q.Right);
+            (((shallows - coast) / ArtPixels.Size) + line).Should().BeInRange(3f, 11f, $"row {row}");
         }
 
         seen.Should().HaveCountGreaterThanOrEqualTo(5, "the shore is ragged");
+    }
+
+    [Fact]
+    public void Bake_DiagonalCoast_ShallowsFollowTheDrawnLineInSmallSteps()
+    {
+        GroundVertex[] mesh = Triangles((x, y) => x + y < Chunk2D.Size ? BiomeKind.BeachSand : BiomeKind.ShallowWater, 0)[GroundIndices..];
+        float previous = float.NaN;
+        int columns = 0;
+
+        // The coast climbs to the north east; the far end of the shallows is the lowest water drawn in a column.
+        for (int column = ArtPixels.At(4 * TileSize); column < ArtPixels.At(27 * TileSize); column++)
+        {
+            float x = (column + 0.5f) * ArtPixels.Size;
+            float far = Lowest(mesh, x, TerrainShader.WaterGround);
+            if (!float.IsNaN(previous))
+            {
+                MathF.Abs(far - previous).Should().BeLessThanOrEqualTo((2 * ArtPixels.Size) + 0.01f, $"column {column}");
+            }
+
+            previous = far;
+            columns++;
+        }
+
+        columns.Should().BeGreaterThan(400);
+    }
+
+    [Theory]
+    [InlineData(BiomeKind.SkyAbyss, 0, false)]
+    [InlineData(BiomeKind.BeachSand, 1, false)]
+    [InlineData(BiomeKind.BeachSand, 0, true)]
+    public void Paint_TileBesideTheEndOfAShore_GetsItsBandsOnlyOnTheSameGround(BiomeKind biome, byte height, bool painted)
+    {
+        // Sand meets water along x = 16; south of row 16 the land is the tile under test.
+        ChunkWorld2D world = new(
+            new BiomeGridGenerator(
+                (x, y) => x >= 16 ? BiomeKind.ShallowWater : y < 16 ? BiomeKind.BeachSand : biome,
+                (x, y) => x < 16 && y >= 16 ? height : (byte)0),
+            tileSize: TileSize);
+        ChunkGroundSampler ground = new();
+        ground.Fill(world.GetOrCreateChunk(0, 0), world);
+        ShoreBaker shore = new(ground, new ShoreEdgeFinder(ground));
+        shore.Find(0, 0, TileSize, art: null);
+        ChunkMeshBuilder builder = new();
+
+        shore.Bake(builder, 15, 16, 15 * TileSize, 16 * TileSize, TileSize, art: null);
+
+        (builder.VertexCount > 0).Should().Be(painted);
+    }
+
+    [Fact]
+    public void Bake_CutCorner_TakesNoNeighboursLandIntoItsWater()
+    {
+        // A square of sand: the south east corner of tile (15, 15) is cut.
+        ChunkWorld2D world = new(
+            new BiomeGridGenerator((x, y) => x < 16 && y < 16 ? BiomeKind.BeachSand : BiomeKind.ShallowWater), tileSize: TileSize);
+        ChunkGroundSampler ground = new();
+        ground.Fill(world.GetOrCreateChunk(0, 0), world);
+        ShoreBaker shore = new(ground, new ShoreEdgeFinder(ground));
+        shore.Find(0, 0, TileSize, art: null);
+        ChunkMeshBuilder builder = new();
+
+        shore.IsCut(15, 15).Should().BeTrue();
+        shore.Bake(builder, 15, 15, 15 * TileSize, 15 * TileSize, TileSize, art: null);
+
+        float hypotenuse = 31 * TileSize;
+        builder.Vertices.ToArray().Where(v => v.Mark == TerrainShader.Ground)
+            .Should().OnlyContain(v => v.Position.X + v.Position.Y <= hypotenuse + (5 * ArtPixels.Size));
+    }
+
+    [Fact]
+    public void Find_SeamsThatTurnCorners_LeaveABareTileBetweenClusters()
+    {
+        ChunkWorld2D world = new(
+            new BiomeGridGenerator((x, y) => TerrainSurface.Hash(x / 2, y / 2, 7u) % 2 == 0 ? BiomeKind.LushPlains : BiomeKind.BeachSand),
+            tileSize: TileSize);
+        ChunkGroundSampler ground = new();
+        ground.Fill(world.GetOrCreateChunk(0, 0), world);
+        SeamEdges seams = new();
+        seams.Find(ground, 0, 0, TileSize, art: null);
+        List<(int Left, int Top, int Right, int Bottom)> covered = [];
+
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                foreach (SeamEdge seam in seams.Of(lx, ly, out _))
+                {
+                    if (seam.Cluster)
+                    {
+                        covered.Add((lx, ly, seam.Edge.Upright ? lx + 1 : lx, seam.Edge.Upright ? ly : ly + 1));
+                    }
+                }
+            }
+        }
+
+        covered.Should().HaveCountGreaterThan(20);
+        for (int i = 0; i < covered.Count; i++)
+        {
+            for (int j = i + 1; j < covered.Count; j++)
+            {
+                (int left, int top, int right, int bottom) = covered[i];
+                (int otherLeft, int otherTop, int otherRight, int otherBottom) = covered[j];
+                int across = Math.Max(0, Math.Max(otherLeft - right, left - otherRight));
+                int down = Math.Max(0, Math.Max(otherTop - bottom, top - otherBottom));
+                Math.Max(across, down).Should().BeGreaterThanOrEqualTo(2, $"{covered[i]} and {covered[j]}");
+            }
+        }
+    }
+
+    [Fact]
+    public void Bake_SeamAcrossAChunkBorder_TakesTheColourTheOtherChunkDraws()
+    {
+        static BiomeKind Biomes(int x, int y) => x < Chunk2D.Size ? BiomeKind.LushPlains : BiomeKind.BeachSand;
+        GroundVertex[] giving = Bake(Biomes, 0)[..GroundVertices];
+        GroundVertex[] receiving = Triangles(Biomes, 1)[GroundIndices..];
+
+        for (int ly = 1; ly < Chunk2D.Size - 1; ly++)
+        {
+            float y = ly * TileSize;
+            uint top = giving.First(v => v.Position.X == Border && v.Position.Y == y).Color;
+            uint bottom = giving.First(v => v.Position.X == Border && v.Position.Y == y + TileSize).Color;
+
+            // Every piece of the grass that runs over into the sand, within this tile, is one of the grass's colours there.
+            foreach (GroundVertex vertex in receiving.Where(v => v.Position.Y > y && v.Position.Y < y + TileSize && v.Position.X == ArtPixels.Snap(Border)))
+            {
+                for (int shift = 0; shift < 24; shift += 8)
+                {
+                    int here = (int)(vertex.Color >> shift) & 255;
+                    int a = (int)(top >> shift) & 255;
+                    int b = (int)(bottom >> shift) & 255;
+                    here.Should().BeInRange(Math.Min(a, b) - 2, Math.Max(a, b) + 2, $"row {ly}");
+                }
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public void Bake_CavernRock_IsOneSheetOnlyWithNoOpeningWithinTwoTiles(int beyond, bool sheet)
+    {
+        ChunkWorld2D world = new(
+            new BiomeGridGenerator((_, _) => BiomeKind.Cavern, solidAt: (x, y) => !(x == Chunk2D.Size - 1 + beyond && y == 8)),
+            tileSize: TileSize);
+        ChunkMeshBuilder builder = new();
+
+        new ChunkGeometryBaker().Bake(builder, world.GetOrCreateChunk(0, 0), world, art: null);
+
+        (builder.VertexCount == 4).Should().Be(sheet);
+    }
+
+    [Fact]
+    public void Layout_StonesOfAnySide_EndWithTheSide()
+    {
+        Span<ShoreStone> stones = stackalloc ShoreStone[ShoreStones.Most];
+        GroundEdge edge = new(0f, TileSize, 0f, 0f, 1, false);
+        int most = 0;
+        for (uint seed = 0; seed < 2000; seed++)
+        {
+            int count = ShoreStones.Layout(in edge, seed, stones);
+            most = Math.Max(most, count);
+            for (int i = 0; i < count; i++)
+            {
+                stones[i].Along.Should().BeGreaterThanOrEqualTo(1);
+                (stones[i].Along + stones[i].Width + 1).Should().BeLessThanOrEqualTo((int)edge.Pixels);
+            }
+        }
+
+        most.Should().Be(ShoreStones.Most);
     }
 
     [Fact]
@@ -391,6 +570,32 @@ public sealed class TerrainGroundAndShoreTests
         plains.DecalLayers.Single(l => l.Id == "flowers").Field.Should().Be(BiomeDecalField.Flora);
     }
 
+    // The line at an art pixel as the bake asks for it, on an edge without corners or deep water.
+    private static int Line(int pixelX, int pixelY)
+    {
+        float perp = (pixelY + 0.5f) * ArtPixels.Size;
+        GroundEdge edge = new((pixelX - 64) * ArtPixels.Size, (pixelX + 64) * ArtPixels.Size, perp, perp, 1, false);
+        return ShoreLine.At(in edge, pixelX, new ShoreCorners(0, 0, -ShoreLine.Bound, -ShoreLine.Bound));
+    }
+
+    // The lowest point any triangle of a mark reaches in a column.
+    private static float Lowest(GroundVertex[] vertices, float x, float mark)
+    {
+        float lowest = float.MinValue;
+        for (int i = 0; i + 2 < vertices.Length; i += 3)
+        {
+            Vector2 a = vertices[i].Position;
+            Vector2 b = vertices[i + 1].Position;
+            Vector2 c = vertices[i + 2].Position;
+            if (vertices[i].Mark == mark && x > MathF.Min(a.X, MathF.Min(b.X, c.X)) && x < MathF.Max(a.X, MathF.Max(b.X, c.X)))
+            {
+                lowest = MathF.Max(lowest, MathF.Max(a.Y, MathF.Max(b.Y, c.Y)));
+            }
+        }
+
+        return lowest;
+    }
+
     // The extent of each triangle that covers a height.
     private static IEnumerable<(float Left, float Right, float Mark)> QuadsAt(GroundVertex[] vertices, float y)
     {
@@ -427,7 +632,9 @@ public sealed class TerrainGroundAndShoreTests
     private static VectorArtLibrary LoadArt() =>
         VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available to the tests");
 
-    private sealed class BiomeGridGenerator(Func<int, int, BiomeKind> biomeAt) : IWorldGenerator
+    private sealed class BiomeGridGenerator(
+        Func<int, int, BiomeKind> biomeAt, Func<int, int, byte>? heightAt = null, Func<int, int, bool>? solidAt = null)
+        : IWorldGenerator
     {
         private static readonly Lazy<StructureCatalog> s_structures = new(StructureCatalog.LoadEmbedded);
 
@@ -467,7 +674,10 @@ public sealed class TerrainGroundAndShoreTests
         }
 
         public MapTile SampleTile(int worldX, int worldY) =>
-            new(biomeAt(worldX, worldY), 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0);
+            new(biomeAt(worldX, worldY), 0.5f, 0.5f, 0.5f, solidAt?.Invoke(worldX, worldY) ?? false, Variant: 0)
+            {
+                HeightLevel = heightAt?.Invoke(worldX, worldY) ?? 0,
+            };
 
         public MapTile SampleTile(int worldX, int worldY, float? frequency = null) => this.SampleTile(worldX, worldY);
     }

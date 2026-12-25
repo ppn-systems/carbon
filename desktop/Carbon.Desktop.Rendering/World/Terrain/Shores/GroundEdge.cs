@@ -78,6 +78,12 @@ internal readonly record struct GroundEdge(float From, float To, float PerpFrom,
         return (Math.Max(0, start), Math.Min(Columns, end));
     }
 
+    /// <summary>
+    /// Gets the other coordinate, on the art pixel grid, of the point <paramref name="depth"/> art pixels into the land
+    /// from the edge at <paramref name="along"/>. A line lies there: on a cut too, so it steps as it does elsewhere.
+    /// </summary>
+    public float Across(float along, float depth) => ArtPixels.Snap(this.PerpAt(along)) + (this.Inland * ArtPixels.Size * depth);
+
     /// <summary>Gets the length in art pixels.</summary>
     public float Pixels => (this.To - this.From) / ArtPixels.Size;
 

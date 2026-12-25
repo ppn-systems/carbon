@@ -28,6 +28,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// </summary>
 internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 {
+    private const int CavernReach = 2;
+
     private readonly ChunkGroundSampler _ground = new();
     private readonly ShoreEdgeFinder _finder;
     private readonly ShoreBaker _shore;
@@ -83,17 +85,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY) &&
             !world.Buildings.HasStructuresInCell(baseCellX, baseCellY + 1) &&
             !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY + 1);
-        if (allSolidCavern)
-        {
-            foreach (MapTile t in _ground.Tiles)
-            {
-                if (t.Biome != BiomeKind.Cavern || !t.IsSolid)
-                {
-                    allSolidCavern = false;
-                    break;
-                }
-            }
-        }
+        allSolidCavern = allSolidCavern && this.IsAllRock();
 
         if (allSolidCavern)
         {
@@ -135,6 +127,24 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 StructureTileBaker.BakeStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
             }
         }
+    }
+
+    // Whether the chunk and two tiles around it are solid cavern rock: nothing further off shows in it.
+    private bool IsAllRock()
+    {
+        for (int ly = -CavernReach; ly < Chunk2D.Size + CavernReach; ly++)
+        {
+            for (int lx = -CavernReach; lx < Chunk2D.Size + CavernReach; lx++)
+            {
+                ref readonly MapTile tile = ref _ground.Tile(lx, ly);
+                if (tile.Biome != BiomeKind.Cavern || !tile.IsSolid)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     // Ground: a colour per corner, blended within a biome. The centre is the corners' average, the bilinear value
@@ -200,7 +210,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 float x = cMinX + (lx * tileSize);
-                _seams.Bake(builder, lx, ly, x, y, tileSize, art, this.DrawsSeamDetail);
+                _seams.Bake(builder, lx, ly, x, y, tileSize, art, this.DrawsSeamDetail, _shore.IsCut(lx, ly));
                 _shore.Bake(builder, lx, ly, x, y, tileSize, art);
             }
         }

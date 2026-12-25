@@ -16,9 +16,9 @@ internal sealed class ShoreEdges
     private const int Border = 1;
     private const int Stride = Chunk2D.Size + (2 * Border);
 
-    // A shore has at most this many bands on one side, and an edge this many blocks of four columns.
+    // A shore has at most this many bands on one side, and an edge this many blocks of columns.
     private const int Layers = 4;
-    private const int Blocks = (GroundEdge.Columns / 4) + 2;
+    private const int Blocks = (GroundEdge.Columns / EdgeStrip.Block) + 3;
     private const int Reaches = 2 * Layers * Blocks;
 
     private readonly List<ShoreEdgeRecord> _records = new();

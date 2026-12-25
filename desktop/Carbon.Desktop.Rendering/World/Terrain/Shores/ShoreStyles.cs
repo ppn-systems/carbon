@@ -8,6 +8,20 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 /// <summary>The table of shores: which biome has which, and what each looks like (docs/art/look.md, shores).</summary>
 internal static class ShoreStyles
 {
+    /// <summary>How deep, in art pixels, the face of earth is that shows where water lies south of grass.</summary>
+    public const int EarthFace = 4;
+
+    // Declared before the table, which reads them.
+
+    /// <summary>The lip of snow and the floes.</summary>
+    public static readonly ColorRgba SnowLip = Rgb(0xEEF3F8);
+
+    /// <summary>The ice rim and the floes' sides.</summary>
+    public static readonly ColorRgba IceRim = Rgb(0xBFD9EA);
+
+    /// <summary>The lit crust of basalt.</summary>
+    public static readonly ColorRgba LitCrust = Rgb(0x4A4250);
+
     private static readonly ShoreStyle s_sand = new(
         Land:
         [
@@ -26,9 +40,9 @@ internal static class ShoreStyles
         Water:
         [
             new(2, 6, 0x24u, Rgb(0x9FD6CC), Cover: 0.42f, Facing: ShoreFacing.Back),
-            new(5, 5, 0x22u, Rgb(0x2F6E78), Facing: ShoreFacing.Front),
-            new(4, 4, 0x22u, Rgb(0x3E3140), Facing: ShoreFacing.Front),
-            new(3, 3, 0x22u, Rgb(0x6B5138), Facing: ShoreFacing.Front),
+            new(EarthFace + 1, EarthFace + 1, 0x22u, Rgb(0x2F6E78), Facing: ShoreFacing.Front),
+            new(EarthFace, EarthFace, 0x22u, Rgb(0x3E3140), Facing: ShoreFacing.Front),
+            new(EarthFace - 1, EarthFace - 1, 0x22u, Rgb(0x6B5138), Facing: ShoreFacing.Front),
         ],
         ShoreDecor.Turf,
         ShoreFoam.Thin);
@@ -43,11 +57,11 @@ internal static class ShoreStyles
         Land:
         [
             new(3, 3, 0x43u, Rgb(0xA9C3DA), Facing: ShoreFacing.Lit),
-            new(2, 2, 0x43u, Rgb(0xEEF3F8)),
+            new(2, 2, 0x43u, SnowLip),
         ],
         Water:
         [
-            new(2, 5, 0x42u, Rgb(0xBFD9EA), Cover: 0.95f),
+            new(2, 5, 0x42u, IceRim, Cover: 0.95f),
             new(1, 1, 0x43u, Rgb(0xA9C3DA), Facing: ShoreFacing.Shaded),
         ],
         ShoreDecor.Ice,
@@ -66,7 +80,7 @@ internal static class ShoreStyles
         Land:
         [
             new(3, 8, 0x61u, Rgb(0x2A2630)),
-            new(1, 1, 0x63u, Rgb(0x4A4250)),
+            new(1, 1, 0x63u, LitCrust),
         ],
         Water: [new(4, 10, 0x62u, Rgb(0x14202C), Cover: 0.34f)],
         ShoreDecor.Basalt,

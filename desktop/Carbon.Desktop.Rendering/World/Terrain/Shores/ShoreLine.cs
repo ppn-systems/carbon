@@ -21,14 +21,9 @@ internal static class ShoreLine
     private const float SwingRipplePixels = 39f;
 
     /// <summary>
-    /// Gets the line at an art pixel: art pixels into the land (positive) or into the water, -3 to 3. Neighbouring pixels
-    /// differ by at most 1.
-    /// </summary>
-    public static int Offset(int pixelX, int pixelY) => (int)MathF.Round(Math.Clamp(Raw(pixelX, pixelY), -Bound, Bound));
-
-    /// <summary>
-    /// Gets the line of an edge at a column: <see cref="Offset"/>, rounded off at a corner that is not cut, and never
-    /// into the water where the corner of the edge lies near deep water.
+    /// Gets the line of an edge at a column: art pixels into the land (positive) or into the water, -3 to 3, neighbours
+    /// differing by at most 1. Rounded off at a corner that is not cut, and never into the water where the corner of the
+    /// edge lies near deep water.
     /// </summary>
     /// <param name="edge">The edge.</param>
     /// <param name="column">The art pixel along the edge's axis.</param>

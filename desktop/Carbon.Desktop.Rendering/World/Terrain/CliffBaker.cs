@@ -114,7 +114,7 @@ internal sealed class CliffBaker
         // 1. South face: the 2.5D wall (or waterfall curtain) facing the camera.
         if (south)
         {
-            CliffSlopePainter.AddFace(builder, _waterfalls, new Vector2(x, y + s - FaceHeight), new Vector2(x + s, y + s - FaceHeight), isWater, wtx, wty, in rock, ground);
+            CliffFace.Add(builder, _waterfalls, new Vector2(x, y + s - FaceHeight), new Vector2(x + s, y + s - FaceHeight), isWater, wtx, wty, in rock, ground);
         }
 
         // 2. North face: top edge drop shadow down onto the northern tile.
