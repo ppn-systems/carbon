@@ -24,6 +24,10 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
 {
     public List<(ulong ConnectionId, EntitySpawnSnapshot Snapshot)> Spawns { get; } = [];
     public List<string> DispatchOrder { get; } = [];
+
+    /// <summary>Every spawn and despawn in the order it was sent.</summary>
+    public List<(ulong ConnectionId, ulong NetworkId, bool IsSpawn)> Visibility { get; } = [];
+
     public List<(ulong ConnectionId, ulong NetworkId)> Despawns { get; } = [];
     public List<(ulong ConnectionId, uint LastProcessedClientTick)> DeltaBatches { get; } = [];
     public List<(int TileX, int TileY, byte StructureType, byte DoorState)> StructureChanges { get; } = [];
@@ -122,8 +126,11 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
     public List<(ulong ConnectionId, PlayerNeedsSnapshot Needs)> NeedsSyncs { get; } = [];
     public List<(ulong ConnectionId, ushort SlotIndex, uint ItemId, float FreshnessSeconds)> SlotFreshness { get; } = [];
 
-    public void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn) =>
+    public void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn)
+    {
         this.Spawns.Add((connectionId, spawn));
+        this.Visibility.Add((connectionId, spawn.NetworkId, true));
+    }
 
     public void SendGuildWarStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.GuildWarStatusSnapshot status)
     {
@@ -132,6 +139,7 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
     public void SendEntityDespawn(ulong connectionId, ulong networkId)
     {
         this.Despawns.Add((connectionId, networkId));
+        this.Visibility.Add((connectionId, networkId, false));
         this.DispatchOrder.Add($"despawn:{networkId}");
     }
 
