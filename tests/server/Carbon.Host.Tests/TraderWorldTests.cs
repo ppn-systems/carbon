@@ -28,11 +28,11 @@ using Carbon.Primitives.Random;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
-using static Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Progression.Actors;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -699,21 +699,20 @@ public sealed partial class TraderWorldTests
             MemoryFarmPlotStore plots = new();
             (int fx, int fy) = MerchantFrontTile();
             RecordingOutboundSink sink = new();
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            Carbon.Maps.Farming.FarmingRules farming = Carbon.Maps.Farming.FarmingRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "farming.json")).ConfigureAwait(true));
+            Carbon.Maps.Farming.FarmingOddsDocument odds = Carbon.Maps.Farming.FarmingRules.LoadOdds(await File.ReadAllTextAsync(Path.Combine(configDir, "farming_odds.json")).ConfigureAwait(true));
+            GameplayEntropy entropy = await GameplayEntropy.LoadAsync(new SqliteGameplaySecretStore(factory), null, null, 30).ConfigureAwait(true);
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 WorldSeed = Seed,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = 30,
                 ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
                 CharacterStore = new SqliteCharacterStore(factory),
-                OutboundSink = sink,
                 Economy = GameEconomy.LoadFromDirectory(configDir),
                 TraderStock = traders,
                 FarmPlots = plots,
-                Farming = Carbon.Maps.Farming.FarmingRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "farming.json")).ConfigureAwait(true)),
-                FarmingOdds = Carbon.Maps.Farming.FarmingRules.LoadOdds(await File.ReadAllTextAsync(Path.Combine(configDir, "farming_odds.json")).ConfigureAwait(true)),
-                Entropy = await GameplayEntropy.LoadAsync(new SqliteGameplaySecretStore(factory), null, null, 30).ConfigureAwait(true),
+                Farming = farming,
+                FarmingOdds = odds,
+                Entropy = entropy,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             CharacterRecord buyer = Character("Farmer", fx, fy, gold: 5_000, firstBagItem: new ItemSlot(StarterGameCatalog.WoodLog, 30));
@@ -870,18 +869,16 @@ public sealed partial class TraderWorldTests
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         GameEconomy economy = GameEconomy.LoadFromDirectory(configDir);
         economy.Traders.Should().NotBeNull("traders.json ships with the server config");
-        return new AuthoritativeWorld(
-            Seed,
-            32f,
-            0.0008f,
-            30,
-            chunks,
-            characters,
-            sink,
-            time,
-            economy: economy,
-            traderStock: traderStock,
-            entropy: entropy);
+        return TestWorld.Create(sink, d => d with
+        {
+            WorldSeed = Seed,
+            ChunkDeltaStore = chunks,
+            CharacterStore = characters,
+            Time = time,
+            Economy = economy,
+            TraderStock = traderStock,
+            Entropy = entropy,
+        });
     }
 
     private static CharacterRecord Character(string name, int tileX, int tileY, long gold, ItemSlot firstBagItem = default, ItemSlot secondBagItem = default) =>

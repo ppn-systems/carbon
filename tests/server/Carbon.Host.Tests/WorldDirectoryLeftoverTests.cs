@@ -16,7 +16,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Economy.Currency;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -28,6 +27,7 @@ using Carbon.Maps.Worlds;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -203,7 +203,7 @@ public sealed class WorldDirectoryLeftoverTests
 
     private sealed class Fixture
     {
-        private readonly AuthoritativeWorldMultiplayerTests.RecordingOutboundSink _sink = new();
+        private readonly RecordingOutboundSink _sink = new();
         private readonly WorldDirectory _directory;
 
         public Fixture()
@@ -220,17 +220,8 @@ public sealed class WorldDirectoryLeftoverTests
                     this.Saved.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>());
                     this.CommitsWhenSaved.Add(this.Plots.Commits.Count);
                 });
-            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, _sink) with
             {
-                RiftStore = new InMemoryRiftStore(),
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = characters,
                 FarmPlots = this.Plots,
                 Farming = FarmingRules.LoadFromJson(Read("farming.json")),
@@ -238,7 +229,6 @@ public sealed class WorldDirectoryLeftoverTests
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(5UL),
                 Time = this.Clock,
-                OutboundSink = _sink,
             });
 
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);

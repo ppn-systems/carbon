@@ -17,6 +17,7 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -37,18 +38,14 @@ public sealed class MealEffectWorldTests
         StatusRecordingSink sink = new();
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         NeedsConfig needs = NeedsConfig.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "needs.json")).ConfigureAwait(true));
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        FoodCatalog foods = FoodCatalog.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "food.json")).ConfigureAwait(true), needs.FoodMax);
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
-            OutboundSink = sink,
             Economy = EconomyWhereTheMealCleansesADebuff(food),
             NeedsConfig = needs,
-            FoodCatalog = FoodCatalog.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "food.json")).ConfigureAwait(true), needs.FoodMax),
+            FoodCatalog = foods,
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
