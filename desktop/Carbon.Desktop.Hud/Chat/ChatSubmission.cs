@@ -38,7 +38,7 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
     {
         if (command.Kind == ChatCommandKind.Send && command.Channel == ChatChannel.World && state.Fee.IsBeyond(diamonds))
         {
-            this.Address(in command);
+            this.KeepOpenOn(in command);
             state.RestoreInput(typed);
             state.Fee.Flash();
             return true;
@@ -53,7 +53,7 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
 
         if (command.Kind == ChatCommandKind.Send && command.Text.Length > ChatLimits.MaxTextLength)
         {
-            this.Address(in command);
+            this.KeepOpenOn(in command);
             state.RefuseTooLong(typed);
             return true;
         }
@@ -73,7 +73,7 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
                 _ = session.TrySendCommand(command.Text);
                 break;
             case ChatCommandKind.SwitchChannel:
-                this.Address(in command);
+                this.KeepOpenOn(in command);
                 state.BeginTyping();
                 break;
             case ChatCommandKind.Block:
@@ -138,7 +138,7 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
     }
 
     // The input line takes the command's channel and stays open: it leaves the Whisper tab for a public one.
-    private void Address(in ChatCommand command)
+    private void KeepOpenOn(in ChatCommand command)
     {
         this.UseChannel(in command);
         state.LeaveWhisperTabFor(command.Channel);

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -16,7 +16,7 @@ public sealed class ChatOffersTests
     public void CloseAll_OfOneSender_LeavesTheOthersOpen()
     {
         ChatLog log = new();
-        ChatOffers offers = new(log, TimeProvider.System);
+        ChatOffers offers = new(log, new ManualClock());
         ChatLine ann = Arrive(log, offers, "Ann");
         ChatLine bo = Arrive(log, offers, "Bo");
 
