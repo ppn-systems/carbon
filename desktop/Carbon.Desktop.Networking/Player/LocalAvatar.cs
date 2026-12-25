@@ -16,6 +16,11 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
 {
     private readonly ReplicatedWorld _world = world ?? throw new ArgumentNullException(nameof(world));
     private volatile bool _isWorldReady;
+    private Vector2 _swungAt;
+    private double _swungSeconds = double.NegativeInfinity;
+
+    /// <summary>How long after a swing the server's answer to it is still taken for the hero's own.</summary>
+    private const double SwingAnswerSeconds = 2.0;
 
     /// <summary>Gets or sets the predicted entity, <see cref="Entity.Null"/> outside a world.</summary>
     public Entity Entity { get; set; } = Entity.Null;
@@ -37,6 +42,30 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
     /// strike is still the hero's own.
     /// </summary>
     public (int X, int Y)? HarvestTarget { get; set; }
+
+    /// <summary>Records that the hero swung towards <paramref name="aim"/>.</summary>
+    public void RecordSwing(Vector2 aim, double nowSeconds)
+    {
+        _swungAt = aim;
+        _swungSeconds = nowSeconds;
+    }
+
+    /// <summary>
+    /// Takes the swing on record as answered when it aimed at the tile a moment ago: a swing has one answer, so what
+    /// arrives for the tile afterwards, such as the progress of a repair, is not taken for it.
+    /// </summary>
+    public bool TryAnswerSwing(int tileX, int tileY, float tileSize, double nowSeconds)
+    {
+        if (nowSeconds - _swungSeconds > SwingAnswerSeconds ||
+            (int)MathF.Floor(_swungAt.X / tileSize) != tileX ||
+            (int)MathF.Floor(_swungAt.Y / tileSize) != tileY)
+        {
+            return false;
+        }
+
+        _swungSeconds = double.NegativeInfinity;
+        return true;
+    }
 
     /// <summary>Gets or sets what is left of the last correction, added to the drawn position while it fades.</summary>
     public Vector2 VisualOffset { get; set; }
