@@ -11,7 +11,7 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// <c>MultiplayerSession</c> keeps the connection, the lifecycle, the packet subscriptions and the forwarding its
+/// <c>MultiplayerSession</c> keeps the connection, the lifecycle and the forwarding its
 /// interfaces need; a feature is a class that owns its fields (ADR-111 D6, D8). This holds the files it may still
 /// be written in, so it cannot grow back one partial file at a time, and keeps its features from depending on it.
 /// </summary>

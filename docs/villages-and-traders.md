@@ -5,7 +5,7 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 ## 1. Village Generation & Materialization
 
 - **Styles (`resources/config/village_buildings.json`)**: `temperate`, `desert`, `snow`, `swamp` (stilted `PlankDeck`). Validated by `VillageBuildingCatalog.Parse`. Editing requires bumping `ProceduralWorldGenerator.GeneratorVersion`.
-- **Shared footprint sizing**: Server and client (`MultiplayerSession.CreateWorldGenerator`) both pass their loaded/synced `structures.json` (`StructureCatalog`) to `ProceduralWorldGenerator`.
+- **Shared footprint sizing**: Server and client (`ZoneWorldSession.CreateWorldGenerator`) both pass their loaded/synced `structures.json` (`StructureCatalog`) to `ProceduralWorldGenerator`.
 - **Buildings (`VillageBuildingGenerator`)**: Rectangle/L-shape buildings (1–3 rooms with interior doors, south entrance, porch/yard apron, reachable furniture) for `House`, `Smithy`, `Store`, `Stall`.
 - **Streets & Paving (`VillagePlanner`)**: Main street + side lanes branching from the well square (no road leads from one village to another), paved with yard masonry (`LandmarkLayout.PavedTiles`) and door paths (`Paths`).
 - **Materialization (`VillageMaterializer`)**: Idempotently places walls/doors/floors then furniture on `BuildingGrid` with owner `StructureOwners.Village` before chunk population or `MapChunkDelta` dispatch.

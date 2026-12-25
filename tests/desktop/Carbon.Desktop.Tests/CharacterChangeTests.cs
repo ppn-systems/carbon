@@ -18,8 +18,10 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
@@ -44,6 +46,22 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             {
                 using SystemNotice notice = new() { Kind = SystemNoticeKind.AchievementEarned, Args = ["first"] };
                 Feed(c, "_achievements", "OnNotice", notice);
+            }),
+        ["ActionSession"] = new(
+            static c => (c.CurrentAction, c.LocalHitFlashTimer, c.LocalDamageVignetteTimer, Get(c, "_action._combo._started")),
+            static c =>
+            {
+                Set(c, "_action.Action", ActionState.None with { DurationSeconds = 1f, RemainingSeconds = 1f });
+                Set(c, "_action.HitFlashTimer", 0.16f);
+                Set(c, "_action.VignetteTimer", 0.5f);
+                Invoke(Get(c, "_action")!, "NextComboStep", default(ActionAnimationKind));
+            }),
+        ["AnvilSession"] = new(
+            static c => (c.IsLuckyWheelSpinPending, c.ForgeFeedbackTimer),
+            static c =>
+            {
+                Set(c, "_anvil.LuckyWheel._pendingFlag", 1);
+                Set(c, "_anvil.Forge.FeedbackTimer", 0.6f);
             }),
         ["AuctionSession"] = new(static c => Get(c, "_auction._active"), static c => Fill(c, "_auction._active")),
         ["BountySession"] = new(
@@ -82,6 +100,13 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             {
                 using DuelStatus status = new() { Phase = DuelPhase.Fighting, TimeLeftMs = 60_000U };
                 Feed(c, "_duels", "OnStatus", status);
+            }),
+        ["EnvironmentSession"] = new(
+            static c => Get(c, "_sky._state"),
+            static c =>
+            {
+                using WorldEnvironmentSync sync = new();
+                c.Feature<EnvironmentSession>().OnWorldEnvironmentSync(sync);
             }),
         ["FarmingSession"] = new(
             static c => Get(c, "_farming.Plots._plots.Count"),
@@ -226,11 +251,8 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     // Why a session is not in the table above.
     private static readonly Dictionary<string, string> s_holdsNothingOfACharacter = new(StringComparer.Ordinal)
     {
-        ["ActionSession"] = "sends the actions; the action state is its own object",
-        ["AnvilSession"] = "owns the forge and the lucky wheel, which are named",
         ["BuildingSession"] = "markers and rooms of the world",
         ["ConstructionSession"] = "markers of the world",
-        ["EnvironmentSession"] = "the sky of the world",
         ["ForgeSession"] = "the last answer, read only when its serial moves; a cleared one would read as a result",
         ["GameConfigSession"] = "the server's config",
         ["GrowthSession"] = "sends requests",
@@ -252,6 +274,8 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     private static readonly Dictionary<string, ClearedBy> s_clearedBy = new(StringComparer.Ordinal)
     {
         ["AchievementSession"] = ClearedBy.ConnectionLost,
+        ["ActionSession"] = ClearedBy.ConnectionLost,
+        ["AnvilSession"] = ClearedBy.ConnectionLost,
         ["AuctionSession"] = ClearedBy.ConnectionLost,
         ["BountySession"] = ClearedBy.ConnectionLost,
         ["ChestSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
@@ -259,6 +283,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["DeathSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
         ["DefenceSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
         ["DuelSession"] = ClearedBy.ConnectionLost,
+        ["EnvironmentSession"] = ClearedBy.ConnectionLost,
         ["FarmingSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
         ["FishingSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
         ["FurnaceSession"] = ClearedBy.ConnectionLost,

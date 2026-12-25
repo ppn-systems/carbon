@@ -15,13 +15,6 @@ namespace Carbon.Desktop.Networking.Session;
 /// </summary>
 public sealed partial class MultiplayerSession
 {
-    /// <summary>Raised on the network thread whenever a sync completes with a new verified config.</summary>
-    internal event Action<ConfigCatalog>? GameConfigChanged
-    {
-        add => _gameData.Config.Changed += value;
-        remove => _gameData.Config.Changed -= value;
-    }
-
     /// <inheritdoc/>
     public event Action<SyncedServerModAssets>? ServerModAssetsChanged
     {

@@ -561,8 +561,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public StatusEffectCatalog StatusEffectDefinitions => _statusEffects.Definitions;
 
-    internal float GetLocalStatusMoveScale() => _statusEffects.MoveScale();
-
     /// <inheritdoc/>
     public IReadOnlyList<string> MonsterIds => _gameData.EntityNames.MonsterIds;
 
@@ -782,9 +780,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _feedback.TrimLocked();
         }
     }
-
-    internal void ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond) =>
-        _movement.ComputePredictedMovementAndMana(out moveSpeedMultiplier, out manaRegenPerSecond);
 
     /// <summary>Tears down only the UDP datagram transport cleanly so unit tests can verify automatic UDP recovery.</summary>
     internal async Task DropUdpTransportForTestingAsync()
