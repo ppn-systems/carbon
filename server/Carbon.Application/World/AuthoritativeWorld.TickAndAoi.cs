@@ -135,7 +135,7 @@ public sealed partial class AuthoritativeWorld
             }
             _monsterSpawns.ProcessAttackUtilities();
             _treasure.StepTreasureLocked();
-            _baseDefence.StepDefenceLocked();
+            _raidRound.TickLocked();
             _worldBoss.StepLocked();
             _monsterSpawns.BindSpawned();
             _monsterSpawns.QueueAttackPhases();

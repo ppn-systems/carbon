@@ -172,7 +172,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly FarmFields? _fields;
     private readonly Persistence.OwedCharacters _owed;
 
-    private readonly BaseDefenceService _baseDefence;
+    private readonly WarHorn _warHorn;
+    private readonly RaidRound _raidRound;
     private readonly RaidRecovery _raidRecovery;
     private readonly RaidMonsters _raidMonsters;
 
@@ -898,7 +899,7 @@ public sealed partial class AuthoritativeWorld :
 
         public bool TryRequestHomeRecall(PlayerState state) => owner._fastTravel.QueueHomeRecallLocked(state);
 
-        public bool TryStartDefence(PlayerState state) => owner._baseDefence.TryStartDefenceLocked(state);
+        public bool TryStartDefence(PlayerState state) => owner._warHorn.TryBlowLocked(state);
 
         public bool TryResetAttributesFromConsumable(PlayerState state)
         {

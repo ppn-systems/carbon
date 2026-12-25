@@ -782,12 +782,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Defence.RaidReward raidReward = new(_players, raidDefenders, _playerDeeds, _commerce, this.TileSize);
         Defence.RaidEnd raidEnd = new(_raidMonsters, _defence, raidRuins, raidMarks, raidStatus, raidReward);
         _raidRecovery = new Defence.RaidRecovery(_chunkWorld, _defence, raidRuins, raidMarks, owedHorns);
-        _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, raidDefenders, posts, raidEnd, raidSiege, _raidMonsters, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _construction, _defence, _progressionService, this.WorldKind,
-            creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, _clock, _changes, _bagLocks)
+        Defence.HornGround hornGround = new(
+            _simulation, _chunkWorld, posts, _construction, this.WorldKind, creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize);
+        Defence.PlotClaims plotClaims = new(_defence, raidMarks, raidRules);
+        Defence.RaidMuster raidMuster = new(_defence, raidMarks, _changes, raidDefenders, _progressionService, raidWaves, raidStatus);
+        _warHorn = new Defence.WarHorn(hornGround, plotClaims, _bagLocks, owedHorns, raidMuster, raidStatus, raidRules)
         {
             Doors = _shutdownDoors,
         };
+        Defence.RaidStep raidStep = new(_raidMonsters, raidDefenders, raidWaves, raidSiege, raidEnd, raidStatus, posts);
+        _raidRound = new Defence.RaidRound(_defence, posts, owedHorns, raidStep, _clock, this.TickRate);
         _spawnedRules = new Monsters.SpawnedMonsterRules(_raidMonsters, _treasure, _chat);
         _monsterSpawns = new Monsters.MonsterSpawnService(
             _simulation, _actorsByNetworkId, _creatures, _creatureCatalog, _chunkWorld, _statusEffects, _progressionService, _entropy,

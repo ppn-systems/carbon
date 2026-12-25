@@ -32,6 +32,21 @@ internal sealed class RaidDefenders(
             rules, postX, postY, (int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize));
     }
 
+    /// <summary>Gets the highest power among those who hold the plot of a post, and never less than the one given.</summary>
+    public ulong StrongestPower(ulong ownerId, int postX, int postY, ulong atLeast)
+    {
+        ulong strongest = atLeast;
+        foreach (KeyValuePair<ulong, PlayerState> entry in players)
+        {
+            if (this.IsNear(entry.Value, ownerId, postX, postY))
+            {
+                strongest = Math.Max(strongest, entry.Value.Power);
+            }
+        }
+
+        return strongest;
+    }
+
     /// <summary>Gets whether anybody in the world holds the plot.</summary>
     public bool Holds(DefenceBattle battle)
     {
