@@ -11,7 +11,7 @@ creates each listed account that does not exist yet, with a random password, and
 
 Sign in with that password, change it under Settings, Account, and delete the file. A listed name that already has an
 account stays as it is: the server changes no password and writes no file. A listed name that no player could register
-(not 3 to 24 letters, digits, `_` or `-`) is skipped with a warning. The log lists the owners at every start.
+(not 3 to 24 letters, digits or `_`) is skipped with a warning. The log lists the owners at every start.
 Singleplayer creates nothing.
 
 ## Stopping the server
