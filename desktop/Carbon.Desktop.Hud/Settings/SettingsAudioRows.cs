@@ -10,9 +10,6 @@ namespace Carbon.Desktop.Hud.Settings;
 /// <summary>The rows of the Music &amp; Sounds page, in grid order: the sliders first.</summary>
 internal static class SettingsAudioRows
 {
-    // OpenAL Soft puts its own name before each device's; the row has no room for it and it says nothing to a player.
-    private const string DevicePrefix = "OpenAL Soft on ";
-
     public static SettingRow[] Create(UiSettingsStore store, Func<IReadOnlyList<string>> devices)
     {
         AudioSettings audio = store.Settings.Audio;
@@ -68,7 +65,9 @@ internal static class SettingsAudioRows
         ];
     }
 
-    /// <summary>The name of <paramref name="device"/> as a player reads it.</summary>
+    // OpenAL Soft puts its own name before each device's; the row has no room for it and it says nothing to a player.
     internal static string ReadableDeviceName(string device) =>
-        device.StartsWith(DevicePrefix, StringComparison.Ordinal) ? device[DevicePrefix.Length..] : device;
+        device.StartsWith("OpenAL Soft on ", StringComparison.Ordinal)
+            ? device[(device.IndexOf(" on ", StringComparison.Ordinal) + 4)..]
+            : device;
 }
