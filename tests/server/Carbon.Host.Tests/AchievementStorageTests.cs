@@ -22,6 +22,23 @@ public sealed class AchievementStorageTests
     private const ulong Second = 2UL;
 
     [Fact]
+    public async Task FailedLoad_NeverOverwritesTheStoredProgress_AndALaterFlushRetries()
+    {
+        SwitchStore store = new();
+        Guid ann = Guid.NewGuid();
+        await store.Inner.UpsertAsync(new CharacterAchievementRecord(ann, "Fished=40;", "fish_1", string.Empty));
+        store.LoadFails = true;
+        AchievementProbe probe = new(store);
+        probe.Ledger.Add(ann, AchievementCounter.Fished, 10U);
+
+        await probe.Ledger.FlushAsync();
+        (await store.Inner.LoadAsync(ann))!.Counters.Should().Be("Fished=40;");
+
+        store.LoadFails = false;
+        (await probe.CountAsync(ann, AchievementCounter.Fished)).Should().Be(50U);
+    }
+
+    [Fact]
     public async Task LoadThatFailsTwice_ThenWorks_LosesNoCount()
     {
         SwitchStore store = new();

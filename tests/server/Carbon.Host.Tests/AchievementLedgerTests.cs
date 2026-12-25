@@ -2,9 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
@@ -176,23 +174,6 @@ public sealed class AchievementLedgerTests
         (await restarted.CountAsync(ann, AchievementCounter.Fished)).Should().Be(5U);
     }
 
-    [Fact]
-    public async Task FailedLoad_NeverOverwritesTheStoredProgress_AndALaterFlushRetries()
-    {
-        FailingStore store = new();
-        Guid ann = Guid.NewGuid();
-        await store.Inner.UpsertAsync(new CharacterAchievementRecord(ann, "Fished=40;", "fish_1", string.Empty));
-        store.Fails = true;
-        AchievementProbe probe = new(store);
-        probe.Ledger.Add(ann, AchievementCounter.Fished, 10U);
-
-        await probe.Ledger.FlushAsync();
-        (await store.Inner.LoadAsync(ann))!.Counters.Should().Be("Fished=40;");
-
-        store.Fails = false;
-        (await probe.CountAsync(ann, AchievementCounter.Fished)).Should().Be(50U);
-    }
-
     [Theory]
     [OnEachProvider]
     public async Task Store_RoundTripsAndReplaces(DatabaseProvider provider)
@@ -244,17 +225,5 @@ public sealed class AchievementLedgerTests
             output.AddRange([Ann, Bob]);
             return true;
         }
-    }
-
-    private sealed class FailingStore : IAchievementStore
-    {
-        public InMemoryAchievementStore Inner { get; } = new();
-
-        public bool Fails { get; set; }
-
-        public Task<CharacterAchievementRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) =>
-            this.Fails ? Task.FromException<CharacterAchievementRecord?>(new IOException("down")) : this.Inner.LoadAsync(characterId, ct);
-
-        public Task UpsertAsync(CharacterAchievementRecord record, CancellationToken ct = default) => this.Inner.UpsertAsync(record, ct);
     }
 }
