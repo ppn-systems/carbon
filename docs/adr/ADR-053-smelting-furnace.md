@@ -38,8 +38,8 @@ made.
 - **D5 — Persistence.** The contents (`FurnaceState`: three item/count pairs, the fuel charge, the full-charge value,
   the progress ticks, and the smelting flag) live in the furnace tile's `ChunkDelta.Furnaces`. They are saved with the
   chunk (chunk delta format 8) and never replicated in chunk packets. Changing them does not bump the delta revision.
-  The chunk is marked dirty when a smelt starts, completes or stops, and on every transfer. A demolished furnace spills
-  its contents as ground loot (swept every second). Progress ticks are written into the delta every tick but saved only
+  The chunk is marked dirty when a smelt starts, completes or stops, and on every transfer. A torn down furnace spills
+  its contents as ground loot in the same tick; a sweep every second catches one that went without a removal notice. Progress ticks are written into the delta every tick but saved only
   with those events, so a crash loses at most the progress of the current smelt, never items or fuel.
 - **D6 — Lit state on the existing wire.** "Lit" is the furnace structure's `DoorState.Open`. The existing
   `MapStructureChanged` and chunk structure columns carry it, and the structure art draws its `openShapes` (a glowing

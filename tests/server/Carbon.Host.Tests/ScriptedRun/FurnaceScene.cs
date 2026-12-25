@@ -74,7 +74,7 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
 
         foreach (string mark in (string[])
             [
-                "smith Open Ok", "stranger Open Forbidden", "held Take Forbidden", "full Take Ok", "out Take Ok", "gone SendFurnaceStatus",
+                "smith Open Ok", "stranger Open Forbidden", "held Take Forbidden", "full Take Ok", "out Take Ok", "SendFurnaceStatus 5002 FurnaceStatusSnapshot{Status=NotFound",
                 "chunk row", "restarted furnace",
             ])
         {
@@ -236,7 +236,6 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
         }
 
         text.Note("demolish", world.Building.DamageStructureFromMonster(x, y, 1_000_000f));
-        text.Note("gone SendFurnaceStatus follows");
         stage.Step(TestWorld.TickRate);
         this.NoteFurnace(world, "gone", x, y);
         world.PlaceOwnedStructure(ScriptStage.State(world, Smith).SourceCharacter.Id, x, y, StructureKind.Furnace, StructureRotation.North)

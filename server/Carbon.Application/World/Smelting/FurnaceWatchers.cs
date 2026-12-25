@@ -32,7 +32,7 @@ internal sealed class FurnaceWatchers(
     private readonly BurningFurnaces _burning = burning ?? throw new ArgumentNullException(nameof(burning));
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
     private readonly OutboundTickBuffer _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
-    private readonly ushort _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
+    private readonly ushort _tickRate = tickRate;
     private readonly Dictionary<ulong, long> _viewers = new(16);
 
     /// <summary>Opens or closes a furnace window (synchronous form for the tick and tests).</summary>

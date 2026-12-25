@@ -33,7 +33,7 @@ internal sealed class FurnaceRound(
     private readonly FurnaceSpill _spill = spill ?? throw new ArgumentNullException(nameof(spill));
     private readonly FurnaceWatchers _watchers = watchers ?? throw new ArgumentNullException(nameof(watchers));
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-    private readonly ushort _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
+    private readonly ushort _tickRate = tickRate;
 
     /// <summary>Advances the burning furnaces by one tick.</summary>
     /// <param name="tick">The current world tick.</param>

@@ -254,7 +254,8 @@ public sealed class FurnaceWorldTests
         f.Step(SweepEvery + 1);
 
         f.Furnace().IsEmpty.Should().BeTrue();
-        f.Sink.Spawns.Should().Contain(s => s.Snapshot.Kind == EntityKind.LootDrop, "the ore was spilled");
+        f.Sink.Spawns.Should().Contain(
+            s => s.Snapshot.Kind == EntityKind.LootDrop && s.Snapshot.ArchetypeId == (ushort)f.CopperOre, "the ore was spilled");
     }
 
     private sealed class Fixture : IDisposable

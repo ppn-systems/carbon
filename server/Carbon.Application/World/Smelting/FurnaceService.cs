@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 
@@ -19,18 +20,18 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly WorldCommandQueue _commands = new();
     private readonly FurnaceHand _hand;
     private readonly FurnaceWatchers _watchers;
-    private readonly Func<ulong, bool> _isBagFrozen;
+    private readonly BagLocks _bagLocks;
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
 
     /// <summary>Initializes a new instance of the <see cref="FurnaceService"/> class.</summary>
     /// <param name="hand">What moves stacks between bags and furnaces.</param>
     /// <param name="watchers">Who watches which furnace.</param>
-    /// <param name="isBagFrozen">Whether a player's bag is frozen by an open player-to-player trade (ADR-059).</param>
-    public FurnaceService(FurnaceHand hand, FurnaceWatchers watchers, Func<ulong, bool> isBagFrozen)
+    /// <param name="bagLocks">Which bags are frozen: an open player-to-player trade or a guild war (ADR-059).</param>
+    public FurnaceService(FurnaceHand hand, FurnaceWatchers watchers, BagLocks bagLocks)
     {
         _hand = hand ?? throw new ArgumentNullException(nameof(hand));
         _watchers = watchers ?? throw new ArgumentNullException(nameof(watchers));
-        _isBagFrozen = isBagFrozen ?? throw new ArgumentNullException(nameof(isBagFrozen));
+        _bagLocks = bagLocks ?? throw new ArgumentNullException(nameof(bagLocks));
         _execute = this.Execute;
     }
 
@@ -70,7 +71,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         // Only the two furnace kinds are ever queued here; a bag frozen by a player-to-player trade moves nothing (ADR-059).
         OpStatus status = command.Kind == WorldCommandKind.FurnaceOpen
             ? _watchers.Open(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
-            : _isBagFrozen(command.ConnectionId) ? OpStatus.Forbidden
+            : _bagLocks.IsBagLocked(command.ConnectionId) ? OpStatus.Forbidden
             : _hand.TransferLocked(
                 command.ConnectionId,
                 command.TileX,

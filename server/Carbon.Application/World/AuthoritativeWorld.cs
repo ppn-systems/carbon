@@ -554,18 +554,19 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             traderBook, traderStockMessage, _outbound, _clock, _time, s => _changes.MarkDirty(s));
         _trade = new TradeService(traderCounter, _bagLocks.IsBagLocked);
         _traderSales = new TraderSalesLedger(traderBook, dependencies.TraderStock);
+        ushort furnaceTickRate = this.TickRate == 0 ? (ushort)30 : this.TickRate;
         FurnaceTiles furnaceTiles = new(_chunkWorld);
         FurnaceReach furnaceReach = new(_players, _simulation, _chunkWorld, _construction.Permissions, furnaceTiles, this.TileSize);
         _burningFurnaces = new BurningFurnaces(_chunkWorld, this.ReplicateFurnaceLitLocked);
-        _furnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, _players, _burningFurnaces, _tables, _outbound, this.TickRate);
-        FurnaceChanges furnaceChanges = new(_furnaceWatchers, _flusher.MarkTileDirty);
-        FurnaceSpill furnaceSpill = new(furnaceTiles, _chunkWorld, _groundLoot, this.TileSize, _flusher.MarkTileDirty);
-        _furnaceRebuild = new FurnaceRebuild(_chunkWorld, _burningFurnaces, furnaceSpill, _tables, _flusher.MarkTileDirty);
+        _furnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, _players, _burningFurnaces, _tables, _outbound, furnaceTickRate);
+        FurnaceChanges furnaceChanges = new(_furnaceWatchers, _flusher);
+        FurnaceSpill furnaceSpill = new(furnaceTiles, _chunkWorld, _groundLoot, this.TileSize, _flusher);
+        _furnaceRebuild = new FurnaceRebuild(_chunkWorld, _burningFurnaces, furnaceSpill, _tables, _flusher);
         _furnaceHand = new FurnaceHand(
             furnaceReach, furnaceSpill, _burningFurnaces, furnaceChanges, _tables, _outbound, this.OnBagExchangedWithChunkLocked);
         _furnaceRound = new FurnaceRound(
-            furnaceTiles, _burningFurnaces, furnaceChanges, furnaceSpill, _furnaceWatchers, _tables, this.TickRate);
-        _furnaces = new FurnaceService(_furnaceHand, _furnaceWatchers, _bagLocks.IsBagLocked)
+            furnaceTiles, _burningFurnaces, furnaceChanges, furnaceSpill, _furnaceWatchers, _tables, furnaceTickRate);
+        _furnaces = new FurnaceService(_furnaceHand, _furnaceWatchers, _bagLocks)
         {
             Succeeded = command => _acts.TellCommand(in command),
         };

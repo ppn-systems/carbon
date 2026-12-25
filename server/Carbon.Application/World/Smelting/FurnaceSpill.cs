@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Application.World.Persistence;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Loot;
@@ -18,12 +19,12 @@ namespace Carbon.Application.World.Smelting;
 /// entity ids. Call under the world lock.
 /// </summary>
 internal sealed class FurnaceSpill(
-    FurnaceTiles tiles, ChunkWorld2D chunkWorld, GroundLootService groundLoot, float tileSize, Action<int, int> markChunkDirty)
+    FurnaceTiles tiles, ChunkWorld2D chunkWorld, GroundLootService groundLoot, float tileSize, WorldPersistenceFlusher flusher)
 {
     private readonly FurnaceTiles _tiles = tiles ?? throw new ArgumentNullException(nameof(tiles));
     private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
     private readonly GroundLootService _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
-    private readonly Action<int, int> _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
+    private readonly WorldPersistenceFlusher _flusher = flusher ?? throw new ArgumentNullException(nameof(flusher));
     private readonly HashSet<long> _stocked = new(64);
     private readonly List<long> _gone = new(16);
 
@@ -90,7 +91,7 @@ internal sealed class FurnaceSpill(
         this.Drop(at + new Vector2(6f, 0f), contents.Fuel);
         this.Drop(at + new Vector2(-6f, 4f), contents.Output);
         delta.Contents.SetFurnace(localX, localY, in furnace);
-        _markChunkDirty(tileX, tileY);
+        _flusher.MarkTileDirty(tileX, tileY);
     }
 
     private void Drop(Vector2 at, in ItemSlot stack)
