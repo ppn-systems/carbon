@@ -20,6 +20,9 @@ public enum GuildVaultTarget : byte
     /// <summary>A donate button.</summary>
     Donate = 4,
 
-    /// <summary>A tab: 0 items, 1 log.</summary>
+    /// <summary>A tab: 0 rooms, 1 log.</summary>
     Tab = 5,
+
+    /// <summary>The button that takes back the question about a donation.</summary>
+    Cancel = 6,
 }

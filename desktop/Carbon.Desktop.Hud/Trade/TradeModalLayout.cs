@@ -1,119 +1,133 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Trade;
 
 /// <summary>
-/// Layout of the trader window (<see cref="TradeModalWidget"/>, ADR-025): panel size, the stock list and its scrollbar,
-/// the bag grid, the cart and sell cards and the footer buttons. Pure geometry shared by drawing and hit-testing;
-/// extracted from the widget with values unchanged.
+/// Where everything of the trader window is (ADR-025), shared by drawing, clicking and focus: the goods on the left; on the
+/// right the bag and under it the card of what is to be sold. Each side ends in a line that says what it costs or fetches
+/// and holds its Clear and Buy or Sell.
 /// </summary>
-internal readonly record struct TradeModalLayout(
-    float Ox,
-    float Oy,
-    int TotalStock,
-    int ScrollOffset,
-    int VisibleStock,
-    RectangleF CartCard,
-    RectangleF SellCard,
-    RectangleF CloseButton,
-    RectangleF RepairButton,
-    RectangleF EnhanceButton,
-    RectangleF ScrollUpButton,
-    RectangleF ScrollDownButton,
-    RectangleF ScrollTrack,
-    RectangleF ScrollThumb)
+internal readonly record struct TradeModalLayout(Vector2 Origin, int Stock, int FirstStock, int SaleLines, int FirstSale)
 {
-    /// <summary>Most stock rows shown at once before scrolling.</summary>
-    internal const int MaxStockRows = 8;
-    internal const float PanelW = 760f;
-    internal const float PanelH = 652f;
-    internal const float RowH = 40f;
-    internal const float RowGap = 3f;
-    internal const float Cell = 50f;
-    internal const int BagColumns = 6;
-    internal const float ButtonW = 112f;
-    internal const float ButtonH = 28f;
-    internal const float BasketY = 456f;
-    internal const float BasketH = 148f;
-    internal const float LineH = 23f;
-    internal const float LineStep = 25f;
-    internal const float ActionW = 90f;
-    internal const float ClearW = 64f;
+    public const float Width = 816f;
+    public const float Height = 520f;
 
-    public bool HasScrollbar => this.TotalStock > MaxStockRows;
+    /// <summary>Goods shown at once before the list scrolls.</summary>
+    public const int MaxStockRows = 8;
 
-    public RectangleF StockRow(int visibleIndex) =>
-        new(this.Ox + 24f, this.Oy + 74f + (visibleIndex * (RowH + RowGap)), 360f, RowH);
+    /// <summary>Chosen stacks shown at once before the sale list scrolls.</summary>
+    public const int MaxSaleRows = 5;
 
-    public RectangleF BagCell(int bagSlot) =>
-        new(this.Ox + 432f + (bagSlot % BagColumns * (Cell + 1f)), this.Oy + 74f + (bagSlot / BagColumns * (Cell + 1f)), Cell, Cell);
+    private const float GoodsWidth = 324f;
+    private const float SaleHeight = 208f;
+    private const float CardInset = UiMetrics.CardInset;
+    private const float ScrollGutter = 14f;
+    private const float FootHeight = 26f;
+    private const float StatusHeight = 16f;
+    private const float ClearWidth = 64f;
+    private const float ActionWidth = 96f;
+    private const float StepperWidth = 64f;
+    private const float SumWidth = 84f;
+    private const float HeaderButtonWidth = 96f;
+    private const float WalletWidth = 190f;
 
-    internal static TradeModalLayout BuildLayout(int viewportWidth, int viewportHeight, int totalStock, int stockScrollOffset)
+    public int StockRows => Math.Min(MaxStockRows, this.Stock - this.FirstStock);
+
+    public int SaleRows => Math.Min(MaxSaleRows, this.SaleLines - this.FirstSale);
+
+    public RectangleF Window => new(this.Origin.X, this.Origin.Y, Width, Height);
+
+    public RectangleF Close => UiWindowFrame.CloseRect(this.Window);
+
+    public RectangleF Goods => new(
+        this.Origin.X + UiMetrics.WindowInset, this.Origin.Y + UiMetrics.WindowContentTop, GoodsWidth,
+        Height - UiMetrics.WindowContentTop - UiMetrics.WindowInset);
+
+    public BagPane Bag => new(new Vector2(this.Goods.Right + UiMetrics.WindowCardGap, this.Goods.Y), ItemCellSize.Medium);
+
+    public RectangleF Sale
     {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        int scroll = ClampScroll(stockScrollOffset, totalStock);
-        int visible = Math.Min(MaxStockRows, Math.Max(0, totalStock - scroll));
-
-        RectangleF scrollUp = new(ox + 388f, oy + 74f, 16f, 18f);
-        RectangleF scrollDown = new(ox + 388f, oy + 74f + ((MaxStockRows - 1) * (RowH + RowGap)) + RowH - 18f, 16f, 18f);
-        float trackTop = scrollUp.Bottom + 4f;
-        float trackH = Math.Max(16f, scrollDown.Y - 4f - trackTop);
-        RectangleF scrollTrack = new(scrollUp.X + 5f, trackTop, 6f, trackH);
-
-        int maxScroll = Math.Max(0, totalStock - MaxStockRows);
-        float thumbH = totalStock > 0 ? Math.Max(18f, trackH * (MaxStockRows / (float)totalStock)) : trackH;
-        float frac = maxScroll > 0 ? scroll / (float)maxScroll : 0f;
-        RectangleF scrollThumb = new(scrollTrack.X, trackTop + ((trackH - thumbH) * frac), scrollTrack.Width, thumbH);
-
-        return new TradeModalLayout(
-            ox,
-            oy,
-            totalStock,
-            scroll,
-            visible,
-            new RectangleF(ox + 16f, oy + BasketY, 396f, BasketH),
-            new RectangleF(ox + 422f, oy + BasketY, 322f, BasketH),
-            CloseRect(ox, oy),
-            new RectangleF(ox + PanelW - 24f - (ButtonW * 2f), oy + PanelH - 44f, ButtonW, ButtonH),
-            new RectangleF(ox + PanelW - 16f - ButtonW, oy + PanelH - 44f, ButtonW, ButtonH),
-            scrollUp,
-            scrollDown,
-            scrollTrack,
-            scrollThumb);
+        get
+        {
+            RectangleF bag = this.Bag.Card;
+            return new RectangleF(bag.X, bag.Bottom + UiMetrics.WindowCardGap, bag.Width, SaleHeight);
+        }
     }
 
-    internal static (float X, float Y) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Max(0f, MathF.Floor((viewportHeight - PanelH) * 0.5f)));
+    public RectangleF GoodsCaption => new(this.Goods.X + CardInset, this.Goods.Y + 8f, GoodsWidth - (2f * CardInset), CaptionLine.Height);
 
-    internal static int ClampScroll(int scrollOffset, int totalStock)
-    {
-        int maxScroll = Math.Max(0, totalStock - MaxStockRows);
-        return Math.Clamp(scrollOffset, 0, maxScroll);
-    }
+    public RectangleF GoodsStatus => new(this.Goods.X + CardInset, this.GoodsCaption.Bottom + (MaxStockRows * ItemRow.Pitch) + 2f, this.GoodsCaption.Width, StatusHeight);
 
-    internal static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
+    public RectangleF Buy => new(this.Goods.Right - CardInset - ActionWidth, this.GoodsStatus.Bottom + 4f, ActionWidth, FootHeight);
 
-    internal static RectangleF LineRect(RectangleF card, int index) => new(card.X + 8f, card.Y + 26f + (index * LineStep), card.Width - 16f, LineH);
+    public RectangleF ClearBuy => new(this.Buy.X - UiMetrics.Space2 - ClearWidth, this.Buy.Y, ClearWidth, FootHeight);
 
-    internal static RectangleF MinusRect(RectangleF line) => new(line.Right - 130f, line.Y + 2f, 20f, LineH - 4f);
+    public RectangleF BuyTotal => new(this.GoodsCaption.X, this.Buy.Y, this.ClearBuy.X - UiMetrics.Space2 - this.GoodsCaption.X, FootHeight);
 
-    internal static RectangleF PlusRect(RectangleF line) => new(line.Right - 76f, line.Y + 2f, 20f, LineH - 4f);
+    public RectangleF SaleCaption => new(this.Sale.X + CardInset, this.Sale.Y + 6f, this.Sale.Width - (2f * CardInset), CaptionLine.Height);
 
-    /// <summary>The first basket or cart line shown, for a stored scroll that may have outrun its lines.</summary>
-    internal static int LineScroll(int scroll, int lines, int visible) => Math.Clamp(scroll, 0, Math.Max(0, lines - visible));
+    public RectangleF Materials => new(this.SaleCaption.Right - 130f, this.SaleCaption.Y, 130f, UiChip.Height - 2f);
 
-    // The cart's header also holds the wallet, so its arrows sit further left.
-    internal static RectangleF LinesUpRect(RectangleF card, bool isBuy) => new(card.Right - (isBuy ? 196f : 170f), card.Y + 4f, 20f, 19f);
+    public RectangleF SaleStatus => new(this.SaleCaption.X, this.SaleCaption.Bottom + (MaxSaleRows * ItemRow.CompactPitch), this.SaleCaption.Width, StatusHeight);
 
-    internal static RectangleF LinesDownRect(RectangleF card, bool isBuy) => new(card.Right - (isBuy ? 172f : 146f), card.Y + 4f, 20f, 19f);
+    public RectangleF Sell => new(this.Sale.Right - CardInset - ActionWidth, this.SaleStatus.Bottom + 2f, ActionWidth, FootHeight);
 
-    internal static RectangleF MaterialsRect(RectangleF sellCard) => new(sellCard.Right - 118f, sellCard.Y + 4f, 110f, 19f);
+    public RectangleF ClearSale => new(this.Sell.X - UiMetrics.Space2 - ClearWidth, this.Sell.Y, ClearWidth, FootHeight);
 
-    internal static RectangleF ActionRect(RectangleF card) => new(card.Right - 10f - ActionW, card.Bottom - 32f, ActionW, 24f);
+    public RectangleF SellTotal => new(this.SaleCaption.X, this.Sell.Y, this.ClearSale.X - UiMetrics.Space2 - this.SaleCaption.X, FootHeight);
 
-    internal static RectangleF ClearRect(RectangleF card) => new(card.Right - 16f - ActionW - ClearW, card.Bottom - 32f, ClearW, 24f);
+    public RectangleF Enhance => new(this.Close.X - UiMetrics.Space2 - HeaderButtonWidth, this.Origin.Y + 6f, HeaderButtonWidth, FootHeight);
+
+    /// <summary>Gets the blacksmith's Repair, or the scroll merchant's skills: the header button left of Enhance.</summary>
+    public RectangleF Repair(bool withEnhance) =>
+        withEnhance ? this.Enhance with { X = this.Enhance.X - UiMetrics.Space2 - HeaderButtonWidth } : this.Enhance;
+
+    /// <summary>Gets where "You have" and the purse end, right of the title and left of the header buttons.</summary>
+    public RectangleF Wallet(float buttonsLeft) => new(buttonsLeft - UiMetrics.Space3 - WalletWidth, this.Origin.Y + 6f, WalletWidth, FootHeight);
+
+    public bool GoodsScroll => this.Stock > MaxStockRows;
+
+    public bool SaleScroll => this.SaleLines > MaxSaleRows;
+
+    public RectangleF GoodsTrack => new(
+        this.Goods.Right - 6f - UiScrollBar.Width + 2f, this.GoodsCaption.Bottom, UiScrollBar.Width, (MaxStockRows * ItemRow.Pitch) - 2f);
+
+    public RectangleF SaleTrack => new(
+        this.Sale.Right - 6f - UiScrollBar.Width + 2f, this.SaleCaption.Bottom, UiScrollBar.Width, (MaxSaleRows * ItemRow.CompactPitch) - 2f);
+
+    /// <summary>Gets row <paramref name="visible"/> of the goods, counted from the first one shown.</summary>
+    public RectangleF StockRow(int visible) => new(
+        this.GoodsCaption.X, this.GoodsCaption.Bottom + (visible * ItemRow.Pitch),
+        this.GoodsCaption.Width - (this.GoodsScroll ? ScrollGutter : 0f), ItemRow.Height);
+
+    /// <summary>Gets the stepper of a goods row, at its lower right.</summary>
+    public static RectangleF StockStepper(in RectangleF row) =>
+        new(row.Right - UiMetrics.Space1 - StepperWidth, row.Bottom - UiMetrics.Space1 - UiStepper.RowHeight, StepperWidth, UiStepper.RowHeight);
+
+    public RectangleF SaleRow(int visible) => new(
+        this.SaleCaption.X, this.SaleCaption.Bottom + (visible * ItemRow.CompactPitch),
+        this.SaleCaption.Width - (this.SaleScroll ? ScrollGutter : 0f), ItemRow.CompactHeight);
+
+    public static RectangleF SaleStepper(in RectangleF row) =>
+        new(row.Right - SumWidth - StepperWidth, row.Y + ((row.Height - UiStepper.RowHeight) * 0.5f), StepperWidth, UiStepper.RowHeight);
+
+    /// <summary>Gets how much of the end of a sale row its stepper and sum take.</summary>
+    public static float SaleRowEnd => SumWidth + StepperWidth + UiMetrics.Space2;
+
+    public RectangleF BagCell(int slot) => this.Bag.SlotRect(slot);
+
+    /// <summary>Lays the window out centred on the viewport.</summary>
+    public static TradeModalLayout For(int viewportWidth, int viewportHeight, int stock, int stockScroll, int saleLines = 0, int saleScroll = 0) => new(
+        new Vector2(MathF.Floor((viewportWidth - Width) * 0.5f), MathF.Max(0f, MathF.Floor((viewportHeight - Height) * 0.5f))),
+        stock,
+        Math.Clamp(stockScroll, 0, Math.Max(0, stock - MaxStockRows)),
+        saleLines,
+        Math.Clamp(saleScroll, 0, Math.Max(0, saleLines - MaxSaleRows)));
 }

@@ -8,33 +8,24 @@ public enum PlayerTradeGlyph : byte
     /// <summary>Two arrows swapping: trade.</summary>
     Trade = 0,
 
-    /// <summary>A closed padlock: locked.</summary>
-    Lock = 1,
-
     /// <summary>A check mark: confirm / accept.</summary>
-    Check = 2,
+    Check = 1,
 
     /// <summary>A cross: cancel / decline.</summary>
-    Cross = 3,
+    Cross = 2,
 
     /// <summary>A speech bubble: whisper (placeholder).</summary>
-    Whisper = 4,
+    Whisper = 3,
 
     /// <summary>A person with a plus: add friend (placeholder).</summary>
-    Friend = 5,
+    Friend = 4,
 
     /// <summary>A shield: guild invite (placeholder).</summary>
-    Guild = 6,
-
-    /// <summary>A gold coin.</summary>
-    Coin = 7,
-
-    /// <summary>An open padlock: unlocked.</summary>
-    Unlock = 8,
+    Guild = 5,
 
     /// <summary>Two crossed swords: duel (ADR-084).</summary>
-    Duel = 9,
+    Duel = 6,
 
     /// <summary>Two people: party invite (ADR-101).</summary>
-    Party = 10,
+    Party = 7,
 }

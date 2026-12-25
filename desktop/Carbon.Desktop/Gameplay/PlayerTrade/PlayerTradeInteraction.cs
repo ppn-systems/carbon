@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
@@ -144,7 +145,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             return false;
         }
 
-        (Vector2 mouse, int canvasWidth, _) = this.ToCanvas(input.MouseScreenPosition, width, height);
+        (Vector2 mouse, int canvasWidth, _) = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
         HudUiState state = _hud.State;
         if (state.TradeInvite is PlayerTradeInviteView invite)
         {
@@ -249,8 +250,8 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
 
         bool right = input.RightClickPressed && !input.LeftClickPressed;
-        (Vector2 mouse, int canvasWidth, int canvasHeight) = this.ToCanvas(input.MouseScreenPosition, width, height);
-        PlayerTradeTarget target = PlayerTradeLayout.HitTest(mouse, canvasWidth, canvasHeight, out int index);
+        (Vector2 mouse, int canvasWidth, int canvasHeight) = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        PlayerTradeTarget target = PlayerTradeLayout.For(canvasWidth, canvasHeight).HitTest(mouse, out int index);
         IPlayerTradeSession session = _session.PlayerTrade;
         switch (target)
         {
@@ -610,13 +611,5 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
 
         return networkId != 0UL;
-    }
-
-    private (Vector2 Mouse, int Width, int Height) ToCanvas(Vector2 mouse, int width, int height)
-    {
-        // The HUD is laid out on the UI-scale canvas (docs/art/menu-ui.md rule 21): hit-test there.
-        Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
-        ui.Resize(width, height);
-        return (ui.ToCanvas(mouse), ui.CanvasWidth, ui.CanvasHeight);
     }
 }

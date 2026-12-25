@@ -74,17 +74,11 @@ public sealed class LifecycleCommands
         return CommandOutcome.Ok(CommandFeedbackCode.WorldSaved);
     }
 
-    private async Task<CommandOutcome> ExecuteStopAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
-    {
-        if (arguments.Word("seconds") is { } delay)
-        {
-            return this.ScheduleStop(delay);
-        }
-
-        await _simulationLoop.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
-        _lifecycle?.RequestShutdown();
-        return CommandOutcome.Ok(CommandFeedbackCode.ServerStopping);
-    }
+    // Nothing is saved here: the shutdown saves, with its own retries (ADR-137).
+    private Task<CommandOutcome> ExecuteStopAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
+        Task.FromResult(arguments.Word("seconds") is { } delay
+            ? this.ScheduleStop(delay)
+            : CommandOutcome.Ok(CommandFeedbackCode.ServerStopping) with { AfterAnswer = () => _lifecycle?.RequestShutdown() });
 
     // The word has been read by the binder: a delay in range, or the word that cancels.
     private CommandOutcome ScheduleStop(string argument)
