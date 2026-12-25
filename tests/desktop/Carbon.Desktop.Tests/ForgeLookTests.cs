@@ -8,6 +8,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -18,6 +19,7 @@ using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using FluentAssertions;
 using Xunit;
@@ -178,7 +180,7 @@ public sealed class ForgeLookTests
             batch =>
             {
                 batch.MinLineThickness = 1f;
-                LootDropRenderer.Draw(batch, s_art, in drop, 0f, reduceFlashes);
+                LootDropRenderer.Draw(batch, s_art, in drop, new LootLook(ItemRarity.Common, LootPose.Lying, 0f, reduceFlashes));
             }).Select(v => v.Color)];
 
         drawn.Contains(rim).Should().Be(rimmed);

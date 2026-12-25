@@ -16,8 +16,10 @@ internal static class RequestRejections
     public const string TooFastKey = "net.rate_limited";
 
     /// <summary>Whether the request was refused because it came too fast.</summary>
-    public static bool IsTooFast(RequestRejectedException rejection) =>
-        rejection.Reason is ProtocolReason.RATE_LIMITED or ProtocolReason.THROTTLED;
+    public static bool IsTooFast(RequestRejectedException rejection) => IsForRate(rejection.Reason);
+
+    /// <summary>Whether <paramref name="reason"/> says the server refused for the rate of what it was sent.</summary>
+    public static bool IsForRate(ProtocolReason reason) => reason is ProtocolReason.RATE_LIMITED or ProtocolReason.THROTTLED;
 
     /// <summary><see cref="OpStatus.RateLimited"/> when too fast, else <paramref name="otherwise"/>, the caller's usual failure.</summary>
     public static OpStatus StatusOf(RequestRejectedException rejection, OpStatus otherwise) =>

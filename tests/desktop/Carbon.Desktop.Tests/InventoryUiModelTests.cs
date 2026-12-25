@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
@@ -119,7 +120,7 @@ public sealed class InventoryUiModelTests
         CardText.Build(s_items, in sword, 2, lines);
 
         lines[0].Text.Should().Be("Iron Sword +3");
-        lines[0].Color.Should().Be(ItemRarityColors.Uncommon, "the title takes the rarity colour");
+        lines[0].Color.Should().Be(RarityPalette.Uncommon, "the title takes the rarity colour");
         lines[1].Text.Should().StartWith("Uncommon, Weapon");
         float damage = 34f * ItemEnhancementPolicy.GetStatMultiplier(s_items.Rules, 3);
         lines.Select(l => l.Text).Should().Contain(t => t.StartsWith($"Damage  {System.Math.Round(damage)}", System.StringComparison.Ordinal));
