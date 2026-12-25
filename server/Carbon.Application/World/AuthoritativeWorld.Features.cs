@@ -178,7 +178,7 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly AchievementRecorder _achievementRecorder;
 
-    private readonly QuestService _questService;
+    private readonly QuestRequests _questRequests;
     private readonly QuestGoals _questGoals;
     private readonly QuestStoredBest _questBest;
     private readonly QuestEntry _questEntry;
@@ -1150,8 +1150,8 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
         _commands.SubmitAsync(WorldCommandKind.QuestSkip, connectionId, arg0: 0);
 
-    /// <inheritdoc cref="QuestService.TrySkipQuest"/>
-    public OpStatus TrySkipQuest(ulong connectionId) => _questService.TrySkipQuest(connectionId);
+    /// <inheritdoc cref="QuestRequests.TrySkip"/>
+    public OpStatus TrySkipQuest(ulong connectionId) => _questRequests.TrySkip(connectionId);
 
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
     internal Task QuestBestRead => _questBest.LastRead;
@@ -1174,14 +1174,14 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc cref="QuestService.TryAcceptQuest"/>
-    public OpStatus TryAcceptQuest(ulong connectionId) => _questService.TryAcceptQuest(connectionId);
+    /// <inheritdoc cref="QuestRequests.TryAccept"/>
+    public OpStatus TryAcceptQuest(ulong connectionId) => _questRequests.TryAccept(connectionId);
 
-    /// <inheritdoc cref="QuestService.TryTurnInQuest"/>
-    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _questService.TryTurnInQuest(connectionId, npcNetworkId);
+    /// <inheritdoc cref="QuestRequests.TryTurnIn"/>
+    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _questRequests.TryTurnIn(connectionId, npcNetworkId);
 
-    /// <inheritdoc cref="QuestService.TryTrackQuest"/>
-    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _questService.TryTrackQuest(connectionId, tracked);
+    /// <inheritdoc cref="QuestRequests.TryTrack"/>
+    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _questRequests.TryTrack(connectionId, tracked);
 
     // Construction reports no builder: the finished structure's owner is the player who did it.
     private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)

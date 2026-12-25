@@ -462,9 +462,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _questBest = new Quests.QuestStoredBest(_gate, _players, quests, _questGoals, _storedBests);
         QuestAcceptance questAcceptance = new(quests, questJournal, _questGoals, new Quests.QuestHeadStart(_chunkWorld, _construction), _questBest);
         _questEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, _questBest);
-        _questService = new Quests.QuestService(
-            _gate, _players, _simulation, _actorsByNetworkId, _outbound, _tables,
-            quests, questJournal, questAcceptance, _clock, _bagLocks, _changes, _chat, _power, _updates);
+        QuestReward questReward = new(quests, _tables, _outbound, _clock, _power, _updates, _chat);
+        QuestHandIn questHandIn = new(quests, questReward, questJournal, _changes, _actorsByNetworkId, _simulation);
+        _questRequests = new Quests.QuestRequests(_gate, _players, _bagLocks, quests, questAcceptance, questHandIn, questJournal);
 
         _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questGoals);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);

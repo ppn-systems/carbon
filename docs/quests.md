@@ -63,6 +63,6 @@ Gold (`CurrencyReason.Quest`), experience and items, paid once. With no room for
 
 ## Server
 
-The client sends `QuestCommand` (accept, turn in, track) and shows `QuestStatus`. The quest state is saved in the character's row, so a reward and the step past its quest are written together. The row keeps the id of the current quest, and entering a world finds its place by that id: reordering the chain keeps each character on the same quest, and a character whose quest was removed starts the quest at the same count anew. A deed is reported where it succeeds, through `OnPlayerDeedLocked` in `QuestService`.
+The client sends `QuestCommand` (accept, turn in, track) and shows `QuestStatus`. The quest state is saved in the character's row, so a reward and the step past its quest are written together. The row keeps the id of the current quest, and entering a world finds its place by that id: reordering the chain keeps each character on the same quest, and a character whose quest was removed starts the quest at the same count anew. A deed is reported where it succeeds, through `PlayerDeeds`, to `QuestGoals.OnPlayerDeedLocked`, which advances goals and pays nothing; `QuestHandIn` and `QuestReward` pay. Which deed counts for which goal, and whether a request fits, are the engine's `QuestGoalRules` and `QuestChainRules`, which the client asks too.
 
 Editing `quests.json` needs a server restart. The server refuses to start when a quest names a monster, item, structure, biome or NPC that does not exist.
