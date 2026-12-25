@@ -2,10 +2,10 @@
 
 using System;
 
-namespace Carbon.Desktop.Menu.Backdrop;
+namespace Carbon.Desktop.Rendering.Cells;
 
 /// <summary>
-/// The one pixel grid of the title scene: a cell is <c>max(2, round(height / 240))</c> window pixels, and every edge of
+/// The one pixel grid of a scene: a cell is <c>max(2, round(height / 240))</c> window pixels, and every edge of
 /// every layer lies on it. Scene code works in cells only.
 /// </summary>
 internal readonly record struct CellGrid(int Cell, int Columns, int Rows)
