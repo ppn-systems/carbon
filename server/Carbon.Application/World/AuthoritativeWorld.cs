@@ -284,9 +284,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly WorldLifecycleEventBuffer _lifecycleEvents = new();
 
-    private readonly System.Collections.Concurrent.ConcurrentQueue<PendingMoveInput> _pendingMoveInputs = new();
-
-    private readonly record struct PendingMoveInput(ulong ConnectionId, uint ClientTick, Vector2 Direction, bool Sprint, bool Jump);
+    private readonly PlayerMoveInputs _moveInputs;
+    private readonly PlayerAttackStep _playerAttacks;
+    private readonly Rift.RiftPayoutStep _riftPayoutStep;
+    private readonly Arenas.ArenaDispatch _arenaDispatch;
 
     /// <summary>Gets or sets optional domain lifecycle observer raised outside the world lock (ADR-069).</summary>
     public IWorldLifecycleObserver? LifecycleObserver { get; set; }
@@ -954,6 +955,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Weather.EnvironmentBroadcast(_players, _outbound));
         _night = new Weather.NightState(
             _environment, _clock, this.TickRate, _creatures, _lifecycleEvents, this.WorldId, () => this.LifecycleObserver is not null);
+        _moveInputs = new PlayerMoveInputs(_players);
+        _playerAttacks = new PlayerAttackStep(_players, _statusEffects, _actions);
+        _riftPayoutStep = new Rift.RiftPayoutStep(_traits, _riftPayouts, _players, _bagLocks, _changes, _chat, _outbound);
+        _arenaDispatch = new Arenas.ArenaDispatch(_arenas, _towerBests, _rift);
         _despawns = new DespawnStep(_simulation, _groundLoot, _actorsByNetworkId, _projectiles);
         _monsterWatch = new Monsters.MonsterWatch(_creatures, _replication, this.TileSize, _players, _simulation);
         _healthRegeneration = new HealthRegeneration(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
@@ -1757,7 +1762,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             return;
         }
 
-        _pendingMoveInputs.Enqueue(new PendingMoveInput(connectionId, clientTick, direction, sprint, jump));
+        _moveInputs.Enqueue(connectionId, clientTick, direction, sprint, jump);
     }
 
     /// <inheritdoc/>

@@ -245,15 +245,6 @@ public sealed partial class AuthoritativeWorld :
 
     internal bool HasTowerRun(Guid characterId) => _tower.HasTowerRun(characterId);
 
-    private void DispatchTowerOutputs()
-    {
-        if (_arenas.Dispatch())
-        {
-            _ = _towerBests.SaveAsync(CancellationToken.None);
-            _rift.SaveRiftProgress();
-        }
-    }
-
     // Rifts.
 
     /// <summary>Gets whether this world holds the party rifts.</summary>
@@ -273,17 +264,6 @@ public sealed partial class AuthoritativeWorld :
     internal void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived) => _rift.BeginRift(zone, partyId, arrived);
 
     internal bool HasRiftMember(Guid characterId) => _rift.HasRiftMember(characterId);
-
-    private void StepRiftLocked()
-    {
-        _rift.StepRiftLocked();
-
-        // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
-        if (!_traits.IsArena && !_traits.IsWar)
-        {
-            _riftPayouts.PayLocked(_players, _bagLocks, _changes, _chat, _outbound, _clock.CurrentTick);
-        }
-    }
 
     // Seasons.
 
@@ -765,7 +745,7 @@ public sealed partial class AuthoritativeWorld :
         _worldBoss.Dispatch();
         _power.DispatchLevelChanges(this.Presence);
         _fastTravel.Dispatch();
-        this.DispatchTowerOutputs();
+        _arenaDispatch.Dispatch();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
 

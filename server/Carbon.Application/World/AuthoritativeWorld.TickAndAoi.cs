@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
-using Carbon.Combat.Statuses;
-using Carbon.Application.World.Players;
 using Carbon.Simulation.Clock;
 
 namespace Carbon.Application.World;
@@ -19,17 +16,7 @@ public sealed partial class AuthoritativeWorld
             float dt = 1f / this.TickRate;
             _bounds.KeepPlayersInsideLocked();
 
-            while (_pendingMoveInputs.TryDequeue(out PendingMoveInput moveInput))
-            {
-                if (_players.TryGetByConnection(moveInput.ConnectionId, out PlayerState? moveState) && !moveState.IsDead)
-                {
-                    moveState.PendingDirection = moveInput.Direction;
-                    moveState.IsPendingSprint = moveInput.Sprint;
-                    moveState.IsPendingJump |= moveInput.Jump;
-                    moveState.LastClientTick = moveInput.ClientTick;
-                    moveState.HasPendingInput = true;
-                }
-            }
+            _moveInputs.DrainLocked();
 
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
             _commandExecutor.Drain(_commands);
@@ -86,16 +73,7 @@ public sealed partial class AuthoritativeWorld
 
             _projectiles.Step(_projectileImpacts);
 
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-            {
-                PlayerState state = kvp.Value;
-                if (state.HasPendingAttack)
-                {
-                    // ADR-029 D5: a stunned player's attack input is dropped. One that came just before the swing cooldown
-                    // ends stays for the tick it ends on.
-                    state.HasPendingAttack = !(_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held) && held.IsStunned) && _actions.Attack(state);
-                }
-            }
+            _playerAttacks.StepLocked();
 
             _petStep.StepLocked(dt);
             _building.StepJobs(dt);
@@ -106,7 +84,8 @@ public sealed partial class AuthoritativeWorld
             _fishing.StepLocked();
             _fields?.Pace?.Step();
             _tower.StepTowerLocked();
-            this.StepRiftLocked();
+            _rift.StepRiftLocked();
+            _riftPayoutStep.StepLocked(_clock.CurrentTick);
 
             _propRegrowth.StepLocked();
 
