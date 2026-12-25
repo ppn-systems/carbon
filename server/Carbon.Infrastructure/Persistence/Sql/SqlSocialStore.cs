@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
 using Carbon.Social.Guilds;
+using Carbon.Social;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
@@ -219,8 +220,8 @@ public sealed class SqlSocialStore : ISocialStore
         {
             DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3));
             ulong power = await reader.IsDBNullAsync(4, ct).ConfigureAwait(false)
-                ? 100UL
-                : (ulong)Math.Max(100L, Convert.ToInt64(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture));
+                ? CharacterPower.Floor
+                : (ulong)Math.Max((long)CharacterPower.Floor, Convert.ToInt64(reader.GetValue(4), System.Globalization.CultureInfo.InvariantCulture));
             byte classId = await reader.IsDBNullAsync(5, ct).ConfigureAwait(false)
                 ? (byte)255
                 : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture), 0, 255);
@@ -277,8 +278,8 @@ public sealed class SqlSocialStore : ISocialStore
         CancellationToken ct)
     {
         ulong power = await reader.IsDBNullAsync(powerOrd, ct).ConfigureAwait(false)
-            ? 100UL
-            : (ulong)Math.Max(100L, Convert.ToInt64(reader.GetValue(powerOrd), System.Globalization.CultureInfo.InvariantCulture));
+            ? CharacterPower.Floor
+            : (ulong)Math.Max((long)CharacterPower.Floor, Convert.ToInt64(reader.GetValue(powerOrd), System.Globalization.CultureInfo.InvariantCulture));
         byte classId = await reader.IsDBNullAsync(classOrd, ct).ConfigureAwait(false)
             ? (byte)255
             : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(classOrd), System.Globalization.CultureInfo.InvariantCulture), 0, 255);

@@ -415,7 +415,7 @@ internal sealed class GuildCommands(
             }
             else if (action is GuildAction.Promote or GuildAction.Demote)
             {
-                GuildRank rank = action == GuildAction.Promote ? GuildRank.Officer : GuildRank.Member;
+                GuildRank rank = guild.RankOf(targetRecord.CharacterId);
                 _state.Saves.EnqueueGuild(guild.ToRecord());
                 kind = SystemNoticeKind.GuildRankChanged;
                 args = [memberName, ((byte)rank).ToString(CultureInfo.InvariantCulture)];
