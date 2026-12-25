@@ -32,7 +32,6 @@ using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
-using Carbon.Application.World.Pets;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
@@ -637,11 +636,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Doors = _shutdownDoors,
         };
+        Pets.LivingMonsters livingMonsters = new(_simulation);
+        Pets.PetBag petBag = new(this, _outbound);
+        _petStable = new Pets.PetStable(_gate, _players, creatureContent.Pets, petBag, _changes);
+        _tameClaims = new Pets.TameClaims(_simulation, _actorsByNetworkId, creatureContent.Pets);
+        _petAttention = new Pets.PetAttention(_simulation, _clock, this.TickRate);
+        _petGrowth = new Pets.PetGrowth(creatureContent.Pets, _changes);
+        _petTaming = new Pets.PetTaming(
+            creatureContent.Pets,
+            new Pets.TameSearch(_simulation, _actorsByNetworkId, livingMonsters, _treasure, _combat, _partyShare, this.TileSize, WorldLayers.Monster),
+            petBag, _simulation, _actorsByNetworkId, _entropy, _clock, this, _changes, _traits.IsArena);
         _pets = new Pets.PetService(
-            _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _combat, _statusEffects, _groundLoot, _lootPickup, _partyShare,
-            creatureContent.Pets, _tables, _ids, _entropy, _outbound,
-            _time, _traits.IsArena, this.TileSize, this.TickRate, WorldLayers.Monster, DefaultEntityRadius, _clock, _changes, this, _worldBoss, _treasure,
-            this, this, _petIdentities, new Pets.PetStatusReport(_time, _outbound));
+            _players, _simulation, _chunkWorld, _combat, _statusEffects, _groundLoot, _lootPickup, creatureContent.Pets, _tables, _ids,
+            _time, _traits.IsArena, this.TileSize, this.TickRate, WorldLayers.Monster, DefaultEntityRadius, _clock, _changes, _worldBoss,
+            this, _petIdentities, new Pets.PetStatusReport(_time, _outbound), livingMonsters);
 
         _achievementRecorder = new Deeds.AchievementRecorder(_traits.IsRift);
 
@@ -737,7 +745,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _damage = new Combat.PlayerDamageService(
             _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _wear, _statusEffects, _monsterHits, _creatures,
-            _creatureCatalog, _projectiles, _chunkWorld, WorldLayers.Monster, _clock, this, this);
+            _creatureCatalog, _projectiles, _chunkWorld, WorldLayers.Monster, _clock, this, this, _petAttention);
         _projectileImpacts = new Combat.ProjectileImpactService(
             _players, _simulation, _combat, _statusEffects, _entropy, _damage, _clock, _bouts, this, DefaultEntityRadius);
         _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, _clock);
@@ -749,7 +757,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, this, _changes,
-            this, this, this, this.WorldId, this.TickRate, _traits.IsArena,
+            this, this, this, _petAttention, _tameClaims, _petGrowth, this.WorldId, this.TickRate, _traits.IsArena,
             (archetypeId, home) => _crypts.OnMonsterDiedLocked(archetypeId, home));
         _siege = new Construction.MonsterSiegeService(
             _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, _clock, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
@@ -1482,7 +1490,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             playerState.LastCodexTileY = spawnTileY;
             BiomeKind spawnBiome = _chunkWorld.GetTileAtWorld(spawnTileX, spawnTileY).Biome;
 
-            PetService.AdmitLocked(playerState, character.Pets);
+            Pets.PetStable.AdmitLocked(playerState, character.Pets);
             _players.Add(playerState);
             _settlement.RestoreGoldRoom(playerState);
             this.Achievements?.SetCreative(character.Id, playerState.IsCreative);

@@ -64,6 +64,15 @@ internal static class WorldProbe
 
     public static PetService Pets(AuthoritativeWorld world) => Field<PetService>(world, "_pets");
 
+    /// <summary>What one blow records for taming, without the blow.</summary>
+    public static void NoteTameDamage(AuthoritativeWorld world, PlayerState attacker, ulong monsterNetworkId, float damage)
+    {
+        if (Actors(world).TryGetValue(monsterNetworkId, out NpcActorProfile meta))
+        {
+            _ = Field<TameClaims>(world, "_tameClaims").NoteDamageLocked(attacker, monsterNetworkId, meta, damage);
+        }
+    }
+
     public static PetIdentities PetIdentities(AuthoritativeWorld world) => Field<PetIdentities>(world, "_petIdentities");
 
     public static bool HasStatus(AuthoritativeWorld world, Entity entity, string key) =>

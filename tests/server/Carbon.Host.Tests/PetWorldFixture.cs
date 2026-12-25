@@ -174,7 +174,7 @@ internal sealed class PetWorldFixture
 
     // What a blow records for taming, without the blow.
     public void Damage(ulong connection, Entity monster, float amount) =>
-        this.World.Pets.NoteTameDamage(this.Player(connection), this.NetworkId(monster), amount);
+        WorldProbe.NoteTameDamage(this.World, this.Player(connection), this.NetworkId(monster), amount);
 
     public void Attack(byte hotbarSlot = 0)
     {
