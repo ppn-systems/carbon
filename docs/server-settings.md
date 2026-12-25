@@ -5,12 +5,47 @@ one exists, wins over the file.
 
 ## Limits per client address
 
-Every player behind one router or one local proxy has the same address, and shares these.
+Every player of one house, cafe or mobile operator reaches the server from the same address. What one player sends is
+therefore limited per connection, and the connection limits leave room for 32 players at one address.
 
-| Setting | Variable | Default | Meaning |
-| :--- | :--- | ---: | :--- |
-| `[HostRuntime] MaxRegistrationsPerAddress` | `CARBON_MAX_REGISTRATIONS_PER_ADDRESS` | 5 | Accounts one address may register in 10 minutes. 0 sets no limit; a negative number stops the start. |
-| `[TokenBucket] CapacityTokens`, `RefillTokensPerSecond` | none | 64, 32 | Requests one address may send at once, and how fast that budget comes back. |
+| Setting | Default | Meaning |
+| :--- | ---: | :--- |
+| `[HostRuntime] MaxRegistrationsPerAddress` (`CARBON_MAX_REGISTRATIONS_PER_ADDRESS`) | 5 | Accounts one address may register in 10 minutes. 0 sets no limit; a negative number stops the start. |
+| `[TokenBucket] Partition` | `Connection` | Request budgets are per connection, not per address. |
+| `[TokenBucket] CapacityTokens`, `RefillTokensPerSecond` | 150, 150 | Requests one player may send at once, and how fast that budget comes back. |
+| `[TokenBucket] EndpointAggregateMultiplier` | 64 | One address together may send this many times one connection's limit. |
+| `[ConnectionQuota] MaxConnectionsPerIpAddress` | 64 | Connections open at once from one address. |
+| `[ConnectionQuota] MaxConnectionsPerWindow` | 128 | Connection attempts from one address in 5 s. |
+| `[ConnectionQuota] MaxConnectionsPerSubnet` | 1024 | Connections open at once from one /24 (IPv6: /48). |
+| `[ConnectionQuota] MaxSubnetConnectionsPerWindow` | 512 | Connection attempts from one subnet in 5 s. |
+| `[ConnectionGuard] MaxConnections` | 2000 | Connections open at once from all addresses. |
+| `[ConnectionGuard] MaxPacketPerSecond` | 240 | Packets per second after which one connection is cut off. |
+| `[ConnectionGuard] MaxErrorThreshold` | 50 | Errors per minute after which one connection is cut off. |
 
-Raise the registration limit for a server behind a local proxy, or where many players join from one network. The limit
-on failed sign-ins (20 per address in 5 minutes) cannot be changed.
+Why these numbers:
+
+- An honest client's busiest second is about 75 requests: 30 movement inputs, 30 attack clicks, 10 hotbar changes and a
+  few dialog requests. The budget is twice that.
+- The ceiling of an address equals the connections it may hold, so players inside their own budgets never meet it.
+- Attempts that follow each other within 50 ms count against half the limit, and passing it bans the address for
+  5 minutes or longer. After a restart every client connects twice (a resume the new server refuses, then a new
+  connection), so 128 lets 32 players of one address come back at once.
+
+A refused connection attempt or a banned address gets no answer: the client says the server is unreachable. A player
+over the request budget during sign-in is told that the server is busy and how long to wait.
+
+Raise the registration limit for a server behind a local proxy, or where many players join from one network.
+
+The limits on failed sign-ins stay per address and cannot be changed: 5 wrong passwords for one account and 20 in all
+per 5 minutes. Attempts sent at once, over any number of connections, count one by one.
+
+**An existing `server.ini` keeps its old values.** The server writes these limits on the first run only. To take them,
+stop the server and set the values by hand, or delete the whole file and start again. Deleting only the three sections
+is not enough: they come back with the network package's own defaults. `Partition = Endpoint` there means all players
+of one address still share one budget.
+
+## Password hashing
+
+`[Security] Pbkdf2Iterations` is 310000. One sign-in takes about 0.4 s of one processor at that count; the server runs
+at most half as many at once as it has processors. **Do not change it once accounts exist:** the count is not stored
+with a password, so no account could sign in.
