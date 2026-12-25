@@ -40,9 +40,6 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
     private (long Gold, int Marks, ItemRules? Rules, int Language, bool Synced) _key;
     private int _count;
 
-    /// <summary>Gets the height of the card; 0 while nothing is pinned.</summary>
-    public float Height { get; private set; }
-
     /// <summary>Gets how many pinned recipes are shown.</summary>
     internal int Count => _count;
 
@@ -163,7 +160,6 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
         }
 
         _count = 0;
-        float height = 0f;
         for (int p = 0; p < marks.Pins.Count && _count < _cards.Length; p++)
         {
             if (!world.Items.Rules.Recipes.TryGet((ushort)marks.Pins[p], out CraftingRecipe? recipe))
@@ -193,7 +189,6 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
                     $"{GameText.Format("craft.ingredient_count", new TextArg("have", have), new TextArg("need", ingredient.Quantity))} {world.Items.GetDisplayName(ingredient.ItemId)}");
             }
 
-            height += HeightOf(card);
             for (int i = 0; i < known && synced && card.Ready; i++)
             {
                 if (before[i].Recipe == recipe.Id && !before[i].Ready)
@@ -202,8 +197,6 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
                 }
             }
         }
-
-        this.Height = _count > 0 ? height + (Padding * 2f) : 0f;
     }
 
     private sealed class Card
