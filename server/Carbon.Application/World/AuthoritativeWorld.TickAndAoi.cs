@@ -129,7 +129,7 @@ public sealed partial class AuthoritativeWorld
             _mapStudy.StepLocked();
             _huntStep.StepLocked();
             _prizeDrop.StepLocked();
-            _baseDefence.StepDefenceLocked();
+            _raidRound.TickLocked();
             _worldBoss.StepLocked();
             _monsterSpawns.BindSpawned();
             _monsterSpawns.QueueAttackPhases();
