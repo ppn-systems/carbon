@@ -20,6 +20,9 @@ public readonly record struct WorldTransferOutcome(
     ulong PlayerNetworkId = 0UL,
     ulong ServerTick = 0UL)
 {
+    /// <summary>Gets the rule of a world that refused the journey, if one did.</summary>
+    public JourneyRefusal Refusal { get; init; }
+
     /// <summary>Creates a failed transfer outcome with the given status.</summary>
     public static WorldTransferOutcome Failed(OpStatus status) => new(status);
 }

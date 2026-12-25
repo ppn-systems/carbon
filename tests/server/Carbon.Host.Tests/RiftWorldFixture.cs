@@ -20,14 +20,15 @@ using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Rift;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using FluentAssertions;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
@@ -64,7 +65,7 @@ internal sealed class RiftWorldFixture : IDisposable
 
     public IRiftStore Store { get; }
 
-    public TowerWorldFixture.FixedTime Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
+    public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
     public RecordingOutboundSink Sink { get; } = new();
 
@@ -98,7 +99,7 @@ internal sealed class RiftWorldFixture : IDisposable
             MaxHealth: 100f,
             SelectedHotbarSlot: 2,
             InventoryBlob: InventoryBinaryCodec.Serialize(bag),
-            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            UpdatedAtUtc: ManualClock.DefaultStart,
             WorldId: "skyhaven");
         ulong connection = ++_nextConnection;
         this.Directory.TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);
@@ -183,16 +184,24 @@ internal sealed class RiftWorldFixture : IDisposable
         return monsters;
     }
 
-    /// <summary>Removes the standing monsters and waits out the break, until the next room stands.</summary>
-    public void ClearRoom()
+    /// <summary>Removes the standing monsters; the next tick finds the room cleared.</summary>
+    public void RemoveMonsters()
     {
         WorldSimulation simulation = Simulation(this.Rift);
         foreach ((Entity entity, _, _, _) in this.Monsters())
         {
             simulation.DespawnEntity(entity);
         }
+    }
 
-        this.StepSeconds(4);
+    /// <summary>
+    /// Removes the standing monsters and waits out the pauses: until the next room stands, or after the boss room until
+    /// the members are home.
+    /// </summary>
+    public void ClearRoom()
+    {
+        this.RemoveMonsters();
+        this.StepSeconds(Math.Max(RiftRules.LastBlowSeconds + RiftRules.BreakSeconds, RiftRules.FarewellSeconds) + 1);
     }
 
     /// <summary>Clears the three rooms and the boss.</summary>

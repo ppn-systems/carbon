@@ -20,12 +20,12 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -116,9 +116,9 @@ public sealed class TargetSelectorTests
 
             InventoryContainer emptyInv = new(PlayerInventoryLayout.TotalCapacity);
             byte[] emptyBlob = InventoryBinaryCodec.Serialize(emptyInv);
-            CharacterRecord modChar = new(Guid.NewGuid(), modId, "ModHero", 1, default, 10f * 32f, 10f * 32f, 50f, 100f, 0, emptyBlob, DateTimeOffset.UtcNow);
-            CharacterRecord aliceChar = new(Guid.NewGuid(), aliceId, "Alice", 1, default, 12f * 32f, 10f * 32f, 40f, 100f, 0, emptyBlob, DateTimeOffset.UtcNow);
-            CharacterRecord bobChar = new(Guid.NewGuid(), bobId, "Bob", 1, default, 30f * 32f, 10f * 32f, 40f, 100f, 0, emptyBlob, DateTimeOffset.UtcNow);
+            CharacterRecord modChar = new(Guid.NewGuid(), modId, "ModHero", 1, default, 10f * 32f, 10f * 32f, 50f, 100f, 0, emptyBlob, ManualClock.DefaultStart);
+            CharacterRecord aliceChar = new(Guid.NewGuid(), aliceId, "Alice", 1, default, 12f * 32f, 10f * 32f, 40f, 100f, 0, emptyBlob, ManualClock.DefaultStart);
+            CharacterRecord bobChar = new(Guid.NewGuid(), bobId, "Bob", 1, default, 30f * 32f, 10f * 32f, 40f, 100f, 0, emptyBlob, ManualClock.DefaultStart);
 
             world.TryEnterWorld(101UL, modChar).Status.Should().Be(OpStatus.Ok);
             world.TryEnterWorld(102UL, aliceChar).Status.Should().Be(OpStatus.Ok);

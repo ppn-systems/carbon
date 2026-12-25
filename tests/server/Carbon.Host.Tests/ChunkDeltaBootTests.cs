@@ -9,11 +9,11 @@ using Carbon.Application.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

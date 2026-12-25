@@ -22,12 +22,12 @@ using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Infrastructure.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 

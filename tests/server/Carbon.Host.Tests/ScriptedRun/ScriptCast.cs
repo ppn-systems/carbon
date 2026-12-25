@@ -9,11 +9,12 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests.ScriptedRun;
 
 /// <summary>The characters of one scene. Their ids follow from the scene and the order they are made in.</summary>
-internal sealed class ScriptCast(ScriptClock clock, GameEconomy economy, int scene)
+internal sealed class ScriptCast(ManualClock clock, GameEconomy economy, int scene)
 {
     private int _made;
 

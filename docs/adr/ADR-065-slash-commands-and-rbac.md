@@ -18,6 +18,7 @@ Both singleplayer sandbox testing and live MMO server operations require a clean
 - **AOT-safe compilation**: `RoleCatalog` compiles `roles.json` using `JsonDocument` into an immutable `FrozenDictionary<string, CompiledRole>` with cycle detection and hot-reload support via `/reload`.
 - **Persistence**: Migration `0030_account_roles` adds a single `role_id` column (default `'player'`) to `accounts` in both SQLite and PostgreSQL. `HostRuntimeOptions.OwnerAccounts` (`CARBON_OWNER_ACCOUNTS`) allows bootstrapping initial owners via config, and any role or ban mutation immediately evicts `CachedAccountStore`, revokes remember-me tokens (on ban), and updates active `IConnection.Level` and filtered command trees live.
 - **Anti-escalation**: Players cannot grant/revoke roles equal to or higher than their own `Priority`, nor promote any role above their own priority. Only the dedicated server console (`IsConsole = true`) or higher-priority roles may modify operators.
+- **Amended by [ADR-137](ADR-137-an-owner-is-never-a-stranger.md)**: one strict rank rule for every command that changes somebody's standing, listed owner accounts are created by the server at start, and a name means an account first.
 
 ### 2. Singleplayer `allow_cheats` Isolation (`ADR-064`)
 - Singleplayer metadata (`world.ini`, `LocalWorldEntry.AllowCheats`) stores `allow_cheats = true|false` (default `false`, configurable when creating/editing/re-creating a world in `SingleplayerWorldScene`).

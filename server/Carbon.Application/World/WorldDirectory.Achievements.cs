@@ -11,7 +11,7 @@ public sealed partial class WorldDirectory : IAchievementService
 {
     private AchievementLedger? _achievements;
 
-    /// <summary>Gets or sets the ledger; every world counts into it and the flush saves it.</summary>
+    /// <summary>Gets or sets the ledger; every world counts into it and the storage beside it saves it.</summary>
     public AchievementLedger? Achievements
     {
         get => _achievements;
@@ -24,6 +24,9 @@ public sealed partial class WorldDirectory : IAchievementService
             }
         }
     }
+
+    /// <summary>Gets or sets the storage of the ledger's book; the directory's flush saves through it.</summary>
+    public AchievementStorage? AchievementStorage { get; set; }
 
     /// <inheritdoc/>
     public void Handle(ulong connectionId, AchievementAction action, string titleId) => _achievements?.Handle(connectionId, action, titleId);

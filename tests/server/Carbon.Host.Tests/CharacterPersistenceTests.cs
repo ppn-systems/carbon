@@ -256,7 +256,7 @@ public sealed class CharacterPersistenceTests
             StatusEffectService? statusEffects = null;
             StatusSaveCodec savedStatuses = new(() => statusEffects!.Catalog, 30);
             statusEffects = new StatusEffectService(this.Simulation, 30, null, savedStatuses);
-            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, savedStatuses, TimeProvider.System);
+            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, savedStatuses, new ManualClock());
         }
 
         public WorldSimulation Simulation { get; } = new();

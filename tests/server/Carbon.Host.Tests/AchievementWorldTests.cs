@@ -20,9 +20,9 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

@@ -19,11 +19,11 @@ using Carbon.Infrastructure.Security;
 using Carbon.Progression.Races;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

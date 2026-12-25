@@ -46,7 +46,6 @@ namespace Carbon.Host.Tests;
 public sealed class HostRestartStateTests
 {
     private const string Name = "restartowner";
-    private const string Password = "restart-test-password";
     private const string GuildName = "Restart Keepers";
     private const string GuildTag = "RSK";
     private const ushort PetSpecies = 101;
@@ -77,7 +76,7 @@ public sealed class HostRestartStateTests
                 await using (tcp.ConfigureAwait(true))
                 {
                     using Pushes pushes = new(tcp);
-                    await RegisterAsync(tcp).ConfigureAwait(true);
+                    await CreateCharacterAsync(tcp, directory.FullName).ConfigureAwait(true);
                     characterId = await EnterAsync(tcp).ConfigureAwait(true);
 
                     await CommandAsync(tcp, "/gold 50000").ConfigureAwait(true);
@@ -87,12 +86,12 @@ public sealed class HostRestartStateTests
                     using QuestCommand turnIn = new() { Action = QuestAction.TurnIn };
                     using MutationResult turnedIn = await tcp.RequestAsync<MutationResult>(turnIn, s_request).ConfigureAwait(true);
                     turnedIn.Status.Should().Be(OpStatus.Ok);
-                    await UntilAsync(() => pushes.Quest.Completed == 1, "the quest is closed").ConfigureAwait(true);
+                    await Eventually.UntilAsync(() => pushes.Quest.Completed == 1, "the quest is closed").ConfigureAwait(true);
 
                     using GuildCommand found = new() { Action = GuildAction.Create, GuildName = GuildName, GuildTag = GuildTag };
                     await tcp.SendAsync(found, encrypt: true).ConfigureAwait(true);
-                    await UntilAsync(() => pushes.Guild.Name == GuildName, "the guild is founded").ConfigureAwait(true);
-                    await UntilAsync(() => pushes.Gold is > 0 and < 50000, "founding the guild is paid").ConfigureAwait(true);
+                    await Eventually.UntilAsync(() => pushes.Guild.Name == GuildName, "the guild is founded").ConfigureAwait(true);
+                    await Eventually.UntilAsync(() => pushes.Gold is > 0 and < 50000, "founding the guild is paid").ConfigureAwait(true);
 
                     gold = pushes.Gold;
                     quest = pushes.Quest;
@@ -118,12 +117,12 @@ public sealed class HostRestartStateTests
                 await using (tcp.ConfigureAwait(true))
                 {
                     using Pushes pushes = new(tcp);
-                    await LoginAsync(tcp).ConfigureAwait(true);
+                    await LoginAsync(tcp, directory.FullName).ConfigureAwait(true);
                     _ = await EnterAsync(tcp).ConfigureAwait(true);
 
                     using PetCommand summon = new() { Action = PetAction.Summon, Slot = 1 };
                     await tcp.SendAsync(summon, encrypt: true).ConfigureAwait(true);
-                    await UntilAsync(() => pushes.ActiveSlot == 1, "the second pet follows").ConfigureAwait(true);
+                    await Eventually.UntilAsync(() => pushes.ActiveSlot == 1, "the second pet follows").ConfigureAwait(true);
                 }
             }).ConfigureAwait(true);
 
@@ -133,10 +132,10 @@ public sealed class HostRestartStateTests
                 await using (tcp.ConfigureAwait(true))
                 {
                     using Pushes pushes = new(tcp);
-                    await LoginAsync(tcp).ConfigureAwait(true);
+                    await LoginAsync(tcp, directory.FullName).ConfigureAwait(true);
                     (await EnterAsync(tcp).ConfigureAwait(true)).Should().Be(characterId);
 
-                    await UntilAsync(
+                    await Eventually.UntilAsync(
                         () => pushes.Gold == gold && pushes.Quest == quest && pushes.ActiveSlot == 1 && pushes.Guild.Name == GuildName,
                         "gold, quest, pet and guild come back").ConfigureAwait(true);
                     pushes.PetCount.Should().Be(2);
@@ -248,11 +247,10 @@ public sealed class HostRestartStateTests
         }
     }
 
-    private static async Task RegisterAsync(TcpSession tcp)
+    private static async Task CreateCharacterAsync(TcpSession tcp, string directory)
     {
-        using AuthRegister register = new() { Username = Name, Password = Password, ClientProtocolVersion = WireProtocol.Version };
-        using AuthResult account = await tcp.RequestAsync<AuthResult>(register, s_request).ConfigureAwait(true);
-        account.Status.Should().Be(AuthStatus.Ok);
+        // The name is a listed owner, so the server made the account at its first start and no one can register it.
+        await LoginAsync(tcp, directory).ConfigureAwait(true);
 
         CharacterLook look = TestLooks.Human;
         using CharacterCreate create = new()
@@ -266,9 +264,15 @@ public sealed class HostRestartStateTests
         created.Status.Should().Be(OpStatus.Ok);
     }
 
-    private static async Task LoginAsync(TcpSession tcp)
+    private static async Task LoginAsync(TcpSession tcp, string directory)
     {
-        using AuthLogin login = new() { Username = Name, Password = Password, ClientProtocolVersion = WireProtocol.Version };
+        string file = Directory.GetFiles(directory, $"owner-{Name}.txt", SearchOption.AllDirectories).Should().ContainSingle().Which;
+        using AuthLogin login = new()
+        {
+            Username = Name,
+            Password = (await File.ReadAllTextAsync(file).ConfigureAwait(true)).Trim(),
+            ClientProtocolVersion = WireProtocol.Version,
+        };
         using AuthResult account = await tcp.RequestAsync<AuthResult>(login, s_request).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
     }
@@ -310,16 +314,6 @@ public sealed class HostRestartStateTests
         }
 
         return bag;
-    }
-
-    private static async Task UntilAsync(Func<bool> condition, string expected)
-    {
-        Stopwatch waited = Stopwatch.StartNew();
-        while (!condition())
-        {
-            waited.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(20), "{0}", expected);
-            await Task.Delay(50).ConfigureAwait(true);
-        }
     }
 
     private static ushort FreeTcpPort()

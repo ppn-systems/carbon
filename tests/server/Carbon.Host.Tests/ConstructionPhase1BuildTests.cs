@@ -16,6 +16,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
@@ -25,7 +26,6 @@ using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.Session;
 using Carbon.Progression.Achievements;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Infrastructure.Persistence.Sql;
+using Carbon.Testing;
 using Nalix.Codec.Security.Primitives;
 using Nalix.Environment.Random;
 using Carbon.Application.Identity;
@@ -34,7 +35,6 @@ using Xunit;
 using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Configuration.Ini;
-using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 

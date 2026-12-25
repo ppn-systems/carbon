@@ -25,6 +25,7 @@ using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Rift;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -96,7 +97,7 @@ public sealed partial class WorldMessageStreamTests
     // The header, the run, then the scenes of ScriptedRun/, each of which names what proves it got where it was going.
     private static async Task<Run> PlayAsync(List<string> marks)
     {
-        ScriptClock clock = new();
+        ManualClock clock = new(new DateTimeOffset(2026, 12, 24, 5, 0, 0, TimeSpan.Zero));
         Run run = new(clock);
         await new WorldHeader(run.Sink, clock, s_economy.Value).WriteAsync(marks).ConfigureAwait(true);
         await run.PlayAsync().ConfigureAwait(true);
@@ -144,9 +145,9 @@ public sealed partial class WorldMessageStreamTests
         return null;
     }
 
-    private sealed partial class Run(ScriptClock clock)
+    private sealed partial class Run(ManualClock clock)
     {
-        private readonly ScriptClock _clock = clock;
+        private readonly ManualClock _clock = clock;
         private readonly ICharacterStore _characters = Substitute.For<ICharacterStore>();
         private int _guid;
         private int _savedCalls;
@@ -291,7 +292,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     world.StepFixedTick();
                     this.Ticks++;
                 }
@@ -437,7 +438,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     directory.StepFixedTick();
                     this.Ticks++;
                 }
@@ -544,7 +545,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     directory.StepFixedTick();
                     this.Ticks++;
                 }
@@ -627,7 +628,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     directory.StepFixedTick();
                     this.Ticks++;
                 }
@@ -665,14 +666,16 @@ public sealed partial class WorldMessageStreamTests
                 Step(3);
             }
 
-            void ClearRoom()
+            // Until the next room's monsters stand, or after the boss room until the members are home.
+            void ClearRoom(int room)
             {
                 foreach (Entity monster in Monsters(rift))
                 {
                     rift.Simulation.DespawnEntity(monster);
                 }
 
-                Step(4 * TickRate);
+                int pause = room < RiftRules.MonsterRooms ? RiftRules.LastBlowSeconds + RiftRules.BreakSeconds : RiftRules.FarewellSeconds;
+                Step((pause + 1) * TickRate);
             }
 
             // Every pair of rules over the runs: fight a little in each, then clear it.
@@ -701,9 +704,9 @@ public sealed partial class WorldMessageStreamTests
                 Move(rift, State(rift, party[1]).Entity, pool + new Vector2(96f, 0f));
                 Step(2 * TickRate);
                 SetHealth(rift, State(rift, party[1]).Entity, 90f);
-                for (int room = 0; room < 4; room++)
+                for (int room = 0; room < RiftRules.Rooms; room++)
                 {
-                    ClearRoom();
+                    ClearRoom(room);
                 }
 
                 Step(2 * TickRate);

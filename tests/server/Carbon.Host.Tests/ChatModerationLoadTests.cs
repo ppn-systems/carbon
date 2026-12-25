@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
@@ -11,6 +10,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -125,7 +125,7 @@ public sealed class ChatModerationLoadTests
 
         public GatedStore Store { get; } = new();
 
-        public TimerClock Time { get; } = new();
+        public TimerClock Time { get; } = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
 
         public CountingSink Sink { get; } = new();
 
@@ -179,72 +179,6 @@ public sealed class ChatModerationLoadTests
         public Task<PendingLoad> NextLoadAsync() => _loads.Reader.ReadAsync().AsTask().WaitAsync(s_limit);
 
         public Task<ChatModerationRecord> NextSaveAsync() => _saves.Reader.ReadAsync().AsTask().WaitAsync(s_limit);
-    }
-
-    // A clock whose delays end only when the test moves it.
-    private sealed class TimerClock : TimeProvider
-    {
-        private readonly List<ManualTimer> _timers = [];
-        private readonly Channel<bool> _armed = Channel.CreateUnbounded<bool>();
-        private DateTimeOffset _now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-        {
-            ManualTimer timer = new(callback, state, _now + dueTime);
-            lock (_timers)
-            {
-                _timers.Add(timer);
-            }
-
-            _ = _armed.Writer.TryWrite(true);
-            return timer;
-        }
-
-        // A pause follows a failed load: it arms a timer.
-        public Task NextTimerAsync() => _armed.Reader.ReadAsync().AsTask().WaitAsync(s_limit);
-
-        public void Advance(TimeSpan by)
-        {
-            _now += by;
-            ManualTimer[] due;
-            lock (_timers)
-            {
-                due = [.. _timers.Where(t => t.Due <= _now)];
-                _ = _timers.RemoveAll(t => t.Due <= _now);
-            }
-
-            foreach (ManualTimer timer in due)
-            {
-                timer.Fire();
-            }
-        }
-
-        private sealed class ManualTimer(TimerCallback callback, object? state, DateTimeOffset due) : ITimer
-        {
-            private bool _disposed;
-
-            public DateTimeOffset Due => due;
-
-            public void Fire()
-            {
-                if (!_disposed)
-                {
-                    callback(state);
-                }
-            }
-
-            public bool Change(TimeSpan dueTime, TimeSpan period) => !_disposed;
-
-            public void Dispose() => _disposed = true;
-
-            public ValueTask DisposeAsync()
-            {
-                this.Dispose();
-                return ValueTask.CompletedTask;
-            }
-        }
     }
 
     private sealed class CountingSink : IChatOutboundSink

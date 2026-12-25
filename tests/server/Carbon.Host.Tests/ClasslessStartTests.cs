@@ -17,10 +17,10 @@ using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

@@ -16,6 +16,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
 using Carbon.Infrastructure.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using NSubstitute;
@@ -23,7 +24,6 @@ using Xunit;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Config;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

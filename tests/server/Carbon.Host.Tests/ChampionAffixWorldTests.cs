@@ -13,10 +13,10 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -61,7 +61,7 @@ public sealed class ChampionAffixWorldTests
         RecordingOutboundSink sink = new();
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
-            Time = new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+            Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
             Creatures = creatures,
             Entropy = TestGameplayEntropy.Create(1UL),
             StatusEffects = s_marking,
@@ -128,9 +128,4 @@ public sealed class ChampionAffixWorldTests
 
     private static CharacterRecord Character(string name) =>
         new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

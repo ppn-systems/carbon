@@ -70,6 +70,21 @@ public enum CommandFeedbackCode : byte
     /// <summary>No console target was given where a player is required. Args: <c>[usage]</c>.</summary>
     ConsoleRequiresPlayer = 19,
 
+    /// <summary>The command could not be carried out; the server's log has the reason (ADR-137). Args: <c>[command]</c>.</summary>
+    Failed = 20,
+
+    /// <summary>A step of <c>/ban</c> failed, the others ran (ADR-137). Args: <c>[account, stepToken]</c>.</summary>
+    BanStepFailed = 21,
+
+    /// <summary>
+    /// The name is an account and also the hero of another account, so nothing was changed (ADR-137).
+    /// Args: <c>[name, otherAccount]</c>.
+    /// </summary>
+    AccountAmbiguous = 22,
+
+    /// <summary>A journey an operator ordered was refused (ADR-137). Args: <c>[player, reasonToken]</c>.</summary>
+    JourneyRefused = 23,
+
     // ── Info & Confirmations (40–120) ────────────────────────────────────────
 
     /// <summary>Header line for <c>/help</c> command listing. Args: <c>[page, totalPages, count]</c>.</summary>
@@ -203,6 +218,9 @@ public enum CommandFeedbackCode : byte
 
     /// <summary>Player gameplay mode updated (<c>/gamemode</c>). Args: <c>[player, modeToken]</c>.</summary>
     GameModeUpdated = 83,
+
+    /// <summary>A long command has begun; its answer follows (ADR-137). Args: <c>[command]</c>.</summary>
+    CommandStarted = 84,
 
     /// <summary>The seasonal event was switched (ADR-109 D6). Args: the season code, <c>off</c> or <c>auto</c>.</summary>
     SeasonSet = 96,

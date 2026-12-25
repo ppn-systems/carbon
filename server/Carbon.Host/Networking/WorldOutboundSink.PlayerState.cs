@@ -493,6 +493,7 @@ internal sealed partial class WorldOutboundSink
             pkt.KillerArchetypeId = death.KillerArchetypeId;
             pkt.GoldDropped = death.GoldDropped;
             pkt.LootLifetimeSeconds = death.LootLifetimeSeconds;
+            pkt.ReviveDiamonds = death.ReviveDiamonds;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

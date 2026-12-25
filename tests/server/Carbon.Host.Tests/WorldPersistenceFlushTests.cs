@@ -13,10 +13,10 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Data;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

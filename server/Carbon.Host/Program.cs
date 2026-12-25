@@ -21,6 +21,7 @@ using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
+using Carbon.Host.Identity;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
@@ -89,6 +90,12 @@ public static class Program
         {
             logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
         }
+
+        // Before the stores and freed after them: a second SIGTERM while they close must not end the process. Until the
+        // countdown exists, and after its one notice, the signal cancels the stop, which the run then finds cancelled.
+        using CancellationTokenSource cts = new();
+        StopCountdown? countdown = null;
+        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger, () => countdown?.TryTerminate(operations.StopNoticeSeconds) == true);
 
         // A local world is one SQLite file that the host holds in memory and writes whole, so only one host may have it.
         // Taken before the database is touched and declared before the stores, so it is freed after their last write.
@@ -253,16 +260,19 @@ public static class Program
         AchievementCatalog achievementCatalog = config.Catalog.TryGet(AchievementCatalog.DocumentName, out ConfigCatalogEntry? achievementsEntry)
             ? AchievementCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(achievementsEntry.Utf8.Span))
             : AchievementCatalog.LoadEmbedded();
-        AchievementLedger achievements = new(
+        AchievementBook achievementBook = new(achievementCatalog);
+        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat, social);
+        AchievementStorage achievementStorage = new(
+            achievementBook,
+            achievementAnnouncer,
             achievementCatalog,
             stores.Achievements,
-            outboundSink,
-            chat,
-            world.DefaultWorld.Progression.GetEquivalentStage,
             new StoredAchievementHistory(stores.Codex, stores.Tower, creatureContent.Catalog),
-            social,
             logger);
+        AchievementLedger achievements = new(
+            achievementBook, achievementStorage, achievementAnnouncer, world.DefaultWorld.Progression.GetEquivalentStage);
         world.Achievements = achievements;
+        world.AchievementStorage = achievementStorage;
         social.Achievements = achievements;
 
         // ADR-110: letters live in the store; only their world steps run on the tick.
@@ -351,21 +361,28 @@ public static class Program
             return 0;
         }
 
-        using CancellationTokenSource cts = new();
+        // Before anybody can connect: until the account exists, any client could register an owner's name (ADR-137).
+        if (!options.Singleplayer)
+        {
+            string settingsDirectory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(ConfigurationManager.Instance.ConfigFilePath))!;
+            await new OwnerAccountProvisioner(stores.Accounts, hasher, new OwnerPasswordFile(settingsDirectory), TimeProvider.System, logger)
+                .ProvisionAsync(OwnerAccountList.Parse(options.OwnerAccounts))
+                .ConfigureAwait(false);
+        }
+
         Console.CancelKeyPress += (_, e) =>
         {
             e.Cancel = true;
             cts.Cancel();
         };
         ServerTexts texts = ServerTexts.Load();
-        StopCountdown countdown = new(
+        countdown = new(
             line => chat.BroadcastAnnouncement(string.Empty, line),
             cts.Cancel,
             doors,
             texts.Lines("server.stop_in"),
             texts.Lines("server.stop_cancelled"),
             TimeProvider.System);
-        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger, () => countdown.TryTerminate(operations.StopNoticeSeconds));
 
         TickStatistics statistics = new(options.TickRate, TimeProvider.System);
         world.FlushObserver = statistics;
@@ -458,7 +475,8 @@ public static class Program
             auction,
             party,
             mail,
-            passwords: passwords);
+            passwords: passwords,
+            commandAnswers: outboundSink);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.

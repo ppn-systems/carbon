@@ -18,14 +18,15 @@ using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Tower;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using FluentAssertions;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
@@ -59,7 +60,7 @@ internal sealed class TowerWorldFixture : IDisposable
 
     public ITowerStore Store { get; }
 
-    public FixedTime Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
+    public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
     public RecordingOutboundSink Sink { get; }
 
@@ -96,7 +97,7 @@ internal sealed class TowerWorldFixture : IDisposable
             MaxHealth: 100f,
             SelectedHotbarSlot: 2,
             InventoryBlob: InventoryBinaryCodec.Serialize(bag),
-            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            UpdatedAtUtc: ManualClock.DefaultStart,
             WorldId: "skyhaven",
             Quest: quest);
         ulong connection = ++_nextConnection;
@@ -188,11 +189,15 @@ internal sealed class TowerWorldFixture : IDisposable
         this.Step(1);
     }
 
-    /// <summary>Clears the current floor and waits out the rest, until the next wave stands.</summary>
+    /// <summary>
+    /// Clears the current floor and waits out the pause: until the next wave stands, or after the top floor until the
+    /// climber is home.
+    /// </summary>
     public void ClimbOneFloor()
     {
+        bool top = this.Sink.TowerStatuses[^1].Status.Floor >= TowerRules.FloorCount;
         this.ClearWave();
-        this.Step((BreakSeconds * TickRate) + 1);
+        this.Step(((top ? TowerRules.FarewellSeconds : BreakSeconds) * TickRate) + 1);
     }
 
     /// <summary>Leaves a monster one hit from death.</summary>
@@ -255,11 +260,4 @@ internal sealed class TowerWorldFixture : IDisposable
     });
 
     internal sealed record Climber(ulong Connection, CharacterRecord Record);
-
-    internal sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-    }
 }

@@ -32,9 +32,9 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -527,13 +527,6 @@ public sealed class PetWorldTests
         f.LastStatus.Result.Should().Be(PetResult.Refused);
     }
 
-    private sealed class AdjustableTime : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-    }
-
     private sealed class CountingObserver : IWorldLifecycleObserver
     {
         public int Kills { get; private set; }
@@ -595,7 +588,7 @@ public sealed class PetWorldTests
             }
 
             _creatures = _creatures with { Pets = PetRules.LoadFromJson(pets, _creatures.Catalog) };
-            this.Time = new AdjustableTime();
+            this.Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             this.Sink = new RecordingOutboundSink();
             this.World = TestWorld.Create(this.Sink, d => d with
             {
@@ -624,7 +617,7 @@ public sealed class PetWorldTests
 
         public GameEconomy Economy { get; }
 
-        public AdjustableTime Time { get; }
+        public ManualClock Time { get; }
 
         public RecordingOutboundSink Sink { get; }
 

@@ -8,10 +8,10 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

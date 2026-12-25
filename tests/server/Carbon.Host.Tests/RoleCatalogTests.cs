@@ -9,6 +9,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Application.Permissions;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Security;
 using Xunit;
@@ -222,18 +223,14 @@ public sealed class RoleCatalogTests
             cts,
             onControlLine: received.Add);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(2);
-        while (!cts.IsCancellationRequested && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(15).ConfigureAwait(true);
-        }
+        _ = await Eventually.HoldsAsync(() => cts.IsCancellationRequested).ConfigureAwait(true);
 
         cts.IsCancellationRequested.Should().BeTrue("EOF on stdin must still cancel host shutdown");
         received.Should().Equal("CHEATS 1", "CHEATS 0");
     }
 
     [Fact]
-    public void CommandCaller_CanActOnAndCanAssign_RespectsPriorityAndConsoleBypass()
+    public void CommandCaller_Outranks_IsStrictAndTheConsoleOutranksAll()
     {
         RoleCatalog catalog = RoleCatalog.CreateDefault();
         CompiledRole player = catalog.ResolveRoleOrDefault("player");
@@ -244,16 +241,9 @@ public sealed class RoleCatalogTests
         CommandCaller modCaller = new(1UL, Guid.NewGuid(), "Mod", mod, isConsole: false);
         CommandCaller consoleCaller = new(0UL, Guid.Empty, "CONSOLE", player, isConsole: true);
 
-        modCaller.CanActOn(player).Should().BeTrue();
-        modCaller.CanActOn(mod).Should().BeFalse("same priority peer must be protected");
-        modCaller.CanActOn(gm).Should().BeFalse("higher priority target must be protected");
-
-        modCaller.CanAssign(player).Should().BeTrue();
-        modCaller.CanAssign(mod).Should().BeTrue("caller can assign up to its own priority");
-        modCaller.CanAssign(gm).Should().BeFalse();
-        modCaller.CanAssign(owner).Should().BeFalse();
-
-        consoleCaller.CanActOn(owner).Should().BeTrue("console caller bypasses peer hierarchy");
-        consoleCaller.CanAssign(owner).Should().BeTrue("console caller can assign any role");
+        modCaller.Outranks(player).Should().BeTrue();
+        modCaller.Outranks(mod).Should().BeFalse("a peer is neither a target nor a role to hand out");
+        modCaller.Outranks(gm).Should().BeFalse();
+        consoleCaller.Outranks(owner).Should().BeTrue("the console outranks all");
     }
 }

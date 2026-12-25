@@ -19,10 +19,10 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Maps.Props.Growth;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

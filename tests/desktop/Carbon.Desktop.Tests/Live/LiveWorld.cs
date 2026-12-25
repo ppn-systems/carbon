@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Testing;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -43,6 +45,10 @@ internal sealed class LiveWorld : IAsyncDisposable
     public const string Overworld = "overworld";
     public const float TileSize = LiveServer.TileSize;
 
+    // The CI step of the live scenarios has three minutes for all of them.
+    private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan s_askAgain = TimeSpan.FromMilliseconds(500);
+
     private readonly List<LiveHeroClient> _heroes = [];
     private readonly List<LiveHeroClient> _devices = [];
     private readonly LiveServer _server;
@@ -67,6 +73,8 @@ internal sealed class LiveWorld : IAsyncDisposable
 
         throw new ArgumentException($"no world '{worldId}'", nameof(worldId));
     }
+
+    public ulong ConnectionOf(LiveHeroClient hero) => _server.ConnectionOf(hero.Name);
 
     public uint Item(string code) => this.Economy.Items.ResolveId(code);
 
@@ -122,12 +130,27 @@ internal sealed class LiveWorld : IAsyncDisposable
         return device.Client;
     }
 
-    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds; fails after 10 seconds.</summary>
+    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds, at least one of them; fails after 10 seconds.</summary>
     /// <param name="until">The condition.</param>
     /// <param name="expected">What the failure says was expected.</param>
     /// <param name="ask">Sends a query again, at the start and then every half second, for an answer the server only gives when asked.</param>
-    public Task UntilAsync(Func<bool> until, string expected, Action? ask = null) =>
-        LiveWait.UntilAsync(this.FrameAsync, until, expected, ask);
+    public async Task UntilAsync(Func<bool> until, string expected, Action? ask = null)
+    {
+        Stopwatch? asked = null;
+        async Task AskAndRunFrameAsync()
+        {
+            if (ask is not null && (asked is null || asked.Elapsed >= s_askAgain))
+            {
+                ask();
+                asked = Stopwatch.StartNew();
+            }
+
+            await this.FrameAsync().ConfigureAwait(true);
+        }
+
+        await AskAndRunFrameAsync().ConfigureAwait(true);
+        await Eventually.UntilAsync(until, expected, AskAndRunFrameAsync, pauseMilliseconds: 0, s_limit).ConfigureAwait(true);
+    }
 
     /// <summary>Fails unless every one of <paramref name="packets"/> reached a handler of this server.</summary>
     /// <remarks>The guard <c>LiveTestRulesTests</c> reads these calls.</remarks>
