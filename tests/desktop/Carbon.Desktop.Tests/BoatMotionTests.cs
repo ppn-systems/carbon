@@ -72,7 +72,20 @@ public sealed class BoatMotionTests
         later.Hull.Should().Be(first.Hull);
         later.SailorFoot.Should().Be(first.SailorFoot);
         later.Stroke.Should().Be(first.Stroke);
-        stage.Choreography.Wake.CountAt(stage.Choreography.Wake.SlotOf(BoatStage.Sailor), 10.5f).Should().BeGreaterThan(0, "a wake is left, and fades in place");
+    }
+
+    [Fact]
+    public void ReducedMotion_StillLeavesAWake_WhichFadesWhereItIs()
+    {
+        BoatStage stage = new();
+        float time = 10f;
+        for (int i = 0; i < 40; i++)
+        {
+            time += Step;
+            _ = stage.Frame(BoatStage.Boat(BoatStage.Sailing), time, velocity: new Vector2(150f, 0f), feel: BoatStage.Reduced, foot: BoatStage.Foot + new Vector2(150f * Step * i, 0f));
+        }
+
+        stage.Choreography.Wake.CountAt(stage.Choreography.Wake.SlotOf(BoatStage.Sailor), time).Should().BeGreaterThan(0);
     }
 
     [Fact]
