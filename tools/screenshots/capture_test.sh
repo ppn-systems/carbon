@@ -14,7 +14,13 @@ ulimit -c 0 # a server that aborts on purpose leaves no core
 mkdir -p "$TREE"/{bin,home,seen,tools/screenshots,resources/localization} \
     "$TREE/artifacts/bin/Carbon.ScreenshotTool/release" "$TREE/server/bin/Carbon.Host/debug"
 cp "$SOURCE"/*.sh "$TREE/tools/screenshots/"
-: >"$TREE/tools/screenshots/contact_sheet.py"
+# Like the real one, it finds nothing to lay out when no scenario left a picture.
+cat >"$TREE/tools/screenshots/contact_sheet.py" <<'STUB'
+import os
+import sys
+
+sys.exit(0 if any(name.endswith(".bmp") for name in os.listdir(sys.argv[1])) else 1)
+STUB
 : >"$TREE/resources/localization/en.ini"
 : >"$TREE/artifacts/bin/Carbon.ScreenshotTool/release/Carbon.ScreenshotTool.dll"
 : >"$TREE/server/bin/Carbon.Host/debug/Carbon.Host.dll"
@@ -91,14 +97,16 @@ fail() {
 }
 
 OUTPUT=""
+STATUS=0
 capture() { # $1 = out folder relative to the tree or absolute, then KEY=VALUE words for the script; scenarios on stdin
     local out="$1"
     shift
     cat >"$TREE/scenarios.txt"
     # A failed scenario makes the script fail: what it says and leaves is what the cases judge.
+    STATUS=0
     OUTPUT="$(cd "$TREE" && env HOME="$TREE/home" PATH="$TREE/bin:$PATH" STUB_DIR="$TREE" SCENARIOS="$TREE/scenarios.txt" \
         SKIP_BUILD=1 SERVER_ARTIFACTS="$TREE/server" COMPANION_HEAD_START=0 COMPANION_ENV= "$@" \
-        tools/screenshots/capture.sh "$out" 2>&1)" || true
+        tools/screenshots/capture.sh "$out" 2>&1)" || STATUS=$?
 }
 
 says() { [[ "$OUTPUT" == *"$1"* ]] || fail "$2: the output lacks '$1'"; }
@@ -142,6 +150,11 @@ case_name="a server that ends before it is ready"
 capture out <<<'boot | STUB_SERVER=noboot |'
 says "[capture] boot: the server ended with exit code 3, last log lines:" "$case_name"
 has out/boot.server.log "$case_name"
+
+case_name="a run whose only scenario fails"
+capture only <<<'alone | | STUB_CLIENT=fail'
+says "[capture] failed: alone" "$case_name"
+(( STATUS != 0 )) || fail "$case_name: the script succeeded"
 
 case_name="a scenario that succeeds"
 for stale in server.log client.log companion.log crashreport.json dmp; do echo stale >"$TREE/out/good.$stale"; done

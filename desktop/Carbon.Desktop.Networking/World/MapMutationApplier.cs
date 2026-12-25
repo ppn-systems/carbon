@@ -395,7 +395,7 @@ internal sealed class MapMutationApplier
                 HarvestTier: 0,
                 IsDestroyed: false,
                 WasTierBlocked: false,
-                Structure: existing.Type));
+                Structure: (StructureKind)structureType));
             return;
         }
 
