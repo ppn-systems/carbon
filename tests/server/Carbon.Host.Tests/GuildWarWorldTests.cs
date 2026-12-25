@@ -399,7 +399,6 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
             TicksUntilNextPulse: 30U,
             Stacks: 1,
             MaxStacks: 1,
-            IsDamage: true,
             Lethal: true,
             IsPercentMaxHealth: true));
         f.Step(31);

@@ -173,7 +173,6 @@ public sealed class StatusEffectCatalog
             PulseIntervalTicks: SecondsToTicks(definition.TickIntervalSeconds, tickRate),
             Stacks: Math.Clamp(stacks, (byte)1, definition.MaxStacks),
             MaxStacks: definition.MaxStacks,
-            IsDamage: true,
             Stacking: definition.Stacking,
             MoveSpeedMultiplier: moveSpeed,
             DurationTicks: duration,

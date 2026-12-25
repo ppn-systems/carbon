@@ -156,11 +156,11 @@ internal sealed class BoutService
         // A pulse the opponent's strike caused does the same share as the strike. Scale the pulse itself, not what it
         // removed: that is capped at the health left, so sharing it out would never finish a fighter.
         float applied = pulse.Applied;
-        if (pulse.IsDamage && applied > 0f && fighter.IsOpponent(pulse.Caster))
+        if (applied > 0f && fighter.IsOpponent(pulse.Caster))
         {
             float before = hp.Current + applied;
             float nominal = pulse.IsPercentMaxHealth ? pulse.TotalMagnitude * hp.Max : pulse.TotalMagnitude;
-            float floor = pulse.Lethal ? 0f : MathF.Min(1f, before);
+            float floor = StatusPulseRule.Floor(before, pulse.Lethal);
             float after = MathF.Max(floor, before - (nominal * ActiveDuel.DamageFactor));
             applied = before - after;
             hp = new HealthComponent(after, hp.Max);

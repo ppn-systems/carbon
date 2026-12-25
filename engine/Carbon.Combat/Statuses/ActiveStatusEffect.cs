@@ -13,13 +13,12 @@ namespace Carbon.Combat.Statuses;
 /// <param name="EffectId">Status effect definition identifier.</param>
 /// <param name="Caster">Source entity that applied the status.</param>
 /// <param name="ControlMask">Crowd-control flags contributed while active.</param>
-/// <param name="MagnitudePerStack">Healing or damage magnitude per stack per pulse.</param>
+/// <param name="MagnitudePerStack">Damage magnitude per stack per pulse.</param>
 /// <param name="RemainingTicks">Remaining duration in simulation ticks.</param>
 /// <param name="PulseIntervalTicks">Ticks between periodic pulses (0 for non-pulsing buffs/CC).</param>
 /// <param name="TicksUntilNextPulse">Countdown ticks until next periodic pulse.</param>
 /// <param name="Stacks">Current stack count.</param>
 /// <param name="MaxStacks">Maximum stack count permitted.</param>
-/// <param name="IsDamage"><see langword="true"/> for damage-over-time; <see langword="false"/> for heal-over-time.</param>
 /// <param name="Stacking">How a repeated application is merged.</param>
 /// <param name="MoveSpeedMultiplier">Movement speed multiplier while active (1 = none).</param>
 /// <param name="DurationTicks">Full duration of the latest application, for the client's duration ring.</param>
@@ -47,7 +46,6 @@ public readonly record struct ActiveStatusEffect(
     uint TicksUntilNextPulse = 0,
     byte Stacks = 1,
     byte MaxStacks = 1,
-    bool IsDamage = true,
     StatusStacking Stacking = StatusStacking.Stack,
     float MoveSpeedMultiplier = 1f,
     uint DurationTicks = 0,

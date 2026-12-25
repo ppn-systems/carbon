@@ -48,8 +48,7 @@ public sealed class CombatModuleTests
             PulseIntervalTicks: 2,
             TicksUntilNextPulse: 2,
             Stacks: 1,
-            MaxStacks: 3,
-            IsDamage: true);
+            MaxStacks: 3);
 
         buffer.ApplyOrRefresh(in poison);
         buffer.ApplyOrRefresh(in poison); // Stacks -> 2
@@ -129,8 +128,7 @@ public sealed class CombatModuleTests
             PulseIntervalTicks: 1,
             TicksUntilNextPulse: 1,
             Stacks: 1,
-            MaxStacks: 1,
-            IsDamage: true));
+            MaxStacks: 1));
 
         _ = world.Update(0.05);
 
@@ -149,8 +147,7 @@ public sealed class CombatModuleTests
             PulseIntervalTicks: 0,
             TicksUntilNextPulse: 0,
             Stacks: 1,
-            MaxStacks: 1,
-            IsDamage: false));
+            MaxStacks: 1));
 
         _ = world.Update(0.05);
         world.Entities.GetHealth(target).Current.Should().BeApproximately(85f, 0.001f);
