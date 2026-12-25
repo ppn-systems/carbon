@@ -25,7 +25,6 @@ using Carbon.Maps.Building;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Catalog.Tools;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Inventory;
@@ -91,7 +90,7 @@ internal sealed class InventoryService
         ArgumentNullException.ThrowIfNull(inventory);
         if (slotIndex < inventory.Capacity)
         {
-            ItemSlot slot = ToolUsagePolicy.GetWieldable(_itemRules(), inventory.GetSlot(slotIndex), ushort.MaxValue);
+            ItemSlot slot = inventory.GetSlot(slotIndex);
             if (!slot.IsEmpty && _itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def))
             {
                 return def.HarvestTier;

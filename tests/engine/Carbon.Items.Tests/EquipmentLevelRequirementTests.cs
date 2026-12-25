@@ -44,16 +44,11 @@ public sealed class EquipmentLevelRequirementTests
     }
 
     [Fact]
-    public void HeldWeapon_DealsDamageAndGivesBonusesRegardlessOfLevel()
+    public void HeldWeapon_AboveTheStartingTier_DealsDamage()
     {
         uint cleaver = s_rules.ItemCatalog.ResolveId("demon_cleaver");
         ItemSlot slot = new(cleaver, 1, 0UL, 300f);
-        InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
-        inv.SetSlot(0, slot);
-
-        ItemSlot atLevel1 = ToolUsagePolicy.GetWieldable(s_rules, in slot, 1);
-        atLevel1.Should().Be(slot);
-        ToolUsagePolicy.EvaluateCombatStrike(s_rules, in atLevel1).Damage.Should().BeGreaterThan(0f);
+        ToolUsagePolicy.EvaluateCombatStrike(s_rules, in slot).Damage.Should().BeGreaterThan(0f);
     }
 
     [Fact]

@@ -15,7 +15,6 @@ using Carbon.Progression.Characters;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;
-using Carbon.Items.Catalog.Tools;
 using Carbon.Progression.Config;
 
 namespace Carbon.Economy.Tests;
@@ -326,11 +325,10 @@ public sealed class EnchanterTests
         low.Defense.Should().BeGreaterThan(lowPlain.Defense);
         EnchantProfile.Sum(Rules, enchanted, byte.MaxValue).IsEmpty.Should().BeFalse();
 
-        // A held weapon is wieldable at any level.
+        // A held weapon gives its enchant lines too.
         uint cleaver = s_economy.Items.ResolveId("demon_cleaver");
         _ = new ItemEnchantments(0UL, 0).TryAppend(new EnchantLine(1, 5), out ItemEnchantments keen);
         ItemSlot weapon = new(cleaver, 1, 2UL, 100f, Enchantments: keen);
-        ToolUsagePolicy.GetWieldable(Rules, in weapon, playerLevel: 1).IsEmpty.Should().BeFalse();
         InventoryContainer held = new(PlayerInventoryLayout.TotalCapacity);
         held.SetSlot(0, weapon);
         EnchantProfile.Sum(Rules, held, 0).IsEmpty.Should().BeFalse();
