@@ -24,6 +24,8 @@ namespace Carbon.Desktop.Tests;
 [Collection(GameTextGroup.Name)]
 public sealed class MaterialSourceTests
 {
+    private static readonly string[] s_dropLists = ["entries", "guaranteed"];
+
     [Fact]
     public void EveryRawIngredientOfARecipe_HasASource()
     {
@@ -35,6 +37,35 @@ public sealed class MaterialSourceTests
         raw.Should().NotBeEmpty();
         raw.Where(static code => !ItemSources.All.TryGetValue(code, out ItemSource[]? sources) || sources.Length == 0)
             .Should().BeEmpty("a player must be able to learn where a material comes from");
+    }
+
+    [Fact]
+    public void EveryMaterialAMonsterDrops_NamesOneToThreeSources()
+    {
+        using JsonDocument items = Config("items");
+        using JsonDocument monsters = Config("monsters");
+        using JsonDocument loot = Config("loot");
+        HashSet<string> tables = [.. monsters.RootElement.GetProperty("monsters").EnumerateArray().Select(static m => m.GetProperty("lootTableId").GetString()!)];
+        HashSet<string> dropped =
+        [
+            .. from table in loot.RootElement.GetProperty("tables").EnumerateArray()
+               where tables.Contains(table.GetProperty("id").GetString()!)
+               from list in s_dropLists
+               where table.TryGetProperty(list, out _)
+               from entry in table.GetProperty(list).EnumerateArray()
+               where entry.TryGetProperty("item", out _)
+               select entry.GetProperty("item").GetString()!,
+        ];
+        string[] materials =
+        [
+            .. items.RootElement.GetProperty("items").EnumerateArray()
+                .Where(item => Is(item, "category", "resource") && dropped.Contains(item.GetProperty("code").GetString()!))
+                .Select(static item => item.GetProperty("code").GetString()!),
+        ];
+
+        materials.Length.Should().BeGreaterThan(26);
+        materials.Where(static code => !ItemSources.All.TryGetValue(code, out ItemSource[]? sources) || sources.Length is 0 or > 3)
+            .Should().BeEmpty("a player must be able to learn what drops a material");
     }
 
     [Fact]

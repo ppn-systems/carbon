@@ -15,6 +15,10 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
 10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only.
 
+## Words
+
+One thing has one name on every screen: the catalogue's, in both languages ([quests.md](../quests.md#words)).
+
 ## Shared parts
 
 The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own. Items, rows, cards, tabs, scroll bars, fields, dialogs and money have shared parts, listed in [hud-ui.md](hud-ui.md) with the windows that still draw their own; a new window draws none of its own.

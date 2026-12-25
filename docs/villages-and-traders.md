@@ -28,7 +28,7 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 ## 3. Wandering Trader ([ADR-089](adr/ADR-089-wandering-trader.md))
 
 - **Schedule (`WanderingSchedule`)**: every 2 hours of wall-clock time each village has a 15 % chance of a 30-minute visit, rolled from a secret server key and the village key, so it survives restarts. Skyhaven and the other worlds are never visited.
-- **Server (`WanderingTraderService`)**: once a second, tells each player within 400 tiles that the trader has arrived, and again at 5 minutes before departure (`SystemNoticeKind` 51, 52), and adds NPC `212` beside the well of a loaded village. A purchase after departure is refused.
+- **Server (`WanderingTraderService`)**: once a second, tells each player within 400 tiles that the trader has arrived, and again 5 minutes before departure with the minutes left (`SystemNoticeKind` 53, 54); whoever first comes in those 5 minutes hears only that it is leaving, and adds NPC `212` beside the well of a loaded village. A purchase after departure is refused.
 - **Wares (`traders.json → wanderer`)**: 5 slots of 1–3 units (a treasure map comes singly), gold only, 2–3 times the list price (`priceMarkupPercent` 150, variance 50), no buyback. The stock restocks once per 2-hour window, so one visit has one stock, shared by every player and kept in `trader_stock`.
 - **Desktop**: the arrival and leaving lines, a minimap icon of its own, and a trade window without a sell side.
 

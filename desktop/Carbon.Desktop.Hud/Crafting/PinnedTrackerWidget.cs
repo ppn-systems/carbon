@@ -174,7 +174,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
             card.Seen = synced;
             card.Ready = CraftStock.CanCraft(storage: null, slots, recipe) && world.LocalPlayerGold >= fee;
             card.Title = card.Ready ? GameText.Format("craft.tracker_ready", new TextArg("item", name)) : name;
-            string station = GameText.Get(CraftingText.StationKey(recipe.Station));
+            string station = GameText.Get(CraftingStationNames.Key(recipe.Station));
             card.Meta = feeKnown && fee > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"{station} · {GameText.Format("craft.fee", new TextArg("gold", fee))}")
                 : station;
