@@ -1598,7 +1598,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 _replication.Track(connectionId);
-                _seasons.ShowLocked(state, _currentTick);
+                _seasons.ShowLocked(state, _clock.CurrentTick);
                 _treasure.ShowLocked(state);
             }
         }
