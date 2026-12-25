@@ -181,6 +181,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly QuestService _questService;
     private readonly QuestGoals _questGoals;
     private readonly QuestStoredBest _questBest;
+    private readonly QuestEntry _questEntry;
 
     private readonly WorldChatService _chat;
 

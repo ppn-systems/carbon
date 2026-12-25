@@ -3,7 +3,6 @@
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
@@ -36,7 +35,6 @@ internal sealed class QuestService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly OutboundTickBuffer _outbound;
     private readonly WorldTables _tables;
-    private readonly CharacterPersistenceService _persistence;
     private readonly QuestRules _quests;
     private readonly IWorldClock _clock;
     private readonly BagLocks _bags;
@@ -46,7 +44,6 @@ internal sealed class QuestService
     private readonly PlayerUpdateReplicator _updates;
     private readonly QuestJournal _journal;
     private readonly QuestAcceptance _acceptance;
-    private readonly QuestStoredBest _storedBest;
 
     public QuestService(
         Lock gate,
@@ -55,11 +52,9 @@ internal sealed class QuestService
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         OutboundTickBuffer outbound,
         WorldTables tables,
-        CharacterPersistenceService persistence,
         QuestRules quests,
         QuestJournal journal,
         QuestAcceptance acceptance,
-        QuestStoredBest storedBest,
         IWorldClock clock,
         BagLocks bags,
         ICharacterChanges characters,
@@ -73,7 +68,6 @@ internal sealed class QuestService
         _actorsByNetworkId = actorsByNetworkId;
         _outbound = outbound;
         _tables = tables;
-        _persistence = persistence;
         _quests = quests;
         _clock = clock;
         _bags = bags;
@@ -83,7 +77,6 @@ internal sealed class QuestService
         _updates = updates;
         _journal = journal;
         _acceptance = acceptance;
-        _storedBest = storedBest;
     }
 
     /// <summary>Accepts the current quest; what the player already has counts at once.</summary>
@@ -214,30 +207,6 @@ internal sealed class QuestService
 
             _journal.Write(state, state.Quest.Track(tracked));
             return OpStatus.Ok;
-        }
-    }
-
-    /// <summary>The first quest of the chain is taken on entering the game (ADR-107 D2); every entry is told the state.</summary>
-    public void EnterQuestLocked(PlayerState state)
-    {
-        this.PlaceByIdLocked(state);
-        if (state.Quest is { Completed: 0, Accepted: false })
-        {
-            _acceptance.AcceptLocked(state);
-        }
-        else
-        {
-            _journal.Tell(state);
-            _storedBest.ReadLocked(state);
-        }
-    }
-
-    private void PlaceByIdLocked(PlayerState state)
-    {
-        CharacterQuest placed = state.Quest.FoundIn(_quests.Catalog);
-        if (placed != state.Quest)
-        {
-            _journal.Keep(state, placed);
         }
     }
 

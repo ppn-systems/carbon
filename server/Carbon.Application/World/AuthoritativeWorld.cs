@@ -461,9 +461,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _changes = new Persistence.CharacterChanges(_persistence, _codex, _questGoals);
         _questBest = new Quests.QuestStoredBest(_gate, _players, quests, _questGoals, _storedBests);
         QuestAcceptance questAcceptance = new(quests, questJournal, _questGoals, new Quests.QuestHeadStart(_chunkWorld, _construction), _questBest);
+        _questEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, _questBest);
         _questService = new Quests.QuestService(
             _gate, _players, _simulation, _actorsByNetworkId, _outbound, _tables,
-            _persistence, quests, questJournal, questAcceptance, _questBest, _clock, _bagLocks, _changes, _chat, _power, _updates);
+            quests, questJournal, questAcceptance, _clock, _bagLocks, _changes, _chat, _power, _updates);
 
         _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questGoals);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
@@ -1431,7 +1432,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             state.IsStatsDirty = true;
             state.Companion.News.Restate(!state.Pets.IsEmpty);
             _commerce.QueueWalletSync(state);
-            _questService.EnterQuestLocked(state);
+            _questEntry.EnterLocked(state);
             _shrines.SendSnapshotLocked(state);
 
             if (look is { } wanted && !state.SourceCharacter.Look.Equals(wanted) && _tables.Races.Check(in wanted) == CharacterLookStatus.Valid)
@@ -1656,7 +1657,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _worldBounties.OnPlayerEntered(character.Id);
             _codexSaver.OnPlayerEnteredLocked(playerState.SourceCharacter.Id);
             _codex.SeedEntryStateLocked(playerState, spawnBiome);
-            _questService.EnterQuestLocked(playerState);
+            _questEntry.EnterLocked(playerState);
             _shrines.SendSnapshotLocked(playerState);
             enteredPlayer = playerState;
             if (refunded || diedBeforeLogout || completedTraining || unsaved)
