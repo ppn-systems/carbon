@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.Statuses;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
 using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Configuration.Synced;

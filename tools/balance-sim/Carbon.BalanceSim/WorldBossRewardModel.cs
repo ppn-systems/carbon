@@ -39,7 +39,7 @@ internal static class WorldBossRewardModel
             for (int i = 0; i < Rolls; i++)
             {
                 WorldBossReward reward = table.Roll(
-                    i % table.Settings.Species.Count, stage, perHour * table.Settings.RewardHuntingHours, economy.Prices, ref random);
+                    table.Settings.Species[i % table.Settings.Species.Count].Monster, stage, perHour * table.Settings.RewardHuntingHours, economy.Prices, ref random);
                 gold += reward.Gold;
                 items += reward.MaterialCount == 0 ? 0d : economy.Prices.GetSellPrice(reward.MaterialId) * (double)reward.MaterialCount;
                 items += reward.BossMaterialId == 0U ? 0d : economy.Prices.GetSellPrice(reward.BossMaterialId);
