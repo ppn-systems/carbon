@@ -271,7 +271,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     }
 
     /// <summary>Starts guild wars (boot, after the guilds are loaded). Without a battlefield world there are none.</summary>
-    public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, ILogger? logger = null)
+    public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store)
     {
         ArgumentNullException.ThrowIfNull(roster);
         for (int i = 0; i < _worldList.Count; i++)
@@ -285,8 +285,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
                     this.ByWorldId(IsLasting, static world => world.Warfield),
                     _warWorld.WorldId,
                     _warWorld.TileSize,
-                    _shutdownDoors,
-                    logger);
+                    _shutdownDoors);
                 await _warWorld.AttachGuildWarAsync(roster, store, move => _ = moves.RunAsync(move)).ConfigureAwait(false);
                 _warWorld.War!.Unfit = connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId);
                 _warWorld.War!.IsReady = moves.CanGo;
@@ -316,7 +315,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private void AttachWayBack(AuthoritativeWorld arena, WorldTransferPurpose purpose, Func<Guid, bool> hasPlace, List<ArenaReturn> ways)
     {
         ArenaReturn back = new(
-            _transfers, arena.WorldId, _defaultWorldId, this.DefaultWorld.DefaultSpawnWorldPosition, purpose, hasPlace, _logger);
+            _transfers, arena.WorldId, _defaultWorldId, this.DefaultWorld.DefaultSpawnWorldPosition, purpose, hasPlace);
         arena.SetTowerReturnCallback(back.ReturnAsync);
         ways.Add(back);
     }
@@ -350,10 +349,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <summary>Gets or sets who hears players entering and leaving the world (the chat roster, ADR-058).</summary>
     public IPlayerPresenceObserver? Presence
     {
-        get => _sessions.Presence;
+        get => _sessions.Announcer.Observer;
         set
         {
-            _sessions.Presence = value;
+            _sessions.Announcer.Observer = value;
             for (int i = 0; i < _worldList.Count; i++)
             {
                 _worldList[i].Presence = value;

@@ -109,8 +109,7 @@ public sealed class WorldDirectoryLeftoverTests
         (int x, int y) = f.PlantWheat(Killer);
         f.Plots.Fails = true;
 
-        Func<Task> leave = async () => await f.TravelToTownAsync(Killer).ConfigureAwait(false);
-        await leave.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        await f.TravelToTownAsync(Killer).ConfigureAwait(true); // The journey answers Ok (ADR-138).
 
         // Whatever the world they are in now flushes, a crash here finds neither the plot nor the bag saved.
         await town.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -144,8 +143,7 @@ public sealed class WorldDirectoryLeftoverTests
         Guid id = f.Records[Killer].Id;
         _ = f.PlantWheat(Killer);
         f.Plots.Fails = true;
-        Func<Task> leave = async () => await f.TravelToTownAsync(Killer).ConfigureAwait(false);
-        await leave.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        await f.TravelToTownAsync(Killer).ConfigureAwait(true); // The journey answers Ok (ADR-138).
 
         f.Player("skyhaven", Killer).Wallet.TryCredit(CurrencyKind.Gold, 77L, CurrencyReason.WorldBoss, 1UL).IsOk.Should().BeTrue();
         town.MarkPlayerDirtyForTransfer(Killer);
@@ -187,8 +185,7 @@ public sealed class WorldDirectoryLeftoverTests
         Fixture f = new();
         _ = f.PlantWheat(Killer);
         f.Plots.Fails = true;
-        Func<Task> leave = async () => await f.TravelToTownAsync(Killer).ConfigureAwait(false);
-        await leave.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        await f.TravelToTownAsync(Killer).ConfigureAwait(true); // The journey answers Ok (ADR-138).
         PlayerState state = f.Player("skyhaven", Killer);
         state.Wallet.TryCredit(CurrencyKind.Gold, 500L, CurrencyReason.WorldBoss, 1UL).IsOk.Should().BeTrue();
 
@@ -283,7 +280,11 @@ public sealed class WorldDirectoryLeftoverTests
         {
             AuthoritativeWorld world = this.World(worldId);
             Vector2 at = world.DefaultSpawnWorldPosition;
-            world.TryEnterWorld(connection, this.Records[connection] with { WorldId = worldId, PositionX = at.X, PositionY = at.Y })
+            // A record that waits here to be saved is newer than the stored one.
+            CharacterRecord record = world.TryGetPendingCharacterSnapshot(this.Records[connection].Id, out CharacterRecord? waiting)
+                ? waiting!
+                : this.Records[connection];
+            world.TryEnterWorld(connection, record with { WorldId = worldId, PositionX = at.X, PositionY = at.Y })
                 .Status.Should().Be(OpStatus.Ok);
         }
 

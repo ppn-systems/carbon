@@ -45,7 +45,8 @@ public sealed class WorldJourneyRiftFaultTests
         Hero[] party = f.Party("Ash", "Birch", "Cedar");
 
         (await f.SendAsync(party[0], RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
-        time.When = () => f.WorldOf(party[0]).WorldId == "rift"; // Ash has arrived; Birch is entering.
+        // Ash has arrived; Birch has left Skyhaven and is entering.
+        time.When = () => f.WorldOf(party[0]).WorldId == "rift" && !f.Town.TryGetSessionByConnection(party[1].Connection, out _);
         (await f.SendAsync(party[1], RiftAction.Agree)).Error.Should().Be(RiftError.None);
         (await f.SendAsync(party[2], RiftAction.Agree)).Error.Should().Be(RiftError.None);
         f.Step(3);

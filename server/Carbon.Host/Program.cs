@@ -235,7 +235,7 @@ public static class Program
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         social.LoadGuildApplications(await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
 
-        await world.AttachGuildWarAsync(social, stores.GuildWar, logger).ConfigureAwait(false);
+        await world.AttachGuildWarAsync(social, stores.GuildWar).ConfigureAwait(false);
 
         // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
         Carbon.Application.Parties.PartyService party = new(new Carbon.Application.Parties.PartyRules(), outboundSink, chat, blocks: chat);

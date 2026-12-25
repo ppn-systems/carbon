@@ -55,7 +55,7 @@ internal static class HostStartupBindings
         IPacketMiddleware<IPacket>? probe = null)
     {
         builder = builder
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords))
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords, sessionSuperseded: new SupersededSessionCloser(transportRegistry, logger).Dismiss))
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))

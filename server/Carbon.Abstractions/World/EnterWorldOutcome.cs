@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 
@@ -64,4 +65,11 @@ public readonly record struct EnterWorldOutcome(
     byte[]? ProgressionBlob = null,
     string WorldId = "skyhaven",
     WorldKind WorldKind = WorldKind.TownHub,
-    string GeneratorKind = "skyhaven");
+    string GeneratorKind = "skyhaven")
+{
+    /// <summary>
+    /// Gets the other connections that played the character and were taken out of the world for this entry, whatever its
+    /// status: each is to be told and closed.
+    /// </summary>
+    public IReadOnlyList<ulong> EndedConnections { get; init; } = [];
+}

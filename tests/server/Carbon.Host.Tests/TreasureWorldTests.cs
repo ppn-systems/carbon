@@ -530,10 +530,12 @@ public sealed class TreasureWorldTests
     {
         GatedStore store = new();
         Fixture f = new(store: store);
-        CharacterRecord saved = f.Saved();
+        CharacterRecord entered = f.Saved();
         TaskCompletionSource<TreasureHuntRecord?> lastVisit = store.Loads[^1];
         f.World.LeaveWorld(Conn).Should().BeTrue();
-        f.World.TryEnterWorld(Conn, saved).Status.Should().Be(OpStatus.Ok);
+        f.World.TryGetPendingCharacterSnapshot(entered.Id, out CharacterRecord? saved).Should().BeTrue();
+        f.World.TryEnterWorld(Conn, saved!).Status.Should().Be(OpStatus.Ok);
+        f.World.RefreshPlayerVisibility(Conn);
         f.World.StepFixedTick();
 
         // Completed from the pool, so what waits for the row runs before this returns.
@@ -646,6 +648,7 @@ public sealed class TreasureWorldTests
 
             this.CharacterId = character.Id;
             this.World.TryEnterWorld(Conn, character).Status.Should().Be(OpStatus.Ok);
+            this.World.RefreshPlayerVisibility(Conn); // As the sign-in handler does.
             this.World.StepFixedTick();
         }
 
@@ -849,7 +852,10 @@ public sealed class TreasureWorldTests
 
         public async Task EnterAsync(CharacterRecord character)
         {
-            this.World.TryEnterWorld(Conn, character).Status.Should().Be(OpStatus.Ok);
+            // As the server does: a record that waits to be saved is newer than the one read before.
+            CharacterRecord newest = this.World.TryGetPendingCharacterSnapshot(character.Id, out CharacterRecord? waiting) ? waiting! : character;
+            this.World.TryEnterWorld(Conn, newest).Status.Should().Be(OpStatus.Ok);
+            this.World.RefreshPlayerVisibility(Conn);
             await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
             this.Step(1);
         }

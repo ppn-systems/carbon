@@ -1292,7 +1292,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _commerce.QueueWalletSync(state);
             this.EnterQuestLocked(state);
             _shrines.SendSnapshotLocked(state);
-            _treasure.ResendLocked(connectionId, characterId);
 
             if (look is { } wanted && !state.SourceCharacter.Look.Equals(wanted) && _races.Check(in wanted) == CharacterLookStatus.Valid)
             {
@@ -1343,8 +1342,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.WorldKind,
             this.GeneratorKind);
 
-    /// <summary>Ends every session of the character in this world. Its state stays pending here.</summary>
-    internal bool EndSessionsOf(Guid characterId)
+    /// <summary>
+    /// Ends every session of the character in this world and returns their connections. Its state stays pending here.
+    /// </summary>
+    internal List<ulong> EndSessionsOf(Guid characterId)
     {
         lock (_gate)
         {
@@ -1362,7 +1363,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _ = this.RemovePlayerLocked(connectionId);
             }
 
-            return connections.Count > 0;
+            return connections;
         }
     }
 
@@ -1398,10 +1399,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
     }
 
-    /// <summary>Spawns the record. <paramref name="unsaved"/> says the store does not hold it yet.</summary>
+    /// <summary>
+    /// Spawns the record. <paramref name="unsaved"/> says the store does not hold it yet. Answers
+    /// <see cref="OpStatus.Conflict"/> when a newer record waits here to be saved: the caller reads again.
+    /// </summary>
     internal EnterWorldOutcome Admit(ulong connectionId, CharacterRecord character, CharacterLook? look, bool unsaved)
     {
         ArgumentNullException.ThrowIfNull(character);
+        CharacterRecord given = character;
 
         if (look is { } wanted && !character.Look.Equals(wanted) && _races.Check(in wanted) == CharacterLookStatus.Valid)
         {
@@ -1417,6 +1422,22 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         lock (_gate)
         {
+            // A commit may have put goods into the waiting record since the caller read it (ADR-103 D9). One that was
+            // patched keeps the time of its snapshot. A character still playing here has no waiting record to lose.
+            bool playing = false;
+            foreach (KeyValuePair<ulong, PlayerState> pair in _players)
+            {
+                playing |= pair.Value.SourceCharacter.Id == given.Id;
+            }
+
+            if (!playing && _persistence.TryGetPending(_players.Values, given.Id, out CharacterRecord? waiting) && waiting is not null &&
+                (waiting.UpdatedAtUtc > given.UpdatedAtUtc ||
+                    (waiting.UpdatedAtUtc == given.UpdatedAtUtc &&
+                        (waiting.Gold != given.Gold || !ReferenceEquals(waiting.InventoryBlob, given.InventoryBlob)))))
+            {
+                return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            }
+
             if (_players.ContainsConnection(connectionId))
             {
                 _ = this.RemovePlayerLocked(connectionId);
@@ -1584,9 +1605,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         lock (_gate)
         {
-            if (_players.ContainsConnection(connectionId))
+            // The client knows the world now: what belongs to the visit is told after that (ADR-138).
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 _replication.Track(connectionId);
+                _seasons.ShowLocked(state, _currentTick);
+                _treasure.ShowLocked(state);
             }
         }
     }

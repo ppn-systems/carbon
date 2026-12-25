@@ -352,6 +352,7 @@ public sealed class SeasonWorldTests
                 Guid.NewGuid(), Guid.NewGuid(), $"Guest{connection}", 100UL, default, at.X, at.Y, 100f, 100f, 0,
                 InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch, WorldId: worldId);
             _directory.TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);
+            _directory.RefreshPlayerVisibility(connection); // As the sign-in handler does.
             world.Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
             return state!;
         }
