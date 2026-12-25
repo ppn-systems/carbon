@@ -189,7 +189,7 @@ internal static class CaptureWindowSamples
         float tile = MathF.Max(1f, world.ChunkWorld.TileSize);
         Vector2 at = world.LocalPlayerInterpolatedPosition / tile;
         ExploredMapArchive archive = hud.Explored;
-        archive.RecordDeathMarker(new Vector2((at.X - 14f) * tile, (at.Y + 10f) * tile), tile);
+        archive.Way.RecordDeath(new Vector2((at.X - 14f) * tile, (at.Y + 10f) * tile), tile);
         _ = archive.Pins.Add(at.X + 18f, at.Y - 12f, MapPinIconKind.Home, "Trại chính");
         _ = archive.Pins.Add(at.X - 22f, at.Y - 16f, MapPinIconKind.Treasure, "Old chest by the river bend");
         MapPinEntry? chosen = archive.Pins.Add(at.X + 20f, at.Y + 18f, MapPinIconKind.Danger, "Hang sói");

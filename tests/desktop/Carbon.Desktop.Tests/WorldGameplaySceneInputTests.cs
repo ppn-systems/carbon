@@ -251,7 +251,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.LocalDeath.Returns((DeathView?)null);
         this.Frame();
 
-        _scene.HudRenderer!.Explored.LootTrail.Should().NotBeNull();
+        _scene.HudRenderer!.Explored.Way.LootTrail.Should().NotBeNull();
     }
 
     [Fact]

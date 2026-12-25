@@ -23,8 +23,8 @@ internal sealed class WorldMapSidePanelPainter
     public static void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        ExploredMapArchive archive,
         MapPins pins,
+        WayMarker way,
         WorldMapUiState state,
         in WorldMapSidePanel panel,
         Vector2 mouse,
@@ -55,7 +55,7 @@ internal sealed class WorldMapSidePanelPainter
                 }
             }
 
-            bool tracked = IsTracked(archive, state, panel.Kind);
+            bool tracked = IsTracked(way, state, panel.Kind);
             RectangleF track = panel.TrackButton;
             UiButton.Draw(spriteBatch, skin, in track, tracked ? UiButtonKind.Secondary : UiButtonKind.Primary, UiButton.Resolve(in track, mouse, pointerDown));
             RectangleF delete = panel.DeleteButton;
@@ -67,7 +67,7 @@ internal sealed class WorldMapSidePanelPainter
             }
         }
 
-        int deathRows = WorldMapSidePanel.DeathRows(archive);
+        int deathRows = WorldMapSidePanel.DeathRows(way);
         for (int i = panel.List.Range.First; i < panel.List.Range.First + panel.List.Drawn; i++)
         {
             if (!panel.List.TryGetRect(i, out RectangleF row))
@@ -97,7 +97,7 @@ internal sealed class WorldMapSidePanelPainter
         state.PinScroll.Draw(spriteBatch, skin, in scroll, panel.List.Range, mouse);
     }
 
-    public static void DrawGlyphs(GeometryBatch batch, ExploredMapArchive archive, MapPins pins, in WorldMapSidePanel panel)
+    public static void DrawGlyphs(GeometryBatch batch, MapPins pins, WayMarker way, in WorldMapSidePanel panel)
     {
         if (panel.Kind == WorldMapInspectorKind.Pin)
         {
@@ -108,7 +108,7 @@ internal sealed class WorldMapSidePanelPainter
             }
         }
 
-        int deathRows = WorldMapSidePanel.DeathRows(archive);
+        int deathRows = WorldMapSidePanel.DeathRows(way);
         for (int i = panel.List.Range.First; i < panel.List.Range.First + panel.List.Drawn; i++)
         {
             if (!panel.List.TryGetRect(i, out RectangleF row))
@@ -124,7 +124,7 @@ internal sealed class WorldMapSidePanelPainter
             else
             {
                 MapPinEntry pin = pins.All[i - deathRows];
-                MapPinGlyphs.DrawPin(batch, at, pin.Icon, 5.2f, isActiveRoute: pin.Id == archive.ActivePinId);
+                MapPinGlyphs.DrawPin(batch, at, pin.Icon, 5.2f, isActiveRoute: pin.Id == way.ActivePinId);
             }
         }
     }
@@ -134,8 +134,8 @@ internal sealed class WorldMapSidePanelPainter
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         BitmapFont font,
-        ExploredMapArchive archive,
         MapPins pins,
+        WayMarker way,
         WorldMapUiState state,
         in WorldMapSidePanel panel,
         Vector2 mouse,
@@ -151,7 +151,7 @@ internal sealed class WorldMapSidePanelPainter
 
         if (panel.Kind != WorldMapInspectorKind.None)
         {
-            this.DrawInspectorText(spriteBatch, skin, font, archive, pins, state, in panel, mouse, pointerDown, now);
+            this.DrawInspectorText(spriteBatch, skin, font, pins, way, state, in panel, mouse, pointerDown, now);
         }
 
         if (panel.List.Bounds.Height <= 0f)
@@ -165,7 +165,7 @@ internal sealed class WorldMapSidePanelPainter
             font, header, new Vector2(panel.ListHead.X + 10f, panel.ListHead.Y + 8f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
 
         string? cut = null;
-        int deathRows = WorldMapSidePanel.DeathRows(archive);
+        int deathRows = WorldMapSidePanel.DeathRows(way);
         for (int i = panel.List.Range.First; i < panel.List.Range.First + panel.List.Drawn; i++)
         {
             if (!panel.List.TryGetRect(i, out RectangleF row))
@@ -176,7 +176,7 @@ internal sealed class WorldMapSidePanelPainter
             bool death = i < deathRows;
             MapPinEntry? pin = death ? null : pins.All[i - deathRows];
             string text = pin is null ? GameText.Get("world_map.death_marker") : pin.Name;
-            bool routed = pin is null ? archive.IsTrackingDeath : pin.Id == archive.ActivePinId;
+            bool routed = pin is null ? way.IsTrackingDeath : pin.Id == way.ActivePinId;
             float width = row.Width - 60f;
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch, font, text, new Vector2(row.X + 28f, row.Y + 9f), width, routed ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
@@ -190,15 +190,15 @@ internal sealed class WorldMapSidePanelPainter
         return cut;
     }
 
-    private static bool IsTracked(ExploredMapArchive archive, WorldMapUiState state, WorldMapInspectorKind kind) =>
-        kind == WorldMapInspectorKind.Death ? archive.IsTrackingDeath : archive.ActivePinId == state.SelectedPinId;
+    private static bool IsTracked(WayMarker way, WorldMapUiState state, WorldMapInspectorKind kind) =>
+        kind == WorldMapInspectorKind.Death ? way.IsTrackingDeath : way.ActivePinId == state.SelectedPinId;
 
     private void DrawInspectorText(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         BitmapFont font,
-        ExploredMapArchive archive,
         MapPins pins,
+        WayMarker way,
         WorldMapUiState state,
         in WorldMapSidePanel panel,
         Vector2 mouse,
@@ -207,7 +207,7 @@ internal sealed class WorldMapSidePanelPainter
     {
         bool death = panel.Kind == WorldMapInspectorKind.Death;
         (float tileX, float tileY) = death
-            ? archive.LastDeathTile ?? default
+            ? way.LastDeathTile ?? default
             : pins.Find(state.SelectedPinId) is { } pin ? (pin.TileX, pin.TileY) : default;
         string coords = _coords.Get(
             ((int)MathF.Floor(tileX), (int)MathF.Floor(tileY), GameText.Current.Version),
@@ -227,7 +227,7 @@ internal sealed class WorldMapSidePanelPainter
 
         RectangleF track = panel.TrackButton;
         UiButton.DrawLabel(
-            spriteBatch, font, GameText.Get(IsTracked(archive, state, panel.Kind) ? "world_map.stop_route" : "world_map.start_route"), in track, UiButton.Resolve(in track, mouse, pointerDown));
+            spriteBatch, font, GameText.Get(IsTracked(way, state, panel.Kind) ? "world_map.stop_route" : "world_map.start_route"), in track, UiButton.Resolve(in track, mouse, pointerDown));
         RectangleF delete = panel.DeleteButton;
         bool asked = state.IsAskingToDelete(death ? WorldMapUiState.DeathMarker : state.SelectedPinId, now);
         UiButton.DrawLabel(

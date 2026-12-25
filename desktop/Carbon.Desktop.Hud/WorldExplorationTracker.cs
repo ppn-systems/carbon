@@ -48,7 +48,7 @@ internal sealed class WorldExplorationTracker
         this.Archive.RecordAroundPlayer(world.ChunkWorld, art, world.LocalPlayerInterpolatedPosition, frameDt, maxChunksToBake: maxChunksToBake);
         this.FollowDeath(world);
 
-        if (this.Archive.CheckArrival(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize, 5f, out string arrivedLabel))
+        if (this.Archive.Way.CheckArrival(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize, 5f, out string arrivedLabel))
         {
             toasts.Push(GameText.Format("world_map.arrived_toast", new TextArg("name", arrivedLabel)));
         }
@@ -75,7 +75,7 @@ internal sealed class WorldExplorationTracker
                 _dead = true;
                 float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
                 Vector2 tile = world.LocalPlayerInterpolatedPosition / tileSize;
-                this.Archive.RecordDeathMarker(world.LocalPlayerInterpolatedPosition, tileSize);
+                this.Archive.Way.RecordDeath(world.LocalPlayerInterpolatedPosition, tileSize);
                 _fallen = death.Loot is { } loot ? new DeathLootTrail(world.WorldId, tile.X, tile.Y, loot) : null;
                 _fallenCharacter = world.ActiveCharacterName;
             }
@@ -85,7 +85,7 @@ internal sealed class WorldExplorationTracker
 
         if (_fallen is { } trail && string.Equals(_fallenCharacter, world.ActiveCharacterName, StringComparison.Ordinal))
         {
-            this.Archive.TrackLoot(trail);
+            this.Archive.Way.TrackLoot(trail);
         }
 
         _fallen = null;

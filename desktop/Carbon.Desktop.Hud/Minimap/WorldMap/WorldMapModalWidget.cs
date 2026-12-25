@@ -47,11 +47,11 @@ internal sealed class WorldMapModalWidget : IDisposable
 
     /// <summary>Gets the tile under <paramref name="canvasPos"/>; false off the map's plot.</summary>
     public static bool TryGetTile(
-        Vector2 canvasPos, ExploredMapArchive archive, MapPins pins, WorldMapUiState state, int viewportWidth, int viewportHeight, out int tileX, out int tileY)
+        Vector2 canvasPos, MapPins pins, WayMarker way, WorldMapUiState state, int viewportWidth, int viewportHeight, out int tileX, out int tileY)
     {
         ArgumentNullException.ThrowIfNull(state);
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
-        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, archive, pins, state);
+        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, pins, way, state);
         (float x, float y) = state.View(in layout).ScreenToTile(canvasPos);
         tileX = (int)MathF.Floor(x);
         tileY = (int)MathF.Floor(y);
@@ -59,8 +59,8 @@ internal sealed class WorldMapModalWidget : IDisposable
     }
 
     /// <inheritdoc cref="WorldMapInputController.HandleWheel"/>
-    public static bool HandleWheel(int notches, Vector2 mouse, WorldMapUiState state, ExploredMapArchive archive, MapPins pins, int viewportWidth, int viewportHeight) =>
-        WorldMapInputController.HandleWheel(notches, mouse, state, archive, pins, viewportWidth, viewportHeight);
+    public static bool HandleWheel(int notches, Vector2 mouse, WorldMapUiState state, MapPins pins, WayMarker way, int viewportWidth, int viewportHeight) =>
+        WorldMapInputController.HandleWheel(notches, mouse, state, pins, way, viewportWidth, viewportHeight);
 
     /// <inheritdoc cref="WorldMapInputController.HandleInput"/>
     public bool HandleInput(
@@ -69,12 +69,12 @@ internal sealed class WorldMapModalWidget : IDisposable
         bool leftMouseDown,
         bool rightClickPressed,
         WorldMapUiState state,
-        ExploredMapArchive archive,
         MapPins pins,
+        WayMarker way,
         IWorldTerrainView world,
         int viewportWidth,
         int viewportHeight) =>
-        _input.HandleInput(mouseCanvas, leftClickPressed, leftMouseDown, rightClickPressed, state, archive, pins, world, viewportWidth, viewportHeight, this.Now);
+        _input.HandleInput(mouseCanvas, leftClickPressed, leftMouseDown, rightClickPressed, state, pins, way, world, viewportWidth, viewportHeight, this.Now);
 
     public void Render(
         SpriteBatch spriteBatch,
@@ -83,8 +83,9 @@ internal sealed class WorldMapModalWidget : IDisposable
         NineSliceUiSkin skin,
         GameFontSet fonts,
         IWorldReadModel world,
-        ExploredMapArchive archive,
+        ExploredChunks chunks,
         MapPins pins,
+        WayMarker way,
         WorldMapUiState state,
         int viewportWidth,
         int viewportHeight,
@@ -100,10 +101,10 @@ internal sealed class WorldMapModalWidget : IDisposable
         }
 
         WorldMapView view = state.View(in layout);
-        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, archive, pins, state);
+        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, pins, way, state);
         WorldMapPlot plot = WorldMapPlot.For(in layout, in panel, state);
         double now = this.Now;
-        _terrain.Prepare(archive.Chunks, world.ChunkWorld, in view);
+        _terrain.Prepare(chunks, world.ChunkWorld, in view);
 
         // The map and what stands on it.
         batch.Begin(screenProj);
@@ -119,14 +120,14 @@ internal sealed class WorldMapModalWidget : IDisposable
         batch.Begin(screenProj);
         UiWindowFrame.DrawCloseGlyph(batch, in layout.Window);
         WorldMapToolbar.DrawGlyphs(batch, in layout);
-        WorldMapTerrainPainter.DrawGeometry(batch, archive.Chunks, in layout, in view);
-        _markers.Draw(batch, world, archive, pins, state, in view, in plot, this.Pings, this.Party);
+        WorldMapTerrainPainter.DrawGeometry(batch, chunks, in layout, in view);
+        _markers.Draw(batch, world, chunks, pins, way, state, in view, in plot, this.Pings, this.Party);
         WorldMapMarkerPainter.DrawGhost(batch, state, in plot, mouse);
         batch.DrawRectangle(in layout.MapViewport, UiPalette.Hairline, 1f);
         batch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        _labels.Draw(spriteBatch, fonts.Ui, world, archive, pins, state, in view, in plot, this.Pings);
+        _labels.Draw(spriteBatch, fonts.Ui, world, chunks, pins, way, state, in view, in plot, this.Pings);
         spriteBatch.End();
 
         // What lies over the map.
@@ -139,7 +140,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             WorldMapLegend.DrawSkin(spriteBatch, skin, in layout);
         }
 
-        WorldMapSidePanelPainter.DrawSkin(spriteBatch, skin, archive, pins, state, in panel, mouse, pointerDown, now);
+        WorldMapSidePanelPainter.DrawSkin(spriteBatch, skin, pins, way, state, in panel, mouse, pointerDown, now);
         spriteBatch.End();
 
         batch.Begin(screenProj);
@@ -149,7 +150,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         }
 
         WorldMapStatusPainter.DrawGeometry(batch, in layout, in view);
-        WorldMapSidePanelPainter.DrawGlyphs(batch, archive, pins, in panel);
+        WorldMapSidePanelPainter.DrawGlyphs(batch, pins, way, in panel);
         batch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -161,8 +162,8 @@ internal sealed class WorldMapModalWidget : IDisposable
             WorldMapLegend.DrawText(spriteBatch, fonts.Ui, in layout);
         }
 
-        _status.DrawText(spriteBatch, fonts, world, archive.Chunks, state, in layout, in view, in plot, mouse);
-        string? cutName = _side.DrawText(spriteBatch, skin, fonts.Ui, archive, pins, state, in panel, mouse, pointerDown, now, out RectangleF cutRow);
+        _status.DrawText(spriteBatch, fonts, world, chunks, state, in layout, in view, in plot, mouse);
+        string? cutName = _side.DrawText(spriteBatch, skin, fonts.Ui, pins, way, state, in panel, mouse, pointerDown, now, out RectangleF cutRow);
         if (cutName is not null)
         {
             TextTip.Draw(spriteBatch, skin, fonts.Ui, cutName, in cutRow, viewportWidth, viewportHeight);

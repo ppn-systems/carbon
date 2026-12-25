@@ -132,16 +132,16 @@ public sealed class WorldMapWindowTests : IDisposable
     [Fact]
     public void ForgettingTheDeathMarker_AsksFirst()
     {
-        this.Archive.RecordDeathMarker(new Vector2(64f, 64f), 16f);
+        this.Archive.Way.RecordDeath(new Vector2(64f, 64f), 16f);
         this.Map.SelectedDeathMarker = true;
         Vector2 button = this.Panel().DeleteButton.Center;
 
         this.Click(button);
-        this.Archive.LastDeathTile.Should().NotBeNull();
+        this.Archive.Way.LastDeathTile.Should().NotBeNull();
         _clock.Advance(1);
         this.Click(button);
 
-        this.Archive.LastDeathTile.Should().BeNull();
+        this.Archive.Way.LastDeathTile.Should().BeNull();
     }
 
     // Telex: each replacement is backspaces then the new letters, as the input methods send it.
@@ -171,7 +171,7 @@ public sealed class WorldMapWindowTests : IDisposable
     private WorldMapSidePanel Panel()
     {
         WorldMapLayout layout = Layout;
-        return WorldMapSidePanel.For(in layout, this.Archive, this.Archive.Pins, this.Map);
+        return WorldMapSidePanel.For(in layout, this.Archive.Pins, this.Archive.Way, this.Map);
     }
 
     private bool Wheel(int notches, Vector2 mouse)
@@ -181,5 +181,5 @@ public sealed class WorldMapWindowTests : IDisposable
     }
 
     private void Click(Vector2 at) =>
-        _widget.HandleInput(at, leftClickPressed: true, leftMouseDown: false, rightClickPressed: false, this.Map, this.Archive, this.Archive.Pins, _world, Width, Height);
+        _widget.HandleInput(at, leftClickPressed: true, leftMouseDown: false, rightClickPressed: false, this.Map, this.Archive.Pins, this.Archive.Way, _world, Width, Height);
 }

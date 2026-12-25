@@ -60,7 +60,7 @@ public sealed class WorldMapTests
             reloaded.TakeLoadedMap(wait: true);
             reloaded.Chunks.IsExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
             reloaded.Pins.All.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIconKind.Home);
-            reloaded.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
+            reloaded.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
             target.TileX.Should().BeApproximately(42.5f, 0.01f);
             target.TileY.Should().BeApproximately(-18.25f, 0.01f);
 
@@ -110,13 +110,13 @@ public sealed class WorldMapTests
         archive.Pins.Find(pin.Id)!.Icon.Should().Be(MapPinIconKind.Treasure);
 
         // Far away: not arrived yet
-        archive.CheckArrival(new Vector2(0f, 0f), TileSize, 5f, out _).Should().BeFalse();
-        archive.TryGetActiveTarget(out _).Should().BeTrue();
+        archive.Way.CheckArrival(new Vector2(0f, 0f), TileSize, 5f, out _).Should().BeFalse();
+        archive.Way.TryGetTarget(out _).Should().BeTrue();
 
         // Walk within arrival radius: navigation clears automatically with label
-        archive.CheckArrival(new Vector2(98f * TileSize, 51f * TileSize), TileSize, 5f, out string arrived).Should().BeTrue();
+        archive.Way.CheckArrival(new Vector2(98f * TileSize, 51f * TileSize), TileSize, 5f, out string arrived).Should().BeTrue();
         arrived.Should().Be("Gold Mine");
-        archive.TryGetActiveTarget(out _).Should().BeFalse();
+        archive.Way.TryGetTarget(out _).Should().BeFalse();
 
         // Pin remains saved until explicitly deleted
         archive.Pins.All.Should().HaveCount(1);
@@ -130,17 +130,17 @@ public sealed class WorldMapTests
         ExploredMapArchive archive = new(string.Empty);
         archive.BindWorld(55UL, "Tester");
 
-        archive.RecordDeathMarker(new Vector2(20f * TileSize, -12f * TileSize), TileSize);
-        archive.LastDeathTile.Should().NotBeNull();
+        archive.Way.RecordDeath(new Vector2(20f * TileSize, -12f * TileSize), TileSize);
+        archive.Way.LastDeathTile.Should().NotBeNull();
 
-        archive.SetTrackDeathMarker(true);
-        archive.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
+        archive.Way.TrackDeath(true);
+        archive.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
         target.IsDeathMarker.Should().BeTrue();
         target.TileX.Should().BeApproximately(20f, 0.01f);
 
-        archive.ClearDeathMarker();
-        archive.LastDeathTile.Should().BeNull();
-        archive.TryGetActiveTarget(out _).Should().BeFalse();
+        archive.Way.ClearDeath();
+        archive.Way.LastDeathTile.Should().BeNull();
+        archive.Way.TryGetTarget(out _).Should().BeFalse();
     }
 
     [Theory]

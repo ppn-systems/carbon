@@ -34,8 +34,9 @@ internal sealed class WorldMapLabelPainter
         SpriteBatch spriteBatch,
         BitmapFont font,
         IWorldReadModel world,
-        ExploredMapArchive archive,
+        ExploredChunks chunks,
         MapPins pins,
+        WayMarker way,
         WorldMapUiState state,
         in WorldMapView view,
         in WorldMapPlot plot,
@@ -67,7 +68,7 @@ internal sealed class WorldMapLabelPainter
         // Village names under their markers once zoomed in far enough to read them.
         if (state.ShowLandmarks && view.PixelsPerTile >= VillageLabelMinPixelsPerTile)
         {
-            IReadOnlyList<MapLandmark> pois = archive.Chunks.Landmarks;
+            IReadOnlyList<MapLandmark> pois = chunks.Landmarks;
             for (int i = 0; i < pois.Count; i++)
             {
                 MapLandmark poi = pois[i];
@@ -91,7 +92,7 @@ internal sealed class WorldMapLabelPainter
         for (int i = 0; i < all.Count; i++)
         {
             MapPinEntry pin = all[i];
-            if (view.PixelsPerTile < 1.2f && pin.Id != state.SelectedPinId && pin.Id != archive.ActivePinId)
+            if (view.PixelsPerTile < 1.2f && pin.Id != state.SelectedPinId && pin.Id != way.ActivePinId)
             {
                 continue;
             }

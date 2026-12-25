@@ -87,7 +87,7 @@ public sealed class ExploredMapSaveTests : IDisposable
         long smallest = long.MaxValue;
         for (int i = 0; i < 5; i++)
         {
-            archive.SetActivePin(0);
+            archive.Way.TrackPin(0);
             long before = GC.GetAllocatedBytesForCurrentThread();
             archive.TrySave();
             smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
@@ -118,7 +118,7 @@ public sealed class ExploredMapSaveTests : IDisposable
     {
         this.Explore().TrySave(force: true);
         ExploredMapArchive archive = this.Explore();
-        archive.SetActivePin(0);
+        archive.Way.TrackPin(0);
         Task journey;
         lock (archive.FileWriteGate)
         {
@@ -177,7 +177,7 @@ public sealed class ExploredMapSaveTests : IDisposable
 
         saved.Chunks.Count.Should().Be(9);
         saved.Pins.All.Select(p => p.Name).Should().Equal("Home", "Seen");
-        saved.Pins.Find(saved.ActivePinId)!.Name.Should().Be("Seen");
+        saved.Pins.Find(saved.Way.ActivePinId)!.Name.Should().Be("Seen");
     }
 
     private static byte[] Pixels(ExploredMapArchive archive, int chunkX, int chunkY)

@@ -34,12 +34,12 @@ public sealed class DeathLootTrailTests
         // The respawn moves the player before the death screen closes.
         world.LocalPlayerInterpolatedPosition.Returns(Vector2.Zero);
         tracker.FollowDeath(world);
-        tracker.Archive.LootTrail.Should().BeNull("a dead player is not being led anywhere yet");
+        tracker.Archive.Way.LootTrail.Should().BeNull("a dead player is not being led anywhere yet");
 
         world.LocalDeath.Returns((DeathView?)null);
         tracker.FollowDeath(world);
 
-        tracker.Archive.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
+        tracker.Archive.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
         (target.TileX, target.TileY, target.SecondsLeft, target.OtherWorldId).Should().Be((100f, 200f, 300, null));
     }
 
@@ -53,7 +53,7 @@ public sealed class DeathLootTrailTests
         world.LocalDeath.Returns((DeathView?)null);
         tracker.FollowDeath(world);
 
-        tracker.Archive.LootTrail.Should().BeNull();
+        tracker.Archive.Way.LootTrail.Should().BeNull();
     }
 
     [Fact]
@@ -61,15 +61,15 @@ public sealed class DeathLootTrailTests
     {
         ExploredMapArchive archive = Bound("overworld");
         MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
-        archive.RecordDeathMarker(new Vector2(100f, 200f) * Tile, Tile);
-        archive.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
+        archive.Way.RecordDeath(new Vector2(100f, 200f) * Tile, Tile);
+        archive.Way.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
         Target(archive).IsDeathMarker.Should().BeTrue("the gold is what runs out");
 
-        archive.CheckArrival(new Vector2(103.5f, 200f) * Tile, Tile, 5f, out _).Should().BeFalse("3.5 tiles is not there yet");
-        archive.CheckArrival(new Vector2(102.9f, 200f) * Tile, Tile, 5f, out _).Should().BeTrue();
+        archive.Way.CheckArrival(new Vector2(103.5f, 200f) * Tile, Tile, 5f, out _).Should().BeFalse("3.5 tiles is not there yet");
+        archive.Way.CheckArrival(new Vector2(102.9f, 200f) * Tile, Tile, 5f, out _).Should().BeTrue();
 
-        archive.LootTrail.Should().BeNull();
-        archive.LastDeathTile.Should().BeNull("the marker is cleared with it");
+        archive.Way.LootTrail.Should().BeNull();
+        archive.Way.LastDeathTile.Should().BeNull("the marker is cleared with it");
         Target(archive).Label.Should().Be(pin.Name);
     }
 
@@ -77,14 +77,14 @@ public sealed class DeathLootTrailTests
     public void Arrival_WhileStillOnTheSpotAfterTheRespawn_KeepsTheTrail()
     {
         ExploredMapArchive archive = Bound("overworld");
-        archive.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
+        archive.Way.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
 
         // The respawn reply comes before the new position.
-        archive.CheckArrival(new Vector2(100f, 200f) * Tile, Tile, 5f, out _).Should().BeFalse();
-        archive.LootTrail.Should().NotBeNull();
+        archive.Way.CheckArrival(new Vector2(100f, 200f) * Tile, Tile, 5f, out _).Should().BeFalse();
+        archive.Way.LootTrail.Should().NotBeNull();
 
-        archive.CheckArrival(Vector2.Zero, Tile, 5f, out _).Should().BeFalse();
-        archive.CheckArrival(new Vector2(100f, 200f) * Tile, Tile, 5f, out _).Should().BeTrue("the player walked back");
+        archive.Way.CheckArrival(Vector2.Zero, Tile, 5f, out _).Should().BeFalse();
+        archive.Way.CheckArrival(new Vector2(100f, 200f) * Tile, Tile, 5f, out _).Should().BeTrue("the player walked back");
     }
 
     [Fact]
@@ -92,12 +92,12 @@ public sealed class DeathLootTrailTests
     {
         ExploredMapArchive archive = Bound("overworld");
         MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
-        archive.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
+        archive.Way.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
 
         _clock.Advance(300);
-        archive.CheckArrival(Vector2.Zero, Tile, 5f, out _).Should().BeFalse();
+        archive.Way.CheckArrival(Vector2.Zero, Tile, 5f, out _).Should().BeFalse();
 
-        archive.LootTrail.Should().BeNull();
+        archive.Way.LootTrail.Should().BeNull();
         Target(archive).Label.Should().Be(pin.Name);
     }
 
@@ -106,9 +106,9 @@ public sealed class DeathLootTrailTests
     {
         ExploredMapArchive archive = Bound("overworld");
         MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
-        archive.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
+        archive.Way.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
 
-        archive.ClearActiveNavigation();
+        archive.Way.Stop();
 
         Target(archive).Label.Should().Be(pin.Name);
     }
@@ -117,11 +117,11 @@ public sealed class DeathLootTrailTests
     public void AnotherWorld_IsNamedAndNeverReached()
     {
         ExploredMapArchive archive = Bound("skyhaven");
-        archive.TrackLoot(new DeathLootTrail("overworld", 0f, 0f, this.Countdown()));
+        archive.Way.TrackLoot(new DeathLootTrail("overworld", 0f, 0f, this.Countdown()));
         MapNavigationTarget target = Target(archive);
 
         target.OtherWorldId.Should().Be("overworld");
-        archive.CheckArrival(Vector2.Zero, Tile, 5f, out _).Should().BeFalse("the same tile of another world is not the gold");
+        archive.Way.CheckArrival(Vector2.Zero, Tile, 5f, out _).Should().BeFalse("the same tile of another world is not the gold");
         MinimapNavigationBanner radar = new();
         radar.DescribeRoute(in target, 0, stackalloc char[48]).ToString()
             .Should().Be(GameText.Format("world_map.in_world", new TextArg("world", GameText.Get("party.world.overworld"))) + "  5:00");
@@ -129,7 +129,7 @@ public sealed class DeathLootTrailTests
 
     private static MapNavigationTarget Target(ExploredMapArchive archive)
     {
-        archive.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
+        archive.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
         return target;
     }
 

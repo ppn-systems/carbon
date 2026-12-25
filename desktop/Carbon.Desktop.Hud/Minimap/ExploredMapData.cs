@@ -66,6 +66,33 @@ internal sealed class ExploredMapData
         }
     }
 
+    /// <summary>Leads to the mark of the last death, or stops, as the player chose.</summary>
+    public void GuideToDeath(bool enabled)
+    {
+        this.TrackDeath = enabled;
+        if (enabled)
+        {
+            this.ActivePinId = 0;
+        }
+
+        this.NavigationChosen = true;
+    }
+
+    /// <summary>Leads nowhere, as the player chose.</summary>
+    public void StopGuiding()
+    {
+        this.ActivePinId = 0;
+        this.TrackDeath = false;
+        this.NavigationChosen = true;
+    }
+
+    /// <summary>Takes the mark of the last death off the map.</summary>
+    public void ForgetDeath()
+    {
+        this.LastDeathTile = null;
+        this.TrackDeath = false;
+    }
+
     public void AddPoi(int tileX, int tileY, MapLandmarkKind kind)
     {
         if (_poiKeys.Add(Chunk2D.PackKey(tileX, tileY)))

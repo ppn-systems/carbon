@@ -130,16 +130,16 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     public void CheckArrival_AtTheTrackedDeathMark_ClearsIt()
     {
         ExploredMapArchive archive = this.Bound(string.Empty);
-        archive.RecordDeathMarker(new Vector2(10f, 20f) * Tile, Tile);
-        archive.SetTrackDeathMarker(true);
+        archive.Way.RecordDeath(new Vector2(10f, 20f) * Tile, Tile);
+        archive.Way.TrackDeath(true);
 
-        archive.CheckArrival(new Vector2(16f, 20f) * Tile, Tile, 5f, out string label).Should().BeFalse();
+        archive.Way.CheckArrival(new Vector2(16f, 20f) * Tile, Tile, 5f, out string label).Should().BeFalse();
         label.Should().BeEmpty();
-        archive.CheckArrival(new Vector2(14f, 20f) * Tile, Tile, 5f, out label).Should().BeTrue();
+        archive.Way.CheckArrival(new Vector2(14f, 20f) * Tile, Tile, 5f, out label).Should().BeTrue();
 
         label.Should().NotBeEmpty();
-        archive.LastDeathTile.Should().BeNull();
-        archive.TryGetActiveTarget(out _).Should().BeFalse();
+        archive.Way.LastDeathTile.Should().BeNull();
+        archive.Way.TryGetTarget(out _).Should().BeFalse();
     }
 
     [Fact]
@@ -181,12 +181,12 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         _ = archive.Pins.SetIcon(pin.Id, MapPinIconKind.Home);
         archive.Revision.Should().Be(start + 1, "nothing changed after the pin was added");
 
-        archive.ClearActiveNavigation();
-        archive.ClearActiveNavigation();
+        archive.Way.Stop();
+        archive.Way.Stop();
         archive.Revision.Should().Be(start + 2);
 
-        archive.TrackLoot(new DeathLootTrail("elsewhere", 0f, 0f, new LootCountdown(new ManualClock(), 0L, 60)));
-        archive.ClearActiveNavigation();
+        archive.Way.TrackLoot(new DeathLootTrail("elsewhere", 0f, 0f, new LootCountdown(new ManualClock(), 0L, 60)));
+        archive.Way.Stop();
         archive.Revision.Should().Be(start + 4);
     }
 

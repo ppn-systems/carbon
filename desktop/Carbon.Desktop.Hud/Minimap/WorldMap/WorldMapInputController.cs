@@ -22,7 +22,7 @@ internal sealed class WorldMapInputController
     private float _panAnchorTileY;
 
     /// <summary>Scrolls the pin list under the cursor, or zooms the map about it; a positive notch turns toward the player.</summary>
-    public static bool HandleWheel(int notches, Vector2 mouse, WorldMapUiState state, ExploredMapArchive archive, MapPins pins, int viewportWidth, int viewportHeight)
+    public static bool HandleWheel(int notches, Vector2 mouse, WorldMapUiState state, MapPins pins, WayMarker way, int viewportWidth, int viewportHeight)
     {
         if (notches == 0)
         {
@@ -30,7 +30,7 @@ internal sealed class WorldMapInputController
         }
 
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
-        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, archive, pins, state);
+        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, pins, way, state);
         if (panel.Bounds.Contains(mouse))
         {
             _ = state.PinList.Step(notches);
@@ -60,16 +60,16 @@ internal sealed class WorldMapInputController
         bool leftMouseDown,
         bool rightClickPressed,
         WorldMapUiState state,
-        ExploredMapArchive archive,
         MapPins pins,
+        WayMarker way,
         IWorldTerrainView world,
         int viewportWidth,
         int viewportHeight,
         double now)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(archive);
         ArgumentNullException.ThrowIfNull(pins);
+        ArgumentNullException.ThrowIfNull(way);
         ArgumentNullException.ThrowIfNull(world);
 
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
@@ -87,7 +87,7 @@ internal sealed class WorldMapInputController
             return true;
         }
 
-        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, archive, pins, state);
+        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, pins, way, state);
         RectangleF track = panel.ScrollTrack;
         if (state.PinScroll.HandlePointer(in track, panel.List.Range, mouseCanvas, leftClickPressed, leftMouseDown))
         {
@@ -126,8 +126,8 @@ internal sealed class WorldMapInputController
             {
                 if (!state.DragMovedBeyondThreshold && inMapPlot)
                 {
-                    HandleMapCanvasClick(mouseCanvas, state, archive, pins, in layout);
-                    KeepSelectionInSight(state, archive, pins, in layout);
+                    HandleMapCanvasClick(mouseCanvas, state, pins, way, in layout);
+                    KeepSelectionInSight(state, pins, way, in layout);
                 }
 
                 state.IsPanning = false;
@@ -142,7 +142,7 @@ internal sealed class WorldMapInputController
             {
                 CommitOrRevertDraftName(state, pins);
                 state.SelectPin(hitPin, focusNameEditor: false);
-                archive.SetActivePin(archive.ActivePinId == hitPin.Id ? 0 : hitPin.Id);
+                way.TrackPin(way.ActivePinId == hitPin.Id ? 0 : hitPin.Id);
             }
             else if (state.ArmedPinIcon is not null)
             {
@@ -168,9 +168,9 @@ internal sealed class WorldMapInputController
             state.IsEditingPinName = false;
         }
 
-        if (!TryHandleToolbarClick(mouseCanvas, state, playerTile, in layout) && !TryHandleInspectorClick(mouseCanvas, state, archive, pins, in panel, now))
+        if (!TryHandleToolbarClick(mouseCanvas, state, playerTile, in layout) && !TryHandleInspectorClick(mouseCanvas, state, pins, way, in panel, now))
         {
-            HandleListClick(mouseCanvas, state, archive, pins, in panel, now);
+            HandleListClick(mouseCanvas, state, pins, way, in panel, now);
         }
 
         return true;
@@ -262,7 +262,7 @@ internal sealed class WorldMapInputController
     }
 
     private static bool TryHandleInspectorClick(
-        Vector2 mouseCanvas, WorldMapUiState state, ExploredMapArchive archive, MapPins pins, in WorldMapSidePanel panel, double now)
+        Vector2 mouseCanvas, WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapSidePanel panel, double now)
     {
         if (panel.Kind == WorldMapInspectorKind.Pin && pins.Find(state.SelectedPinId) is { } pin)
         {
@@ -283,13 +283,13 @@ internal sealed class WorldMapInputController
 
             if (panel.TrackButton.Contains(mouseCanvas))
             {
-                archive.SetActivePin(archive.ActivePinId == pin.Id ? 0 : pin.Id);
+                way.TrackPin(way.ActivePinId == pin.Id ? 0 : pin.Id);
                 return true;
             }
 
             if (panel.DeleteButton.Contains(mouseCanvas))
             {
-                Delete(state, archive, pins, pin.Id, now);
+                Delete(state, pins, way, pin.Id, now);
                 return true;
             }
         }
@@ -297,13 +297,13 @@ internal sealed class WorldMapInputController
         {
             if (panel.TrackButton.Contains(mouseCanvas))
             {
-                archive.SetTrackDeathMarker(!archive.IsTrackingDeath);
+                way.TrackDeath(!way.IsTrackingDeath);
                 return true;
             }
 
             if (panel.DeleteButton.Contains(mouseCanvas))
             {
-                Delete(state, archive, pins, WorldMapUiState.DeathMarker, now);
+                Delete(state, pins, way, WorldMapUiState.DeathMarker, now);
                 return true;
             }
         }
@@ -312,7 +312,7 @@ internal sealed class WorldMapInputController
     }
 
     // A pin is gone for good, so the first press only asks.
-    private static void Delete(WorldMapUiState state, ExploredMapArchive archive, MapPins pins, long subject, double now)
+    private static void Delete(WorldMapUiState state, MapPins pins, WayMarker way, long subject, double now)
     {
         if (!state.PinDelete.Press(subject, now))
         {
@@ -321,7 +321,7 @@ internal sealed class WorldMapInputController
 
         if (subject == WorldMapUiState.DeathMarker)
         {
-            archive.ClearDeathMarker();
+            way.ClearDeath();
             state.SelectedDeathMarker = false;
             return;
         }
@@ -334,26 +334,26 @@ internal sealed class WorldMapInputController
         }
     }
 
-    private static void HandleListClick(Vector2 mouseCanvas, WorldMapUiState state, ExploredMapArchive archive, MapPins pins, in WorldMapSidePanel panel, double now)
+    private static void HandleListClick(Vector2 mouseCanvas, WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapSidePanel panel, double now)
     {
         if (!panel.List.TryHit(mouseCanvas, out int index) || !panel.List.TryGetRect(index, out RectangleF row))
         {
             return;
         }
 
-        int deathRows = WorldMapSidePanel.DeathRows(archive);
+        int deathRows = WorldMapSidePanel.DeathRows(way);
         bool cross = WorldMapSidePanel.RowDelete(in row).Contains(mouseCanvas);
         if (index < deathRows)
         {
             if (cross)
             {
-                Delete(state, archive, pins, WorldMapUiState.DeathMarker, now);
+                Delete(state, pins, way, WorldMapUiState.DeathMarker, now);
                 return;
             }
 
             state.SelectPin(null);
             state.SelectedDeathMarker = true;
-            if (archive.LastDeathTile is (float dx, float dy))
+            if (way.LastDeathTile is (float dx, float dy))
             {
                 state.CenterOnTile(dx, dy);
             }
@@ -364,7 +364,7 @@ internal sealed class WorldMapInputController
         MapPinEntry pin = pins.All[index - deathRows];
         if (cross)
         {
-            Delete(state, archive, pins, pin.Id, now);
+            Delete(state, pins, way, pin.Id, now);
             return;
         }
 
@@ -373,13 +373,13 @@ internal sealed class WorldMapInputController
     }
 
     // The panel opens over the right of the map: a mark chosen there slides out from under it.
-    private static void KeepSelectionInSight(WorldMapUiState state, ExploredMapArchive archive, MapPins pins, in WorldMapLayout layout)
+    private static void KeepSelectionInSight(WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapLayout layout)
     {
-        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, archive, pins, state);
+        WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, pins, way, state);
         (float X, float Y)? tile = panel.Kind switch
         {
             WorldMapInspectorKind.Pin => pins.Find(state.SelectedPinId) is { } pin ? (pin.TileX, pin.TileY) : null,
-            WorldMapInspectorKind.Death => archive.LastDeathTile,
+            WorldMapInspectorKind.Death => way.LastDeathTile,
             WorldMapInspectorKind.None or _ => null,
         };
         if (tile is (float x, float y))
@@ -393,7 +393,7 @@ internal sealed class WorldMapInputController
         }
     }
 
-    private static void HandleMapCanvasClick(Vector2 mouseCanvas, WorldMapUiState state, ExploredMapArchive archive, MapPins pins, in WorldMapLayout layout)
+    private static void HandleMapCanvasClick(Vector2 mouseCanvas, WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapLayout layout)
     {
         WorldMapView view = state.View(in layout);
         if (state.ArmedPinIcon is MapPinIconKind armedIcon)
@@ -413,7 +413,7 @@ internal sealed class WorldMapInputController
             return;
         }
 
-        if (archive.LastDeathTile is (float dx, float dy))
+        if (way.LastDeathTile is (float dx, float dy))
         {
             Vector2 dp = view.Project(dx, dy);
             if (Vector2.DistanceSquared(dp, mouseCanvas) <= 16f * 16f)
