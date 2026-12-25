@@ -6,7 +6,7 @@ using Carbon.Graphics.Scenes.Transitions;
 namespace Carbon.Graphics.Scenes.Abstractions;
 
 /// <summary>
-/// Defines the state machine contract for orchestrating scene stack transitions, lifecycle dispatches, and modal scene nesting.
+/// What a scene asks of the director: to change to the next scene.
 /// </summary>
 public interface ISceneDirector : IDisposable
 {

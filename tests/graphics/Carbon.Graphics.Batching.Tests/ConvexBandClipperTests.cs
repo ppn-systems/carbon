@@ -33,16 +33,13 @@ public sealed class ConvexBandClipperTests
         ColorRgba light = new(255, 0, 0, 255);
         ColorRgba mid = new(0, 255, 0, 255);
         ColorRgba dark = new(0, 0, 255, 255);
-        VertexColor[] vertices = new VertexColor[64];
-        ushort[] indices = new ushort[64];
-        int vertexCount = 0;
-        int indexCount = 0;
+        ShapeBuffer shapes = new();
 
         // Act: the same call GeometryBatch.FillConvexPolygonBanded makes.
-        ConvexBandClipper.AppendBands(s_unitSquare, light, mid, dark, 0.30f, 0.25f, 0f, vertices, ref vertexCount, indices, ref indexCount);
+        ConvexBandClipper.AppendBands(s_unitSquare, light, mid, dark, 0.30f, 0.25f, shapes);
 
         // Assert: every vertex carries one of the three band colours, and its Y lies inside that colour's band.
-        VertexColor[] written = vertices[..vertexCount];
+        VertexColor[] written = [.. shapes.Vertices];
         written.Should().OnlyContain(v => v.Color == light.PackedValue || v.Color == mid.PackedValue || v.Color == dark.PackedValue);
 
         VertexColor[] lightVerts = [.. written.Where(v => v.Color == light.PackedValue)];
@@ -57,7 +54,7 @@ public sealed class ConvexBandClipperTests
         darkVerts.Should().OnlyContain(v => v.Position.Y >= 7.5f - 1e-4f);
 
         // Each band is a triangle fan of its own vertices, so every index stays inside the vertices written.
-        indices[..indexCount].Should().OnlyContain(i => i < vertexCount);
+        shapes.Indices.ToArray().Should().OnlyContain(i => i < written.Length);
     }
 
     [Fact]

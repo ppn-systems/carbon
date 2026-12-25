@@ -13,6 +13,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
+using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
@@ -93,6 +94,36 @@ internal sealed class WorldModalInputRouter(
     private HudPointer Pointer(Vector2 mouse, int windowWidth, int windowHeight, bool shift = false) =>
         new(session, session, session.Trading, session.Social, mouse, windowWidth, windowHeight, shift);
 
+    /// <summary>Saves the pack choices once the pause menu no longer shows its mods page, whichever way it was left.</summary>
+    public void SaveModChoicesOnLeave(bool leavingWorld = false)
+    {
+        if (hud.ModSettings.IsDirty && (leavingWorld || !(hudState.ShowSettingsModal && hud.SettingsWindow.Widget.CurrentPage == SettingsPage.Mods)))
+        {
+            this.SaveModChoices();
+        }
+    }
+
+    private void SaveModChoices()
+    {
+        if (options.ResolveEffectiveModsDirectory() is { Length: > 0 } modsDir)
+        {
+            try
+            {
+                ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
+                hud.PushNotification(GameText.Get("settings.mods_save_failed"), NoticeTone.Warning);
+                hud.ModSettings.Load(modsDir, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
+                return;
+            }
+        }
+
+        hud.ModSettings.MarkSaved();
+        flow.ReloadLocalModAssets();
+    }
+
     public void HandleSettingsModalClick(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
         if (!input.LeftClickPressed)
@@ -107,7 +138,15 @@ internal sealed class WorldModalInputRouter(
             return;
         }
 
-        SettingsModalAction act = hud.SettingsWindow.HandleSettingsClick(mouseScreen, windowWidth, windowHeight);
+        this.Apply(hud.SettingsWindow.HandleSettingsClick(mouseScreen, windowWidth, windowHeight));
+    }
+
+    /// <summary>Gives the Mods page of the pause menu its keys.</summary>
+    public void HandleModsPageKeys(IInputState input, int windowWidth, int windowHeight) =>
+        this.Apply(hud.SettingsWindow.UpdateModsPage(input, windowWidth, windowHeight));
+
+    private void Apply(SettingsModalAction act)
+    {
         if (act == SettingsModalAction.Resume)
         {
             hudState.ShowSettingsModal = false;
@@ -130,26 +169,6 @@ internal sealed class WorldModalInputRouter(
         else if (act == SettingsModalAction.ZoomChanged && !options.MacroView)
         {
             applyZoomPreset(hud.Settings.CameraZoomPreset);
-        }
-        else if (act == SettingsModalAction.ModsChanged)
-        {
-            if (options.ResolveEffectiveModsDirectory() is { Length: > 0 } modsDir)
-            {
-                try
-                {
-                    ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
-                    hud.PushNotification(GameText.Get("settings.mods_save_failed"), NoticeTone.Warning);
-                    hud.ModSettings.Load(modsDir, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
-                    return;
-                }
-            }
-
-            hud.ModSettings.MarkSaved();
-            flow.ReloadLocalModAssets();
         }
         else if (act == SettingsModalAction.LockedGameModeAttempt)
         {

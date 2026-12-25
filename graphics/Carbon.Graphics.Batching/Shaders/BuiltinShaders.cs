@@ -13,7 +13,7 @@ public static class BuiltinShaders
 {
     private const string SpriteVertexShader = """
         #version 330 core
-        layout(location = 0) in vec3 aPosition;
+        layout(location = 0) in vec2 aPosition;
         layout(location = 1) in vec4 aColor;
         layout(location = 2) in vec2 aTexCoord;
 
@@ -26,7 +26,7 @@ public static class BuiltinShaders
         {
             vColor = aColor;
             vTexCoord = aTexCoord;
-            gl_Position = uViewProjection * vec4(aPosition, 1.0);
+            gl_Position = uViewProjection * vec4(aPosition, 0.0, 1.0);
         }
         """;
 
@@ -47,7 +47,7 @@ public static class BuiltinShaders
 
     private const string ColorVertexShader = """
         #version 330 core
-        layout(location = 0) in vec3 aPosition;
+        layout(location = 0) in vec2 aPosition;
         layout(location = 1) in vec4 aColor;
 
         uniform mat4 uViewProjection;
@@ -57,7 +57,7 @@ public static class BuiltinShaders
         void main()
         {
             vColor = aColor;
-            gl_Position = uViewProjection * vec4(aPosition, 1.0);
+            gl_Position = uViewProjection * vec4(aPosition, 0.0, 1.0);
         }
         """;
 

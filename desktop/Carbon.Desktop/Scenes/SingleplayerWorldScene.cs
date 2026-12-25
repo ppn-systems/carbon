@@ -3,19 +3,17 @@
 using System;
 using System.IO;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Ui.Menu;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
@@ -35,18 +33,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private const float RowHeight = 74f;
     private const float ListWidth = 720f;
     private const float FooterWidth = 720f;
-    private static readonly ColorRgba s_selectedRowFill = new(24, 31, 45, 248);
-    private static readonly ColorRgba s_selectedBrassWash = new(212, 186, 130, 26);
-    private static readonly ColorRgba s_selectedBrassGlow = new(245, 224, 172, 68);
-    private static readonly ColorRgba s_modePillFill = new(22, 54, 44, 220);
-    private static readonly ColorRgba s_modePillBorder = new(82, 152, 118, 195);
-    private static readonly ColorRgba s_modePillText = new(166, 234, 194, 255);
-    private static readonly ColorRgba s_playRestFill = new(28, 36, 52, 175);
-    private static readonly ColorRgba s_playSelectedFill = new(38, 92, 66, 235);
-    private static readonly ColorRgba s_timestampText = new(170, 184, 206, 235);
-    private static readonly ColorRgba s_idText = new(148, 162, 184, 220);
-    private static readonly ColorRgba s_seedText = new(138, 152, 176, 220);
-    private static readonly ColorRgba s_titleShadow = new(4, 6, 12, 195);
 
     internal enum WorldScreenMode
     {
@@ -65,8 +51,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
         Delete,
         Recreate,
         Back,
-        ConfirmDelete,
-        CancelDelete,
     }
 
     private static readonly ListFocus[] s_listRing =
@@ -74,11 +58,12 @@ internal sealed class SingleplayerWorldScene : MenuScene
         ListFocus.Search, ListFocus.List, ListFocus.Play, ListFocus.Create,
         ListFocus.Edit, ListFocus.Delete, ListFocus.Recreate, ListFocus.Back,
     ];
-    private static readonly ListFocus[] s_confirmRing = [ListFocus.ConfirmDelete, ListFocus.CancelDelete];
 
-    private readonly List<LocalWorldEntry> _filteredWorlds = [];
-    private readonly List<MenuButton> _rowButtons = [];
-    private readonly WorldRowTextCache[] _rowTextCache = new WorldRowTextCache[VisibleRows];
+    private readonly LocalWorldList _worlds;
+    private readonly LocalWorldRowPainter _rowPainter = new(VisibleRows);
+    private readonly MenuRowPointer _rowPointer = new();
+    private readonly UiScrollBar _scrollBar = new();
+    private readonly MenuDeleteQuestion _question = new();
 
     private readonly MenuTextField _searchField = new(
         string.Empty,
@@ -96,31 +81,20 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private readonly MenuButton _deleteButton = new(GameText.Get("singleplayer.delete"), MenuButtonStyle.Danger);
     private readonly MenuButton _recreateButton = new(GameText.Get("singleplayer.recreate"), MenuButtonStyle.Secondary);
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
-    private readonly MenuButton _confirmDeleteButton = new(GameText.Get("singleplayer.confirm_delete"), MenuButtonStyle.Danger);
-    private readonly MenuButton _cancelDeleteButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
 
     private readonly LocalWorldForm _form = new();
-    private IReadOnlyList<LocalWorldEntry> _allWorlds = [];
     private WorldScreenMode _mode = WorldScreenMode.List;
-    private int _selectedIndex = -1;
-    private int _scrollOffset;
-    private bool _confirmingDelete;
     private ListFocus _focus = ListFocus.List;
-    private string _lastQuery = string.Empty;
     private DoubleClickTracker _clicks;
-    private LocalWorldEntry? _pendingLaunchWorld;
     private RectangleF _emptyBox;
+    private UiRowList _list;
     private RectangleF _scrollTrack;
-    private RectangleF _scrollThumb;
+    private Vector2 _pointer;
 
     public SingleplayerWorldScene(MenuFlow flow)
         : base(nameof(SingleplayerWorldScene), flow, "singleplayer")
     {
-        for (int i = 0; i < VisibleRows; i++)
-        {
-            _rowButtons.Add(new MenuButton(string.Empty));
-        }
-
+        _worlds = new LocalWorldList(flow.Worlds, VisibleRows);
         this.ReloadWorlds();
     }
 
@@ -134,10 +108,10 @@ internal sealed class SingleplayerWorldScene : MenuScene
     internal GameMode SelectedGameMode => _form.SelectedGameMode;
 
     /// <summary>Gets whether the scene is awaiting delete confirmation (tests).</summary>
-    internal bool IsConfirmingDelete => _confirmingDelete;
+    internal bool IsConfirmingDelete => _question.IsOpen;
 
     /// <summary>Gets the filtered worlds currently listed (tests).</summary>
-    internal IReadOnlyList<LocalWorldEntry> Worlds => _filteredWorlds;
+    internal IReadOnlyList<LocalWorldEntry> Worlds => _worlds.Items;
 
     /// <summary>Gets the search box widget (tests).</summary>
     internal MenuTextField SearchField => _searchField;
@@ -152,7 +126,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
     internal RectangleF DeleteButtonBounds => _deleteButton.Bounds;
 
-    internal RectangleF ConfirmDeleteButtonBounds => _confirmDeleteButton.Bounds;
+    internal RectangleF ConfirmDeleteButtonBounds => _question.ConfirmBounds(this.CanvasWidth, this.CanvasHeight);
 
     /// <inheritdoc/>
     protected override bool UseFullWidthBandLayout => true;
@@ -174,14 +148,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// <inheritdoc/>
     protected override string? FooterHint => null;
 
-    private bool Busy => _pendingLaunchWorld is not null;
-
-    /// <summary>
-    /// Converts user-supplied seed text into a deterministic <see cref="ulong"/> seed, or generates a random seed
-    /// when left blank (ADR-064).
-    /// </summary>
-    internal static ulong ResolveSeed(string? rawSeed) => WorldSeed.Resolve(rawSeed);
-
     /// <inheritdoc/>
     public override void Enter(SceneContext context)
     {
@@ -193,15 +159,8 @@ internal sealed class SingleplayerWorldScene : MenuScene
             _deleteButton,
             _recreateButton,
             _backButton,
-            _confirmDeleteButton,
-            _cancelDeleteButton,
             _form.ConfirmButton,
             _form.CancelButton);
-        foreach (MenuButton row in _rowButtons)
-        {
-            this.AttachSounds(row);
-        }
-
         this.ReloadWorlds();
     }
 
@@ -214,7 +173,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
         {
             _searchField.Bounds = default;
             _scrollTrack = default;
-            _scrollThumb = default;
             return _form.Layout(width, bandTop, bandBottom);
         }
 
@@ -223,38 +181,10 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
         float startY = bandTop + 14f;
-        if (_filteredWorlds.Count == 0)
-        {
-            _emptyBox = new RectangleF(listX, startY, ListWidth, RowHeight);
-            for (int i = 0; i < _rowButtons.Count; i++)
-            {
-                _rowButtons[i].Bounds = default;
-            }
-
-            _scrollTrack = default;
-            _scrollThumb = default;
-        }
-        else
-        {
-            _emptyBox = default;
-            int visibleCount = Math.Min(VisibleRows, Math.Max(0, _filteredWorlds.Count - _scrollOffset));
-            for (int i = 0; i < VisibleRows; i++)
-            {
-                if (i < visibleCount)
-                {
-                    _rowButtons[i].Bounds = new RectangleF(listX, startY + (i * RowPitch), ListWidth, RowHeight);
-                    _rowButtons[i].Style = MenuButtonStyle.Secondary;
-                    _rowButtons[i].IsFocused = false;
-                }
-                else
-                {
-                    _rowButtons[i].Bounds = default;
-                }
-            }
-
-            float trackH = (VisibleRows * RowPitch) - (RowPitch - RowHeight);
-            MenuListScrollbar.ComputeGeometry(listX + ListWidth + 10f, startY, trackH, _filteredWorlds.Count, VisibleRows, _scrollOffset, out _scrollTrack, out _scrollThumb);
-        }
+        float listHeight = (VisibleRows * RowPitch) - (RowPitch - RowHeight);
+        _list = new UiRowList(new RectangleF(listX, startY, ListWidth, listHeight), RowHeight, RowPitch, _worlds.Rows);
+        _emptyBox = new RectangleF(listX, startY, ListWidth, RowHeight);
+        _scrollTrack = new RectangleF(listX + ListWidth + 10f, startY, UiScrollBar.Width, listHeight);
 
         float footerX = MathF.Floor((width - FooterWidth) * 0.5f);
         float row1Y = bandBottom + 10f;
@@ -268,9 +198,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _deleteButton.Bounds = new RectangleF(footerX + qW + 12f, row2Y, qW, 34f);
         _recreateButton.Bounds = new RectangleF(footerX + ((qW + 12f) * 2f), row2Y, qW, 34f);
         _backButton.Bounds = new RectangleF(footerX + ((qW + 12f) * 3f), row2Y, FooterWidth - ((qW + 12f) * 3f), 34f);
-        // Cancel covers the Delete button, so the second click of a double click deletes nothing.
-        _cancelDeleteButton.Bounds = _playButton.Bounds with { Y = row2Y, Height = 34f };
-        _confirmDeleteButton.Bounds = _createButton.Bounds with { Y = row2Y, Height = 34f };
 
         return new RectangleF(listX, bandTop, ListWidth, _backButton.Bounds.Bottom - bandTop);
     }
@@ -278,31 +205,24 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// <inheritdoc/>
     protected override void UpdateMenu(SceneContext context, float dt)
     {
-        if (_pendingLaunchWorld is { } queuedWorld)
-        {
-            _pendingLaunchWorld = null;
-            ChangeTo(context, () => new WorldLoadingScene(this.Flow, queuedWorld));
-            return;
-        }
-
         KeyboardSnapshot kb = context.Input.Keyboard;
         MouseSnapshot mouse = context.Input.Mouse;
-        bool busy = this.Busy;
         bool leftDown = mouse.IsButtonDown(MouseButton.Left);
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
         Vector2 mousePos = this.PointerPosition(in mouse);
+        _pointer = mousePos;
 
         if (_mode != WorldScreenMode.List)
         {
-            switch (_form.Update(kb, mousePos, leftDown, leftPressed, dt, busy))
+            switch (_form.Update(kb, mousePos, leftDown, leftPressed, dt))
             {
-                case LocalWorldForm.FormAction.Cancel:
+                case MenuFormAction.Cancel:
                     this.CloseForm();
                     break;
-                case LocalWorldForm.FormAction.Submit:
-                    this.SubmitCreateWorld(context);
+                case MenuFormAction.Submit:
+                    this.SubmitForm(context);
                     break;
-                case LocalWorldForm.FormAction.None:
+                case MenuFormAction.None:
                 default:
                     break;
             }
@@ -310,24 +230,28 @@ internal sealed class SingleplayerWorldScene : MenuScene
             return;
         }
 
-        if (kb.IsKeyPressed(Key.Escape) && !busy)
+        bool asking = _question.IsOpen;
+        MenuFormAction answer = _question.Update(
+            kb, mousePos, leftDown, leftPressed, this.CanvasWidth, this.CanvasHeight, this.Elapsed, this.ReducedMotion, this.Flow.Audio);
+        if (asking)
         {
-            if (_confirmingDelete)
-            {
-                this.CancelDelete();
-                return;
-            }
+            _rowPointer.Clear();
+            this.Answer(answer);
+            return;
+        }
 
+        if (kb.IsKeyPressed(Key.Escape))
+        {
             ChangeTo(context, () => new StartScene(this.Flow));
             return;
         }
 
-        if (!busy && leftPressed)
+        if (leftPressed)
         {
             _searchField.IsFocused = _searchField.Bounds.Contains(mousePos);
         }
 
-        bool tab = !busy && kb.IsKeyPressed(Key.Tab);
+        bool tab = kb.IsKeyPressed(Key.Tab);
         this.SyncSearchFocus();
         if (tab)
         {
@@ -335,85 +259,47 @@ internal sealed class SingleplayerWorldScene : MenuScene
         }
 
         bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
-        bool activate = !busy && !tab && (enter || kb.IsKeyPressed(Key.Space));
+        bool activate = !tab && (enter || kb.IsKeyPressed(Key.Space));
         _searchField.Update(dt, mousePos, leftPressed: false);
-        if (!string.Equals(_lastQuery, _searchField.Text, StringComparison.Ordinal))
+        _worlds.Filter(_searchField.Text);
+
+        if (Math.Abs(mouse.ScrollDelta.Y) > 0.01f)
         {
-            _lastQuery = _searchField.Text;
-            this.ApplyFilter();
+            _ = _worlds.Rows.Step(mouse.ScrollDelta.Y > 0f ? -1 : 1);
         }
 
-        if (!busy && _filteredWorlds.Count > VisibleRows && Math.Abs(mouse.ScrollDelta.Y) > 0.01f)
+        if (_worlds.Items.Count > 0 && !_searchField.IsFocused)
         {
-            _scrollOffset = MenuListScrollbar.StepWheel(mouse.ScrollDelta.Y, _filteredWorlds.Count, VisibleRows, _scrollOffset);
-        }
-
-        if (!busy && !_confirmingDelete && _filteredWorlds.Count > 0 && !_searchField.IsFocused)
-        {
-            if (kb.IsKeyPressed(Key.Down))
+            int step = kb.IsKeyPressed(Key.Down) ? 1 : kb.IsKeyPressed(Key.Up) ? -1 : 0;
+            if (step != 0)
             {
-                _selectedIndex = (_selectedIndex + 1) % _filteredWorlds.Count;
+                _worlds.MoveSelection(step);
                 _focus = ListFocus.List;
-                this.EnsureSelectedVisible();
-            }
-            else if (kb.IsKeyPressed(Key.Up))
-            {
-                _selectedIndex = (_selectedIndex - 1 + _filteredWorlds.Count) % _filteredWorlds.Count;
-                _focus = ListFocus.List;
-                this.EnsureSelectedVisible();
             }
         }
 
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _filteredWorlds.Count - _scrollOffset));
-        for (int i = 0; i < visibleCount; i++)
+        bool barUsedPointer = _scrollBar.HandlePointer(in _scrollTrack, _worlds.Rows, mousePos, leftPressed, leftDown);
+        int clicked = _rowPointer.Update(_list, mousePos, leftPressed && !barUsedPointer, this.Flow.Audio);
+        if (clicked >= 0)
         {
-            int worldIdx = _scrollOffset + i;
-            _rowButtons[i].IsEnabled = !busy && !_confirmingDelete;
-            _rowButtons[i].IsFocused = false;
-            if (_rowButtons[i].Update(mousePos, leftDown, leftPressed, dt))
+            _ = _list.TryGetRect(clicked, out RectangleF row);
+            bool clickedPlay = _worlds.SelectedIndex == clicked && mousePos.X >= row.Right - 48f;
+            bool isDoubleClick = _clicks.Click(clicked, this.Elapsed);
+            _worlds.Select(clicked);
+            _focus = ListFocus.List;
+            if (isDoubleClick || clickedPlay)
             {
-                bool wasSelected = _selectedIndex == worldIdx;
-                bool clickedPlay = wasSelected && mousePos.X >= _rowButtons[i].Bounds.Right - 48f;
-                bool isDoubleClick = _clicks.Click(worldIdx, this.Elapsed);
-                _selectedIndex = worldIdx;
-                _focus = ListFocus.List;
-                if (isDoubleClick || clickedPlay)
-                {
-                    this.BeginLaunch(context, _filteredWorlds[worldIdx]);
-                    return;
-                }
+                this.Launch(context, _worlds.Items[clicked]);
+                return;
             }
         }
 
-        if (_confirmingDelete)
-        {
-            _playButton.IsEnabled = false;
-            _createButton.IsEnabled = false;
-            _confirmDeleteButton.IsEnabled = !busy;
-            _cancelDeleteButton.IsEnabled = !busy;
-            _confirmDeleteButton.IsFocused = _focus == ListFocus.ConfirmDelete;
-            _cancelDeleteButton.IsFocused = _focus == ListFocus.CancelDelete;
-            if (this.Pressed(_cancelDeleteButton, ListFocus.CancelDelete, activate, mousePos, leftDown, leftPressed, dt))
-            {
-                this.CancelDelete();
-            }
-            else if (this.Pressed(_confirmDeleteButton, ListFocus.ConfirmDelete, activate, mousePos, leftDown, leftPressed, dt) &&
-                     _selectedIndex >= 0 && _selectedIndex < _filteredWorlds.Count)
-            {
-                this.DeleteWorld(_filteredWorlds[_selectedIndex].Id);
-            }
-
-            return;
-        }
-
-        bool hasSelection = _selectedIndex >= 0 && _selectedIndex < _filteredWorlds.Count;
-        _playButton.IsEnabled = !busy && hasSelection;
-        _playButton.IsBusy = busy;
-        _createButton.IsEnabled = !busy;
-        _editButton.IsEnabled = !busy && hasSelection;
-        _deleteButton.IsEnabled = !busy && hasSelection;
-        _recreateButton.IsEnabled = !busy && hasSelection;
-        _backButton.IsEnabled = !busy;
+        LocalWorldEntry? selected = _worlds.Selected;
+        bool hasSelection = selected is not null;
+        _playButton.IsEnabled = hasSelection;
+        _editButton.IsEnabled = hasSelection;
+        _deleteButton.IsEnabled = hasSelection;
+        _recreateButton.IsEnabled = hasSelection;
         _playButton.IsFocused = _focus == ListFocus.Play;
         _createButton.IsFocused = _focus == ListFocus.Create;
         _editButton.IsFocused = _focus == ListFocus.Edit;
@@ -433,38 +319,56 @@ internal sealed class SingleplayerWorldScene : MenuScene
             return;
         }
 
-        if (this.Pressed(_editButton, ListFocus.Edit, activate, mousePos, leftDown, leftPressed, dt) && hasSelection)
+        if (this.Pressed(_editButton, ListFocus.Edit, activate, mousePos, leftDown, leftPressed, dt) && selected is not null)
         {
-            this.OpenEditMode(_filteredWorlds[_selectedIndex]);
+            this.OpenEditMode(selected);
             return;
         }
 
-        if (this.Pressed(_recreateButton, ListFocus.Recreate, activate, mousePos, leftDown, leftPressed, dt) && hasSelection)
+        if (this.Pressed(_recreateButton, ListFocus.Recreate, activate, mousePos, leftDown, leftPressed, dt) && selected is not null)
         {
-            this.OpenRecreateMode(_filteredWorlds[_selectedIndex]);
+            this.OpenRecreateMode(selected);
             return;
         }
 
-        if (this.Pressed(_deleteButton, ListFocus.Delete, activate, mousePos, leftDown, leftPressed, dt) && hasSelection)
+        if (this.Pressed(_deleteButton, ListFocus.Delete, activate, mousePos, leftDown, leftPressed, dt) && selected is not null)
         {
-            _confirmingDelete = true;
-            _focus = ListFocus.CancelDelete;
-            this.SetStatus(GameText.Format("singleplayer.status.confirm_delete", new TextArg("name", _filteredWorlds[_selectedIndex].Name)), isError: true);
+            _searchField.IsFocused = false;
+            this.SetStatus(string.Empty, isError: false);
+            _question.Open(
+                GameText.Get("singleplayer.delete"),
+                GameText.Format("singleplayer.status.confirm_delete", new TextArg("name", selected.Name)),
+                GameText.Get("singleplayer.confirm_delete"),
+                GameText.Get("singleplayer.cancel"));
             return;
         }
 
         bool playPressed = this.Pressed(_playButton, ListFocus.Play, activate, mousePos, leftDown, leftPressed, dt);
         bool enterOnList = enter && !tab && _focus == ListFocus.List;
-        if (!busy && (playPressed || enterOnList))
+        if (playPressed || enterOnList)
         {
-            if (hasSelection)
+            if (selected is not null)
             {
-                this.BeginLaunch(context, _filteredWorlds[_selectedIndex]);
+                this.Launch(context, selected);
             }
-            else if (_filteredWorlds.Count == 0 && enterOnList)
+            else if (enterOnList)
             {
                 this.OpenCreateMode();
             }
+        }
+    }
+
+    private void Answer(MenuFormAction answer)
+    {
+        if (answer == MenuFormAction.None)
+        {
+            return;
+        }
+
+        _focus = ListFocus.List;
+        if (answer == MenuFormAction.Submit && _worlds.Selected is { } world)
+        {
+            this.DeleteWorld(world.Id);
         }
     }
 
@@ -478,11 +382,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     // The search box takes the focus by a click too, so it is followed rather than only set.
     private void SyncSearchFocus()
     {
-        if (_confirmingDelete)
-        {
-            _searchField.IsFocused = false;
-        }
-        else if (_searchField.IsFocused)
+        if (_searchField.IsFocused)
         {
             _focus = ListFocus.Search;
         }
@@ -494,22 +394,13 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
     private void MoveFocus(bool reverse)
     {
-        bool hasSelection = _selectedIndex >= 0 && _selectedIndex < _filteredWorlds.Count;
-        ListFocus[] ring = _confirmingDelete ? s_confirmRing : s_listRing;
         do
         {
-            _focus = FocusRing.Next(ring, _focus, reverse);
+            _focus = FocusRing.Next(s_listRing, _focus, reverse);
         }
-        while (!hasSelection && _focus is ListFocus.Play or ListFocus.Edit or ListFocus.Delete or ListFocus.Recreate);
+        while (_worlds.Selected is null && _focus is ListFocus.Play or ListFocus.Edit or ListFocus.Delete or ListFocus.Recreate);
 
         _searchField.IsFocused = _focus == ListFocus.Search;
-    }
-
-    private void CancelDelete()
-    {
-        _confirmingDelete = false;
-        _focus = ListFocus.List;
-        this.SetStatus(string.Empty, isError: false);
     }
 
     /// <summary>Opens the Create New World view (tests &amp; UI).</summary>
@@ -543,7 +434,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private void ShowForm(WorldScreenMode mode)
     {
         _mode = mode;
-        _confirmingDelete = false;
         this.SetStatus(string.Empty, isError: false);
     }
 
@@ -555,10 +445,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         this.SetStatus(string.Empty, isError: false);
     }
 
-    /// <summary>Submits the active Create or Edit form (tests &amp; UI).</summary>
-    internal void SubmitCreateWorld() => this.SubmitCreateWorld(context: null);
-
-    private void SubmitCreateWorld(SceneContext? context)
+    private void SubmitForm(SceneContext context)
     {
         LocalWorldEntry world;
         bool created;
@@ -579,17 +466,18 @@ internal sealed class SingleplayerWorldScene : MenuScene
         if (created)
         {
             _searchField.Text = string.Empty;
-            _lastQuery = string.Empty;
+            _worlds.Filter(string.Empty);
         }
 
+        // Cleared before the list is read, so a folder that cannot be read stays reported.
+        this.SetStatus(string.Empty, isError: false);
         this.ReloadWorlds(selectId: world.Id);
         if (!created)
         {
-            this.SetStatus(string.Empty, isError: false);
             return;
         }
 
-        this.BeginLaunch(context, world);
+        this.Launch(context, world);
     }
 
     /// <inheritdoc/>
@@ -602,43 +490,24 @@ internal sealed class SingleplayerWorldScene : MenuScene
         }
 
         _searchField.DrawSkin(spriteBatch, skin);
-        if (_filteredWorlds.Count == 0)
+        if (_worlds.Items.Count == 0)
         {
             skin.DrawInset(spriteBatch, in _emptyBox, UiPalette.SlotFill, UiPalette.BorderSubtle);
         }
-        else
+
+        for (int i = _worlds.Rows.First; i < _worlds.Rows.First + _list.Drawn; i++)
         {
-            int visibleCount = Math.Min(VisibleRows, _filteredWorlds.Count - _scrollOffset);
-            for (int i = 0; i < visibleCount; i++)
-            {
-                int worldIdx = _scrollOffset + i;
-                bool selected = worldIdx == _selectedIndex;
-                MenuButton row = _rowButtons[i];
-                RectangleF b = RowContentBounds(row);
-                ColorRgba fill = selected
-                    ? s_selectedRowFill
-                    : MenuPalette.Lerp(UiPalette.CardFill, UiPalette.SlotHoverFill, row.HotAmount);
-                ColorRgba border = selected
-                    ? UiPalette.BorderActive
-                    : MenuPalette.Lerp(UiPalette.BorderSubtle, MenuPalette.HoverBorder, row.HotAmount);
-                skin.DrawButton(spriteBatch, in b, fill, border);
-            }
+            _ = _list.TryGetRect(i, out RectangleF row);
+            UiRow.Draw(spriteBatch, skin, in row, hover: i == _rowPointer.Hovered, chosen: i == _worlds.SelectedIndex);
         }
 
+        _scrollBar.Draw(spriteBatch, skin, in _scrollTrack, _worlds.Rows, _pointer);
         _playButton.DrawSkin(spriteBatch, skin);
         _createButton.DrawSkin(spriteBatch, skin);
-        if (_confirmingDelete)
-        {
-            _confirmDeleteButton.DrawSkin(spriteBatch, skin);
-            _cancelDeleteButton.DrawSkin(spriteBatch, skin);
-        }
-        else
-        {
-            _editButton.DrawSkin(spriteBatch, skin);
-            _deleteButton.DrawSkin(spriteBatch, skin);
-            _recreateButton.DrawSkin(spriteBatch, skin);
-            _backButton.DrawSkin(spriteBatch, skin);
-        }
+        _editButton.DrawSkin(spriteBatch, skin);
+        _deleteButton.DrawSkin(spriteBatch, skin);
+        _recreateButton.DrawSkin(spriteBatch, skin);
+        _backButton.DrawSkin(spriteBatch, skin);
     }
 
     /// <inheritdoc/>
@@ -652,85 +521,23 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
         _searchField.DrawCursorGeometry(geometry, font);
         BitmapFont captionFont = this.Flow.Ui.FontSet?.Caption ?? font;
-        int visibleCount = Math.Min(VisibleRows, _filteredWorlds.Count - _scrollOffset);
-        for (int i = 0; i < visibleCount; i++)
+        for (int i = _worlds.Rows.First; i < _worlds.Rows.First + _list.Drawn; i++)
         {
-            int worldIdx = _scrollOffset + i;
-            bool selected = worldIdx == _selectedIndex;
-            LocalWorldEntry world = _filteredWorlds[worldIdx];
-            ref WorldRowTextCache cache = ref this.EnsureRowTextCache(i, world);
-            MenuButton row = _rowButtons[i];
-            RectangleF b = RowContentBounds(row);
-
-            if (selected)
+            _ = _list.TryGetRect(i, out RectangleF row);
+            bool selected = i == _worlds.SelectedIndex;
+            _rowPainter.DrawGeometry(geometry, captionFont, i - _worlds.Rows.First, _worlds.Items[i], in row, selected, i == _rowPointer.Hovered);
+            if (selected && _focus == ListFocus.List && !_question.IsOpen)
             {
-                float washW = b.Width * 0.58f;
-                Vector2 tl = new(b.X + 4f, b.Y + 4f);
-                Vector2 tr = new(b.X + 4f + washW, b.Y + 4f);
-                Vector2 br = new(b.X + 4f + washW, b.Bottom - 4f);
-                Vector2 bl = new(b.X + 4f, b.Bottom - 4f);
-                ColorRgba clearBrass = s_selectedBrassWash.WithAlpha(0);
-                geometry.FillTriangle(tl, tr, br, s_selectedBrassWash, clearBrass, clearBrass);
-                geometry.FillTriangle(tl, br, bl, s_selectedBrassWash, clearBrass, s_selectedBrassWash);
-                geometry.FillRectangle(new RectangleF(b.X + 3f, b.Y + 4f, 3.5f, b.Height - 8f), UiPalette.BorderActive);
-                geometry.FillRectangle(new RectangleF(b.X + 10f, b.Y + 3f, b.Width - 20f, 1.5f), s_selectedBrassGlow);
+                MenuButton.DrawFocusRing(geometry, in row, this.Elapsed);
             }
-            else
-            {
-                float bevel = 0.05f + (0.08f * row.HotAmount);
-                geometry.FillRectangle(new RectangleF(b.X + 10f, b.Y + 3f, b.Width - 20f, 1.5f), ColorRgba.White.WithAlphaFactor(bevel));
-            }
-
-            RectangleF thumb = new(b.X + 14f, b.Y + 9f, 56f, 56f);
-            MenuEmblems.DrawWorldEmblem(geometry, in thumb, world.Seed, selected);
-
-            float textX = b.X + 82f;
-            float modeW = captionFont.MeasureString(cache.ModeText, TextLayoutOptions.Default, 1f).Width;
-            float pillW = MathF.Min(modeW + 14f, b.Width - 150f);
-            RectangleF modePill = new(textX, b.Y + 33f, pillW, 18f);
-            geometry.FillRectangle(in modePill, s_modePillFill);
-            geometry.DrawRectangle(in modePill, s_modePillBorder, 1f);
-
-            Vector2 playCenter = new(b.Right - 28f, b.Y + (b.Height * 0.5f));
-            ColorRgba playFill = selected ? s_playSelectedFill : s_playRestFill;
-            ColorRgba playRing = selected ? UiPalette.ConfirmBorder : MenuPalette.Lerp(UiPalette.BorderSubtle, UiPalette.BorderOuter, row.HotAmount);
-            ColorRgba arrowColor = selected ? UiPalette.TextPrimary : MenuPalette.Lerp(UiPalette.TextMuted, UiPalette.TextPrimary, row.HotAmount);
-            geometry.FillCircle(playCenter, 14f, playFill, segments: 20);
-            geometry.DrawCircle(playCenter, 14f, playRing, segments: 20, thickness: 1.5f);
-            geometry.FillTriangle(
-                playCenter + new Vector2(-4f, -5.5f),
-                playCenter + new Vector2(6f, 0f),
-                playCenter + new Vector2(-4f, 5.5f),
-                arrowColor);
-        }
-
-        int focusedRow = _selectedIndex - _scrollOffset;
-        if (_focus == ListFocus.List && !_confirmingDelete && focusedRow >= 0 && focusedRow < visibleCount)
-        {
-            RectangleF focused = RowContentBounds(_rowButtons[focusedRow]);
-            MenuButton.DrawFocusRing(geometry, in focused, this.Elapsed);
-        }
-
-        if (_scrollTrack.Height > 0f)
-        {
-            geometry.FillRectangle(in _scrollTrack, MenuPalette.MeterTrack);
-            geometry.FillRectangle(in _scrollThumb, UiPalette.BorderActive);
         }
 
         _playButton.DrawOverlay(geometry);
         _createButton.DrawOverlay(geometry);
-        if (_confirmingDelete)
-        {
-            _confirmDeleteButton.DrawOverlay(geometry);
-            _cancelDeleteButton.DrawOverlay(geometry);
-        }
-        else
-        {
-            _editButton.DrawOverlay(geometry);
-            _deleteButton.DrawOverlay(geometry);
-            _recreateButton.DrawOverlay(geometry);
-            _backButton.DrawOverlay(geometry);
-        }
+        _editButton.DrawOverlay(geometry);
+        _deleteButton.DrawOverlay(geometry);
+        _recreateButton.DrawOverlay(geometry);
+        _backButton.DrawOverlay(geometry);
     }
 
     /// <inheritdoc/>
@@ -744,67 +551,34 @@ internal sealed class SingleplayerWorldScene : MenuScene
         }
 
         _searchField.DrawText(spriteBatch, font);
-        if (_filteredWorlds.Count == 0)
+        if (_worlds.Items.Count == 0)
         {
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("singleplayer.empty"), in _emptyBox, UiPalette.TextMuted, black, 1f);
         }
-        else
+
+        BitmapFont titleFont = this.Flow.Ui.FontSet?.Ui ?? font;
+        BitmapFont captionFont = this.Flow.Ui.FontSet?.Caption ?? font;
+        for (int i = _worlds.Rows.First; i < _worlds.Rows.First + _list.Drawn; i++)
         {
-            BitmapFont titleFont = this.Flow.Ui.FontSet?.Ui ?? font;
-            BitmapFont captionFont = this.Flow.Ui.FontSet?.Caption ?? font;
-            int visibleCount = Math.Min(VisibleRows, _filteredWorlds.Count - _scrollOffset);
-            for (int i = 0; i < visibleCount; i++)
-            {
-                int worldIdx = _scrollOffset + i;
-                LocalWorldEntry world = _filteredWorlds[worldIdx];
-                RectangleF b = RowContentBounds(_rowButtons[i]);
-                float textX = b.X + 82f;
-                float rightEdge = b.Right - 54f;
-                bool selected = worldIdx == _selectedIndex;
-                ref WorldRowTextCache cache = ref this.EnsureRowTextCache(i, world);
-
-                float playedW = captionFont.MeasureString(cache.PlayedText, TextLayoutOptions.Default, 1f).Width;
-                float playedX = MathF.Max(textX + 90f, rightEdge - playedW);
-                spriteBatch.DrawString(captionFont, cache.PlayedText, new Vector2(playedX, b.Y + 11f), TextLayoutOptions.Default, s_timestampText, 1f);
-
-                float titleMaxW = MathF.Max(40f, playedX - textX - 12f);
-                DrawTruncatedCleanString(spriteBatch, titleFont, world.Name, new Vector2(textX, b.Y + 9f), titleMaxW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, s_titleShadow);
-
-                float modeW = captionFont.MeasureString(cache.ModeText, TextLayoutOptions.Default, 1f).Width;
-                float pillW = MathF.Min(modeW + 14f, b.Width - 150f);
-                DrawTruncatedCleanString(spriteBatch, captionFont, cache.ModeText, new Vector2(textX + 7f, b.Y + 35f), pillW - 14f, s_modePillText);
-
-                float idX = textX + pillW + 10f;
-                DrawTruncatedCleanString(spriteBatch, captionFont, world.Id, new Vector2(idX, b.Y + 35f), rightEdge - idX, s_idText);
-
-                DrawTruncatedCleanString(spriteBatch, captionFont, cache.SeedLine, new Vector2(textX, b.Y + 54f), rightEdge - textX, s_seedText);
-            }
+            _ = _list.TryGetRect(i, out RectangleF row);
+            _rowPainter.DrawTexts(spriteBatch, titleFont, captionFont, i - _worlds.Rows.First, _worlds.Items[i], in row, i == _worlds.SelectedIndex);
         }
 
         _playButton.DrawText(spriteBatch, font);
         _createButton.DrawText(spriteBatch, font);
-        if (_confirmingDelete)
+        _editButton.DrawText(spriteBatch, font);
+        _deleteButton.DrawText(spriteBatch, font);
+        _recreateButton.DrawText(spriteBatch, font);
+        _backButton.DrawText(spriteBatch, font);
+        if (this.Skin is { } skin)
         {
-            _confirmDeleteButton.DrawText(spriteBatch, font);
-            _cancelDeleteButton.DrawText(spriteBatch, font);
-        }
-        else
-        {
-            _editButton.DrawText(spriteBatch, font);
-            _deleteButton.DrawText(spriteBatch, font);
-            _recreateButton.DrawText(spriteBatch, font);
-            _backButton.DrawText(spriteBatch, font);
+            _question.Draw(spriteBatch, skin, font, this.CanvasWidth, this.CanvasHeight);
         }
     }
 
     /// <inheritdoc/>
     protected override void OnCharacter(char ch)
     {
-        if (this.Busy)
-        {
-            return;
-        }
-
         if (_mode == WorldScreenMode.List)
         {
             _ = _searchField.AppendChar(ch);
@@ -817,11 +591,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// <inheritdoc/>
     protected override void OnBackspace()
     {
-        if (this.Busy)
-        {
-            return;
-        }
-
         if (_mode == WorldScreenMode.List)
         {
             _searchField.Backspace();
@@ -833,24 +602,14 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
     private void ReloadWorlds(string? selectId = null)
     {
-        try
+        if (!_worlds.Reload(selectId))
         {
-            _allWorlds = this.Flow.Worlds.List();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine($"[Worlds] Could not read the worlds folder: {ex.Message}");
-            _allWorlds = [];
             this.SetStatus(GameText.Get("singleplayer.status.read_failed"), isError: true);
         }
-
-        this.ApplyFilter(selectId);
     }
 
     private void DeleteWorld(string id)
     {
-        _confirmingDelete = false;
-        _focus = ListFocus.List;
         try
         {
             _ = this.Flow.Worlds.Delete(id);
@@ -870,135 +629,5 @@ internal sealed class SingleplayerWorldScene : MenuScene
         this.ReloadWorlds();
     }
 
-    private void ApplyFilter(string? selectId = null)
-    {
-        string? priorId = selectId ?? (_selectedIndex >= 0 && _selectedIndex < _filteredWorlds.Count ? _filteredWorlds[_selectedIndex].Id : null);
-        _filteredWorlds.Clear();
-        string query = _searchField.Text.Trim();
-        for (int i = 0; i < _allWorlds.Count; i++)
-        {
-            LocalWorldEntry w = _allWorlds[i];
-            if (query.Length == 0 ||
-                w.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                w.Id.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                w.Seed.ToString(CultureInfo.InvariantCulture).Contains(query, StringComparison.Ordinal))
-            {
-                _filteredWorlds.Add(w);
-            }
-        }
-
-        _selectedIndex = _filteredWorlds.Count > 0 ? 0 : -1;
-        if (priorId is not null)
-        {
-            for (int i = 0; i < _filteredWorlds.Count; i++)
-            {
-                if (string.Equals(_filteredWorlds[i].Id, priorId, StringComparison.Ordinal))
-                {
-                    _selectedIndex = i;
-                    break;
-                }
-            }
-        }
-
-        _scrollOffset = 0;
-        this.EnsureSelectedVisible();
-    }
-
-    private void EnsureSelectedVisible() =>
-        _scrollOffset = MenuListScrollbar.EnsureVisible(_selectedIndex, _filteredWorlds.Count, VisibleRows, _scrollOffset);
-
-    private void BeginLaunch(SceneContext? context, LocalWorldEntry world)
-    {
-        if (context is not null)
-        {
-            ChangeTo(context, () => new WorldLoadingScene(this.Flow, world));
-            return;
-        }
-
-        _pendingLaunchWorld = world;
-    }
-
-    private static RectangleF RowContentBounds(MenuButton row)
-    {
-        RectangleF b = row.Bounds;
-        return new RectangleF(b.X, b.Y + MathF.Round(row.PressAmount), b.Width, b.Height);
-    }
-
-    private ref WorldRowTextCache EnsureRowTextCache(int slot, LocalWorldEntry world)
-    {
-        int localeVersion = GameText.Current.Version;
-        ref WorldRowTextCache cache = ref _rowTextCache[slot];
-        if (!string.Equals(cache.WorldId, world.Id, StringComparison.Ordinal) ||
-            cache.LastPlayedUtc != world.LastPlayedUtc ||
-            cache.Seed != world.Seed ||
-            cache.DefaultGameMode != world.DefaultGameMode ||
-            cache.LocaleVersion != localeVersion)
-        {
-            cache.WorldId = world.Id;
-            cache.LastPlayedUtc = world.LastPlayedUtc;
-            cache.Seed = world.Seed;
-            cache.DefaultGameMode = world.DefaultGameMode;
-            cache.LocaleVersion = localeVersion;
-            cache.PlayedText = world.LastPlayedUtc.ToLocalTime().ToString(GameText.Get("singleplayer.date_format"), CultureInfo.InvariantCulture);
-            cache.ModeText = GameText.Get(world.DefaultGameMode == GameMode.Creative ? "singleplayer.mode_creative" : "singleplayer.mode_survival");
-            cache.SeedLine = GameText.Format("singleplayer.seed_line", new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)));
-        }
-
-        return ref cache;
-    }
-
-    private static void DrawTruncatedCleanString(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        ReadOnlySpan<char> text,
-        Vector2 position,
-        float maxWidth,
-        ColorRgba color,
-        ColorRgba? dropShadow = null)
-    {
-        if (text.IsEmpty || maxWidth <= 8f)
-        {
-            return;
-        }
-
-        int capacity = text.Length + 2;
-        char[]? rented = null;
-        Span<char> scratch = capacity <= 256
-            ? stackalloc char[256]
-            : (rented = System.Buffers.ArrayPool<char>.Shared.Rent(capacity));
-        try
-        {
-            ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(font, text, maxWidth, scratch, out _, 1f);
-            if (fitted.IsEmpty)
-            {
-                return;
-            }
-
-            if (dropShadow is { } shadow)
-            {
-                spriteBatch.DrawString(font, fitted, position + Vector2.One, TextLayoutOptions.Default, shadow, 1f);
-            }
-
-            spriteBatch.DrawString(font, fitted, position, TextLayoutOptions.Default, color, 1f);
-        }
-        finally
-        {
-            if (rented is not null)
-            {
-                System.Buffers.ArrayPool<char>.Shared.Return(rented);
-            }
-        }
-    }
-
-    private struct WorldRowTextCache
-    {
-        public string? WorldId;
-        public DateTimeOffset LastPlayedUtc;
-        public ulong Seed;
-        public GameMode DefaultGameMode;
-        public int LocaleVersion;
-        public string PlayedText;
-        public string ModeText;
-        public string SeedLine;
-    }
+    private void Launch(SceneContext context, LocalWorldEntry world) => ChangeTo(context, () => new WorldLoadingScene(this.Flow, world));
 }

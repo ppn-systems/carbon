@@ -21,7 +21,7 @@ public sealed class ChunkMeshBuilderTests
             size: new Vector2(32f, 32f),
             uvRect: new RectangleF(0f, 0f, 1f, 1f),
             color: ColorRgba.White,
-            depth: 0.5f);
+            mark: 0.5f);
 
         builder.VertexCount.Should().Be(4);
 
@@ -30,7 +30,7 @@ public sealed class ChunkMeshBuilderTests
             size: new Vector2(32f, 32f),
             uvRect: new RectangleF(0f, 0f, 1f, 1f),
             color: ColorRgba.White,
-            depth: 0.5f);
+            mark: 0.5f);
 
         builder.VertexCount.Should().Be(8);
     }
@@ -41,10 +41,10 @@ public sealed class ChunkMeshBuilderTests
         ChunkMeshBuilder builder = new();
         RectangleF rect = new(10f, 20f, 32f, 32f);
 
-        builder.AddRectangle(rect, new ColorRgba(0, 255, 0), depth: 0.1f);
+        builder.AddRectangle(rect, new ColorRgba(0, 255, 0), mark: 0.1f);
 
         builder.VertexCount.Should().Be(4);
-        builder.IndexCount.Should().Be(6);
+        builder.Indices.Length.Should().Be(6);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class ChunkMeshBuilderTests
         builder.AddTriangle(p0, p1, p2, new ColorRgba(0, 0, 255));
 
         builder.VertexCount.Should().Be(3);
-        builder.IndexCount.Should().Be(3);
+        builder.Indices.Length.Should().Be(3);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class ChunkMeshBuilderTests
         builder.AddTriangle(new Vector2(0f, 0f), new Vector2(10f, 0f), new Vector2(0f, 10f), ColorRgba.Red, new ColorRgba(0, 255, 0), new ColorRgba(0, 0, 255));
 
         builder.VertexCount.Should().Be(3);
-        builder.IndexCount.Should().Be(3);
+        builder.Indices.Length.Should().Be(3);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class ChunkMeshBuilderTests
             ColorRgba.Black);
 
         builder.VertexCount.Should().Be(5);
-        builder.IndexCount.Should().Be(12);
+        builder.Indices.Length.Should().Be(12);
     }
 
     [Fact]

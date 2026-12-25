@@ -29,25 +29,24 @@ public sealed class SpriteBatch : IDisposable
     private readonly VertexBuffer<Vertex2D> _vbo;
     private readonly IndexBuffer _ebo;
     private readonly VertexArray _vao;
-    private readonly IShader _defaultShader;
-    private readonly int _defaultViewProjLocation;
-    private readonly int _defaultTextureLocation;
+    private readonly IShader _shader;
+    private readonly int _viewProjLocation;
 
     private readonly SpriteBatchItem[] _items = new SpriteBatchItem[MaxBatchItems];
     private readonly Vertex2D[] _vertexScratch = new Vertex2D[MaxVertices];
-    private readonly int[] _sortIndices = new int[MaxBatchItems];
+    private readonly int[] _order = new int[MaxBatchItems];
     private int _itemCount;
 
     private bool _hasBegun;
     private DepthSortMode _sortMode;
     private BlendState _blendState;
     private Matrix4x4 _transformMatrix;
-    private Matrix4x4 _lastDefaultViewProj;
-    private bool _hasDefaultViewProj;
-    private IShader _activeShader;
-    private int _uViewProjLocation;
-    private int _uTextureLocation;
+    private Matrix4x4 _lastViewProj;
+    private bool _hasViewProj;
     private bool _disposed;
+
+    /// <summary>Gets the sprites queued and not yet flushed, in the order they were drawn.</summary>
+    internal ReadOnlySpan<SpriteBatchItem> PendingItems => _items.AsSpan(0, _itemCount);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SpriteBatch"/> class.
@@ -58,15 +57,13 @@ public sealed class SpriteBatch : IDisposable
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _stateCache = device.StateCache ?? throw new ArgumentException("The graphics device must expose a valid StateCache.", nameof(device));
 
-        _defaultShader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
-        _defaultViewProjLocation = _defaultShader.GetUniformLocation("uViewProjection");
-        _defaultTextureLocation = _defaultShader.GetUniformLocation("uTexture");
-        if (_defaultTextureLocation != -1)
+        _shader = BuiltinShaders.CreateSpriteShader(device.Gl, _stateCache);
+        _viewProjLocation = _shader.GetUniformLocation("uViewProjection");
+        int textureLocation = _shader.GetUniformLocation("uTexture");
+        if (textureLocation != -1)
         {
-            _defaultShader.SetUniform(_defaultTextureLocation, 0);
+            _shader.SetUniform(textureLocation, 0);
         }
-
-        _activeShader = _defaultShader;
 
         // Unbind any active VAO before allocating GPU buffers so GL_ELEMENT_ARRAY_BUFFER state cannot leak.
         _stateCache.BindVertexArray(0);
@@ -83,17 +80,15 @@ public sealed class SpriteBatch : IDisposable
     }
 
     /// <summary>
-    /// Begins a sprite batch rendering pass with specified sort mode, blending, transformation, and optional shader.
+    /// Begins a sprite batch rendering pass with specified sort mode, blending and transformation.
     /// </summary>
-    /// <param name="sortMode">The depth and layer sorting strategy (e.g. YSorted for 2.5D).</param>
+    /// <param name="sortMode">The order the sprites are drawn in.</param>
     /// <param name="blendState">The blend state, or null to use standard non-premultiplied alpha.</param>
     /// <param name="transformMatrix">Transformation matrix (typically from <see cref="Camera.Camera2D.ViewProjectionMatrix"/>).</param>
-    /// <param name="customShader">An optional custom shader program to override the default sprite shader.</param>
     public void Begin(
         DepthSortMode sortMode = DepthSortMode.Immediate,
         BlendState? blendState = null,
-        in Matrix4x4? transformMatrix = null,
-        IShader? customShader = null)
+        in Matrix4x4? transformMatrix = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -106,18 +101,6 @@ public sealed class SpriteBatch : IDisposable
         _sortMode = sortMode;
         _blendState = blendState ?? BlendState.NonPremultiplied;
         _transformMatrix = transformMatrix ?? Matrix4x4.Identity;
-        _activeShader = customShader ?? _defaultShader;
-        if (ReferenceEquals(_activeShader, _defaultShader))
-        {
-            _uViewProjLocation = _defaultViewProjLocation;
-            _uTextureLocation = _defaultTextureLocation;
-        }
-        else
-        {
-            _uViewProjLocation = _activeShader.GetUniformLocation("uViewProjection");
-            _uTextureLocation = _activeShader.GetUniformLocation("uTexture");
-        }
-
         _hasBegun = true;
     }
 
@@ -138,14 +121,11 @@ public sealed class SpriteBatch : IDisposable
             0f,
             Vector2.Zero,
             new Vector2(destinationRectangle.Width / MathF.Max(1f, texture.Width), destinationRectangle.Height / MathF.Max(1f, texture.Height)),
-            SpriteEffects.None,
-            0f,
-            destinationRectangle.Bottom,
-            0);
+            destinationRectangle.Bottom);
     }
 
     /// <summary>
-    /// Enqueues a sprite with complete 2.5D transformations including rotation, origin, scale, mirror effects, depth, and foot Y.
+    /// Enqueues a sprite with a source rectangle, rotation, origin, scale and foot Y.
     /// </summary>
     /// <param name="texture">The GPU texture to draw.</param>
     /// <param name="position">The anchor position in world space.</param>
@@ -154,10 +134,7 @@ public sealed class SpriteBatch : IDisposable
     /// <param name="rotation">Rotation in radians.</param>
     /// <param name="origin">The rotation and scale pivot point in local texture pixels.</param>
     /// <param name="scale">Horizontal and vertical scale multipliers.</param>
-    /// <param name="effects">Mirror flip effects.</param>
-    /// <param name="depth">The Z depth value.</param>
     /// <param name="footY">The world Y position of the character's feet or base used for 2.5D Y-sorting.</param>
-    /// <param name="layer">The explicit rendering layer index (higher layers draw in front).</param>
     public void Draw(
         ITexture texture,
         Vector2 position,
@@ -166,10 +143,7 @@ public sealed class SpriteBatch : IDisposable
         float rotation,
         Vector2 origin,
         Vector2 scale,
-        SpriteEffects effects = SpriteEffects.None,
-        float depth = 0f,
-        float footY = 0f,
-        int layer = 0)
+        float footY = 0f)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
@@ -195,16 +169,6 @@ public sealed class SpriteBatch : IDisposable
         float v0 = src.Y / texH;
         float u1 = (src.X + src.Width) / texW;
         float v1 = (src.Y + src.Height) / texH;
-
-        if ((effects & SpriteEffects.FlipHorizontally) != 0)
-        {
-            (u0, u1) = (u1, u0);
-        }
-
-        if ((effects & SpriteEffects.FlipVertically) != 0)
-        {
-            (v0, v1) = (v1, v0);
-        }
 
         // Compute local quad corner offsets relative to origin
         float w = src.Width * scale.X;
@@ -248,14 +212,13 @@ public sealed class SpriteBatch : IDisposable
         ref SpriteBatchItem item = ref _items[_itemCount++];
         uint packedColor = color.PackedValue;
 
-        item.VertexTL = new Vertex2D(position.X + p0x, position.Y + p0y, depth, packedColor, u0, v0);
-        item.VertexTR = new Vertex2D(position.X + p1x, position.Y + p1y, depth, packedColor, u1, v0);
-        item.VertexBR = new Vertex2D(position.X + p2x, position.Y + p2y, depth, packedColor, u1, v1);
-        item.VertexBL = new Vertex2D(position.X + p3x, position.Y + p3y, depth, packedColor, u0, v1);
+        item.VertexTL = new Vertex2D(position.X + p0x, position.Y + p0y, packedColor, u0, v0);
+        item.VertexTR = new Vertex2D(position.X + p1x, position.Y + p1y, packedColor, u1, v0);
+        item.VertexBR = new Vertex2D(position.X + p2x, position.Y + p2y, packedColor, u1, v1);
+        item.VertexBL = new Vertex2D(position.X + p3x, position.Y + p3y, packedColor, u0, v1);
         item.Texture = texture;
 
-        float effectiveFootY = footY == 0f ? position.Y + p2y : footY;
-        item.SortKey = SpriteSortKey.Calculate(_sortMode, effectiveFootY, layer, depth, texture.Handle);
+        item.FootY = footY == 0f ? position.Y + p2y : footY;
     }
 
     /// <summary>
@@ -275,35 +238,18 @@ public sealed class SpriteBatch : IDisposable
             return;
         }
 
-        _activeShader.Bind();
-        bool isDefaultShader = ReferenceEquals(_activeShader, _defaultShader);
-        if (_uViewProjLocation != -1 && (!isDefaultShader || !_hasDefaultViewProj || _lastDefaultViewProj != _transformMatrix))
+        _shader.Bind();
+        if (_viewProjLocation != -1 && (!_hasViewProj || _lastViewProj != _transformMatrix))
         {
-            _activeShader.SetUniform(_uViewProjLocation, in _transformMatrix);
-            if (isDefaultShader)
-            {
-                _lastDefaultViewProj = _transformMatrix;
-                _hasDefaultViewProj = true;
-            }
-        }
-
-        if (!isDefaultShader && _uTextureLocation != -1)
-        {
-            _activeShader.SetUniform(_uTextureLocation, 0);
+            _shader.SetUniform(_viewProjLocation, in _transformMatrix);
+            _lastViewProj = _transformMatrix;
+            _hasViewProj = true;
         }
 
         _stateCache.SetBlendState(in _blendState);
-        _stateCache.SetDepthStencilState(DepthStencilState.None);
         _vao.Bind();
 
-        if (_sortMode == DepthSortMode.Immediate)
-        {
-            this.RenderUnsorted();
-        }
-        else
-        {
-            this.RenderSorted();
-        }
+        this.RenderQueued();
 
         _itemCount = 0;
     }
@@ -324,85 +270,40 @@ public sealed class SpriteBatch : IDisposable
         _hasBegun = false;
     }
 
-    private void RenderUnsorted()
+    // One upload for the whole queue, then one draw call for each run of sprites that share a texture.
+    private void RenderQueued()
     {
         for (int i = 0; i < _itemCount; i++)
         {
+            _order[i] = i;
+        }
+
+        if (_sortMode == DepthSortMode.YSorted)
+        {
+            _order.AsSpan(0, _itemCount).Sort(new SpriteItemComparer(_items));
+        }
+
+        for (int i = 0; i < _itemCount; i++)
+        {
+            ref readonly SpriteBatchItem item = ref _items[_order[i]];
             int vBase = i * VerticesPerItem;
-            _vertexScratch[vBase + 0] = _items[i].VertexTL;
-            _vertexScratch[vBase + 1] = _items[i].VertexTR;
-            _vertexScratch[vBase + 2] = _items[i].VertexBR;
-            _vertexScratch[vBase + 3] = _items[i].VertexBL;
+            _vertexScratch[vBase + 0] = item.VertexTL;
+            _vertexScratch[vBase + 1] = item.VertexTR;
+            _vertexScratch[vBase + 2] = item.VertexBR;
+            _vertexScratch[vBase + 3] = item.VertexBL;
         }
 
         _vbo.ReplaceData(_vertexScratch.AsSpan(0, _itemCount * VerticesPerItem));
 
-        int batchStart = 0;
-        ITexture? currentTexture = null;
-
-        for (int i = 0; i < _itemCount; i++)
+        int runStart = 0;
+        for (int i = 1; i <= _itemCount; i++)
         {
-            ITexture itemTexture = _items[i].Texture;
-            if (currentTexture is null)
+            ITexture texture = _items[_order[runStart]].Texture;
+            if (i == _itemCount || _items[_order[i]].Texture.Handle != texture.Handle)
             {
-                currentTexture = itemTexture;
+                this.DrawIndexedRange(runStart, i - runStart, texture);
+                runStart = i;
             }
-            else if (currentTexture.Handle != itemTexture.Handle)
-            {
-                this.DrawIndexedRange(batchStart, i - batchStart, currentTexture);
-                currentTexture = itemTexture;
-                batchStart = i;
-            }
-        }
-
-        if (currentTexture is not null && _itemCount > batchStart)
-        {
-            this.DrawIndexedRange(batchStart, _itemCount - batchStart, currentTexture);
-        }
-    }
-
-    private void RenderSorted()
-    {
-        for (int i = 0; i < _itemCount; i++)
-        {
-            _sortIndices[i] = i;
-        }
-
-        _sortIndices.AsSpan(0, _itemCount).Sort(new SpriteItemComparer(_items));
-
-        for (int i = 0; i < _itemCount; i++)
-        {
-            int itemIndex = _sortIndices[i];
-            int vBase = i * VerticesPerItem;
-            _vertexScratch[vBase + 0] = _items[itemIndex].VertexTL;
-            _vertexScratch[vBase + 1] = _items[itemIndex].VertexTR;
-            _vertexScratch[vBase + 2] = _items[itemIndex].VertexBR;
-            _vertexScratch[vBase + 3] = _items[itemIndex].VertexBL;
-        }
-
-        _vbo.ReplaceData(_vertexScratch.AsSpan(0, _itemCount * VerticesPerItem));
-
-        int batchStart = 0;
-        ITexture? currentTexture = null;
-
-        for (int i = 0; i < _itemCount; i++)
-        {
-            ITexture itemTexture = _items[_sortIndices[i]].Texture;
-            if (currentTexture is null)
-            {
-                currentTexture = itemTexture;
-            }
-            else if (currentTexture.Handle != itemTexture.Handle)
-            {
-                this.DrawIndexedRange(batchStart, i - batchStart, currentTexture);
-                currentTexture = itemTexture;
-                batchStart = i;
-            }
-        }
-
-        if (currentTexture is not null && _itemCount > batchStart)
-        {
-            this.DrawIndexedRange(batchStart, _itemCount - batchStart, currentTexture);
         }
     }
 
@@ -436,12 +337,11 @@ public sealed class SpriteBatch : IDisposable
         {
             _itemCount = 0;
             _hasBegun = false;
-            _activeShader = _defaultShader;
             Array.Clear(_items, 0, _items.Length);
             _vbo.Dispose();
             _ebo.Dispose();
             _vao.Dispose();
-            _defaultShader.Dispose();
+            _shader.Dispose();
             _disposed = true;
             GC.SuppressFinalize(this);
         }
@@ -455,7 +355,7 @@ public sealed class SpriteBatch : IDisposable
 
         public int Compare(int x, int y)
         {
-            int cmp = _items[x].SortKey.CompareTo(_items[y].SortKey);
+            int cmp = _items[x].FootY.CompareTo(_items[y].FootY);
             return cmp != 0 ? cmp : x.CompareTo(y);
         }
     }

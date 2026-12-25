@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Entities;
 using Carbon.Simulation.ECS;
 
@@ -69,4 +70,23 @@ public readonly record struct ActiveStatusEffect(
     /// </summary>
     public float Strength =>
         this.MagnitudePerStack + (1f - this.MoveSpeedMultiplier) + (1f - this.DamageDealtMultiplier) + (1f - this.ViewRadiusMultiplier);
+
+    /// <summary>
+    /// Gets the one number shown to the owner: the magnitude of all stacks, else the first multiplier that is not 1.
+    /// </summary>
+    public float ShownMagnitude =>
+        this.MagnitudePerStack > 0f ? this.MagnitudePerStack * this.Stacks
+        : this.MoveSpeedMultiplier != 1f ? this.MoveSpeedMultiplier
+        : this.DamageDealtMultiplier != 1f ? this.DamageDealtMultiplier
+        : this.ViewRadiusMultiplier != 1f ? this.ViewRadiusMultiplier
+        : this.HealthRegenMultiplier != 1f ? this.HealthRegenMultiplier
+        : this.StaminaRegenMultiplier;
+
+    /// <summary>Gets <see cref="RemainingTicks"/> in milliseconds.</summary>
+    public uint RemainingMs(ushort tickRate) => ToMs(this.RemainingTicks, tickRate);
+
+    /// <summary>Gets <see cref="DurationTicks"/> in milliseconds.</summary>
+    public uint DurationMs(ushort tickRate) => ToMs(this.DurationTicks, tickRate);
+
+    private static uint ToMs(uint ticks, ushort tickRate) => (uint)Math.Min(uint.MaxValue, ticks * 1000UL / tickRate);
 }
