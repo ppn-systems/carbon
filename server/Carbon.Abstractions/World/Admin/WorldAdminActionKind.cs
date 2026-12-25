@@ -96,4 +96,7 @@ public enum WorldAdminActionKind : byte
 
     /// <summary>Switches a player between Survival and Creative game modes (ADR-078).</summary>
     SetGameMode = 29,
+
+    /// <summary>Takes god mode and creative mode away from a player whose role no longer allows them (ADR-137).</summary>
+    RevokePrivileges = 30,
 }

@@ -111,7 +111,10 @@ internal sealed class PlayerDeathService
     /// Respawns a dead player at the sanctuary (free) or in-place (spending 1 diamond), with full health, mana, stamina
     /// and refilled needs. Synchronous form used by the tick and tests; handlers queue it (ADR-017).
     /// </summary>
-    /// <returns><see cref="OpStatus.Ok"/>, or <see cref="OpStatus.Forbidden"/> when alive, not in the world, or short on diamonds.</returns>
+    /// <returns>
+    /// <see cref="OpStatus.Ok"/>, also for a player who already stands (nothing moves and nothing is taken), or
+    /// <see cref="OpStatus.Forbidden"/> when not in the world or short on diamonds.
+    /// </returns>
     public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
     {
         if (!Enum.IsDefined(mode))
@@ -121,9 +124,18 @@ internal sealed class PlayerDeathService
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                !state.IsDead ||
-                _isRiftWorld || // ADR-106 D3: the run raises its fallen, never a request.
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                return OpStatus.Forbidden;
+            }
+
+            // Whoever raised them meanwhile (a heal, a change of world) left a death screen that must be able to end.
+            if (!state.IsDead)
+            {
+                return OpStatus.Ok;
+            }
+
+            if (_isRiftWorld || // ADR-106 D3: the run raises its fallen, never a request.
                 !_simulation.Entities.IsAlive(state.Entity))
             {
                 return OpStatus.Forbidden;
@@ -131,7 +143,7 @@ internal sealed class PlayerDeathService
 
             if (mode == RespawnMode.InPlaceWithDiamond)
             {
-                long diamondCost = _tables.Economy?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1L;
+                long diamondCost = this.ReviveDiamonds;
                 if (diamondCost > 0L)
                 {
                     if (!state.Wallet.TrySpend(CurrencyKind.Diamond, diamondCost, CurrencyReason.InPlaceRevive, _clock.CurrentTick).IsOk)
@@ -158,6 +170,9 @@ internal sealed class PlayerDeathService
             return OpStatus.Ok;
         }
     }
+
+    // What a revival on the spot costs: told with the death, charged with the request.
+    private int ReviveDiamonds => _tables.Economy?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1;
 
     /// <summary>Gets whether the connection's player is dead and waiting to respawn.</summary>
     public bool IsPlayerDead(ulong connectionId)
@@ -244,7 +259,7 @@ internal sealed class PlayerDeathService
         ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(_tables.Economy?.Config.DeathPenalty.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
         _outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
             victim.Session.ConnectionId,
-            new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds)));
+            new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds, this.ReviveDiamonds)));
 
         victim.IsStatsDirty = true;
         _characters.MarkDirty(victim, inventoryChanged: false);

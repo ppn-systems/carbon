@@ -138,7 +138,8 @@ public sealed class KickedReconnectTests
             chat: chat,
             roleTracker: roles,
             commandDispatcher: commands,
-            commandRoster: chat);
+            commandRoster: chat,
+            commandAnswers: new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance));
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });
         try

@@ -22,6 +22,7 @@ using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
+using Carbon.Host.Identity;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
@@ -355,6 +356,15 @@ public static class Program
             return 0;
         }
 
+        // Before anybody can connect: until the account exists, any client could register an owner's name (ADR-137).
+        if (!options.Singleplayer)
+        {
+            string settingsDirectory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(ConfigurationManager.Instance.ConfigFilePath))!;
+            await new OwnerAccountProvisioner(stores.Accounts, hasher, new OwnerPasswordFile(settingsDirectory), TimeProvider.System, logger)
+                .ProvisionAsync(OwnerAccountList.Parse(options.OwnerAccounts))
+                .ConfigureAwait(false);
+        }
+
         using CancellationTokenSource cts = new();
         Console.CancelKeyPress += (_, e) =>
         {
@@ -462,7 +472,8 @@ public static class Program
             auction,
             party,
             mail,
-            passwords: passwords);
+            passwords: passwords,
+            commandAnswers: outboundSink);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
