@@ -82,10 +82,10 @@ internal static class InvitationCardPainter
     {
         ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
         RectangleF name = InvitationLayout.Name(in card, invitation.IsOwn);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, invitation.Name, new Vector2(name.X, name.Y), name.Width,
             UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, UiMetrics.BodyScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, GameText.Get(WordKey(in invitation)), new Vector2(name.X, name.Bottom), name.Width,
             UiPalette.TextMuted.WithAlphaFactor(opacity), outline, UiMetrics.CaptionScale);
     }

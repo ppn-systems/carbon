@@ -80,11 +80,11 @@ internal sealed class DuelEndingPainter
         ColorRgba color = board.Ending == DuelResult.Victory ? UiPalette.TextWarm
             : UiPalette.TextPrimary;
         RectangleF word = new(banner.X, banner.Bottom + 16f, banner.Width, 36f);
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             spriteBatch, display, GameText.Get(WordKey(board.Ending)), in word, color.WithAlphaFactor(opacity), outline, WordScale);
         string against = _against.Get(
             (board.OpponentName, GameText.Current.Version), static k => GameText.Format("duel.banner.against", new TextArg("name", k.Name)));
         RectangleF name = new(banner.X, word.Bottom + 4f, banner.Width, 18f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, ui, against, in name, UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, UiMetrics.BodyScale);
+        UiText.DrawCenteredText(spriteBatch, ui, against, in name, UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, UiMetrics.BodyScale);
     }
 }

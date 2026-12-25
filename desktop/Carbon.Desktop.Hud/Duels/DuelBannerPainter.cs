@@ -64,13 +64,13 @@ internal static class DuelBannerPainter
         float opacity = board.Opacity;
         ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
         RectangleF own = DuelBannerLayout.Name(in banner, own: true);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, board.OwnName, new Vector2(own.X, own.Y), own.Width, UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, UiMetrics.BodyScale);
         DrawRightAligned(spriteBatch, font, board, DuelBannerLayout.Name(in banner, own: false), outline, opacity);
         if (board.Phase != DuelPhase.Countdown || board.Ending != DuelResult.None)
         {
             RectangleF clock = DuelBannerLayout.Clock(in banner);
-            NineSliceUiSkin.DrawCenteredText(
+            UiText.DrawCenteredText(
                 spriteBatch, font, MatchClock.Format(board.Clock), in clock, UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, ClockScale);
         }
 
@@ -86,7 +86,7 @@ internal static class DuelBannerPainter
     {
         ColorRgba color = (board.Theirs.IsStale ? UiPalette.TextMuted : UiPalette.TextPrimary).WithAlphaFactor(opacity);
         float width = MathF.Min(box.Width, font.MeasureString(board.OpponentName, TextLayoutOptions.Default, UiMetrics.BodyScale).Width);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, board.OpponentName, new Vector2(MathF.Floor(box.Right - width), box.Y), box.Width, color, outline, UiMetrics.BodyScale);
     }
 
