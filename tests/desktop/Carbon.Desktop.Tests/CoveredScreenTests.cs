@@ -1,0 +1,337 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.GuildWars;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.Scenes.Abstractions;
+using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Graphics.Windowing.Input;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using Carbon.Testing;
+using FluentAssertions;
+using NSubstitute;
+using Silk.NET.Input;
+using Silk.NET.OpenGL;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>What is not on the screen takes no key and no time (prompt 301). The HUD is drawn, so it needs a GPU.</summary>
+public sealed class CoveredScreenTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    // The longest step the flight takes in one frame.
+    private const float FlightStep = 1f / 15f;
+
+    private static readonly Vector2 s_ground = new(640f, 250f);
+
+    private readonly SubstituteWorldSession _fake = new();
+
+    // What the HUD is drawn from: a substitute session serves too little to draw.
+    private readonly StillWorld _shown = new();
+    private readonly IWorldSession _session;
+    private readonly IInputState _input = Substitute.For<IInputState>();
+    private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
+    private readonly ILocalWorld _localWorld = Substitute.For<ILocalWorld>();
+    private readonly GL _gl;
+    private readonly GraphicsDevice _gpu;
+    private readonly SpriteBatch _batch;
+    private readonly SceneContext _context;
+    private readonly MenuFlow _flow;
+    private readonly WorldGameplayScene _scene;
+    private KeyboardSnapshot _keyboard = new(new bool[512], new bool[512]);
+    private MouseSnapshot _mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
+
+    public CoveredScreenTests()
+    {
+        _gl = HeadlessGl.Create();
+        _gpu = new GraphicsDevice(_gl);
+        _batch = new SpriteBatch(_gpu);
+        _session = _fake.Inner;
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        _session.IsReady.Returns(true);
+        _session.ChunkWorld.Returns(world);
+        _session.WorldSeed.Returns(1337UL);
+        _session.LocalPlayerInterpolatedPosition.Returns(world.SpawnWorldPosition);
+        _session.RemoteEntities.Returns(new List<RemoteEntityView>());
+        _input.Keyboard.Returns(_ => _keyboard);
+        _input.Mouse.Returns(_ => _mouse);
+        IGameWindow window = Substitute.For<IGameWindow>();
+        window.Width.Returns(Width);
+        window.Height.Returns(Height);
+        window.Input.Returns(_input);
+        window.Device.Returns(_gpu);
+        _context = new SceneContext(window, new Camera2D(Width, Height), _scenes);
+        _flow = new MenuFlowBuilder
+        {
+            Files = PlayerFiles.InMemory(),
+            Session = _fake,
+            Options = new DesktopOptions { MapsDirectory = string.Empty },
+            Camera = new Camera2D(Width, Height),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            Worlds = Substitute.For<ILocalWorldStore>(),
+            LocalWorld = _localWorld,
+        }.Build();
+        _scene = new WorldGameplayScene(_flow);
+        _scene.Load(_context);
+        _scene.Enter(_context);
+        this.Draw();
+    }
+
+    private HudUiState Hud => _scene.HudState;
+
+    private HudOverlayRenderer Renderer => _scene.HudRenderer!;
+
+    public void Dispose()
+    {
+        _scene.Dispose();
+        _batch.Dispose();
+        _gpu.Dispose();
+        _gl.Dispose();
+        _flow.Dispose();
+        _scenes.Dispose();
+        ((IAsyncDisposable)_fake).DisposeAsync().AsTask().GetAwaiter().GetResult();
+        _localWorld.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Theory]
+    [InlineData(GameAction.Inventory)]
+    [InlineData(GameAction.Craft)]
+    [InlineData(GameAction.Map)]
+    [InlineData(GameAction.Social)]
+    [InlineData(GameAction.Quests)]
+    [InlineData(GameAction.Codex)]
+    [InlineData(GameAction.Pets)]
+    public void AWindow_OpenedByItsKey_ClosesTheNameMenu_SoOneEscapeClosesTheWindow(GameAction action)
+    {
+        this.Hud.Chat.Menu.Open("Ann", new Vector2(100f, 100f));
+
+        this.Press((Key)_scene.Settings.Keys.Bindings[action].Key);
+        this.Draw();
+        this.Hud.HasActiveModal.Should().BeTrue();
+        this.Press(Key.Escape);
+        this.Draw();
+
+        this.Hud.HasActiveModal.Should().BeFalse("one Escape closes the window");
+        this.Hud.Chat.Menu.IsOpen.Should().BeFalse("nothing returns behind it");
+    }
+
+    [Theory]
+    [InlineData(HudModalKind.Settings)]
+    [InlineData(HudModalKind.Repair)]
+    [InlineData(HudModalKind.Social)]
+    public void AWindow_OpenedWithoutAKey_ClosesTheNameMenu(HudModalKind kind)
+    {
+        this.Hud.Chat.Menu.Open("Ann", new Vector2(100f, 100f));
+
+        if (kind == HudModalKind.Repair)
+        {
+            this.Hud.Repair.Open(RepairVenue.Blacksmith);
+        }
+        else if (kind == HudModalKind.Social)
+        {
+            this.Hud.ShowSocialModal = true;
+        }
+        else
+        {
+            this.Renderer.OpenSettings();
+        }
+
+        this.Draw();
+
+        this.Hud.Chat.Menu.IsOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ALine_ThatArrivesUnderAWindow_StaysUnread()
+    {
+        this.Hud.Chat.Menu.Open("Ann", new Vector2(100f, 100f));
+        this.Press((Key)_scene.Settings.Keys.Bindings[GameAction.Inventory].Key);
+        this.Draw();
+
+        this.Hud.Chat.Add(new Carbon.Desktop.Abstractions.Chat.ChatLine { Channel = Contracts.Social.ChatChannel.World, SenderName = "Bo", Text = "hello" });
+        this.Frame();
+
+        this.Hud.Chat.Log.Unread(Carbon.Desktop.Abstractions.Chat.ChatTab.World).Should().Be(1);
+    }
+
+    [Fact]
+    public void Flight_TakesNoStepNoPressNoKeyAndNoButton_WhileTheSessionGoesOn()
+    {
+        GuildWarView war = new(
+            GuildWarPhase.SignUp, default, "Wolves", "WLF", false, false, default, 0, 0, 0, 0, default, default, default, 0,
+            DateTimeOffset.MaxValue, null, DateTimeOffset.MaxValue);
+        _session.GuildWars.Current.Returns(war);
+        RectangleF button = GuildWarWidget.ButtonRect(Width, war);
+        this.FlyToTown();
+        _session.ClearReceivedCalls();
+
+        this.Hold(Key.W, wasDown: false);
+        this.Click(s_ground);
+        this.Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f)));
+        this.Press(Key.Number3);
+        this.Press((Key)_scene.Settings.Keys.Bindings[GameAction.Inventory].Key);
+        this.Press(Key.Escape);
+
+        this.Hud.HasActiveModal.Should().BeFalse("neither a window key nor Escape does anything");
+        _session.DidNotReceiveWithAnyArgs().SelectHotbarSlot(default);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+        _session.GuildWars.DidNotReceiveWithAnyArgs().TrySend(default, default!);
+        _session.Received(8).Update(Arg.Any<double>(), Vector2.Zero, false, false);
+    }
+
+    [Fact]
+    public void Flight_GivesTheWorldBackAsTheSweepStarts_ToAHeldDirectionAndNoOldPress()
+    {
+        this.FlyToTown();
+        this.Hold(Key.W, wasDown: false);
+        this.Fly(26);
+        _session.ClearReceivedCalls();
+        this.Hold(Key.W);
+        _session.Received().Update(Arg.Any<double>(), Vector2.Zero, false, false);
+
+        this.Fly(2);
+        _session.ClearReceivedCalls();
+        this.Hold(Key.W);
+
+        _session.Received().Update(Arg.Any<double>(), Arg.Is<Vector2>(move => move.Y < 0f), false, false);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+    }
+
+    [Fact]
+    public void HiddenHud_ChangeOfWorld_PlaysNoFlightLater()
+    {
+        this.Press(Key.F1);
+        this.GoToTown();
+        this.Draw();
+
+        this.Press(Key.F1);
+        this.Draw();
+        _session.ClearReceivedCalls();
+        this.Hold(Key.W, wasDown: false);
+
+        _session.Received().Update(Arg.Any<double>(), Arg.Is<Vector2>(move => move.Y < 0f), false, false);
+    }
+
+    [Fact]
+    public void HidingTheHud_EndsTheFlight()
+    {
+        this.FlyToTown();
+
+        this.Press(Key.F1);
+        this.Draw();
+        _session.ClearReceivedCalls();
+        this.Hold(Key.W, wasDown: false);
+        this.Draw();
+        this.Press(Key.F1);
+        this.Draw();
+        this.Hold(Key.W);
+
+        _session.Received(2).Update(Arg.Any<double>(), Arg.Is<Vector2>(move => move.Y < 0f), false, false);
+    }
+
+    [Fact]
+    public void ANotice_ThatRanOutWhileTheHudWasHidden_DoesNotShow_AndOneThatDidNotHasItsRest()
+    {
+        this.Renderer.PushNotification("short");
+        float whole = this.Renderer.Toasts.RemainingSeconds(0);
+        this.Press(Key.F1);
+        this.Draw(whole - 1f);
+        this.Renderer.Toasts.RemainingSeconds(0).Should().BeApproximately(1f, 0.001f);
+
+        this.Draw(2f);
+        this.Press(Key.F1);
+        this.Draw();
+
+        this.Renderer.Toasts.Count.Should().Be(0);
+    }
+
+    [Fact]
+    public void ANotice_WithTheHudShown_AgesOnceAFrame()
+    {
+        this.Renderer.PushNotification("short");
+        float whole = this.Renderer.Toasts.RemainingSeconds(0);
+
+        this.Draw(0.5f);
+
+        this.Renderer.Toasts.RemainingSeconds(0).Should().BeApproximately(whole - 0.5f, 0.001f);
+    }
+
+    private void GoToTown()
+    {
+        _shown.WorldId = "town";
+        _shown.WorldKind = WorldKind.TownHub;
+    }
+
+    private void FlyToTown()
+    {
+        this.GoToTown();
+        this.Draw();
+    }
+
+    private void Fly(int frames)
+    {
+        for (int i = 0; i < frames; i++)
+        {
+            this.Draw(FlightStep);
+        }
+    }
+
+    // The HUD's part of a drawn frame, which is where the flight runs.
+    private void Draw(float dt = 1f / 60f)
+    {
+        this.Renderer.Update(_shown, Width, Height, dt);
+        this.Renderer.Render(_shown, _batch, Width, Height, dt);
+    }
+
+    private void Frame()
+    {
+        _scene.Update(_context, 1.0 / 60.0);
+        _keyboard = new KeyboardSnapshot(new bool[512], new bool[512]);
+        _mouse = new MouseSnapshot(_mouse.Position, _mouse.Position, Vector2.Zero, new bool[8], new bool[8]);
+    }
+
+    private void Press(Key key) => this.Hold(key, wasDown: false);
+
+    private void Hold(Key key, bool wasDown = true)
+    {
+        bool[] down = new bool[512];
+        bool[] before = new bool[512];
+        down[(int)key] = true;
+        before[(int)key] = wasDown;
+        _keyboard = new KeyboardSnapshot(down, before);
+        this.Frame();
+    }
+
+    private void Click(Vector2 at)
+    {
+        bool[] down = new bool[8];
+        down[(int)MouseButton.Left] = true;
+        _mouse = new MouseSnapshot(at, at, Vector2.Zero, down, new bool[8]);
+        this.Frame();
+    }
+}

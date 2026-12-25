@@ -88,8 +88,8 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public List<RemoteEntityView> Entities => _entities;
     public bool IsReady => true;
     public ulong WorldSeed => 1337UL;
-    public string WorldId => "overworld";
-    public WorldKind WorldKind => WorldKind.Overworld;
+    public string WorldId { get; set; } = "overworld";
+    public WorldKind WorldKind { get; set; } = WorldKind.Overworld;
     public float? AuthoritativeTimeHour => 22f;
     public bool? AuthoritativeIsNight => true;
     public WeatherKind? AuthoritativeWeather => WeatherKind.Rain;
