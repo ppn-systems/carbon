@@ -158,9 +158,10 @@ public sealed class OneHeroOneConnectionTests
 
         public void OnPlayerEntered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ulong power = 100UL, byte classId = 255)
         {
+            // The callback first: it stands for an earlier observer of the fanout, and this one still hears the arrival.
+            this.OnEntered?.Invoke(connectionId);
             this.Heard.Add($"entered {connectionId}");
             _ = this.Online.Add(connectionId);
-            this.OnEntered?.Invoke(connectionId);
         }
 
         public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ulong power)
