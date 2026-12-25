@@ -82,8 +82,8 @@ public sealed partial class AuthoritativeWorld
             _playerTrade.TickLocked();
             _duels.DrainLocked();
             _duels.TickLocked();
-            this.War?.DrainLocked();
-            this.War?.TickLocked();
+            this.War?.Inbox.DrainLocked();
+            this.War?.Round.TickLocked();
             _chat.DrainNearbyLookupsLocked();
             _chat.DrainFeeChargesLocked();
             _admin.DrainLocked();
@@ -160,7 +160,7 @@ public sealed partial class AuthoritativeWorld
             _weather.StepLightningLocked(_blows);
             this.ProcessDespawnedEntitiesLocked();
             _fishing.StepLocked();
-            _farming.StepHarvestSaveLocked();
+            _fields?.Pace?.Step();
             _tower.StepTowerLocked();
             this.StepRiftLocked();
 

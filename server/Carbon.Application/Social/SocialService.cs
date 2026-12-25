@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -37,6 +36,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
     private readonly ISocialOutboundSink _sink;
     private readonly SocialState _state;
     private readonly FriendCommands _friends;
+    private readonly FriendLists _friendLists;
     private readonly GuildRegistry _registry;
     private readonly GuildBroadcast _broadcast;
     private readonly GuildFounding _founding;
@@ -92,7 +92,9 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
         _directory = new GuildDirectoryQueries(_state, _registry, applications);
         _broadcast = new GuildBroadcast(_state, _registry, applications, _directory, sink, createCostGold);
         GuildActorGate actors = new(_state, _registry);
-        _friends = new FriendCommands(_state, rules, sink, blocks, _time);
+        FriendshipLedger friendships = new(store, _state.Saves);
+        _friendLists = new FriendLists(_state, friendships, sink, _time);
+        _friends = new FriendCommands(_state, rules, sink, blocks, _time, _friendLists, friendships);
         _founding = new GuildFounding(_state, _registry, _broadcast, names, gold, createCostGold, _time);
         _guilds = new GuildCommands(_state, rules, _registry, actors, _broadcast, blocks, names, _time, vault);
         if (vault is not null && vaultWorld is not null)
@@ -379,50 +381,23 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
 
     private async Task LoadAndAnnounceAsync(SocialMember member)
     {
-        IReadOnlyList<FriendRecord> friends = [];
-        if (_state.Store is not null)
+        bool hasFriends = await _friendLists.ReadAsync(member).ConfigureAwait(false);
+        if (!hasFriends)
         {
-            try
-            {
-                friends = await _state.Store.LoadFriendsAsync(member.CharacterId).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                _state.Logger.StoreFailed(ex, "Social", member.CharacterId);
-            }
+            _ = _friendLists.RetryAsync(member);
         }
 
-        List<ulong> friendsOnline = [];
         List<(ulong, GuildInfoView)> infos = [];
         List<ulong> everyoneElse = [];
-        FriendListView friendListView;
         GuildApplicationsView? appView = null;
         string[] tagNames;
         string[] tagValues;
         string ownTag = string.Empty;
         lock (_state.Gate)
         {
-            if (!_state.ByConnection.TryGetValue(member.ConnectionId, out SocialMember? current) || current != member)
+            if (!_state.IsCurrentLocked(member))
             {
                 return;
-            }
-
-            for (int i = 0; i < friends.Count; i++)
-            {
-                FriendRecord f = friends[i];
-                member.Friends[f.FriendId] = f;
-            }
-
-            member.FriendsLoaded = true;
-            friendListView = _friends.BuildFriendListLocked(member);
-            foreach (Guid friendId in member.Friends.Keys)
-            {
-                if (_state.ById.TryGetValue(friendId, out SocialMember? onlineFriend) &&
-                    onlineFriend.Friends.TryGetValue(member.CharacterId, out FriendRecord? cached))
-                {
-                    onlineFriend.Friends[member.CharacterId] = cached with { Power = member.Power, ClassId = member.ClassId, LastOnlineUnixSeconds = 0L };
-                    friendsOnline.Add(onlineFriend.ConnectionId);
-                }
             }
 
             if (_registry.TryGetGuildOfLocked(member.CharacterId, out Guild guild))
@@ -449,19 +424,11 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
             }
         }
 
-        // ADR-108 D2: friends and a guild the character already has count, without a notice.
-        _state.Achievements?.Seed(member.CharacterId, AchievementCounter.Friends, (uint)friends.Count);
+        // ADR-108 D2: a guild the character already has counts, without a notice.
         _state.Achievements?.Seed(member.CharacterId, AchievementCounter.GuildJoined, ownTag.Length > 0 ? 1U : 0U);
-        _sink.SendFriendList(member.ConnectionId, friendListView);
-        if (friendsOnline.Count > 0)
+        if (hasFriends)
         {
-            _sink.SendFriendPresence(
-                System.Runtime.InteropServices.CollectionsMarshal.AsSpan(friendsOnline),
-                member.Name,
-                online: true,
-                member.Power,
-                member.ClassId,
-                0L);
+            _friendLists.Announce(member);
         }
 
         _broadcast.SendInfos(infos);

@@ -27,6 +27,9 @@ internal sealed class SocialMember(ulong connectionId, Guid characterId, string 
     /// <summary>Gets or sets whether the saved friend list was loaded.</summary>
     public bool FriendsLoaded { get; set; }
 
+    /// <summary>Gets or sets whether a read of the friend list is running.</summary>
+    public bool FriendsReading { get; set; }
+
     public SocialRateLimiter Requests { get; } = new();
 
     public string LastDirectoryQuery { get; set; } = string.Empty;
