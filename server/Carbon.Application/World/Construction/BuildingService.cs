@@ -122,7 +122,7 @@ internal sealed class BuildingService
 
             // A kit in the hand is its own tool: the same placement by the primary action asks for no hammer and no sight.
             bool inHand = _tables.ItemRules.IsKitInHand(state.Inventory.Slots, state.Session.SelectedHotbarSlot, structureType);
-            if (requireBuildTool && !this.CanPlaceLocked(state, structureType))
+            if (requireBuildTool && !this.CanPlaceLocked(state, structureType) && !_construction.CanTakeUpByHand(actor, tileX, tileY, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -159,11 +159,7 @@ internal sealed class BuildingService
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (requireBuildTool && !this.CanPlaceLocked(state, structureType))
-            {
-                return new WorldMutationOutcome(OpStatus.Forbidden, 0);
-            }
-
+            bool equipped = !requireBuildTool || this.CanPlaceLocked(state, structureType);
             int placedCount = 0;
             uint lastRevision = 0;
             BuildMutationOutcome firstFailure = default;
@@ -171,6 +167,16 @@ internal sealed class BuildingService
             for (int i = 0; i < tiles.Length; i++)
             {
                 (int tx, int ty) = tiles[i];
+                if (!equipped && !_construction.CanTakeUpByHand(actor, tx, ty, structureType))
+                {
+                    if (placedCount == 0 && firstFailure.Code == BuildOutcomeCode.Ok)
+                    {
+                        firstFailure = BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
+                    }
+
+                    continue;
+                }
+
                 if (!_reach.IsInSight(state.Entity, tx, ty))
                 {
                     if (placedCount == 0 && firstFailure.Code == BuildOutcomeCode.Ok)

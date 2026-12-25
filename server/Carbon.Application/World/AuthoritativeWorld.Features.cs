@@ -875,7 +875,7 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
 
-    private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY);
+    private void ReplicateFurnaceLitLocked(int tileX, int tileY) => _building.ReplicateFurnaceLit(tileX, tileY);
 
     private bool IsWithinInteractRangeLocked(Entity entity, int tileX, int tileY) => _reach.IsWithinRange(entity, tileX, tileY);
 

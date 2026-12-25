@@ -153,7 +153,6 @@ public sealed class ConstructionEngine
         }
 
         int moved = 0;
-        bool complete = true;
         for (int i = 0; i < definition.Cost.Count; i++)
         {
             MaterialCost cost = definition.Cost[i];
@@ -166,7 +165,6 @@ public sealed class ConstructionEngine
             int taken = Math.Clamp(source.Take(cost.ItemId, missing), 0, missing);
             site.SetDelivered(cost.ItemId, site.GetDelivered(cost.ItemId) + taken);
             moved += taken;
-            complete &= taken == missing;
         }
 
         if (moved == 0)
@@ -174,7 +172,7 @@ public sealed class ConstructionEngine
             return new BuildMutationOutcome(BuildOutcomeCode.InsufficientMaterials, site.Stage, ax, ay, site.Width, site.Height, 0f);
         }
 
-        if (complete)
+        if (site.IsPaidFor(definition))
         {
             site.Stage = ConstructionStage.Frame;
         }
@@ -204,18 +202,18 @@ public sealed class ConstructionEngine
     public void Withdraw(int anchorX, int anchorY) => _ = _ledger.RemoveSite(anchorX, anchorY);
 
     /// <summary>
-    /// Brings a stored site in line with what its piece costs now: deliveries of items the cost no longer names are given
-    /// to <paramref name="beside"/>, the rest counts.
+    /// Brings a site the actor works on in line with what its piece costs now: deliveries of items the cost no longer
+    /// names are given to <paramref name="beside"/>, the rest counts.
     /// </summary>
+    /// <param name="actor">Server-resolved acting player, within a builder's reach of the site and allowed to work on it.</param>
     /// <param name="anchorX">Anchor world tile X.</param>
     /// <param name="anchorY">Anchor world tile Y.</param>
     /// <param name="beside">Receives the deliveries nobody asks for any more.</param>
     /// <returns><c>true</c> when the site changed.</returns>
-    public bool SettleSite(int anchorX, int anchorY, IMaterialSink beside)
+    public bool SettleSite(in BuildActor actor, int anchorX, int anchorY, IMaterialSink beside)
     {
         ArgumentNullException.ThrowIfNull(beside);
-        if (!_ledger.TryGetSiteAt(anchorX, anchorY, out int ax, out int ay, out ConstructionSite site) ||
-            !_catalog.TryGet(site.Type, out StructureDefinition definition))
+        if (!_validator.TryResolveSite(actor, anchorX, anchorY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out _))
         {
             return false;
         }
@@ -232,14 +230,7 @@ public sealed class ConstructionEngine
             }
         }
 
-        ConstructionStage stage = ConstructionStage.Frame;
-        for (int i = 0; i < definition.Cost.Count; i++)
-        {
-            if (site.GetDelivered(definition.Cost[i].ItemId) < definition.Cost[i].Quantity)
-            {
-                stage = ConstructionStage.Blueprint;
-            }
-        }
+        ConstructionStage stage = site.IsPaidFor(definition) ? ConstructionStage.Frame : ConstructionStage.Blueprint;
 
         changed |= site.Stage != stage;
         if (changed)

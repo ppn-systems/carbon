@@ -39,6 +39,7 @@ internal sealed class BuildingSession
     private RoomCosinessIndex? _cosiness;
     private ChunkWorld2D? _cosinessWorld;
 
+    private readonly List<ConstructionMarker> _markerScratch = [];
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
@@ -202,7 +203,7 @@ internal sealed class BuildingSession
             return false;
         }
 
-        if (!this.MayPlace(structureType, def.ToolTier))
+        if (!this.MayPlace(structureType, def.ToolTier) && !this.TakesUpByHand(tileX, tileY, def))
         {
             this.SayToolMissing();
             return false;
@@ -231,7 +232,7 @@ internal sealed class BuildingSession
             return false;
         }
 
-        if (!this.MayPlace(structureType, def.ToolTier))
+        if (!this.MayPlace(structureType, def.ToolTier) && !this.TakesUpByHand(tiles, def))
         {
             this.SayToolMissing();
             return false;
@@ -411,6 +412,44 @@ internal sealed class BuildingSession
             return _items.Rules.CanPlaceStructure(
                 _inventory.Container.Slots, _inventory.SelectedSlot, type, toolTier, (_local.Traits & CharacterTraits.CreativeMode) != 0);
         }
+    }
+
+    // An open frame of a piece built from its own kit is taken up without a tool; whose it may be, the server judges.
+    private bool TakesUpByHand(int tileX, int tileY, StructureDefinition piece)
+    {
+        lock (_world.Gate)
+        {
+            if (!_items.Rules.IsBuiltFromItsKit(piece.Type, piece.Cost))
+            {
+                return false;
+            }
+
+            _construction.CopyMarkersLocked(_markerScratch);
+            foreach (ConstructionMarker marker in _markerScratch)
+            {
+                if (marker.Type == piece.Type && !marker.IsDeconstruction && marker.Stage != ConstructionStage.Removed &&
+                    tileX >= marker.AnchorX && tileX < marker.AnchorX + marker.Width &&
+                    tileY >= marker.AnchorY && tileY < marker.AnchorY + marker.Height)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    private bool TakesUpByHand(ReadOnlySpan<(int X, int Y)> tiles, StructureDefinition piece)
+    {
+        foreach ((int x, int y) in tiles)
+        {
+            if (this.TakesUpByHand(x, y, piece))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void SayToolMissing() => _feedback.Notify(HudNotice.Warning(GameText.Get("refusal.place.no_tool")));

@@ -23,7 +23,7 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
 - A character may have at most 64 open frames without any material; one more is refused. Frames with material have no limit.
 - A frame whose whole cost is its own kit (the decorations) asks for no tool.
 - A job that pauses for material or a better tool tells the builder once.
-- A site keeps what was delivered of which item. When the world loads, deliveries the cost no longer names are laid beside the site; the rest counts.
+- A site keeps what was delivered of which item. When a builder works on it, deliveries the cost no longer names are laid beside the site; the rest counts. Cancelling gives everything back.
 
 ### Who may change what
 

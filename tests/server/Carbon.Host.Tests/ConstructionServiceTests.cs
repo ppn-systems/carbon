@@ -181,6 +181,32 @@ public sealed class ConstructionServiceTests
         paid.IsSuccess.Should().BeTrue("a frame with material has no limit");
     }
 
+    [Fact]
+    public void StepJob_AStoredSiteWithAnItemItsCostNoLongerNames_LaysItBesideAndMarksTheChunk()
+    {
+        Harness h = new();
+        BuildJob job = new();
+        ConstructionSite? site = null;
+        int x = 0;
+        for (; site is null && x < 64; x++)
+        {
+            if (h.Construction.PlaceBlueprint(new BuildActor(1UL, x, 0, 1), job, new NoMaterials(), x, 0, StructureKind.WoodFloor, StructureRotation.North, 0, out _).IsSuccess)
+            {
+                _ = h.ChunkWorld.Construction.TryGetSiteAt(x, 0, out _, out _, out site);
+            }
+        }
+
+        site.Should().NotBeNull();
+        site!.SetDelivered("coal", 4);
+        h.DirtyChunks.Clear();
+
+        h.Construction.StepJob(job, new BuildActor(1UL, job.TileX, 0, 1), new NoMaterials(), 1f, connectionId: 1UL);
+
+        h.Drops.Should().ContainSingle().Which.Item.Quantity.Should().Be(4);
+        site.GetDelivered("coal").Should().Be(0);
+        h.DirtyChunks.Should().NotBeEmpty();
+    }
+
     private sealed class EndlessMaterials : IMaterialSource
     {
         public int CountOf(string itemId) => 1_000;

@@ -124,13 +124,18 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     public bool IsBridgeAt(int worldTileX, int worldTileY) =>
         (this.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
             !structure.IsDestroyed &&
-            structure.Type == StructureKind.WoodBridge) ||
+            this.IsBridge(structure.Type)) ||
         _bridgesBeneath.ContainsKey((worldTileX, worldTileY));
+
+    /// <summary>Gets whether a piece of this kind is a bridge.</summary>
+    /// <param name="kind">The piece.</param>
+    /// <returns><c>true</c> for a bridge.</returns>
+    public bool IsBridge(StructureKind kind) => _catalog.TryGet(kind, out StructureDefinition definition) && definition.IsBridge;
 
     /// <summary>Takes note of the floor beneath the piece on a tile (<see cref="StructureKind.None"/> when there is none).</summary>
     internal void NoteFloorBeneath(int worldTileX, int worldTileY, StructureKind floor)
     {
-        if (floor == StructureKind.WoodBridge)
+        if (this.IsBridge(floor))
         {
             _ = _bridgesBeneath.TryAdd((worldTileX, worldTileY), 1);
         }

@@ -92,14 +92,6 @@ public sealed class ConstructionLedger
         return count;
     }
 
-    /// <summary>Appends the anchor of every site.</summary>
-    /// <param name="anchors">Receives the anchors.</param>
-    public void CollectSiteAnchors(List<(int X, int Y)> anchors)
-    {
-        ArgumentNullException.ThrowIfNull(anchors);
-        anchors.AddRange(_sites.Keys);
-    }
-
     /// <summary>Gets the ownership record of a completed structure tile.</summary>
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>

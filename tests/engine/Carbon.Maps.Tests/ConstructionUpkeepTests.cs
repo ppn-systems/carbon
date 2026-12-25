@@ -72,7 +72,7 @@ public sealed class ConstructionUpkeepTests
         site.SetDelivered("wood_log", 3);
         FakeInventory ground = new();
 
-        _engine.SettleSite(1, 0, ground);
+        _engine.SettleSite(Actor(), 1, 0, ground);
 
         ground.CountOf("coal").Should().Be(4);
         site.GetDelivered("coal").Should().Be(0);

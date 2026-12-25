@@ -83,6 +83,23 @@ public sealed class ConstructionSite
         return at < 0 ? 0 : _delivered[at].Quantity;
     }
 
+    /// <summary>Gets whether everything <paramref name="definition"/> costs lies here.</summary>
+    /// <param name="definition">The definition of <see cref="Type"/>.</param>
+    /// <returns><c>true</c> when nothing is missing.</returns>
+    public bool IsPaidFor(StructureDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        for (int i = 0; i < definition.Cost.Count; i++)
+        {
+            if (this.GetDelivered(definition.Cost[i].ItemId) < definition.Cost[i].Quantity)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     internal void SetDelivered(string itemId, int quantity)
     {
         int at = this.IndexOf(itemId);

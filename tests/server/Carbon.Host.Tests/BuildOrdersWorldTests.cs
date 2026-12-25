@@ -111,6 +111,36 @@ public sealed class BuildOrdersWorldTests
     }
 
     [Fact]
+    public async Task Place_TheDecorationWhoseKitLiesInTheFrame_TakesItUpWithoutAHammer()
+    {
+        HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
+        (ulong owner, Guid ownerId) = home.EnterWith(2, 4, creative: false, ("snowman", 1));
+        (ulong guest, Guid guestId) = home.Enter(4, 4);
+        home.Trust(ownerId, guestId);
+        (int x, int y) = home.Tile(3, 3);
+        home.World.TryPlaceStructure(owner, x, y, StructureKind.Snowman, requireBuildTool: true).Status.Should().Be(OpStatus.Ok);
+        home.IsFrame(3, 3).Should().BeTrue();
+
+        home.World.TryPlaceStructure(guest, x, y, StructureKind.Snowman, requireBuildTool: true).Status.Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
+    public async Task Place_AgainWhereAFrameWasTakenAway_TellsThePauseAgain()
+    {
+        HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
+        (ulong builder, _) = home.EnterWith(4, 4, creative: false, ("wood_hammer", 1));
+        Order(home, builder, 3, 3, StructureKind.WoodWall);
+        home.Pass(1);
+        (int x, int y) = home.Tile(3, 3);
+        home.World.TryDemolishStructure(builder, x, y).Status.Should().Be(OpStatus.Ok);
+
+        Order(home, builder, 3, 3, StructureKind.WoodWall);
+        home.Pass(1);
+
+        home.Sink.BuildRefusals.Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task ToggleNoRoof_APlayerNearby_SeesItSetAndTakenBack()
     {
         HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);

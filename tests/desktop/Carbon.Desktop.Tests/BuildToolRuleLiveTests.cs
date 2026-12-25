@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Construction;
+using Carbon.Desktop.Abstractions.World.Construction;
 using System;
 using System.Numerics;
 using System.Reflection;
@@ -50,6 +52,23 @@ public sealed class BuildToolRuleLiveTests
 
             hero.Client.TryPlaceStructure(x, y, StructureKind.WoodWall).Should().BeTrue();
             hero.Client.TryPlaceStructureBatch([(x, y)], StructureKind.WoodWall).Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task OpenFrameOfAKitPiece_WithoutKitOrHammer_IsSent()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(_ => { }).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            (int x, int y) = Beside(hero.Client);
+            hero.Client.TryPlaceStructure(x, y, StructureKind.Snowman).Should().BeFalse("nothing to take up and nothing to build with");
+
+            hero.Client.ReplicatedWorld.Post(WorldInboxEvent.ForConstructionMarker(new ConstructionMarker(
+                x, y, 1, 1, StructureKind.Snowman, StructureRotation.North, ConstructionStage.Frame, 0f, false)));
+            hero.Client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+
+            hero.Client.TryPlaceStructure(x, y, StructureKind.Snowman).Should().BeTrue();
         }
     }
 

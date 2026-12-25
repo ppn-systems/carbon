@@ -42,7 +42,7 @@ internal sealed class ConstructionService
     private readonly BuildOrders _orders;
     private readonly BuildPauses _pauses;
     private readonly GroundDropSink _groundDrops;
-    private readonly Action<int, int, StructureTile> _onDoorChanged;
+    private readonly Action<int, int> _onDoorChanged;
     private Action<int, int>? _onStructureRemoved;
     private Action<int, int, StructureKind>? _onStructureCompleted;
 
@@ -236,6 +236,15 @@ internal sealed class ConstructionService
     }
 
     /// <summary>
+    /// Gets whether the tile holds an open frame of this kind, built from its own kit, that the actor may work on: taking
+    /// it up asks for no tool, for the kit may lie in the frame already.
+    /// </summary>
+    public bool CanTakeUpByHand(in BuildActor actor, int tileX, int tileY, StructureKind type) =>
+        _building.FindFrame(actor, tileX, tileY, type).IsSuccess &&
+        _building.Catalog.TryGet(type, out StructureDefinition definition) &&
+        _tables.ItemRules.IsBuiltFromItsKit(type, definition.Cost);
+
+    /// <summary>
     /// Places a blueprint and delivers what is carried, or takes up the work on an open frame of the same piece. It is the
     /// builder's work at once, or, as a further frame of one drag (<paramref name="batchPosition"/> above 0), the next but
     /// <paramref name="batchPosition"/> - 1. <paramref name="heldBack"/> says that there was no room for the order.
@@ -279,6 +288,9 @@ internal sealed class ConstructionService
             {
                 return placed;
             }
+
+            // A new frame: what was told of one that stood here says nothing about it.
+            job.Told.Forget(placed.AnchorX, placed.AnchorY);
         }
 
         BuildMutationOutcome delivered = _building.DeliverMaterials(actor, materials, placed.AnchorX, placed.AnchorY);
@@ -314,14 +326,6 @@ internal sealed class ConstructionService
     /// <summary>Tells a builder that an order nobody waits for was refused.</summary>
     public void Refuse(ulong connectionId, BuildOutcomeCode code) =>
         _pauses.Refuse(connectionId, BuildMutationOutcome.Fail(code).ToOpStatus());
-
-    /// <summary>Settles the sites of a loaded world with what their pieces cost now (<see cref="StoredSiteSettlement"/>).</summary>
-    public void SettleStoredSites() =>
-        new StoredSiteSettlement(_building, _feed, _tileSize).Run(at =>
-        {
-            _groundDrops.Position = at;
-            return _groundDrops;
-        });
 
     /// <summary>
     /// Cancels the blueprint under the tile (refunding delivered materials), or starts deconstructing the structure there
@@ -578,18 +582,22 @@ internal sealed class ConstructionService
 
     internal static ulong OwnerIdOf(Guid characterId) => StructureOwners.OwnerIdOf(characterId);
 
-    // A paused job resumes on its own: the builder walked away, still lacks materials, lacks a tool, or someone stands in
-    // the frame.
-    private static bool IsPausedJob(BuildOutcomeCode code) =>
-        code is BuildOutcomeCode.OutOfReach or BuildOutcomeCode.MaterialsNotDelivered or
-            BuildOutcomeCode.ToolTierTooLow or BuildOutcomeCode.BlockedByEntity;
-
     // A kit goes up by hand: a frame that costs nothing but its own kit asks for no tool.
     private BuildActor Equipped(in BuildActor actor, ConstructionSite site) =>
         _building.Catalog.TryGet(site.Type, out StructureDefinition definition) &&
         _tables.ItemRules.IsBuiltFromItsKit(site.Type, definition.Cost)
             ? actor with { ToolTier = byte.MaxValue }
             : actor;
+
+    // What lies on a site for an item its piece no longer costs is laid beside it, where the one at work can take it.
+    private void Settle(in BuildActor actor, int anchorX, int anchorY)
+    {
+        _groundDrops.Position = new Vector2((anchorX + 0.5f) * _tileSize, (anchorY + 0.5f) * _tileSize);
+        if (_building.SettleSite(actor, anchorX, anchorY, _groundDrops))
+        {
+            _feed.MarkTileDirty(anchorX, anchorY);
+        }
+    }
 
     private bool AdvanceConstruction(BuildJob job, in BuildActor actor, IMaterialSource materials, int jx, int jy, float work, ulong connectionId)
     {
@@ -605,6 +613,7 @@ internal sealed class ConstructionService
             builder = this.Equipped(in actor, site);
         }
 
+        this.Settle(in actor, jx, jy);
         if (site is { Stage: ConstructionStage.Blueprint })
         {
             BuildMutationOutcome delivered = _building.DeliverMaterials(actor, materials, jx, jy);
@@ -634,7 +643,7 @@ internal sealed class ConstructionService
             _feed.MarkFootprintDirty(result);
             job.Told.Forget(jx, jy);
         }
-        else if (!IsPausedJob(result.Code))
+        else if (!BuildPauses.Holds(result.Code))
         {
             _orders.Next(job);
             return false;
@@ -666,7 +675,7 @@ internal sealed class ConstructionService
         {
             _feed.DeconstructionProgress(job, in result, type);
         }
-        else if (!IsPausedJob(result.Code))
+        else if (!BuildPauses.Holds(result.Code))
         {
             _feed.Change(jx, jy, type, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
             _orders.Next(job);
@@ -690,7 +699,7 @@ internal sealed class ConstructionService
             return true;
         }
 
-        if (!IsPausedJob(result.Code))
+        if (!BuildPauses.Holds(result.Code))
         {
             _orders.Next(job);
         }
@@ -783,7 +792,7 @@ internal sealed class ConstructionService
         }
     }
 
-    private void HandleAutoDoorChanged(int tileX, int tileY, StructureTile updated)
+    private void HandleAutoDoorChanged(int tileX, int tileY)
     {
         _feed.MarkTileDirty(tileX, tileY);
         _feed.Tile(tileX, tileY);
