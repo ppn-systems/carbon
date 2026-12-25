@@ -41,12 +41,20 @@ internal sealed class UiScrollBar
     public static RectangleF HitRect(in RectangleF track) =>
         new(track.X - ((HitWidth - track.Width) * 0.5f), track.Y, HitWidth, track.Height);
 
+    /// <summary>Ends a drag. A new press calls this, wherever it lands: the pointer's release is not reported.</summary>
+    public void Release() => this.IsDragging = false;
+
     /// <summary>
     /// Follows the pointer: a press on the thumb drags it, a press on the track moves one page. Returns whether the pointer
     /// belongs to the bar.
     /// </summary>
     public bool HandlePointer(in RectangleF track, ScrollRange range, Vector2 mouse, bool pressed, bool down)
     {
+        if (pressed)
+        {
+            this.Release();
+        }
+
         if (!range.IsScrollable || !down)
         {
             this.IsDragging = false;

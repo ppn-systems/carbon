@@ -10,6 +10,22 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Networking.Commerce;
+using Carbon.Economy.Seasons;
+using Carbon.Desktop.Hud.Festivals;
+using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Abstractions.Mail;
+using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Items.Enchanting;
 using Carbon.Items.LuckyWheel;
@@ -199,6 +215,17 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(this.DrawWheel).Should().Be(0L);
     }
 
+    [Fact]
+    public void LuckyWheel_WithAPointerOnAPrize_AllocatesNothing()
+    {
+        LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
+        table.IsConfigured.Should().BeTrue();
+        _wheel.OnOpened(_world);
+        _wheelPointer = LuckyWheelLayout.For(Width, Height).Grand(0).Center;
+
+        this.Allocated(this.DrawWheel).Should().Be(0L);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(10)]
@@ -319,8 +346,180 @@ public sealed class WindowAllocationTests : IDisposable
         TradeModalWidget widget = new();
         _world.Items.GetDisplayName(sword).Should().Be("Iron Sword", "the window draws the synced names");
 
-        this.Allocated(() => widget.Render(
-            _sprites, _geometry, _skin, _font, null, Matrix4x4.Identity, _world, _world, trader, basket, -1, Width, Height, null)).Should().Be(0L);
+        using GameFontSet fonts = new(_font);
+        RectangleF row = TradeModalLayout.For(Width, Height, 2, 0).StockRow(1);
+        Vector2 onARow = new(row.X + 8f, row.Y + 8f);
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, onARow, 0f, 1f);
+            widget.Render(in frame, trader, basket, -1, 0, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void GuildVaultWindow_AllocatesNothing_WithAPointerOnALockedRoomOrTheLog(bool log, int asked)
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        ItemSlot[] slots = new ItemSlot[54];
+        slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
+        GuildVaultContents vault = new(
+            2, 27, 1_840L, 1_000L, 5_000L, 3, slots, [new GuildVaultLine("Ann", GuildVaultLogKind.Donate, 0u, 100L, 5L)]);
+        GuildVaultViewState view = new() { ShowLog = log, ConfirmDonate = asked - 1 };
+        GuildVaultModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
+        Vector2 pointer = log ? layout.LogRow(0).Center : layout.Rooms.SlotRect(40).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, vault, view, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void ChestWindow_AllocatesNothing_WithAPointerOnAStoredItem()
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        ItemSlot[] slots = new ItemSlot[54];
+        slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
+        ChestView chest = new(0, 0, 54, slots);
+        ChestModalWidget widget = new();
+        ItemCardPopup card = new();
+        using GameFontSet fonts = new(_font);
+        Vector2 pointer = ChestLayout.For(Width, Height, 54).SlotRect(0).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, chest, -1, -1, pointerDown: false);
+            if (widget.TryGetHovered(pointer, chest, _world, Width, Height, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+            {
+                card.Render(in frame, in item, in anchor, bagSlot);
+            }
+        }).Should().Be(0L);
+        card.Bounds.Width.Should().BeGreaterThan(0f, "the card of the hovered item was drawn");
+    }
+
+    [Fact]
+    public void FurnaceWindow_AllocatesNothing_WhileItBurnsWithAPointerOnTheOre()
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        FurnaceView furnace = new(
+            0, 0, (ushort)StarterGameCatalog.IronSword, 3, (ushort)StarterGameCatalog.IronSword, 2, (ushort)StarterGameCatalog.IronSword, 1,
+            4, 8, 1f, 4f, true, DateTimeOffset.UnixEpoch);
+        FurnaceModalWidget widget = new();
+        ItemCardPopup card = new();
+        using GameFontSet fonts = new(_font);
+        Vector2 pointer = FurnaceLayout.For(Width, Height).Input.Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, furnace, -1, DateTimeOffset.UnixEpoch.AddSeconds(1), pointerDown: false);
+            if (widget.TryGetHovered(pointer, furnace, _world, Width, Height, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+            {
+                card.Render(in frame, in item, in anchor, bagSlot);
+            }
+        }).Should().Be(0L);
+        card.Bounds.Width.Should().BeGreaterThan(0f, "the card of the hovered item was drawn");
+    }
+
+    [Fact]
+    public void PlayerTradeWindow_AllocatesNothing_WithAPartnerItemHoveredAndTheCountdownRunning()
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        ItemSlot item = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
+        PlayerTradeView trade = new(
+            1U, PlayerTradePhase.Locked, 2UL, "Ann", 1U, DateTimeOffset.UnixEpoch.AddSeconds(3), true, true, false, false, 250L, 1_000_000L,
+            [new PlayerTradeLineView(0, item)], [new PlayerTradeLineView(0, item)]);
+        PlayerTradeModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        Vector2 pointer = PlayerTradeLayout.For(Width, Height).Offer(mine: false).SlotRect(0).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, trade, DateTimeOffset.UnixEpoch, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(AuctionTab.Search)]
+    [InlineData(AuctionTab.Mine)]
+    [InlineData(AuctionTab.Claims)]
+    public void AuctionWindow_AllocatesNothing_WithAPointerOnARow(AuctionTab tab)
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        AuctionEntry entry = new(9UL, 500L, 3_600, "Ann", false, new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4));
+        AuctionContents contents = new(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 1, [entry], [entry], [entry]);
+        AuctionViewState view = new() { Tab = tab, SellSlot = 0, SellFee = 2L, SellTax = 5L, SellProceeds = 95L };
+        view.Price.SetText("100");
+        AuctionModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
+        Vector2 pointer = (tab == AuctionTab.Claims ? layout.ClaimRow(0) : tab == AuctionTab.Mine ? layout.MineRow(0) : layout.FoundRow(0)).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, contents, view, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void FestivalShop_AllocatesNothing_WithAPointerOnGoods()
+    {
+        using SeasonStatus christmas = new() { Season = SeasonKind.Christmas };
+        SeasonSession season = (SeasonSession)typeof(MultiplayerSession)
+            .GetField("_season", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
+        season.OnStatus(christmas);
+        FestivalShopWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        int rows = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!.Offers.Length;
+        RectangleF panel = FestivalWindowLayout.Panel(Width, Height, rows);
+        Vector2 pointer = FestivalWindowLayout.Row(in panel, 0).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, pointerDown: false, visit: 1);
+        }).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(MailTab.Inbox)]
+    [InlineData(MailTab.Write)]
+    public void MailWindow_AllocatesNothing_WithAPointerOnAnItem(MailTab tab)
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        ItemSlot item = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
+        MailContents contents = new(0, 1, [new MailEntry(3UL, false, false, "Ann", "A long letter for you.", 250L, 90_000, [item])], 20L, 30L, 2, 100_000L);
+        MailViewState view = new() { Tab = tab, Selected = 3UL };
+        view.Gold.SetText("10");
+        view.Toggle(0, item);
+        MailModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        MailLayout layout = MailLayout.For(Width, Height);
+        Vector2 pointer = (tab == MailTab.Inbox ? layout.Attachments.SlotRect(0) : layout.Attached.SlotRect(0)).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, contents, view, pointerDown: false);
+        }).Should().Be(0L);
     }
 
     [Theory]
@@ -528,8 +727,15 @@ public sealed class WindowAllocationTests : IDisposable
         this.Private<InventorySession>("_inventory").OnSlotChanged(change);
     }
 
-    private void DrawWheel() =>
-        _wheel.Render(_sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), null, Matrix4x4.Identity, _world, Width, Height, null, 0f);
+    private Vector2? _wheelPointer;
+
+    private void DrawWheel()
+    {
+        HudWindowFrame frame = new(
+            _world, null, _sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, Matrix4x4.Identity,
+            Width, Height, _wheelPointer, 0f, 1f);
+        _wheel.Render(in frame, pointerDown: false);
+    }
 
     private void DrawForge()
     {
