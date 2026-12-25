@@ -33,7 +33,6 @@ internal sealed class TownFlight : IDisposable
     /// <param name="shown">Whether the HUD is drawn; hiding it ends a running flight.</param>
     public void Watch(IWorldReadModel world, bool shown)
     {
-        _ = shown; // D4 follows
         if (!world.IsReady)
         {
             return;
@@ -50,6 +49,10 @@ internal sealed class TownFlight : IDisposable
 
         _lastWorldId = world.WorldId;
         _lastWorldKind = world.WorldKind;
+        if (!shown && this.Remaining > 0f)
+        {
+            this.End();
+        }
     }
 
     /// <summary>Draws this frame of a running flight, then moves it on; no batch may be open.</summary>
