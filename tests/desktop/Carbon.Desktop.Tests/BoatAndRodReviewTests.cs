@@ -177,7 +177,7 @@ public sealed class BoatAndRodReviewTests
         {
             for (int x = 36; x <= 44; x++)
             {
-                world.ChunkWorld.SetTileAtWorld(x, y, new MapTile(BiomeKind.ShallowWater, WaterDepth.ToElevation(0.03f), 0.5f, 0.5f, false, 0));
+                world.ChunkWorld.LayTile(x, y, new MapTile(BiomeKind.ShallowWater, WaterDepth.ToElevation(0.03f), 0.5f, 0.5f, false, 0));
             }
         }
 

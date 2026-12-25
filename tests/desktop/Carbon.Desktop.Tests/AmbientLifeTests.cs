@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;
@@ -83,16 +82,16 @@ public sealed class AmbientLifeTests
     public void LifeClock_ServerOwnsTheHour_KeepsBirdsFlying()
     {
         // Online the server owns the hour and the weather clock stands still (#223); birds must not freeze with it.
-        Atmosphere atmosphere = new(11f, 1440f, forcedRain: false);
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
-        float before = atmosphere.LifeClock;
+        WorldSky atmosphere = new(11f, 1440f, forcedRain: false);
+        atmosphere.Advance(new ServerSky(11f), 1f / 60f, 1f);
+        float before = atmosphere.Clock.AnimationTime;
 
         for (int frame = 0; frame < 60; frame++)
         {
-            WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
+            atmosphere.Advance(new ServerSky(11f), 1f / 60f, 1f);
         }
 
-        (atmosphere.LifeClock - before).Should().BeApproximately(1f, 1e-3f, "a second of online frames moves the flocks a second on");
+        (atmosphere.Clock.AnimationTime - before).Should().BeApproximately(1f, 1e-3f, "a second of online frames moves the flocks a second on");
     }
 
     // A flock slot and a time at which its leader has been flying for a while and keeps flying for 1 s more.

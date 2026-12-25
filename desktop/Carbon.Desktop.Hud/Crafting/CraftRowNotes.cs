@@ -61,7 +61,7 @@ internal sealed class CraftRowNotes
                     ? GameText.Format("craft.missing_more", item, new TextArg("count", extra))
                     : GameText.Format("craft.missing", item);
             case CraftBlock.Station:
-                return GameText.Format("craft.need_station", new TextArg("station", GameText.Get(CraftingText.StationKey(recipe.Station))));
+                return GameText.Format("craft.need_station", new TextArg("station", GameText.Get(CraftingStationNames.Key(recipe.Station))));
             case CraftBlock.Gold:
                 return GameText.Get("craft.blocked.gold");
             case CraftBlock.Room:

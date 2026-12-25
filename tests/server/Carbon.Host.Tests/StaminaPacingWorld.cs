@@ -156,7 +156,7 @@ internal sealed class StaminaPacingWorld
                     world.Simulation, creatures.Catalog, index, at, in stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask);
                 world.StepFixedTick();
                 EntitySpawnSnapshot? mob = sink.Spawns
-                    .Where(s => s.ConnectionId == probe && s.Snapshot.Kind == EntityKind.Monster && TestGround.IsFightable(world, s.Snapshot))
+                    .Where(s => s.ConnectionId == probe && s.Snapshot.Kind == EntityKind.Monster && FightableMonster.IsFightable(world, s.Snapshot))
                     .Select(s => (EntitySpawnSnapshot?)s.Snapshot)
                     .FirstOrDefault();
                 if (mob is not null)
