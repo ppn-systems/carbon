@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Text.Json;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
@@ -48,7 +49,7 @@ public sealed class PetSettlingTests
         Stage stage = new();
         stage.Run(5f);
 
-        stage.Pet.AttackAnimTimer = 0.3f;
+        stage.Pet.StartSwing(ActionAnimationKind.MonsterStrike);
         stage.Run(Frame);
 
         stage.Pet.Repose!.Posture.Act.Should().Be(PetAct.None);
@@ -104,9 +105,9 @@ public sealed class PetSettlingTests
     {
         Stage stage = new();
         stage.Pet.Repose!.IsWet = true;
-        stage.Pet.AttackAnimTimer = 0.2f;
+        stage.Pet.StartSwing(ActionAnimationKind.MonsterStrike);
         stage.Run(Frame);
-        stage.Pet.AttackAnimTimer = 0f;
+        stage.Pet.Action.Stop();
 
         stage.Run(PetSettling.ShakeAfterSwingSeconds - 0.2f);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.None);

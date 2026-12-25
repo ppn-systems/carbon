@@ -35,9 +35,9 @@ internal sealed class RemoteEntityState
 
     /// <summary>Gets how a pet has been standing; <see langword="null"/> for every other entity.</summary>
     public PetRepose? Repose { get; init; }
-    public float AttackAnimTimer { get; set; }
+    /// <summary>Gets what it is drawn doing with its body.</summary>
+    public RunningAction Action { get; } = new();
 
-    public float AttackAnimDuration { get; set; } = 0.30f;
     public float HitFlashTimer { get; set; }
     /// <summary>Seconds since this entity first entered the Area of Interest (preserved across re-entry updates).</summary>
     public float SpawnAgeSeconds { get; set; }
@@ -73,7 +73,6 @@ internal sealed class RemoteEntityState
     public LootCurrency LootCurrency { get; init; }
     public ulong LootOwnerNetworkId { get; init; }
     public float LootProtectionRemaining { get; set; }
-    public ActionAnimationKind ActiveActionKind { get; set; }
     public AttackKind AttackKind { get; set; }
     public AttackPhase AttackPhase { get; set; }
     public float AttackPhaseElapsed { get; set; }
@@ -87,8 +86,6 @@ internal sealed class RemoteEntityState
     public float AttackHalfAngle { get; set; }
     public AttackAreaShape AttackShape { get; set; }
     public byte AttackVisualVfxId { get; set; }
-    public byte ComboStep { get; set; }
-
     /// <summary>Gets or sets how far along the facing the running ground skill lands; 0 for any other swing.</summary>
     public float ImpactDistance { get; set; }
 
@@ -96,23 +93,12 @@ internal sealed class RemoteEntityState
     public ushort ActItemId { get; set; }
     public SnapshotInterpolationBuffer Interpolation { get; } = new(16);
 
-    private AttackComboCounter _combo;
-
-    /// <summary>The running action's strokes and end; a field, so that it advances in place.</summary>
-    public ActRun Run;
-
     /// <summary>Starts a swing or act animation of <paramref name="kind"/>.</summary>
-    /// <param name="kind">Action kind.</param>
-    /// <param name="nowSeconds">Monotonic client time, for the combo step.</param>
-    public void StartSwing(ActionAnimationKind kind, float nowSeconds)
+    public void StartSwing(ActionAnimationKind kind)
     {
-        this.ComboStep = _combo.Next(kind, nowSeconds);
-        this.ActiveActionKind = kind;
+        this.Action.Start(kind);
         this.ImpactDistance = 0f;
         this.ActItemId = 0;
-        this.AttackAnimDuration = ActionDurations.Seconds(kind, this.ComboStep);
-        this.AttackAnimTimer = this.AttackAnimDuration;
-        this.Run = ActRun.Of(kind);
     }
 
     private static ArmorVfx ArmorFxOf(byte headLevel, byte headGlow, byte chestLevel, byte chestGlow, byte legsLevel, byte legsGlow, byte feetLevel, byte feetGlow) =>

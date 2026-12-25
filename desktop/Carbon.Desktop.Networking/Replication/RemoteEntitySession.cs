@@ -29,6 +29,9 @@ internal sealed class RemoteEntitySession : SessionFeature
 {
     private const double InterpolationDelaySeconds = 0.065;
 
+    // The length a view gives for a figure that has not swung yet.
+    private const float IdleSwingSeconds = 0.30f;
+
     private readonly RemoteViewBuffer _remoteViewsA = new();
     private readonly RemoteViewBuffer _remoteViewsB = new();
     private readonly VillagerAttention _attention = new();
@@ -190,15 +193,7 @@ internal sealed class RemoteEntitySession : SessionFeature
             RemoteEntityState rs = kvp.Value;
             rs.SpawnAgeSeconds += fdt;
             rs.ArrivalSeconds += fdt;
-            if (rs.AttackAnimTimer > 0f)
-            {
-                rs.AttackAnimTimer = rs.Run.Advance(
-                    rs.ActiveActionKind, rs.AttackAnimTimer, rs.AttackAnimDuration, fdt, ActorGait.IsDrawnWalking(rs.Velocity));
-                if (rs.AttackAnimTimer <= 0f)
-                {
-                    rs.ActiveActionKind = ActionAnimationKind.None;
-                }
-            }
+            rs.Action.Advance(fdt, ActorGait.IsDrawnWalking(rs.Velocity));
 
             if (rs.HitFlashTimer > 0f)
             {
@@ -391,13 +386,14 @@ internal sealed class RemoteEntitySession : SessionFeature
                 }
 
                 float impactDistance = 0f;
+                ActionAnimationKind kind = ActionAnimationKind.SwordSlash;
                 if (AbilityInputEncoding.TryDecodePlayerProjectileCast(pkt.AbilitySlot, out byte projArch))
                 {
-                    caster.ActiveActionKind = projArch is 2 or 6 ? ActionAnimationKind.StaffCast : ActionAnimationKind.BowShot;
+                    kind = projArch is 2 or 6 ? ActionAnimationKind.StaffCast : ActionAnimationKind.BowShot;
                 }
                 else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef) && skillDef is not null)
                 {
-                    caster.ActiveActionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
+                    kind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
                     Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
                     SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
                     impactDistance = SkillVfx.ImpactDistance(caster.Position, new Vector2(pkt.AimX, pkt.AimY), skillDef, in remoteSpec);
@@ -411,12 +407,8 @@ internal sealed class RemoteEntitySession : SessionFeature
                         caster.NetworkId,
                         followLocal: false);
                 }
-                else
-                {
-                    caster.ActiveActionKind = ActionAnimationKind.SwordSlash;
-                }
 
-                caster.StartSwing(caster.ActiveActionKind, _action.Clock);
+                caster.StartSwing(kind);
                 caster.ImpactDistance = impactDistance;
                 _remoteViewsDirty = true;
             }
@@ -447,7 +439,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                 actor.FacingDir = Vector2.Normalize(delta);
             }
 
-            actor.StartSwing(kind, _action.Clock);
+            actor.StartSwing(kind);
             actor.ActItemId = pkt.ItemId;
             _remoteViewsDirty = true;
         }
@@ -597,7 +589,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                     attackerState.FacingDir = Vector2.Normalize(aimDelta);
                 }
 
-                attackerState.StartSwing(ActionAnimationKind.MonsterStrike, _action.Clock);
+                attackerState.StartSwing(ActionAnimationKind.MonsterStrike);
             }
 
             if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _avatar.NetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
@@ -659,8 +651,8 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.MaxHealth,
             s.ArchetypeId,
             s.Regard?.Facing(s.FacingDir) ?? s.Repose?.Facing(s.FacingDir) ?? s.FacingDir,
-            s.AttackAnimTimer,
-            s.AttackAnimDuration,
+            s.Action.RemainingSeconds,
+            s.Action.DurationSeconds > 0f ? s.Action.DurationSeconds : IdleSwingSeconds,
             s.HitFlashTimer,
             s.EquippedHeadId,
             s.EquippedChestId,
@@ -670,11 +662,11 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.Level,
             s.LootCount,
             s.WeaponUpgradeLevel,
-            s.ActiveActionKind,
+            s.Action.Kind,
             s.BuildAttackView(),
             s.LootCurrency,
             this.IsLootLockedForLocalPlayer(s),
-            s.ComboStep,
+            s.Action.ComboStep,
             s.Look,
             s.Rank,
             viewJumpHeight,
