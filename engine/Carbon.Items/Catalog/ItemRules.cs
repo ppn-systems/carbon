@@ -163,30 +163,34 @@ public sealed class ItemRules
     /// <summary>Returns the normalized minimum Builder's Hammer tier required for a structure (<c>1</c> when <paramref name="structureToolTier"/> is <c>0</c>).</summary>
     public static byte RequiredBuildToolTier(byte structureToolTier) => structureToolTier < 1 ? (byte)1 : structureToolTier;
 
-    /// <summary>Returns the highest <c>HarvestTier</c> among carried <see cref="ToolCapabilities.Build"/> tools in bag/hotbar slots (<c>0..35</c>), or <c>0</c> when none is carried.</summary>
-    public byte GetBestBuildToolTier(ReadOnlySpan<ItemSlot> slots)
+    /// <summary>Returns whether <paramref name="itemId"/> is a build tool (a Builder's Hammer).</summary>
+    public bool IsBuildTool(uint itemId) =>
+        this.Items.TryGet(itemId, out ItemArchetype? def) && def.Category == ItemCategory.Tool &&
+        (def.Capabilities & ToolCapabilities.Build) != 0;
+
+    /// <summary>Returns the carried build tool of the highest <c>HarvestTier</c> in bag/hotbar slots (<c>0..35</c>), or <c>0</c> when none is carried.</summary>
+    public uint GetBestBuildTool(ReadOnlySpan<ItemSlot> slots)
     {
-        byte best = 0;
+        uint best = 0;
+        byte tier = 0;
         int bagCount = Math.Min(PlayerInventoryLayout.BagLimit, slots.Length);
         for (int i = 0; i < bagCount; i++)
         {
             ItemSlot slot = slots[i];
-            if (slot.IsEmpty || slot.Quantity <= 0)
+            if (!slot.IsEmpty && slot.Quantity > 0 && this.IsBuildTool(slot.ItemId) &&
+                this.Items.TryGet(slot.ItemId, out ItemArchetype? def) && def.HarvestTier > tier)
             {
-                continue;
-            }
-
-            if (this.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
-                def.Category == ItemCategory.Tool &&
-                (def.Capabilities & ToolCapabilities.Build) != 0 &&
-                def.HarvestTier > best)
-            {
-                best = def.HarvestTier;
+                best = slot.ItemId;
+                tier = def.HarvestTier;
             }
         }
 
         return best;
     }
+
+    /// <summary>Returns the <c>HarvestTier</c> of <see cref="GetBestBuildTool"/>, or <c>0</c> when none is carried.</summary>
+    public byte GetBestBuildToolTier(ReadOnlySpan<ItemSlot> slots) =>
+        this.Items.TryGet(this.GetBestBuildTool(slots), out ItemArchetype? def) ? def.HarvestTier : (byte)0;
 
     /// <summary>Returns whether <paramref name="slots"/> carries a Builder's Hammer meeting <see cref="RequiredBuildToolTier(byte)"/>.</summary>
     public bool HasBuildToolForTier(ReadOnlySpan<ItemSlot> slots, byte structureToolTier) =>

@@ -38,8 +38,8 @@ internal sealed class ChatInput
     }
 
     /// <summary>
-    /// Chat input (ADR-058): drains pushed lines, Enter sends the input line (and opens it on the Whisper tab), a held Backspace repeats (<see cref="TextEntry"/> takes the press),
-    /// and clicks on the panel (tabs, names, offers) are used before the world sees them. The Social panel and the social
+    /// Chat input (ADR-058): drains pushed lines, Enter sends the input line (and opens it on the Whisper tab), a held editing key repeats
+    /// (<see cref="TextEntry"/> takes the press), and clicks on the panel (tabs, names, offers) are used before the world sees them. The Social panel and the social
     /// buttons under a player target (ADR-060) take their clicks first.
     /// </summary>
     /// <returns><see langword="true"/> when the chat panel used this frame's left click.</returns>

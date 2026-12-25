@@ -74,10 +74,11 @@ internal sealed class CreativeCatalogState
     {
         ArgumentNullException.ThrowIfNull(catalog);
         int localeVersion = GameText.Current.Version;
-        string query = this.SearchInput.Text.Trim();
+        // Compared as spans: this is asked for every cell of every frame, and trimming a string makes one.
+        ReadOnlySpan<char> typed = this.SearchInput.Text.AsSpan().Trim();
         if (ReferenceEquals(_cachedCatalog, catalog) &&
             _cachedCategory == this.ActiveCategory &&
-            string.Equals(_cachedQuery, query, StringComparison.Ordinal) &&
+            typed.SequenceEqual(_cachedQuery) &&
             _cachedLocaleVersion == localeVersion)
         {
             return _filtered;
@@ -85,6 +86,7 @@ internal sealed class CreativeCatalogState
 
         _cachedCatalog = catalog;
         _cachedCategory = this.ActiveCategory;
+        string query = typed.ToString();
         _cachedQuery = query;
         _cachedLocaleVersion = localeVersion;
         _filtered.Clear();

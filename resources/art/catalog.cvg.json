@@ -3523,6 +3523,42 @@
   ],
   "uiIcons": [
     {
+      "id": "act_axe",
+      "file": "ui/act_axe.cvg.json"
+    },
+    {
+      "id": "act_hammer_wood",
+      "file": "ui/act_hammer_wood.cvg.json"
+    },
+    {
+      "id": "act_hammer_iron",
+      "file": "ui/act_hammer_iron.cvg.json"
+    },
+    {
+      "id": "act_hammer_crystal",
+      "file": "ui/act_hammer_crystal.cvg.json"
+    },
+    {
+      "id": "act_hoe",
+      "file": "ui/act_hoe.cvg.json"
+    },
+    {
+      "id": "act_spade",
+      "file": "ui/act_spade.cvg.json"
+    },
+    {
+      "id": "act_seeds",
+      "file": "ui/act_seeds.cvg.json"
+    },
+    {
+      "id": "act_can_east",
+      "file": "ui/act_can_east.cvg.json"
+    },
+    {
+      "id": "act_can_west",
+      "file": "ui/act_can_west.cvg.json"
+    },
+    {
       "id": "coin",
       "file": "ui/coin.cvg.json"
     },

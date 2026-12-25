@@ -101,6 +101,10 @@ internal static class EquippedItemPose
             swingOffset = -0.35f - kick;
             swingOffset += WrapAngle(restOffset - swingOffset) * restWeight;
         }
+        else if (action.IsActive && ActPicture.IsAct(action.Kind))
+        {
+            swingOffset = ActToolAngle.Of(action.Kind, action.Progress, frontArmPose.RotRad, mirrorX, action.Mends) - baseItemRot;
+        }
         else if (action.IsActive)
         {
             float p = action.Progress;
