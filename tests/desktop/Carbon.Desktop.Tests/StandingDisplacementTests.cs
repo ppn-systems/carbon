@@ -159,7 +159,7 @@ public sealed class StandingDisplacementTests
         {
             for (int x = FieldX - 10; x <= FieldX + 40; x++)
             {
-                world.SetTileAtWorld(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                world.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
             }
         }
     }
