@@ -32,7 +32,7 @@ RULES = (
     (("Directory.Packages.props", "Directory.Build.props", "global.json", "NuGet.config", "*.slnx", "*.csproj",
       ".github/workflows/ci.yml", ".github/actions/*"), EVERY_TIER | {"lint_workflows"}),
     # The scripts that decide what runs and whether it ran are proven by a run of everything.
-    (("tools/ci/scope.py", "tools/ci/trx.py"), EVERY_TIER),
+    (("tools/ci/scope.py", "tools/ci/trx.py", "tools/ci/shards.py", "tools/ci/test-seconds.json"), EVERY_TIER),
     ((".github/*",), {"lint_workflows"}),
     (("contracts/*",), EVERY_TIER),
     (("engine/*",), {"engine", "graphics", "server", "desktop", "benchmarks", "architecture"}),
@@ -183,6 +183,8 @@ def self_test():
     check("server/Carbon.Host/Carbon.Host.csproj", every_tier | {"lint_workflows", "image"})
     check("tools/ci/scope.py", every_tier)
     check("tools/ci/trx.py", every_tier)
+    check("tools/ci/shards.py", every_tier)
+    check("tools/ci/test-seconds.json", every_tier)
     check(".github/workflows/release.yml", ["lint_workflows"])
     # A contract runs every layer.
     check("contracts/Carbon.Contracts.Common/A.cs", every_tier | {"image"})

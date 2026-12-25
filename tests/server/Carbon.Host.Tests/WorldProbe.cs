@@ -117,7 +117,16 @@ internal static class WorldProbe
 
     public static Func<PlayerState, float> MountSpeed(AuthoritativeWorld world) => Field<MountService>(world, "_mounts").MountSpeedLocked;
 
-    public static Action RiftStep(AuthoritativeWorld world) => Method<Action>(world, "StepRiftLocked");
+    public static Action RiftStep(AuthoritativeWorld world)
+    {
+        WorldStepAction rift = Step(world, "rift");
+        WorldStepAction payouts = Step(world, "rift-payouts");
+        return () =>
+        {
+            rift();
+            payouts();
+        };
+    }
 
     public static Task SaveRiftProgressAsync(AuthoritativeWorld world) =>
         Rift(world).SaveRiftProgressAsync(CancellationToken.None);
@@ -180,9 +189,18 @@ internal static class WorldProbe
         return Field<WorldCommandQueue>(queue, "_commands").Count > 0 || Field<ICollection>(queue, "_completions").Count > 0;
     }
 
-    private static T Method<T>(AuthoritativeWorld world, string name)
-        where T : Delegate =>
-        typeof(AuthoritativeWorld).GetMethod(name, Private)!.CreateDelegate<T>(world);
-
     private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Private)!.GetValue(owner)!;
+
+    private static WorldStepAction Step(AuthoritativeWorld world, string name)
+    {
+        foreach (WorldStep step in world.TickOrder.Locked)
+        {
+            if (step.Name == name)
+            {
+                return step.Run;
+            }
+        }
+
+        throw new ArgumentException($"The tick has no step {name}.", nameof(name));
+    }
 }

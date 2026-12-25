@@ -26,9 +26,9 @@ public sealed class GuildStoreFailureTests
         IGuildVaultStore vault = Substitute.For<IGuildVaultStore>();
         _ = vault.HasItemsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("the store is down"));
         SocialDesk desk = new SocialDesk(vault: vault).EnterAll();
-        await desk.Social.GuildAsync(Ann, GuildAction.Create, null, "Knights", "KN").ConfigureAwait(true);
+        await desk.Social.Requests.GuildAsync(Ann, GuildAction.Create, null, "Knights", "KN").ConfigureAwait(true);
 
-        await desk.Social.GuildAsync(Ann, action, null).ConfigureAwait(true);
+        await desk.Social.Requests.GuildAsync(Ann, action, null).ConfigureAwait(true);
 
         desk.Sink.NoticesTo(Ann).Should().EndWith(SystemNoticeKind.GuildStoreFailed);
         desk.Social.GuildCount.Should().Be(1);

@@ -11,6 +11,8 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Gameplay.GuildWars;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
@@ -195,6 +197,28 @@ public sealed class OfferClosingTests
 
         rig.Hud.Toasts.Count.Should().Be(2);
         _ = rig.Session.Parties.DidNotReceive().TrySend(Arg.Any<PartyAction>(), Arg.Any<string>());
+    }
+
+    [Theory]
+    [InlineData(GuildRank.Member, false)]
+    [InlineData(GuildRank.Officer, true)]
+    [InlineData(GuildRank.Leader, true)]
+    public void WarAnswerButtons_AskTheirOwnFlag_WhichTheWarRightSets(GuildRank rank, bool answers)
+    {
+        using Rig rig = new();
+        ISocialSession social = Substitute.For<ISocialSession>();
+        _ = social.Snapshot.Returns(SocialSnapshot.Empty with { GuildName = "Knights", MyRank = rank });
+        rig.Hud.SocialWindow.Update(social, "An", 0.1f);
+        rig.War(GuildWarPhase.Challenged, incoming: true);
+        rig.Wars.Sync(1);
+        rig.State.CanAnswerGuildWar.Should().Be(answers);
+        rig.State.Chat.CanInviteToGuild = !answers;
+        RectangleF accept = GuildWarWidget.ButtonRect(1280, rig.State.GuildWar!);
+        DesktopInputFrame click = Click(new Vector2(accept.X + 4f, accept.Y + 4f));
+
+        rig.Wars.HandleHudClick(in click, 1280, 720).Should().BeTrue();
+
+        _ = rig.Session.GuildWars.Received(answers ? 1 : 0).TrySend(GuildWarAction.Accept, string.Empty);
     }
 
     private static DesktopInputFrame Click(Vector2 mouse) => new(
