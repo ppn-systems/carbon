@@ -11,13 +11,14 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Networking.Storage;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Construction;
-using Carbon.Desktop.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -77,13 +78,9 @@ public sealed class NearbyStorageDesktopTests
         ChestSession session = new(Outbox.Offline, static (_, _, _) => { });
         session.WatchStorage(StorageWatchPurpose.None);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int frame = 0; frame < 100; frame++)
-        {
-            session.WatchStorage(StorageWatchPurpose.None);
-        }
+        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ => session.WatchStorage(StorageWatchPurpose.None));
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     [Fact]

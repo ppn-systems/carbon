@@ -229,7 +229,9 @@ public sealed class BossLairSystem : ISimulationSystem
         {
             float distance = Vector2.Distance(lair.Anchor, _worldOrigin);
             ScaledMonsterStats stats = _scaling.Compute(distance, isNight: false, _catalog.GetDefinition(_bossIndex));
-            lair.Boss = MonsterFactory.Spawn(world, _catalog, _bossIndex, lair.Anchor, in stats, _config.MonsterLayer, _config.TargetLayerMask);
+            // Somebody waits for its return, so it arrives in front of them (ADR-134).
+            MonsterBirth birth = new(_bossIndex, lair.Anchor, stats, _config.MonsterLayer, _config.TargetLayerMask) { IsSeen = true };
+            lair.Boss = MonsterFactory.Spawn(world, _catalog, in birth);
             lair.LastHealth = stats.MaxHealth;
             lair.LastEngagedTick = 0UL;
         }

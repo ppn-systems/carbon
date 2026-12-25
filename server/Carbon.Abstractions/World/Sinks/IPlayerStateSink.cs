@@ -33,6 +33,12 @@ public interface IPlayerStateSink
     /// </summary>
     void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount);
 
+    /// <summary>
+    /// Tells a player that something no request is waiting on was refused, as the reply to <paramref name="requestOpCode"/>
+    /// would.
+    /// </summary>
+    void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status);
+
     /// <summary>Tells a player they died and what it cost them (ADR-031).</summary>
     void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death);
 

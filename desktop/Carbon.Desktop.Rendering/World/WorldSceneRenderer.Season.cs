@@ -62,6 +62,7 @@ public sealed partial class WorldSceneRenderer
         IVectorArtLibrary? library = _art;
         if (season == SeasonKind.None || remote.Kind != EntityKind.Monster ||
             remote.ArchetypeId != world.Festivals.Get(season)?.CostumeMonster ||
+            ArrivalBeats.IsArriving(remote.Rank, remote.ArrivalSeconds) ||
             library is null || !library.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? rig))
         {
             return;

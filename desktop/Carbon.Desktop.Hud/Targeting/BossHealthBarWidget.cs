@@ -86,7 +86,7 @@ internal sealed class BossHealthBarWidget
     public void Update(IWorldReadModel world, in RemoteEntityView? target, float frameDt, bool reduceMotion, bool reduceFlashes, IVectorArtLibrary? art = null)
     {
         _visible = false;
-        if (target is { Kind: EntityKind.Monster, Rank: MonsterRank.Boss } t && t.CurrentHealth > 0f)
+        if (target is { Kind: EntityKind.Monster, Rank: MonsterRank.Boss } t && t.CurrentHealth > 0f && HasEntered(in t))
         {
             _boss = t;
             _visible = true;
@@ -99,7 +99,7 @@ internal sealed class BossHealthBarWidget
             for (int i = 0; i < remotes.Count; i++)
             {
                 RemoteEntityView r = remotes[i];
-                if (r.Kind != EntityKind.Monster || r.Rank != MonsterRank.Boss || r.CurrentHealth <= 0f)
+                if (r.Kind != EntityKind.Monster || r.Rank != MonsterRank.Boss || r.CurrentHealth <= 0f || !HasEntered(in r))
                 {
                     continue;
                 }
@@ -122,6 +122,9 @@ internal sealed class BossHealthBarWidget
         _motion.Step(frameDt, _visible, _boss.NetworkId, _phase, reduceMotion, reduceFlashes);
         _rig = art is not null && art.TryGetMonster(_boss.ArchetypeId, out CompiledVectorRig? rig) ? rig : null;
     }
+
+    // The bar comes in with the boss's roar, not before it (ADR-134).
+    private static bool HasEntered(in RemoteEntityView boss) => boss.ArrivalSeconds >= ArrivalBeats.RoarSeconds;
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth)
     {

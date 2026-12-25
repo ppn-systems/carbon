@@ -156,11 +156,9 @@ public sealed class SharedAddressLiveTests
             }
 
             host.Port = FreeTcpPort();
-            HostRuntimeOptions options = new()
+            HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+            ListenerSettings listeners = new()
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
                 WebSocketPort = 0,
                 TcpPort = host.Port,
                 UdpPort = FreeUdpPort(),
@@ -171,9 +169,9 @@ public sealed class SharedAddressLiveTests
             SessionTransportRegistry transports = new();
             host._world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
             {
-                WorldSeed = options.WorldSeed,
-                TileSize = options.TileSize,
-                Frequency = options.Frequency,
+                WorldSeed = file.WorldSeed,
+                TileSize = file.TileSize,
+                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(host._database)),
                 CharacterStore = characters,
@@ -183,7 +181,7 @@ public sealed class SharedAddressLiveTests
                 Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => host._world?.CurrentTick ?? 0UL, Live.LiveServer.ClockTicks),
             });
             await host._world.InitializeFromStoreAsync().ConfigureAwait(true);
-            host._app = Startup.Build(options, host._auth, host._world, transports, NullLogger.Instance, GameConfigStore.Load(config));
+            host._app = Startup.Build(listeners, host._auth, host._world, transports, NullLogger.Instance, GameConfigStore.Load(config));
             await host._app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             return host;
         }

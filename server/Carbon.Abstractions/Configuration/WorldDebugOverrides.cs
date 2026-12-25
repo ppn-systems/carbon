@@ -7,7 +7,7 @@ namespace Carbon.Abstractions.Configuration;
 /// <summary>
 /// Developer-only world overrides used by the screenshot review tool (<c>tools/screenshots</c>). They are read
 /// from the host's own environment and only in Debug builds of the host (see
-/// <c>HostRuntimeOptions.FromEnvironment</c>); nothing here is ever taken from a client.
+/// <c>DebugVariables</c>); nothing here is ever taken from a client.
 /// </summary>
 public sealed record WorldDebugOverrides
 {
@@ -76,7 +76,7 @@ public sealed record WorldDebugOverrides
     public IReadOnlyList<int> WornGearPercents { get; init; } = [];
 
     /// <summary>
-    /// Gets status effects every character enters the world with (ADR-029), in the persisted format: <c>v2</c> then
+    /// Gets status effects every character enters the world with (ADR-029), in the persisted format: <c>v1</c> then
     /// <c>key:remainingMs:stacks:level</c> entries (ADR-036 D5), or level-1 <c>key:remainingMs:stacks</c> entries, joined
     /// by <c>;</c>, for screenshot review of the status strip; empty for none.
     /// </summary>
