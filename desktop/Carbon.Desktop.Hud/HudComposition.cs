@@ -59,7 +59,7 @@ internal static class HudComposition
 
     // After the column inset is applied; the skill bar starts under the status strip's last row.
     private static readonly HudElement[] s_layoutOrder = [
-        HudElement.StatusEffects, HudElement.SkillBar, HudElement.QuestTracker, HudElement.DuelBanner, HudElement.RiftRun,
+        HudElement.StatusEffects, HudElement.SkillBar, HudElement.QuestTracker, HudElement.BountyTracker, HudElement.DuelBanner, HudElement.RiftRun,
     ];
 
     private static readonly HudElement[] s_deathVeil = [HudElement.DeathVeil];

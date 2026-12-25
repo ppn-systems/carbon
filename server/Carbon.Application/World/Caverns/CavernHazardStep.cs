@@ -1,0 +1,64 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
+
+namespace Carbon.Application.World.Caverns;
+
+/// <summary>Springs the hazard of a dungeon on the player who walks onto it. Call under the world lock.</summary>
+internal sealed class CavernHazardStep(
+    WorldTraits traits,
+    IWorldClock clock,
+    float tileSize,
+    ChunkWorld2D chunkWorld,
+    WorldSimulation simulation,
+    CavernHazardStrike strike)
+{
+    /// <summary>Checks one player; only a dungeon has hazards.</summary>
+    public void StepLocked(PlayerState state)
+    {
+        if (traits.Kind != WorldKind.Dungeon ||
+            (long)clock.CurrentTick < state.NextTrapTriggerTick ||
+            state.IsDead ||
+            state.IsGodMode ||
+            state.IsCreative ||
+            state.IsProtected(clock.CurrentTick) ||
+            !simulation.Entities.HasTransform(state.Entity) ||
+            !simulation.Entities.HasHealth(state.Entity))
+        {
+            return;
+        }
+
+        Vector2 pos = simulation.Entities.GetTransform(state.Entity).Position;
+        int tileX = (int)MathF.Floor(pos.X / tileSize);
+        int tileY = (int)MathF.Floor(pos.Y / tileSize);
+        if (tileX == state.LastSafeHazardTileX && tileY == state.LastSafeHazardTileY)
+        {
+            return;
+        }
+
+        long nextTrapTick = state.NextTrapTriggerTick;
+        CavernHazardEffect effect = CavernHazardService.TryTriggerEffectAtPlayerPosition(
+            chunkWorld,
+            pos,
+            (long)clock.CurrentTick,
+            ref nextTrapTick);
+        state.NextTrapTriggerTick = nextTrapTick;
+
+        if (!effect.IsTriggered)
+        {
+            state.LastSafeHazardTileX = tileX;
+            state.LastSafeHazardTileY = tileY;
+            return;
+        }
+
+        state.LastSafeHazardTileX = int.MinValue;
+        state.LastSafeHazardTileY = int.MinValue;
+        strike.StrikeLocked(state, in effect, pos);
+    }
+}

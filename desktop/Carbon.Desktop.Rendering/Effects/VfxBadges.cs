@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Effects;
 
@@ -26,6 +27,9 @@ internal static class VfxBadges
 
     // The last frame before the sheet turns into a white outline.
     private const int HeldFrame = 6;
+
+    // World units a sign's picture reaches across, inside the frame of its sheet.
+    private const float SignSize = 32f;
 
     private const float Rise = 56f;
     private const float Spacing = 30f;
@@ -65,6 +69,26 @@ internal static class VfxBadges
 
     /// <summary>Gets where the badge in <paramref name="slot"/> stands from its figure: centre, right, then left.</summary>
     public static Vector2 Offset(int slot) => new(slot == 0 ? 0f : slot == 1 ? Spacing : -Spacing, -Rise);
+
+    /// <summary>Gets the box in world units around the badges that show over the own character; empty without one.</summary>
+    public static RectangleF HeroBox(ReadOnlySpan<SheetInstance> playing)
+    {
+        Vector2 min = new(float.MaxValue, float.MaxValue);
+        Vector2 max = new(float.MinValue, float.MinValue);
+        foreach (ref readonly SheetInstance badge in playing)
+        {
+            if (!badge.FollowLocalPlayer || badge.DelayRemaining > 0f || !IsBadge(badge.ClipId))
+            {
+                continue;
+            }
+
+            Vector2 centre = badge.Position + Offset(badge.Slot);
+            min = Vector2.Min(min, centre - new Vector2(SignSize * 0.5f));
+            max = Vector2.Max(max, centre + new Vector2(SignSize * 0.5f));
+        }
+
+        return min.X > max.X ? default : new RectangleF(min.X, min.Y, max.X - min.X, max.Y - min.Y);
+    }
 
     /// <summary>Gets the frame a badge shows.</summary>
     public static int Frame(float elapsed, float fps, int frames) => Math.Min((int)(elapsed * fps), Math.Min(HeldFrame, frames - 1));

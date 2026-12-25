@@ -15,6 +15,9 @@ internal sealed class GeometryCellCanvas(GeometryBatch batch) : ICellCanvas
 {
     private readonly GeometryBatch _batch = batch ?? throw new ArgumentNullException(nameof(batch));
 
+    /// <summary>Gets or sets how much of each colour's alpha is painted, 1 for all of it.</summary>
+    public float Opacity { get; set; } = 1f;
+
     /// <summary>Gets or sets how many cells everything painted is shifted sideways.</summary>
     public int Offset { get; set; }
 
@@ -32,7 +35,7 @@ internal sealed class GeometryCellCanvas(GeometryBatch batch) : ICellCanvas
             float size = this.CellSize;
             _batch.FillRectangle(
                 new RectangleF(this.Origin.X + ((x + this.Offset) * size), this.Origin.Y + (y * size), width * size, height * size),
-                color);
+                this.Opacity >= 1f ? color : color.WithAlpha((byte)(color.A * this.Opacity)));
         }
     }
 }

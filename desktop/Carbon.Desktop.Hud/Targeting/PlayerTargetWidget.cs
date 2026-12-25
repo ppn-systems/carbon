@@ -29,7 +29,7 @@ internal static class PlayerTargetWidget
 
     private const float X = HudLeftColumn.X;
     private const float CardW = HudLeftColumn.Width;
-    private const float CardH = 80f;
+    private const float CardH = 83f;
     private const float IconSize = 26f;
     private const float RowH = 22f;
     private const float NameScale = 0.9f;
@@ -39,7 +39,12 @@ internal static class PlayerTargetWidget
     private const float NameY = 5f;
     private const float TitleBesideY = 7f;
     private const float TitleBelowY = 22f;
-    private const float BarY = 39f;
+    private const float BarHeight = 6f;
+    private const float BarToButtons = 4f;
+
+    /// <summary>The bar ends <see cref="BarToButtons"/> above the buttons.</summary>
+    private const float BarY = CardH - IconSize - IconBottom - BarToButtons - BarHeight;
+    private const float IconBottom = 8f;
 
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
     private static readonly ColorRgba s_goldLight = new(254, 240, 138, 255);
@@ -67,10 +72,10 @@ internal static class PlayerTargetWidget
     public static RectangleF CardRect(float top) => new(X, top, CardW, CardH);
 
     /// <summary>Gets the focused player's health bar.</summary>
-    public static RectangleF HealthRect(float top) => new(X + Pad, top + BarY, CardW - (Pad * 2f), 6f);
+    public static RectangleF HealthRect(float top) => new(X + Pad, top + BarY, CardW - (Pad * 2f), BarHeight);
 
     /// <summary>Gets action icon <paramref name="index"/> (see <see cref="Icons"/>).</summary>
-    public static RectangleF IconRect(int index, float top) => new(X + 10f + (index * (IconSize + 6f)), top + CardH - IconSize - 8f, IconSize, IconSize);
+    public static RectangleF IconRect(int index, float top) => new(X + 10f + (index * (IconSize + 6f)), top + CardH - IconSize - IconBottom, IconSize, IconSize);
 
     /// <summary>Gets the list row of the <paramref name="index"/>-th other target.</summary>
     public static RectangleF RowRect(int index, float top) => new(X, top + CardH + 4f + (index * (RowH + 3f)), CardW, RowH);

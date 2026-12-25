@@ -14,7 +14,8 @@ internal static class ItemComparison
 {
     /// <summary>
     /// Returns the worn piece that equipping <paramref name="slot"/> would replace: the armor or accessory slot quick-equip
-    /// would use, or the held weapon. Empty when the hovered piece is worn itself or nothing would be replaced.
+    /// would use, or the held weapon. Empty when the hovered piece is worn itself or nothing would be replaced. A card that
+    /// does not know its slot is the worn piece's own when the two are one piece.
     /// </summary>
     /// <param name="rules">Item rules.</param>
     /// <param name="slot">Hovered item.</param>
@@ -37,7 +38,8 @@ internal static class ItemComparison
             ItemCategory.None or ItemCategory.Resource or ItemCategory.Consumable or ItemCategory.Tool
                 or ItemCategory.Placeable or ItemCategory.Quest or _ => -1,
         };
-        if (target < 0 || target >= inventory.Length || target == slotIndex || inventory[target].IsEmpty)
+        if (target < 0 || target >= inventory.Length || target == slotIndex || inventory[target].IsEmpty ||
+            (slotIndex < 0 && IsSamePiece(in slot, in inventory[target])))
         {
             return ItemSlot.Empty;
         }
@@ -46,4 +48,8 @@ internal static class ItemComparison
             ? inventory[target]
             : ItemSlot.Empty;
     }
+
+    // A piece with an identity is told by it, one without by all it carries.
+    private static bool IsSamePiece(in ItemSlot item, in ItemSlot worn) =>
+        item.InstanceId != 0 ? item.InstanceId == worn.InstanceId : item == worn;
 }
