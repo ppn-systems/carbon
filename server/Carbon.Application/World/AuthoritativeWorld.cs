@@ -227,6 +227,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldBounds _bounds;
     private readonly HealthRegeneration _healthRegeneration;
     private readonly CavernHazardStep _cavernHazards;
+    private readonly DespawnStep _despawns;
+    private readonly Monsters.MonsterWatch _monsterWatch;
 
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
 
@@ -944,6 +946,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _stamina, _chunkWorld, _propRegrowth, _codexMetadata, _creatureCatalog);
         _worldBoss.PrepareSites();
         _bounds = new WorldBounds(_players, _simulation, this.TileSize);
+        _despawns = new DespawnStep(_simulation, _groundLoot, _actorsByNetworkId, _projectiles);
+        _monsterWatch = new Monsters.MonsterWatch(_creatures, _replication, this.TileSize, _players, _simulation);
         _healthRegeneration = new HealthRegeneration(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
         _cavernHazards = new CavernHazardStep(
             _traits, _clock, this.TileSize, _chunkWorld, _simulation,

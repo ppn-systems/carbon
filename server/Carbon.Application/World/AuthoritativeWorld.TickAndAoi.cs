@@ -16,7 +16,6 @@ using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
-using Carbon.Simulation.Events;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
@@ -26,8 +25,6 @@ namespace Carbon.Application.World;
 
 public sealed partial class AuthoritativeWorld
 {
-    private const int UnwatchedMarginTiles = 8;
-
     /// <inheritdoc/>
     public void StepFixedTick()
     {
@@ -113,7 +110,7 @@ public sealed partial class AuthoritativeWorld
             bool isNightNow = _creatures.Spawner.IsNight;
             _lifecycleEvents.RecordTimeTransitions(this.WorldId, isNightNow, isBloodMoonActive, this.LifecycleObserver is not null);
             _weather.ExtinguishInRainLocked();
-            this.WatchForPlayersLocked();
+            _monsterWatch.StepLocked();
             _villagerRest.RestUnloaded();
             _simulation.Tick(new FixedTickArgs(_clock.CurrentTick, dt, _clock.CurrentTick * dt));
             _statusPulses.ProcessStatusPulsesLocked();
@@ -148,7 +145,7 @@ public sealed partial class AuthoritativeWorld
             _doors.StepAutoDoorsLocked();
             _siege.Step();
             _weather.StepLightningLocked(_blows);
-            this.ProcessDespawnedEntitiesLocked();
+            _despawns.StepLocked();
             _fishing.StepLocked();
             _fields?.Pace?.Step();
             _tower.StepTowerLocked();
@@ -242,21 +239,6 @@ public sealed partial class AuthoritativeWorld
         }
 
         this.DispatchPendingTickOutputs();
-    }
-
-    // ADR-112 D1: a monster is distant when no living player is within the view radius plus eight tiles.
-    private void WatchForPlayersLocked()
-    {
-        _creatures.Ai.WatchRadius = _replication.ViewRadius + (UnwatchedMarginTiles * this.TileSize);
-        _creatures.Ai.ClearWatchers();
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-        {
-            PlayerState state = kvp.Value;
-            if (!state.IsDead && _simulation.Entities.IsAlive(state.Entity) && _simulation.Entities.HasTransform(state.Entity))
-            {
-                _creatures.Ai.AddWatcher(_simulation.Entities.GetTransform(state.Entity).Position);
-            }
-        }
     }
 
     private void SwapOutboundBuffersLocked()
@@ -399,23 +381,5 @@ public sealed partial class AuthoritativeWorld
 
             state.PendingPickupLootId = 0UL;
         }
-    }
-
-    private void ProcessDespawnedEntitiesLocked()
-    {
-        ReadOnlySpan<EntityDespawnedEvent> despawns = _simulation.ReadEvents<EntityDespawnedEvent>();
-        for (int i = 0; i < despawns.Length; i++)
-        {
-            ulong netId = despawns[i].NetworkId;
-            if (netId != 0UL)
-            {
-                _groundLoot.Forget(netId);
-                _ = _actorsByNetworkId.Remove(netId);
-                _projectiles.Forget(netId);
-            }
-        }
-
-        _simulation.ClearEvents<EntityDespawnedEvent>();
-        _groundLoot.ForgetDeadStacks();
     }
 }
