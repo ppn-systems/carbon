@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Physics.Separation;
 using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Building;
@@ -740,57 +741,43 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
                 float boxMaxX = boxMinX + tileSize;
                 float boxMaxY = boxMinY + tileSize;
 
-                // Find closest point on AABB to circle center
-                float closestX = Math.Clamp(position.X, boxMinX, boxMaxX);
-                float closestY = Math.Clamp(position.Y, boxMinY, boxMaxY);
-
-                Vector2 diff = position - new Vector2(closestX, closestY);
-                float distSq = diff.LengthSquared();
-
-                if (distSq < radius * radius)
+                Vector2 nearest = new(Math.Clamp(position.X, boxMinX, boxMaxX), Math.Clamp(position.Y, boxMinY, boxMaxY));
+                if (!CirclePush.IsCentred(position, radius, nearest))
                 {
-                    collided = true;
-                    if (distSq > 0.0001f)
-                    {
-                        float dist = MathF.Sqrt(distSq);
-                        Vector2 normal = diff / dist;
-                        float penetration = radius - dist;
-                        position += normal * penetration;
-                        pushNormal += normal;
-                    }
-                    else
-                    {
-                        // Circle center is inside tile; push out via the nearest face so doors never shove entities inward.
-                        float distLeft = position.X - boxMinX;
-                        float distRight = boxMaxX - position.X;
-                        float distTop = position.Y - boxMinY;
-                        float distBottom = boxMaxY - position.Y;
-                        float minDist = MathF.Min(MathF.Min(distLeft, distRight), MathF.Min(distTop, distBottom));
-                        Vector2 normal;
-                        if (minDist == distLeft)
-                        {
-                            normal = new Vector2(-1f, 0f);
-                            position.X = boxMinX - radius;
-                        }
-                        else if (minDist == distRight)
-                        {
-                            normal = new Vector2(1f, 0f);
-                            position.X = boxMaxX + radius;
-                        }
-                        else if (minDist == distTop)
-                        {
-                            normal = new Vector2(0f, -1f);
-                            position.Y = boxMinY - radius;
-                        }
-                        else
-                        {
-                            normal = new Vector2(0f, 1f);
-                            position.Y = boxMaxY + radius;
-                        }
-
-                        pushNormal += normal;
-                    }
+                    collided |= CirclePush.Away(ref position, radius, nearest, default, ref pushNormal);
+                    continue;
                 }
+
+                // A centre inside the tile leaves by the nearest face, so a door that shuts never shoves anybody inward.
+                collided = true;
+                float distLeft = position.X - boxMinX;
+                float distRight = boxMaxX - position.X;
+                float distTop = position.Y - boxMinY;
+                float distBottom = boxMaxY - position.Y;
+                float minDist = MathF.Min(MathF.Min(distLeft, distRight), MathF.Min(distTop, distBottom));
+                Vector2 normal;
+                if (minDist == distLeft)
+                {
+                    normal = new Vector2(-1f, 0f);
+                    position.X = boxMinX - radius;
+                }
+                else if (minDist == distRight)
+                {
+                    normal = new Vector2(1f, 0f);
+                    position.X = boxMaxX + radius;
+                }
+                else if (minDist == distTop)
+                {
+                    normal = new Vector2(0f, -1f);
+                    position.Y = boxMinY - radius;
+                }
+                else
+                {
+                    normal = new Vector2(0f, 1f);
+                    position.Y = boxMaxY + radius;
+                }
+
+                pushNormal += normal;
             }
         }
 

@@ -7,6 +7,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Topography;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
+using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Maps.Streaming;
@@ -125,29 +126,8 @@ internal sealed class WorldCollision
                 float tileMaxX = tileMinX + _tileSize;
                 float tileMaxY = tileMinY + _tileSize;
 
-                float closestX = Math.Clamp(position.X, tileMinX, tileMaxX);
-                float closestY = Math.Clamp(position.Y, tileMinY, tileMaxY);
-                Vector2 diff = position - new Vector2(closestX, closestY);
-                float distSq = diff.LengthSquared();
-
-                if (distSq < radius * radius)
-                {
-                    collided = true;
-                    if (distSq > 0.0001f)
-                    {
-                        float dist = MathF.Sqrt(distSq);
-                        Vector2 normal = diff / dist;
-                        float penetration = radius - dist;
-                        position += normal * penetration;
-                        pushNormal += normal;
-                    }
-                    else
-                    {
-                        Vector2 normal = new(0f, -1f);
-                        position += normal * radius;
-                        pushNormal += normal;
-                    }
-                }
+                Vector2 nearest = new(Math.Clamp(position.X, tileMinX, tileMaxX), Math.Clamp(position.Y, tileMinY, tileMaxY));
+                collided |= CirclePush.Away(ref position, radius, nearest, new Vector2(0f, -1f), ref pushNormal);
             }
         }
 
@@ -183,26 +163,7 @@ internal sealed class WorldCollision
                         continue;
                     }
 
-                    float distSq = diff.LengthSquared();
-
-                    if (distSq < minDist * minDist)
-                    {
-                        collided = true;
-                        if (distSq > 0.0001f)
-                        {
-                            float dist = MathF.Sqrt(distSq);
-                            Vector2 normal = diff / dist;
-                            float penetration = minDist - dist;
-                            position += normal * penetration;
-                            pushNormal += normal;
-                        }
-                        else
-                        {
-                            Vector2 normal = new(1f, 0f);
-                            position += normal * minDist;
-                            pushNormal += normal;
-                        }
-                    }
+                    collided |= CirclePush.Away(ref position, minDist, prop.Center, Vector2.UnitX, ref pushNormal);
                 }
             }
         }
@@ -468,45 +429,7 @@ internal sealed class WorldCollision
             return true;
         }
 
-        Vector2 closest = ClosestPointOnSegment(position, t0, t1);
-        float bestDistSq = (position - closest).LengthSquared();
-
-        Vector2 c1 = ClosestPointOnSegment(position, t1, t2);
-        float d1Sq = (position - c1).LengthSquared();
-        if (d1Sq < bestDistSq)
-        {
-            bestDistSq = d1Sq;
-            closest = c1;
-        }
-
-        Vector2 c2 = ClosestPointOnSegment(position, t2, t0);
-        float d2Sq = (position - c2).LengthSquared();
-        if (d2Sq < bestDistSq)
-        {
-            bestDistSq = d2Sq;
-            closest = c2;
-        }
-
-        if (bestDistSq >= radius * radius)
-        {
-            return false;
-        }
-
-        Vector2 diff = position - closest;
-        if (bestDistSq > 0.0001f)
-        {
-            float dist = MathF.Sqrt(bestDistSq);
-            Vector2 normal = diff / dist;
-            position += normal * (radius - dist);
-            pushNormal += normal;
-        }
-        else
-        {
-            position += diagNormal * radius;
-            pushNormal += diagNormal;
-        }
-
-        return true;
+        return CirclePush.Away(ref position, radius, Outline2D.Nearest(position, [t0, t1, t2]), diagNormal, ref pushNormal);
     }
 
     private void ResolveHighGroundCliffLips(
@@ -613,30 +536,8 @@ internal sealed class WorldCollision
             return true;
         }
 
-        float closestX = Math.Clamp(position.X, minX, maxX);
-        float closestY = Math.Clamp(position.Y, minY, maxY);
-        Vector2 diff = position - new Vector2(closestX, closestY);
-        float distSq = diff.LengthSquared();
-        if (distSq >= radius * radius)
-        {
-            return false;
-        }
-
-        if (distSq > 0.0001f)
-        {
-            float dist = MathF.Sqrt(distSq);
-            Vector2 normal = diff / dist;
-            position += normal * (radius - dist);
-            pushNormal += normal;
-        }
-        else
-        {
-            Vector2 normal = new(0f, -1f);
-            position += normal * radius;
-            pushNormal += normal;
-        }
-
-        return true;
+        Vector2 nearest = new(Math.Clamp(position.X, minX, maxX), Math.Clamp(position.Y, minY, maxY));
+        return CirclePush.Away(ref position, radius, nearest, new Vector2(0f, -1f), ref pushNormal);
     }
 
     private static bool ResolveCircleVsCliffQuad(
@@ -664,65 +565,6 @@ internal sealed class WorldCollision
             return true;
         }
 
-        Vector2 closest = ClosestPointOnSegment(position, p0, p1);
-        float bestDistSq = (position - closest).LengthSquared();
-
-        Vector2 c1 = ClosestPointOnSegment(position, p1, p2);
-        float d1Sq = (position - c1).LengthSquared();
-        if (d1Sq < bestDistSq)
-        {
-            bestDistSq = d1Sq;
-            closest = c1;
-        }
-
-        Vector2 c2 = ClosestPointOnSegment(position, p2, p3);
-        float d2Sq = (position - c2).LengthSquared();
-        if (d2Sq < bestDistSq)
-        {
-            bestDistSq = d2Sq;
-            closest = c2;
-        }
-
-        Vector2 c3 = ClosestPointOnSegment(position, p3, p0);
-        float d3Sq = (position - c3).LengthSquared();
-        if (d3Sq < bestDistSq)
-        {
-            bestDistSq = d3Sq;
-            closest = c3;
-        }
-
-        if (bestDistSq >= radius * radius)
-        {
-            return false;
-        }
-
-        Vector2 diff = position - closest;
-        if (bestDistSq > 0.0001f)
-        {
-            float dist = MathF.Sqrt(bestDistSq);
-            Vector2 normal = diff / dist;
-            position += normal * (radius - dist);
-            pushNormal += normal;
-        }
-        else
-        {
-            position += lipNormal * radius;
-            pushNormal += lipNormal;
-        }
-
-        return true;
-    }
-
-    private static Vector2 ClosestPointOnSegment(Vector2 point, Vector2 a, Vector2 b)
-    {
-        Vector2 ab = b - a;
-        float lenSq = ab.LengthSquared();
-        if (lenSq <= 1e-6f)
-        {
-            return a;
-        }
-
-        float t = Math.Clamp(Vector2.Dot(point - a, ab) / lenSq, 0f, 1f);
-        return a + (ab * t);
+        return CirclePush.Away(ref position, radius, Outline2D.Nearest(position, [p0, p1, p2, p3]), lipNormal, ref pushNormal);
     }
 }
