@@ -180,7 +180,7 @@ public sealed class SharedAddressLiveTests
                 Economy = GameEconomy.LoadFromDirectory(config),
                 Creatures = creatures,
                 // Moves with the ticks, from 12:30: no world event falls into an hour of them.
-                Time = new TickClock(ManualClock.DefaultStart, options.TickRate, () => host._world?.CurrentTick ?? 0UL, Live.LiveServer.ClockTicks),
+                Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => host._world?.CurrentTick ?? 0UL, Live.LiveServer.ClockTicks),
             });
             await host._world.InitializeFromStoreAsync().ConfigureAwait(true);
             host._app = Startup.Build(options, host._auth, host._world, transports, NullLogger.Instance, GameConfigStore.Load(config));

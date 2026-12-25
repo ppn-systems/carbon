@@ -184,7 +184,7 @@ internal sealed class LiveServer : IAsyncDisposable
             NameMask = nameMask,
             ClosedArrivalGround = true,
             // 12:30 and moving with the ticks: the countdowns of a scenario end, and no world event falls into it.
-            Time = new TickClock(ManualClock.DefaultStart, options.TickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
+            Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
         });
 
         ChatParts chat = new(chatRules, sink, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
