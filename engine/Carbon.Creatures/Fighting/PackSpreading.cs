@@ -64,7 +64,7 @@ internal sealed class PackSpreading
         Entity self = fighter.Entity;
         float ownDistanceSquared = fighter.Distance * fighter.Distance;
         float radius = entities.HasCollider(self) ? entities.GetCollider(self).Radius : 8f;
-        world.OverlapCircle(fighter.Position, radius * CrowdRadiusFactor, _neighbors, out int count);
+        world.Overlaps.Circle(fighter.Position, radius * CrowdRadiusFactor, _neighbors, out int count);
         for (int i = 0; i < count; i++)
         {
             Entity other = _neighbors[i];

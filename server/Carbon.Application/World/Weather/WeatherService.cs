@@ -274,7 +274,7 @@ internal sealed class WeatherService : IRain
         }
 
         float radius = LightningWarning.RadiusTiles * _tileSize;
-        _simulation.OverlapCircle(position, radius, _strikeScratch, out int count, _strikeLayers);
+        _simulation.Overlaps.Circle(position, radius, _strikeScratch, out int count, _strikeLayers);
         for (int i = 0; i < count; i++)
         {
             Entity target = _strikeScratch[i];

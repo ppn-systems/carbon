@@ -40,7 +40,7 @@ internal sealed class TestCreatureAttackEffects : IAttackEffects
         float nearest = world.Raycast(in ray, out RaycastHit2D wall) ? wall.Distance : range;
         victim = Entity.Null;
         Span<Entity> candidates = stackalloc Entity[32];
-        world.OverlapCircle(request.Origin, range, candidates, out int count, request.TargetLayerMask);
+        world.Overlaps.Circle(request.Origin, range, candidates, out int count, request.TargetLayerMask);
         for (int i = 0; i < count; i++)
         {
             Entity candidate = candidates[i];

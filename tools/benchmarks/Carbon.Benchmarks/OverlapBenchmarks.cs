@@ -57,7 +57,7 @@ public class OverlapBenchmarks
     private int Query(float radius, Entity[] results)
     {
         _next = (_next + 1) % Centers;
-        _world.OverlapCircle(_centers[_next], radius, results, out int count);
+        _world.Overlaps.Circle(_centers[_next], radius, results, out int count);
         return count;
     }
 }

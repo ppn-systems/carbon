@@ -52,7 +52,7 @@ public static class HitboxQuery
         float minCos = DeterministicMath.Cos(Math.Clamp(halfAngleRadians, 0f, 3.14159265f));
 
         Span<Entity> candidates = stackalloc Entity[MaxScratchEntities];
-        world.OverlapCircle(origin, radius, candidates, out int candidateCount, layerMask);
+        world.Overlaps.Circle(origin, radius, candidates, out int candidateCount, layerMask);
 
         for (int i = 0; i < candidateCount && count < results.Length; i++)
         {

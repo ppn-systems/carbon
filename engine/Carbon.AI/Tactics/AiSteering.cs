@@ -48,7 +48,7 @@ public static class AiSteering
 
         // Allies within a few ring radii compete for slots; the 90 degree spacing goal keeps up to ~4 close slots apart.
         float queryRadius = MathF.Max(ringRadius * 3f, 48f);
-        world.OverlapCircle(targetPos, queryRadius, scratch, out int count);
+        world.Overlaps.Circle(targetPos, queryRadius, scratch, out int count);
 
         Vector2 push = Vector2.Zero;
         for (int i = 0; i < count; i++)

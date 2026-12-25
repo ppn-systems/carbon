@@ -364,9 +364,9 @@ public sealed class WorldRecordedRunTests
                 grid.QueryRadius(center, radius + CellSize, _candidates, out int candidates);
                 this.ClippedOverlaps += candidates >= 512 ? 1 : 0;
 
-                _world.OverlapCircle(center, radius, _manyOverlaps, out int count, layers, triggers);
+                _world.Overlaps.Circle(center, radius, _manyOverlaps, out int count, layers, triggers);
                 this.RecordOverlaps(_manyOverlaps.AsSpan(0, count));
-                _world.OverlapCircle(center, radius, _fewOverlaps, out count, layers, triggers);
+                _world.Overlaps.Circle(center, radius, _fewOverlaps, out count, layers, triggers);
                 this.RecordOverlaps(_fewOverlaps.AsSpan(0, count));
             }
         }

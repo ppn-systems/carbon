@@ -285,7 +285,7 @@ internal sealed class MonsterSpawnService
                 _creatureCatalog.TryGetIndex(prof.SummonMonsterId, out ushort summonIndex))
             {
                 Vector2 center = _simulation.Entities.GetTransform(util.Attacker).Position;
-                _simulation.OverlapCircle(center, 260f, _nearbyScratch, out int nearbyMobs, _monsterLayer);
+                _simulation.Overlaps.Circle(center, 260f, _nearbyScratch, out int nearbyMobs, _monsterLayer);
                 int allowed = Math.Max(0, SummonRules.MostStanding - nearbyMobs);
                 int toSpawn = Math.Min(util.SummonCount, allowed);
                 if (toSpawn <= 0)
@@ -363,7 +363,7 @@ internal sealed class MonsterSpawnService
                     out MonsterRallySpec rally))
             {
                 Vector2 center = _simulation.Entities.GetTransform(util.Attacker).Position;
-                _simulation.OverlapCircle(center, rally.RadiusPx, _nearbyScratch, out int nearbyAllies, _monsterLayer);
+                _simulation.Overlaps.Circle(center, rally.RadiusPx, _nearbyScratch, out int nearbyAllies, _monsterLayer);
                 bool hasStatus = _statusEffects.Catalog.TryGetByKey(rally.StatusEffectKey, out Carbon.Combat.Statuses.Config.StatusEffectDefinition statusDef);
                 for (int a = 0; a < nearbyAllies; a++)
                 {

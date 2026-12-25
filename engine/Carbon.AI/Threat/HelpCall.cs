@@ -55,7 +55,7 @@ public static class HelpCall
         AiTacticsComponent own = entities.GetComponent<AiTacticsComponent>(caller);
         float radius = own.AssistRadius * MathF.Max(0f, radiusMultiplier);
         uint layer = entities.HasCollider(caller) ? entities.GetCollider(caller).Layer : uint.MaxValue;
-        world.OverlapCircle(callerPos, radius, scratch, out int count, layer == 0 ? uint.MaxValue : layer);
+        world.Overlaps.Circle(callerPos, radius, scratch, out int count, layer == 0 ? uint.MaxValue : layer);
 
         float added = MathF.Max(1f, threat);
         int answered = 0;
@@ -94,7 +94,7 @@ public static class HelpCall
             return 0;
         }
 
-        world.OverlapCircle(callerPos, LonerRadius, scratch, out int count, layerMask);
+        world.Overlaps.Circle(callerPos, LonerRadius, scratch, out int count, layerMask);
         int answered = 0;
         for (int i = 0; i < count; i++)
         {

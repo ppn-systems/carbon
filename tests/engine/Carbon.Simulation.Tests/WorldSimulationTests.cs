@@ -318,7 +318,7 @@ public sealed class WorldSimulationTests
         wallHit.Point.X.Should().BeApproximately(128f, 0.05f);
 
         Span<Entity> overlaps = stackalloc Entity[8];
-        world.OverlapCircle(new Vector2(55f, 16f), 15f, overlaps, out int overlapCount);
+        world.Overlaps.Circle(new Vector2(55f, 16f), 15f, overlaps, out int overlapCount);
         overlapCount.Should().Be(1);
         overlaps[0].Should().Be(nearTarget);
         world.Entities.IsAlive(behindWall).Should().BeTrue();
