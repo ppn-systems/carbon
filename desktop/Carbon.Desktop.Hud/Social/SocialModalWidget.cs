@@ -34,6 +34,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
     private readonly SocialGuildBrowserTab _browser = new();
     private readonly SocialInvitesTab _invites = new();
     private readonly SocialBlockedTab _blocked = new();
+    private readonly CachedText _confirmBodyText = new();
     private readonly CachedText _friendsTabText = new();
     private readonly CachedText _invitesTabText = new();
     private readonly CachedText _blockedTabText = new();
@@ -521,7 +522,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
         SocialConfirmDialog.DrawTopOverlayGeometry(batch, _state, viewportWidth, viewportHeight, mousePos, pointerDown, softShadows);
 
     public void DrawTopOverlayText(SpriteBatch spriteBatch, GameFontSet fonts, int viewportWidth, int viewportHeight, Vector2? mousePos = null, bool pointerDown = false) =>
-        SocialConfirmDialog.DrawTopOverlayText(spriteBatch, fonts, _state, viewportWidth, viewportHeight, mousePos, pointerDown);
+        SocialConfirmDialog.DrawTopOverlayText(spriteBatch, fonts, _confirmBodyText, _state, viewportWidth, viewportHeight, mousePos, pointerDown);
 
     private bool HandleConfirmClick(ISocialSession social, Vector2 mouse, int viewportWidth, int viewportHeight)
     {

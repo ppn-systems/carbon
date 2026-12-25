@@ -372,6 +372,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _creatureCatalog,
             dependencies.Economy,
             _logger,
+            _time,
             dependencies.SharedCodexCache)
         {
             Discovered = (state, deed, subject) => this.OnAchievementDeedLocked(state, deed, subject),

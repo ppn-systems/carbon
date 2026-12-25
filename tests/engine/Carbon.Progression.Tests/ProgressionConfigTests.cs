@@ -33,6 +33,21 @@ public sealed class ProgressionConfigTests
         PrimaryAttributeId.Agility,
     ];
 
+    [Theory]
+    [InlineData("skillTraining")]
+    [InlineData("ranks")]
+    [InlineData("tierMultipliers")]
+    public void LoadFromJson_SkillTrainingSetToNull_IsRefusedByName(string section)
+    {
+        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")))!.AsObject();
+        JsonObject parent = section == "skillTraining" ? root : root["skillTraining"]!.AsObject();
+        parent[section] = null;
+
+        Action load = () => ProgressionConfig.LoadFromJson(root.ToJsonString());
+
+        load.Should().Throw<InvalidDataException>().WithMessage("progression.json*skillTraining*");
+    }
+
     [Fact]
     public void LoadShippedDefaults_ShippedFile_MatchesResourcesConfig()
     {

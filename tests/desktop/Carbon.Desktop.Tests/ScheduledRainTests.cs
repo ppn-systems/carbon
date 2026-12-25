@@ -29,7 +29,7 @@ public sealed class ScheduledRainTests
     public void Plots_UnderASetWeather_AreWateredByTheSchedule(WeatherKind shown, bool rains)
     {
         FarmingSession farming = new(() => null, new SessionFeedback(new Lock()));
-        EnvironmentSession sky = new(new ServerClock(), farming, () => true);
+        EnvironmentSession sky = new(new ServerClock(), new Lock(), farming, () => true);
         using WorldEnvironmentSync packet = new() { Weather = shown, ScheduleRains = rains };
 
         farming.Plots.Rules = s_rules;

@@ -43,6 +43,7 @@ internal sealed class InventorySession
     private readonly SyncedFoodCatalog _foods;
     private readonly InventoryGainTracker _gains = new();
     private bool _loaded;
+    private float _unpublishedSeconds;
     private volatile ItemSlot[] _published = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private ushort _itemSeqId;
 
@@ -329,7 +330,7 @@ internal sealed class InventorySession
     public ItemSlot GetSlot(int slotIndex)
     {
         ItemSlot[] slots = _published;
-        return (uint)slotIndex < (uint)slots.Length ? slots[slotIndex] : ItemSlot.Empty;
+        return (uint)slotIndex < (uint)slots.Length ? Aged(slots[slotIndex], _unpublishedSeconds) : ItemSlot.Empty;
     }
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
@@ -339,38 +340,50 @@ internal sealed class InventorySession
         {
             ReadOnlySpan<ItemSlot> source = this.Container.Slots;
             int count = Math.Min(destination.Length, source.Length);
-            source[..count].CopyTo(destination);
+            for (int i = 0; i < count; i++)
+            {
+                destination[i] = Aged(source[i], _unpublishedSeconds);
+            }
         }
     }
 
+    /// <summary>Hands the HUD a copy of the slots as they are now; the caller holds the world lock.</summary>
     public void PublishLocked()
     {
+        this.FoldCountdownLocked();
         ItemSlot[] snapshot = new ItemSlot[this.Container.Capacity];
         this.Container.Slots.CopyTo(snapshot);
         _published = snapshot;
     }
 
     /// <summary>
-    /// Counts perishable stacks down locally between server updates (ADR-016). The server stays authoritative: it
-    /// sends the spoiled replacement, and the local countdown never reaches zero (zero means not perishable).
+    /// Counts perishable stacks down locally between server updates (ADR-016). Only the seconds are counted: the reads
+    /// take them off, so a frame writes and copies nothing. The server stays authoritative and sends the spoiled
+    /// replacement; the local countdown never reaches zero (zero means not perishable).
     /// </summary>
-    public void AgePerishableSlotsLocked(float dt)
+    public void AgePerishableSlotsLocked(float dt) => _unpublishedSeconds += dt;
+
+    private static ItemSlot Aged(in ItemSlot slot, float seconds) =>
+        slot.IsPerishable ? slot with { FreshnessSeconds = MathF.Max(MinLocalFreshnessSeconds, slot.FreshnessSeconds - seconds) } : slot;
+
+    // Before a slot is written: the counted seconds belong to the stacks that were there while they passed.
+    private void FoldCountdownLocked()
     {
-        bool changed = false;
+        if (_unpublishedSeconds <= 0f)
+        {
+            return;
+        }
+
         for (int i = 0; i < this.Container.Capacity; i++)
         {
             ItemSlot slot = this.Container.GetSlot(i);
             if (slot.IsPerishable)
             {
-                this.Container.SetSlot(i, slot with { FreshnessSeconds = MathF.Max(MinLocalFreshnessSeconds, slot.FreshnessSeconds - dt) });
-                changed = true;
+                this.Container.SetSlot(i, Aged(in slot, _unpublishedSeconds));
             }
         }
 
-        if (changed)
-        {
-            this.PublishLocked();
-        }
+        _unpublishedSeconds = 0f;
     }
 
     public async Task FetchSnapshotAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
@@ -406,6 +419,7 @@ internal sealed class InventorySession
                 ItemSlot hydrated = ItemEnhancementPolicy.WithUpgradeLevel(in rawSlot, item.UpgradeLevel);
                 lock (_world.Gate)
                 {
+                    this.FoldCountdownLocked();
                     this.Container.SetSlot(item.SlotIndex, in hydrated);
                     this.PublishLocked();
                 }
@@ -424,6 +438,7 @@ internal sealed class InventorySession
     {
         lock (_world.Gate)
         {
+            this.FoldCountdownLocked();
             if (InventorySlotApplier.Apply(pkt, this.Container) && this.Loaded)
             {
                 _gains.Touch();

@@ -12,6 +12,10 @@ namespace Carbon.Desktop.Hud.Social;
 /// </summary>
 internal static class SocialTimeFormatter
 {
+    // Buckets below HourBuckets count minutes; the next ranges count hours and days.
+    private const long HourBuckets = 100L;
+    private const long DayBuckets = 1_000L;
+
     public static string ClassName(byte classId) => (HeroArchetypeClass)classId switch
     {
         HeroArchetypeClass.Vanguard => GameText.Get("social.class.vanguard"),
@@ -37,34 +41,20 @@ internal static class SocialTimeFormatter
         GuildRank.None or _ => string.Empty,
     };
 
-    public static string FormatLastOnline(long lastOnlineUnixSeconds, DateTimeOffset nowUtc)
+    public static string FormatLastOnline(long lastOnlineUnixSeconds, DateTimeOffset nowUtc) =>
+        FormatBucket(LastOnlineBucket(lastOnlineUnixSeconds, nowUtc));
+
+    /// <summary>
+    /// Writes a <see cref="LastOnlineBucket"/>. A cache keyed by the bucket needs nothing else, so it captures nothing.
+    /// </summary>
+    public static string FormatBucket(long bucket) => bucket switch
     {
-        if (lastOnlineUnixSeconds <= 0L)
-        {
-            return GameText.Get("social.offline");
-        }
-
-        long deltaSeconds = Math.Max(0L, nowUtc.ToUnixTimeSeconds() - lastOnlineUnixSeconds);
-        if (deltaSeconds < 60L)
-        {
-            return GameText.Get("social.last_online.just_now");
-        }
-
-        long minutes = deltaSeconds / 60L;
-        if (minutes < 60L)
-        {
-            return GameText.Format("social.last_online.minutes", new TextArg("count", minutes));
-        }
-
-        long hours = minutes / 60L;
-        if (hours < 24L)
-        {
-            return GameText.Format("social.last_online.hours", new TextArg("count", hours));
-        }
-
-        long days = hours / 24L;
-        return GameText.Format("social.last_online.days", new TextArg("count", days));
-    }
+        < 0L => GameText.Get("social.offline"),
+        0L => GameText.Get("social.last_online.just_now"),
+        < HourBuckets => GameText.Format("social.last_online.minutes", new TextArg("count", bucket)),
+        < DayBuckets => GameText.Format("social.last_online.hours", new TextArg("count", bucket - HourBuckets)),
+        _ => GameText.Format("social.last_online.days", new TextArg("count", bucket - DayBuckets)),
+    };
 
     /// <summary>
     /// Returns a coarse monotonic bucket key matching the unit displayed by <see cref="FormatLastOnline"/> so UI caches
@@ -92,10 +82,10 @@ internal static class SocialTimeFormatter
         long hours = minutes / 60L;
         if (hours < 24L)
         {
-            return 100L + hours;
+            return HourBuckets + hours;
         }
 
-        return 1_000L + (hours / 24L);
+        return DayBuckets + (hours / 24L);
     }
 
     public static string FormatFoundedDate(long createdUnixSeconds)
