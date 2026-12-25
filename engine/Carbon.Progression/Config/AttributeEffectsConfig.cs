@@ -8,16 +8,16 @@ namespace Carbon.Progression.Config;
 /// <summary>The stat contributions of one upgrade step in each direct <see cref="PrimaryAttributeId"/> (ADR-080).</summary>
 public sealed class AttributeEffectsConfig
 {
-    /// <summary>Gets the effect of one MaxHealth step (+20 HP).</summary>
+    /// <summary>Gets the effect of one MaxHealth step (+24 HP).</summary>
     public StatBlock MaxHealth { get; init; } = new();
 
     /// <summary>Gets the effect of one MaxMana step (+20 MP).</summary>
     public StatBlock MaxMana { get; init; } = new();
 
-    /// <summary>Gets the effect of one Attack step (+2.5% Attack).</summary>
+    /// <summary>Gets the effect of one Attack step (+3% Attack).</summary>
     public StatBlock Attack { get; init; } = new();
 
-    /// <summary>Gets the effect of one SpellPower step (+2.5% SpellPower).</summary>
+    /// <summary>Gets the effect of one SpellPower step (+3% SpellPower).</summary>
     public StatBlock SpellPower { get; init; } = new();
 
     /// <summary>Gets the effect of one Defense step (+2 Defense).</summary>

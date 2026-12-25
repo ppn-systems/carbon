@@ -19,7 +19,7 @@ public sealed class GameFontSet : IDisposable
         this.Display = shared;
         this.Arcane = shared;
         this.Numeric = shared;
-        this.DisplayTitle = shared;
+        this.Wordmark = shared;
         this.Caption = shared;
         this.NumericCaption = shared;
     }
@@ -30,9 +30,9 @@ public sealed class GameFontSet : IDisposable
     {
     }
 
-    /// <summary>Initializes a new instance with distinct role-specific baked fonts plus a crisp 3x display title font.</summary>
-    public GameFontSet(BitmapFont ui, BitmapFont display, BitmapFont arcane, BitmapFont numeric, BitmapFont displayTitle)
-        : this(ui, display, arcane, numeric, displayTitle, ui, numeric)
+    /// <summary>Initializes a new instance with distinct role-specific baked fonts plus the wordmark font.</summary>
+    public GameFontSet(BitmapFont ui, BitmapFont display, BitmapFont arcane, BitmapFont numeric, BitmapFont wordmark)
+        : this(ui, display, arcane, numeric, wordmark, ui, numeric)
     {
     }
 
@@ -40,20 +40,20 @@ public sealed class GameFontSet : IDisposable
     /// Initializes a new instance with distinct role fonts plus caption fonts baked at the caption pixel size, so small
     /// text is rasterized for its own size instead of being minified from the body atlas.
     /// </summary>
-    public GameFontSet(BitmapFont ui, BitmapFont display, BitmapFont arcane, BitmapFont numeric, BitmapFont displayTitle, BitmapFont caption, BitmapFont numericCaption)
+    public GameFontSet(BitmapFont ui, BitmapFont display, BitmapFont arcane, BitmapFont numeric, BitmapFont wordmark, BitmapFont caption, BitmapFont numericCaption)
     {
         ArgumentNullException.ThrowIfNull(ui);
         ArgumentNullException.ThrowIfNull(display);
         ArgumentNullException.ThrowIfNull(arcane);
         ArgumentNullException.ThrowIfNull(numeric);
-        ArgumentNullException.ThrowIfNull(displayTitle);
+        ArgumentNullException.ThrowIfNull(wordmark);
         ArgumentNullException.ThrowIfNull(caption);
         ArgumentNullException.ThrowIfNull(numericCaption);
         this.Ui = ui;
         this.Display = display;
         this.Arcane = arcane;
         this.Numeric = numeric;
-        this.DisplayTitle = displayTitle;
+        this.Wordmark = wordmark;
         this.Caption = caption;
         this.NumericCaption = numericCaption;
     }
@@ -70,8 +70,8 @@ public sealed class GameFontSet : IDisposable
     /// <summary>Gets the condensed combat/stats numeric font (<c>Roboto Condensed</c>).</summary>
     public BitmapFont Numeric { get; }
 
-    /// <summary>Gets the high-resolution display title font (<c>Cinzel</c> baked for 3x title rendering).</summary>
-    public BitmapFont DisplayTitle { get; }
+    /// <summary>Gets the font of the game's name, baked for 3x drawing; its face is the same in every language.</summary>
+    public BitmapFont Wordmark { get; }
 
     /// <summary>Gets the UI font baked at the caption size (12 px at 1x); draw it at scale 1.</summary>
     public BitmapFont Caption { get; }
@@ -91,7 +91,7 @@ public sealed class GameFontSet : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        BitmapFont[] fonts = [this.Ui, this.Display, this.Arcane, this.Numeric, this.DisplayTitle, this.Caption, this.NumericCaption];
+        BitmapFont[] fonts = [this.Ui, this.Display, this.Arcane, this.Numeric, this.Wordmark, this.Caption, this.NumericCaption];
         for (int i = 0; i < fonts.Length; i++)
         {
             if (Array.IndexOf(fonts, fonts[i], 0, i) < 0)

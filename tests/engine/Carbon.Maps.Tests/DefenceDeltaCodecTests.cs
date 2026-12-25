@@ -24,7 +24,7 @@ public sealed class DefenceDeltaCodecTests
         delta.SetDefenceMark(8, 9, in mark);
         delta.SetDefenceMark(8, 9, mark with { OwnerId = 43UL });
 
-        ChunkDelta loaded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 100UL), currentTick: 0UL);
+        ChunkDelta loaded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 100UL), currentTick: 0UL, TestStructures.Shipped);
 
         loaded.Ruins.Should().ContainSingle();
         loaded.DefenceMarks.Should().HaveCount(2, "two owners' marks on one tile are both kept");

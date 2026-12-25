@@ -159,7 +159,7 @@ public static class GameFontLoader
 
     /// <summary>
     /// Loads all 4 curated semantic font roles (<see cref="GameFontSet"/>) baked for <paramref name="uiScale"/>,
-    /// reusing identical role stacks to avoid duplicate atlases.
+    /// with one atlas for all roles that name the same stack.
     /// </summary>
     public static GameFontSet LoadFontSet(IGraphicsDevice device, LocaleInfo? locale, float uiScale)
     {
@@ -168,57 +168,32 @@ public static class GameFontLoader
         LocaleInfo active = locale ?? GameText.Current.Locale;
         // Cache each .ttf payload only for the duration of this LoadFontSet call so overlapping stacks read disk once.
         Dictionary<string, byte[]> fileBytesCache = new(StringComparer.OrdinalIgnoreCase);
-        BitmapFont? ownedUi = null;
-        BitmapFont? ownedDisplay = null;
-        BitmapFont? ownedArcane = null;
-        BitmapFont? ownedNumeric = null;
-        BitmapFont? ownedTitle = null;
-        BitmapFont? ownedCaption = null;
-        BitmapFont? ownedNumericCaption = null;
-        try
-        {
-            ownedUi = LoadFontCore(device, active, GameFontRole.Ui, uiScale, fileBytesCache);
-            BitmapFont display = StacksEqual(active.DisplayFonts, active.Fonts)
-                ? ownedUi
-                : (ownedDisplay = LoadFontCore(device, active, GameFontRole.Display, uiScale, fileBytesCache));
-            BitmapFont arcane = StacksEqual(active.ArcaneFonts, active.Fonts)
-                ? ownedUi
-                : (ownedArcane = LoadFontCore(device, active, GameFontRole.Arcane, uiScale, fileBytesCache));
-            BitmapFont numeric = StacksEqual(active.NumericFonts, active.Fonts)
-                ? ownedUi
-                : (ownedNumeric = LoadFontCore(device, active, GameFontRole.Numeric, uiScale, fileBytesCache));
+        using FontStackCache roles = new();
+        using FontStackCache captions = new();
+        using FontStackCache wordmarks = new();
 
-            BitmapFont displayTitle = LoadDisplayTitleFont(device, active, uiScale, fileBytesCache) ?? display;
-            if (!ReferenceEquals(displayTitle, display))
-            {
-                ownedTitle = displayTitle;
-            }
+        BitmapFont Role(GameFontRole role) =>
+            roles.Get(ResolveRoleStack(active, role), () => LoadFontCore(device, active, role, uiScale, fileBytesCache));
 
-            BitmapFont caption = (ownedCaption = LoadCaptionFont(device, active, GameFontRole.Ui, uiScale, fileBytesCache)) ?? ownedUi;
-            BitmapFont numericCaption = StacksEqual(active.NumericFonts, active.Fonts)
-                ? caption
-                : (ownedNumericCaption = LoadCaptionFont(device, active, GameFontRole.Numeric, uiScale, fileBytesCache)) ?? numeric;
+        BitmapFont Caption(GameFontRole role, BitmapFont full) =>
+            captions.Find(ResolveRoleStack(active, role), () => LoadCaptionFont(device, active, role, uiScale, fileBytesCache)) ?? full;
 
-            GameFontSet result = new(ownedUi, display, arcane, numeric, displayTitle, caption, numericCaption);
-            ownedUi = null;
-            ownedDisplay = null;
-            ownedArcane = null;
-            ownedNumeric = null;
-            ownedTitle = null;
-            ownedCaption = null;
-            ownedNumericCaption = null;
-            return result;
-        }
-        finally
-        {
-            ownedNumericCaption?.Dispose();
-            ownedCaption?.Dispose();
-            ownedTitle?.Dispose();
-            ownedNumeric?.Dispose();
-            ownedArcane?.Dispose();
-            ownedDisplay?.Dispose();
-            ownedUi?.Dispose();
-        }
+        BitmapFont ui = Role(GameFontRole.Ui);
+        BitmapFont display = Role(GameFontRole.Display);
+        BitmapFont arcane = Role(GameFontRole.Arcane);
+        BitmapFont numeric = Role(GameFontRole.Numeric);
+        BitmapFont caption = Caption(GameFontRole.Ui, ui);
+        BitmapFont numericCaption = Caption(GameFontRole.Numeric, numeric);
+
+        // A cache of its own: the wordmark is ASCII at three times the size, so no role may share it.
+        BitmapFont wordmark = GameText.Current.Wordmark is { } face
+            ? wordmarks.Find([face], () => LoadWordmarkFont(device, face, uiScale, fileBytesCache)) ?? ui
+            : ui;
+        GameFontSet result = new(ui, display, arcane, numeric, wordmark, caption, numericCaption);
+        roles.Release();
+        captions.Release();
+        wordmarks.Release();
+        return result;
     }
 
     /// <summary>
@@ -253,9 +228,10 @@ public static class GameFontLoader
         return TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:{role}:caption", device, faces, UnicodeGlyphRanges.LatinFull, uiScale);
     }
 
-    private static BitmapFont? LoadDisplayTitleFont(
+    // The game's name is ASCII, drawn large: one face for every language, baked at three times its size.
+    private static BitmapFont? LoadWordmarkFont(
         IGraphicsDevice device,
-        LocaleInfo active,
+        LocaleFontFace face,
         float uiScale,
         Dictionary<string, byte[]> fileBytesCache)
     {
@@ -265,15 +241,10 @@ public static class GameFontLoader
             return null;
         }
 
-        List<FontFaceSource> faces = LoadFacesCore(active, GameFontRole.Display, fontsDir, fileBytesCache);
-        if (faces.Count == 0)
-        {
-            faces = LoadFacesCore(active, GameFontRole.Ui, fontsDir, fileBytesCache);
-        }
-
-        return faces.Count > 0
-            ? TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:display_title", device, faces, UnicodeGlyphRanges.Ascii, uiScale * 3f)
-            : null;
+        byte[]? data = ReadFontBytesCached(Path.Combine(fontsDir, face.File), fileBytesCache);
+        return data is null
+            ? null
+            : TrueTypeFontLoader.CreateFromTrueType("wordmark", device, [new FontFaceSource(face.File, data, face.PixelSize)], UnicodeGlyphRanges.Ascii, uiScale * 3f);
     }
 
     /// <summary>
@@ -357,29 +328,6 @@ public static class GameFontLoader
         GameFontRole.Numeric when locale.NumericFonts.Count > 0 => locale.NumericFonts,
         GameFontRole.Ui or GameFontRole.Display or GameFontRole.Arcane or GameFontRole.Numeric or _ => locale.Fonts,
     };
-
-    private static bool StacksEqual(List<LocaleFontFace> a, List<LocaleFontFace> b)
-    {
-        if (ReferenceEquals(a, b))
-        {
-            return true;
-        }
-
-        if (a.Count == 0 || a.Count != b.Count)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < a.Count; i++)
-        {
-            if (!string.Equals(a[i].File, b[i].File, StringComparison.Ordinal) || a[i].PixelSize != b[i].PixelSize)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 
     private static BitmapFont CreateEmbeddedFallback(IGraphicsDevice device)
     {

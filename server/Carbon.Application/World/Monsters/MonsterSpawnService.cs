@@ -30,6 +30,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.Networking;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
@@ -388,6 +389,7 @@ internal sealed class MonsterSpawnService
                         if (allyHp.Current > 0f && allyHp.Current < allyHp.Max)
                         {
                             allyHp = allyHp with { Current = MathF.Min(allyHp.Max, allyHp.Current + (allyHp.Max * rally.HealMaxHealthRatio)) };
+                            _simulation.MarkDirty(ally, EntityDirtyMask.Health);
                         }
                     }
 

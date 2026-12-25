@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Progression.Achievements;
 using Carbon.Progression.Quests;
 using FluentAssertions;
@@ -26,7 +25,7 @@ public sealed class PartyQuestTests
 
         foreach (ulong member in party)
         {
-            game.Game.Player(member).Quest = new CharacterQuest(hunt, true, 0L, false);
+            game.Game.Player(member).Quest = QuestWorldFixture.QuestAt(hunt);
         }
 
         game.Game.Place(party[2], game.Game.Position(party[0]) + new Vector2(40f * 32f, 0f));
