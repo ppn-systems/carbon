@@ -30,15 +30,15 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
             .Returns(Task.FromResult(new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET")));
         _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.SignedIn)));
-        _flow.SelectedServer = _servers.Servers[0];
+        _flow.Target.SelectedServer = _servers.Servers[0];
         using WorldLoadingScene loading = new(_flow, world);
 
         loading.Enter(_context);
         await loading.LaunchTask.WaitAsync(System.TimeSpan.FromSeconds(5)).ConfigureAwait(true);
         loading.Update(_context, 0.5);
 
-        _flow.IsSingleplayer.Should().BeTrue();
-        _flow.SelectedServer.Should().Be(_servers.Servers[0]);
+        _flow.Target.IsSingleplayer.Should().BeTrue();
+        _flow.Target.SelectedServer.Should().Be(_servers.Servers[0]);
     }
 
     [Fact]
@@ -49,26 +49,28 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         int loads = 0;
         using GameAudio audio = NamedAudio.Create().Audio;
 #pragma warning restore CA2000
-        using MenuFlow flow = new(
-            session,
-            new DesktopOptionsForWorlds(_dir).Value,
-            _context.Camera,
-            Substitute.For<IRememberedAccountStore>(),
-            _servers,
-            _probe,
-            loadProfileSettings: () =>
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = session,
+            Options = new DesktopOptionsForWorlds(_dir).Value,
+            Camera = _context.Camera,
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = _servers,
+            Probe = _probe,
+            Audio = audio,
+            LoadProfileSettings = () =>
             {
                 loads++;
                 return new UiSettings();
-            });
-        flow.Audio = audio;
+            },
+        }.Build();
         loads = 0;
 
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
 
-        flow.PollModAssetRefresh().Should().BeTrue();
-        flow.PollModAssetRefresh().Should().BeFalse("there is nothing new");
+        flow.Mods.PollModAssetRefresh().Should().BeTrue();
+        flow.Mods.PollModAssetRefresh().Should().BeFalse("there is nothing new");
         loads.Should().Be(1);
     }
 
@@ -79,7 +81,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         _session.CreateCharacterAsync(Arg.Any<string>(), Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new CharacterCreationOutcome(CharacterCreationStatus.NameTaken)));
 
-        WorldEntryOutcome outcome = await _flow.EnterWorldFromProfileAsync().ConfigureAwait(true);
+        WorldEntryOutcome outcome = await _flow.Hero.EnterAsync().ConfigureAwait(true);
 
         outcome.NameTaken.Should().BeTrue();
         outcome.Message.Should().Be(GameText.Get("auth.name_taken"));

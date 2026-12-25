@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -81,11 +82,11 @@ internal sealed class FarmingService
     private readonly float _tileSize;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerVehicles _vehicles;
+    private readonly BagLocks _bags;
+    private readonly PlayerVehicles _vehicles;
     private readonly WorldChatService _systemNotices;
-    private readonly IGatedSaves _saves;
-    private readonly IPlayerDeeds _deeds;
+    private readonly Late<Persistence.WorldSaveService> _saves;
+    private readonly PlayerDeeds _deeds;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly SprinklerCoverage _sprinklers;
@@ -128,12 +129,12 @@ internal sealed class FarmingService
         IWorldClock clock,
         ushort tickRate,
         ICharacterChanges changes,
-        IBagLocks bags,
-        IPlayerVehicles vehicles,
+        BagLocks bags,
+        PlayerVehicles vehicles,
         WorldChatService systemNotices,
-        IGatedSaves saves,
+        Late<Persistence.WorldSaveService> saves,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
-        IPlayerDeeds deeds)
+        PlayerDeeds deeds)
     {
         _deeds = deeds;
         _farmingRules = dependencies.Farming;
@@ -827,7 +828,7 @@ internal sealed class FarmingService
                 return;
             }
 
-            if (await _saves.SaveRowsGatedAsync(ct).ConfigureAwait(false) is { } failures)
+            if (await _saves.Value.SaveRowsGatedAsync(ct).ConfigureAwait(false) is { } failures)
             {
                 throw new AggregateException("The transferred character was not saved.", failures);
             }
@@ -972,7 +973,7 @@ internal sealed class FarmingService
                     _harvestSaveQueued = false;
                 }
 
-                if (await _saves.SaveRowsGatedAsync(CancellationToken.None).ConfigureAwait(false) is { } failures)
+                if (await _saves.Value.SaveRowsGatedAsync(CancellationToken.None).ConfigureAwait(false) is { } failures)
                 {
                     _logger.LogWarning(new AggregateException(failures), "Saving a harvest failed; the next flush retries.");
                 }

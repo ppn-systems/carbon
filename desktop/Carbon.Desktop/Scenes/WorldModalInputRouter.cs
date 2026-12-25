@@ -121,7 +121,7 @@ internal sealed class WorldModalInputRouter(
         }
 
         hud.ModSettings.MarkSaved();
-        flow.ReloadLocalModAssets();
+        flow.Mods.ReloadLocalModAssets();
     }
 
     public void HandleSettingsModalClick(in DesktopInputFrame input, int windowWidth, int windowHeight)
@@ -164,7 +164,7 @@ internal sealed class WorldModalInputRouter(
         }
         else if (act == SettingsModalAction.SignOut)
         {
-            startPendingLogout(flow.SignOutAsync());
+            startPendingLogout(flow.SignIns.SignOutAsync(flow.ReturnToTitleAsync));
         }
         else if (act == SettingsModalAction.ZoomChanged && !options.MacroView)
         {
@@ -174,7 +174,7 @@ internal sealed class WorldModalInputRouter(
         {
             hud.PushNotification(GameText.Get("settings.gamemode_requires_cheats"), NoticeTone.Warning);
         }
-        else if (act == SettingsModalAction.ToggleLocalGameMode && flow.IsSingleplayer && hudState.LocalCheatsEnabled)
+        else if (act == SettingsModalAction.ToggleLocalGameMode && flow.Target.IsSingleplayer && hudState.LocalCheatsEnabled)
         {
             Carbon.Contracts.Common.GameMode nextMode = session.IsLocalPlayerCreative
                 ? Carbon.Contracts.Common.GameMode.Survival
@@ -188,7 +188,7 @@ internal sealed class WorldModalInputRouter(
                     NoticeTone.Info);
             }
         }
-        else if (act == SettingsModalAction.ToggleLocalCheats && flow.IsSingleplayer && flow.ActiveLocalWorld is { } activeWorld)
+        else if (act == SettingsModalAction.ToggleLocalCheats && flow.Target.IsSingleplayer && flow.Target.ActiveLocalWorld is { } activeWorld)
         {
             bool nextCheats = !hudState.LocalCheatsEnabled;
             if (!flow.LocalWorld.TrySetCheatsEnabled(nextCheats))
@@ -204,7 +204,7 @@ internal sealed class WorldModalInputRouter(
             try
             {
                 LocalWorldEntry updated = flow.Worlds.Update(activeWorld.Id, activeWorld.Name, nextCheats);
-                flow.ActiveLocalWorld = updated;
+                flow.Target.PlayLocally(updated);
                 hudState.LocalCheatsEnabled = updated.AllowCheats;
                 hudState.LocalCheatsUsed = updated.CheatsUsed;
             }

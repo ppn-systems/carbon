@@ -248,7 +248,7 @@ internal sealed class ServerSelectScene : MenuScene
         {
             bool isDoubleClick = _clicks.Click(clicked, this.Elapsed);
             _focus = clicked;
-            this.Flow.SelectedServer = this.Servers[clicked];
+            this.Flow.Target.SelectedServer = this.Servers[clicked];
             if (isDoubleClick)
             {
                 ChangeTo(context, () => new ServerJoinScene(this.Flow));
@@ -257,7 +257,7 @@ internal sealed class ServerSelectScene : MenuScene
         }
 
         int count = this.Servers.Count;
-        GameServer? activeServer = _focus >= 0 && _focus < count ? this.Servers[_focus] : this.Flow.SelectedServer;
+        GameServer? activeServer = _focus >= 0 && _focus < count ? this.Servers[_focus] : this.Flow.Target.SelectedServer;
         bool canEditOrDelete = activeServer is { IsUserAdded: true };
         _joinButton.IsEnabled = activeServer is not null;
         _editButton.IsEnabled = canEditOrDelete;
@@ -273,7 +273,7 @@ internal sealed class ServerSelectScene : MenuScene
         bool activate = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter) || kb.IsKeyPressed(Key.Space);
         if (this.Pressed(_joinButton, JoinSlot, activate, mousePos, leftDown, leftPressed, dt) && activeServer is not null)
         {
-            this.Flow.SelectedServer = activeServer;
+            this.Flow.Target.SelectedServer = activeServer;
             ChangeTo(context, () => new ServerJoinScene(this.Flow));
             return;
         }
@@ -318,7 +318,7 @@ internal sealed class ServerSelectScene : MenuScene
         {
             if (_focus >= 0 && _focus < count)
             {
-                this.Flow.SelectedServer = this.Servers[_focus];
+                this.Flow.Target.SelectedServer = this.Servers[_focus];
                 ChangeTo(context, () => new ServerJoinScene(this.Flow));
             }
             else if (_focus == count)
@@ -354,7 +354,7 @@ internal sealed class ServerSelectScene : MenuScene
 
     internal void EnterDirectConnectMode()
     {
-        _form.OpenDirect(this.Flow.SelectedServer);
+        _form.OpenDirect(this.Flow.Target.SelectedServer);
         this.ShowForm(BrowserMode.DirectConnect);
     }
 
@@ -412,7 +412,7 @@ internal sealed class ServerSelectScene : MenuScene
             return;
         }
 
-        this.Flow.SelectedServer = server;
+        this.Flow.Target.SelectedServer = server;
         if (_form.IsDirect)
         {
             ChangeTo(context, () => new ServerJoinScene(this.Flow));
@@ -442,9 +442,9 @@ internal sealed class ServerSelectScene : MenuScene
 
         this.SetStatus(string.Empty, isError: false);
 
-        if (this.Flow.SelectedServer == server && this.Flow.Servers.Servers.Count > 0)
+        if (this.Flow.Target.SelectedServer == server && this.Flow.Servers.Servers.Count > 0)
         {
-            this.Flow.SelectedServer = this.Flow.Servers.Servers[0];
+            this.Flow.Target.SelectedServer = this.Flow.Servers.Servers[0];
         }
 
         this.ReloadServerList();
@@ -469,7 +469,7 @@ internal sealed class ServerSelectScene : MenuScene
         for (int i = _rows.First; i < _rows.First + _list.Drawn; i++)
         {
             _ = _list.TryGetRect(i, out RectangleF row);
-            UiRow.Draw(spriteBatch, skin, in row, hover: i == _rowPointer.Hovered, chosen: this.Servers[i] == this.Flow.SelectedServer);
+            UiRow.Draw(spriteBatch, skin, in row, hover: i == _rowPointer.Hovered, chosen: this.Servers[i] == this.Flow.Target.SelectedServer);
         }
 
         _scrollBar.Draw(spriteBatch, skin, in _scrollTrack, _rows, _pointer);
@@ -494,7 +494,7 @@ internal sealed class ServerSelectScene : MenuScene
         for (int i = _rows.First; i < _rows.First + _list.Drawn; i++)
         {
             _ = _list.TryGetRect(i, out RectangleF b);
-            bool selected = this.Servers[i] == this.Flow.SelectedServer;
+            bool selected = this.Servers[i] == this.Flow.Target.SelectedServer;
             RectangleF thumb = new(b.X + 8f, b.Y + 8f, 44f, 44f);
             geometry.FillRectangle(in thumb, UiPalette.SlotFill);
             geometry.DrawRectangle(in thumb, selected ? UiPalette.BorderActive : UiPalette.BorderOuter, 1.5f);
@@ -537,7 +537,7 @@ internal sealed class ServerSelectScene : MenuScene
         for (int i = _rows.First; i < _rows.First + _list.Drawn; i++)
         {
             _ = _list.TryGetRect(i, out RectangleF b);
-            bool selected = this.Servers[i] == this.Flow.SelectedServer;
+            bool selected = this.Servers[i] == this.Flow.Target.SelectedServer;
             float textW = b.Width - 68f - 64f;
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, DisplayName(this.Servers[i]), new Vector2(b.X + 64f, b.Y + 10f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
@@ -613,7 +613,7 @@ internal sealed class ServerSelectScene : MenuScene
     private void ReloadServerList()
     {
         _rows.Resize(this.Servers.Count, VisibleRows);
-        _focus = Math.Max(0, this.IndexOf(this.Flow.SelectedServer));
+        _focus = Math.Max(0, this.IndexOf(this.Flow.Target.SelectedServer));
         this.EnsureFocusedVisible();
     }
 
@@ -627,7 +627,7 @@ internal sealed class ServerSelectScene : MenuScene
             : (((_focus + step) % count) + count) % count;
         if (_focus >= 0 && _focus < servers)
         {
-            this.Flow.SelectedServer = this.Servers[_focus];
+            this.Flow.Target.SelectedServer = this.Servers[_focus];
             this.EnsureFocusedVisible();
         }
     }
@@ -639,14 +639,14 @@ internal sealed class ServerSelectScene : MenuScene
         int back = this.Servers.Count;
         const int count = RefreshSlot + 2;
         int position = _focus < back ? 0 : _focus == back ? count - 1 : _focus - back;
-        bool editable = this.Flow.SelectedServer.IsUserAdded;
+        bool editable = this.Flow.Target.SelectedServer.IsUserAdded;
         do
         {
             position = (position + step + count) % count;
         }
         while ((position == 0 && back == 0) || (!editable && position is EditSlot or DeleteSlot));
 
-        _focus = position == 0 ? Math.Max(0, this.IndexOf(this.Flow.SelectedServer)) : position == count - 1 ? back : back + position;
+        _focus = position == 0 ? Math.Max(0, this.IndexOf(this.Flow.Target.SelectedServer)) : position == count - 1 ? back : back + position;
         this.EnsureFocusedVisible();
     }
 

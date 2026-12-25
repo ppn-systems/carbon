@@ -7,15 +7,12 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Storage;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
-using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Application.World.WorldChat;
 
@@ -28,7 +25,6 @@ namespace Carbon.Application.World.Caverns;
 /// </summary>
 internal sealed class CavernCryptCoordinator
 {
-    private const float CryptBossLockRadiusTiles = 22f;
     private const int NoticeRadiusTiles = 30;
     private const string WardenId = "crypt_warden";
 
@@ -46,8 +42,6 @@ internal sealed class CavernCryptCoordinator
     private readonly IGameplayEntropy _entropy;
     private readonly IWorldClock _clock;
     private readonly float _tileSize;
-    private readonly uint _monsterLayer;
-    private readonly Entity[] _overlapScratch = new Entity[32];
 
     private ItemCatalog? _cachedCatalog;
     private CavernChestLootRoller.CavernChestLootTable? _cachedTable;
@@ -66,8 +60,7 @@ internal sealed class CavernCryptCoordinator
         ChestService chests,
         IGameplayEntropy entropy,
         IWorldClock clock,
-        float tileSize,
-        uint monsterLayer)
+        float tileSize)
     {
         _rollTreasureMap = rollTreasureMap ?? throw new ArgumentNullException(nameof(rollTreasureMap));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
@@ -82,36 +75,6 @@ internal sealed class CavernCryptCoordinator
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _tileSize = tileSize;
-        _monsterLayer = monsterLayer;
-    }
-
-    /// <summary>
-    /// Returns <see langword="true"/> if an alive boss monster is within <c>22</c> tiles of
-    /// (<paramref name="tileX"/>, <paramref name="tileY"/>), locking nearby <c>CryptChest</c>s.
-    /// </summary>
-    public bool IsCryptChestBossLocked(int tileX, int tileY)
-    {
-        Vector2 center = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        float radius = CryptBossLockRadiusTiles * _tileSize;
-        _simulation.OverlapCircle(center, radius, _overlapScratch, out int count, _monsterLayer);
-
-        for (int i = 0; i < count; i++)
-        {
-            Entity entity = _overlapScratch[i];
-            if (!_simulation.Entities.IsAlive(entity) ||
-                !_simulation.TryGetNetworkIdentity(entity, out NetworkIdentity netId) ||
-                !_actorsByNetworkId.TryGetValue(netId.NetworkId, out NpcActorProfile actor))
-            {
-                continue;
-            }
-
-            if (actor.Rank == MonsterRank.Boss)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>
@@ -136,7 +99,7 @@ internal sealed class CavernCryptCoordinator
         long due = _time.GetUtcNow().ToUnixTimeMilliseconds() - (long)(hours * 3_600_000d);
         int homeX = (int)MathF.Floor(home.X / _tileSize);
         int homeY = (int)MathF.Floor(home.Y / _tileSize);
-        int radius = (int)CryptBossLockRadiusTiles;
+        int radius = (int)CryptBossLock.RadiusTiles;
         _refilled.Clear();
         for (int dy = -radius; dy <= radius; dy++)
         {
