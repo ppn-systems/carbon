@@ -39,25 +39,22 @@ internal sealed class ShoreBaker(ChunkGroundSampler ground, ShoreEdgeFinder find
         ShoreDecorPainter.Paint(builder, _edges, lx, ly, in cell, art);
     }
 
-    // The half-tile triangle of water in each cut corner of a land tile.
+    // The triangle of water between each cut and its corner of the land tile.
     private void BakeCuts(ChunkMeshBuilder builder, int lx, int ly, float x, float y, float size, IVectorArtLibrary? art)
     {
-        for (int corner = 0; corner < TileSides.Count; corner++)
+        foreach (ref readonly ShoreEdgeRecord record in _edges.Of(lx, ly, out _))
         {
-            if (!finder.IsCut(lx, ly, corner))
+            if (!record.IsCut)
             {
                 continue;
             }
 
-            (int cx, int cy) = TileSides.Corner(corner);
+            (int cx, int cy) = TileSides.Corner(record.Side - TileSides.Count);
             ref readonly MapTile water = ref ground.Tile(lx + (cx * 2) - 1, ly);
-            Vector2 at = new(x + (cx * size), y + (cy * size));
+            GroundEdge edge = record.Edge;
             builder.AddTriangle(
-                at, new Vector2(x + ((1 - cx) * size), at.Y), new Vector2(at.X, y + ((1 - cy) * size)),
-                ground.CornerColor(lx + cx, ly + cy, in water, art),
-                ground.CornerColor(lx + 1 - cx, ly + cy, in water, art),
-                ground.CornerColor(lx + cx, ly + 1 - cy, in water, art),
-                TerrainShader.WaterGround);
+                new Vector2(x + (cx * size), y + (cy * size)), new Vector2(edge.From, edge.PerpFrom), new Vector2(edge.To, edge.PerpTo),
+                ground.CornerColor(lx + cx, ly + cy, in water, art), record.Water.From, record.Water.To, TerrainShader.WaterGround);
         }
     }
 }

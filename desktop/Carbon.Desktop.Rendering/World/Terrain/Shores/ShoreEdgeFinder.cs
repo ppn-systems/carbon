@@ -149,7 +149,7 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
 
         // The hypotenuse runs from the corner's east-west neighbour corner to its north-south one. Cuts across from each
         // other would leave nothing of the tile (an islet of one), so they go only halfway.
-        float leg = this.IsCut(lx, ly, (corner + 2) % TileSides.Count) ? 0.4f : 1f;
+        float leg = this.IsCut(lx, ly, (corner + 2) % TileSides.Count) ? 0.3f : 1f;
         Vector2 a = new(x + ((cx == 0 ? leg : 1f - leg) * size), y + (cy * size));
         Vector2 b = new(x + (cx * size), y + ((cy == 0 ? leg : 1f - leg) * size));
         (Vector2 west, Vector2 east) = a.X < b.X ? (a, b) : (b, a);
