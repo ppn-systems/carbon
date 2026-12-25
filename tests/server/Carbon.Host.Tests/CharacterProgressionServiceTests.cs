@@ -257,7 +257,7 @@ public sealed class CharacterProgressionServiceTests
                 s_config,
                 s_creatures.Catalog,
                 TestTables.Of(s_rules),
-                () => 7UL,
+                TestClock.At(7UL),
                 this.Dirty.Add,
                 this.WalletSyncs.Add,
                 TestGameplayEntropy.Create(1UL));

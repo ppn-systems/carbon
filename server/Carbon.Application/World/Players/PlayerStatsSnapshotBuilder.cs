@@ -26,7 +26,7 @@ internal sealed class PlayerStatsSnapshotBuilder
     private readonly WorldSimulation _simulation;
     private readonly CharacterProgressionService _progression;
     private readonly NeedsService _needs;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly ushort _tickRate;
     private readonly WorldTables _tables;
 
@@ -34,21 +34,21 @@ internal sealed class PlayerStatsSnapshotBuilder
     /// <param name="simulation">World simulation (health components and cooldown trackers).</param>
     /// <param name="progression">Progression tuning (XP curve and stat point budget).</param>
     /// <param name="needs">Survival needs (their snapshot rides along).</param>
-    /// <param name="currentTick">Returns the current tick (cooldowns remaining).</param>
+    /// <param name="clock">The world clock.</param>
     /// <param name="tickRate">Fixed simulation tick rate (ticks to seconds).</param>
     /// <param name="tables">The tables as they are when read.</param>
     public PlayerStatsSnapshotBuilder(
         WorldSimulation simulation,
         CharacterProgressionService progression,
         NeedsService needs,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         ushort tickRate,
         WorldTables tables)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _tickRate = tickRate;
         _tables = tables;
     }
@@ -96,7 +96,7 @@ internal sealed class PlayerStatsSnapshotBuilder
             return;
         }
 
-        ulong now = _currentTick();
+        ulong now = _clock.CurrentTick;
         int cap = tracker.EntryCount;
         Span<(uint AbilityId, uint RemainingTicks)> active = cap <= 32
             ? stackalloc (uint, uint)[32]

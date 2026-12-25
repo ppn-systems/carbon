@@ -37,7 +37,7 @@ internal sealed class EconomyService
     private readonly IGameplayEntropy _entropy;
     private readonly ushort _tickRate;
     private readonly WorldTables _tables;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
 
@@ -46,14 +46,14 @@ internal sealed class EconomyService
         IGameplayEntropy entropy,
         ushort tickRate,
         WorldTables tables,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         GroundLootService groundLoot,
         OutboundTickBuffer outbound)
     {
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
     }
@@ -96,7 +96,7 @@ internal sealed class EconomyService
             return false;
         }
 
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         LootContext context = new(monsterLevel, killerStage, IsElite: table.IsElite, IsBoss: table.IsBoss, IsBonusRoll: bonusRoll > 0);
         DeterministicRandom random = LootRoller.CreateRandom(_entropy.KeyAt(tick), tick, victimNetworkId, bonusRoll);
         LootPityState pity = killer.LootPity;
@@ -136,7 +136,7 @@ internal sealed class EconomyService
             return;
         }
 
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         ushort sourceLevel = (ushort)Math.Clamp(level, 1, ushort.MaxValue);
         LootContext context = new(sourceLevel, sourceLevel, IsElite: true); // Gold is certain, not a per-kill chance.
         DeterministicRandom random = LootRoller.CreateRandom(_entropy.KeyAt(tick), tick, sourceId);
@@ -158,7 +158,7 @@ internal sealed class EconomyService
     public void SpawnOwnedDrop(PlayerState owner, Vector2 position, in ItemSlot item)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        LootClaim claim = this.CreateKillClaim((_tables.Economy?.Config.GroundLoot) ?? new GroundLootConfig(), owner.Session, _currentTick());
+        LootClaim claim = this.CreateKillClaim((_tables.Economy?.Config.GroundLoot) ?? new GroundLootConfig(), owner.Session, _clock.CurrentTick);
         _groundLoot.SpawnClaimed(position, in item, in claim);
     }
 
@@ -200,7 +200,7 @@ internal sealed class EconomyService
             return 0L;
         }
 
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         if (!victim.Wallet.TrySpend(CurrencyKind.Gold, loss, CurrencyReason.DeathDrop, tick).IsOk)
         {
             return 0L;

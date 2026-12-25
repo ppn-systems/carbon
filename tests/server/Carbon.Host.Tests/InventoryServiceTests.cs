@@ -257,19 +257,19 @@ public sealed class InventoryServiceTests
 
         public Harness()
         {
-            this.GroundLoot = new GroundLootService(this.Simulation, _tables, () => this.LastLootNetworkId = ++_nextNetworkId, () => this.Tick, (_, _) => { });
+            this.GroundLoot = new GroundLootService(this.Simulation, _tables, () => this.LastLootNetworkId = ++_nextNetworkId, this.Clock, (_, _) => { });
             this.Inventory = new InventoryService(
                 this.Simulation,
                 this.Buildings,
                 TileSize,
                 TestGameplayEntropy.Create(42UL),
                 _tables,
-                () => this.Tick,
+                this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
                 this.Outbound,
                 _ => this.DirtyMarks++);
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, _tables, () => this.Tick, this.Outbound, _ => this.DirtyMarks++);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, _tables, this.Clock, this.Outbound, _ => this.DirtyMarks++);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -281,7 +281,13 @@ public sealed class InventoryServiceTests
                 new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
         }
 
-        public ulong Tick { get; set; } = 100UL;
+        public WorldTickClock Clock { get; } = TestClock.At(100UL);
+
+        public ulong Tick
+        {
+            get => this.Clock.CurrentTick;
+            set => this.Clock.WindTo(value);
+        }
 
         public ItemRules Rules => _tables.ItemRules;
 

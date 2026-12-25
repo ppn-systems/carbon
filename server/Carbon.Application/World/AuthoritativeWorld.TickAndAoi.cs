@@ -34,7 +34,7 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
 
-            _currentTick++;
+            _clock.Advance();
             float dt = 1f / this.TickRate;
             this.KeepPlayersInBoundsLocked();
 
@@ -51,28 +51,28 @@ public sealed partial class AuthoritativeWorld
             }
 
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
-            _isTickDraining = true;
+            _clock.BeginDraining();
             try
             {
                 _commandExecutor.Drain(_commands);
             }
             finally
             {
-                _isTickDraining = false;
+                _clock.EndDraining();
             }
 
             _trade.DrainLocked();
-            if ((_currentTick % this.TickRate) == 0UL)
+            if ((_clock.CurrentTick % this.TickRate) == 0UL)
             {
-                _wanderer.UpdateLocked(_currentTick);
-                _seasons.UpdateLocked(_currentTick);
+                _wanderer.UpdateLocked(_clock.CurrentTick);
+                _seasons.UpdateLocked(_clock.CurrentTick);
             }
 
             this.DrainLuckyWheelSpinsLocked();
             _furnaces.DrainLocked();
-            _furnaces.TickLocked(_currentTick);
+            _furnaces.TickLocked(_clock.CurrentTick);
             _chests.DrainLocked();
-            _chests.TickLocked(_currentTick);
+            _chests.TickLocked(_clock.CurrentTick);
             _guildVault.Commits.DrainLocked();
             _auction.Commits.DrainLocked();
             _mail.Commits.DrainLocked();
@@ -93,7 +93,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             _environment.StepLunarEvents(
-                _currentTick,
+                _clock.CurrentTick,
                 this.TickRate,
                 this.WorldKind == WorldKind.Overworld,
                 _creatures.Spawner.BloodMoon,
@@ -101,7 +101,7 @@ public sealed partial class AuthoritativeWorld
                 out bool envChanged);
             if (envChanged)
             {
-                WorldEnvironmentSnapshot envSnapshot = _environment.Snapshot(_currentTick);
+                WorldEnvironmentSnapshot envSnapshot = _environment.Snapshot(_clock.CurrentTick);
                 foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
                 {
                     _outbound.Pending.EnvironmentSyncs.Add((kvp.Key, envSnapshot));
@@ -112,7 +112,7 @@ public sealed partial class AuthoritativeWorld
 
             bool isBloodMoonActive = _environment.ActiveNightEvent == NightEventKind.BloodMoon
                 && _environment.NightEventPhase == NightEventPhase.Active;
-            _creatures.Spawner.TimeOfDayHours = _environment.ComputeTimeOfDayHours(_currentTick, this.TickRate);
+            _creatures.Spawner.TimeOfDayHours = _environment.ComputeTimeOfDayHours(_clock.CurrentTick, this.TickRate);
             _creatures.Spawner.IsBloodMoon = isBloodMoonActive;
             _creatures.Ai.IsNight = _creatures.Spawner.IsNight;
             _creatures.Ai.NightAggroBonusMultiplier = isBloodMoonActive
@@ -123,11 +123,11 @@ public sealed partial class AuthoritativeWorld
             this.ExtinguishInRainLocked();
             this.WatchForPlayersLocked();
             _settlements.RestUnloadedVillagers();
-            _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
+            _simulation.Tick(new FixedTickArgs(_clock.CurrentTick, dt, _clock.CurrentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();
             _oxygen.Step(_players, dt);
-            if ((_currentTick % this.TickRate) == 0UL)
+            if ((_clock.CurrentTick % this.TickRate) == 0UL)
             {
                 this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
@@ -208,7 +208,7 @@ public sealed partial class AuthoritativeWorld
                     observer.Entity,
                     obsPos,
                     observer.LastClientTick,
-                    _currentTick);
+                    _clock.CurrentTick);
                 if ((selfDirty & EntityDirtyMask.Transform) != 0)
                 {
                     observer.IsPersistenceDirty = true;
@@ -217,7 +217,7 @@ public sealed partial class AuthoritativeWorld
                 this.RegenerateHealthLocked(observer);
 
                 // Friendly NPCs near settlements slowly mend damaged tools, blades, and armor within 110px.
-                if ((_currentTick % (ulong)(this.TickRate * 2)) == 0UL &&
+                if ((_clock.CurrentTick % (ulong)(this.TickRate * 2)) == 0UL &&
                     _npcReach.HasFriendlyNpcNear(obsPos, 110f * 110f))
                 {
                     _ = _inventory.MendNearbyEquipment(observer);
@@ -232,14 +232,14 @@ public sealed partial class AuthoritativeWorld
                 this.QueueStatusEffectSyncLocked(observer);
                 _oxygen.QueueSync(observer);
 
-                if ((_currentTick % this.TickRate) == 0UL && observer.Progression.IsTrainingSkill)
+                if ((_clock.CurrentTick % this.TickRate) == 0UL && observer.Progression.IsTrainingSkill)
                 {
                     _ = _progressionService.TickSkillTraining(observer, _time.GetUtcNow().ToUnixTimeMilliseconds());
                 }
 
                 // Again, for what this tick's attacks and pickups changed.
                 this.SyncGearLocked(observer);
-                if (observer.IsStatsDirty || (_currentTick % 10UL) == 0UL)
+                if (observer.IsStatsDirty || (_clock.CurrentTick % 10UL) == 0UL)
                 {
                     this.EnqueueStatsSyncLocked(observer, observer.HasLeveledUpPending);
                     observer.IsStatsDirty = false;
@@ -262,8 +262,8 @@ public sealed partial class AuthoritativeWorld
     // Out-of-combat HP regeneration (progression.json: flat + % of max HP per second) after 6 s without a hit.
     private void RegenerateHealthLocked(PlayerState observer)
     {
-        if ((_currentTick % this.TickRate) != 0UL ||
-            observer.IsInCombat(_currentTick, this.TickRate) ||
+        if ((_clock.CurrentTick % this.TickRate) != 0UL ||
+            observer.IsInCombat(_clock.CurrentTick, this.TickRate) ||
             _needs.IsHealthRegenBlocked(observer.Entity) ||
             !_simulation.Entities.HasHealth(observer.Entity))
         {
@@ -465,11 +465,11 @@ public sealed partial class AuthoritativeWorld
     private void StepCavernHazardsLocked(PlayerState state)
     {
         if (this.WorldKind != WorldKind.Dungeon ||
-            (long)_currentTick < state.NextTrapTriggerTick ||
+            (long)_clock.CurrentTick < state.NextTrapTriggerTick ||
             state.IsDead ||
             state.IsGodMode ||
             state.IsCreative ||
-            state.IsProtected(_currentTick) ||
+            state.IsProtected(_clock.CurrentTick) ||
             !_simulation.Entities.HasTransform(state.Entity) ||
             !_simulation.Entities.HasHealth(state.Entity))
         {
@@ -488,7 +488,7 @@ public sealed partial class AuthoritativeWorld
         Caverns.CavernHazardEffect effect = Caverns.CavernHazardService.TryTriggerEffectAtPlayerPosition(
             _chunkWorld,
             pos,
-            (long)_currentTick,
+            (long)_clock.CurrentTick,
             ref nextTrapTick);
         state.NextTrapTriggerTick = nextTrapTick;
 
@@ -508,7 +508,7 @@ public sealed partial class AuthoritativeWorld
         float nextHp = MathF.Max(0f, hp.Current - effect.Damage);
         _simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, hp.Max));
         _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-        state.LastCombatDamageTick = _currentTick;
+        state.LastCombatDamageTick = _clock.CurrentTick;
         state.IsStatsDirty = true;
         this.InterruptMealOnDamageLocked(state);
 

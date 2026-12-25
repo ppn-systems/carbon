@@ -19,7 +19,7 @@ internal sealed class SkillTrainingService
 {
     private readonly Func<ProgressionConfig> _getConfig;
     private readonly WorldTables _tables;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly Action<PlayerState> _markCharacterDirty;
     private readonly Action<PlayerState> _queueWalletSync;
     private readonly Action<PlayerState> _applyAllocationChange;
@@ -27,14 +27,14 @@ internal sealed class SkillTrainingService
     public SkillTrainingService(
         Func<ProgressionConfig> getConfig,
         WorldTables tables,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         Action<PlayerState> markCharacterDirty,
         Action<PlayerState> queueWalletSync,
         Action<PlayerState> applyAllocationChange)
     {
         _getConfig = getConfig ?? throw new ArgumentNullException(nameof(getConfig));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _markCharacterDirty = markCharacterDirty ?? throw new ArgumentNullException(nameof(markCharacterDirty));
         _queueWalletSync = queueWalletSync ?? throw new ArgumentNullException(nameof(queueWalletSync));
         _applyAllocationChange = applyAllocationChange ?? throw new ArgumentNullException(nameof(applyAllocationChange));
@@ -115,7 +115,7 @@ internal sealed class SkillTrainingService
                 prog.TrainingFinishUtcMs - utcNowMs);
             if (diamonds > 0)
             {
-                if (!state.Wallet.TrySpend(CurrencyKind.Diamond, diamonds, CurrencyReason.SkillTrainingSkip, _currentTick()).IsOk)
+                if (!state.Wallet.TrySpend(CurrencyKind.Diamond, diamonds, CurrencyReason.SkillTrainingSkip, _clock.CurrentTick).IsOk)
                 {
                     return OpStatus.Conflict;
                 }

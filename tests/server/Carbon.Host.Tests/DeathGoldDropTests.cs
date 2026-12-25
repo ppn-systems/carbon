@@ -109,7 +109,7 @@ public sealed class DeathGoldDropTests
                 this.Simulation,
                 tables,
                 this.AllocateLootId,
-                () => this.Tick,
+                this.Clock,
                 (_, _) => { },
                 _ => 0UL);
             this.Inventory = new InventoryService(
@@ -118,18 +118,24 @@ public sealed class DeathGoldDropTests
                 32f,
                 TestGameplayEntropy.Create(1UL),
                 tables,
-                () => this.Tick,
+                this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
                 this.Outbound,
                 _ => { });
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, () => this.Tick, this.Outbound, _ => { });
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, () => this.Tick, this.GroundLoot, this.Outbound);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, this.Clock, this.Outbound, _ => { });
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, this.Outbound);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }
 
-        public ulong Tick { get; set; } = DeathTick;
+        public WorldTickClock Clock { get; } = TestClock.At(DeathTick);
+
+        public ulong Tick
+        {
+            get => this.Clock.CurrentTick;
+            set => this.Clock.WindTo(value);
+        }
 
         public WorldSimulation Simulation { get; } = new();
 

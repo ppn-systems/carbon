@@ -31,7 +31,7 @@ internal sealed class CharacterProgressionService
 {
     private readonly WorldSimulation _simulation;
     private readonly WorldTables _tables;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly IGameplayEntropy _entropy;
     private readonly Action<PlayerState> _markCharacterDirty;
     private readonly Action<PlayerState> _queueWalletSync;
@@ -44,7 +44,7 @@ internal sealed class CharacterProgressionService
     /// <param name="config">Initial progression tuning.</param>
     /// <param name="monsters">Monster catalog (casters are monsters with a spell attack).</param>
     /// <param name="tables">The tables as they are when read.</param>
-    /// <param name="currentTick">Returns the current tick (wallet ledger).</param>
+    /// <param name="clock">The world clock.</param>
     /// <param name="markCharacterDirty">Queues a character for persistence.</param>
     /// <param name="queueWalletSync">Queues a wallet sync after a paid reset.</param>
     /// <param name="entropy">Secret roll key source for evasion rolls (ADR-026).</param>
@@ -53,7 +53,7 @@ internal sealed class CharacterProgressionService
         ProgressionConfig config,
         MonsterCatalog monsters,
         WorldTables tables,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         Action<PlayerState> markCharacterDirty,
         Action<PlayerState> queueWalletSync,
         IGameplayEntropy entropy)
@@ -62,7 +62,7 @@ internal sealed class CharacterProgressionService
         _config = config ?? throw new ArgumentNullException(nameof(config));
         ArgumentNullException.ThrowIfNull(monsters);
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _markCharacterDirty = markCharacterDirty ?? throw new ArgumentNullException(nameof(markCharacterDirty));
         _queueWalletSync = queueWalletSync ?? throw new ArgumentNullException(nameof(queueWalletSync));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
@@ -70,7 +70,7 @@ internal sealed class CharacterProgressionService
         _skillTraining = new SkillTrainingService(
             () => this.Config,
             _tables,
-            _currentTick,
+            _clock,
             _markCharacterDirty,
             _queueWalletSync,
             this.ApplyAllocationChange);
@@ -276,7 +276,7 @@ internal sealed class CharacterProgressionService
         ArgumentNullException.ThrowIfNull(victim);
         ProgressionConfig config = this.Config;
         DerivedCharacterStats stats = victim.Stats;
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         if (CombatRoll.Roll(
             config.GetEvasionChance(in stats, attackerLevel),
             _entropy.KeyAt(tick),

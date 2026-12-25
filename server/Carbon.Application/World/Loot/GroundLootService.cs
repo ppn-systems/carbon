@@ -37,7 +37,7 @@ internal sealed class GroundLootService
     private readonly WorldSimulation _simulation;
     private readonly WorldTables _tables;
     private readonly Func<ulong> _allocateNetworkId;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly Action<ulong, Vector2> _onStackChanged;
     private readonly Func<Guid, ulong> _ownerNetworkId;
     private readonly Dictionary<ulong, GroundLootEntry> _byNetworkId = new();
@@ -48,7 +48,7 @@ internal sealed class GroundLootService
     /// <param name="simulation">The world simulation that owns the loot entities.</param>
     /// <param name="tables">The tables as they are when read.</param>
     /// <param name="allocateNetworkId">Allocates a fresh network id for a new loot entity.</param>
-    /// <param name="currentTick">Current authoritative tick.</param>
+    /// <param name="clock">The world clock.</param>
     /// <param name="onStackChanged">Called when an existing stack's contents change, so observers can be refreshed.</param>
     /// <param name="ownerNetworkId">
     /// Current player network id of an online character (0 when offline), so a reconnected owner is replicated under its
@@ -58,14 +58,14 @@ internal sealed class GroundLootService
         WorldSimulation simulation,
         WorldTables tables,
         Func<ulong> allocateNetworkId,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         Action<ulong, Vector2> onStackChanged,
         Func<Guid, ulong>? ownerNetworkId = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _allocateNetworkId = allocateNetworkId ?? throw new ArgumentNullException(nameof(allocateNetworkId));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _onStackChanged = onStackChanged ?? throw new ArgumentNullException(nameof(onStackChanged));
         _ownerNetworkId = ownerNetworkId ?? (static _ => 0UL);
     }
@@ -236,7 +236,7 @@ internal sealed class GroundLootService
             return false;
         }
 
-        ulong now = _currentTick();
+        ulong now = _clock.CurrentTick;
         bool isProtected = entry.IsProtectedAt(now);
         uint protectionMs = isProtected
             ? (uint)Math.Min(uint.MaxValue, (entry.ProtectedUntilTick - now) * 1000UL / Math.Max((ushort)1, tickRate))
@@ -305,7 +305,7 @@ internal sealed class GroundLootService
             }
         }
 
-        ulong now = _currentTick();
+        ulong now = _clock.CurrentTick;
         const float collectSq = AutoCollectRadius * AutoCollectRadius;
         Span<Entity> nearby = stackalloc Entity[64];
         _simulation.OverlapCircle(position, AutoCollectRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
@@ -347,7 +347,7 @@ internal sealed class GroundLootService
             return;
         }
 
-        ulong now = _currentTick();
+        ulong now = _clock.CurrentTick;
         Span<Entity> nearby = stackalloc Entity[32];
         _simulation.OverlapCircle(center, radius, nearby, out int count, WorldLayers.Loot, includeTriggers: true);
         for (int i = 0; i < count; i++)
@@ -385,7 +385,7 @@ internal sealed class GroundLootService
         int added = Math.Min(room, item.Quantity);
         ItemSlot merged = existing.Item with { Quantity = existing.Item.Quantity + added };
         _byNetworkId[existingNetId] = existing with { Item = merged };
-        _simulation.Entities.SetComponent(existingEnt, new LootDropComponent(merged, 0, _currentTick() + this.UnclaimedLifetimeTicks()));
+        _simulation.Entities.SetComponent(existingEnt, new LootDropComponent(merged, 0, _clock.CurrentTick + this.UnclaimedLifetimeTicks()));
         _onStackChanged(existingNetId, existingPos);
 
         int leftQty = item.Quantity - added;
@@ -431,7 +431,7 @@ internal sealed class GroundLootService
 
         ItemSlot left = entry.Item with { Quantity = remainder };
         _byNetworkId[networkId] = entry with { Item = left };
-        _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(left, 0, _currentTick() + entry.LifetimeTicks));
+        _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(left, 0, _clock.CurrentTick + entry.LifetimeTicks));
         _onStackChanged(networkId, lootPosition);
     }
 
@@ -476,7 +476,7 @@ internal sealed class GroundLootService
     private ulong SpawnEntity(Vector2 worldPos, in ItemSlot item, in LootClaim claim, CurrencyKind currency, long amount, CurrencyReason creditReason = CurrencyReason.MonsterLoot)
     {
         ulong netId = _allocateNetworkId();
-        ulong now = _currentTick();
+        ulong now = _clock.CurrentTick;
         Entity lootEntity = _simulation.SpawnNetworkEntity(netId, worldPos, 8f);
         _simulation.Entities.SetCollider(lootEntity, new Collider2D(ColliderKind.Circle, 8f, default, IsTrigger: true, WorldLayers.Loot, 0U));
         _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(item, 0, now + claim.LifetimeTicks));

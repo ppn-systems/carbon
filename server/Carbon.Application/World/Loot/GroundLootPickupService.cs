@@ -25,7 +25,7 @@ internal sealed class GroundLootPickupService
     private readonly WorldSimulation _simulation;
     private readonly GroundLootService _groundLoot;
     private readonly WorldTables _tables;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Action<PlayerState, uint>? _onItemPickedUp;
@@ -38,7 +38,7 @@ internal sealed class GroundLootPickupService
         WorldSimulation simulation,
         GroundLootService groundLoot,
         WorldTables tables,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
         Action<PlayerState, uint>? onItemPickedUp = null, Func<PlayerState, bool>? isBagLocked = null,
@@ -49,7 +49,7 @@ internal sealed class GroundLootPickupService
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _onItemPickedUp = onItemPickedUp;
@@ -93,7 +93,7 @@ internal sealed class GroundLootPickupService
         Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 lootPos = _simulation.Entities.GetTransform(lootEnt).Position;
         if (Vector2.DistanceSquared(playerPos, lootPos) > maxRangeSq ||
-            !meta.CanBePickedUpBy(state.Session.CharacterId, _currentTick()))
+            !meta.CanBePickedUpBy(state.Session.CharacterId, _clock.CurrentTick))
         {
             return false;
         }
@@ -146,7 +146,7 @@ internal sealed class GroundLootPickupService
         long credit = meta.Currency == CurrencyKind.Gold && meta.CreditReason == CurrencyReason.MonsterLoot && _shareGold is not null
             ? _shareGold(state, lootPos, meta.CurrencyAmount)
             : meta.CurrencyAmount;
-        if (!state.Wallet.TryCredit(meta.Currency, credit, meta.CreditReason, _currentTick()).IsOk)
+        if (!state.Wallet.TryCredit(meta.Currency, credit, meta.CreditReason, _clock.CurrentTick).IsOk)
         {
             return false;
         }

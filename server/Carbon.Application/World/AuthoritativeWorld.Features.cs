@@ -91,7 +91,7 @@ namespace Carbon.Application.World;
 /// forwards its ports to them and serves the narrow interfaces they ask for. They hold their own state.
 /// </summary>
 public sealed partial class AuthoritativeWorld :
-    IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
+    IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices, IPlayerVehicles, IPowerRewards, IGatedSaves,
     IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
@@ -243,10 +243,6 @@ public sealed partial class AuthoritativeWorld :
     internal WorldBountyCoordinator BountyCoordinator => _worldBounties;
 
     // What the features ask of the world.
-
-    ulong IWorldClock.CurrentTick => _currentTick;
-
-    bool IWorldClock.IsDrainingCommands => _isTickDraining;
 
     void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
 
@@ -409,7 +405,7 @@ public sealed partial class AuthoritativeWorld :
         // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
         if (!this.IsArenaWorld && !this.IsWarWorld)
         {
-            _riftPayouts.PayLocked(_players, this, this, this, _outbound, _currentTick);
+            _riftPayouts.PayLocked(_players, this, this, this, _outbound, _clock.CurrentTick);
         }
     }
 
@@ -604,7 +600,7 @@ public sealed partial class AuthoritativeWorld :
         lock (_gate)
         {
             return _players.TryGetByConnection(connectionId, out PlayerState? state) &&
-                (state.Bout is not null || state.IsInCombat(_currentTick, this.TickRate));
+                (state.Bout is not null || state.IsInCombat(_clock.CurrentTick, this.TickRate));
         }
     }
 
@@ -844,7 +840,7 @@ public sealed partial class AuthoritativeWorld :
     private void SpawnOwnedRewardLocked(Vector2 worldPos, in ItemSlot item, PlayerState owner)
     {
         ulong lifetime = (_tables.Economy?.Config.GroundLoot ?? new GroundLootConfig()).LifetimeTicks(this.TickRate);
-        LootClaim claim = new(owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _currentTick + lifetime, lifetime);
+        LootClaim claim = new(owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
         _groundLoot.SpawnClaimed(worldPos, in item, in claim);
     }
 
@@ -989,7 +985,7 @@ public sealed partial class AuthoritativeWorld :
     private void CountBossKindLocked(PlayerState state, ushort archetype)
     {
         _codex.RecordMonsterKillLocked(state, archetype);
-        _worldBounties.OnMonsterKilledLocked(state, archetype, Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
+        _worldBounties.OnMonsterKilledLocked(state, archetype, Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, this.TickRate)));
     }
 
     bool IReservedGround.IsReserved(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>

@@ -97,7 +97,7 @@ internal sealed class WarfieldService
     public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, Action<GuildWarMove> onMove)
     {
         GuildWarService war = new(
-            _players, _simulation, _statusEffects, _tileSize, _tickRate, () => _clock.CurrentTick, _outbound, roster, store, _time, _logger, _protection)
+            _players, _simulation, _statusEffects, _tileSize, _tickRate, _clock, _outbound, roster, store, _time, _logger, _protection)
         {
             Won = state => _deeds.RecordDeed(state, AchievementDeed.GuildWarWon),
             Doors = this.Doors,

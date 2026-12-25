@@ -40,7 +40,7 @@ internal sealed class GuildVaultWorldService
     private readonly WorldTables _tables;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly float _tileSize;
     private readonly bool _hasChest;
 
@@ -55,7 +55,7 @@ internal sealed class GuildVaultWorldService
         WorldTables tables,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
-        Func<ulong> currentTick)
+        IWorldClock clock)
     {
         _hasChest = string.Equals(worldId, GuildVaultSite.WorldId, StringComparison.OrdinalIgnoreCase);
         _players = players;
@@ -66,7 +66,7 @@ internal sealed class GuildVaultWorldService
         _tables = tables;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
-        _currentTick = currentTick;
+        _clock = clock;
         _settlement = settlement;
         _queue = new HeldCommitQueue<GuildVaultTicket>(ticket => ticket.Result = this.PrepareLocked(ticket), this.CompleteLocked);
     }
@@ -225,7 +225,7 @@ internal sealed class GuildVaultWorldService
                     return GuildVaultResult.Invalid;
                 }
 
-                if (!state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Gold, CurrencyReason.GuildDonation, _currentTick()).IsOk)
+                if (!state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Gold, CurrencyReason.GuildDonation, _clock.CurrentTick).IsOk)
                 {
                     return GuildVaultResult.NotEnoughGold;
                 }

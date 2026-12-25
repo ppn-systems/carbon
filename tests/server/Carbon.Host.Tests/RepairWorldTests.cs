@@ -200,9 +200,9 @@ public sealed class RepairWorldTests
         {
             WorldSimulation simulation = new();
             WorldTables tables = TestTables.Of(this.Rules);
-            GroundLootService loot = new(simulation, tables, () => 9_000UL, () => 50UL, (_, _) => { });
+            GroundLootService loot = new(simulation, tables, () => 9_000UL, TestClock.At(50UL), (_, _) => { });
             this.Inventory = new InventoryService(
-                simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), tables, () => 50UL,
+                simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), tables, TestClock.At(50UL),
                 (_, _, _) => this.BlacksmithNearby, loot, new OutboundTickBuffer(), _ => { });
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Smith", 900UL, 0, 0);
             CharacterRecord character = new(session.CharacterId, session.AccountId, "Smith", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);

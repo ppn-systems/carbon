@@ -66,7 +66,7 @@ internal sealed class PlayerActionService
     private readonly uint _monsterLayer;
     private readonly uint _playerLayer;
     private readonly WorldTables _tables;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly OutboundTickBuffer _outbound;
     private readonly CombatService _combat;
     private readonly ProjectileService _projectiles;
@@ -89,7 +89,7 @@ internal sealed class PlayerActionService
         uint monsterLayer,
         uint playerLayer,
         WorldTables tables,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         OutboundTickBuffer outbound,
         CombatService combat,
         ProjectileService projectiles,
@@ -107,7 +107,7 @@ internal sealed class PlayerActionService
         _monsterLayer = monsterLayer;
         _playerLayer = playerLayer;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _combat = combat ?? throw new ArgumentNullException(nameof(combat));
         _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
@@ -133,11 +133,11 @@ internal sealed class PlayerActionService
 
     private bool RollCriticalAt(PlayerState state, float chance)
     {
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         return CombatService.RollCriticalHit(chance, _entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
     }
 
-    private ulong Tick => _currentTick();
+    private ulong Tick => _clock.CurrentTick;
 
     private bool IsCooldownReady(Entity entity, uint abilityId) =>
         !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||

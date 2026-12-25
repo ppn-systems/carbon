@@ -35,7 +35,7 @@ internal sealed class AuctionWorldService
     private readonly Func<uint, bool> _isPerishable;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
 
     public AuctionWorldService(
         PlayerRegistry players,
@@ -47,7 +47,7 @@ internal sealed class AuctionWorldService
         Func<uint, bool> isPerishable,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
-        Func<ulong> currentTick)
+        IWorldClock clock)
     {
         _players = players;
         _simulation = simulation;
@@ -58,7 +58,7 @@ internal sealed class AuctionWorldService
         _isPerishable = isPerishable;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
-        _currentTick = currentTick;
+        _clock = clock;
         _queue = new HeldCommitQueue<AuctionTicket>(ticket => ticket.Result = this.PrepareLocked(ticket), this.CompleteLocked);
     }
 
@@ -173,7 +173,7 @@ internal sealed class AuctionWorldService
         }
 
         ItemSlot[] before = bag.Slots.ToArray();
-        if (ticket.Fee > 0L && !state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Fee, CurrencyReason.AuctionFee, _currentTick()).IsOk)
+        if (ticket.Fee > 0L && !state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Fee, CurrencyReason.AuctionFee, _clock.CurrentTick).IsOk)
         {
             return AuctionResultCode.NotEnoughGold;
         }
@@ -208,7 +208,7 @@ internal sealed class AuctionWorldService
             return AuctionResultCode.BagFull;
         }
 
-        if (!state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Price, CurrencyReason.AuctionSale, _currentTick()).IsOk)
+        if (!state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Price, CurrencyReason.AuctionSale, _clock.CurrentTick).IsOk)
         {
             return AuctionResultCode.NotEnoughGold;
         }

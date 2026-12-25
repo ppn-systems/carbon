@@ -58,7 +58,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagFrozen;
     private readonly IGameplayEntropy _entropy;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly Func<int, int, bool> _isChestBossLocked;
     private readonly Func<int, int, bool> _isGuildChest;
     private readonly Func<int, int, ulong> _ownerOf;
@@ -87,7 +87,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool>? isBagFrozen = null,
         IGameplayEntropy? entropy = null,
-        Func<ulong>? currentTick = null,
+        IWorldClock? clock = null,
         Func<int, int, bool>? isChestBossLocked = null,
         Func<int, int, bool>? isGuildChest = null)
     {
@@ -103,13 +103,13 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _isBagFrozen = isBagFrozen ?? (static _ => false);
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _currentTick = currentTick ?? (static () => 0UL);
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _isChestBossLocked = isChestBossLocked ?? (static (_, _) => false);
         _isGuildChest = isGuildChest ?? (static (_, _) => false);
         _ownerOf = this.OwnerOf;
         _execute = this.Execute;
         this.Nearby = new NearbyChests(this, players, simulation, chunkWorld, tileSize, tables, outbound, markInventoryDirty, _isBagFrozen);
-        _watchers = new StorageWatchers(this.Nearby, players, simulation, tileSize, tickRate, outbound, _currentTick);
+        _watchers = new StorageWatchers(this.Nearby, players, simulation, tileSize, tickRate, outbound, _clock);
     }
 
     /// <inheritdoc/>
@@ -184,7 +184,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
                 siteY,
                 alreadySeededInSite,
                 _tables.ItemRules,
-                _entropy.KeyAt(_currentTick()),
+                _entropy.KeyAt(_clock.CurrentTick),
                 out ChestState rolled))
         {
             return false;

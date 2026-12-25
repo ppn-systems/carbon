@@ -43,7 +43,7 @@ internal sealed class CavernCryptCoordinator
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly ChestService _chests;
     private readonly IGameplayEntropy _entropy;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly float _tileSize;
     private readonly uint _monsterLayer;
     private readonly Entity[] _overlapScratch = new Entity[32];
@@ -64,7 +64,7 @@ internal sealed class CavernCryptCoordinator
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         ChestService chests,
         IGameplayEntropy entropy,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         float tileSize,
         uint monsterLayer)
     {
@@ -79,7 +79,7 @@ internal sealed class CavernCryptCoordinator
         _actorsByNetworkId = actorsByNetworkId ?? throw new ArgumentNullException(nameof(actorsByNetworkId));
         _chests = chests ?? throw new ArgumentNullException(nameof(chests));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _tileSize = tileSize;
         _monsterLayer = monsterLayer;
     }
@@ -173,7 +173,7 @@ internal sealed class CavernCryptCoordinator
 
         long filledAt = _time.GetUtcNow().ToUnixTimeMilliseconds();
         Span<StoredItemSlot> loot = stackalloc StoredItemSlot[7];
-        int count = CavernChestLootRoller.Roll(_entropy, _cachedTable, tileX, tileY, _currentTick(), filledAt, loot[..6]);
+        int count = CavernChestLootRoller.Roll(_entropy, _cachedTable, tileX, tileY, _clock.CurrentTick, filledAt, loot[..6]);
         uint mapId = _rollTreasureMap(tileX, tileY, filledAt);
         if (mapId != 0U)
         {

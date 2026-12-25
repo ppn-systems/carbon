@@ -265,7 +265,7 @@ public sealed class KillLootPickupTests
                 this.Simulation,
                 tables,
                 this.AllocateLootId,
-                () => this.Tick,
+                this.Clock,
                 (_, _) => { },
                 characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId));
             this.Inventory = new InventoryService(
@@ -274,18 +274,24 @@ public sealed class KillLootPickupTests
                 32f,
                 TestGameplayEntropy.Create(1UL),
                 tables,
-                () => this.Tick,
+                this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
                 this.Outbound,
                 state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, () => this.Tick, this.Outbound, state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, () => this.Tick, this.GroundLoot, this.Outbound);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, this.Clock, this.Outbound, state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, this.Outbound);
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }
 
-        public ulong Tick { get; set; } = KillTick;
+        public WorldTickClock Clock { get; } = TestClock.At(KillTick);
+
+        public ulong Tick
+        {
+            get => this.Clock.CurrentTick;
+            set => this.Clock.WindTo(value);
+        }
 
         public WorldSimulation Simulation { get; } = new();
 

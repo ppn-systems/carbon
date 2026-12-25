@@ -203,7 +203,7 @@ public sealed class PropHarvestServiceTests
 
         public Harness()
         {
-            GroundLootService loot = new(this.Simulation, _tables, () => ++_nextNetworkId, () => 100UL, (_, _) => { });
+            GroundLootService loot = new(this.Simulation, _tables, () => ++_nextNetworkId, TestClock.At(100UL), (_, _) => { });
             this.Loot = loot;
             ConstructionService construction = new(
                 this.Chunks,
@@ -225,7 +225,7 @@ public sealed class PropHarvestServiceTests
                 _tables,
                 30,
                 TestGameplayEntropy.Create(Seed),
-                () => 100UL,
+                TestClock.At(100UL),
                 loot,
                 construction,
                 this.Outbound,

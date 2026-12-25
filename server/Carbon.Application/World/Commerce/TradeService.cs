@@ -45,7 +45,7 @@ internal sealed class TradeService : IWorldTradeService
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
     private readonly Func<ulong, bool> _isBagFrozen;
-    private readonly Func<ulong> _tick;
+    private readonly IWorldClock _clock;
     private readonly Action<PlayerState> _markDirty;
     private readonly ITraderStockStore _store;
     private readonly Func<ulong, int> _stageOf;
@@ -63,7 +63,7 @@ internal sealed class TradeService : IWorldTradeService
         WorldTables tables,
         OutboundTickBuffer outbound,
         TimeProvider time,
-        Func<ulong> tick,
+        IWorldClock clock,
         Action<PlayerState> markDirty,
         ITraderStockStore? store,
         Func<ulong, int> stageOf,
@@ -76,7 +76,7 @@ internal sealed class TradeService : IWorldTradeService
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _time = time ?? throw new ArgumentNullException(nameof(time));
-        _tick = tick ?? throw new ArgumentNullException(nameof(tick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _markDirty = markDirty ?? throw new ArgumentNullException(nameof(markDirty));
         _store = store ?? NullTraderStockStore.Instance;
         _stageOf = stageOf ?? throw new ArgumentNullException(nameof(stageOf));
@@ -169,7 +169,7 @@ internal sealed class TradeService : IWorldTradeService
         InventoryContainer bag = state!.Inventory;
         Span<ItemSlot> before = stackalloc ItemSlot[bag.Slots.Length];
         bag.Slots.CopyTo(before);
-        TradeBatchOutcome sold = economy.Vendor.TrySellBatch(state.Wallet, bag, lines, PlayerInventoryLayout.BagLimit, expectedGold, _tick(), profile);
+        TradeBatchOutcome sold = economy.Vendor.TrySellBatch(state.Wallet, bag, lines, PlayerInventoryLayout.BagLimit, expectedGold, _clock.CurrentTick, profile);
         return this.Finish(sold, state, before, traderNetworkId, trader, economy);
     }
 
@@ -197,7 +197,7 @@ internal sealed class TradeService : IWorldTradeService
             expectedGold,
             this.PriceStage(state, economy),
             Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity),
-            _tick());
+            _clock.CurrentTick);
         return this.Finish(bought, state, before, traderNetworkId, trader, economy);
     }
 

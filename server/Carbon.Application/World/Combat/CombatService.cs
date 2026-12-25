@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -39,7 +40,7 @@ internal sealed class CombatService
     private readonly Action<Vector2, List<ulong>> _collectNearbyConnections;
     private readonly MonsterKilledHandler _onMonsterKilled;
     private readonly MonsterDamagedHandler? _onMonsterDamaged;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly EnchantStrikeHooks? _enchants;
     private readonly List<ulong> _recipients = new(64);
     private readonly Entity[] _packAggroScratch = new Entity[16];
@@ -52,7 +53,7 @@ internal sealed class CombatService
         OutboundTickBuffer outbound,
         Action<Vector2, List<ulong>> collectNearbyConnections,
         MonsterKilledHandler onMonsterKilled,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         EnchantStrikeHooks? enchants = null,
         MonsterDamagedHandler? onMonsterDamaged = null)
     {
@@ -62,7 +63,7 @@ internal sealed class CombatService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _collectNearbyConnections = collectNearbyConnections ?? throw new ArgumentNullException(nameof(collectNearbyConnections));
         _onMonsterKilled = onMonsterKilled ?? throw new ArgumentNullException(nameof(onMonsterKilled));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _enchants = enchants;
         _onMonsterDamaged = onMonsterDamaged;
     }
@@ -159,7 +160,7 @@ internal sealed class CombatService
 
             anyDamaged = true;
             // Dealing damage is combat too: it pauses out-of-combat regeneration like taking a hit does.
-            attacker.LastCombatDamageTick = _currentTick();
+            attacker.LastCombatDamageTick = _clock.CurrentTick;
             HealthComponent hp = _simulation.Entities.GetHealth(target);
 
             float effectiveDamage = MathF.Max(0f, hp.Current - MathF.Max(0f, hp.Current - dealt));

@@ -205,7 +205,7 @@ public sealed class GroundLootServiceTests
                 this.Simulation,
                 this.Tables,
                 () => ++_nextNetworkId,
-                () => this.Tick,
+                this.Clock,
                 (id, _) => this.ChangedStacks.Add(id));
         }
 
@@ -215,7 +215,13 @@ public sealed class GroundLootServiceTests
 
         public GroundLootService Loot { get; }
 
-        public ulong Tick { get; set; } = 100UL;
+        public WorldTickClock Clock { get; } = TestClock.At(100UL);
+
+        public ulong Tick
+        {
+            get => this.Clock.CurrentTick;
+            set => this.Clock.WindTo(value);
+        }
 
         public ulong FirstNetworkId => 5001UL;
 

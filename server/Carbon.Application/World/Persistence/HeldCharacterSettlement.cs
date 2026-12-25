@@ -35,7 +35,7 @@ internal sealed partial class HeldCharacterSettlement
     private readonly GroundLootService _groundLoot;
     private readonly WorldTables _tables;
     private readonly Action<PlayerState> _markInventoryDirty;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly Func<Guid, Task> _saveHarvest;
     private readonly Func<Task> _saveExchanges;
 
@@ -51,7 +51,7 @@ internal sealed partial class HeldCharacterSettlement
         GroundLootService groundLoot,
         WorldTables tables,
         Action<PlayerState> markInventoryDirty,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         Func<Guid, Task> saveHarvest,
         Func<Task> saveExchanges)
     {
@@ -63,7 +63,7 @@ internal sealed partial class HeldCharacterSettlement
         _groundLoot = groundLoot;
         _tables = tables;
         _markInventoryDirty = markInventoryDirty;
-        _currentTick = currentTick;
+        _clock = clock;
         _saveHarvest = saveHarvest;
         _saveExchanges = saveExchanges;
     }
@@ -154,7 +154,7 @@ internal sealed partial class HeldCharacterSettlement
                 state.Wallet.ReserveGold(0L);
             }
 
-            if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _currentTick(), counterparty).IsOk)
+            if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _clock.CurrentTick, counterparty).IsOk)
             {
                 this.QueueWallet(state);
             }

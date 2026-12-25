@@ -44,7 +44,7 @@ internal sealed class InventoryService
     private readonly WorldSimulation _simulation;
     private readonly IGameplayEntropy _entropy;
     private readonly WorldTables _tables;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _markInventoryDirty;
@@ -61,7 +61,7 @@ internal sealed class InventoryService
         float tileSize,
         IGameplayEntropy entropy,
         WorldTables tables,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         Func<Vector2, float, NpcCapabilities, bool> hasNearbyNpc,
         GroundLootService groundLoot,
         OutboundTickBuffer outbound,
@@ -72,7 +72,7 @@ internal sealed class InventoryService
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.Venues = new CraftingVenueQuery(buildings, tileSize, hasNearbyNpc);
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
@@ -125,7 +125,7 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
         before.CopyTo(beforeSnap);
 
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         int tier = this.Venues.GetRepairStationTier(playerPos, venue, table);
         RepairAttempt attempt = RepairWorkshop.TryRepair(table, state.Wallet, state.Inventory, slotIndex, expectedItemId, steps, venue, tier, tick);
         if (!attempt.IsOk)
@@ -187,7 +187,7 @@ internal sealed class InventoryService
             // Outputs, the fee and all-or-nothing are the bag craft's: it only asks the bag for what the bag pays.
             CraftingRecipe fromBag = storage is null ? recipe : SplitBetweenBagAndStorage(recipe, state.Inventory.Slots[..bagLimit], storage.Nearby, in reach, missing);
             CraftOutcome result = economy is not null
-                ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, _currentTick(), bagLimit, fromBag)
+                ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, _clock.CurrentTick, bagLimit, fromBag)
                 : RecipeMatcher.TryCraft(state.Inventory, fromBag, rules.ItemCatalog, context, bagLimit);
             if (!result.IsOk)
             {
@@ -295,7 +295,7 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
         before.CopyTo(beforeSnap);
 
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         ulong nonce = ++_enhancementAttempts ^ ((ulong)deterministicRollSeed << 32);
         DeterministicRandom random = ForgeEnhancer.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, nonce);
         attempt = ForgeEnhancer.TryEnhance(_tables.ItemRules, state.Wallet, state.Inventory, slotIndex, protectionItemId, ref random, tick);
@@ -345,7 +345,7 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
         before.CopyTo(beforeSnap);
 
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         DeterministicRandom random = Enchanter.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_enchantAttempts);
         EnchantAttempt attempt = Enchanter.TryApply(
             _tables.ItemRules, state.Wallet, state.Inventory, slotIndex, expectedItemId, action, scrollItemId, lineIndex, ref random, tick);
@@ -382,7 +382,7 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
         before.CopyTo(beforeSnap);
 
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         DeterministicRandom random = GemWorkshop.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_gemCuts);
         SocketAttempt attempt = GemWorkshop.TryApply(
             _tables.ItemRules, state.Wallet, state.Inventory, action, slotIndex, socketIndex, gemSlotIndex, ref random, tick);
@@ -426,7 +426,7 @@ internal sealed class InventoryService
             rules,
             state.Session.CharacterId,
             state.Session.PlayerNetworkId,
-            _currentTick(),
+            _clock.CurrentTick,
             _tickRate,
             clearOwnerWhenUnprotected: false);
         _groundLoot.SpawnDropped(playerPos + new Vector2(28f, 6f), in dropStack, in claim);

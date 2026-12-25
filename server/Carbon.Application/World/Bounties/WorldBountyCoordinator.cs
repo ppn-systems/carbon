@@ -45,7 +45,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldEnvironmentState _environment;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly ushort _tickRate;
     private readonly float _tileSize;
     private readonly WorldTables _tables;
@@ -77,7 +77,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         WorldEnvironmentState environment,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         ushort tickRate,
         float tileSize,
         WorldTables tables,
@@ -98,7 +98,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _tickRate = tickRate;
         _tileSize = tileSize;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
@@ -193,7 +193,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             }
 
             characterId = state.SourceCharacter.Id;
-            dayNumber = Math.Max(1, _environment.ComputeDayNumber(_currentTick(), _tickRate));
+            dayNumber = Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, _tickRate));
         }
 
         await this.EnsureHydratedAsync(characterId, dayNumber, service, ct).ConfigureAwait(false);
@@ -881,7 +881,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         int diamonds = 0)
     {
         ulong connectionId = state.Session.ConnectionId;
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
 
         // The claim asked the wallet first (WalletRoom), so neither credit is refused.
         if (gold > 0)
@@ -964,7 +964,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     {
         int offset = _outbound.Pending.Recipients.Count;
         _outbound.Pending.Recipients.Add(connectionId);
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, _currentTick()));
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, _clock.CurrentTick));
     }
 
     // A bounty pays no more gold than the stage of the claimant allows.
