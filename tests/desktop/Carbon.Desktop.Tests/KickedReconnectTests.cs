@@ -48,7 +48,7 @@ public sealed class KickedReconnectTests
     [Fact]
     public Task AKickedClient_IsRefusedItsAutomaticSignIn_AndStopsTrying() => WithEnteredClientAsync(async live =>
     {
-        (MultiplayerSession client, Func<int, float, Func<bool>?, Task> RunAsync, List<HudNotice> notices, CommandDispatcher commands, RoleCommandAuthorization authorization, _, _, _) = live;
+        (MultiplayerSession client, Func<int, float, Func<bool>?, Task> RunAsync, List<HudNotice> notices, CommandDispatcher commands, RoleCommandAuthorization authorization, _, _, _, _) = live;
         Task<CommandOutcome> kick = commands.ExecuteAsync(CommandCaller.CreateConsole(authorization.ResolveRole("owner")), "/kick hero");
         await RunAsync(200, 1f / 30f, () => kick.IsCompleted).ConfigureAwait(true);
         (await kick.ConfigureAwait(true)).Code.Should().Be(CommandFeedbackCode.PlayerKicked);
@@ -74,6 +74,8 @@ public sealed class KickedReconnectTests
         live.Client.IsAuthenticated.Should().BeFalse();
         live.Notices.Should().NotContain(n => n.Text == GameText.Get("net.reconnect_auth_rejected"));
 
+        // The host saves as it runs. A world alone refuses the stored row while a newer one waits (ADR-138).
+        await live.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         live.Auth.Doors.IsClosed = false;
         await live.RunAsync(900, 1f / 30f, () => live.Client.IsAuthenticated).ConfigureAwait(true);
 
@@ -168,7 +170,7 @@ public sealed class KickedReconnectTests
             PlayerState state = world.Players.Values.Single();
             chat.OnPlayerEntered(state.Session.ConnectionId, id, "hero", state.Session.PlayerNetworkId);
 
-            await scenario(new LiveClient(client, RunAsync, notices, commands, authorization, auth, transports, state.Session.ConnectionId)).ConfigureAwait(true);
+            await scenario(new LiveClient(client, RunAsync, notices, commands, authorization, auth, transports, world, state.Session.ConnectionId)).ConfigureAwait(true);
         }
         finally
         {
@@ -188,6 +190,7 @@ public sealed class KickedReconnectTests
         RoleCommandAuthorization Authorization,
         AuthService Auth,
         SessionTransportRegistry Transports,
+        AuthoritativeWorld World,
         ulong ConnectionId);
 
     private static ushort FreeTcpPort()

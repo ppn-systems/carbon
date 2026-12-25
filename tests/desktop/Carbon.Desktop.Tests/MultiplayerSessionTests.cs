@@ -451,6 +451,8 @@ public sealed class MultiplayerSessionTests
                 {
                     clientA.Update(0.25, Vector2.Zero, sprint: false);
                     world.StepFixedTick();
+                    // The host saves as it runs. A world alone refuses the stored row while a newer one waits (ADR-138).
+                    await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
                     await Task.Delay(35).ConfigureAwait(true);
                 }
 
