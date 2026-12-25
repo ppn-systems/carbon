@@ -86,8 +86,8 @@ internal static class EdgeStrip
         {
             // A band along a cut goes in steps of a few pixels, wider ones for the soft bands under water; the waterline
             // itself keeps one.
-            int wide = !edge.IsDiagonal || strip.Kind != StripKind.Band ? 1 : strip.Sign < 0 && strip.Most >= 8 ? 4 : 2;
-            int sampled = wide == 1 ? column : Math.Max(column - (column & (wide - 1)), firstColumn);
+            int wide = !edge.IsDiagonal || strip.Kind != StripKind.Band ? 1 : strip.Sign < 0 && strip.Most >= 8 ? 3 : 2;
+            int sampled = wide == 1 ? column : Math.Max(column - (((column % wide) + wide) % wide), firstColumn);
             float centre = (sampled + (wide * 0.5f)) * ArtPixels.Size;
             float outside = MathF.Max(edge.From - centre, centre - edge.To) / ArtPixels.Size;
             float s0 = MathF.Max(column * ArtPixels.Size, low);

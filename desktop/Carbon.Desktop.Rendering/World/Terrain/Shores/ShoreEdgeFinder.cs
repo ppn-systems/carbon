@@ -147,16 +147,18 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
         float x = (baseX + lx) * size;
         float y = (baseY + ly) * size;
 
-        // The hypotenuse runs from the corner's east-west neighbour corner to its north-south one.
-        Vector2 a = new(x + ((1 - cx) * size), y + (cy * size));
-        Vector2 b = new(x + (cx * size), y + ((1 - cy) * size));
+        // The hypotenuse runs from the corner's east-west neighbour corner to its north-south one. Cuts across from each
+        // other would leave nothing of the tile (an islet of one), so they go only halfway.
+        float leg = this.IsCut(lx, ly, (corner + 2) % TileSides.Count) ? 0.5f : 1f;
+        Vector2 a = new(x + ((cx == 0 ? leg : 1f - leg) * size), y + (cy * size));
+        Vector2 b = new(x + (cx * size), y + ((cy == 0 ? leg : 1f - leg) * size));
         (Vector2 west, Vector2 east) = a.X < b.X ? (a, b) : (b, a);
         // A diagonal coast is one cut after another, each a tile on and a tile up or down.
         int slope = east.Y > west.Y ? 1 : -1;
         GroundEdge edge = new(west.X, east.X, west.Y, east.Y, cy == 0 ? 1 : -1, Upright: false)
         {
-            RunsOnFrom = this.IsCut(lx - 1, ly - slope, corner),
-            RunsOnTo = this.IsCut(lx + 1, ly + slope, corner),
+            RunsOnFrom = leg == 1f && this.IsCut(lx - 1, ly - slope, corner),
+            RunsOnTo = leg == 1f && this.IsCut(lx + 1, ly + slope, corner),
         };
         ref readonly MapTile tile = ref ground.Tile(lx, ly);
         ref readonly MapTile water = ref ground.Tile(lx + (cx * 2) - 1, ly);

@@ -67,7 +67,7 @@ internal static class ShoreStyles
             new(3, 8, 0x61u, Rgb(0x2A2630)),
             new(1, 1, 0x63u, Rgb(0x4A4250)),
         ],
-        Water: [new(4, 10, 0x62u, Rgb(0x14202C), Cover: 0.5f)],
+        Water: [new(4, 10, 0x62u, Rgb(0x14202C), Cover: 0.34f)],
         ShoreDecor.Basalt,
         ShoreFoam.Grey);
 
