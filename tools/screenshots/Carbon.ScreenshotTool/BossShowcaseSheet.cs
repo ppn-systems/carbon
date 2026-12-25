@@ -267,8 +267,11 @@ internal static class BossShowcaseSheet
                 }
 
             default:
+                // With a pixel size set the sheet shows the flames and tagged shapes of the presets above Low.
+                geom.MinLineThickness = RigScale;
                 VectorRigRenderer.DrawEntityRig(geom, rig, foot, Direction8.South, "idle", 0.5f, isNormalized: false, targetHeightOverride: height,
-                    overlays: RigOverlay.EnrageAura, overlayTime: 0.35f);
+                    overlays: RigOverlay.Rage | RigOverlay.HostileEyes | RigOverlay.EliteCrown, overlayTime: 0.35f);
+                geom.MinLineThickness = 0f;
                 break;
         }
     }

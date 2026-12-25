@@ -15,7 +15,8 @@
   "armorVisual": {
     "primaryColor": "#8B5A34",
     "secondaryColor": "#3F2A1A",
-    "trimColor": "#A3E635"
+    "trimColor": "#A3E635",
+    "style": "wrap"
   },
   "shapes": [
     {

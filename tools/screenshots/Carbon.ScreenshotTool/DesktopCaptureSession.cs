@@ -87,8 +87,8 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly EquipArmorDriver _equip = new(session);
         private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
         private readonly NoticeCaptureDriver _notices = new(session);
-        private readonly SkillCastCaptureDriver _cast = new(session);
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
+        private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
 
         public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input);
 
@@ -97,8 +97,8 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             _enchant.Update(frame);
             _equip.Update(frame);
             _notices.Update(frame);
-            _cast.Update(frame);
             _sample.Update(frame);
+            _cast.Update(frame);
         }
 
         public Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame)
@@ -160,6 +160,6 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         private string? Missing() =>
             SceneCheck.Missing(options, hud.State, session, hud.HasOpenChatOffer) ??
-            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _sample.Failure;
+            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _sample.Failure ?? _cast.Failure;
     }
 }

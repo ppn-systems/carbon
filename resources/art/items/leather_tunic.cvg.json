@@ -401,8 +401,10 @@
   ],
   "heldVisible": false,
   "armorVisual": {
-    "primaryColor": "#92400E",
+    "primaryColor": "#A0571F",
     "secondaryColor": "#D97706",
-    "trimColor": "#F59E0B"
+    "trimColor": "#F59E0B",
+    "style": "tunic",
+    "capeColor": "#8A4B22"
   }
 }

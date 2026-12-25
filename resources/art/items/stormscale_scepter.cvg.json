@@ -5,6 +5,7 @@
   "displayName": "Stormscale Scepter",
   "tier": 6,
   "categoryLabel": "Mage Staff",
+  "heldRest": "staff",
   "accentColor": "#38BDF8",
   "gripX": -2.5,
   "gripY": 2.5,

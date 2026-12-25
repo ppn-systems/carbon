@@ -45,9 +45,8 @@ internal sealed class ZoneWorldSession : IDisposable
     private readonly ChunkRingStreamer _ring = new();
     private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
 
-    // ADR-045 D7: a generator caches its own world's river regions, so the session keeps one per seed and catalog. The
-    // menu backdrop and the world it enters share it, and so do re-entries into the same world: none rebuilds regions
-    // the other already built.
+    // ADR-045 D7: a generator caches its own world's river regions, so the session keeps one per seed and catalog.
+    // Re-entries into the same world share it: none rebuilds regions an earlier one already built.
     private readonly Lock _generatorGate = new();
     private ProceduralWorldGenerator? _generator;
     private ulong _generatorSeed;
@@ -102,7 +101,7 @@ internal sealed class ZoneWorldSession : IDisposable
     /// <summary>
     /// Gets the local world generator for <paramref name="seed"/>, creating it the first time. Villages are planned from
     /// <c>structures.json</c> footprints, so the generator takes the server's synced catalog; entering the world waits for
-    /// the config sync. The same seed and catalog return the same generator (the backdrop's, for the world it shows).
+    /// the config sync. The same seed and catalog return the same generator.
     /// </summary>
     /// <exception cref="InvalidOperationException">Thrown before the first config sync.</exception>
     public ProceduralWorldGenerator CreateWorldGenerator(ulong seed)
@@ -120,10 +119,6 @@ internal sealed class ZoneWorldSession : IDisposable
             return _generator;
         }
     }
-
-    /// <summary>Gets the generator, or <see langword="null"/> before the first config sync.</summary>
-    public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) =>
-        _structures.Current is null ? null : this.CreateWorldGenerator(seed);
 
     public Carbon.Maps.Generators.IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
     {
@@ -307,6 +302,7 @@ internal sealed class ZoneWorldSession : IDisposable
                 return;
             }
 
+            StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
             bool receivedDelta = false;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(1500).WithEncrypt(tcp.State.EncryptionEnabled);
             using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
@@ -334,7 +330,7 @@ internal sealed class ZoneWorldSession : IDisposable
                     return;
                 }
 
-                ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet);
+                ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet, structures);
                 receivedDelta = true;
                 this.ChunkRequests.Received(key, packet.Revision);
 

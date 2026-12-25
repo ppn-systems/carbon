@@ -95,8 +95,12 @@ internal sealed class InteractionPromptWidget
         }
 
         skin.DrawInset(spriteBatch, in box, UiPalette.WindowFill, UiPalette.BorderOuter);
-        skin.DrawInset(spriteBatch, in keyCap, UiPalette.SlotSelectedFill, UiPalette.BorderActive);
+        DrawKeyCap(spriteBatch, skin, in keyCap);
     }
+
+    /// <summary>Draws the cap a key's name stands on.</summary>
+    internal static void DrawKeyCap(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF cap) =>
+        skin.DrawInset(spriteBatch, in cap, UiPalette.SlotSelectedFill, UiPalette.BorderActive);
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in InteractionPrompt prompt)
     {

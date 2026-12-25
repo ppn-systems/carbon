@@ -564,6 +564,98 @@
       "outlineThickness": 0.6
     },
     {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          -18.8,
+          -27.0
+        ],
+        [
+          -22.0,
+          -36.0
+        ],
+        [
+          -13.2,
+          -26.0
+        ]
+      ],
+      "color": "$spotLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          -23.8,
+          -19.0
+        ],
+        [
+          -27.0,
+          -28.0
+        ],
+        [
+          -18.2,
+          -18.0
+        ]
+      ],
+      "color": "$spotLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          13.2,
+          -27.0
+        ],
+        [
+          22.0,
+          -36.0
+        ],
+        [
+          18.8,
+          -26.0
+        ]
+      ],
+      "color": "$spotLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          18.2,
+          -19.0
+        ],
+        [
+          27.0,
+          -28.0
+        ],
+        [
+          23.8,
+          -18.0
+        ]
+      ],
+      "color": "$spotLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
       "kind": "ellipse",
       "x": 0.0,
       "y": -17.0,
@@ -794,6 +886,102 @@
       "bone": "body",
       "facing": "south",
       "color": "$spotLight"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -19.0,
+      "y": -22.0,
+      "x2": -14.0,
+      "y2": -18.0,
+      "thickness": 1.8,
+      "color": "$toxin",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -14.0,
+      "y": -18.0,
+      "x2": -18.0,
+      "y2": -12.0,
+      "thickness": 1.8,
+      "color": "$toxin",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 19.0,
+      "y": -16.0,
+      "x2": 14.0,
+      "y2": -13.0,
+      "thickness": 1.8,
+      "color": "$toxin",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 14.0,
+      "y": -13.0,
+      "x2": 16.0,
+      "y2": -7.0,
+      "thickness": 1.8,
+      "color": "$toxin",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -14.0,
+      "y": -18.0,
+      "x2": -9.0,
+      "y2": -15.0,
+      "thickness": 1.8,
+      "color": "$toxinGlow",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -9.0,
+      "y": -15.0,
+      "x2": -12.0,
+      "y2": -7.0,
+      "thickness": 1.8,
+      "color": "$toxinGlow",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 18.0,
+      "y": -25.0,
+      "x2": 13.0,
+      "y2": -21.0,
+      "thickness": 1.8,
+      "color": "$toxinGlow",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 13.0,
+      "y": -21.0,
+      "x2": 14.0,
+      "y2": -13.0,
+      "thickness": 1.8,
+      "color": "$toxinGlow",
+      "tag": "rage"
     },
     {
       "kind": "capsule",
@@ -2485,6 +2673,18 @@
       "color": "$toxin"
     }
   ],
+  "phasePalettes": {
+    "phase2": {
+      "eye": "#FFB020",
+      "toxin": "#FFB020",
+      "toxinGlow": "#FFE0A0"
+    },
+    "rage": {
+      "eye": "#FF3B30",
+      "toxin": "#FF3B30",
+      "toxinGlow": "#FFD5A0"
+    }
+  },
   "animations": {
     "idle": {
       "duration": 2.0,

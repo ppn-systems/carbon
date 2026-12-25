@@ -5,6 +5,7 @@
   "displayName": "Silverthorn Pickaxe",
   "tier": 4,
   "categoryLabel": "Silverthorn Pickaxe",
+  "heldRest": "shoulder",
   "accentColor": "#93C5FD",
   "gripX": -4.5,
   "gripY": 4.5,

@@ -43,6 +43,13 @@ public sealed class CaptureSceneTests
         return data;
     }
 
+    public static TheoryData<string, string> Modals => Knobs("CARBON_CAPTURE_MODAL");
+
+    [Theory]
+    [MemberData(nameof(Modals))]
+    public void Scenario_Window_IsOneTheCheckKnows(string scenario, string modal) =>
+        SceneCheck.KnowsModal(modal).Should().BeTrue($"{scenario} names it");
+
     [Theory]
     [MemberData(nameof(MenuScenes))]
     public void Scenario_MenuScene_IsOneTheToolCanOpen(string scenario, string scene) =>
@@ -78,6 +85,15 @@ public sealed class CaptureSceneTests
     [InlineData(SampleStatePreview.SkillCast)]
     public void Failure_SampleThatNeverReachedTheSession_NamesIt(string preview) =>
         new SampleStatePreview(Substitute.For<IWorldSession>(), preview).Failure.Should().Contain(preview);
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("fireball")]
+    public void Failure_AskedSkillNotCast_NamesIt(string requested) =>
+        new SkillCastCaptureDriver(Substitute.For<IWorldSession>(), requested).Failure.Should().Contain(requested);
+
+    [Fact]
+    public void Failure_NoCastAsked_IsNull() => new SkillCastCaptureDriver(Substitute.For<IWorldSession>(), requested: null).Failure.Should().BeNull();
 
     [Fact]
     public void Missing_PlainWorldScenario_IsReached() => Missing(new DesktopOptions()).Should().BeNull();

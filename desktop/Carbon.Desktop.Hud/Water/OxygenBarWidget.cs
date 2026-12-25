@@ -4,6 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Hud.Vitals;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -21,8 +22,7 @@ internal sealed class OxygenBarWidget
     /// <summary>The fraction of the breath below which the bar warns.</summary>
     internal const float LowFraction = 0.25f;
 
-    private static readonly ColorRgba s_fill = new(30, 112, 156, 255);
-    private static readonly ColorRgba s_lowFill = new(184, 52, 44, 255);
+    private static readonly MeterColors s_air = new(new(70, 176, 208), new(30, 112, 156), new(20, 76, 112), new(176, 232, 248));
 
     private readonly CachedText _label = new();
 
@@ -41,31 +41,16 @@ internal sealed class OxygenBarWidget
         }
 
         RectangleF rect = HudBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
-        float fraction = water.OxygenFraction;
-        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), UiPalette.Hairline with { A = 90 });
-        batch.FillRectangle(rect, UiPalette.SlotFill);
-
-        bool low = fraction < LowFraction;
-        ColorRgba fill = low ? s_lowFill : s_fill;
+        bool low = water.OxygenFraction < LowFraction;
+        MeterColors colors = low ? MeterColors.Health : s_air;
         if (low)
         {
             byte pulse = (byte)(190 + (65 * (0.5f + (0.5f * MathF.Sin(time * 9f)))));
-            fill = fill with { A = pulse };
+            colors = colors with { Light = colors.Light with { A = pulse }, Mid = colors.Mid with { A = pulse }, Dark = colors.Dark with { A = pulse } };
         }
 
-        float width = rect.Width * fraction;
-        if (width > 0.5f)
-        {
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, width, rect.Height), fill);
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, width, 2f), new ColorRgba(255, 255, 255, 60));
-        }
-
-        // A tick every fifth of the breath, so the player can read how long is left at a glance.
-        for (int i = 1; i < 5; i++)
-        {
-            float x = rect.X + (rect.Width * i / 5f);
-            batch.DrawLine(new System.Numerics.Vector2(x, rect.Y + 2f), new System.Numerics.Vector2(x, rect.Y + rect.Height - 2f), new ColorRgba(0, 0, 0, 90), 1f);
-        }
+        // A notch every fifth of the breath, so the player can read how long is left at a glance.
+        MeterPainter.Draw(batch, in rect, water.OxygenFraction, water.OxygenFraction, default, in colors, 0.2f, MeterPainter.Rim);
     }
 
     /// <summary>Draws the bar's label: seconds of air left, or the drowning warning.</summary>

@@ -148,7 +148,7 @@ public sealed class PropRegrowthTests
 
         // After the restart the world tick starts again at 0.
         ChunkWorld2D after = new(new ProceduralWorldGenerator(Seed));
-        after.ImportDelta(ChunkDelta.Deserialize(row, currentTick: 0UL));
+        after.ImportDelta(ChunkDelta.Deserialize(row, currentTick: 0UL, TestStructures.Shipped));
         Assert.True(after.TryGetPropAt(x, y, out MapProp felled));
         Assert.True(felled.Destructibility.IsDestroyed, "the felled tree is still down after the restart");
 
@@ -164,7 +164,7 @@ public sealed class PropRegrowthTests
         ChunkDelta delta = new(0, 0);
         delta.SetPropState(3, 4, PropDestructibility.Create(50f) with { CurrentDurability = 0f, IsDestroyed = true }, respawnAtTick: 100UL);
 
-        ChunkDelta reloaded = ChunkDelta.Deserialize(delta.Serialize(currentTick: 500UL), currentTick: 0UL);
+        ChunkDelta reloaded = ChunkDelta.Deserialize(delta.Serialize(currentTick: 500UL), currentTick: 0UL, TestStructures.Shipped);
 
         Assert.True(reloaded.TryGetRespawnTick(3, 4, out ulong due));
         Assert.Equal(1UL, due);
@@ -172,8 +172,8 @@ public sealed class PropRegrowthTests
 
     [Theory]
     [InlineData((byte)0)]
-    [InlineData((byte)4)]
     [InlineData((byte)2)]
+    [InlineData((byte)3)]
     [InlineData((byte)8)]
     [InlineData((byte)9)]
     public void Deserialize_RowInARetiredFormat_IsRefused(byte format)
@@ -185,7 +185,7 @@ public sealed class PropRegrowthTests
         byte[] oldRow = delta!.Serialize(currentTick: 0UL);
         oldRow[0] = format;
 
-        FormatException refused = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(oldRow, currentTick: 0UL));
+        FormatException refused = Assert.Throws<FormatException>(() => ChunkDelta.Deserialize(oldRow, currentTick: 0UL, TestStructures.Shipped));
         Assert.Contains($"format {format} is not supported", refused.Message, StringComparison.Ordinal);
     }
 

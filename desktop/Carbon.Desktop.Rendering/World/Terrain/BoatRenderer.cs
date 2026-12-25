@@ -2,6 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Definitions;
@@ -35,6 +37,23 @@ public static class BoatRenderer
     {
         ArgumentNullException.ThrowIfNull(world);
         return heldItem is { BoatSpeed: > 0f } && world.FloatsHull(position) ? new Hull(IsAboard: true, heldItem.Code == SailBoatCode) : default;
+    }
+
+    /// <summary>
+    /// Resolves the boat under another entity: only a living player sails one, told by the item they hold.
+    /// </summary>
+    /// <param name="world">Terrain and item definitions.</param>
+    /// <param name="remote">The entity.</param>
+    public static Hull Resolve(IWorldReadModel world, in RemoteEntityView remote)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (remote.Kind != EntityKind.Player || (remote.MaxHealth > 0f && remote.CurrentHealth <= 0f) || remote.EquippedWeaponId == 0)
+        {
+            return default;
+        }
+
+        _ = world.Items.Rules.Items.TryGet(remote.EquippedWeaponId, out ItemArchetype? held);
+        return Resolve(world.ChunkWorld, held, remote.Position);
     }
 
     /// <summary>Draws the wake and the hull; call before the character.</summary>

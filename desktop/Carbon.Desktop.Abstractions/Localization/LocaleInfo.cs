@@ -16,7 +16,7 @@ public sealed class LocaleInfo
     /// <summary>Gets or sets the ordered UI font stack (primary first) under <c>resources/fonts</c>.</summary>
     public List<LocaleFontFace> Fonts { get; set; } = [];
 
-    /// <summary>Gets or sets the ordered display font stack (game title, regions, bosses, quests).</summary>
+    /// <summary>Gets or sets the ordered title font stack (regions, bosses, quest items).</summary>
     public List<LocaleFontFace> DisplayFonts { get; set; } = [];
 
     /// <summary>Gets or sets the ordered arcane font stack (magic, relics/artifacts, dungeons).</summary>
