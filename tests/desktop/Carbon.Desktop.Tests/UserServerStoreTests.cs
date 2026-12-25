@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Nalix.Environment.Random;
@@ -56,8 +57,8 @@ public sealed class UserServerStoreTests : IDisposable
     {
         string accountFile = Path.Combine(_dir, "account.ini");
         FileRememberedAccountStore store = new(accountFile);
-        RememberedAccount alpha = new("ayla", "alpha.example.com", 57207, RandomToken(), DateTimeOffset.UtcNow.AddDays(10));
-        RememberedAccount beta = new("bram", "beta.example.com", 57208, RandomToken(), DateTimeOffset.UtcNow.AddDays(10));
+        RememberedAccount alpha = new("ayla", "alpha.example.com", 57207, RandomToken(), ManualClock.DefaultStart.AddDays(10));
+        RememberedAccount beta = new("bram", "beta.example.com", 57208, RandomToken(), ManualClock.DefaultStart.AddDays(10));
 
         store.Save(alpha);
         store.Save(beta);
@@ -76,8 +77,8 @@ public sealed class UserServerStoreTests : IDisposable
     {
         string accountFile = Path.Combine(_dir, "collide_account.ini");
         FileRememberedAccountStore store = new(accountFile);
-        RememberedAccount dashHost = new("dash_user", "play-1.example.com", 57207, RandomToken(), DateTimeOffset.UtcNow.AddDays(5));
-        RememberedAccount underHost = new("under_user", "play_1.example.com", 57207, RandomToken(), DateTimeOffset.UtcNow.AddDays(5));
+        RememberedAccount dashHost = new("dash_user", "play-1.example.com", 57207, RandomToken(), ManualClock.DefaultStart.AddDays(5));
+        RememberedAccount underHost = new("under_user", "play_1.example.com", 57207, RandomToken(), ManualClock.DefaultStart.AddDays(5));
 
         store.Save(dashHost);
         store.Save(underHost);
