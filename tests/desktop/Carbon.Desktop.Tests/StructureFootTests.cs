@@ -112,10 +112,11 @@ public sealed class StructureFootTests
             }
         }
 
-        // Most stones are plain, a warm and a cool one in six each, and they lie alone: no block changes colour as a whole.
+        // Most stones are plain, a warm and a cool one in six of the small ones, and no big stone is tinted.
+        slabs.Where(slab => slab.Height > 1).Should().OnlyContain(slab => slab.Hue == 0);
         foreach (int tinted in new[] { 1, 2 })
         {
-            (slabs.Count(slab => slab.Hue == tinted) / (float)slabs.Count).Should().BeInRange(0.13f, 0.20f);
+            (slabs.Count(slab => slab.Hue == tinted) / (float)slabs.Count).Should().BeInRange(0.10f, 0.20f);
         }
 
         List<IGrouping<(int, int), PavingBaker.Slab>> blocks = [.. slabs.GroupBy(slab => (slab.BlockX, slab.BlockY))];

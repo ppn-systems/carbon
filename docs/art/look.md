@@ -43,7 +43,7 @@ A house keeps its roof on (`RoofOpacity`): whole from the street, 35 % over a he
 
 - **A lantern** lights its own place: `#FFB766`, radius 112, strength 0.55, at its glass, at most 24 in a view, nearest first. Every pillar of the hub and of a village carries one, the back pillars of a stall too, so a square's lamps all burn at night. Past dusk (gloom above 0.35) glass and core are drawn again over the light map, so they shine. On Low the two front lanterns of a stall share one light and no glass shines; with reduced flashes the light holds still.
 - **Contact shade** follows the art: as wide as its opaque foot less one art pixel each side, two rows of `#121628` and a paler one; a round foot steps in row by row.
-- **Paving** is of one grey, `#7E8490`; one stone in six is a little warmer (`#828284`) and one in six a little cooler (`#797F8D`), single stones and no blocks. It has a warm ring `#8E8271` around a waystone, and cracks or moss in groups of 2 to 4 slabs, about one group to forty slabs. A door without a floor of its own stands on the floor of the room it opens into.
+- **Paving** is of one grey, `#7E8490`; one small stone in six is a little warmer (`#828284`) and one in six a little cooler (`#797F8D`), single stones and no blocks. It has a faintly warm ring `#868380` around a waystone, and cracks or moss in groups of 2 to 4 slabs, about one group to forty slabs. A door without a floor of its own stands on the floor of the room it opens into.
 
 ## Shores and seams
 

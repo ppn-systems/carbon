@@ -31,7 +31,7 @@ internal static class PavingBaker
         new(121, 127, 141, 255), // #797F8D
     ];
 
-    private static readonly ColorRgba s_ring = new(142, 130, 113, 255); // #8E8271
+    private static readonly ColorRgba s_ring = new(134, 131, 128, 255); // #868380
     private static readonly ColorRgba s_slabLight = new(255, 250, 235, 62);
     private static readonly ColorRgba s_slabShade = SunShadow.Shade(86);
     private static readonly ColorRgba s_crack = new(92, 97, 107, 255);
@@ -52,8 +52,11 @@ internal static class PavingBaker
     /// <param name="Count">How many slabs its block holds.</param>
     internal readonly record struct Slab(int X, int Y, int Width, int Height, uint Hash, int Index, int Count)
     {
-        /// <summary>The hue of this stone, one of three: most are the plain one, one in six warm and one in six cool.</summary>
-        public int Hue => (TileVariation.TileHash(this.X + 61, this.Y + 41) % 6u) switch
+        /// <summary>
+        /// The hue of this stone, one of three: the plain one, or for one small stone in six a warm one and one in six a
+        /// cool one. A big stone stays plain, so that no patch of colour is as large as a block.
+        /// </summary>
+        public int Hue => this.Height > 1 ? 0 : (TileVariation.TileHash(this.X + 61, this.Y + 41) % 6u) switch
         {
             0u => 1,
             1u => 2,
@@ -172,7 +175,7 @@ internal static class PavingBaker
                 float h = (endY - cy) * cell;
                 Vector2 centre = new(slab.X + (slab.Width * 0.5f), slab.Y + (slab.Height * 0.5f));
                 float from = ringed ? Vector2.Distance(centre, waystone) : 0f;
-                t.Rect(px, py, w, h, SlabColor(in slab, ringed && from >= RingInner && from < RingOuter));
+                t.Rect(px, py, w, h, SlabColor(in slab, ringed && slab.Height == 1 && from >= RingInner && from < RingOuter));
                 if (slab.Y == cy)
                 {
                     t.Rect(px, py, w, u, s_slabLight);
