@@ -1,0 +1,239 @@
+chest 0: 104x3 38x3 161x1 355x1 7x4 109x3 385x1
+chest 1: 356x1 161x1 254x5 104x2
+chest 2: 356x2 356x1 362x1 109x2
+chest 3: 7x4 355x1 359x2 359x2 38x5
+chest 4: 161x1 109x3 362x1 38x3 385x1
+chest 5: 370x1 38x4 104x4 161x2 385x1
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1002;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=-728;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=5;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendSystemNotice [71,] BossSpawned ["wild_slime",] 0 2
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1003;Kind=LootDrop;ArchetypeId=140;Name="Slime Gel";PositionX=-743;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=3;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1004;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-738;PositionY=792;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendCombatHit [71,] 1001 1002 11.8 0 False True 0 0
+SendEntityDespawn 71 1002
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendCodexProgress 71 MonsterKill 101 1 []
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 176 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 176 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendInventorySlotChanged 71 2 140 3 0 0 0 0 0 0
+SendInventorySlotChanged 71 1 385 4 0 0 0 0 0 0
+SendCodexProgress 71 ItemDiscovered 140 1 []
+SendEntityDespawn 71 1003
+SendEntityDespawn 71 1004
+= killed
+  row none; no hunt
+  bag [0]371x1/60 [1]385x4/0 [2]140x3/0
+  ground
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1005;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=-728;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=2;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 176 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1007;Kind=LootDrop;ArchetypeId=0;Name="Gold";PositionX=-734;PositionY=774;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=Gold;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1006;Kind=LootDrop;ArchetypeId=140;Name="Slime Gel";PositionX=-743;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=2;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1008;Kind=LootDrop;ArchetypeId=140;Name="Slime Gel";PositionX=-750;PositionY=794;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=2;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1009;Kind=LootDrop;ArchetypeId=0;Name="Gold";PositionX=-741;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=Gold;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1010;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-738;PositionY=792;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendCombatHit [71,] 1001 1005 11.8 0 False True 0 0
+SendEntityDespawn 71 1005
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 176 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendCodexProgress 71 MonsterKill 101 2 []
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 260 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 260 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1011;Kind=LootDrop;ArchetypeId=104;Name="Iron Ingot";PositionX=-842;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=3;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1012;Kind=LootDrop;ArchetypeId=38;Name="Bone Shard";PositionX=-842.2;PositionY=785.4;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=3;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1013;Kind=LootDrop;ArchetypeId=161;Name="Greater Health Potion";PositionX=-842.6;PositionY=786.7;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1014;Kind=LootDrop;ArchetypeId=355;Name="Soul Lantern";PositionX=-843.4;PositionY=787.9;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1015;Kind=LootDrop;ArchetypeId=7;Name="Mana Crystal";PositionX=-844.4;PositionY=788.8;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=4;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1016;Kind=LootDrop;ArchetypeId=109;Name="Rough Gem";PositionX=-845.6;PositionY=789.5;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=3;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1017;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-847.0;PositionY=789.9;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1018;Kind=LootDrop;ArchetypeId=356;Name="Night Vision Potion";PositionX=-874;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1019;Kind=LootDrop;ArchetypeId=161;Name="Greater Health Potion";PositionX=-874.2;PositionY=785.4;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1020;Kind=LootDrop;ArchetypeId=254;Name="Gold Ore";PositionX=-874.6;PositionY=786.7;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=5;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1021;Kind=LootDrop;ArchetypeId=104;Name="Iron Ingot";PositionX=-875.4;PositionY=787.9;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=2;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1022;Kind=LootDrop;ArchetypeId=356;Name="Night Vision Potion";PositionX=-906;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=3;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1023;Kind=LootDrop;ArchetypeId=362;Name="Home Recall Scroll";PositionX=-906.6;PositionY=786.7;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1024;Kind=LootDrop;ArchetypeId=109;Name="Rough Gem";PositionX=-907.4;PositionY=787.9;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=2;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1025;Kind=LootDrop;ArchetypeId=7;Name="Mana Crystal";PositionX=-938;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=4;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1026;Kind=LootDrop;ArchetypeId=355;Name="Soul Lantern";PositionX=-938.2;PositionY=785.4;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1027;Kind=LootDrop;ArchetypeId=359;Name="Dungeon Ward Elixir";PositionX=-938.6;PositionY=786.7;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=4;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1028;Kind=LootDrop;ArchetypeId=38;Name="Bone Shard";PositionX=-940.4;PositionY=788.8;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=5;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1029;Kind=LootDrop;ArchetypeId=161;Name="Greater Health Potion";PositionX=-970;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1030;Kind=LootDrop;ArchetypeId=109;Name="Rough Gem";PositionX=-970.2;PositionY=785.4;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=3;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1031;Kind=LootDrop;ArchetypeId=362;Name="Home Recall Scroll";PositionX=-970.6;PositionY=786.7;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1032;Kind=LootDrop;ArchetypeId=38;Name="Bone Shard";PositionX=-971.4;PositionY=787.9;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=3;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1033;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-972.4;PositionY=788.8;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1034;Kind=LootDrop;ArchetypeId=370;Name="Marrow-Cleansing Elixir";PositionX=-1002;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1035;Kind=LootDrop;ArchetypeId=38;Name="Bone Shard";PositionX=-1002.2;PositionY=785.4;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=4;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1036;Kind=LootDrop;ArchetypeId=104;Name="Iron Ingot";PositionX=-1002.6;PositionY=786.7;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=4;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1037;Kind=LootDrop;ArchetypeId=161;Name="Greater Health Potion";PositionX=-1003.4;PositionY=787.9;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=2;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1038;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-1004.4;PositionY=788.8;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendInventorySlotChanged 71 2 140 2 0 0 0 0 0 0
+SendInventorySlotChanged 71 2 140 4 0 0 0 0 0 0
+SendInventorySlotChanged 71 1 385 5 0 0 0 0 0 0
+SendWalletSync 71 1 0 1
+SendWalletSync 71 2 0 2
+SendEntityDespawn 71 1006
+SendEntityDespawn 71 1007
+SendEntityDespawn 71 1008
+SendEntityDespawn 71 1009
+SendEntityDespawn 71 1010
+= killed
+  row none; no hunt
+  bag [0]371x1/60 [1]385x5/0 [2]140x4/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1039;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=-728;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=5;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendSystemNotice [71,] BossSpawned ["wild_slime",] 0 46
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 260 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1042;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-738;PositionY=792;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1041;Kind=LootDrop;ArchetypeId=100;Name="Plant Fiber";PositionX=-733;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=2;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1040;Kind=LootDrop;ArchetypeId=140;Name="Slime Gel";PositionX=-743;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendCombatHit [71,] 1001 1039 11.8 0 False True 0 0
+SendEntityDespawn 71 1039
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 260 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendCodexProgress 71 MonsterKill 101 3 []
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 336 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 336 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendInventorySlotChanged 71 2 140 1 0 0 0 0 0 0
+SendInventorySlotChanged 71 3 100 2 0 0 0 0 0 0
+SendInventorySlotChanged 71 1 385 6 0 0 0 0 0 0
+SendCodexProgress 71 ItemDiscovered 100 1 []
+SendEntityDespawn 71 1040
+SendEntityDespawn 71 1041
+SendEntityDespawn 71 1042
+= killed
+  row none; no hunt
+  bag [0]371x1/60 [1]385x6/0 [2]140x1/0 [3]100x2/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1043;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=-728;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=2;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 336 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1047;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-738;PositionY=792;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1044;Kind=LootDrop;ArchetypeId=140;Name="Slime Gel";PositionX=-743;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=2;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1045;Kind=LootDrop;ArchetypeId=140;Name="Slime Gel";PositionX=-750;PositionY=794;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=5;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1046;Kind=LootDrop;ArchetypeId=0;Name="Gold";PositionX=-741;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=Gold;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendCombatHit [71,] 1001 1043 11.8 0 False True 0 0
+SendEntityDespawn 71 1043
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 336 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendCodexProgress 71 MonsterKill 101 4 []
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 420 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 420 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendInventorySlotChanged 71 2 140 2 0 0 0 0 0 0
+SendInventorySlotChanged 71 2 140 7 0 0 0 0 0 0
+SendInventorySlotChanged 71 1 385 7 0 0 0 0 0 0
+SendWalletSync 71 3 0 3
+SendEntityDespawn 71 1046
+SendEntityDespawn 71 1044
+SendEntityDespawn 71 1047
+SendEntityDespawn 71 1045
+= killed
+  row none; no hunt
+  bag [0]371x1/60 [1]385x7/0 [2]140x7/0 [3]100x2/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1048;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=-728;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=5;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendSystemNotice [71,] BossSpawned ["wild_slime",] 0 90
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 420 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1050;Kind=LootDrop;ArchetypeId=0;Name="Gold";PositionX=-734;PositionY=774;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=Gold;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1049;Kind=LootDrop;ArchetypeId=140;Name="Slime Gel";PositionX=-743;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=5;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendCombatHit [71,] 1001 1048 11.8 0 False True 0 0
+SendEntityDespawn 71 1048
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 420 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendCodexProgress 71 MonsterKill 101 5 []
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 496 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 496 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendInventorySlotChanged 71 2 140 5 0 0 0 0 0 0
+SendWalletSync 71 4 0 4
+SendEntityDespawn 71 1049
+SendEntityDespawn 71 1050
+= killed
+  row none; no hunt
+  bag [0]371x1/60 [1]385x7/0 [2]140x5/0 [3]100x2/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1051;Kind=Monster;ArchetypeId=101;Name="Wild Slime";PositionX=-728;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=75;MaxHealth=75;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=0;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=0;LootProtectionMs=0;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=2;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 496 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1053;Kind=LootDrop;ArchetypeId=0;Name="Gold";PositionX=-734;PositionY=774;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=Gold;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1055;Kind=LootDrop;ArchetypeId=0;Name="Gold";PositionX=-741;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=Gold;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1054;Kind=LootDrop;ArchetypeId=140;Name="Slime Gel";PositionX=-750;PositionY=794;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=2;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1052;Kind=LootDrop;ArchetypeId=140;Name="Slime Gel";PositionX=-743;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=3;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1056;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-738;PositionY=792;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=60000;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendCombatHit [71,] 1001 1051 11.8 0 False True 0 0
+SendEntityDespawn 71 1051
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 496 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 0 0 580 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendCodexProgress 71 MonsterKill 101 6 []
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 580 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendEntityEquipmentChanged [71,] 1001 0 0 0 0 371 0 580 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
+SendInventorySlotChanged 71 2 140 3 0 0 0 0 0 0
+SendInventorySlotChanged 71 2 140 5 0 0 0 0 0 0
+SendInventorySlotChanged 71 1 385 8 0 0 0 0 0 0
+SendWalletSync 71 5 0 5
+SendWalletSync 71 6 0 6
+SendEntityDespawn 71 1054
+SendEntityDespawn 71 1053
+SendEntityDespawn 71 1052
+SendEntityDespawn 71 1055
+SendEntityDespawn 71 1056
+= killed
+  row none; no hunt
+  bag [0]371x1/60 [1]385x8/0 [2]140x5/0 [3]100x2/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 383
+  row none; no hunt
+  bag [0]371x1/60 [1]385x8/0 [2]140x5/0 [3]100x2/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+> reel Ok
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1057;Kind=LootDrop;ArchetypeId=385;Name="Old Treasure Map";PositionX=-762;PositionY=792;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=59966;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendInventorySlotChanged 71 0 371 1 59 0 0 0 0 0
+SendInventorySlotChanged 71 4 374 1 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+SendCodexProgress 71 ItemDiscovered 374 1 []
+= caught
+  row none; no hunt
+  bag [0]371x1/59 [1]385x8/0 [2]140x5/0 [3]100x2/0 [4]374x1/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385 385
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendInventorySlotChanged 71 1 385 9 0 0 0 0 0 0
+SendEntityDespawn 71 1057
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 683
+  row none; no hunt
+  bag [0]371x1/59 [1]385x9/0 [2]140x5/0 [3]100x2/0 [4]374x1/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 58 0 0 0 0 0
+SendInventorySlotChanged 71 4 374 2 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+= caught
+  row none; no hunt
+  bag [0]371x1/58 [1]385x9/0 [2]140x5/0 [3]100x2/0 [4]374x2/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 968
+  row none; no hunt
+  bag [0]371x1/58 [1]385x9/0 [2]140x5/0 [3]100x2/0 [4]374x2/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 57 0 0 0 0 0
+SendInventorySlotChanged 71 4 374 3 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+= caught
+  row none; no hunt
+  bag [0]371x1/57 [1]385x9/0 [2]140x5/0 [3]100x2/0 [4]374x3/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 1324
+  row none; no hunt
+  bag [0]371x1/57 [1]385x9/0 [2]140x5/0 [3]100x2/0 [4]374x3/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 56 0 0 0 0 0
+SendInventorySlotChanged 71 4 374 4 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+= caught
+  row none; no hunt
+  bag [0]371x1/56 [1]385x9/0 [2]140x5/0 [3]100x2/0 [4]374x4/0
+  ground 7 7 38 38 38 38 104 104 104 109 109 109 161 161 161 161 254 355 355 356 356 359 362 362 370 385 385 385

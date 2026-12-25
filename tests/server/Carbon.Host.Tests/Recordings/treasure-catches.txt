@@ -1,0 +1,141 @@
+# rain, roofed=False
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 140
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 59 0 0 0 0 0
+SendInventorySlotChanged 71 2 374 1 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+SendCodexProgress 71 ItemDiscovered 374 1 []
+= caught
+  row none; no hunt
+  bag [0]371x1/59 [1]385x3/0 [2]374x1/0
+  ground
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 299
+  row none; no hunt
+  bag [0]371x1/59 [1]385x3/0 [2]374x1/0
+  ground
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 58 0 0 0 0 0
+SendInventorySlotChanged 71 2 374 2 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+= caught
+  row none; no hunt
+  bag [0]371x1/58 [1]385x3/0 [2]374x2/0
+  ground
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 406
+  row none; no hunt
+  bag [0]371x1/58 [1]385x3/0 [2]374x2/0
+  ground
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 57 0 0 0 0 0
+SendInventorySlotChanged 71 2 374 3 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+= caught
+  row none; no hunt
+  bag [0]371x1/57 [1]385x3/0 [2]374x3/0
+  ground
+# rain, roofed=True
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 279
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 59 0 0 0 0 0
+SendInventorySlotChanged 71 2 374 1 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+SendCodexProgress 71 ItemDiscovered 374 1 []
+= caught
+  row none; no hunt
+  bag [0]371x1/59 [1]385x3/0 [2]374x1/0
+  ground
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 572
+  row none; no hunt
+  bag [0]371x1/59 [1]385x3/0 [2]374x1/0
+  ground
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 58 0 0 0 0 0
+SendInventorySlotChanged 71 2 374 2 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+= caught
+  row none; no hunt
+  bag [0]371x1/58 [1]385x3/0 [2]374x2/0
+  ground
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 783
+  row none; no hunt
+  bag [0]371x1/58 [1]385x3/0 [2]374x2/0
+  ground
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 57 0 0 0 0 0
+SendInventorySlotChanged 71 3 375 1 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 375
+SendCodexProgress 71 ItemDiscovered 375 1 []
+= caught
+  row none; no hunt
+  bag [0]371x1/57 [1]385x3/0 [2]374x2/0 [3]375x1/0
+  ground
+# a full bag
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 279
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0 [2]4x99/0 [3]4x99/0 [4]4x99/0 [5]4x99/0 [6]4x99/0 [7]4x99/0 [8]4x99/0 [9]4x99/0 [10]4x99/0 [11]4x99/0 [12]4x99/0 [13]4x99/0 [14]4x99/0 [15]4x99/0 [16]4x99/0 [17]4x99/0 [18]4x99/0 [19]4x99/0 [20]4x99/0 [21]4x99/0 [22]4x99/0 [23]4x99/0 [24]4x99/0 [25]4x99/0 [26]4x99/0 [27]4x99/0 [28]4x99/0 [29]4x99/0 [30]4x99/0 [31]4x99/0 [32]4x99/0 [33]4x99/0 [34]4x99/0 [35]4x99/0
+  ground
+> reel Ok
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1002;Kind=LootDrop;ArchetypeId=374;Name="Minnow";PositionX=-752;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=59966;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendInventorySlotChanged 71 0 371 1 59 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+= caught
+  row none; no hunt
+  bag [0]371x1/59 [1]385x3/0 [2]4x99/0 [3]4x99/0 [4]4x99/0 [5]4x99/0 [6]4x99/0 [7]4x99/0 [8]4x99/0 [9]4x99/0 [10]4x99/0 [11]4x99/0 [12]4x99/0 [13]4x99/0 [14]4x99/0 [15]4x99/0 [16]4x99/0 [17]4x99/0 [18]4x99/0 [19]4x99/0 [20]4x99/0 [21]4x99/0 [22]4x99/0 [23]4x99/0 [24]4x99/0 [25]4x99/0 [26]4x99/0 [27]4x99/0 [28]4x99/0 [29]4x99/0 [30]4x99/0 [31]4x99/0 [32]4x99/0 [33]4x99/0 [34]4x99/0 [35]4x99/0
+  ground 374
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 572
+  row none; no hunt
+  bag [0]371x1/59 [1]385x3/0 [2]4x99/0 [3]4x99/0 [4]4x99/0 [5]4x99/0 [6]4x99/0 [7]4x99/0 [8]4x99/0 [9]4x99/0 [10]4x99/0 [11]4x99/0 [12]4x99/0 [13]4x99/0 [14]4x99/0 [15]4x99/0 [16]4x99/0 [17]4x99/0 [18]4x99/0 [19]4x99/0 [20]4x99/0 [21]4x99/0 [22]4x99/0 [23]4x99/0 [24]4x99/0 [25]4x99/0 [26]4x99/0 [27]4x99/0 [28]4x99/0 [29]4x99/0 [30]4x99/0 [31]4x99/0 [32]4x99/0 [33]4x99/0 [34]4x99/0 [35]4x99/0
+  ground 374
+> reel Ok
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1003;Kind=LootDrop;ArchetypeId=374;Name="Minnow";PositionX=-752;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=59966;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendInventorySlotChanged 71 0 371 1 58 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+= caught
+  row none; no hunt
+  bag [0]371x1/58 [1]385x3/0 [2]4x99/0 [3]4x99/0 [4]4x99/0 [5]4x99/0 [6]4x99/0 [7]4x99/0 [8]4x99/0 [9]4x99/0 [10]4x99/0 [11]4x99/0 [12]4x99/0 [13]4x99/0 [14]4x99/0 [15]4x99/0 [16]4x99/0 [17]4x99/0 [18]4x99/0 [19]4x99/0 [20]4x99/0 [21]4x99/0 [22]4x99/0 [23]4x99/0 [24]4x99/0 [25]4x99/0 [26]4x99/0 [27]4x99/0 [28]4x99/0 [29]4x99/0 [30]4x99/0 [31]4x99/0 [32]4x99/0 [33]4x99/0 [34]4x99/0 [35]4x99/0
+  ground 374 374
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 783
+  row none; no hunt
+  bag [0]371x1/58 [1]385x3/0 [2]4x99/0 [3]4x99/0 [4]4x99/0 [5]4x99/0 [6]4x99/0 [7]4x99/0 [8]4x99/0 [9]4x99/0 [10]4x99/0 [11]4x99/0 [12]4x99/0 [13]4x99/0 [14]4x99/0 [15]4x99/0 [16]4x99/0 [17]4x99/0 [18]4x99/0 [19]4x99/0 [20]4x99/0 [21]4x99/0 [22]4x99/0 [23]4x99/0 [24]4x99/0 [25]4x99/0 [26]4x99/0 [27]4x99/0 [28]4x99/0 [29]4x99/0 [30]4x99/0 [31]4x99/0 [32]4x99/0 [33]4x99/0 [34]4x99/0 [35]4x99/0
+  ground 374 374
+> reel Ok
+SendEntitySpawn 71 EntitySpawnSnapshot{NetworkId=1004;Kind=LootDrop;ArchetypeId=375;Name="River Perch";PositionX=-752;PositionY=784;VelocityX=0;VelocityY=0;Radius=8;CurrentHealth=100;MaxHealth=100;EquippedHeadId=0;EquippedChestId=0;EquippedLegsId=0;EquippedFeetId=0;EquippedWeaponId=0;Level=1;LootCount=1;WeaponUpgradeLevel=0;LootCurrency=None;LootOwnerNetworkId=1001;LootProtectionMs=59966;Look=CharacterLook{RaceId=0;BodyType=0;OptionCount=0;};MonsterRank=0;WeaponEnchantLines=0;ArmorFx=ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;};VisualEffects=0;Power=0;}
+SendInventorySlotChanged 71 0 371 1 57 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 375
+= caught
+  row none; no hunt
+  bag [0]371x1/57 [1]385x3/0 [2]4x99/0 [3]4x99/0 [4]4x99/0 [5]4x99/0 [6]4x99/0 [7]4x99/0 [8]4x99/0 [9]4x99/0 [10]4x99/0 [11]4x99/0 [12]4x99/0 [13]4x99/0 [14]4x99/0 [15]4x99/0 [16]4x99/0 [17]4x99/0 [18]4x99/0 [19]4x99/0 [20]4x99/0 [21]4x99/0 [22]4x99/0 [23]4x99/0 [24]4x99/0 [25]4x99/0 [26]4x99/0 [27]4x99/0 [28]4x99/0 [29]4x99/0 [30]4x99/0 [31]4x99/0 [32]4x99/0 [33]4x99/0 [34]4x99/0 [35]4x99/0
+  ground 374 374 375
