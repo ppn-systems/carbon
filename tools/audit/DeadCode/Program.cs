@@ -123,7 +123,7 @@ internal static class Program
                 foreach (SyntaxNode node in tree.GetRoot().DescendantNodes())
                 {
                     if (node is not (SimpleNameSyntax or ObjectCreationExpressionSyntax or ImplicitObjectCreationExpressionSyntax
-                        or ConstructorInitializerSyntax or ElementAccessExpressionSyntax or ForEachStatementSyntax
+                        or ConstructorInitializerSyntax or ElementAccessExpressionSyntax or CommonForEachStatementSyntax
                         or PrimaryConstructorBaseTypeSyntax or ImplicitElementAccessSyntax or AttributeSyntax))
                     {
                         continue;
@@ -136,7 +136,7 @@ internal static class Program
                         Record(candidate, node, model, origin, uses, usedParameters);
                     }
 
-                    if (node is ForEachStatementSyntax loop)
+                    if (node is CommonForEachStatementSyntax loop)
                     {
                         ForEachStatementInfo each = model.GetForEachStatementInfo(loop);
                         Record(each.GetEnumeratorMethod, node, model, origin, uses, usedParameters);
