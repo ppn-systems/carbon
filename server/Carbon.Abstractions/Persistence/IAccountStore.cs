@@ -33,7 +33,7 @@ public interface IAccountStore
     /// </summary>
     /// <param name="accountId">Account identifier.</param>
     /// <param name="ct">Cancellation token.</param>
-    Task<AccountRecord?> FindStoredByIdAsync(System.Guid accountId, CancellationToken ct = default) => this.FindByIdAsync(accountId, ct);
+    Task<AccountRecord?> FindStoredByIdAsync(System.Guid accountId, CancellationToken ct = default);
 
     /// <summary>
     /// Inserts a new account record if the normalized username is not already taken.

@@ -77,7 +77,7 @@ public sealed class CachedAccountStore : IAccountStore
     /// <inheritdoc />
     public async Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default)
     {
-        AccountRecord? stored = await _inner.FindByIdAsync(accountId, ct).ConfigureAwait(false);
+        AccountRecord? stored = await _inner.FindStoredByIdAsync(accountId, ct).ConfigureAwait(false);
 
         // Something changed the row behind the cache; the next read takes it from the database.
         if (_cache.TryGetValue(("acct:id", accountId), out AccountRecord? cached) && cached != stored)

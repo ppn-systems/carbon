@@ -293,6 +293,34 @@ public sealed class PasswordChangeTests
         hasher.Received(1).Verify(Old, new PasswordVerifier("renewed"));
     }
 
+    // The stored value changes while the new password is being hashed: a renewal of the same password, or another password.
+    [Theory]
+    [OnEachProvider(Old, PasswordChangeCode.Ok, New)]
+    [OnEachProvider("somebody elses", PasswordChangeCode.WrongPassword, "somebody elses")]
+    public async Task Change_StoredValueChangedBetweenTheCheckAndTheWrite_AcceptsOnlyARenewal(
+        DatabaseProvider provider, string landing, PasswordChangeCode expected, string opensAfterwards)
+    {
+        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        IAccountStore accounts = server.Accounts;
+        PasswordVerifier before = (await accounts.FindByIdAsync(account).ConfigureAwait(true))!.PasswordVerifier;
+        InterruptedHasher hasher = new(inner =>
+            accounts.TryRenewPasswordAsync(account, before, inner.Hash(landing)).GetAwaiter().GetResult().Should().BeTrue());
+        using PasswordHashGate gate = new();
+        PasswordChangeService passwords = new(
+            accounts,
+            hasher,
+            server.Database.RememberTokens,
+            new LoginAttemptGate(new LoginRateLimiter(), TimeProvider.System),
+            gate,
+            new KickedAccounts(TimeProvider.System),
+            server.Disconnect);
+
+        (await passwords.ChangeAsync(account, KeptConnection, Old, New, clientAddress: null).ConfigureAwait(true)).Should().Be(expected);
+
+        (await server.SignInAsync(opensAfterwards).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+    }
+
     [Theory]
     [OnEachProvider]
     public async Task TryChangePassword_VerifierNoLongerStored_ChangesNothing(DatabaseProvider provider)
@@ -335,6 +363,21 @@ public sealed class PasswordChangeTests
             verifier.Stored.Length == 0 ? PasswordCheck.Right : PasswordCheck.Wrong;
     }
 
+    /// <summary>The real hasher; something else happens just before it makes its first verifier.</summary>
+    private sealed class InterruptedHasher(Action<IPasswordHasher> meanwhile) : IPasswordHasher
+    {
+        private readonly Pbkdf2PasswordHasher _inner = new();
+        private Action<IPasswordHasher>? _meanwhile = meanwhile;
+
+        public PasswordVerifier Hash(string password)
+        {
+            Interlocked.Exchange(ref _meanwhile, null)?.Invoke(_inner);
+            return _inner.Hash(password);
+        }
+
+        public PasswordCheck Verify(string password, PasswordVerifier verifier) => _inner.Verify(password, verifier);
+    }
+
     private sealed class Server : IDisposable
     {
         private readonly PersistenceStores _stores;
@@ -367,6 +410,9 @@ public sealed class PasswordChangeTests
         }
 
         public TestDatabase Database { get; }
+
+        /// <summary>The account store the server itself runs on, cache included.</summary>
+        public IAccountStore Accounts => _stores.Accounts;
 
         public Clock Time { get; } = new();
 

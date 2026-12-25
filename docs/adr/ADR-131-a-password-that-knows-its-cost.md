@@ -32,7 +32,8 @@ alone went on signing in with the old row.
   still stored (`TryRenewPasswordAsync`) and leaves the remember-me tokens alone. A failure is logged with the account id;
   the next sign-in tries again. A cost above the setting stays.
 - **D5 — A value that changed during a sign-in** is checked again, so a renewal does not refuse a second sign-in that ran
-  beside it, and a changed password still does (ADR-127 D5). A change of password (ADR-127) compares the verifier.
+  beside it, and a changed password still does (ADR-127 D5). A change of password (ADR-127) compares the verifier; when its write is refused because the
+  value changed and the current password still opens the new one, it writes once more over that, without another try.
 - **D6 — An account is in the cache once**, by id; the entry by name only names the id, so one row and one time hold for
   both keys. A sign-in asks the database for the account again at the moment of its answer (`FindStoredByIdAsync`): ban,
   role and verifier are taken from that row, for a password, a remember-me token and the singleplayer account.
@@ -55,7 +56,5 @@ alone went on signing in with the old row.
 - An operator raises the cost at any time.
 - Until an account with an old cost has signed in once, a wrong password for it answers faster than an unknown name does:
   the unknown name is checked against a verifier made at today's setting.
-- A password change that is sent while the renewal after the same account's sign-in is still writing is answered as a
-  wrong password; sent again, it works.
 - Each sign-in reads the account from the database once more.
 - Every existing database is refused; a new one is created (ADR-119).

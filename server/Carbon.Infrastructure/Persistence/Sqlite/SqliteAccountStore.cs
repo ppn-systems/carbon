@@ -51,6 +51,9 @@ public sealed class SqliteAccountStore : IAccountStore
     }
 
     /// <inheritdoc/>
+    public Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default) => this.FindByIdAsync(accountId, ct);
+
+    /// <inheritdoc/>
     public async Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(account);

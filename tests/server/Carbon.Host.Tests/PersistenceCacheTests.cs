@@ -385,6 +385,8 @@ public sealed class PersistenceCacheTests
                     : null);
         }
 
+        public Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default) => this.FindByIdAsync(accountId, ct);
+
         public Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
         {
             this.TryCreateCalls++;

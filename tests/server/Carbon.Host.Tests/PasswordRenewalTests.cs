@@ -264,6 +264,8 @@ public sealed class PasswordRenewalTests
 
         public Task<AccountRecord?> FindByIdAsync(Guid accountId, CancellationToken ct = default) => inner.FindByIdAsync(accountId, ct);
 
+        public Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default) => inner.FindStoredByIdAsync(accountId, ct);
+
         public Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default) => inner.TryCreateAsync(account, ct);
 
         public Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default) =>

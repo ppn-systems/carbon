@@ -27,6 +27,8 @@ internal sealed class InMemoryAccountStore : IAccountStore
     public Task<AccountRecord?> FindByIdAsync(Guid accountId, CancellationToken ct = default) =>
         Task.FromResult(_byId.TryGetValue(accountId, out AccountRecord? r) ? r : null);
 
+    public Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default) => this.FindByIdAsync(accountId, ct);
+
     public Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
     {
         if (_byName.ContainsKey(account.NormalizedUsername))

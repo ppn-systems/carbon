@@ -128,7 +128,8 @@ public sealed class PasswordChangeService : IPasswordChangeService
         else
         {
             PasswordVerifier verifier = await _hashGate.RunAsync(() => _hasher.Hash(newPassword), ct).ConfigureAwait(false);
-            if (!await _accounts.TryChangePasswordAsync(accountId, expected, verifier, ct).ConfigureAwait(false))
+            if (!await _accounts.TryChangePasswordAsync(accountId, expected, verifier, ct).ConfigureAwait(false) &&
+                !await this.TryChangeRenewedAsync(accountId, currentPassword, expected, verifier, ct).ConfigureAwait(false))
             {
                 return PasswordChangeCode.WrongPassword;
             }
@@ -149,5 +150,25 @@ public sealed class PasswordChangeService : IPasswordChangeService
         }
 
         return PasswordChangeCode.Ok;
+    }
+
+    // A renewal of the same password (ADR-131) may have landed since it was checked: then write once more, over that value.
+    private async Task<bool> TryChangeRenewedAsync(
+        Guid accountId,
+        string currentPassword,
+        PasswordVerifier expected,
+        PasswordVerifier verifier,
+        CancellationToken ct)
+    {
+        AccountRecord? stored = await _accounts.FindStoredByIdAsync(accountId, ct).ConfigureAwait(false);
+        if (stored is null || stored.PasswordVerifier.Equals(expected))
+        {
+            return false;
+        }
+
+        PasswordVerifier renewed = stored.PasswordVerifier;
+        PasswordCheck check = await _hashGate.RunAsync(() => _hasher.Verify(currentPassword, renewed), ct).ConfigureAwait(false);
+        return check != PasswordCheck.Wrong &&
+            await _accounts.TryChangePasswordAsync(accountId, renewed, verifier, ct).ConfigureAwait(false);
     }
 }
