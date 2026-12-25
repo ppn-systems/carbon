@@ -15,6 +15,10 @@
         <None Include="CommandArgumentTable.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
+        <!-- FarmingWorldTests: what a run over a field sends, stores and carries. -->
+        <None Include="FarmingRecordedRun.txt" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <ItemGroup>
         <!-- HostSignalShutdownTests signs real clients into a host process. -->
         <PackageReference Include="Nalix.SDK" />
     </ItemGroup>

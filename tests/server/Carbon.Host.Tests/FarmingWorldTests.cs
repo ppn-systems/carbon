@@ -592,12 +592,17 @@ public sealed partial class FarmingWorldTests
         private readonly bool _weatherOn;
         private readonly int _plotLimit;
         private readonly Carbon.Abstractions.World.Sinks.IWorldOutboundSink? _sink;
-        private readonly Dictionary<ulong, Guid> _ids = new() { [Owner] = Guid.NewGuid(), [Other] = Guid.NewGuid() };
+        private readonly Dictionary<ulong, Guid> _ids;
         private readonly RecordingOutboundSink _recording = new();
         private ulong _sequence;
 
-        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, Carbon.Abstractions.World.Sinks.IWorldOutboundSink? sink = null, ITreasureHuntStore? hunts = null)
+        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, Carbon.Abstractions.World.Sinks.IWorldOutboundSink? sink = null, ITreasureHuntStore? hunts = null, bool fixedIds = false)
         {
+            _ids = new()
+            {
+                [Owner] = fixedIds ? new Guid("00000000-0000-0000-0000-000000000081") : Guid.NewGuid(),
+                [Other] = fixedIds ? new Guid("00000000-0000-0000-0000-000000000082") : Guid.NewGuid(),
+            };
             _hunts = hunts;
             _weatherOn = weather;
             _plotLimit = plotLimit;
