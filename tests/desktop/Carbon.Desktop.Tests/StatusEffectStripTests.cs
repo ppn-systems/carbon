@@ -24,9 +24,9 @@ public sealed class StatusEffectStripTests
     ];
 
     [Theory]
-    [InlineData(1280, true, 290f)]
-    [InlineData(1920, true, 290f)]
-    [InlineData(1920, false, 76f)]
+    [InlineData(1280, true, 240f)]
+    [InlineData(1920, true, 240f)]
+    [InlineData(1920, false, 48f)]
     [InlineData(1280, false, 96f)]
     public void Panel_OpensLeftOfTheStripClearOfTheMinimapClockIconsAndTargetCard(int width, bool showMinimap, float expectedTop)
     {
@@ -61,9 +61,9 @@ public sealed class StatusEffectStripTests
     [Fact]
     public void HitTest_NarrowWindow_OnlyIconsThatFitAreClickable()
     {
-        int width = 160;
+        int width = 176;
         int fit = StatusEffectStripLayout.Capacity(width);
-        fit.Should().Be(9, "a 128 px strip holds three icons a row on three rows");
+        fit.Should().Be(9, "a 144 px strip holds three icons a row on three rows");
         StatusEffectStripLayout.HitTest(Centre(StatusEffectStripLayout.Icon(fit, width, showMinimap: true)), 12, width, showMinimap: true)
             .Should().Be(-1, "an icon that does not fit is not drawn or clickable");
     }

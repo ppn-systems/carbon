@@ -34,6 +34,7 @@ using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -260,9 +261,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
             InventoryContainer seededBag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(seededBag);
             _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.WoodLog, 8), 99);
-            _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.StoneChunk, 6), 99);
-            _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.IronOre, 4), 99);
-            _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(StarterGameCatalog.IronIngot, 4), 99); // the iron sword forges with iron ingots
+            _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(TestItemIds.StoneChunk, 6), 99);
+            _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(TestItemIds.IronOre, 4), 99);
+            _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(TestItemIds.IronIngot, 4), 99); // the iron sword forges with iron ingots
             byte[] bagBytes = InventoryBinaryCodec.Serialize(seededBag);
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -373,7 +374,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.EnqueueAttackInput(404UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId)).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.SkillCasts.Should().BeEmpty("unlearned rank-0 skills cannot be cast for free");
-            world.TryAllocateCharacterPoint(404UL, PointAllocationKind.Skill, SkillCatalog.ThunderstrikeId, 1).Should().Be(OpStatus.Forbidden);
+            world.TryAllocateCharacterPoint(404UL, PointAllocationKind.Skill, TestSkillIds.ThunderstrikeId, 1).Should().Be(OpStatus.Forbidden);
 
             // Under ADR-048, skills unlock via Skill Scrolls and upgrade via progressive SP across all 9 bar slots.
             InventoryContainer advBag = new(PlayerInventoryLayout.TotalCapacity);
@@ -394,12 +395,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
             advEnter.Status.Should().Be(OpStatus.Ok);
 
             // Spending SP without unlocking via Skill Scroll is forbidden.
-            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
+            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, TestSkillIds.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
 
             // Consume Arcane Nova and Whirlwind scrolls cleanly to reach Rank 1; reuse of Arcane Nova scroll is refused.
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), 5).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
-            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
+            world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, TestSkillIds.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
             for (int cdTick = 0; cdTick < 30; cdTick++)
             {
                 world.StepFixedTick();
@@ -411,11 +412,15 @@ public sealed class AuthoritativeWorldMultiplayerTests
             List<(ushort SlotIndex, ItemSlot Slot)> advInv = [];
             world.TryGetInventorySnapshot(405UL, advInv).Should().BeTrue();
             advInv.Single(s => s.SlotIndex == 5).Slot.Quantity.Should().Be(1);
+            for (int cdTick = 0; cdTick < 30; cdTick++)
+            {
+                world.StepFixedTick(); // a refused scroll starts its wait too, as the client does
+            }
 
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), 8).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             world.TryAllocateCharacterPoint(405UL, PointAllocationKind.Skill, SkillCatalog.WhirlwindId, 1).Should().Be(OpStatus.Forbidden);
-            world.TryEquipSkillSlot(405UL, 0, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Ok);
+            world.TryEquipSkillSlot(405UL, 0, TestSkillIds.ArcaneNovaId).Should().Be(OpStatus.Ok);
             world.TryEquipSkillSlot(405UL, 8, SkillCatalog.WhirlwindId).Should().Be(OpStatus.Ok);
             world.EnqueueAttackInput(405UL, 0UL, new Vector2(mobSpawn.Value.PositionX, mobSpawn.Value.PositionY), AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId)).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
@@ -465,11 +470,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             InventoryContainer seeded = new(PlayerInventoryLayout.TotalCapacity);
             seeded.SetSlot(0, new ItemSlot(StarterGameCatalog.IronSword, 1, 0UL, 200f, UpgradeLevel: 3));
-            seeded.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 50));
-            seeded.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 50));
-            seeded.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 50));
+            seeded.SetSlot(9, new ItemSlot(TestItemIds.IronOre, 50));
+            seeded.SetSlot(10, new ItemSlot(TestItemIds.ManaCrystal, 50));
+            seeded.SetSlot(11, new ItemSlot(TestItemIds.StoneChunk, 50));
             seeded.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 50));
-            seeded.SetSlot(13, new ItemSlot(StarterGameCatalog.IronIngot, 50)); // tier-2 forge ingot
+            seeded.SetSlot(13, new ItemSlot(TestItemIds.IronIngot, 50)); // tier-2 forge ingot
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
             CharacterRecord hero = new(
@@ -497,7 +502,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.Chunks.Buildings.ForcePlaceStructure(wallTx, wallTy, StructureKind.ForgeAnvil);
             List<(ushort SlotIndex, ItemSlot Slot)> refunded = [];
             world.TryGetInventorySnapshot(701UL, refunded).Should().BeTrue();
-            refunded.Where(s => s.Slot.ItemId == StarterGameCatalog.StoneChunk).Sum(s => s.Slot.Quantity).Should().Be(50);
+            refunded.Where(s => s.Slot.ItemId == TestItemIds.StoneChunk).Sum(s => s.Slot.Quantity).Should().Be(50);
 
             // +3 -> +4 is a safe level (enhancement.json): a failed roll spends the costs but keeps +3. Fixed seeds keep it deterministic.
             List<(ushort SlotIndex, ItemSlot Slot)> postFailInv = [];
@@ -554,11 +559,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             InventoryContainer seeded = new(PlayerInventoryLayout.TotalCapacity);
             seeded.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(StarterGameCatalog.IronChestplate, 1, 0UL, 200f, UpgradeLevel: 3));
-            seeded.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 50));
-            seeded.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 50));
-            seeded.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 50));
+            seeded.SetSlot(9, new ItemSlot(TestItemIds.IronOre, 50));
+            seeded.SetSlot(10, new ItemSlot(TestItemIds.ManaCrystal, 50));
+            seeded.SetSlot(11, new ItemSlot(TestItemIds.StoneChunk, 50));
             seeded.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 50));
-            seeded.SetSlot(13, new ItemSlot(StarterGameCatalog.IronIngot, 50));
+            seeded.SetSlot(13, new ItemSlot(TestItemIds.IronIngot, 50));
             byte[] bytes = InventoryBinaryCodec.Serialize(seeded);
 
             CharacterRecord Make(string name) => new(
@@ -614,11 +619,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             InventoryContainer seeded = new(PlayerInventoryLayout.TotalCapacity);
             seeded.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(StarterGameCatalog.IronChestplate, 1, 0UL, 200f, UpgradeLevel: 3));
-            seeded.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 50));
-            seeded.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 50));
-            seeded.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 50));
+            seeded.SetSlot(9, new ItemSlot(TestItemIds.IronOre, 50));
+            seeded.SetSlot(10, new ItemSlot(TestItemIds.ManaCrystal, 50));
+            seeded.SetSlot(11, new ItemSlot(TestItemIds.StoneChunk, 50));
             seeded.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 50));
-            seeded.SetSlot(13, new ItemSlot(StarterGameCatalog.IronIngot, 50));
+            seeded.SetSlot(13, new ItemSlot(TestItemIds.IronIngot, 50));
             ushort scroll = (ushort)world.ItemRules.ItemCatalog.ResolveId("enchant_scroll_minor");
             seeded.SetSlot(14, new ItemSlot(scroll, 5));
             byte[] bytes = InventoryBinaryCodec.Serialize(seeded);
@@ -676,11 +681,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
             InventoryContainer scoutInv = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(scoutInv, startingClass: 1);
             scoutInv.SetSlot(3, new ItemSlot(StarterGameCatalog.ArcaneStaff, 1, 0UL, 190f));
-            scoutInv.SetSlot(4, new ItemSlot(StarterGameCatalog.IronHammer, 1, 0UL, 220f));
-            scoutInv.SetSlot(9, new ItemSlot(StarterGameCatalog.IronOre, 30));
-            scoutInv.SetSlot(10, new ItemSlot(StarterGameCatalog.ManaCrystal, 30));
-            scoutInv.SetSlot(11, new ItemSlot(StarterGameCatalog.StoneChunk, 30));
-            scoutInv.SetSlot(12, new ItemSlot(StarterGameCatalog.IronIngot, 10)); // the anvil takes smelted ingots (ADR-053)
+            scoutInv.SetSlot(4, new ItemSlot(TestItemIds.IronHammer, 1, 0UL, 220f));
+            scoutInv.SetSlot(9, new ItemSlot(TestItemIds.IronOre, 30));
+            scoutInv.SetSlot(10, new ItemSlot(TestItemIds.ManaCrystal, 30));
+            scoutInv.SetSlot(11, new ItemSlot(TestItemIds.StoneChunk, 30));
+            scoutInv.SetSlot(12, new ItemSlot(TestItemIds.IronIngot, 10)); // the anvil takes smelted ingots (ADR-053)
             scoutInv.SetSlot(13, new ItemSlot(ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("copper_ingot"), 10)); // tier-1 forge ingot
             byte[] rangerBytes = InventoryBinaryCodec.Serialize(scoutInv);
 
@@ -1008,7 +1013,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Attribute, (ushort)PrimaryAttributeId.MaxHealth, 2).Should().Be(OpStatus.Ok);
             world.EnqueueAttackInput(601UL, 0UL, world.DefaultSpawnWorldPosition, 8).Should().Be(OpStatus.Ok);
             world.StepFixedTick();
-            world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Skill, SkillCatalog.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
+            world.TryAllocateCharacterPoint(601UL, PointAllocationKind.Skill, TestSkillIds.ArcaneNovaId, 1).Should().Be(OpStatus.Forbidden);
             sink.StatsSyncs.Should().Contain(s => s.ConnectionId == 601UL && s.VitPoints == 2);
 
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -1020,8 +1025,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             CharacterProgressionState reloadedProg = new();
             CharacterProgressionBinaryCodec.TryDeserializeInto(reloaded.ProgressionBlob ?? [], reloadedProg).Should().BeTrue();
             reloadedProg.GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(2);
-            reloadedProg.GetSkillRank(SkillCatalog.ArcaneNovaId).Should().Be(1);
-            CharacterSkillMasks.HasSkill(reloadedProg.UnlockedSkillMask, SkillCatalog.ArcaneNovaId).Should().BeTrue();
+            reloadedProg.GetSkillRank(TestSkillIds.ArcaneNovaId).Should().Be(1);
+            CharacterSkillMasks.HasSkill(reloadedProg.UnlockedSkillMask, TestSkillIds.ArcaneNovaId).Should().BeTrue();
 
             EntitySpawnSnapshot? mobSpawn = null;
             for (int probeX = 2; probeX <= 7 && mobSpawn is null; probeX++)
@@ -2294,10 +2299,10 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public List<(ulong ConnectionId, CharacterQuest Quest)> QuestStatuses { get; } = [];
 
-        public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int Day, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
+        public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
 
-        public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs) =>
-            this.ShrineStatuses.Add((connectionId, phase, blessingId, day, tileXs, tileYs));
+        public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs) =>
+            this.ShrineStatuses.Add((connectionId, phase, blessingId, tileXs, tileYs));
 
         public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 

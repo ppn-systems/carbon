@@ -34,7 +34,6 @@ namespace Carbon.Application.World.Bounties;
 /// </summary>
 internal sealed class WorldBountyCoordinator : IWorldBountyService
 {
-
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;

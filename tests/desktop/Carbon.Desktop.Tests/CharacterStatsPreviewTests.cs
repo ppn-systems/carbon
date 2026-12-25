@@ -34,7 +34,7 @@ public sealed class CharacterStatsPreviewTests
         CharacterProgressionState expected = new();
         expected.SetAttribute(PrimaryAttributeId.MaxHealth, 5);
         expected.SetAttribute(PrimaryAttributeId.Attack, 6);
-        DerivedCharacterStats server = CharacterStatCalculator.Compute(s_rules, s_config, 20, Inventory(), 0, expected);
+        DerivedCharacterStats server = CharacterStatCalculator.Compute(s_rules, s_config, Inventory(), 0, expected);
         preview.Preview.Should().Be(server, "the client preview runs the same calculator the server runs");
         preview.PreviewAttribute.Should().Be(PrimaryAttributeId.MaxHealth);
         (preview.Preview.MaxHealth - preview.Current.MaxHealth).Should().BeApproximately(s_config.Attributes.MaxHealth.MaxHealth, 1e-3f);

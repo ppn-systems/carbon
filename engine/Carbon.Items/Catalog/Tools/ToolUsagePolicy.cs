@@ -14,17 +14,6 @@ namespace Carbon.Items.Catalog.Tools;
 /// </summary>
 public static class ToolUsagePolicy
 {
-
-    /// <summary>
-    /// Returns the item wieldable from <paramref name="slot"/> (ADR-080: player equip level locks retired).
-    /// </summary>
-    public static ItemSlot GetWieldable(ItemRules rules, in ItemSlot slot, ushort playerLevel)
-    {
-        ArgumentNullException.ThrowIfNull(rules);
-        _ = playerLevel;
-        return slot;
-    }
-
     /// <summary>Highest flora tier an empty hand can punch down (oak, birch, willow, palm and acacia trees).</summary>
     public const byte BareHandFloraTier = 1;
 

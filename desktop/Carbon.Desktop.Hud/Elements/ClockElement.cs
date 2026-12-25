@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Hud.Clock;
 using Carbon.Graphics.Batching.Sprites;
 
@@ -42,5 +43,6 @@ internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock
             f.World.AuthoritativeDayNumber,
             f.World.AuthoritativeMoonPhase,
             f.World.AuthoritativeNightEvent,
-            f.World.AuthoritativeNightEventPhase);
+            f.World.AuthoritativeNightEventPhase,
+            f.World.LocalPlayerInterpolatedPosition / MathF.Max(1f, f.World.ChunkWorld.TileSize));
 }

@@ -72,8 +72,8 @@ public sealed class ItemSetCatalogTests
     [Fact]
     public void EnchantProfile_LeatherAndChitin_ReachTheStaminaRegenAndThornsHooks()
     {
-        EnchantProfile leather = EnchantProfile.Sum(s_rules, Wear("leather_cap", "leather_tunic"), byte.MaxValue, 1);
-        EnchantProfile chitin = EnchantProfile.Sum(s_rules, Wear("chitin_warhelm", "chitin_cuirass", "chitin_greaves", "chitin_sabatons"), byte.MaxValue, 1);
+        EnchantProfile leather = EnchantProfile.Sum(s_rules, Wear("leather_cap", "leather_tunic"), byte.MaxValue);
+        EnchantProfile chitin = EnchantProfile.Sum(s_rules, Wear("chitin_warhelm", "chitin_cuirass", "chitin_greaves", "chitin_sabatons"), byte.MaxValue);
 
         leather.StaminaRegenScale.Should().BeApproximately(1.05f, 1e-6f);
         chitin[EnchantEffect.ThornsPercent].Should().Be(4f);

@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Items.Catalog.Tools;
@@ -87,11 +88,11 @@ public sealed class SkillCatalogTests
         SkillCatalog.CollectCharacterSkills(CharacterSkillMask.None, skills, raceId: 1);
         skills.Count.Should().Be(15, "Human (raceId=1) accesses all active and passive skills");
 
-        SkillCatalog.Skills.TryGet(SkillCatalog.FlameBurstId, out SkillDefinition? flameBurst).Should().BeTrue();
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 1, CharacterSkillMask.None)
+        SkillCatalog.Skills.TryGet(TestSkillIds.FlameBurstId, out SkillDefinition? flameBurst).Should().BeTrue();
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, CharacterSkillMask.None)
             .Should().BeTrue("player level gating is retired (ADR-080)");
 
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 99, level: 20, CharacterSkillMask.None)
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 99, CharacterSkillMask.None)
             .Should().BeFalse("unlisted raceId=99 cannot learn Human-only skills");
 
         List<SkillDefinition> otherRaceSkills = [];
@@ -102,7 +103,7 @@ public sealed class SkillCatalogTests
     [Fact]
     public void EvaluateRank_ScalesPowerCooldownAreaAndVisualTierAcrossRanks1To5()
     {
-        SkillCatalog.Skills.TryGet(SkillCatalog.VenomVolleyId, out SkillDefinition? volley).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(TestSkillIds.VenomVolleyId, out SkillDefinition? volley).Should().BeTrue();
         SkillSpec rank1 = volley!.EvaluateRank(1);
         SkillSpec rank3 = volley.EvaluateRank(3);
         SkillSpec rank6 = volley.EvaluateRank(6);
@@ -119,7 +120,7 @@ public sealed class SkillCatalogTests
         rank6.DamageMultiplier.Should().BeGreaterThan(rank3.DamageMultiplier);
         rank3.CooldownSeconds.Should().BeLessThan(rank1.CooldownSeconds);
 
-        SkillCatalog.Skills.TryGet(SkillCatalog.FlameBurstId, out SkillDefinition? flame).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(TestSkillIds.FlameBurstId, out SkillDefinition? flame).Should().BeTrue();
         SkillSpec f1 = flame!.EvaluateRank(1);
         SkillSpec f7 = flame.EvaluateRank(7);
         f7.Radius.Should().BeGreaterThan(f1.Radius);
@@ -150,13 +151,13 @@ public sealed class SkillCatalogTests
 
         state.TryAutoAssignSkill(1).Should().BeFalse("already assigned skills are not duplicated");
 
-        state.SetEquippedSkill(0, SkillCatalog.FlameBurstId);
-        state.GetEquippedSkill(0).Should().Be(SkillCatalog.FlameBurstId);
+        state.SetEquippedSkill(0, TestSkillIds.FlameBurstId);
+        state.GetEquippedSkill(0).Should().Be(TestSkillIds.FlameBurstId);
 
         // Moving an already equipped skill into slot 0 swaps rather than leaving duplicate slots.
-        state.SetEquippedSkill(0, SkillCatalog.ArcaneNovaId);
-        state.GetEquippedSkill(0).Should().Be(SkillCatalog.ArcaneNovaId);
-        state.GetEquippedSkill(1).Should().Be(SkillCatalog.FlameBurstId);
+        state.SetEquippedSkill(0, TestSkillIds.ArcaneNovaId);
+        state.GetEquippedSkill(0).Should().Be(TestSkillIds.ArcaneNovaId);
+        state.GetEquippedSkill(1).Should().Be(TestSkillIds.FlameBurstId);
 
         byte[] bytes = CharacterProgressionBinaryCodec.Serialize(state);
         CharacterProgressionState restored = new();
@@ -164,9 +165,9 @@ public sealed class SkillCatalogTests
 
         Span<ushort> restoredSlots = stackalloc ushort[CharacterProgressionState.MaxEquippedSkillSlots];
         restored.CopyEquippedSkills(restoredSlots);
-        restoredSlots[0].Should().Be(SkillCatalog.ArcaneNovaId);
-        restoredSlots[1].Should().Be(SkillCatalog.FlameBurstId);
-        restoredSlots[8].Should().Be(SkillCatalog.IronAegisId);
+        restoredSlots[0].Should().Be(TestSkillIds.ArcaneNovaId);
+        restoredSlots[1].Should().Be(TestSkillIds.FlameBurstId);
+        restoredSlots[8].Should().Be(TestSkillIds.IronAegisId);
     }
 
     [Fact]
@@ -200,10 +201,10 @@ public sealed class SkillCatalogTests
         }
 
         SkillCatalog.Skills.TryGet(SkillCatalog.WhirlwindId, out SkillDefinition? whirlwind).Should().BeTrue();
-        SkillCatalog.Skills.TryGet(SkillCatalog.ThunderstrikeId, out SkillDefinition? thunder).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(TestSkillIds.ThunderstrikeId, out SkillDefinition? thunder).Should().BeTrue();
         thunder!.EvaluateRank(1).CooldownSeconds.Should().BeGreaterThan(whirlwind!.EvaluateRank(1).CooldownSeconds, "stronger heavy skills scale with longer cooldowns");
 
-        SkillCatalog.Skills.TryGet(SkillCatalog.IronAegisId, out SkillDefinition? aegis).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(TestSkillIds.IronAegisId, out SkillDefinition? aegis).Should().BeTrue();
         aegis!.EvaluateRank(aegis.MaxRank).CooldownSeconds.Should().BeGreaterThanOrEqualTo(36.0f, "8s Iron Aegis buff stays a tactical defensive window");
 
         SkillCatalog.Skills.TryGet(SkillCatalog.VitalSurgeId, out SkillDefinition? surge).Should().BeTrue();

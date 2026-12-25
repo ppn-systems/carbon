@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -22,8 +23,7 @@ internal sealed class WorldBossWidget
     /// <summary>Card height.</summary>
     public const float Height = 104f;
 
-    private const float Width = 252f;
-    private const float MarginRight = 14f;
+    private const float Width = HudColumnLayout.ColumnWidth;
     private const float LineHeight = 19f;
     private const float Padding = 10f;
 
@@ -37,14 +37,15 @@ internal sealed class WorldBossWidget
     private readonly CachedText _standing = new();
 
     /// <summary>Gets the card.</summary>
-    public static RectangleF Rect(int viewportWidth, float top) => new(viewportWidth - Width - MarginRight, top, Width, Height);
+    public static RectangleF Rect(int viewportWidth, float top) => HudColumnLayout.GetCardRect(viewportWidth, top, Height);
 
     /// <summary>Draws the card.</summary>
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        skin.DrawCard(spriteBatch, Rect(viewportWidth, top), UiPalette.BorderActive, bodyAlpha: 224);
+        RectangleF card = Rect(viewportWidth, top);
+        HudPlate.Draw(spriteBatch, skin, in card, edge: HudCardColors.Bad);
     }
 
     /// <summary>Draws the lines of the current phase.</summary>

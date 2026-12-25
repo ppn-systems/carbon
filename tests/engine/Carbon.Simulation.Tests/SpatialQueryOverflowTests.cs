@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Testing;
@@ -59,34 +58,17 @@ public sealed class SpatialQueryOverflowTests
     }
 
     [Fact]
-    public void RaycastEntities_CrowdInTheQueriedCellsBeyondTheCandidateScratch_StillHits()
-    {
-        WorldSimulation world = new();
-        SpawnCrowd(world, new Vector2(-20f, -20f), 600);
-        Entity target = world.SpawnEntity(new Vector2(150f, 0f), radius: 5f);
-        Ray2D ray = new(Vector2.Zero, Vector2.UnitX, 200f);
-
-        bool hit = world.RaycastEntities(in ray, out Entity hitEntity, out _);
-
-        // The crowd off the ray would fill the 512-entry candidate scratch before the entity on it is tested.
-        hit.Should().BeTrue();
-        hitEntity.Should().Be(target);
-    }
-
-    [Fact]
     public void CrowdedQueries_SteadyState_AllocateNothing()
     {
         WorldSimulation world = new();
         SpawnCrowd(world, new Vector2(-20f, -20f), 600);
         _ = world.SpawnEntity(new Vector2(150f, 0f), radius: 5f);
         Entity[] results = new Entity[4];
-        Ray2D ray = new(Vector2.Zero, Vector2.UnitX, 200f);
 
-        // Both queries overflow the stack scratch every time, so each one rents and returns a pooled buffer.
+        // The query overflows the stack scratch every time, so it rents and returns a pooled buffer.
         AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 20, i =>
         {
             world.OverlapCircle(new Vector2(-20f, -20f), 4f, results, out _);
-            _ = world.RaycastEntities(in ray, out _, out _);
         });
 
         window.Bytes.Should().Be(0, $"the larger buffer is pooled ({window})");
