@@ -27,7 +27,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Fishing;
 
 /// <summary>Fishing (ADR-083): cast, wait, bite, reel. The server rolls the wait and the fish with the secret key.</summary>
-internal sealed class FishingService : ICasts
+internal sealed class FishingService
 {
     /// <summary>World units a fisher may be nudged before it counts as moving.</summary>
     private const float FishingDriftTolerance = 2f;
@@ -265,6 +265,9 @@ internal sealed class FishingService : ICasts
 
     /// <inheritdoc/>
     public void CancelCast(PlayerState state) => this.EndLocked(state, FishingPhase.Cancelled);
+
+    /// <summary>Ends a cast that something broke. Call under the world lock.</summary>
+    public void CancelCastLocked(PlayerState state) => this.EndLocked(state, FishingPhase.Cancelled);
 
     public void EndLocked(PlayerState state, FishingPhase result)
     {

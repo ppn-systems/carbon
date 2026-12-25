@@ -21,6 +21,7 @@ using Carbon.Items.Crafting;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Streaming;
 using Carbon.Application.World.Quests;
+using Carbon.Application.World.Fishing;
 
 namespace Carbon.Application.World.Inventory;
 
@@ -45,7 +46,7 @@ internal sealed class InventoryCommandService
     private readonly WorldCodexCoordinator _codex;
     private readonly PowerAwardService _power;
     private readonly IPlayerDeeds _deeds;
-    private readonly ICasts _fishing;
+    private readonly FishingService _fishing;
     private readonly float _tileSize;
     private readonly bool _isArena;
     private readonly ChestService _storage;
@@ -68,7 +69,7 @@ internal sealed class InventoryCommandService
         WorldCodexCoordinator codex,
         PowerAwardService power,
         IPlayerDeeds deeds,
-        ICasts fishing,
+        FishingService fishing,
         float tileSize,
         bool isArena,
         ChestService storage)
@@ -146,7 +147,7 @@ internal sealed class InventoryCommandService
 
                 if (state.Session.SelectedHotbarSlot != slotIndex)
                 {
-                    _fishing.CancelCast(state);
+                    _fishing.CancelCastLocked(state);
                 }
 
                 byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex);

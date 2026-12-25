@@ -28,6 +28,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Application.World.Combat;
+using Carbon.Application.World.Fishing;
 
 namespace Carbon.Application.World.Needs;
 
@@ -61,7 +62,7 @@ internal sealed class SurvivalService
     private readonly IPlayerFates _fates;
     private readonly CombatService _hits;
     private readonly Late<BoutService> _bouts;
-    private readonly ICasts _casts;
+    private readonly FishingService _casts;
     private readonly IPlayerVehicles _vehicles;
 
     public SurvivalService(
@@ -85,7 +86,7 @@ internal sealed class SurvivalService
         IPlayerFates fates,
         CombatService hits,
         Late<BoutService> bouts,
-        ICasts casts,
+        FishingService casts,
         IPlayerVehicles vehicles)
     {
         _gate = gate;
@@ -333,7 +334,7 @@ internal sealed class SurvivalService
     public void InterruptMealOnDamageLocked(PlayerState victim)
     {
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Damaged);
-        _casts.CancelCast(victim);
+        _casts.CancelCastLocked(victim);
         this.WakeLocked(victim);
     }
 

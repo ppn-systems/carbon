@@ -92,7 +92,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
     IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, IPlayerVehicles, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ISurvivalStates, IWarFallen, IArenaFallen, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
@@ -492,8 +492,6 @@ public sealed partial class AuthoritativeWorld :
     public OpStatus TryFishingReel(ulong connectionId) => _fishing.TryFishingReel(connectionId);
 
     private void StepFishingLocked() => _fishing.StepLocked();
-
-    private void EndFishingLocked(PlayerState state, FishingPhase result) => _fishing.EndLocked(state, result);
 
     // Weather.
 
@@ -1591,8 +1589,6 @@ public sealed partial class AuthoritativeWorld :
     private void UnsaddleForDuelLocked(PlayerState state) => _mounts.UnsaddleForDuelLocked(state);
 
     private void UnsaddleOnHitLocked(PlayerState victim) => _mounts.UnsaddleOnHitLocked(victim);
-
-    void ICasts.CancelCast(PlayerState state) => this.EndFishingLocked(state, FishingPhase.Cancelled);
 
     // Survival.
 
