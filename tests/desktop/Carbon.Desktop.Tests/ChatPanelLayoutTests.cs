@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration;

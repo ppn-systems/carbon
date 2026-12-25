@@ -100,10 +100,9 @@ public static class PlayerInventoryLayout
     /// <summary>
     /// Validates whether <paramref name="slot"/> may occupy <paramref name="slotIndex"/> (ADR-080: equip level locks retired).
     /// </summary>
-    public static bool CanAcceptSlotItem(ItemRules rules, int slotIndex, in ItemSlot slot, ushort playerLevel)
+    public static bool CanAcceptSlotItem(ItemRules rules, int slotIndex, in ItemSlot slot)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        _ = playerLevel;
         EquipmentSlotKind required = GetRequiredEquipKind(slotIndex);
         if (required == EquipmentSlotKind.None || slot.IsEmpty)
         {
@@ -123,7 +122,7 @@ public static class PlayerInventoryLayout
     /// Moves, merges, swaps, or equips between <paramref name="fromSlot"/> and <paramref name="toSlot"/>
     /// while strictly enforcing armor slot constraints (<c>36..39</c>).
     /// </summary>
-    public static bool TryMoveOrEquipSlot(ItemRules rules, InventoryContainer inventory, int fromSlot, int toSlot, ushort playerLevel)
+    public static bool TryMoveOrEquipSlot(ItemRules rules, InventoryContainer inventory, int fromSlot, int toSlot)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -141,7 +140,7 @@ public static class PlayerInventoryLayout
         }
 
         ItemSlot target = inventory.GetSlot(toSlot);
-        if (!CanAcceptSlotItem(rules, toSlot, in source, playerLevel) || !CanAcceptSlotItem(rules, fromSlot, in target, playerLevel))
+        if (!CanAcceptSlotItem(rules, toSlot, in source) || !CanAcceptSlotItem(rules, fromSlot, in target))
         {
             return false;
         }

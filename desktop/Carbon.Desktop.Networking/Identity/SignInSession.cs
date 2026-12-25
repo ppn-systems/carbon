@@ -88,8 +88,9 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedConnectionAsync(
-                ex, message => new ProfileStatusOutcome(false, ProfileAvailability.Locked, message)).ConfigureAwait(false);
+            await this.DropFailedConnectionAsync(ex).ConfigureAwait(false);
+            string message = ex is ServerBusyException ? ex.Message : GameText.Get("auth.server_unreachable");
+            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, message);
         }
     }
 
@@ -103,12 +104,12 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
         {
-            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_endpoint"));
+            return new AuthenticationOutcome(AuthenticationStatus.InvalidEndpoint);
         }
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
         {
-            return new AuthenticationOutcome(false, GameText.Get("auth.credentials_required"));
+            return new AuthenticationOutcome(AuthenticationStatus.CredentialsRequired);
         }
 
         try
@@ -122,10 +123,10 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             {
                 _connection.IsSignedIn = true;
                 _connection.RememberPasswordSignIn(host.Trim(), tcpPort, username.Trim(), password);
-                return new AuthenticationOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
+                return new AuthenticationOutcome(AuthenticationStatus.SignedIn, result.AccountId);
             }
 
-            return new AuthenticationOutcome(false, FormatAuthStatus(result.Status));
+            return Answered(result.Status);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -133,11 +134,11 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (RequestRejectedException ex)
         {
-            return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+            return await RejectedAsync(ex).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedConnectionAsync(ex, message => new AuthenticationOutcome(false, message)).ConfigureAwait(false);
+            return await this.FailedSignInAsync(ex).ConfigureAwait(false);
         }
     }
 
@@ -151,18 +152,18 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
         {
-            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_endpoint"));
+            return new AuthenticationOutcome(AuthenticationStatus.InvalidEndpoint);
         }
 
         string trimmedUser = username?.Trim() ?? string.Empty;
         if (trimmedUser.Length < CharacterNameRules.MinLength || trimmedUser.Length > 24)
         {
-            return new AuthenticationOutcome(false, GameText.Get("auth.username_length"));
+            return new AuthenticationOutcome(AuthenticationStatus.UsernameLength);
         }
 
         if (string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > 128)
         {
-            return new AuthenticationOutcome(false, GameText.Get("auth.password_length"));
+            return new AuthenticationOutcome(AuthenticationStatus.PasswordLength);
         }
 
         try
@@ -185,10 +186,10 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             {
                 _connection.IsSignedIn = true;
                 _connection.RememberPasswordSignIn(host.Trim(), tcpPort, trimmedUser, password);
-                return new AuthenticationOutcome(true, GameText.Get("auth.registered"), result.AccountId);
+                return new AuthenticationOutcome(AuthenticationStatus.Registered, result.AccountId);
             }
 
-            return new AuthenticationOutcome(false, FormatAuthStatus(result.Status));
+            return Answered(result.Status);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -196,11 +197,11 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (RequestRejectedException ex)
         {
-            return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+            return await RejectedAsync(ex).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedConnectionAsync(ex, message => new AuthenticationOutcome(false, message)).ConfigureAwait(false);
+            return await this.FailedSignInAsync(ex).ConfigureAwait(false);
         }
     }
 
@@ -213,12 +214,12 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
         {
-            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_endpoint"));
+            return new AuthenticationOutcome(AuthenticationStatus.InvalidEndpoint);
         }
 
         if (token.IsZero)
         {
-            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_credentials"));
+            return new AuthenticationOutcome(AuthenticationStatus.InvalidCredentials);
         }
 
         try
@@ -231,10 +232,10 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             {
                 _connection.IsSignedIn = true;
                 _connection.RememberTokenSignIn(host.Trim(), tcpPort, token);
-                return new AuthenticationOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
+                return new AuthenticationOutcome(AuthenticationStatus.SignedIn, result.AccountId);
             }
 
-            return new AuthenticationOutcome(false, FormatAuthStatus(result.Status), CredentialsRejected: result.Status == AuthStatus.InvalidCredentials);
+            return Answered(result.Status);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -242,11 +243,11 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (RequestRejectedException ex)
         {
-            return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+            return await RejectedAsync(ex).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedConnectionAsync(ex, message => new AuthenticationOutcome(false, message)).ConfigureAwait(false);
+            return await this.FailedSignInAsync(ex).ConfigureAwait(false);
         }
     }
 
@@ -267,6 +268,86 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             : null;
         reply.Token = Bytes32.Zero; // the pooled reply must not keep the secret
         return grant;
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<PasswordChangeOutcome> ChangePasswordAsync(
+        string currentPassword,
+        string newPassword,
+        string? rememberedUsername,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(currentPassword);
+        ArgumentNullException.ThrowIfNull(newPassword);
+        PasswordChangeCode code;
+        try
+        {
+            TcpSession tcp = this.RequireAuthenticatedTcpSession();
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(10000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+            using PacketScope<PasswordChangeRequest> lease = PacketFactory<PasswordChangeRequest>.Acquire();
+            lease.Value.CurrentPassword = currentPassword;
+            lease.Value.NewPassword = newPassword;
+            try
+            {
+                using PasswordChangeResult reply = await tcp.RequestAsync<PasswordChangeResult>(
+                    lease.Value,
+                    reqOpts,
+                    predicate: null,
+                    ct).ConfigureAwait(false);
+                code = reply.Code;
+            }
+            finally
+            {
+                // The pooled request must not keep the passwords.
+                lease.Value.CurrentPassword = string.Empty;
+                lease.Value.NewPassword = string.Empty;
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await Console.Error.WriteLineAsync($"[Auth] Password change got no answer: {ex.Message}").ConfigureAwait(false);
+            return new PasswordChangeOutcome(null);
+        }
+
+        if (code != PasswordChangeCode.Ok)
+        {
+            return new PasswordChangeOutcome(code);
+        }
+
+        // A typed sign-in reconnects with the password, a token one with its token, which the server has just revoked.
+        bool byPassword = _connection.LastPassword.Length > 0;
+        if (byPassword && newPassword.Length > 0)
+        {
+            _connection.RememberPasswordSignIn(_connection.ReconnectHost, _connection.ReconnectPort, _connection.LastUsername, newPassword);
+        }
+
+        bool byToken = !byPassword && !_connection.LastToken.IsZero;
+        if (!byToken && !string.Equals(rememberedUsername, _connection.LastUsername, StringComparison.OrdinalIgnoreCase))
+        {
+            return new PasswordChangeOutcome(code);
+        }
+
+        RememberTokenGrant? grant = null;
+        try
+        {
+            grant = await this.RequestRememberTokenAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException && !ct.IsCancellationRequested)
+        {
+            // The password is changed all the same; the next start asks for it.
+            await Console.Error.WriteLineAsync($"[Auth] No new remembered sign-in: {ex.Message}").ConfigureAwait(false);
+        }
+
+        if (byToken && grant is { } issued)
+        {
+            _connection.RememberTokenSignIn(_connection.ReconnectHost, _connection.ReconnectPort, issued.Token);
+        }
+
+        return new PasswordChangeOutcome(code, grant);
     }
 
     /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
@@ -339,7 +420,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
     }
 
     /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
-    public async Task<(bool Succeeded, string Message)> CreateCharacterAsync(
+    public async Task<CharacterCreationOutcome> CreateCharacterAsync(
         string characterName,
         CharacterLook look,
         CancellationToken ct = default)
@@ -348,12 +429,12 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         CharacterNameValidationError validationError = CharacterNameRules.Validate(characterName);
         if (validationError == CharacterNameValidationError.Length)
         {
-            return (false, GameText.Get("auth.name_length"));
+            return new CharacterCreationOutcome(CharacterCreationStatus.NameLength);
         }
 
         if (validationError == CharacterNameValidationError.InvalidCharacters)
         {
-            return (false, GameText.Get("auth.invalid_name"));
+            return new CharacterCreationOutcome(CharacterCreationStatus.InvalidName);
         }
 
         RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
@@ -374,33 +455,33 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (RequestRejectedException ex)
         {
-            return (false, RequestRejections.IsTooFast(ex)
-                ? GameText.Get(RequestRejections.TooFastKey)
-                : GameText.Format("auth.create_failed", new TextArg("status", ex.Reason.ToString())));
+            return RequestRejections.IsTooFast(ex)
+                ? new CharacterCreationOutcome(CharacterCreationStatus.TooFast)
+                : new CharacterCreationOutcome(CharacterCreationStatus.Refused, ex.Reason.ToString());
         }
         catch (TimeoutException)
         {
-            return (false, GameText.Get("auth.no_answer"));
+            return new CharacterCreationOutcome(CharacterCreationStatus.NoAnswer);
         }
 
         using MutationResult reply = created;
         if (reply.Status == OpStatus.Ok)
         {
             _lookChosen(look);
-            return (true, GameText.Format("auth.character_created", new TextArg("name", characterName)));
+            return new CharacterCreationOutcome(CharacterCreationStatus.Created);
         }
 
         if (reply.Status == OpStatus.Invalid)
         {
-            return (false, GameText.Get("auth.invalid_name"));
+            return new CharacterCreationOutcome(CharacterCreationStatus.InvalidName);
         }
 
         if (reply.Status == OpStatus.Conflict)
         {
-            return (false, GameText.Get("auth.name_taken"));
+            return new CharacterCreationOutcome(CharacterCreationStatus.NameTaken);
         }
 
-        return (false, GameText.Format("auth.create_failed", new TextArg("status", reply.Status.ToString())));
+        return new CharacterCreationOutcome(CharacterCreationStatus.Refused, reply.Status.ToString());
     }
 
     internal static async Task<AuthResult> RequestPasswordSignInAsync(TcpSession tcp, RequestOptions reqOpts, string username, string password, CancellationToken ct)
@@ -427,20 +508,23 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
     }
 
-    /// <summary>
-    /// Drops the failed connection and gives the caller's outcome the text for it: the refusal's own, or plain words.
-    /// </summary>
-    private async Task<TOutcome> FailedConnectionAsync<TOutcome>(Exception failure, Func<string, TOutcome> outcome)
+    // Drops the connection that failed. A server that said it is busy is not an error to log.
+    private async Task DropFailedConnectionAsync(Exception failure)
     {
         await _connection.TearDownTransportsAsync().ConfigureAwait(false);
-        if (failure is ServerBusyException)
+        if (failure is not ServerBusyException)
         {
-            return outcome(failure.Message);
+            // The exception text names sockets and addresses: log it for developers, show the player plain words.
+            await Console.Error.WriteLineAsync($"[Auth] Connection failed: {failure.Message}").ConfigureAwait(false);
         }
+    }
 
-        // The exception text names sockets and addresses: log it for developers, show the player plain words.
-        await Console.Error.WriteLineAsync($"[Auth] Connection failed: {failure.Message}").ConfigureAwait(false);
-        return outcome(GameText.Get("auth.server_unreachable"));
+    private async Task<AuthenticationOutcome> FailedSignInAsync(Exception failure)
+    {
+        await this.DropFailedConnectionAsync(failure).ConfigureAwait(false);
+        return failure is ServerBusyException busy
+            ? new AuthenticationOutcome(AuthenticationStatus.ServerBusy, RetryAfter: busy.RetryAfter)
+            : new AuthenticationOutcome(AuthenticationStatus.Unreachable);
     }
 
     // A rejected sign-in reached the server: the text says so instead of "unreachable".
@@ -472,17 +556,24 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         ProfileAvailability.Available or ProfileAvailability.Registered or _ => string.Empty,
     };
 
-    private static string FormatAuthStatus(AuthStatus status) => status switch
+    private static AuthenticationOutcome Answered(AuthStatus status) => status switch
     {
-        AuthStatus.InvalidCredentials => GameText.Get("auth.invalid_credentials"),
-        AuthStatus.AccountExists => GameText.Get("auth.username_exists"),
-        AuthStatus.Locked => GameText.Get("auth.locked"),
-        AuthStatus.InvalidInput => GameText.Get("auth.invalid_format"),
-        AuthStatus.ProtocolMismatch => GameText.Get("auth.version_mismatch"),
-        AuthStatus.ServerClosing => GameText.Get("auth.server_closing"),
-        AuthStatus.Ok => GameText.Format("auth.error_status", new TextArg("status", status.ToString())),
-        _ => GameText.Format("auth.error_status", new TextArg("status", status.ToString())),
+        AuthStatus.InvalidCredentials => new(AuthenticationStatus.InvalidCredentials),
+        AuthStatus.AccountExists => new(AuthenticationStatus.AccountExists),
+        AuthStatus.Locked => new(AuthenticationStatus.Locked),
+        AuthStatus.InvalidInput => new(AuthenticationStatus.InvalidFormat),
+        AuthStatus.ProtocolMismatch => new(AuthenticationStatus.VersionMismatch),
+        AuthStatus.ServerClosing => new(AuthenticationStatus.ServerClosing),
+        AuthStatus.Ok or _ => new(AuthenticationStatus.Refused, Reason: status.ToString()),
     };
+
+    private static async Task<AuthenticationOutcome> RejectedAsync(RequestRejectedException rejection)
+    {
+        await Console.Error.WriteLineAsync($"[Auth] Request rejected: {rejection.Reason}").ConfigureAwait(false);
+        return RequestRejections.IsTooFast(rejection)
+            ? new AuthenticationOutcome(AuthenticationStatus.TooFast)
+            : new AuthenticationOutcome(AuthenticationStatus.Refused, Reason: rejection.Reason.ToString());
+    }
 
     /// <summary>
     /// The auto-login starter look: the catalog's default, on the first race's body named <paramref name="bodyCode"/>

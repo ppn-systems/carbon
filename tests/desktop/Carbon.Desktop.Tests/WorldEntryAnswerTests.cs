@@ -3,34 +3,22 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
-using System.Net;
-using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Economy;
-using Carbon.Host;
-using Carbon.Host.Networking;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Desktop.Tests.Live;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Codec.Pooling;
-using Nalix.Hosting;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Xunit;
@@ -169,8 +157,8 @@ public sealed class WorldEntryAnswerTests
     private static async Task<Guid> SignUpAsync(MultiplayerSession client, ushort port, string name)
     {
         (await client.RegisterAsync("127.0.0.1", port, name, "password123").ConfigureAwait(false)).Succeeded.Should().BeTrue();
-        (bool created, string why) = await client.CreateCharacterAsync(name, new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(false);
-        created.Should().BeTrue(why);
+        CharacterCreationOutcome created = await client.CreateCharacterAsync(name, new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(false);
+        created.Succeeded.Should().BeTrue(created.Status.ToString());
         return (await client.ListCharactersAsync().ConfigureAwait(false))[0].CharacterId;
     }
 
@@ -248,64 +236,33 @@ public sealed class WorldEntryAnswerTests
         }
     }
 
+    /// <summary>The live server with a character store the test can stall or break, ticking until disposed.</summary>
     private sealed class LiveHost : IAsyncDisposable
     {
-        private readonly string _root;
-        private readonly SqliteConnectionFactory _database;
-        private readonly AuthService _auth;
-        private readonly NetworkApplication _app;
-        private readonly SessionTransportRegistry _transports;
+        private readonly LiveServer _server;
         private readonly CancellationTokenSource _stop = new();
         private readonly Task _ticking;
 
-        private LiveHost(
-            string root, SqliteConnectionFactory database, AuthService auth, NetworkApplication app, AuthoritativeWorld world,
-            HoldableCharacterStore characters, SessionTransportRegistry transports, ushort tcpPort)
+        private LiveHost(LiveServer server, HoldableCharacterStore characters)
         {
-            _root = root;
-            _database = database;
-            _auth = auth;
-            _app = app;
-            _transports = transports;
-            this.World = world;
+            _server = server;
             this.Characters = characters;
-            this.TcpPort = tcpPort;
-            _ticking = TickAsync(world, _stop.Token);
+            _ticking = this.TickAsync(_stop.Token);
         }
 
-        public ushort TcpPort { get; }
+        public ushort TcpPort => _server.TcpPort;
 
-        public AuthoritativeWorld World { get; }
+        public WorldDirectory World => _server.Worlds;
 
         public HoldableCharacterStore Characters { get; }
 
-        public int ConnectionCount => _transports.ResolveHub()!.ListConnections().Count;
+        public int ConnectionCount => _server.ConnectionCount;
 
         public static async Task<LiveHost> StartAsync()
         {
-            string root = Path.Combine(Path.GetTempPath(), $"carbon-answer-{Guid.NewGuid():N}");
-            _ = Directory.CreateDirectory(root);
-            SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
-            await new SqliteSchema(database).EnsureAsync().ConfigureAwait(false);
-            HoldableCharacterStore characters = new(new SqliteCharacterStore(database));
-            AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher());
-            SessionTransportRegistry transports = new();
-            ushort tcpPort = FreeTcpPort();
-            HostRuntimeOptions options = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
-            AuthoritativeWorld world = new(
-                options.WorldSeed,
-                options.TileSize,
-                options.Frequency,
-                options.TickRate,
-                new SqliteChunkDeltaStore(database),
-                characters,
-                new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance));
-            await world.InitializeFromStoreAsync().ConfigureAwait(false);
-            // A client enters only on the server's synced config.
-            GameConfigStore config = GameConfigStore.Load(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-            NetworkApplication app = Startup.Build(options, auth, world, transports, NullLogger.Instance, config);
-            await app.ActivateAsync(CancellationToken.None).ConfigureAwait(false);
-            return new LiveHost(root, database, auth, app, world, characters, transports, tcpPort);
+            HoldableCharacterStore? characters = null;
+            LiveServer server = await LiveServer.StartAsync(inner => characters = new HoldableCharacterStore(inner)).ConfigureAwait(false);
+            return new LiveHost(server, characters!);
         }
 
         public async ValueTask DisposeAsync()
@@ -314,41 +271,23 @@ public sealed class WorldEntryAnswerTests
             await _stop.CancelAsync().ConfigureAwait(false);
             await _ticking.ConfigureAwait(false);
             _stop.Dispose();
-            await _app.DeactivateAsync(CancellationToken.None).ConfigureAwait(false);
-            await _app.DisposeAsync().ConfigureAwait(false);
-            _auth.Dispose();
-            _database.Dispose();
-            SqliteConnection.ClearAllPools();
-            Directory.Delete(_root, recursive: true);
+            await _server.DisposeAsync().ConfigureAwait(false);
         }
 
-        private static async Task TickAsync(AuthoritativeWorld world, CancellationToken stop)
+        private async Task TickAsync(CancellationToken stop)
         {
             using PeriodicTimer timer = new(TimeSpan.FromMilliseconds(20));
             try
             {
                 while (await timer.WaitForNextTickAsync(stop).ConfigureAwait(false))
                 {
-                    world.StepFixedTick();
+                    await _server.StepAsync().ConfigureAwait(false);
                 }
             }
             catch (OperationCanceledException)
             {
                 // The host is shutting down.
             }
-        }
-
-        private static ushort FreeTcpPort()
-        {
-            using TcpListener listener = new(IPAddress.Loopback, 0);
-            listener.Start();
-            return (ushort)((IPEndPoint)listener.LocalEndpoint).Port;
-        }
-
-        private static ushort FreeUdpPort()
-        {
-            using UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 0));
-            return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
         }
     }
 }

@@ -129,8 +129,8 @@ internal sealed class InventorySession
             ItemSlot src = this.Container.GetSlot(fromSlot);
             ItemSlot dst = this.Container.GetSlot(toSlot);
             if (src.IsEmpty ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, toSlot, in src, ushort.MaxValue) ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, fromSlot, in dst, ushort.MaxValue))
+                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, toSlot, in src) ||
+                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, fromSlot, in dst))
             {
                 return false;
             }

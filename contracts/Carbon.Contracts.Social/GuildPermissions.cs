@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social;
+namespace Carbon.Contracts.Social;
 
-namespace Carbon.Application.Social;
-
-/// <summary>What each guild rank may do (ADR-060 D4). Pure rules; <see cref="SocialService"/> enforces them.</summary>
+/// <summary>What each guild rank may do (ADR-060 D4). Pure rules, asked by both sides; the server enforces them.</summary>
 public static class GuildPermissions
 {
     /// <summary>Gets whether <paramref name="actor"/> may invite players.</summary>
@@ -19,10 +17,17 @@ public static class GuildPermissions
     public static bool CanKick(GuildRank actor, GuildRank target) =>
         actor >= GuildRank.Officer && target >= GuildRank.Member && actor > target;
 
-    /// <summary>Gets whether <paramref name="actor"/> may promote a member or demote an officer.</summary>
+    /// <summary>Gets whether <paramref name="actor"/> may promote a member of rank <paramref name="target"/>.</summary>
     /// <param name="actor">The acting member's rank.</param>
-    /// <returns><see langword="true"/> for the leader.</returns>
-    public static bool CanChangeRanks(GuildRank actor) => actor == GuildRank.Leader;
+    /// <param name="target">The promoted member's rank.</param>
+    /// <returns><see langword="true"/> for the leader promoting a plain member.</returns>
+    public static bool CanPromote(GuildRank actor, GuildRank target) => actor == GuildRank.Leader && target == GuildRank.Member;
+
+    /// <summary>Gets whether <paramref name="actor"/> may demote a member of rank <paramref name="target"/>.</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <param name="target">The demoted member's rank.</param>
+    /// <returns><see langword="true"/> for the leader demoting an officer.</returns>
+    public static bool CanDemote(GuildRank actor, GuildRank target) => actor == GuildRank.Leader && target == GuildRank.Officer;
 
     /// <summary>Gets whether <paramref name="actor"/> may hand over the lead.</summary>
     /// <param name="actor">The acting member's rank.</param>

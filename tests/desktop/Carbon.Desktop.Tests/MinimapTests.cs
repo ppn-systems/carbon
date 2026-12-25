@@ -494,7 +494,7 @@ public sealed class MinimapTests
 
     private sealed class CatalogNpcLookup : INpcCapabilityLookup
     {
-        public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => WorldActorCatalog.GetNpcSpec(archetypeId).Capabilities;
+        public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => NpcCatalog.Embedded.GetSpec(archetypeId).Capabilities;
     }
 
     private sealed class RecordingSink : IMinimapTextureSink

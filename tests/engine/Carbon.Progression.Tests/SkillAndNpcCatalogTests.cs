@@ -2,6 +2,7 @@
 
 using System.IO;
 using Carbon.Data.Registry;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Progression.Skills;
@@ -28,7 +29,7 @@ public sealed class SkillAndNpcCatalogTests
         vitalSurge.Tier3BonusEffectKey.Should().Be("war_haste");
         vitalSurge.Tier3BonusEffectLevel.Should().Be(1);
 
-        embedded.TryGet(SkillCatalog.IronAegisId, out SkillDefinition? ironAegis).Should().BeTrue();
+        embedded.TryGet(TestSkillIds.IronAegisId, out SkillDefinition? ironAegis).Should().BeTrue();
         ironAegis!.Tier3BonusEffectKey.Should().Be("war_haste");
         ironAegis.Tier3BonusEffectLevel.Should().Be(2);
     }
@@ -93,17 +94,17 @@ public sealed class SkillAndNpcCatalogTests
         NpcCatalog embedded = NpcCatalog.Embedded;
         embedded.All.Length.Should().Be(15);
 
-        NpcArchetypeSpec blacksmith = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith);
+        NpcArchetypeSpec blacksmith = NpcCatalog.Embedded.GetSpec(WorldActorCatalog.MasterBlacksmith);
         blacksmith.Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeTrue();
         blacksmith.Capabilities.HasFlag(NpcCapabilities.Trader).Should().BeTrue();
 
-        NpcArchetypeSpec fortuneTeller = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.FortuneTeller);
+        NpcArchetypeSpec fortuneTeller = NpcCatalog.Embedded.GetSpec(WorldActorCatalog.FortuneTeller);
         fortuneTeller.Capabilities.HasFlag(NpcCapabilities.LuckyWheel).Should().BeTrue();
 
-        NpcArchetypeSpec auctioneer = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.Auctioneer);
+        NpcArchetypeSpec auctioneer = NpcCatalog.Embedded.GetSpec(WorldActorCatalog.Auctioneer);
         auctioneer.Capabilities.HasFlag(NpcCapabilities.Auction).Should().BeTrue();
 
-        NpcArchetypeSpec towerKeeper = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.TowerKeeper);
+        NpcArchetypeSpec towerKeeper = NpcCatalog.Embedded.GetSpec(WorldActorCatalog.TowerKeeper);
         towerKeeper.Capabilities.Should().Be(NpcCapabilities.Tower);
 
         NpcCatalog modded = NpcCatalog.LoadFromJson("""

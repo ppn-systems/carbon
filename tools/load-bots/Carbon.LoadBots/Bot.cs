@@ -13,7 +13,6 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 
@@ -223,12 +222,12 @@ internal sealed class Bot : IAsyncDisposable
             if (!signIn.Succeeded)
             {
                 // A registration whose reply was lost has still made the account, so the next try is the other one.
-                if (!string.Equals(signIn.Message, GameText.Get(RequestRejections.TooFastKey), StringComparison.Ordinal))
+                if (signIn.Status != AuthenticationStatus.TooFast)
                 {
                     _login = _signedUp || !_login;
                 }
 
-                failed = this.Fail(signIn.Message);
+                failed = this.Fail($"{signIn.Status} {signIn.Reason}");
                 return;
             }
 
@@ -244,10 +243,10 @@ internal sealed class Bot : IAsyncDisposable
             if (roster.Count == 0)
             {
                 step = "create character";
-                (bool created, string why) = await session.CreateCharacterAsync(_name, new CharacterLook(1, 0, [0, 0, 0, 0]), limit).WaitAsync(limit).ConfigureAwait(false);
-                if (!created)
+                CharacterCreationOutcome created = await session.CreateCharacterAsync(_name, new CharacterLook(1, 0, [0, 0, 0, 0]), limit).WaitAsync(limit).ConfigureAwait(false);
+                if (!created.Succeeded)
                 {
-                    failed = this.Fail(why);
+                    failed = this.Fail($"{created.Status} {created.Reason}");
                     return;
                 }
 

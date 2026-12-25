@@ -45,6 +45,7 @@ public sealed partial class IdentityHandlers
     private readonly IConnectionRoleTracker? _roleTracker;
     private readonly ICommandDispatcher? _commandDispatcher;
     private readonly IWorldVisibilityService? _visibility;
+    private readonly IPasswordChangeService? _passwords;
 
     /// <summary>Initializes a new instance of the <see cref="IdentityHandlers"/> class.</summary>
     /// <param name="authService">Authentication and character repository service.</param>
@@ -56,6 +57,7 @@ public sealed partial class IdentityHandlers
     /// <param name="roleTracker">Optional RBAC role tracker updating session permissions on sign-in and logout (ADR-065).</param>
     /// <param name="commandDispatcher">Optional slash command dispatcher used to push <see cref="CommandTreeSync"/> upon world entry (ADR-065).</param>
     /// <param name="visibility">Optional visibility service used to re-emit nearby entity spawns after world entry.</param>
+    /// <param name="passwords">Changes passwords (ADR-127); without it a change answers Unavailable.</param>
     public IdentityHandlers(
         IAuthService authService,
         IWorldSessionGateway world,
@@ -65,7 +67,8 @@ public sealed partial class IdentityHandlers
         bool singleplayerLoopbackOnly = false,
         IConnectionRoleTracker? roleTracker = null,
         ICommandDispatcher? commandDispatcher = null,
-        IWorldVisibilityService? visibility = null)
+        IWorldVisibilityService? visibility = null,
+        IPasswordChangeService? passwords = null)
     {
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -76,6 +79,7 @@ public sealed partial class IdentityHandlers
         _roleTracker = roleTracker;
         _commandDispatcher = commandDispatcher;
         _visibility = visibility;
+        _passwords = passwords;
     }
 
     /// <summary>Opcode <c>0x0101</c>. Registers a new account and elevates the session upon success.</summary>

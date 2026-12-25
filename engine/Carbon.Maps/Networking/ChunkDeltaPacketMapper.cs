@@ -200,12 +200,7 @@ public static class ChunkDeltaPacketMapper
             int ly = idx / Chunk2D.Size;
             float durability = MathF.Max(0f, propDurabilities[i]);
             bool destroyed = propDestroyed[i] || durability <= 0f;
-            PropDestructibility state = new(
-                IsDestructible: true,
-                MaxDurability: MathF.Max(1f, durability),
-                CurrentDurability: destroyed ? 0f : durability,
-                HarvestTier: 1,
-                IsDestroyed: destroyed);
+            PropDestructibility state = PropDestructibility.Remaining(destroyed ? 0f : durability, destroyed);
             TreeGrowthStage stage = (TreeGrowthStage)propGrowthStages[i];
             if (stage is not (TreeGrowthStage.Mature or TreeGrowthStage.Stump or TreeGrowthStage.Sapling or TreeGrowthStage.Young))
             {

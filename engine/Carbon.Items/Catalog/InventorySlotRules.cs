@@ -45,13 +45,12 @@ public static class InventorySlotRules
         return false;
     }
 
-    /// <summary>Moves, swaps, merges or equips a slot, enforcing armor slot and level constraints.</summary>
+    /// <summary>Moves, swaps, merges or equips a slot, enforcing armor slot constraints.</summary>
     public static OpStatus Move(
         ItemRules rules,
         InventoryContainer inventory,
         ushort fromSlot,
         ushort toSlot,
-        ushort playerLevel,
         List<(ushort SlotIndex, ItemSlot Slot)> modified)
     {
         ArgumentNullException.ThrowIfNull(inventory);
@@ -66,7 +65,7 @@ public static class InventorySlotRules
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
         before.CopyTo(beforeSnap);
 
-        if (!PlayerInventoryLayout.TryMoveOrEquipSlot(rules, inventory, fromSlot, toSlot, playerLevel))
+        if (!PlayerInventoryLayout.TryMoveOrEquipSlot(rules, inventory, fromSlot, toSlot))
         {
             return OpStatus.Invalid;
         }

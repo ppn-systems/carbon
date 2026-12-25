@@ -15,8 +15,8 @@ answered or expires.
   a refusal) show on every tab. A tab shows a count of lines you have not seen. Clicking
   World, Nearby or Guild also makes it the channel you type on.
 - **Scroll** the history with the mouse wheel over the panel (the last 200 lines are kept).
-- **Click a name** for a menu: Whisper, Block, Trade, Add friend, Invite to party, and Invite to guild for guild officers and the leader
-  ([friends and guilds](social.md)).
+- **Click a name** for a menu: Whisper, Block, Trade, Add friend, Invite to party, Invite to guild for guild officers and the leader
+  ([friends and guilds](social.md)), and Report, which fills in `/report name ` and leaves the reason to type.
 - **Offers** (trade requests, duel and war challenges, friend, guild and party invites) show **Accept** and **Decline**
   under the line until they are answered or expire. A `!` on the **All** tab stays while one is open. Friend, guild,
   party and war offers are also listed in the [Social Hub](social.md)'s Invites tab.
@@ -49,6 +49,7 @@ combined into the precomposed letter.
 | `/g text` | Guild: your guild members online ([friends and guilds](social.md)). |
 | `/friend name`, `/unfriend name` | Send a friend request, or remove a friend. |
 | `/gcreate guild name TAG`, `/ginvite name`, `/gleave` | Found a guild (the last word is the tag), invite a player, leave your guild. |
+| `/report name reason` | Tell the moderators about a player ([below](#reporting-a-player)). |
 | `/block name`, `/unblock name` | Stop or allow that player's lines reaching you. Saved with your character. |
 
 A command without text switches the channel and keeps the input line open; plain text goes to the current channel.
@@ -66,6 +67,20 @@ A command without text switches the channel and keeps the input line open; plain
 - A whisper to a player who is not online tells you so. A player who blocked you does not get your lines.
 
 All limits and the word list are in the server-only `resources/config/chat.json`.
+
+## Reporting a player
+
+`/report name reason` takes a reason of up to **200** characters, **3** times in **10 minutes** for each account. The
+player reported must be online or gone for less than 10 minutes, and cannot be yourself.
+
+**The server keeps the last 10 chat lines of each online player in memory**, with the UTC time and the channel, and
+**writes them to its log when somebody reports that player**. A whisper is written only when the person reporting is
+the one who received it. Lines are kept as typed, before masking, and are never stored in the database. They are dropped
+once the player has been gone for 10 minutes (the next time somebody joins, leaves, talks or reports).
+
+A report is one warning line in the server log, `[Report]`, with both names, both account ids, the reason and the
+lines; control characters are written as `\uXXXX`. Players online who may `/mute` get one line with the two names and
+the reason. You get a confirmation; the reported player gets nothing.
 
 ## System lines
 

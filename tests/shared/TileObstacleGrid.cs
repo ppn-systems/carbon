@@ -2,17 +2,18 @@
 
 using System;
 using System.Numerics;
+using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
 using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
 
-namespace Carbon.Physics.Obstacles;
+namespace Carbon.Testing;
 
 /// <summary>
 /// High-performance uniform 2D tile obstacle grid for static terrain collision, wall sliding, and Line-of-Sight raycasting.
 /// Zero heap allocation on hot-path collision queries.
 /// </summary>
-public sealed class TileObstacleGrid : IWorldPhysics2D
+internal sealed class TileObstacleGrid : IWorldPhysics2D
 {
     private readonly int _width;
     private readonly int _height;
