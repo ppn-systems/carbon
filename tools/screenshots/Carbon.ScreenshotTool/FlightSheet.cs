@@ -3,14 +3,15 @@
 using System.Globalization;
 using System.IO;
 using System.Numerics;
-using Silk.NET.OpenGL;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World.Flight;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Windowing.Abstractions;
+using Silk.NET.OpenGL;
 
 namespace Carbon.ScreenshotTool;
 
@@ -66,7 +67,7 @@ internal static class FlightSheet
     {
         FlightSettings settings = new(ReduceMotion: false, ReduceFlashes: false, Low: false);
         FlightMoment moment = FlightTimeline.At(FlightTimeline.Duration - elapsed, ascending, in settings);
-        FlightView view = new(CellGrid.For(window.Width, window.Height), FlightPalette.For(hour, night, rain), MoonPhase.WaxingGibbous, LampRule.Lit(night));
+        FlightView view = new(CellGrid.For(window.Width, window.Height), SkyPalette.For(hour, night, rain), MoonPhase.WaxingGibbous, LampRule.Lit(night));
         for (int pass = 0; pass < 8; pass++)
         {
             window.Device.Clear(ClearBufferMask.ColorBufferBit);

@@ -5,22 +5,23 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Maps;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Flight;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
+using Carbon.Graphics.Fonts.Atlases;
+using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Testing;
-using Carbon.Graphics.Fonts.Atlases;
-using Carbon.Graphics.Fonts.Model;
 using FluentAssertions;
 using Xunit;
 
@@ -44,7 +45,7 @@ public sealed class AirshipFlightTests : IDisposable
     [InlineData(3440, 1440, false)]
     public void Film_UntilTheCloudsSweep_CoversEveryCellWholly(int width, int height, bool ascending)
     {
-        FlightView view = new(CellGrid.For(width, height), FlightPalette.Day, MoonPhase.FullMoon, LampsLit: false);
+        FlightView view = new(CellGrid.For(width, height), SkyPalette.Day, MoonPhase.FullMoon, LampsLit: false);
         FlightRaster stage = new(view);
         FlightScene scene = new();
 
@@ -126,7 +127,7 @@ public sealed class AirshipFlightTests : IDisposable
             }
         }
 
-        for (int band = 0; band < FlightPalette.Bands - 1; band++)
+        for (int band = 0; band < SkyPalette.Bands - 1; band++)
         {
             Enumerable.Range(0, rows)
                 .Should().Contain(
@@ -210,7 +211,7 @@ public sealed class AirshipFlightTests : IDisposable
         CellGrid grid = CellGrid.For(1280, 720);
         CellVeil veil = new();
         veil.Clear(grid.Columns, grid.Rows);
-        CloudBank.Paint(veil, new FlightView(grid, FlightPalette.Day, MoonPhase.FullMoon, LampsLit: false), 0f);
+        CloudBank.Paint(veil, new FlightView(grid, SkyPalette.Day, MoonPhase.FullMoon, LampsLit: false), 0f);
         CellPicture once = new(grid.Columns, grid.Rows);
         CountingCanvas counted = new(once, grid.Columns, grid.Rows);
 
@@ -225,7 +226,7 @@ public sealed class AirshipFlightTests : IDisposable
     [InlineData(false)]
     public void Stills_AreAllPaintedWhileTheBankIsClosed(bool ascending)
     {
-        FlightView view = new(CellGrid.For(1280, 720), FlightPalette.Day, MoonPhase.FullMoon, LampsLit: false);
+        FlightView view = new(CellGrid.For(1280, 720), SkyPalette.Day, MoonPhase.FullMoon, LampsLit: false);
         FlightRaster stage = new(view);
         FlightScene scene = new();
         FlightMoment first = FlightTimeline.At(FlightTimeline.Duration, ascending, in s_usual);
