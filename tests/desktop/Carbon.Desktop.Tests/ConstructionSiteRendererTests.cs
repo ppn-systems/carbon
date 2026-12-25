@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
@@ -134,11 +133,8 @@ public sealed class ConstructionSiteRendererTests : IDisposable
     {
         _sprites.Begin();
         draw();
-        Array items = (Array)Field("_items").GetValue(_sprites)!;
-        object[] queued = [.. items.Cast<object>().Take((int)Field("_itemCount").GetValue(_sprites)!)];
+        object[] queued = BatchContents.QueuedSprites(_sprites);
         _sprites.End();
         return queued;
-
-        static FieldInfo Field(string name) => typeof(SpriteBatch).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
     }
 }

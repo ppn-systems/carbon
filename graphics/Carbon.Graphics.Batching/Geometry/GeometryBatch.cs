@@ -40,9 +40,9 @@ public sealed class GeometryBatch : IDisposable
     private bool _disposed;
 
     /// <summary>
-    /// Gets or sets the minimum line thickness in world units (zero = no minimum). <see cref="DrawLine"/> widens thinner
-    /// strokes to it, so rectangles and circles drawn from lines keep their outlines too. Pixel-art mode sets it to one
-    /// low-resolution pixel (ADR-051).
+    /// Gets or sets the minimum line thickness in world units (zero = no minimum). <see cref="DrawLine"/>,
+    /// <see cref="DrawRectangle"/> and <see cref="DrawCircle"/> widen thinner strokes to it, so outlines do not vanish.
+    /// Pixel-art mode sets it to one low-resolution pixel (ADR-051).
     /// </summary>
     public float MinLineThickness { get; set; }
 

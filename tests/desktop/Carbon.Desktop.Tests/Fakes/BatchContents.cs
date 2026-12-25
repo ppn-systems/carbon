@@ -24,6 +24,19 @@ internal static class BatchContents
 
     public static int SpriteCount(SpriteBatch batch) => batch.PendingItems.Length;
 
+    /// <summary>A copy of each queued sprite, to tell what two draws queued apart.</summary>
+    public static object[] QueuedSprites(SpriteBatch batch)
+    {
+        ReadOnlySpan<SpriteBatchItem> items = batch.PendingItems;
+        object[] queued = new object[items.Length];
+        for (int i = 0; i < queued.Length; i++)
+        {
+            queued[i] = items[i];
+        }
+
+        return queued;
+    }
+
     /// <summary>Where each queued sprite lies, from its top-left to its bottom-right corner.</summary>
     public static List<RectangleF> SpriteBounds(SpriteBatch batch)
     {
