@@ -58,7 +58,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly InvitationElement _invitations;
     private readonly DuelBannerElement _duelBanner;
     private readonly WorldExplorationTracker _exploration;
-    private readonly AirshipFlight _flight = new();
+    private readonly TownFlight _townFlight = new();
     private readonly HudWindowRegistry _windows = new();
     private readonly ModalLayerRenderer _modalLayer;
     private IVectorArtLibrary? _art;
@@ -457,6 +457,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the bottom of the achievement banner, 0 while none is drawn (tests).</summary>
     internal float AchievementBannerBottom(IWorldReadModel world) => _achievement.GetVisibleBottom(world);
 
+    /// <summary>Gets whether the flight still covers the world, so that nothing reaches it or the HUD.</summary>
+    public bool FlightCoversWorld => _townFlight.CoversWorld;
+
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
     public SessionLinkState LinkState => _connection.State;
 
@@ -547,6 +550,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _state.IsVisible = true;
         }
 
+        _townFlight.Watch(world, _state.IsVisible);
         if (!_state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;
@@ -561,7 +565,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.ForgeWindow.Step(frameDt, world);
         HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: _state.HasActiveModal || _state.ModalTransition.IsVisible);
         _elements.Step(HudComposition.StepOrder, in step);
-        _exploration.TrackWorldTransition(world);
 
         _resources.EnsureReady();
         _resources.ReloadFontIfLanguageChanged();
@@ -623,7 +626,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>
     /// Renders all screen-space RPG HUD widgets and active modals in strict 3-pass Z order. Call <see cref="Update"/> first
-    /// in the same frame; this only draws (and steps the airship cutscene after drawing its frame).
+    /// in the same frame; this only draws (and moves the flight on after drawing its frame).
     /// </summary>
     public void Render(
         IWorldReadModel world,
@@ -726,7 +729,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawElements(HudComposition.ModAssetSyncBanner, spriteBatch, screenProj, in frame);
         }
 
-        if (_exploration.AirshipFlightRemaining > 0f)
+        if (_townFlight.Remaining > 0f)
         {
             FlightRequest flight = new(_resources.Device, _art, world, spriteBatch, _resources.UiSkin, hudFont, screenProj, (windowWidth, windowHeight), (viewportWidth, viewportHeight))
             {
@@ -736,12 +739,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 Rain = rainIntensity,
                 Settings = new FlightSettings(this.Settings.Display.ReduceMotion, this.Settings.Display.ReduceFlashes, _surface.QualityInUse == GraphicsQuality.Low),
             };
-            _flight.Render(in flight, _exploration.AirshipFlightRemaining, _exploration.AirshipFlightAscending);
-            _exploration.StepCutscene(frameDt);
-            if (_exploration.AirshipFlightRemaining <= 0f)
-            {
-                _flight.Release();
-            }
+            _townFlight.Draw(in flight, frameDt);
         }
     }
 
@@ -804,7 +802,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _modIconCache.Dispose();
             _worldMap.Dispose();
             _minimap.Dispose();
-            _flight.Dispose();
+            _townFlight.Dispose();
             _resources.Dispose();
             _disposed = true;
             GC.SuppressFinalize(this);
