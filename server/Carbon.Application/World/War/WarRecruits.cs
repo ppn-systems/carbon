@@ -12,12 +12,12 @@ namespace Carbon.Application.World.War;
 /// under the war world's lock.
 /// </summary>
 /// <param name="journeys">Knows which world a player is in.</param>
-/// <param name="lasting">The wars' view of each world a fighter may leave from, by world id.</param>
+/// <param name="lasting">Who is free in each world a fighter may leave from, by world id.</param>
 /// <param name="unfit">Whether a player is in creative or god mode.</param>
 /// <param name="doors">A stopping server takes nobody to war.</param>
 internal sealed class WarRecruits(
     IWorldJourneys journeys,
-    IReadOnlyDictionary<string, WarfieldService> lasting,
+    IReadOnlyDictionary<string, WarReadiness> lasting,
     Func<ulong, bool> unfit,
     ShutdownDoors doors)
 {
@@ -30,6 +30,6 @@ internal sealed class WarRecruits(
     /// </summary>
     public bool CanGo(ulong connectionId) =>
         !doors.IsClosed &&
-        lasting.TryGetValue(journeys.WorldIdOf(connectionId), out WarfieldService? source) &&
+        lasting.TryGetValue(journeys.WorldIdOf(connectionId), out WarReadiness? source) &&
         source.IsFreeForWar(connectionId);
 }

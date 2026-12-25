@@ -162,6 +162,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly PropRegrowthService _propRegrowth;
 
     private readonly WarfieldService _warfield;
+    private readonly WarReadiness _warReadiness;
 
     private readonly WorldBossService _worldBoss;
     private readonly Hosting.ArrivalGround? _arrivalGround;
@@ -969,8 +970,10 @@ public sealed partial class AuthoritativeWorld :
 
     internal WarfieldService Warfield => _warfield;
 
-    /// <inheritdoc cref="WarfieldService.IsFreeForWar"/>
-    internal bool IsFreeForWar(ulong connectionId) => _warfield.IsFreeForWar(connectionId);
+    internal WarReadiness WarReadiness => _warReadiness;
+
+    /// <inheritdoc cref="War.WarReadiness.IsFreeForWar"/>
+    internal bool IsFreeForWar(ulong connectionId) => _warReadiness.IsFreeForWar(connectionId);
 
     // World boss.
 

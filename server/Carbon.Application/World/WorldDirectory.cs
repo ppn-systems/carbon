@@ -283,7 +283,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
                 _warWorld = _worldList[i];
                 WarRecruits recruits = new(
                     _transfers,
-                    this.ByWorldId(IsLasting, static world => world.Warfield),
+                    this.ByWorldId(IsLasting, static world => world.WarReadiness),
                     connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId),
                     _shutdownDoors);
                 GuildWarMover mover = new(_transfers, recruits, _warWorld.Warfield, _warWorld.WorldId, _warWorld.TileSize);

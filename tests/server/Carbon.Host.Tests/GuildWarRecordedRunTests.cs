@@ -427,7 +427,7 @@ public sealed class GuildWarRecordedRunTests
             await this.DoAsync("CCC0", GuildWarAction.Accept).ConfigureAwait(true);
             await this.DoAsync("MMM0", GuildWarAction.SignUp).ConfigureAwait(true);
             _f.Directory.Doors.IsClosed = true;
-            _f.Field.Warfield.Doors.IsClosed = true;
+            _f.Field.Doors.IsClosed = true;
             await this.DoAsync("DDD0", GuildWarAction.Challenge, "EEE").ConfigureAwait(true);
             await this.DoAsync("BBB0", GuildWarAction.Accept).ConfigureAwait(true);
             await this.DoAsync("MMM1", GuildWarAction.SignUp).ConfigureAwait(true);

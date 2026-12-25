@@ -19,23 +19,23 @@ internal sealed class GuildWarRound(
     /// <summary>Runs every war one tick.</summary>
     public void TickLocked()
     {
-        bool second = matches.Count > 0 && ticks.IsWholeSecond;
+        bool second = ticks.IsWholeSecond;
         for (int i = matches.Count - 1; i >= 0; i--)
         {
             GuildWarMatch match = matches[i];
-            if (second)
+            if (second && match.War.Phase != GuildWarPhase.Ended)
             {
                 standing.Review(match);
             }
 
-            // An ended war is only cleared: its fighters are asked to leave there, and nobody is told each second.
-            if (match.War.Phase == GuildWarPhase.Ended)
+            // An ended war is only cleared: the way home is asked for there, and nobody is told each second.
+            bool ended = match.War.Phase == GuildWarPhase.Ended;
+            phases.Advance(match);
+            if (ended)
             {
-                phases.Advance(match);
                 continue;
             }
 
-            phases.Advance(match);
             wayHome.AskAgain(match);
             if (second && match.War.Phase != GuildWarPhase.Ended)
             {

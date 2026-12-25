@@ -729,11 +729,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             riftLedger, _partyShare, _traits.IsRift, this.TileSize, this.TickRate, _arenas, _clock, _changes, _bagLocks, _revival, _aggro, _chat, _riftPayouts,
             new Rift.RiftItemRewards(_tables, _outbound, _changes, _bagLocks), _playerDeeds);
         _warfield = new War.WarfieldService(
-            _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _tradeTable, _guildVault,
-            _persistence, _clock, _playerDeeds, _baseDefence, () => this.Notices, _protection)
-        {
-            Doors = _shutdownDoors,
-        };
+            _gate,
+            new War.WarGround(_players, _simulation, _statusEffects, _protection, _outbound, new War.WarTicks(_clock, this.TickRate), this.TileSize),
+            _playerDeeds, _time, _logger, () => this.Notices, _shutdownDoors);
+        _warReadiness = new War.WarReadiness(_gate, _players, _tradeTable, _guildVault, _persistence, _baseDefence);
         Pets.LivingMonsters livingMonsters = new(_simulation);
         Pets.PetBag petBag = new(_bagLocks, _outbound);
         _petStable = new Pets.PetStable(_gate, _players, creatureContent.Pets, petBag, _changes);
