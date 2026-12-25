@@ -33,6 +33,7 @@ internal static class EquippedItemPose
     /// <param name="restWeight">How much of the rest pose applies, as the poser gave it.</param>
     /// <param name="stretchX">Horizontal squash-and-stretch multiplier.</param>
     /// <param name="stretchY">Vertical squash-and-stretch multiplier.</param>
+    /// <param name="tipAngle">Screen angle the tip must point, in radians; <see langword="null"/> leaves it to the hand.</param>
     /// <returns>The held item pose.</returns>
     public static HeldItemPose Compute(
         CompiledVectorRig rig,
@@ -46,7 +47,8 @@ internal static class EquippedItemPose
         float swingTimer,
         float restWeight,
         float stretchX = 1f,
-        float stretchY = 1f)
+        float stretchY = 1f,
+        float? tipAngle = null)
     {
         Vector2 handWorld = Hand(rig, footPos, dir8, uniformScale, mirrorX, in frontArmPose, stretchX, stretchY);
 
@@ -126,7 +128,8 @@ internal static class EquippedItemPose
 
         handWorld += dirVec * (thrustFactor * 4.5f * uniformScale);
 
-        float totalRot = baseItemRot + swingOffset;
+        // Whoever aims the item itself (a rod over the water) says where its tip points; item art points up and right.
+        float totalRot = tipAngle is { } aimed ? aimed + (MathF.PI * 0.25f) : baseItemRot + swingOffset;
         float itemScale = uniformScale * item.WorldScale * 0.9f;
         Vector2 rotatedGrip = RigTilt.Rotate(item.GripPoint * itemScale, totalRot);
         return new HeldItemPose(handWorld, handWorld - rotatedGrip, totalRot, itemScale);

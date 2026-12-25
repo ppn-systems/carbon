@@ -26,11 +26,11 @@ public sealed class MountArtTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void TryGetMount_FindsTheThreeAnimals()
+    public void TryGetRide_FindsTheThreeAnimals()
     {
         foreach (uint item in (uint[])[440U, 441U, 442U])
         {
-            MountStage.Art.TryGetMount(item, out CompiledMountArt? mount).Should().BeTrue($"item {item}");
+            MountStage.Art.TryGetRide(item, out CompiledRideArt? mount).Should().BeTrue($"item {item}");
             mount!.ItemId.Should().Be(item);
         }
     }
@@ -43,7 +43,7 @@ public sealed class MountArtTests : IDisposable
             .Where(id => items.TryGet(id, out ItemCatalogEntry? item) && item!.MountSpeed > 0f)];
 
         ridden.Should().NotBeEmpty();
-        ridden.Where(id => !MountStage.Art.TryGetMount(id, out _)).Should().BeEmpty();
+        ridden.Where(id => !MountStage.Art.TryGetRide(id, out _)).Should().BeEmpty();
     }
 
     [Fact]
@@ -60,11 +60,11 @@ public sealed class MountArtTests : IDisposable
 
         VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(ArtRoot, [_root]);
 
-        art.TryGetMount(999U, out CompiledMountArt? added).Should().BeTrue();
+        art.TryGetRide(999U, out CompiledRideArt? added).Should().BeTrue();
         added!.Id.Should().Be("mod_beast");
-        art.TryGetMount(440U, out CompiledMountArt? replaced).Should().BeTrue();
+        art.TryGetRide(440U, out CompiledRideArt? replaced).Should().BeTrue();
         replaced!.Id.Should().Be("mod_horse");
-        art.TryGetMount(441U, out _).Should().BeTrue("the animals a mod does not name stay");
+        art.TryGetRide(441U, out _).Should().BeTrue("the animals a mod does not name stay");
     }
 
     [Theory]
@@ -124,7 +124,7 @@ public sealed class MountArtTests : IDisposable
             entries.Add(entry);
         });
         VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(ArtRoot, [_root]);
-        art.TryGetMount(999U, out CompiledMountArt? tall).Should().BeTrue();
+        art.TryGetRide(999U, out CompiledRideArt? tall).Should().BeTrue();
         tall!.Behind.WorldHeight.Should().NotBe(tall.Behind.DesignHeight);
 
         RiderPlace place = RiderPlace.Of(new RiderPlaceInput(tall, RigView.Front, false, Vector2.Zero, 0f, 0f, true, false, null));
