@@ -646,10 +646,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             creatureContent.Pets,
             new Pets.TameSearch(_simulation, _actorsByNetworkId, livingMonsters, _treasure, _combat, _partyShare, this.TileSize, WorldLayers.Monster),
             petBag, _simulation, _actorsByNetworkId, _entropy, _clock, this, _changes, _traits.IsArena);
+        Pets.PetDistraction petDistraction = new(_simulation, livingMonsters, _worldBoss, _clock, this.TickRate);
+        Pets.PetTraits petTraits = new(
+            new Pets.PetFetch(_groundLoot, _lootPickup, this.TileSize, DefaultEntityRadius),
+            new Pets.PetLookout(_simulation, livingMonsters, _chunkWorld, this.TileSize, WorldLayers.Monster),
+            petDistraction, _clock, this.TickRate);
         _pets = new Pets.PetService(
-            _players, _simulation, _chunkWorld, _combat, _statusEffects, _groundLoot, _lootPickup, creatureContent.Pets, _tables, _ids,
-            _time, _traits.IsArena, this.TileSize, this.TickRate, WorldLayers.Monster, DefaultEntityRadius, _clock, _changes, _worldBoss,
-            this, _petIdentities, new Pets.PetStatusReport(_time, _outbound), livingMonsters);
+            _players, _simulation, _combat, creatureContent.Pets, _tables, _ids,
+            _time, _traits.IsArena, this.TileSize, this.TickRate, DefaultEntityRadius, _clock, _changes, _worldBoss,
+            this, _petIdentities, new Pets.PetStatusReport(_time, _outbound), livingMonsters, petDistraction, petTraits,
+            new Pets.PetSlow(_statusEffects, livingMonsters, _worldBoss));
 
         _achievementRecorder = new Deeds.AchievementRecorder(_traits.IsRift);
 

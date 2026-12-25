@@ -3,21 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.AI.Threat;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Loot;
-using Carbon.Application.World.StatusEffects;
-using Carbon.Maps.Streaming;
 using Carbon.Application.World.Players;
-using Carbon.Combat.Statuses;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Pets;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog.Tools;
-using Carbon.Maps.Props;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -34,41 +27,33 @@ namespace Carbon.Application.World.Pets;
 /// </summary>
 internal sealed class PetService
 {
-    private readonly Entity[] _petScratch = new Entity[32];
     private readonly Entity[] _petBiteTarget = new Entity[1];
-    private readonly List<ulong> _petFetchScratch = new(8);
     private readonly PetRules? _petRules;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly ChunkWorld2D _chunkWorld;
     private readonly CombatService _combat;
-    private readonly StatusEffectService _statusEffects;
-    private readonly GroundLootService _groundLoot;
-    private readonly GroundLootPickupService _lootPickup;
     private readonly WorldTables _tables;
     private readonly NetworkIds _ids;
     private readonly TimeProvider _time;
     private readonly bool _isArenaWorld;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
-    private readonly uint _monsterLayer;
     private readonly float _entityRadius;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
     private readonly WorldBossService _boss;
     private readonly IPlayerVehicles _vehicles;
     private readonly LivingMonsters _living;
+    private readonly PetDistraction _distraction;
+    private readonly PetTraits _traits;
+    private readonly PetSlow _slow;
     private readonly PetIdentities _identities;
     private readonly PetStatusReport _status;
 
     public PetService(
         PlayerRegistry players,
         WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
         CombatService combat,
-        StatusEffectService statusEffects,
-        GroundLootService groundLoot,
-        GroundLootPickupService lootPickup,
         PetRules? petRules,
         WorldTables tables,
         NetworkIds ids,
@@ -76,7 +61,6 @@ internal sealed class PetService
         bool isArenaWorld,
         float tileSize,
         ushort tickRate,
-        uint monsterLayer,
         float entityRadius,
         IWorldClock clock,
         ICharacterChanges changes,
@@ -84,18 +68,20 @@ internal sealed class PetService
         IPlayerVehicles vehicles,
         PetIdentities identities,
         PetStatusReport status,
-        LivingMonsters living)
+        LivingMonsters living,
+        PetDistraction distraction,
+        PetTraits traits,
+        PetSlow slow)
     {
+        _distraction = distraction;
+        _traits = traits;
+        _slow = slow;
         _living = living;
         _identities = identities;
         _status = status;
         _players = players;
         _simulation = simulation;
-        _chunkWorld = chunkWorld;
         _combat = combat;
-        _statusEffects = statusEffects;
-        _groundLoot = groundLoot;
-        _lootPickup = lootPickup;
         _petRules = petRules;
         _tables = tables;
         _ids = ids;
@@ -103,7 +89,6 @@ internal sealed class PetService
         _isArenaWorld = isArenaWorld;
         _tileSize = tileSize;
         _tickRate = tickRate;
-        _monsterLayer = monsterLayer;
         _entityRadius = entityRadius;
         _clock = clock;
         _changes = changes;
@@ -195,7 +180,7 @@ internal sealed class PetService
 
     private void DespawnPetLocked(PetCompanion companion)
     {
-        this.EndDistractionLocked(companion, Entity.Null);
+        _distraction.EndLocked(companion, Entity.Null);
         _identities.Remove(companion.Body.NetworkId);
         _simulation.DespawnEntity(companion.Body.Entity);
         companion.Body.Leave();
@@ -274,12 +259,7 @@ internal sealed class PetService
             return;
         }
 
-        if (companion.Hold.IsOver(_clock.CurrentTick))
-        {
-            this.EndDistractionLocked(companion, state.Entity);
-        }
-
-        this.StepPetTraitLocked(state, rules, pet, ownerPos);
+        _traits.StepLocked(state, rules, pet, ownerPos);
     }
 
     private void StarvePetLocked(PlayerState state, PetRules rules, PetRecord pet, float dt)
@@ -325,12 +305,7 @@ internal sealed class PetService
             strikerNetworkId: companion.Body.NetworkId);
         companion.Aim.EndBite();
 
-        if (rules.TryGetTrait(pet.Species, out PetTrait trait) && trait == PetTrait.Slow && _living.Includes(target) && !_boss.IsEventBoss(target) &&
-            _statusEffects.Catalog.TryGetByKey("slowed", out StatusEffectDefinition slow))
-        {
-            _ = _statusEffects.Attach(target);
-            _ = _statusEffects.Apply(target, slow, state.Entity, StatusSource.Skill, 0);
-        }
+        _slow.ApplyLocked(state, rules, pet, target);
     }
 
     private void ShowPetHealthLocked(PlayerState state, PetRules rules, PetRecord pet)
@@ -340,117 +315,6 @@ internal sealed class PetService
         _simulation.MarkDirty(state.Companion.Body.Entity, EntityDirtyMask.Health);
         state.Companion.News.Stir();
         _changes.MarkDirty(state, inventoryChanged: false);
-    }
-
-    // A moment only, then the monster goes back to the owner: a pet is never a shield.
-    private void EndDistractionLocked(PetCompanion companion, Entity owner)
-    {
-        Entity monster = companion.Hold.Release();
-        if (!monster.IsValid || !_simulation.Entities.IsAlive(monster))
-        {
-            return;
-        }
-
-        EnemyLoss.TurnAway(_simulation.Entities, monster, companion.Body.Entity, owner);
-    }
-
-    private void StepPetTraitLocked(PlayerState state, PetRules rules, PetRecord pet, Vector2 ownerPos)
-    {
-        PetCompanion companion = state.Companion;
-        if (!rules.TryGetTrait(pet.Species, out PetTrait trait))
-        {
-            return;
-        }
-
-        bool second = (_clock.CurrentTick % _tickRate) == 0UL;
-        switch (trait)
-        {
-            case PetTrait.Fetch when second && state.Bout is null:
-                _groundLoot.CollectOwnedWithin(state.Session.CharacterId, ownerPos, PetHabits.FetchTiles * _tileSize, _petFetchScratch);
-                for (int i = 0; i < _petFetchScratch.Count; i++)
-                {
-                    float reach = (PetHabits.FetchTiles * _tileSize) + _entityRadius;
-                    _ = _lootPickup.TryPickup(state, _petFetchScratch[i], reach * reach);
-                }
-
-                break;
-            case PetTrait.Warn when second:
-                this.SetPetHintLocked(companion, this.FindNearestMonsterLocked(ownerPos, PetHabits.WarnTiles * _tileSize));
-                break;
-            case PetTrait.Prospect when (_clock.CurrentTick % (_tickRate * PetHabits.ProspectSeconds)) == 0UL:
-                this.SetPetHintLocked(companion, this.FindNearestOreLocked(ownerPos));
-                break;
-            case PetTrait.Distract when companion.Aim.Engaged.IsValid && companion.Hold.IsReady(_clock.CurrentTick) &&
-                _living.Includes(companion.Aim.Engaged) && !_boss.IsEventBoss(companion.Aim.Engaged):
-                ulong until = _clock.CurrentTick + (_tickRate * PetHabits.DistractionSeconds);
-                companion.Hold.Take(companion.Aim.Engaged, until, _clock.CurrentTick + (_tickRate * PetHabits.DistractionCooldownSeconds));
-                _simulation.Entities.GetAttachmentStore<ThreatTable>()
-                    .GetOrAdd(companion.Aim.Engaged, static () => new ThreatTable())
-                    .Taunt(companion.Body.Entity, until);
-                break;
-            case PetTrait.None or PetTrait.Fetch or PetTrait.Warn or PetTrait.Glow or PetTrait.Slow or PetTrait.Distract or PetTrait.Prospect:
-            default:
-                break;
-        }
-    }
-
-    private void SetPetHintLocked(PetCompanion companion, Vector2? hint)
-    {
-        // A hint that only drifted within a tile is the same hint.
-        bool same = hint is { } next && companion.News.Hint is { } last
-            ? Vector2.DistanceSquared(next, last) <= _tileSize * _tileSize
-            : hint is null && companion.News.Hint is null;
-        if (!same)
-        {
-            companion.News.Point(hint);
-        }
-    }
-
-    private Vector2? FindNearestMonsterLocked(Vector2 from, float radius)
-    {
-        _simulation.OverlapCircle(from, radius, _petScratch, out int count, _monsterLayer);
-        Vector2? best = null;
-        float bestSq = float.MaxValue;
-        for (int i = 0; i < count; i++)
-        {
-            if (!_living.Includes(_petScratch[i]))
-            {
-                continue;
-            }
-
-            Vector2 position = _simulation.Entities.GetTransform(_petScratch[i]).Position;
-            float distanceSq = Vector2.DistanceSquared(from, position);
-            if (distanceSq < bestSq)
-            {
-                (best, bestSq) = (position, distanceSq);
-            }
-        }
-
-        return best;
-    }
-
-    private static bool IsOre(MapPropKind prop) => prop is >= MapPropKind.CopperVein and <= MapPropKind.CrystalCluster;
-
-    private Vector2? FindNearestOreLocked(Vector2 from)
-    {
-        int centerX = (int)MathF.Floor(from.X / _tileSize);
-        int centerY = (int)MathF.Floor(from.Y / _tileSize);
-        Vector2? best = null;
-        int bestSq = int.MaxValue;
-        for (int dy = -PetHabits.ProspectTiles; dy <= PetHabits.ProspectTiles; dy++)
-        {
-            for (int dx = -PetHabits.ProspectTiles; dx <= PetHabits.ProspectTiles; dx++)
-            {
-                int distanceSq = (dx * dx) + (dy * dy);
-                if (distanceSq < bestSq && _chunkWorld.TryPeekPropAt(centerX + dx, centerY + dy, out MapProp prop) && IsOre(prop.Type))
-                {
-                    bestSq = distanceSq;
-                    best = new Vector2((centerX + dx + 0.5f) * _tileSize, (centerY + dy + 0.5f) * _tileSize);
-                }
-            }
-        }
-
-        return best;
     }
 
     public void RemovePetLocked(PlayerState state)
