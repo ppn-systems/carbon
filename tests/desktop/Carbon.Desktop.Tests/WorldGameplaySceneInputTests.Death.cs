@@ -7,8 +7,11 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;
@@ -63,6 +66,10 @@ public sealed partial class WorldGameplaySceneInputTests
         using NamedAudio audio = NamedAudio.Create();
         using GameAudio output = audio.Audio;
         _flow.Audio = output;
+        _session.LocalStatusEffects.Returns([]);
+        _session.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
+        _session.Items.Returns(new SyncedItemCatalog());
+        _session.Foods.Returns(new SyncedFoodCatalog());
         using WorldGameplayScene scene = new(_flow);
         scene.Load(_context);
         scene.Enter(_context);
@@ -99,7 +106,8 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(Key.F1);
 
         _session.LinkState.Returns(state);
-        this.Draw();
+        _session.IsReady.Returns(false);
+        _scene.HudRenderer!.Update(_session, 1280, 720, 1f / 60f);
 
         this.Hud.IsVisible.Should().BeTrue();
     }
@@ -131,8 +139,9 @@ public sealed partial class WorldGameplaySceneInputTests
         }
     }
 
-    // The HUD's frame, which the headless scene does not run: it never draws.
-    private void Draw() => _scene.HudRenderer!.Update(_session, 1280, 720, 1f / 60f);
+    // The death screen's clock, which runs with the HUD's frame: the headless scene never draws one.
+    private void Draw() =>
+        _scene.HudRenderer!.DeathScreenPanel.Step(new HudStep(_session, 1f / 60f, 1280, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
 
     // Frames with nothing pressed for this long, each drawn.
     private void Watch(double seconds)

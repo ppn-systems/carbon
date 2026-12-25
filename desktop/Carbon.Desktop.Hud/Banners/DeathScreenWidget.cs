@@ -69,16 +69,17 @@ internal sealed class DeathScreenWidget
         batch.FillRadialGradient(center, center.Length(), s_vignetteCenter, s_vignetteEdge.WithAlphaFactor(opacity), 48);
     }
 
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, bool pending, int viewportWidth, int viewportHeight, Vector2? mouse, long diamonds = 0L)
+    /// <summary>Draws the dialog and its two buttons; <paramref name="quiet"/> ones take no press yet, or no more.</summary>
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, bool quiet, int viewportWidth, int viewportHeight, Vector2? mouse, long diamonds = 0L)
     {
         ArgumentNullException.ThrowIfNull(skin);
         (float x, float y) = Origin(viewportWidth, viewportHeight);
         UiWindowFrame.DrawDialog(spriteBatch, skin, new RectangleF(x, y, PanelWidth, PanelHeight));
 
         RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
-        UiButton.Draw(spriteBatch, skin, in spawnBtn, UiButtonKind.Primary, UiButton.Resolve(in spawnBtn, mouse, pointerDown: false, !pending));
+        UiButton.Draw(spriteBatch, skin, in spawnBtn, UiButtonKind.Primary, UiButton.Resolve(in spawnBtn, mouse, pointerDown: false, !quiet));
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
-        UiButton.Draw(spriteBatch, skin, in reviveBtn, UiButtonKind.Secondary, UiButton.Resolve(in reviveBtn, mouse, pointerDown: false, !pending && diamonds >= 1L));
+        UiButton.Draw(spriteBatch, skin, in reviveBtn, UiButtonKind.Secondary, UiButton.Resolve(in reviveBtn, mouse, pointerDown: false, !quiet && diamonds >= 1L));
     }
 
     public void DrawText(
@@ -91,7 +92,8 @@ internal sealed class DeathScreenWidget
         long diamonds = 0L,
         BitmapFont? titleFont = null,
         float titleOpacity = 1f,
-        float titleOffsetY = 0f)
+        float titleOffsetY = 0f,
+        bool asleep = false)
     {
         (float x, float y) = Origin(viewportWidth, viewportHeight);
         ColorRgba outline = UiPalette.TextOutline;
@@ -108,12 +110,12 @@ internal sealed class DeathScreenWidget
         }
 
         RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), UiPalette.TextPrimary, outline, 0.95f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), UiPalette.TextMuted, outline, 0.8f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), asleep ? UiPalette.TextDisabled : UiPalette.TextPrimary, outline, 0.95f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), asleep ? UiPalette.TextDisabled : UiPalette.TextMuted, outline, 0.8f);
 
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
-        ColorRgba reviveTitleColor = diamonds >= 1L && !pending ? UiPalette.TextPrimary : UiPalette.TextDisabled;
-        ColorRgba reviveCostColor = diamonds >= 1L && !pending ? UiPalette.DiamondText : UiPalette.TextDisabled;
+        ColorRgba reviveTitleColor = diamonds >= 1L && !pending && !asleep ? UiPalette.TextPrimary : UiPalette.TextDisabled;
+        ColorRgba reviveCostColor = diamonds >= 1L && !pending && !asleep ? UiPalette.DiamondText : UiPalette.TextDisabled;
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
     }
