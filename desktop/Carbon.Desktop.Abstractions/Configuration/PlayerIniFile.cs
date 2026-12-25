@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using Carbon.Configuration.Files;
 using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
@@ -93,15 +94,14 @@ public sealed class PlayerIniFile
     public void Delete()
     {
         Remove(_path);
-        Remove(_path + ".tmp");
         this.DeleteCopy();
     }
 
-    /// <summary>Deletes the copy of an earlier content.</summary>
+    /// <summary>Deletes the copy of an earlier content and the files a crash left beside the file or its copy.</summary>
     public void DeleteCopy()
     {
         Remove(this.CopyPath);
-        Remove(this.CopyPath + ".tmp");
+        FileReplacement.RemoveLeftovers(_path);
     }
 
     private static void Remove(string path)
@@ -149,45 +149,10 @@ public sealed class PlayerIniFile
         }
     }
 
-    // Written beside and moved into place, so a crash leaves the old file or the new one.
     private void Replace(string target, byte[] content)
     {
-        string? directory = Path.GetDirectoryName(target);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            _ = Directory.CreateDirectory(directory);
-        }
-
-        string temp = target + ".tmp";
-        FileStreamOptions create = new() { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.None };
-        if (!OperatingSystem.IsWindows() && _mode is { } createMode)
-        {
-            create.UnixCreateMode = createMode;
-        }
-
-        bool moved = false;
-        try
-        {
-            using (FileStream stream = new(temp, create))
-            {
-                stream.Write(content);
-            }
-
-            // A temporary file left by an earlier run keeps its old permissions.
-            if (!OperatingSystem.IsWindows() && _mode is { } mode)
-            {
-                File.SetUnixFileMode(temp, mode);
-            }
-
-            File.Move(temp, target, overwrite: true);
-            moved = true;
-        }
-        finally
-        {
-            if (!moved && File.Exists(temp))
-            {
-                File.Delete(temp);
-            }
-        }
+        using FileReplacement replacement = FileReplacement.Open(target, _mode);
+        replacement.Stream.Write(content);
+        replacement.Commit();
     }
 }

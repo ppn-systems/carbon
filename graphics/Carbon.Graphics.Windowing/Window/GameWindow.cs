@@ -7,7 +7,6 @@ using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Input;
-using Silk.NET.Core;
 using Silk.NET.Input;
 using Silk.NET.Maths;
 using Silk.NET.OpenGL;
@@ -22,19 +21,13 @@ namespace Carbon.Graphics.Windowing.Window;
 public sealed class GameWindow : IGameWindow
 {
     private readonly IWindow _silkWindow;
-    private readonly byte[]? _iconRgba;
-    private readonly int _iconWidth;
-    private readonly int _iconHeight;
+    private readonly WindowPlacement _placement;
+    private readonly WindowIcon _icon;
     private GraphicsDevice? _device;
     private InputState? _inputState;
     private bool _faultedInRunLoop;
-    private readonly bool _resizable;
-    private readonly bool _clampSize;
-    private Vector2D<int> _windowedSize;
-    private Vector2D<int>? _windowedPosition;
     private bool _isVSyncEnabled;
     private int _frameCap;
-    private bool _switching;
     private bool _toggleRequested;
     private bool _disposed;
 
@@ -75,13 +68,13 @@ public sealed class GameWindow : IGameWindow
     }
 
     /// <inheritdoc/>
-    public WindowDisplayMode DisplayMode { get; private set; }
+    public WindowDisplayMode DisplayMode => _placement.DisplayMode;
 
     /// <inheritdoc/>
-    public WindowDisplayMode LastFullMode { get; private set; }
+    public WindowDisplayMode LastFullMode => _placement.LastFullMode;
 
     /// <inheritdoc/>
-    public (int Width, int Height) WindowedSize => (_windowedSize.X, _windowedSize.Y);
+    public (int Width, int Height) WindowedSize => _placement.WindowedSize;
 
     /// <inheritdoc/>
     public bool IsVSyncEnabled
@@ -161,15 +154,8 @@ public sealed class GameWindow : IGameWindow
 
         // The window is created as a window and takes its mode once the monitor is known (OnLoad).
         options.WindowBorder = config.IsResizable ? WindowBorder.Resizable : WindowBorder.Fixed;
-        _resizable = config.IsResizable;
-        _clampSize = config.ClampSizeToMonitor;
-        _windowedSize = options.Size;
         _isVSyncEnabled = config.IsVSyncEnabled;
         _frameCap = config.FrameCap;
-        this.DisplayMode = config.DisplayMode;
-        this.LastFullMode = config.DisplayMode != WindowDisplayMode.Windowed ? config.DisplayMode
-            : config.LastFullMode != WindowDisplayMode.Windowed ? config.LastFullMode
-            : WindowDisplayMode.Borderless;
 
         // Defer showing the window until the native/executable icon is bound so the taskbar never caches GLFW's default icon.
         options.IsVisible = false;
@@ -181,9 +167,8 @@ public sealed class GameWindow : IGameWindow
         Silk.NET.Input.Glfw.GlfwInput.RegisterPlatform();
 
         _silkWindow = Silk.NET.Windowing.Window.Create(options);
-        _iconRgba = config.IconRgba;
-        _iconWidth = config.IconWidth;
-        _iconHeight = config.IconHeight;
+        _placement = new WindowPlacement(_silkWindow, this.MonitorBounds, config);
+        _icon = new WindowIcon(config.IconRgba, config.IconWidth, config.IconHeight);
 
         _silkWindow.Load += this.OnLoad;
         _silkWindow.Update += this.OnUpdate;
@@ -220,68 +205,9 @@ public sealed class GameWindow : IGameWindow
     public void SetDisplayMode(WindowDisplayMode mode)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (mode == this.DisplayMode)
+        if (_placement.TrySwitch(mode))
         {
-            return;
-        }
-
-        if (this.DisplayMode == WindowDisplayMode.Windowed && _silkWindow.IsInitialized && _silkWindow.WindowState == WindowState.Normal)
-        {
-            _windowedPosition = _silkWindow.Position;
-        }
-
-        this.DisplayMode = mode;
-        if (mode != WindowDisplayMode.Windowed)
-        {
-            this.LastFullMode = mode;
-        }
-
-        if (_silkWindow.IsInitialized)
-        {
-            this.ApplyDisplayMode();
-        }
-
-        this.DisplayChanged?.Invoke(this);
-    }
-
-    private void ApplyDisplayMode()
-    {
-        if (_silkWindow.Monitor is not { } monitor)
-        {
-            return;
-        }
-
-        Vector2D<int> resolution = monitor.VideoMode.Resolution ?? monitor.Bounds.Size;
-        DisplayModePlan plan = DisplayModeRules.Plan(this.DisplayMode, monitor.Bounds.Origin, resolution, _windowedSize, _resizable);
-        Vector2D<int> position = this.DisplayMode == WindowDisplayMode.Windowed && _windowedPosition is { } remembered
-            && DisplayModeRules.IsTitleBarOnScreen(remembered, plan.Size.X, this.MonitorBounds())
-                ? remembered
-                : plan.Position;
-
-        // Sizes reported while switching belong to neither mode, so they are not remembered as the windowed one.
-        _switching = true;
-        try
-        {
-            // A fullscreen or maximised window keeps its own size, so leave that state before placing it.
-            if (_silkWindow.WindowState != WindowState.Normal)
-            {
-                _silkWindow.WindowState = WindowState.Normal;
-            }
-
-            _silkWindow.WindowBorder = plan.Border;
-            if (plan.State == WindowState.Fullscreen)
-            {
-                _silkWindow.WindowState = WindowState.Fullscreen;
-            }
-            else
-            {
-                _silkWindow.Size = plan.Size;
-                _silkWindow.Position = position;
-            }
-        }
-        finally
-        {
-            _switching = false;
+            this.DisplayChanged?.Invoke(this);
         }
     }
 
@@ -311,20 +237,8 @@ public sealed class GameWindow : IGameWindow
 
     private void OnLoad()
     {
-        this.ApplyWindowIcon();
-        if (_clampSize && _silkWindow.Monitor is { } monitor)
-        {
-            (int width, int height) = DisplayModeRules.ClampWindowSize(
-                _windowedSize.X, _windowedSize.Y, monitor.VideoMode.Resolution ?? monitor.Bounds.Size);
-            _windowedSize = new Vector2D<int>(width, height);
-            _silkWindow.Size = _windowedSize;
-        }
-
-        _silkWindow.IsVisible = true;
-        if (this.DisplayMode != WindowDisplayMode.Windowed)
-        {
-            this.ApplyDisplayMode();
-        }
+        _icon.Apply(_silkWindow);
+        _placement.Show();
 
         GL gl = GL.GetApi(_silkWindow);
         _device = new GraphicsDevice(gl);
@@ -360,12 +274,7 @@ public sealed class GameWindow : IGameWindow
     private void OnResize(Vector2D<int> size)
     {
         _device?.SetViewport(0, 0, (uint)Math.Max(1, size.X), (uint)Math.Max(1, size.Y));
-        if (!_switching && this.DisplayMode == WindowDisplayMode.Windowed && _silkWindow.WindowState == WindowState.Normal
-            && size.X > 0 && size.Y > 0)
-        {
-            _windowedSize = size;
-        }
-
+        _placement.Resized(size);
         _inputState?.RefreshMousePosition();
         this.Resize?.Invoke(this, size.X, size.Y);
     }
@@ -373,82 +282,6 @@ public sealed class GameWindow : IGameWindow
     private void OnFocusChanged(bool focused) => this.FocusChanged?.Invoke(this, focused);
 
     private void OnClosing() => this.Closing?.Invoke(this);
-
-    private void ApplyWindowIcon()
-    {
-        if (OperatingSystem.IsWindows() &&
-            _silkWindow.Native?.Win32 is { Hwnd: nint hwnd } &&
-            hwnd != 0 &&
-            Win32WindowIcon.TryApplyFromExecutable(hwnd))
-        {
-            return;
-        }
-
-        if (_iconRgba is not { Length: > 0 } rgba || _iconWidth <= 0 || _iconHeight <= 0)
-        {
-            return;
-        }
-
-        // Provide small + standard sizes alongside the full source icon for platforms/hosts without a Win32 icon resource.
-        Span<RawImage> icons =
-        [
-            DownsampleIcon(rgba, _iconWidth, _iconHeight, 16),
-            DownsampleIcon(rgba, _iconWidth, _iconHeight, 32),
-            DownsampleIcon(rgba, _iconWidth, _iconHeight, 48),
-            new(_iconWidth, _iconHeight, new Memory<byte>(rgba)),
-        ];
-        _silkWindow.SetWindowIcon(icons);
-    }
-
-    private static RawImage DownsampleIcon(byte[] sourceRgba, int srcW, int srcH, int targetSize)
-    {
-        if (srcW <= targetSize || srcH <= targetSize)
-        {
-            return new RawImage(srcW, srcH, new Memory<byte>(sourceRgba));
-        }
-
-        byte[] dst = new byte[targetSize * targetSize * 4];
-        for (int dy = 0; dy < targetSize; dy++)
-        {
-            int sy0 = dy * srcH / targetSize;
-            int sy1 = Math.Max(sy0 + 1, (dy + 1) * srcH / targetSize);
-            for (int dx = 0; dx < targetSize; dx++)
-            {
-                int sx0 = dx * srcW / targetSize;
-                int sx1 = Math.Max(sx0 + 1, (dx + 1) * srcW / targetSize);
-                int r = 0;
-                int g = 0;
-                int b = 0;
-                int a = 0;
-                int count = 0;
-                for (int sy = sy0; sy < sy1; sy++)
-                {
-                    int rowOffset = sy * srcW * 4;
-                    for (int sx = sx0; sx < sx1; sx++)
-                    {
-                        int p = rowOffset + (sx * 4);
-                        int alpha = sourceRgba[p + 3];
-                        r += sourceRgba[p] * alpha;
-                        g += sourceRgba[p + 1] * alpha;
-                        b += sourceRgba[p + 2] * alpha;
-                        a += alpha;
-                        count++;
-                    }
-                }
-
-                int dstIdx = ((dy * targetSize) + dx) * 4;
-                if (count > 0 && a > 0)
-                {
-                    dst[dstIdx] = (byte)(r / a);
-                    dst[dstIdx + 1] = (byte)(g / a);
-                    dst[dstIdx + 2] = (byte)(b / a);
-                    dst[dstIdx + 3] = (byte)(a / count);
-                }
-            }
-        }
-
-        return new RawImage(targetSize, targetSize, new Memory<byte>(dst));
-    }
 
     /// <summary>
     /// Releases the native window, graphics device, and input contexts.

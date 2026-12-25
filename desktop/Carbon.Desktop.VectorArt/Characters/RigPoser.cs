@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.Desktop.VectorArt.Characters;
 
@@ -25,6 +26,10 @@ internal static class RigPoser
 
     internal static bool IsModularHuman(CompiledVectorRig rig) =>
         rig.SupportsModularHuman || string.Equals(rig.Id, "base_hero", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Gets the view an octant shows: north from behind, south from the front, every other from the side.</summary>
+    internal static RigView ViewOf(Direction8 direction) =>
+        ViewOf(direction == Direction8.North, direction is not (Direction8.North or Direction8.South));
 
     /// <summary>Gets the view a facing shows.</summary>
     internal static RigView ViewOf(bool isNorth, bool isSide) => isNorth ? RigView.Back : isSide ? RigView.Side : RigView.Front;
