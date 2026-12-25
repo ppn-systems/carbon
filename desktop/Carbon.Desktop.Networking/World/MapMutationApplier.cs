@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Rooms;
@@ -35,6 +36,7 @@ internal sealed class MapMutationApplier
     private readonly List<PropImpactEvent> _propImpactEvents;
     private readonly List<CombatFeedbackEvent> _combatEvents;
     private readonly List<HudNotice> _hudNotifications;
+    private readonly RefusedBlowNotice _refusedBlows = new();
 
     /// <summary>Initializes a new instance of the <see cref="MapMutationApplier"/> class.</summary>
     /// <param name="dirtyChunks">Receives the chunks whose map picture a change alters.</param>
@@ -347,15 +349,31 @@ internal sealed class MapMutationApplier
     /// <param name="structureType">The <see cref="StructureKind"/> now on the tile, or 0 when it was demolished.</param>
     /// <param name="doorState">The authoritative door state for a door structure.</param>
     /// <param name="isDamaged">Whether this structure change resulted from monster/player damage rather than placement or repair.</param>
-    public void ApplyStructureChanged(ChunkWorld2D world, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
+    /// <param name="answersBlowAt">
+    /// When the hero has just swung at this tile, the time on the session's clock in seconds: a structure that arrives
+    /// unchanged and undamaged then resisted the blow (ADR-136 D2), as a prop does.
+    /// </param>
+    public void ApplyStructureChanged(
+        ChunkWorld2D world,
+        int tileX,
+        int tileY,
+        byte structureType,
+        byte doorState,
+        bool isDamaged = false,
+        double? answersBlowAt = null)
     {
-        if (isDamaged &&
-            structureType != 0 &&
+        bool unchanged = structureType != 0 &&
             world.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) &&
             existing.IsOccupied &&
             !existing.IsDestroyed &&
             existing.Type == (StructureKind)structureType &&
-            (byte)existing.DoorState == doorState)
+            (byte)existing.DoorState == doorState;
+        if (unchanged && !isDamaged && answersBlowAt is double now && _refusedBlows.TryTake(now, out HudNotice refused))
+        {
+            _hudNotifications.Add(refused);
+        }
+
+        if (unchanged && isDamaged)
         {
             Vector2 impactPos = new((tileX + 0.5f) * world.TileSize, (tileY + 0.5f) * world.TileSize);
             _propImpactEvents.Add(new PropImpactEvent(

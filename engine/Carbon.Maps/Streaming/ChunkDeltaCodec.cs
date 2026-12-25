@@ -23,19 +23,20 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 4;
+    private const byte FormatVersion = 5;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
     private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
     private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
     private const int StructureSize = 2 + 1 + 1 + 1 + 4;
     private const int SiteBaseSize = 2 + 1 + 1 + 1 + 1 + 1 + 8 + 4 + 1;
-    private const int RecordSize = 2 + 8 + 1 + 1 + 1 + 1;
+    private const int RecordSize = 2 + 8 + 1 + 1 + 1 + 1 + 8;
     private const int PlantedSize = 2 + 1;
     private const int FurnaceSize = 2 + (6 * 2) + (3 * 2) + 1;
     private const int ChestSlotEntrySize = 1 + 2 + 4 + 8 + 4 + 1 + 4 + 8 + 1 + 2;
     private const int ChestHeaderSize = 2 + 1 + 8;
     private const int RuinFurnaceSize = (9 * 2) + 1;
     private const int RuinBaseSize = 2 + 1 + 1 + 8 + 1 + 1 + RuinFurnaceSize;
+    private const int RuinFloorSize = 1 + 8;
     private const int MarkSize = 2 + 8 + 16 + 1 + 4;
 
     public static byte[] Serialize(ChunkDelta delta, ulong currentTick)
@@ -79,7 +80,7 @@ internal static class ChunkDeltaCodec
             totalSize += 4 + (delta.RawMarks.Count * MarkSize);
             foreach (DefenceRuin ruin in delta.RawRuins.Values)
             {
-                totalSize += RuinBaseSize + (ruin.Width * ruin.Height);
+                totalSize += RuinBaseSize + (ruin.Width * ruin.Height * RuinFloorSize);
             }
         }
 
@@ -287,6 +288,7 @@ internal static class ChunkDeltaCodec
             span[o + 11] = r.AnchorOffsetY;
             span[o + 12] = (byte)r.Rotation;
             span[o + 13] = (byte)r.FloorBeneath;
+            BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 14)..], r.FloorOwnerId);
             o += RecordSize;
         }
 
@@ -383,7 +385,9 @@ internal static class ChunkDeltaCodec
             o += RuinBaseSize;
             for (int i = 0; i < ruin.Width * ruin.Height; i++)
             {
-                span[o++] = (byte)ruin.Floors[i];
+                span[o] = (byte)ruin.Floors[i].Type;
+                BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 1)..], ruin.Floors[i].OwnerId);
+                o += RuinFloorSize;
             }
         }
 
@@ -448,11 +452,12 @@ internal static class ChunkDeltaCodec
                 throw new FormatException("Chunk delta ruin is malformed.");
             }
 
-            Require(data, o + RuinBaseSize + (width * height));
-            StructureKind[] floors = new StructureKind[width * height];
+            Require(data, o + RuinBaseSize + (width * height * RuinFloorSize));
+            CoveredFloor[] floors = new CoveredFloor[width * height];
             for (int f = 0; f < floors.Length; f++)
             {
-                floors[f] = (StructureKind)data[o + RuinBaseSize + f];
+                int at = o + RuinBaseSize + (f * RuinFloorSize);
+                floors[f] = new CoveredFloor((StructureKind)data[at], BinaryPrimitives.ReadUInt64LittleEndian(data[(at + 1)..]));
             }
 
             delta.RawRuins[key] = new DefenceRuin(
@@ -463,7 +468,7 @@ internal static class ChunkDeltaCodec
                 height,
                 floors,
                 ReadRuinFurnace(data[(o + 14)..]));
-            o += RuinBaseSize + floors.Length;
+            o += RuinBaseSize + (floors.Length * RuinFloorSize);
         }
 
         Require(data, o + 2);
@@ -780,7 +785,8 @@ internal static class ChunkDeltaCodec
                 data[o + 10],
                 data[o + 11],
                 (StructureRotation)data[o + 12],
-                (StructureKind)data[o + 13]);
+                (StructureKind)data[o + 13],
+                BinaryPrimitives.ReadUInt64LittleEndian(data[(o + 14)..]));
         }
 
         return o;

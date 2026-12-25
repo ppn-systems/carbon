@@ -551,6 +551,35 @@ public sealed class MapMutationApplierTests
         _meshChunks.Should().HaveCount(9);
     }
 
+    [Fact]
+    public void ApplyStructureChanged_ThreeRefusedBlows_SayItOnceInThreeSeconds()
+    {
+        _world.Buildings.ForcePlaceStructure(4, 4, StructureKind.WoodWall);
+
+        this.Refuse(4, 4, at: 10.0);
+        this.Refuse(4, 4, at: 11.0);
+        this.Refuse(4, 4, at: 12.9);
+        _hud.Should().ContainSingle().Which.Should().Be(HudNotice.Warning(GameText.Get("build.result.permission_denied")));
+
+        this.Refuse(4, 4, at: 13.1);
+        _hud.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void ApplyStructureChanged_NoBlowOfTheHeros_SaysNothing()
+    {
+        _world.Buildings.ForcePlaceStructure(4, 4, StructureKind.WoodWall);
+
+        _applier.ApplyStructureChanged(_world, 4, 4, (byte)StructureKind.WoodWall, 0);
+        _applier.ApplyStructureChanged(_world, 4, 4, (byte)StructureKind.WoodWall, 0, isDamaged: true, answersBlowAt: 10.0);
+        _applier.ApplyStructureChanged(_world, 4, 4, structureType: 0, doorState: 0, answersBlowAt: 20.0);
+
+        _hud.Should().BeEmpty();
+    }
+
+    private void Refuse(int x, int y, double at) =>
+        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureKind.WoodWall, 0, answersBlowAt: at);
+
     private GroundVertex[] BakeBridge(int x, int y)
     {
         ChunkMeshBuilder builder = new();

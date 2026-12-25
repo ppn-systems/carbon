@@ -21,6 +21,10 @@ internal sealed class FakeConstructionEnvironment : IConstructionEnvironment
 
     public void SetCliff(int x, int y) => _terrain[(x, y)] = new MapTile(BiomeKind.AlpinePeaks, 0f, 0f, 0f, true, 0, 0);
 
+    public void SetDeepWater(int x, int y) => _terrain[(x, y)] = new MapTile(BiomeKind.DeepOcean, 0f, 0f, 0f, true, 0, 0);
+
+    public void SetHeight(int x, int y, byte level) => _terrain[(x, y)] = new MapTile(BiomeKind.LushPlains, 0f, 0f, 0f, false, 0, level);
+
     public void SetProp(int x, int y) => _props.Add((x, y));
 
     public void SetEntity(int x, int y, bool present)

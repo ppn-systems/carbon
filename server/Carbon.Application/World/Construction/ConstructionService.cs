@@ -140,7 +140,8 @@ internal sealed class ConstructionService
             OwnerIdOf(characterId),
             (int)MathF.Floor(pos.X / _tileSize),
             (int)MathF.Floor(pos.Y / _tileSize),
-            toolTier);
+            toolTier,
+            isCreative);
         return true;
     }
 
@@ -402,15 +403,10 @@ internal sealed class ConstructionService
     /// <summary>Marks or clears an open-sky no-roof zone at the tile after ownership verification (ADR-046).</summary>
     public BuildOutcomeCode SetNoRoof(in BuildActor actor, int tileX, int tileY, bool noRoof)
     {
-        if (_building.IsFactionProtected(tileX, tileY))
+        BuildOutcomeCode right = _building.JudgeStructure(actor, tileX, tileY);
+        if (right != BuildOutcomeCode.Ok)
         {
-            return BuildOutcomeCode.ProtectedSettlement;
-        }
-
-        if (_building.Ledger.TryGetRecord(tileX, tileY, out StructureRecord record) &&
-            !_permissions.CanModify(actor.ActorId, record.OwnerId))
-        {
-            return BuildOutcomeCode.PermissionDenied;
+            return right;
         }
 
         if (_chunkWorld.Buildings.SetNoRoof(tileX, tileY, noRoof))
@@ -493,19 +489,27 @@ internal sealed class ConstructionService
     };
 
     /// <summary>
-    /// Damages a structure by a player's tool strike and drops a fraction of its materials when it is destroyed.
-    /// Village (faction-owned) structures are refused (<see cref="BuildOutcomeCode.ProtectedSettlement"/>).
+    /// Damages a structure by a player's tool strike and drops a fraction of its materials when it is destroyed. A piece
+    /// the player may not change is refused and left as it was (ADR-136 D2); so is a tile a base defence battle holds.
+    /// The blow is judged here, once; a blow without damage (too weak a tool) is judged all the same.
     /// </summary>
-    public BuildOutcomeCode DamageStructure(int tileX, int tileY, float damage, bool dropRefund = true)
+    /// <returns><see cref="BuildOutcomeCode.PermissionDenied"/> or <see cref="BuildOutcomeCode.ProtectedSettlement"/> when refused.</returns>
+    public BuildOutcomeCode DamageStructure(in BuildActor actor, int tileX, int tileY, float damage, bool dropRefund = true)
     {
+        BuildOutcomeCode right = _building.JudgeBlow(actor, tileX, tileY);
+        if (right != BuildOutcomeCode.Ok || damage <= 0f)
+        {
+            return right;
+        }
+
         _groundDrops.Position = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
         if (!this.TryBeginStrike(tileX, tileY, damage, out DefenceBattle? battle, out DefenceRuin? ruin, out int anchorX, out int anchorY))
         {
-            return BuildOutcomeCode.PermissionDenied;
+            return BuildOutcomeCode.Ok;
         }
 
         IMaterialSink sink = dropRefund && battle is null ? _groundDrops : NoOpMaterialSink.Instance;
-        BuildMutationOutcome result = _building.ApplyPlayerDamage(attackerId: 0UL, tileX, tileY, damage, sink);
+        BuildMutationOutcome result = _building.ApplyDamage(tileX, tileY, damage, sink);
         this.EndStrike(in result, battle, ruin, anchorX, anchorY);
         if (result.IsSuccess)
         {
