@@ -1,0 +1,38 @@
+# RiverVillage at 74,-136
+1001 Npc 201 "Village Guard" level=10 at=2384,-4336 health=200 speed=70 radius=8 patrol=64 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1002 Npc 205 "Village Merchant" level=8 at=1936,-4528 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=merchant key=10228343874023235350 style=0 departs=0
+1003 Npc 206 "General Trader" level=8 at=2608,-3952 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=general key=11087765393681638429 style=0 departs=0
+1004 Npc 207 "Ore Broker" level=10 at=2192,-4208 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=ore_broker key=15002363659575015164 style=0 departs=0
+1005 Npc 208 "Food Provisioner" level=8 at=2256,-4528 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=provisioner key=5707887562146856668 style=0 departs=0
+1006 Npc 209 "Scroll Merchant" level=12 at=2416,-4400 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=scroll_merchant key=122584435271036646 style=0 departs=0
+1007 Npc 210 "Fortune Teller" level=15 at=2320,-4368 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1008 Npc 204 "Master Blacksmith" level=15 at=2800,-4496 health=250 speed=45 radius=8.5 patrol=12 damage=0 reward=0 profile=blacksmith key=14202949519049310355 style=0 departs=0
+# DesertVillage at -4029,6249
+1001 Npc 201 "Village Guard" level=10 at=-128912,199984 health=200 speed=70 radius=8 patrol=64 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1002 Npc 205 "Village Merchant" level=8 at=-129328,200176 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=merchant key=9856711740935973999 style=1 departs=0
+1003 Npc 206 "General Trader" level=8 at=-129264,199664 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=general key=9852101875662148644 style=1 departs=0
+1004 Npc 207 "Ore Broker" level=10 at=-128560,200112 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=ore_broker key=2546619383478125788 style=1 departs=0
+1005 Npc 208 "Food Provisioner" level=8 at=-129040,200336 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=provisioner key=1086145259168593735 style=1 departs=0
+1006 Npc 209 "Scroll Merchant" level=12 at=-128880,199920 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=scroll_merchant key=8071940412251237037 style=1 departs=0
+1007 Npc 210 "Fortune Teller" level=15 at=-128976,199952 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1008 Npc 204 "Master Blacksmith" level=15 at=-128816,199568 health=250 speed=45 radius=8.5 patrol=12 damage=0 reward=0 profile=blacksmith key=8309534983516920450 style=1 departs=0
+# SnowVillage at -2823,-2803
+1001 Npc 201 "Village Guard" level=10 at=-90320,-89680 health=200 speed=70 radius=8 patrol=64 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1002 Npc 205 "Village Merchant" level=8 at=-89904,-89872 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=merchant key=13902283265310532489 style=2 departs=0
+1003 Npc 206 "General Trader" level=8 at=-90576,-89360 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=general key=8430986381278602878 style=2 departs=0
+1004 Npc 207 "Ore Broker" level=10 at=-90192,-90032 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=ore_broker key=8829153523527189691 style=2 departs=0
+1005 Npc 208 "Food Provisioner" level=8 at=-90000,-89552 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=provisioner key=449143847871410156 style=2 departs=0
+1006 Npc 209 "Scroll Merchant" level=12 at=-90288,-89744 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=scroll_merchant key=8672213455994368901 style=2 departs=0
+1007 Npc 210 "Fortune Teller" level=15 at=-90384,-89712 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1008 Npc 204 "Master Blacksmith" level=15 at=-90480,-90096 health=250 speed=45 radius=8.5 patrol=12 damage=0 reward=0 profile=blacksmith key=5631428006189393882 style=2 departs=0
+# SwampVillage at 1530,364
+1001 Npc 201 "Village Guard" level=10 at=48976,11664 health=200 speed=70 radius=8 patrol=64 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1002 Npc 205 "Village Merchant" level=8 at=48848,12304 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=merchant key=9048653000540362911 style=3 departs=0
+1003 Npc 206 "General Trader" level=8 at=49328,12048 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=general key=4763016706766991987 style=3 departs=0
+1004 Npc 207 "Ore Broker" level=10 at=48848,11440 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=ore_broker key=8379798934431468305 style=3 departs=0
+1005 Npc 208 "Food Provisioner" level=8 at=49200,11536 health=180 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=provisioner key=18232360016108218351 style=3 departs=0
+1006 Npc 209 "Scroll Merchant" level=12 at=49008,11600 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=scroll_merchant key=5638655677841759604 style=3 departs=0
+1007 Npc 210 "Fortune Teller" level=15 at=48912,11632 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=- key=0 style=0 departs=0
+1008 Npc 204 "Master Blacksmith" level=15 at=48816,12016 health=250 speed=45 radius=8.5 patrol=12 damage=0 reward=0 profile=blacksmith key=8748385003951140850 style=3 departs=0
+# MountainShrine at 265,834
+1001 Npc 203 "Shrine Keeper" level=12 at=8496,26608 health=200 speed=70 radius=8 patrol=64 damage=0 reward=0 profile=- key=0 style=0 departs=0

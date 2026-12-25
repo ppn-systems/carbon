@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Desktop.VectorArt.Dtos.Biomes;
@@ -27,15 +26,7 @@ internal static class VectorArtCatalogLoader
         ArgumentException.ThrowIfNullOrWhiteSpace(artRoot);
 
         string catalogPath = Path.Combine(artRoot, CatalogFileName);
-        if (!File.Exists(catalogPath))
-        {
-            throw new FileNotFoundException($"Vector catalog not found: {catalogPath}", catalogPath);
-        }
-
-        CvgCatalogDto catalog = JsonSerializer.Deserialize(
-            File.ReadAllText(catalogPath),
-            CvgJsonContext.Default.CvgCatalogDto)
-            ?? throw new InvalidDataException("catalog.cvg.json deserialized to null.");
+        CvgCatalogDto catalog = ArtDocument.Read(catalogPath, ArtKind.Catalog, CvgJsonContext.Default.CvgCatalogDto);
 
         VectorArtLibrary lib = new();
         ApplyCatalog(lib, artRoot, catalog);
@@ -60,15 +51,9 @@ internal static class VectorArtCatalogLoader
         }
 
         string catalogPath = Path.Combine(artDirectory, CatalogFileName);
-        if (File.Exists(catalogPath))
+        if (ArtDocument.ReadIfAny(catalogPath, CvgJsonContext.Default.CvgCatalogDto) is { } catalog)
         {
-            CvgCatalogDto? catalog = JsonSerializer.Deserialize(
-                File.ReadAllText(catalogPath),
-                CvgJsonContext.Default.CvgCatalogDto);
-            if (catalog is not null)
-            {
-                ApplyCatalog(target, artDirectory, catalog);
-            }
+            ApplyCatalog(target, artDirectory, catalog);
         }
 
         // A mod may bring mounts or boats alone, without a main catalogue.
@@ -90,15 +75,17 @@ internal static class VectorArtCatalogLoader
         }
     }
 
-    private static CvgRideCatalogDto? ReadRides(string artDirectory, string folder)
-    {
-        string catalogPath = Path.Combine(artDirectory, folder, CatalogFileName);
-        return File.Exists(catalogPath)
-            ? JsonSerializer.Deserialize(File.ReadAllText(catalogPath), CvgJsonContext.Default.CvgRideCatalogDto)
-            : null;
-    }
+    private static CvgRideCatalogDto? ReadRides(string artDirectory, string folder) =>
+        ArtDocument.ReadIfAny(Path.Combine(artDirectory, folder, CatalogFileName), CvgJsonContext.Default.CvgRideCatalogDto);
 
     private static void ApplyCatalog(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
+    {
+        ApplyRigs(target, artDirectory, catalog);
+        ApplyItems(target, artDirectory, catalog);
+        ApplyScenery(target, artDirectory, catalog);
+    }
+
+    private static void ApplyRigs(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
     {
         Dictionary<string, CompiledVectorRig> compiledCache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -108,7 +95,7 @@ internal static class VectorArtCatalogLoader
             string fullPath = Path.GetFullPath(Path.Combine(artDirectory, entry.File));
             if (!compiledCache.TryGetValue(fullPath, out CompiledVectorRig? compiled))
             {
-                compiled = CvgBlueprintCompiler.CompileRig(fullPath, entry.Title, 1, entry.AccentColor);
+                compiled = RigCompiler.Compile(fullPath, entry.Title, 1, entry.AccentColor);
                 compiledCache[fullPath] = compiled;
             }
 
@@ -118,7 +105,7 @@ internal static class VectorArtCatalogLoader
         for (int i = 0; i < catalog.Monsters.Count; i++)
         {
             CvgArchetypeCatalogDto entry = catalog.Monsters[i];
-            CompiledVectorRig compiled = CvgBlueprintCompiler.CompileRig(
+            CompiledVectorRig compiled = RigCompiler.Compile(
                 Path.Combine(artDirectory, entry.File),
                 entry.Title,
                 entry.Level,
@@ -130,48 +117,54 @@ internal static class VectorArtCatalogLoader
         for (int i = 0; i < catalog.Npcs.Count; i++)
         {
             CvgArchetypeCatalogDto entry = catalog.Npcs[i];
-            CompiledVectorRig compiled = CvgBlueprintCompiler.CompileRig(
+            CompiledVectorRig compiled = RigCompiler.Compile(
                 Path.Combine(artDirectory, entry.File),
                 entry.Title,
                 1,
                 entry.AccentColor);
             target.SetNpcRig(entry.ArchetypeId, compiled);
         }
+    }
 
+    private static void ApplyItems(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
+    {
         for (int i = 0; i < catalog.Items.Count; i++)
         {
             CvgItemCatalogDto entry = catalog.Items[i];
-            CompiledItemVectorArt compiled = CvgBlueprintCompiler.CompileItem(Path.Combine(artDirectory, entry.File));
+            CompiledItemVectorArt compiled = ItemArtCompiler.Compile(Path.Combine(artDirectory, entry.File));
             target.SetItemArt(entry.ItemId, compiled);
         }
 
         for (int i = 0; i < catalog.UiIcons.Count; i++)
         {
             CvgUiIconCatalogDto entry = catalog.UiIcons[i];
-            target.SetUiIcon(entry.Id, CvgBlueprintCompiler.CompileItem(Path.Combine(artDirectory, entry.File)));
+            target.SetUiIcon(entry.Id, ItemArtCompiler.Compile(Path.Combine(artDirectory, entry.File)));
         }
+    }
 
+    private static void ApplyScenery(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
+    {
         if (catalog.TreeSapling is { File.Length: > 0 } sapling)
         {
-            target.SetTreeSapling(CvgBlueprintCompiler.CompileProp(Path.Combine(artDirectory, sapling.File)));
+            target.SetTreeSapling(PropArtCompiler.Compile(Path.Combine(artDirectory, sapling.File)));
         }
 
         for (int i = 0; i < catalog.Props.Count; i++)
         {
             CvgPropCatalogDto entry = catalog.Props[i];
-            target.SetPropArt(entry.PropType, CvgBlueprintCompiler.CompileProp(Path.Combine(artDirectory, entry.File)));
+            target.SetPropArt(entry.PropType, PropArtCompiler.Compile(Path.Combine(artDirectory, entry.File)));
         }
 
         for (int i = 0; i < catalog.Biomes.Count; i++)
         {
             CvgBiomeCatalogDto entry = catalog.Biomes[i];
-            target.SetBiomeArt(entry.BiomeId, CvgBlueprintCompiler.CompileBiome(Path.Combine(artDirectory, entry.File)));
+            target.SetBiomeArt(entry.BiomeId, BiomeArtCompiler.Compile(Path.Combine(artDirectory, entry.File)));
         }
 
         for (int i = 0; i < catalog.Structures.Count; i++)
         {
             CvgStructureCatalogDto entry = catalog.Structures[i];
-            target.SetStructureArt(entry.StructureType, CvgBlueprintCompiler.CompileStructure(Path.Combine(artDirectory, entry.File)));
+            target.SetStructureArt(entry.StructureType, StructureArtCompiler.Compile(Path.Combine(artDirectory, entry.File)));
         }
     }
 }

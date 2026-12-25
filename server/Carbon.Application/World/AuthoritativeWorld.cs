@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Trading;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Globalization;
@@ -120,6 +121,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldCommandExecutor _commandExecutor;
 
     private readonly TradeService _trade;
+    private readonly TraderSalesLedger _traderSales;
 
     private readonly WanderingTraderService _wanderer;
 
@@ -192,7 +194,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly PropHarvestService _props;
 
-    private readonly SettlementNpcSpawner _settlements;
+    private readonly VillageSiteBuilder _villageSites;
+    private readonly VillagePopulation _villagePopulation;
+    private readonly VillagerRest _villagerRest;
+    private readonly VillagerSpawner _villagerSpawner;
+    private readonly SkyhavenPopulation _skyhaven;
 
     private readonly Carbon.Maps.Caverns.CavePortalStreamer _cavePortals;
 
@@ -535,7 +541,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _commandExecutor = new WorldCommandExecutor(this, _acts);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
-        _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, _tables, _outbound, _time, _clock, s => _changes.MarkDirty(s), dependencies.TraderStock, this.StageOf, _bagLocks.IsBagLocked);
+        TraderBook traderBook = new(_entropy.TraderStockKey);
+        TraderStockMessage traderStockMessage = new(traderBook, _outbound, _time);
+        TraderCounter traderCounter = new(
+            new TraderReach(_players, _simulation, _actorsByNetworkId, _tables, _time, this.StageOf),
+            traderBook, traderStockMessage, _outbound, _clock, _time, s => _changes.MarkDirty(s));
+        _trade = new TradeService(traderCounter, _bagLocks.IsBagLocked);
+        _traderSales = new TraderSalesLedger(traderBook, dependencies.TraderStock);
         _furnaces = new FurnaceService(
             _players,
             _simulation,
@@ -594,12 +606,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         };
         _construction.Grounds = _defence;
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.LoadEmbedded(_construction.Catalog), _construction.Catalog);
-        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, _ids, this.TileSize, DefaultEntityRadius, WorldLayers.Npc, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
-        _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, _tables, _outbound, _time, this.TileSize);
-        _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, _traits.IsTown && !_traits.IsWar, _tables, _outbound, _time, dependencies.SharedSeasonSwitch,
+        _villageSites = new VillageSiteBuilder(
+            _chunkWorld, villages, _flusher.DirtyChunks, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
+        _villagerRest = new VillagerRest(_simulation, _chunkWorld, this.TileSize);
+        _villagerSpawner = new VillagerSpawner(
+            _simulation, _actorsByNetworkId, _ids, _npcs, _villagerRest, this.TileSize, new VillagerBody(DefaultEntityRadius, WorldLayers.Npc));
+        VillagerPlacer villagerPlacer = new(_chunkWorld, _actorsByNetworkId, this.TileSize);
+        VillagerStaffing villagerStaffing = new(villagerPlacer, _villagerSpawner);
+        _villagePopulation = new VillagePopulation(_chunkWorld, _villageSites, villagerPlacer, _villagerSpawner, this.TileSize);
+        _skyhaven = new SkyhavenPopulation(villagerStaffing);
+        _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _villageSites, villagerStaffing, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, _tables, _outbound, _time, this.TileSize);
+        _seasons = new Seasons.SeasonService(_players, _simulation, villagerStaffing, _traits.IsTown && !_traits.IsWar, _tables, _outbound, _time, dependencies.SharedSeasonSwitch,
             _gate, _entropy, _groundLoot, _codex, this.TickRate, _clock, _changes);
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
-        _population = new WorldPopulation(_settlements, _cavePortals, _flusher, this.TileSize);
+        _population = new WorldPopulation(_villagePopulation, _cavePortals, _flusher, this.TileSize);
         _worldBounties = new WorldBountyCoordinator(
             _gate,
             _players,
@@ -626,7 +646,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         };
         if (_traits.IsTown && !_traits.IsWar)
         {
-            _settlements.SpawnSkyhavenHub();
+            _skyhaven.Populate();
         }
         _petIdentities = new Pets.PetIdentities(_monsterIdByArchetype, _creatureCatalog, creatureContent.Pets);
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, _tables, this.TickRate, _petIdentities.TryResolve).Resolve);
@@ -845,7 +865,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
             _tables, _clock, _vehicles, this.TickRate, _traits.IsBuildingForbidden);
         _chunkDeltas = new Replication.ChunkDeltaServer(
-            _gate, _players, _simulation, _chunkWorld, _settlements, _cavePortals, _flusher, _logger, _clock, this.TileSize, this.TickRate,
+            _gate, _players, _simulation, _chunkWorld, _villageSites, _cavePortals, _flusher, _logger, _clock, this.TileSize, this.TickRate,
             ChunkRequestReach);
 
         Combat.MonsterBlowReader blows = new(_simulation, _actorsByNetworkId, _progressionService, _creatures, _creatureCatalog);
@@ -861,7 +881,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, _deaths, _clock, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
 
         _saves = new Persistence.WorldSaveService(
-            _gate, _players, _trade, _treasureLedger, _persistence, _flusher, _worldBounties, _codexSaver, _towerBests, _rift, _farming, _clock, _time,
+            _gate, _players, _traderSales, _treasureLedger, _persistence, _flusher, _worldBounties, _codexSaver, _towerBests, _rift, _farming, _clock, _time,
             _warfield,
             _logger);
         saves.Set(_saves);
@@ -1204,11 +1224,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>The same, from chunk rows already read, which several worlds share.</summary>
     internal async Task InitializeFromStoreAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct)
     {
-        IReadOnlyList<TraderStockRecord> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<TraderStockRecord> sales = await _traderSales.ReadAsync(ct).ConfigureAwait(false);
         IReadOnlyList<FarmPlotRecord> plots = await _farming.ReadFarmPlotsAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
-            _trade.ImportSalesLocked(sales);
+            _traderSales.ImportLocked(sales);
             int otherGenerator = 0;
             for (int i = 0; i < deltas.Count; i++)
             {

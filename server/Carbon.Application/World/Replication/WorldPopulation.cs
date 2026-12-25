@@ -11,14 +11,14 @@ namespace Carbon.Application.World.Replication;
 
 /// <summary>Fills in what stands around a position: villagers and cave mouths. Call under the world lock.</summary>
 internal sealed class WorldPopulation(
-    SettlementNpcSpawner settlements,
+    VillagePopulation villages,
     CavePortalStreamer cavePortals,
     WorldPersistenceFlusher flusher,
     float tileSize)
 {
     public void PopulateAround(Vector2 worldPos)
     {
-        settlements.PopulateAround(worldPos, radius: 2);
+        villages.PopulateAround(worldPos, radius: 2);
         int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.X / tileSize));
         int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.Y / tileSize));
         _ = cavePortals.EnsureAroundChunkRadius(centerChunkX, centerChunkY, AuthoritativeWorld.StreamChunkRadius, flusher.DirtyChunks);
