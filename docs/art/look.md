@@ -21,7 +21,7 @@ The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Deskt
 
 ## Roofs
 
-A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
+A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Every room has a roof, up to the largest the engine calls a room; a large roof keeps its house's quad budget and gets wider rows and shingles. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
 
 ## Captures
 

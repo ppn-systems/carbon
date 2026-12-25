@@ -32,4 +32,18 @@ internal static class StationWindowReach
             tileX,
             tileY,
             (int)MathF.Ceiling(StationReach.StructureTiles + CloseSlackTiles));
+
+    /// <summary>Gets whether a window at a thing with a reach of its own stays open: close enough and nothing in the way.</summary>
+    internal static bool CanStillReach(IWorldSession session, int tileX, int tileY, ThingReach reach)
+    {
+        ThingReach open = reach.Widened(CloseSlackTiles);
+        return open.Covers(session.LocalPlayerInterpolatedPosition, session.ChunkWorld.TileSize, tileX, tileY) &&
+            StationReach.CanReachTile(
+                session.ChunkWorld.Buildings,
+                session.LocalPlayerInterpolatedPosition,
+                session.ChunkWorld.TileSize,
+                tileX,
+                tileY,
+                open.WholeTiles);
+    }
 }

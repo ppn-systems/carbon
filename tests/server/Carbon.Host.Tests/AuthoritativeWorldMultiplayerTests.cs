@@ -2341,8 +2341,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 prog.GetSkillRank(SkillCatalog.WhirlwindId)));
         }
 
-        public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY) =>
+        public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY)
+        {
             this.SkillCasts.Add((casterNetworkId, abilitySlot));
+            this.DispatchOrder.Add($"cast:{casterNetworkId}");
+        }
 
         public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
         {

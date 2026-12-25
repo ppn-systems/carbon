@@ -15,7 +15,8 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 /// <see cref="StructureKind.Furnace"/>, <see cref="StructureKind.AirshipBalloon"/>, <see cref="StructureKind.RoofPillar"/>,
 /// <see cref="StructureKind.CaveEntrance"/>, <see cref="StructureKind.CaveExit"/>, <see cref="StructureKind.StandingTorch"/>,
 /// <see cref="StructureKind.WallTorch"/>, <see cref="StructureKind.CookingPot"/>, and <see cref="StructureKind.Waystone"/>)
-/// keyed by <see cref="BuildingGrid.Revision"/> so renderers iterate only active entries instead of scanning the full viewport.
+/// keyed by <see cref="BuildingGrid.Revision"/> and <see cref="ChunkWorld2D.ResidencyRevision"/> so renderers iterate only
+/// active entries instead of scanning the full viewport.
 /// </summary>
 internal sealed class VisibleStructureEffectIndex
 {
@@ -35,6 +36,7 @@ internal sealed class VisibleStructureEffectIndex
 
     private readonly Dictionary<StructureKind, List<(int Tx, int Ty)>> _buckets = CreateBuckets();
     private int _revision = -1;
+    private int _residency = -1;
 
     /// <summary>Gets a zero-allocation span of cached coordinates for <paramref name="kind"/>.</summary>
     public ReadOnlySpan<(int Tx, int Ty)> GetSpan(StructureKind kind) =>
@@ -42,14 +44,17 @@ internal sealed class VisibleStructureEffectIndex
             ? CollectionsMarshal.AsSpan(list)
             : ReadOnlySpan<(int Tx, int Ty)>.Empty;
 
-    /// <summary>Refreshes the index if <see cref="BuildingGrid.Revision"/> changed.</summary>
+    /// <summary>Refreshes the index if the structures or the loaded chunks changed.</summary>
     public void Refresh(ChunkWorld2D chunkWorld)
     {
         ArgumentNullException.ThrowIfNull(chunkWorld);
         int revision = chunkWorld.Buildings.Revision;
-        if (_revision != revision)
+        int residency = chunkWorld.ResidencyRevision;
+        if (_revision != revision || _residency != residency)
         {
-            this.Rebuild(chunkWorld, revision);
+            _revision = revision;
+            _residency = residency;
+            this.Rebuild(chunkWorld);
         }
     }
 
@@ -62,6 +67,7 @@ internal sealed class VisibleStructureEffectIndex
         }
 
         _revision = -1;
+        _residency = -1;
     }
 
     private static Dictionary<StructureKind, List<(int Tx, int Ty)>> CreateBuckets()
@@ -75,7 +81,7 @@ internal sealed class VisibleStructureEffectIndex
         return buckets;
     }
 
-    private void Rebuild(ChunkWorld2D chunkWorld, int revision)
+    private void Rebuild(ChunkWorld2D chunkWorld)
     {
         for (int i = 0; i < s_trackedKinds.Length; i++)
         {
@@ -126,7 +132,5 @@ internal sealed class VisibleStructureEffectIndex
                 }
             }
         }
-
-        _revision = revision;
     }
 }

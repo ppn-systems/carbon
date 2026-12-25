@@ -67,8 +67,8 @@ public struct WorldSoundFrame
     /// <summary>Gets or sets the local action.</summary>
     public ActionState Action { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether the consumable in use is a drink.</summary>
-    public bool ConsumableIsDrink { get; set; }
+    /// <summary>Gets or sets what the consumable in use sounds like.</summary>
+    public ConsumedSound Consumed { get; set; }
 
     /// <summary>Gets or sets a value indicating whether the hero is dead.</summary>
     public bool Dead { get; set; }
