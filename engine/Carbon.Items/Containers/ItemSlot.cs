@@ -41,9 +41,15 @@ public readonly record struct ItemSlot(
     public bool IsEmpty => this.ItemId == 0 || this.Quantity <= 0;
 
     /// <summary>
+    /// Gets a value indicating whether the slot holds plain goods: no forge level, no enchantment, no gem and no identity of
+    /// its own. Only plain goods are counted and taken by item, as ingredients, fees or materials (ADR-123 D4).
+    /// </summary>
+    public bool IsPlain => this.InstanceId == 0 && this.UpgradeLevel == 0 && this.Enchantments.IsEmpty && this.Sockets.IsEmpty;
+
+    /// <summary>
     /// Gets a value indicating whether items in this slot can merge with matching <see cref="ItemId"/> entries.
     /// </summary>
-    public bool IsStackable => this.InstanceId == 0 && this.UpgradeLevel == 0 && this.Enchantments.IsEmpty && this.Sockets.IsEmpty;
+    public bool IsStackable => this.IsPlain;
 
     /// <summary>
     /// Gets a value indicating whether this slot carries a spoilage countdown.

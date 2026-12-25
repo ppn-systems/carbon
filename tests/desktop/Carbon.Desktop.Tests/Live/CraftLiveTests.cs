@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Items.Enchanting;
 using FluentAssertions;
 using Xunit;
 
@@ -18,6 +19,30 @@ namespace Carbon.Desktop.Tests.Live;
 [Collection(LiveHostGroup.Name)]
 public sealed class CraftLiveTests
 {
+    [Fact]
+    public async Task Craft_WithOnlyAnEnchantedLantern_TheClientSendsNothing()
+    {
+        LiveWorld live = await LiveWorld.StartAsync().ConfigureAwait(true);
+        await using (live.ConfigureAwait(true))
+        {
+            uint lantern = live.Item("iron_lantern");
+            LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed
+            {
+                WorldId = LiveWorld.Overworld,
+                Tile = live.SpawnTile(LiveWorld.Overworld),
+                Bag = bag =>
+                {
+                    bag.SetSlot(0, new ItemSlot(lantern, 1, Enchantments: new ItemEnchantments(0x0101UL, 1)));
+                    bag.SetSlot(1, new ItemSlot(live.Item("ectoplasm"), 2));
+                    bag.SetSlot(2, new ItemSlot(live.Item("mana_crystal"), 2));
+                },
+            }).ConfigureAwait(true);
+            live.World(LiveWorld.Overworld).ItemRules.RecipeCatalog.TryGetByCode("craft_soul_lantern", out CraftingRecipe? recipe).Should().BeTrue();
+
+            alice.Client.TryCraftRecipe((ushort)recipe!.Id).Should().BeFalse();
+        }
+    }
+
     [Fact]
     public async Task Craft_TheOtherClientSeesWhatWasMade_AndABenchRecipeIsRefusedWithoutOne()
     {

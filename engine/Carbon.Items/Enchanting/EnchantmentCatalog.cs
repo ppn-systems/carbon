@@ -466,7 +466,7 @@ public sealed class EnchantmentCatalog
     /// <param name="def">Enchant.</param>
     /// <param name="item">Item archetype.</param>
     /// <param name="itemTier">Item tier.</param>
-    /// <returns><see langword="true"/> when it fits the item kind, slot, ranged filter and tier.</returns>
+    /// <returns><see langword="true"/> when it fits the item kind, slot, ranged filter and tier, and its effect can work there.</returns>
     public static bool FitsItem(EnchantDefinition def, ItemArchetype item, int itemTier)
     {
         ArgumentNullException.ThrowIfNull(def);
@@ -477,6 +477,12 @@ public sealed class EnchantmentCatalog
         }
 
         if (def.RangedOnly && !(item.ProjectileSpeed > 0f))
+        {
+            return false;
+        }
+
+        // Nothing wears on an item without durability, so there is no loss to slow and nothing to repair.
+        if (def.Effect is EnchantEffect.DurabilityLossPercent or EnchantEffect.SelfRepairPerMinute && !(item.MaxDurability > 0f))
         {
             return false;
         }
