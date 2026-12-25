@@ -36,6 +36,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
     private ulong _opponentId;
     private string _opponentName = string.Empty;
     private ulong _invitedBy;
+    private string _invitedByName = string.Empty;
     private DuelPhase _phase;
     private int _fightFrame;
     private int _nextAutoFrame;
@@ -54,12 +55,23 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
 
         // Answered, refused, run out or taken back: the invitation's chat line loses its buttons with it.
         ulong invitedBy = state.Duel is { Phase: DuelPhase.Invited, Incoming: true } invitation ? invitation.OpponentNetworkId : 0UL;
-        if (_invitedBy != 0UL && invitedBy != _invitedBy)
+        if (invitedBy != _invitedBy)
         {
-            state.Chat.CloseOffers(SystemNoticeKind.DuelInvite);
+            if (_invitedBy != 0UL)
+            {
+                this.CloseInvitationLine(_invitedByName);
+            }
+
+            _invitedBy = invitedBy;
+            _invitedByName = string.Empty;
         }
 
-        _invitedBy = invitedBy;
+        // The inviter may come into view after the invitation did.
+        if (_invitedByName.Length == 0 && invitedBy != 0UL)
+        {
+            _invitedByName = this.NameOf(invitedBy);
+        }
+
         if (phase == DuelPhase.Fighting && _phase != DuelPhase.Fighting)
         {
             _fightFrame = frame;
@@ -144,9 +156,13 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
     {
         if (_session.Duels.TrySend(action, duel.OpponentNetworkId) && action is DuelAction.Accept or DuelAction.Decline)
         {
-            _hud.State.Chat.CloseOffers(SystemNoticeKind.DuelInvite);
+            this.CloseInvitationLine(duel.OpponentName);
         }
     }
+
+    // Only that sender's line. A sender never seen has no name to go by: then every duel line, as one waits at a time.
+    private void CloseInvitationLine(string sender) =>
+        _hud.State.Chat.CloseOffers(SystemNoticeKind.DuelInvite, sender.Length > 0 ? sender : null);
 
     /// <summary>Challenges the player in view named <paramref name="name"/> (<c>/duel name</c>).</summary>
     /// <param name="name">Character name, any case.</param>

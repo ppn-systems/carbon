@@ -7,6 +7,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Gameplay.Duels;
@@ -90,6 +91,23 @@ public sealed class AnsweredInvitationTests : IDisposable
     }
 
     [Fact]
+    public void DuelInvitation_ThatGivesWayToAnother_ClosesTheLineOfTheFirstSenderOnly()
+    {
+        _session.RemoteEntities.Returns([Player(7UL, "Ann"), Player(8UL, "Bo")]);
+        this.DuelIs(Invitation());
+        ChatLine fromAnn = this.Offered(SystemNoticeKind.DuelInvite, "Ann");
+        _duels.Sync(1);
+
+        // Between two frames Ann's invitation is over and Bo's has arrived, with its line.
+        this.DuelIs(Invitation() with { OpponentNetworkId = 8UL });
+        ChatLine fromBo = this.Offered(SystemNoticeKind.DuelInvite, "Bo");
+        _duels.Sync(2);
+
+        fromAnn.HasOpenOffer.Should().BeFalse();
+        fromBo.HasOpenOffer.Should().BeTrue();
+    }
+
+    [Fact]
     public void TradeRequest_AnsweredOnTheCard_ClosesTheChatLineOfThatSenderOnly()
     {
         PlayerTradeInviteView ann = Request(5UL, "Ann");
@@ -127,6 +145,9 @@ public sealed class AnsweredInvitationTests : IDisposable
 
     private static DuelView Invitation() =>
         new(DuelPhase.Invited, true, 7UL, string.Empty, Vector2.Zero, 0f, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddSeconds(20), null);
+
+    private static RemoteEntityView Player(ulong id, string name) =>
+        new(id, EntityKind.Player, name, Vector2.Zero, Vector2.Zero, 8f, 50f, 50f);
 
     private static PlayerTradeInviteView Request(ulong id, string name) =>
         new(id, name, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddSeconds(20));
