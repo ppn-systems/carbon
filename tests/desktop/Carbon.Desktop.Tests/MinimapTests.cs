@@ -187,9 +187,9 @@ public sealed class MinimapTests
     public void Prepare_BakedPixels_InlandTilesUseThePaletteWithCliffContoursAcrossChunkEdges()
     {
         ChunkWorld2D world = StreamedWorld(out (int X, int Y) centre);
-        RecordingSink sink = new();
-        new MinimapTerrainCache().Prepare(world, null, (centre.X, centre.Y, centre.X, centre.Y), sink, 1).Should().Be(1);
         world.TryGetChunk(centre.X, centre.Y, out Chunk2D? chunk).Should().BeTrue();
+        byte[] baked = new byte[Chunk2D.Size * Chunk2D.Size * 4];
+        ChunkBaker.Bake(chunk!, world, null, baked);
 
         int checkedTiles = 0;
         for (int ly = 0; ly < Chunk2D.Size; ly++)
@@ -206,7 +206,7 @@ public sealed class MinimapTests
                 MapTile tile = chunk!.GetTile(lx, ly);
                 ColorRgba expected = MinimapPalette.GetTileColor(
                     in tile, world.PeekTileAtWorld(wx, wy - 1).HeightLevel, null, world.PeekTileAtWorld(wx - 1, wy).HeightLevel);
-                Pixel(sink.Last, lx, ly).Should().Be(expected, $"tile ({lx},{ly})");
+                Pixel(baked, lx, ly).Should().Be(expected, $"tile ({lx},{ly})");
                 checkedTiles++;
             }
         }

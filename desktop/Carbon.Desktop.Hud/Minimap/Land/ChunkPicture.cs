@@ -28,6 +28,7 @@ internal static class ChunkPicture
             PaintFog(fog, picture);
         }
 
+        LandSigns.Stamp(in ground, fog, picture);
     }
 
     private static void MarkFog(in ChunkGround ground, Span<bool> fog)
