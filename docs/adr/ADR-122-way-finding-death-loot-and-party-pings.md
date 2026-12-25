@@ -27,3 +27,8 @@ The player is told what to do but not where. The server drops gold where a playe
 
 - Two new opcodes and two new fields. A client of an earlier build cannot read `PlayerDeath`; the handshake already refuses it.
 - A quest mark is an estimate: the search skips river shaping while it scans and checks only the tiles it picks.
+
+## Note (2026-12-25, prompt #235)
+
+D1 also carries `ReviveDiamonds` (`int`), the price of reviving in place: like the loot, it is what the death screen needs to say, so it travels with the news of the death ([ADR-031](ADR-031-player-death-state-respawn-and-gold-drop.md), note of the same date).
+

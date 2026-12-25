@@ -4,7 +4,6 @@ using Carbon.Desktop.Gameplay;
 using Carbon.Desktop.Abstractions.Hud;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 #if DEBUG
@@ -48,7 +47,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -72,6 +70,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private readonly DesktopOptions _options;
     private readonly Camera2D _camera;
     private readonly WorldSceneTelemetry _telemetry = new();
+    private readonly ScreenshotKeeper _screenshots;
 
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunksScratch = new(16);
     private readonly List<(int ChunkX, int ChunkY)> _meshChunksScratch = new(16);
@@ -134,6 +133,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         Camera2D camera = flow.Camera;
         _session = session;
         _options = options;
+        _screenshots = new ScreenshotKeeper(new PictureFolder(options.PicturesFolder));
         _inventoryInput = new InventoryInputController(_session);
         _interaction = new InteractionController(_session);
         _camera = camera;
@@ -261,7 +261,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _boundTextInput?.CharacterReceived -= this.OnCharacterReceived;
         _boundTextInput?.BackspaceTyped -= this.OnBackspaceTyped;
         _boundTextInput = null;
+        ArgumentNullException.ThrowIfNull(context);
         _modalRouter?.SaveModChoicesOnLeave(leavingWorld: true);
+        _telemetry.Release(context.Window);
 
         base.Leave(context);
     }
@@ -305,11 +307,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _mouseScreenPosition = input.MouseScreenPosition;
         }
         _mouseWorldPosition = _camera.ScreenToWorld(in _mouseScreenPosition);
+        _worldInput!.Hear(in input);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
         // A Controls row waiting for a key takes the whole frame; a death takes it back.
         if (_session.LocalDeath is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
         {
             _session.Update(dt, Vector2.Zero, sprint: false);
+            this.PlaySounds(Vector2.Zero, sprint: false, dt);
             return;
         }
 
@@ -341,6 +345,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
             _session.Update(dt, Vector2.Zero, sprint: false);
             _hudRenderer.FollowDeath(_session);
+            this.PlaySounds(Vector2.Zero, sprint: false, dt);
             return;
         }
 
@@ -395,6 +400,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hotkeys!.RouteToggles(input with { ToggleHudPressed = false });
             _flow.Audio?.Apply(_hudRenderer.Settings);
             _session.Update(dt, Vector2.Zero, sprint: false);
+            this.PlaySounds(Vector2.Zero, sprint: false, dt);
             return;
         }
 
@@ -440,7 +446,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (!_hudState.IsCapturingText && input.ScreenshotPressed)
         {
-            CaptureManualScreenshot(context.Window, _options.ScreenshotPath);
+            _screenshots.Ask();
         }
 
         if (!_hudState.IsCapturingText && input.ZoomMultiplier.HasValue)
@@ -478,9 +484,15 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _cameraRig.Update(playerPos, inside, in room, rateDt);
+        this.PlaySounds(move, sprint, dt);
+    }
+
+    // Every frame that shows the world sounds it, under the death screen and the pause menu too.
+    private void PlaySounds(Vector2 move, bool sprint, double dt)
+    {
         if (_sound is not null)
         {
-            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, move, sprint, _worldRenderer.NightFactor > 0.5f, _worldRenderer.RainIntensity);
+            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, move, sprint, _worldRenderer!.NightFactor > 0.5f, _worldRenderer.RainIntensity);
             _sound.Update(in soundFrame, _session.RemoteEntities, (float)dt);
         }
     }
@@ -551,6 +563,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);
+        _screenshots.AfterDraw(context.Window.Device.Gl, context.Window.Width, context.Window.Height);
 
         _frameCount++;
         if (_worldCapture is not null)
@@ -669,6 +682,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _worldRenderer!.InvalidateMesh(cx, cy);
         }
 
+        while (_screenshots.TryTakeNotice(out HudNotice picture))
+        {
+            _hudRenderer!.PushNotification(picture.Text, picture.Tone);
+        }
+
         _notificationsScratch.Clear();
         _session.DrainHudNotifications(_notificationsScratch);
         for (int i = 0; i < _notificationsScratch.Count; i++)
@@ -704,19 +722,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     private void OnBackspaceTyped() => _textEntry?.Backspace();
 
-
-    private static void CaptureManualScreenshot(IGameWindow window, string filePath)
-    {
-        try
-        {
-            ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, filePath);
-            Console.WriteLine($"[Screenshot] Saved capture to: {filePath}");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            Console.WriteLine($"[Screenshot Error] {ex.Message}");
-        }
-    }
 
     // The buttons drawn over the world. A hidden HUD has none, so its click is the world's.
     private bool HandleHudButtons(in DesktopInputFrame input, int width, int height) =>
