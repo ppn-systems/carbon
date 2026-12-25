@@ -83,14 +83,13 @@ internal ref struct RangeKeeping
         return behavior.StrafeSpeedFactor <= 0f ? Vector2.Zero : this.Circle();
     }
 
-    // Around the target; to the other side when a wall blocks this one, and not at all onto ground it cannot stand on.
+    // Around the target, by the next open way when this side is closed or leads onto ground it cannot stand on.
     private readonly Vector2 Circle()
     {
         float side = _fighter.Side;
         Vector2 tangent = new Vector2(-_fighter.Direction.Y, _fighter.Direction.X) * side;
-        PassableGround ground = new(_fighter.Physics, _fighter.TerrainMask);
-        return OpenDirection.TryFind(_world, _fighter.Position, tangent, ProbeDistance, -side, default, out Vector2 way) &&
-            ground.Allows(_fighter.Position + (way * StrafeGroundDistance))
+        SteeredBody body = SteeredBody.Of(_world.Entities, _fighter.Entity, _fighter.Position) with { GroundReach = StrafeGroundDistance };
+        return OpenDirection.TryFind(_world, in body, tangent, ProbeDistance, -side, out Vector2 way)
             ? way * (_fighter.Speed * _fighter.Behavior.StrafeSpeedFactor * MonsterRankSkill.Of(_fighter.Monster.Rank).Agility)
             : Vector2.Zero;
     }
@@ -103,8 +102,8 @@ internal ref struct RangeKeeping
         }
 
         _probed = true;
-        _canRetreat = OpenDirection.TryFind(
-            _world, _fighter.Position, -_fighter.Direction, ProbeDistance, _fighter.Side, default, out Vector2 way);
+        SteeredBody body = SteeredBody.Of(_world.Entities, _fighter.Entity, _fighter.Position);
+        _canRetreat = OpenDirection.TryFind(_world, in body, -_fighter.Direction, ProbeDistance, _fighter.Side, out Vector2 way);
         _retreat = _canRetreat ? way * (_fighter.Speed * RetreatSpeedFactor) : Vector2.Zero;
     }
 }
