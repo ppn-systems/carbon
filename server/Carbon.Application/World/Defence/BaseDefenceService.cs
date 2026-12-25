@@ -46,7 +46,7 @@ namespace Carbon.Application.World.Defence;
 /// siege, the outcome and the reward; <see cref="DefenceGrounds"/> owns what breaks and comes back. Call under the world
 /// lock.
 /// </summary>
-internal sealed class BaseDefenceService : IBaseDefenders
+internal sealed class BaseDefenceService
 {
     private const string WarHornCode = "war_horn";
 
@@ -55,6 +55,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
 
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
+    private readonly RaidDefenders _defenders;
+    private readonly GuardPosts _posts;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly CreatureSystems _creatures;
@@ -89,6 +91,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
     public BaseDefenceService(
         PlayerRegistry players,
         WorldSimulation simulation,
+        RaidDefenders defenders,
+        GuardPosts posts,
         ChunkWorld2D chunkWorld,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         CreatureSystems creatures,
@@ -116,6 +120,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
     {
         _players = players;
         _simulation = simulation;
+        _defenders = defenders;
+        _posts = posts;
         _chunkWorld = chunkWorld;
         _actorsByNetworkId = actorsByNetworkId;
         _creatures = creatures;
@@ -238,7 +244,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         int level = _progressionService.Config.GetEquivalentStage(state.Power);
         foreach (KeyValuePair<ulong, PlayerState> entry in _players)
         {
-            if (this.IsDefenderNearLocked(entry.Value, ownerId, postX, postY))
+            if (_defenders.IsNear(entry.Value, ownerId, postX, postY))
             {
                 level = Math.Max(level, _progressionService.Config.GetEquivalentStage(entry.Value.Power));
             }
@@ -260,40 +266,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
     }
 
     private bool TryFindGuardPostLocked(int tileX, int tileY, out int postX, out int postY) =>
-        PostSearch.TryFind(this.DefenceRules.HornReachTiles, tileX, tileY, this.PostStandsLocked, out postX, out postY);
-
-    private bool PostStandsLocked(int tileX, int tileY) =>
-        _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
-        tile.Type == StructureKind.GuardPost &&
-        !tile.IsDestroyed;
-
-    // ADR-096: whoever is holding a base against a running battle stays there.
-    public bool IsDefendingLocked(PlayerState state)
-    {
-        for (int i = 0; i < _defence.Battles.Count; i++)
-        {
-            DefenceBattle battle = _defence.Battles[i];
-            if (this.IsDefenderNearLocked(state, battle.OwnerId, battle.PostX, battle.PostY))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool IsDefenderNearLocked(PlayerState player, ulong ownerId, int postX, int postY)
-    {
-        if (player.IsDead || !_simulation.Entities.IsAlive(player.Entity) || !_simulation.Entities.HasTransform(player.Entity) ||
-            !_construction.Permissions.CanModify(StructureOwners.OwnerIdOf(player.SourceCharacter.Id), ownerId))
-        {
-            return false;
-        }
-
-        Vector2 position = _simulation.Entities.GetTransform(player.Entity).Position;
-        return DefencePlots.IsPresent(
-            this.DefenceRules, postX, postY, (int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize));
-    }
+        PostSearch.TryFind(this.DefenceRules.HornReachTiles, tileX, tileY, _posts.Stands, out postX, out postY);
 
     public void StepDefenceLocked()
     {
@@ -305,7 +278,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         for (int i = _defence.Battles.Count - 1; i >= 0; i--)
         {
             DefenceBattle battle = _defence.Battles[i];
-            if (!this.PostStandsLocked(battle.PostX, battle.PostY))
+            if (!_posts.Stands(battle.PostX, battle.PostY))
             {
                 this.EndDefenceLocked(battle, DefencePhase.PostFallen);
                 continue;
@@ -317,17 +290,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
             }
 
             this.PruneBattleMonstersLocked(battle);
-            bool defended = false;
-            foreach (KeyValuePair<ulong, PlayerState> entry in _players)
-            {
-                if (this.IsDefenderNearLocked(entry.Value, battle.OwnerId, battle.PostX, battle.PostY))
-                {
-                    defended = true;
-                    break;
-                }
-            }
-
-            battle.AbsentSeconds = defended ? 0 : battle.AbsentSeconds + 1;
+            battle.AbsentSeconds = _defenders.Holds(battle) ? 0 : battle.AbsentSeconds + 1;
             if (battle.AbsentSeconds >= this.DefenceRules.PresenceGraceSeconds)
             {
                 this.EndDefenceLocked(battle, DefencePhase.Abandoned);
@@ -347,7 +310,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
             }
 
             this.StepSiegeLocked(battle);
-            if (this.PostStandsLocked(battle.PostX, battle.PostY))
+            if (_posts.Stands(battle.PostX, battle.PostY))
             {
                 this.PushDefenceStatusLocked(battle, DefencePhase.Active);
             }
@@ -543,7 +506,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
                 break;
             }
 
-            if (claimant is null && this.IsDefenderNearLocked(entry.Value, battle.OwnerId, battle.PostX, battle.PostY))
+            if (claimant is null && _defenders.IsNear(entry.Value, battle.OwnerId, battle.PostX, battle.PostY))
             {
                 claimant = entry.Value;
             }
@@ -559,10 +522,6 @@ internal sealed class BaseDefenceService : IBaseDefenders
 
     private void PushDefenceStatusLocked(DefenceBattle battle, DefencePhase phase)
     {
-        float durability = this.PostStandsLocked(battle.PostX, battle.PostY) &&
-            _chunkWorld.Buildings.TryGetStructure(battle.PostX, battle.PostY, out StructureTile post) && post.MaxDurability > 0f
-                ? post.CurrentDurability / post.MaxDurability
-                : 0f;
         DefenceSnapshot status = new(
             phase,
             battle.PostX,
@@ -570,12 +529,12 @@ internal sealed class BaseDefenceService : IBaseDefenders
             (byte)(battle.Wave + 1),
             (byte)this.DefenceRules.WaveSizes.Count,
             (ushort)battle.Monsters.Count,
-            durability,
+            _posts.DurabilityFraction(battle.PostX, battle.PostY),
             (ushort)Math.Max(0, this.DefenceRules.WaveSeconds - battle.WaveSeconds));
         foreach (KeyValuePair<ulong, PlayerState> entry in _players)
         {
             if (entry.Value.SourceCharacter.Id == battle.CharacterId ||
-                this.IsDefenderNearLocked(entry.Value, battle.OwnerId, battle.PostX, battle.PostY))
+                _defenders.IsNear(entry.Value, battle.OwnerId, battle.PostX, battle.PostY))
             {
                 _outbound.Pending.DefenceStatuses.Add(new(entry.Value.Session.ConnectionId, status));
             }

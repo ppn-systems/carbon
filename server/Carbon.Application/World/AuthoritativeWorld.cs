@@ -66,6 +66,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Systems;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -768,8 +769,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Doors = _shutdownDoors,
         };
+        DefenceRules raidRules = _construction.Catalog.Rules.Defence;
+        Defence.RaidDefenders raidDefenders = new(_players, _simulation, _defence, _construction.Permissions, raidRules, this.TileSize);
+        Defence.GuardPosts posts = new(_chunkWorld);
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaceRebuild,
+            _players, _simulation, raidDefenders, posts, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaceRebuild,
             _fields?.Built, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds)
         {
@@ -794,7 +798,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate,
             new War.WarGround(_players, _simulation, _statusEffects, _protection, _outbound, new War.WarTicks(_clock, this.TickRate), this.TileSize),
             _playerDeeds, _time, _logger, () => this.Notices, _shutdownDoors);
-        _warReadiness = new War.WarReadiness(_gate, _players, _tradeTable, _guildVault, _persistence, _baseDefence);
+        _warReadiness = new War.WarReadiness(_gate, _players, _tradeTable, _guildVault, _persistence, raidDefenders);
         Pets.LivingMonsters livingMonsters = new(_simulation);
         Pets.PetBag petBag = new(_bagLocks, _outbound);
         _petStable = new Pets.PetStable(_gate, _players, creatureContent.Pets, petBag, _changes);
