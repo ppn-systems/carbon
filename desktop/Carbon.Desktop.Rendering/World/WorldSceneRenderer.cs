@@ -483,7 +483,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         if (!isDungeon)
         {
-            SkyShadows.Draw(_geometryBatch, in skyFrame, minX, minY, maxX, maxY);
+            SkyShadows.Draw(_geometryBatch, this.FlockPainter(world.WorldKind, water), in skyFrame, minX, minY, maxX, maxY);
         }
 
         // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them. The haze goes
@@ -580,7 +580,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
-        this.DrawWeatherOverlay(cameraRig, world.WorldKind, in skyFrame, minX, minY, maxX, maxY);
+        this.DrawWeatherOverlay(cameraRig, world.WorldKind, this.FlockPainter(world.WorldKind, world.LocalWater), in skyFrame, minX, minY, maxX, maxY);
 
         _geometryBatch.End();
 
@@ -643,6 +643,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _impact.ViewBounds = view;
         _impact.Update(world, frameDt, this.Feel, _feedback);
     }
+
+    // Who draws the flocks of the land, or nobody where none is seen.
+    private LandBirdPainter? FlockPainter(Contracts.Common.WorldKind kind, WaterView water) =>
+        AmbientLife.Seen(kind, water.SwimState) ? _sky.Overhead.Birds : null;
 
     // Towns and dungeons have a light and air of their own: no biome mood, haze or particles.
     internal static bool HasBiomeLook(Contracts.Common.WorldKind kind) =>
@@ -927,11 +931,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
-    private void DrawWeatherOverlay(CameraRig2D cameraRig, Contracts.Common.WorldKind kind, in SkyFrame sky, float minX, float minY, float maxX, float maxY)
+    private void DrawWeatherOverlay(CameraRig2D cameraRig, Contracts.Common.WorldKind kind, LandBirdPainter? birds, in SkyFrame sky, float minX, float minY, float maxX, float maxY)
     {
         if (kind != Contracts.Common.WorldKind.Dungeon && cameraRig.InteriorBlend < 0.5f)
         {
-            _sky.Overhead.Draw(_geometryBatch, in sky, minX, minY, maxX, maxY, birds: kind != Contracts.Common.WorldKind.TownHub);
+            _sky.Overhead.Draw(_geometryBatch, in sky, minX, minY, maxX, maxY, birds: birds is not null);
         }
 
         if (cameraRig.InteriorBlend > 0.01f)

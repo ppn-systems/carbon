@@ -16,8 +16,11 @@ internal static class BirdPainter
     private const float DriftSouth = 4f;
     private const int Birds = 5;
 
-    private static readonly ColorRgba s_bird = new(0x2A, 0x34, 0x58);
-    private static readonly ColorRgba s_belly = new(0xD8, 0xE4, 0xF4);
+    /// <summary>The back of a bird.</summary>
+    public static readonly ColorRgba Back = new(0x2A, 0x34, 0x58);
+
+    /// <summary>The pale belly of a bird.</summary>
+    public static readonly ColorRgba Belly = new(0xD8, 0xE4, 0xF4);
 
     // Indexed by BirdFlight's three wing pictures.
     private static readonly string[][] s_pictures =
@@ -35,8 +38,8 @@ internal static class BirdPainter
             return;
         }
 
-        ColorRgba bird = s_bird.WithAlphaFactor(showing * 0.9f);
-        ColorRgba belly = s_belly.WithAlphaFactor(showing * 0.9f);
+        ColorRgba bird = Back.WithAlphaFactor(showing * 0.9f);
+        ColorRgba belly = Belly.WithAlphaFactor(showing * 0.9f);
         Vector2 offset = (view.Camera * Parallax) + new Vector2(view.Time * DriftEast, view.Time * DriftSouth);
         (int firstX, int lastX) = CloudPlacement.Grid(view.Bounds.X, view.Bounds.X + view.Bounds.Width, offset.X, GridStep, 120f);
         (int firstY, int lastY) = CloudPlacement.Grid(view.Bounds.Y, view.Bounds.Y + view.Bounds.Height, offset.Y, GridStep, 80f);
@@ -64,7 +67,7 @@ internal static class BirdPainter
     }
 
     // Nine cells across, thick at the body and thin at the tips; 'b' is the pale belly.
-    private static void Figure(ICellCanvas canvas, int x, int y, int wing, ColorRgba bird, ColorRgba belly)
+    public static void Figure(ICellCanvas canvas, int x, int y, int wing, ColorRgba bird, ColorRgba belly)
     {
         string[] picture = s_pictures[wing];
         for (int row = 0; row < picture.Length; row++)

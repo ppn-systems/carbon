@@ -28,6 +28,9 @@ internal sealed class Precipitation
         }
     }
 
+    /// <summary>Gets the biome under the middle of the view; <see langword="null"/> before the first look.</summary>
+    public BiomeKind? Land => _biome.HasBiome ? _biome.Current : null;
+
     /// <summary>Gets whether it snows in a biome instead of raining.</summary>
     public static bool IsSnowBiome(BiomeKind biome) => biome is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks;
 

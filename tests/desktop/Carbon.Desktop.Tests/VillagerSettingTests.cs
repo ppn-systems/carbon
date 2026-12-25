@@ -55,7 +55,7 @@ public sealed class VillagerSettingTests
             File.WriteAllText(file, """
                 { "designHeight": 34, "worldHeight": 34, "bonePivots": {},
                   "shapes": [ { "kind": "ring", "bone": "body", "x": 0, "y": 0, "rx": 11, "ry": 4, "thickness": 1, "color": "#FFFFFF" } ],
-                  "animations": { "idle": { "duration": 1, "loop": true, "keyframes": [ { "t": 0, "bones": {} } ] } } }
+                  "animations": { "idle": { "duration": 1, "loop": true, "tracks": [ { "t": 0, "bones": {} } ] } } }
                 """);
             CompiledVectorRig rig = RigCompiler.Compile(file, "ring", 1, "#FFFFFF");
             using HeadlessGeometry geometry = new();

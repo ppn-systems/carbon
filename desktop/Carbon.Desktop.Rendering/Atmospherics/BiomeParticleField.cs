@@ -3,252 +3,247 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
+/// <summary>What the particles of one frame are drawn for.</summary>
+/// <param name="Time">Animation clock in seconds.</param>
+/// <param name="View">The part of the world the camera shows.</param>
+/// <param name="Quality">The graphics preset.</param>
+/// <param name="Night">How dark it is: 0 at noon, 1 at midnight.</param>
+/// <param name="Rain">How hard it rains: falling snow takes the place of a biome's own flakes.</param>
+/// <param name="Opacity">Outdoor visibility, 1 outdoors and 0 indoors.</param>
+/// <param name="ReduceMotion">Half as many, half as fast.</param>
+/// <param name="ReduceFlashes">Embers hold their light.</param>
+internal readonly record struct ParticleScene(
+    float Time, RectangleF View, GraphicsQuality Quality, float Night, float Rain, float Opacity, bool ReduceMotion, bool ReduceFlashes);
+
 /// <summary>
-/// Draws the <see cref="BiomeParticles"/> of the biome under the camera, cross-fading with <see cref="BiomeCrossFade"/> when
-/// it changes. The state is that fade and the integrated wind phase.
+/// Draws the particles of the biome under the camera (<see cref="BiomeParticles"/>, <see cref="SandStreaks"/>),
+/// cross-fading with <see cref="BiomeCrossFade"/> when it changes.
 /// </summary>
 internal sealed class BiomeParticleField
 {
-    private const float StreakHalfWidth = 0.3f;
-    private const float MinLayerWeight = 0.02f;
+    /// <summary>The most point lights the glowing kinds add in one frame.</summary>
+    public const int MaxLights = 8;
 
-    // Each biome owns a fixed slot range, so a biome's particles keep their positions while they cross-fade.
-    // A biome's budget never exceeds MaxParticlesPerFrame (140), so a stride of 200 keeps the ranges apart.
-    private const int BiomeSlotStride = 200;
+    /// <summary>The most quads a view holds: 1,000 vertices.</summary>
+    public const int MaxQuads = 250;
+
+    private const float MinLayerWeight = 0.02f;
     private const float LightRadius = 28f;
     private const float LightIntensity = 0.6f;
 
-    private float _windPhase;
+    private int _quads;
+    private int _lights;
 
     /// <summary>Gets the biome under the camera and how far it has faded in.</summary>
     public BiomeCrossFade Fade { get; } = new();
 
-    /// <summary>Advances the cross-fade, the wind phase and the sampling clock by one frame.</summary>
-    /// <param name="dt">Real frame time in seconds.</param>
-    /// <param name="wind">The wind strength this frame (<see cref="WindField.Strength"/>).</param>
+    /// <summary>Advances the cross-fade and the sampling clock by one frame.</summary>
     /// <returns><see langword="true"/> when the renderer should sample the biome under the camera now.</returns>
-    public bool Advance(float dt, float wind)
-    {
-        _windPhase += dt * wind;
-        return this.Fade.Advance(dt);
-    }
+    public bool Advance(float dt) => this.Fade.Advance(dt);
 
-    /// <summary>
-    /// Splits the particle budget between the current and previous biome by blend. The two counts always sum to the
-    /// budget (or the current count alone when there is no previous biome), so the total never exceeds it.
-    /// </summary>
-    /// <param name="budget">The quality's budget.</param>
-    /// <param name="blend">The cross-fade progress (0 = all previous, 1 = all current).</param>
-    /// <param name="hasPrevious">Whether a different previous biome is still fading out.</param>
-    /// <returns>The particle counts for the current and previous biome.</returns>
-    public static (int Current, int Previous) SplitBudget(int budget, float blend, bool hasPrevious)
-    {
-        if (!hasPrevious)
-        {
-            return (budget, 0);
-        }
-
-        int current = Math.Clamp((int)MathF.Round(budget * blend), 0, budget);
-        return (current, budget - current);
-    }
-
-    /// <summary>
-    /// Draws the particles of the current and previous biome, sharing the quality's budget between them by blend.
-    /// Glowing kinds add point lights only on High quality at night, at most <see cref="BiomeParticles.MaxLights"/>.
-    /// </summary>
+    /// <summary>Draws the particles of the current and previous biome.</summary>
     /// <param name="batch">The world geometry batch.</param>
-    /// <param name="time">Animation time in seconds.</param>
-    /// <param name="viewMin">View top-left in world pixels.</param>
-    /// <param name="viewMax">View bottom-right in world pixels.</param>
-    /// <param name="quality">The graphics preset (its budget caps the particle count).</param>
-    /// <param name="nightFactor">How dark it is: 0 at noon, 1 at midnight.</param>
-    /// <param name="lights">The frame's light list; glowing kinds append to it.</param>
-    /// <param name="opacityScale">Outdoor visibility multiplier (<c>1</c> outdoors, fading to <c>0</c> indoors).</param>
-    /// <param name="buildings">Optional building grid used to skip particles over roofed tiles.</param>
-    /// <param name="tileSize">World tile edge in pixels when <paramref name="buildings"/> is provided.</param>
-    /// <param name="houses">Optional houses in view for O(1) lock-free roofed tile checks.</param>
-    /// <param name="rain">Rain intensity: falling snow takes the place of a biome's own flakes.</param>
+    /// <param name="scene">The frame.</param>
+    /// <param name="lights">The frame's light list; glowing kinds append to it on High quality at night.</param>
+    /// <param name="buildings">Building grid used to hide particles over roofed tiles.</param>
+    /// <param name="tileSize">World tile edge when <paramref name="buildings"/> or <paramref name="houses"/> is given.</param>
+    /// <param name="houses">Houses in view for roofed tile checks.</param>
     public void Draw(
         GeometryBatch batch,
-        float time,
-        Vector2 viewMin,
-        Vector2 viewMax,
-        GraphicsQuality quality,
-        float nightFactor,
+        in ParticleScene scene,
         List<PointLight> lights,
-        float opacityScale = 1f,
         BuildingGrid? buildings = null,
         float tileSize = 0f,
-        HousesInView? houses = null,
-        float rain = 0f)
+        HousesInView? houses = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
-        if (!this.Fade.HasBiome || opacityScale < MinLayerWeight)
+        if (!this.Fade.HasBiome || scene.Opacity < MinLayerWeight)
         {
             return;
         }
 
-        int budget = Math.Min(BiomeParticles.BudgetFor(quality), BiomeParticles.MaxParticlesPerFrame);
-        if (budget <= 0)
-        {
-            return;
-        }
-
-        BiomeKind current = this.Fade.Current;
-        BiomeKind previous = this.Fade.Previous;
+        _quads = 0;
+        _lights = 0;
+        Roofs roofs = new(buildings, tileSize, houses);
         float blend = this.Fade.Blend;
-        bool fading = previous != current;
-        (int currentCount, int previousCount) = SplitBudget(budget, blend, fading);
-        bool emitLights = quality == GraphicsQuality.High && nightFactor > 0.5f;
-        int lightsAdded = 0;
-        this.DrawLayer(batch, current, currentCount, blend * opacityScale, rain, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, houses);
-        if (fading)
+        this.DrawBiome(batch, in scene, this.Fade.Current, blend, lights, in roofs);
+        if (this.Fade.Previous != this.Fade.Current)
         {
-            this.DrawLayer(batch, previous, previousCount, (1f - blend) * opacityScale, rain, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, houses);
+            this.DrawBiome(batch, in scene, this.Fade.Previous, 1f - blend, lights, in roofs);
         }
     }
 
-    internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize) =>
-        IsParticleHidden(opacityScale, buildings, position, tileSize, houses: null);
-
-    internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize, HousesInView? houses)
+    internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize, HousesInView? houses = null)
     {
         if (opacityScale < MinLayerWeight)
         {
             return true;
         }
 
-        if (tileSize > 0f)
+        if (tileSize <= 0f)
         {
-            int tx = (int)MathF.Floor(position.X / tileSize);
-            int ty = (int)MathF.Floor(position.Y / tileSize);
-            if (houses is not null)
-            {
-                if (houses.IsRoofedTile(tx, ty))
-                {
-                    return true;
-                }
-            }
-            else if (buildings is not null && buildings.IsRoofedAt(tx, ty))
-            {
-                return true;
-            }
+            return false;
         }
 
-        return false;
+        int tx = (int)MathF.Floor(position.X / tileSize);
+        int ty = (int)MathF.Floor(position.Y / tileSize);
+        if (houses is not null)
+        {
+            return houses.IsRoofedTile(tx, ty);
+        }
+
+        return buildings is not null && buildings.IsRoofedAt(tx, ty);
     }
 
-    private void DrawLayer(
-        GeometryBatch batch,
-        BiomeKind biome,
-        int count,
-        float weight,
-        float rain,
-        float time,
-        Vector2 viewMin,
-        Vector2 viewMax,
-        bool emitLights,
-        List<PointLight> lights,
-        ref int lightsAdded,
-        BuildingGrid? buildings,
-        float tileSize,
-        HousesInView? houses)
+    private void DrawBiome(
+        GeometryBatch batch, in ParticleScene scene, BiomeKind biome, float blend, List<PointLight> lights, in Roofs roofs)
     {
-        ReadOnlySpan<AmbientParticleKind> kinds = BiomeParticles.KindsFor(biome);
-        if (kinds.Length == 0 || weight < MinLayerWeight)
+        float weight = blend * scene.Opacity;
+        if (weight < MinLayerWeight)
         {
             return;
         }
 
-        // Slots depend only on the biome, so a fading biome's particles keep their positions and simply fade out.
-        int slotBase = (int)biome * BiomeSlotStride;
-        count = (int)(count * BiomeParticles.ShareFor(biome));
-        for (int i = 0; i < count; i++)
+        float area = scene.View.Width * scene.View.Height;
+        foreach (ParticleShed shed in BiomeParticles.ShedBy(biome))
         {
-            AmbientParticleKind kind = kinds[i % kinds.Length];
-            int slot = slotBase + i;
-            if (!BiomeParticles.TrySample(kind, slot, time, viewMin, viewMax, this._windPhase, out Vector2 position, out float size, out ColorRgba color))
+            float shown = weight;
+            if (shed.Kind == AmbientParticleKind.Snow)
+            {
+                // Snow that falls from the sky takes the place of the flakes the biome sheds by itself.
+                shown *= Math.Clamp(1f - (scene.Rain * 3f), 0f, 1f);
+            }
+
+            if (shown < MinLayerWeight)
             {
                 continue;
             }
 
-            // Snow that falls from the sky takes the place of the flakes the biome sheds by itself.
-            float shown = kind == AmbientParticleKind.Snow ? weight * Math.Clamp(1f - (rain * 3f), 0f, 1f) : weight;
-            if (IsParticleHidden(shown, buildings, position, tileSize, houses))
+            float count = BiomeParticles.CountFor(shed.PerScreen, scene.Quality, scene.ReduceMotion);
+            if (shed.Kind == AmbientParticleKind.Sand)
             {
-                continue;
+                this.DrawSand(batch, in scene, BiomeParticles.SlotsPerSquare(count / SandStreaks.RowsPerBand, area), shown, in roofs);
             }
-
-            byte alpha = (byte)Math.Clamp(color.A * shown, 0f, 255f);
-            ColorRgba faded = color with { A = alpha };
-            DrawParticle(batch, kind, position, size, faded, time, slot);
-
-            if (emitLights && lightsAdded < BiomeParticles.MaxLights && (kind == AmbientParticleKind.Embers || kind == AmbientParticleKind.Spores))
+            else
             {
-                lights.Add(new PointLight(position, LightRadius, new ColorRgba(color.R, color.G, color.B), LightIntensity * weight));
-                lightsAdded++;
+                this.DrawMotes(batch, in scene, shed.Kind, BiomeParticles.SlotsPerSquare(count, area), shown, lights, in roofs);
             }
         }
     }
 
-    private static void DrawParticle(GeometryBatch batch, AmbientParticleKind kind, Vector2 p, float size, ColorRgba color, float time, int slot)
+    private void DrawMotes(
+        GeometryBatch batch, in ParticleScene scene, AmbientParticleKind kind, float slots, float shown, List<PointLight> lights, in Roofs roofs)
     {
-        if (kind == AmbientParticleKind.Sand)
+        float pixel = WildPixels.Of(batch);
+        RectangleF view = scene.View;
+        bool glows = scene.Quality == GraphicsQuality.High && scene.Night > 0.5f &&
+            kind is AmbientParticleKind.Embers or AmbientParticleKind.Spores;
+        Squares squares = Squares.Around(view);
+        for (int sy = squares.Top; sy <= squares.Bottom; sy++)
         {
-            DrawStreak(batch, p, size, color);
+            for (int sx = squares.Left; sx <= squares.Right; sx++)
+            {
+                for (int slot = 0; slot < slots; slot++)
+                {
+                    if (!BiomeParticles.IsTaken(kind, sx, sy, slot, slots))
+                    {
+                        continue;
+                    }
+
+                    Particle particle = BiomeParticles.Sample(
+                        kind, sx, sy, slot, scene.Time, scene.Rain, scene.ReduceMotion, scene.ReduceFlashes);
+                    byte alpha = (byte)(particle.Color.A * Math.Min(1f, shown));
+                    if (alpha == 0 || !Holds(in view, particle.Position) || roofs.Hide(particle.Position) || _quads + 2 > MaxQuads)
+                    {
+                        continue;
+                    }
+
+                    this.Stamp(batch, particle.Position, particle.Shape, particle.Color with { A = alpha }, pixel);
+                    if (glows && _lights < MaxLights)
+                    {
+                        ColorRgba c = particle.Color;
+                        lights.Add(new PointLight(particle.Position, LightRadius, new ColorRgba(c.R, c.G, c.B), LightIntensity * shown));
+                        _lights++;
+                    }
+                }
+            }
         }
-        else if (kind is AmbientParticleKind.Petals or AmbientParticleKind.Leaves)
+    }
+
+    private void DrawSand(GeometryBatch batch, in ParticleScene scene, float bands, float shown, in Roofs roofs)
+    {
+        float pixel = WildPixels.Of(batch);
+        RectangleF view = scene.View;
+        Squares squares = Squares.Around(view);
+        for (int sy = squares.Top; sy <= squares.Bottom; sy++)
         {
-            DrawPetal(batch, p, size, color, (time * 2.2f) + slot);
+            for (int sx = squares.Left; sx <= squares.Right; sx++)
+            {
+                for (int band = 0; band < bands; band++)
+                {
+                    if (!BiomeParticles.IsTaken(AmbientParticleKind.Sand, sx, sy, band, bands))
+                    {
+                        continue;
+                    }
+
+                    for (int row = 0; row < SandStreaks.RowsPerBand; row++)
+                    {
+                        SandStreak streak = SandStreaks.Sample(sx, sy, band, row, scene.Time, scene.ReduceMotion, pixel);
+                        byte alpha = (byte)(streak.Color.A * Math.Min(1f, shown));
+                        if (alpha == 0 || !Holds(in view, streak.Position) || roofs.Hide(streak.Position) || _quads + 2 > MaxQuads)
+                        {
+                            continue;
+                        }
+
+                        Vector2 at = WildPixels.Snap(streak.Position, pixel);
+                        ColorRgba color = streak.Color with { A = alpha };
+                        WildPixels.Block(batch, at, 0, 0, streak.Lead, 1, color, pixel);
+                        WildPixels.Block(batch, at, streak.Lead + streak.Gap, 0, streak.Tail, 1, color, pixel);
+                        _quads += 2;
+                    }
+                }
+            }
         }
-        else
+    }
+
+    private void Stamp(GeometryBatch batch, Vector2 position, MoteShape shape, ColorRgba color, float pixel)
+    {
+        Vector2 at = WildPixels.Snap(position, pixel);
+        ((int columns, int rows), (int column, int row, int moreColumns, int moreRows)) = MoteShapes.Blocks(shape);
+        WildPixels.Block(batch, at, 0, 0, columns, rows, color, pixel);
+        _quads++;
+        if (moreColumns > 0)
         {
-            DrawMote(batch, p, size, color);
+            WildPixels.Block(batch, at, column, row, moreColumns, moreRows, color, pixel);
+            _quads++;
         }
     }
 
-    // A round particle is a square of whole art cells: nothing on the ground is a smooth circle.
-    private static void DrawMote(GeometryBatch batch, Vector2 p, float size, ColorRgba color)
+    private static bool Holds(in RectangleF view, Vector2 at) =>
+        at.X >= view.X && at.X <= view.X + view.Width && at.Y >= view.Y && at.Y <= view.Y + view.Height;
+
+    // The squares whose particles can reach the view.
+    private readonly record struct Squares(int Left, int Right, int Top, int Bottom)
     {
-        float cell = WildPixels.Of(batch);
-        WildPixels.Box(batch, p, size * 1.5f, size * 1.5f, color, cell);
+        public static Squares Around(in RectangleF view) => new(
+            (int)MathF.Floor((view.X - BiomeParticles.Reach) / BiomeParticles.GridSize),
+            (int)MathF.Floor((view.X + view.Width + BiomeParticles.Reach) / BiomeParticles.GridSize),
+            (int)MathF.Floor((view.Y - BiomeParticles.Reach) / BiomeParticles.GridSize),
+            (int)MathF.Floor((view.Y + view.Height + BiomeParticles.Reach) / BiomeParticles.GridSize));
     }
 
-    /// <summary>A thin streak blown along the wind.</summary>
-    private static void DrawStreak(GeometryBatch batch, Vector2 p, float size, ColorRgba color)
+    private readonly record struct Roofs(BuildingGrid? Buildings, float TileSize, HousesInView? Houses)
     {
-        (Vector2 along, Vector2 across) = StreakAxes(size);
-        batch.FillTriangle(p - along, p + across, p + along, color);
-        batch.FillTriangle(p - along, p + along, p - across, color);
-    }
-
-    /// <summary>
-    /// Gets a sand streak's half-length and half-width vectors: long along the wind, a fraction of the size across. The
-    /// width used to be the whole length turned a quarter, which drew every streak as a tile-sized diamond.
-    /// </summary>
-    internal static (Vector2 Along, Vector2 Across) StreakAxes(float size)
-    {
-        Vector2 along = new(size * 2.5f, size * 0.3f);
-        Vector2 across = Vector2.Normalize(new Vector2(-along.Y, along.X)) * (size * StreakHalfWidth);
-        return (along, across);
-    }
-
-    /// <summary>A petal seen tumbling, like the falling leaves.</summary>
-    private static void DrawPetal(GeometryBatch batch, Vector2 p, float size, ColorRgba color, float angle)
-    {
-        Vector2 along = new(MathF.Cos(angle) * size, MathF.Sin(angle) * size * 0.5f);
-        Vector2 across = new(-along.Y * 0.55f, along.X * 0.55f);
-        batch.FillTriangle(p - along, p + across, p + along, color);
-        batch.FillTriangle(p - along, p + along, p - across, color);
+        public bool Hide(Vector2 position) => IsParticleHidden(1f, this.Buildings, position, this.TileSize, this.Houses);
     }
 }

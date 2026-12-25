@@ -133,7 +133,8 @@ internal sealed class WorldSky
             this.Storm.OverlayAlpha(in feel),
             rich,
             feel.ReduceFlashes,
-            feel.ReduceMotion);
+            feel.ReduceMotion,
+            this.Precipitation.Land);
     }
 
     // What moves on frame time.
