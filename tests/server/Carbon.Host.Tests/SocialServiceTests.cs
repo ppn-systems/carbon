@@ -11,7 +11,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -84,7 +84,7 @@ public sealed class SocialServiceTests
         await h.Social.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
         h.LastNotice(Ann).Kind.Should().Be(SystemNoticeKind.TooManyRequests);
 
-        h.Time.Advance(61);
+        h.Time.Advance(TimeSpan.FromSeconds(61));
         await h.Social.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
         h.LastNotice(Ann).Kind.Should().Be(SystemNoticeKind.FriendRequestSent);
     }
@@ -237,7 +237,7 @@ public sealed class SocialServiceTests
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.Social.GuildAsync(Ann, GuildAction.Invite, "Bob", null, null).ConfigureAwait(true);
 
-        h.Time.Advance(61);
+        h.Time.Advance(TimeSpan.FromSeconds(61));
         h.Answer(Bob, SystemNoticeKind.GuildInvite, accept: true);
 
         h.LastNotice(Bob).Kind.Should().Be(SystemNoticeKind.OfferExpired);
@@ -369,7 +369,7 @@ public sealed class SocialServiceTests
         await h.Social.FriendAsync(Bob, FriendAction.Remove, "Cid").ConfigureAwait(true);
         for (int flush = 0; flush < 12; flush++)
         {
-            h.Time.Advance(10);
+            h.Time.Advance(TimeSpan.FromSeconds(10));
             await h.Social.FlushAsync().ConfigureAwait(true);
         }
 
@@ -410,10 +410,10 @@ public sealed class SocialServiceTests
         tries.Should().Be(1, "the drain after a command does not try a failed save again");
         writes.Should().Equal(["Rangers"], "another guild does not wait, the delete of the same guild does");
 
-        h.Time.Advance(3599);
+        h.Time.Advance(TimeSpan.FromSeconds(3599));
         await h.Social.FlushAsync().ConfigureAwait(true);
         log.Errors.Should().Be(0);
-        h.Time.Advance(1);
+        h.Time.Advance(TimeSpan.FromSeconds(1));
         await h.Social.FlushAsync().ConfigureAwait(true);
 
         log.Errors.Should().Be(1);
@@ -430,7 +430,7 @@ public sealed class SocialServiceTests
         _ = store.SaveGuildAsync(Arg.Any<GuildRecord>(), Arg.Any<CancellationToken>())
             .Returns(_ => hangs ? never.Task : Task.FromException(new InvalidOperationException("dead")));
         ErrorLog log = new();
-        SkippingTime time = new();
+        SkippingClock time = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
         using SocialService social = new(new SocialRules(), new RecordingSocialSink(), Substitute.For<ISystemNoticeService>(),
             new ChatProfanityMask([]), store, () => 0L, time: time, logger: log);
         social.OnPlayerEntered(Ann, Guid.NewGuid(), "Ann", 101UL);
@@ -455,31 +455,6 @@ public sealed class SocialServiceTests
     }
 
     // Every wait ends at once and moves the clock by its length.
-    private sealed class SkippingTime : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-        {
-            _now += dueTime;
-            _ = ThreadPool.QueueUserWorkItem(_ => callback(state));
-            return new Done();
-        }
-
-        private sealed class Done : ITimer
-        {
-            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
-
-            public void Dispose()
-            {
-            }
-
-            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-        }
-    }
-
     private sealed class ErrorLog : ILogger
     {
         public int Errors { get; private set; }
@@ -612,7 +587,7 @@ public sealed class SocialServiceTests
         afterLv.TotalPower.Should().Be(4_300UL);
 
         // Offline friend & member stamps LastOnlineUnixSeconds immediately.
-        h.Time.Advance(120);
+        h.Time.Advance(TimeSpan.FromSeconds(120));
         long expectedLast = h.Time.Now.ToUnixTimeSeconds();
         h.Leave(Bob);
         h.SocialSink.LastPresenceMeta.Online.Should().BeFalse();
@@ -716,7 +691,7 @@ public sealed class SocialServiceTests
         await h.Social.GuildAsync(Bob, GuildAction.Apply, null, null, "KN").ConfigureAwait(true);
         long applied = h.Time.Now.ToUnixTimeSeconds();
         h.Leave(Bob);
-        h.Time.Advance(3600);
+        h.Time.Advance(TimeSpan.FromHours(1));
 
         await h.Social.GuildAsync(Ann, GuildAction.AcceptApplication, "Bob", null, null).ConfigureAwait(true);
 
@@ -855,15 +830,6 @@ public sealed class SocialServiceTests
         }
     }
 
-    private sealed class ManualTime : TimeProvider
-    {
-        public DateTimeOffset Now { get; private set; } = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-
-        public void Advance(double seconds) => this.Now = this.Now.AddSeconds(seconds);
-    }
-
     private sealed class Harness
     {
         private readonly Dictionary<ulong, (Guid Id, string Name)> _players = [];
@@ -889,7 +855,7 @@ public sealed class SocialServiceTests
 
         public RecordingSocialSink SocialSink { get; } = new();
 
-        public ManualTime Time { get; } = new();
+        public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
 
         public FakeGold Wallet { get; } = new();
 

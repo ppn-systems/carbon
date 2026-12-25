@@ -31,7 +31,7 @@ internal sealed class WorldMapTerrainPainter : IDisposable
     public WorldMapTerrainPainter(IGraphicsDevice device) => _atlas = new WorldMapAtlasCache(device);
 
     /// <summary>Brings the atlas up to date; call it before a batch is open.</summary>
-    public void Prepare(ExploredMapArchive archive, ChunkWorld2D world, in WorldMapView view) => _atlas.PrepareAtlas(archive, world, in view);
+    public void Prepare(ExploredChunks chunks, ChunkWorld2D world, in WorldMapView view) => _atlas.PrepareAtlas(chunks, world, in view);
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, ChunkWorld2D world, in WorldMapLayout layout, in WorldMapView view)
     {
@@ -39,9 +39,9 @@ internal sealed class WorldMapTerrainPainter : IDisposable
         _atlas.DrawExploredTerrain(spriteBatch, world, in view);
     }
 
-    public static void DrawGeometry(GeometryBatch batch, ExploredMapArchive archive, in WorldMapLayout layout, in WorldMapView view)
+    public static void DrawGeometry(GeometryBatch batch, ExploredChunks chunks, in WorldMapLayout layout, in WorldMapView view)
     {
-        DrawFogEdges(batch, archive, in view, in layout);
+        DrawFogEdges(batch, chunks, in view, in layout);
         if (view.PixelsPerTile < GridMinPixelsPerTile)
         {
             return;
@@ -71,7 +71,7 @@ internal sealed class WorldMapTerrainPainter : IDisposable
 
     // Each side of an explored chunk that borders an unexplored one gets a soft band of fog colour fading inward, so
     // exploration reads as a misty frontier instead of a hard square grid.
-    private static void DrawFogEdges(GeometryBatch batch, ExploredMapArchive archive, in WorldMapView view, in WorldMapLayout layout)
+    private static void DrawFogEdges(GeometryBatch batch, ExploredChunks chunks, in WorldMapView view, in WorldMapLayout layout)
     {
         (int minCx, int minCy, int maxCx, int maxCy) = view.VisibleChunks();
         float chunkPx = Chunk2D.Size * view.PixelsPerTile;
@@ -81,16 +81,16 @@ internal sealed class WorldMapTerrainPainter : IDisposable
         {
             for (int cx = minCx; cx <= maxCx; cx++)
             {
-                if (!archive.TryGetChunkSnapshot(cx, cy, out _))
+                if (!chunks.TryGetSnapshot(cx, cy, out _))
                 {
                     continue;
                 }
 
                 Vector2 origin = view.Project(cx * Chunk2D.Size, cy * Chunk2D.Size);
-                bool north = !archive.TryGetChunkSnapshot(cx, cy - 1, out _);
-                bool south = !archive.TryGetChunkSnapshot(cx, cy + 1, out _);
-                bool west = !archive.TryGetChunkSnapshot(cx - 1, cy, out _);
-                bool east = !archive.TryGetChunkSnapshot(cx + 1, cy, out _);
+                bool north = !chunks.TryGetSnapshot(cx, cy - 1, out _);
+                bool south = !chunks.TryGetSnapshot(cx, cy + 1, out _);
+                bool west = !chunks.TryGetSnapshot(cx - 1, cy, out _);
+                bool east = !chunks.TryGetSnapshot(cx + 1, cy, out _);
                 for (int step = 0; step < FogBandSteps; step++)
                 {
                     float inset = step * band;

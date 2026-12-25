@@ -16,7 +16,6 @@ using Carbon.Creatures.Spawning;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -29,7 +28,7 @@ namespace Carbon.Host.Tests.ScriptedRun;
 /// What happens around the play: a connection lost in a fight, every swappable table reloaded, a save the store refuses
 /// and a shutdown with requests still waiting.
 /// </summary>
-internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
+internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
 {
     private const ulong Stayer = 4001UL;
     private const ulong Faller = 4002UL;

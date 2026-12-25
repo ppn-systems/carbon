@@ -15,7 +15,7 @@ using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Social;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
@@ -105,7 +105,7 @@ public sealed class CommandDispatcherTests
 
         // Owner bans NormalGuy: persists ban, revokes remember tokens, disconnects live session.
         Bytes32 hash = new([.. new byte[32]]);
-        await h.RememberTokens.InsertAsync(new RememberTokenRecord(hash, h.PlayerCaller.AccountId, DateTimeOffset.UtcNow.AddDays(1)), 5).ConfigureAwait(true);
+        await h.RememberTokens.InsertAsync(new RememberTokenRecord(hash, h.PlayerCaller.AccountId, ManualClock.DefaultStart.AddDays(1)), 5).ConfigureAwait(true);
         CommandOutcome banRes = await h.Dispatcher.ExecuteAsync(h.OwnerCaller, "/ban NormalGuy grief").ConfigureAwait(true);
         banRes.IsError.Should().BeFalse();
         banRes.Code.Should().Be(CommandFeedbackCode.PlayerBanned);
@@ -200,9 +200,9 @@ public sealed class CommandDispatcherTests
             Guid playerAcctId = Guid.NewGuid();
             Guid modAcctId = Guid.NewGuid();
             Guid ownerAcctId = Guid.NewGuid();
-            accounts.TryCreateAsync(new AccountRecord(playerAcctId, "normalacct", "NORMALACCT", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false, "player")).GetAwaiter().GetResult();
-            accounts.TryCreateAsync(new AccountRecord(modAcctId, "modacct", "MODACCT", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false, "moderator")).GetAwaiter().GetResult();
-            accounts.TryCreateAsync(new AccountRecord(ownerAcctId, "owneracct", "OWNERACCT", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false, "owner")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(playerAcctId, "normalacct", "NORMALACCT", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false, "player")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(modAcctId, "modacct", "MODACCT", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false, "moderator")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(ownerAcctId, "owneracct", "OWNERACCT", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false, "owner")).GetAwaiter().GetResult();
 
             chat.Presence.OnPlayerEntered(10UL, Guid.NewGuid(), "NormalGuy", 1001UL);
             chat.Presence.OnPlayerEntered(11UL, Guid.NewGuid(), "ModGuy", 1002UL);

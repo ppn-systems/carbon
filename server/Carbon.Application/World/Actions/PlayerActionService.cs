@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Acts;
 using System;
 using System.Numerics;
 using Carbon.Application.World.Bouts;
@@ -76,6 +77,7 @@ internal sealed class PlayerActionService
     private readonly IPlayerActionContext _host;
     private readonly IGameplayEntropy _entropy;
     private readonly EquipmentWearService _wear;
+    private readonly PlayerActs _acts;
     private readonly StatusEffectService? _statusEffects;
     private readonly Func<Carbon.Progression.Config.ProgressionConfig> _progression;
     private readonly Entity[] _hitScratch = new Entity[32];
@@ -99,6 +101,7 @@ internal sealed class PlayerActionService
         IPlayerActionContext host,
         IGameplayEntropy entropy,
         EquipmentWearService wear,
+        PlayerActs acts,
         StatusEffectService? statusEffects = null,
         Func<Carbon.Progression.Config.ProgressionConfig>? progression = null)
     {
@@ -118,6 +121,7 @@ internal sealed class PlayerActionService
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _wear = wear ?? throw new ArgumentNullException(nameof(wear));
+        _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _statusEffects = statusEffects;
         _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
     }
@@ -229,8 +233,14 @@ internal sealed class PlayerActionService
             return false;
         }
 
+        int eatingBefore = state.EatingSlot;
         if (this.TryUseConsumable(state, in activeSlot))
         {
+            if (eatingBefore < 0 && state.EatingSlot >= 0)
+            {
+                this.ShowUse(state, in activeSlot, isMeal: true);
+            }
+
             return false;
         }
 
@@ -253,7 +263,11 @@ internal sealed class PlayerActionService
         if (placeable is not null)
         {
             this.StartCooldown(state.Entity, AttackAbilityId, this.TakeAttackCooldownTicks(state));
-            _host.UsePlaceable(state, attackerPos, activeSlot, placeable);
+            if (_host.UsePlaceable(state, attackerPos, activeSlot, placeable))
+            {
+                this.ShowUse(state, in activeSlot, isMeal: false);
+            }
+
             return false;
         }
 
@@ -336,6 +350,9 @@ internal sealed class PlayerActionService
             return false;
         }
 
+        // The swing is seen whether it meets anything or not; a shot is seen by its cast.
+        this.Show(state, PlayerAct.Swing, in activeSlot);
+
         if (hitCount == 0)
         {
             if (state.Bout is not null)
@@ -373,6 +390,17 @@ internal sealed class PlayerActionService
         }
 
         return false;
+    }
+
+    // Aimed where the click was, with what the hand held before it was used up.
+    private void Show(PlayerState state, PlayerAct act, in ItemSlot held) =>
+        _acts.Tell(state, act, state.PendingAttackAim, (ushort)held.ItemId);
+
+    private void ShowUse(PlayerState state, in ItemSlot held, bool isMeal)
+    {
+        _ = this.Rules.Items.TryGet(held.ItemId, out ItemArchetype? item);
+        _ = this.Rules.ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? entry);
+        this.Show(state, ItemActRules.OfHeld(item, entry, isMeal), in held);
     }
 
     private bool TryHoldAttack(PlayerState state)
@@ -628,6 +656,7 @@ internal sealed class PlayerActionService
         }
 
         state.IsStatsDirty = true;
+        this.ShowUse(state, in activeSlot, isMeal: false);
 
         if (!state.IsCreative || !def.ResetsAttributes)
         {

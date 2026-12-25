@@ -16,4 +16,7 @@ public enum SessionLinkState : byte
 
     /// <summary>The server refused the reconnect sign-in; the session cannot recover and the player must sign in again.</summary>
     SignedOut,
+
+    /// <summary>The hero was entered from another place, which ended this session; it does not reconnect.</summary>
+    PlayedElsewhere,
 }

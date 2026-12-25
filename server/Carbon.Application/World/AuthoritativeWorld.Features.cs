@@ -873,7 +873,7 @@ public sealed partial class AuthoritativeWorld :
 
     private bool IsWithinInteractRangeLocked(Entity entity, int tileX, int tileY) => _reach.IsWithinRange(entity, tileX, tileY);
 
-    private void ProcessPlaceablePrimaryActionLocked(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
+    private bool ProcessPlaceablePrimaryActionLocked(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
         _building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
 
     OpStatus ISaplingPlanting.PlantSapling(PlayerState state, int tileX, int tileY) => this.PlantSaplingLocked(state, tileX, tileY);
@@ -973,8 +973,7 @@ public sealed partial class AuthoritativeWorld :
     private void DispatchPendingTickOutputs()
     {
         _outbound.Dispatch(_outboundSink);
-        _playerTrade.MirrorRequestsInChat(this.Notices);
-        this.MirrorDuelInvitesInChat();
+        _invitations.Send(this.Notices);
         this.DispatchGuildWar();
         _worldBoss.Dispatch();
         _power.DispatchLevelChanges(this.Presence);
@@ -1069,7 +1068,7 @@ public sealed partial class AuthoritativeWorld :
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner.TryBeginEatingActiveSlotLocked(state, in activeSlot);
 
-        public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
+        public bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
             owner.ProcessPlaceablePrimaryActionLocked(state, attackerPos, activeSlot, archetype);
 
         public void RecomputeDerivedStats(PlayerState state) => owner.RecomputeDerivedStatsLocked(state);
@@ -1579,8 +1578,6 @@ public sealed partial class AuthoritativeWorld :
     public bool IsDueling(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
 
     private void OnDuelStartedLocked(PlayerState state) => _bouts.OnDuelStartedLocked(state);
-
-    private void MirrorDuelInvitesInChat() => _bouts.MirrorDuelInvitesInChat();
 
     // Water (ADR-032 D10–D12): the read side for tests and tools. The rules live in OxygenService.
 

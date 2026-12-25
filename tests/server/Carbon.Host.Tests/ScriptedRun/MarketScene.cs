@@ -2,7 +2,6 @@
 
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.World;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using System;
 using System.Collections.Generic;
@@ -45,7 +44,7 @@ namespace Carbon.Host.Tests.ScriptedRun;
 /// Buying, selling and keeping: a village trader, the auction house, mail, a guild vault and trades between two players,
 /// all over one real database.
 /// </summary>
-internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock, GameEconomy economy)
+internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock, GameEconomy economy)
 {
     private readonly ScriptCast _cast = new(clock, economy, scene: 1);
     private readonly ServiceTranscriptSink _services = new(text);
@@ -312,8 +311,8 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
         await this.JoinAsync(directory, stores, stage, Bo, "Bo", "overworld", spawn + new Vector2(32f, 0f), 500L, full).ConfigureAwait(false);
 
         ulong IdOf(ulong connection) => ScriptStage.State(wild, connection).Session.PlayerNetworkId;
-        uint Session() => wild.PlayerTrades.TryGetSession(Ann, out ActivePlayerTrade? session) ? session.Id : 0U;
-        uint Revision() => wild.PlayerTrades.TryGetSession(Ann, out ActivePlayerTrade? session) ? session.Revision : 0U;
+        uint Session() => wild.TradeTable.TryGet(Ann, out ActivePlayerTrade? session) ? session.Id : 0U;
+        uint Revision() => wild.TradeTable.TryGet(Ann, out ActivePlayerTrade? session) ? session.Agreement.Revision : 0U;
 
         async Task<PlayerTradeResult> RunAsync(ValueTask<WorldMutationOutcome> pending)
         {

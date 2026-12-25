@@ -9,6 +9,7 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -29,7 +30,7 @@ public sealed class OperatorBackupTests
             using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, "Data Source=" + database);
             await stores.Schema.EnsureAsync();
             byte[] secret = await stores.GameplaySecrets.GetOrCreateAsync(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 });
-            ManualClock clock = new();
+            ManualClock clock = new(new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero));
             SqliteBackup backup = stores.CreateSqliteBackup(directory: null, keep: 2, clock)!;
             string folder = Path.Combine(directory.FullName, "backups");
             backup.Directory.Should().Be(folder);
@@ -113,7 +114,7 @@ public sealed class OperatorBackupTests
     public async Task Backup_OfPostgres_AsksForPgDump()
     {
         using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Postgres, "Host=127.0.0.1;Database=carbon;Username=carbon");
-        stores.CreateSqliteBackup(null, 14, TimeProvider.System).Should().BeNull();
+        stores.CreateSqliteBackup(null, 14, new ManualClock()).Should().BeNull();
 
         (bool ok, string message) = await Service(write: null, _ => Task.CompletedTask).BackupAsync();
 
@@ -146,5 +147,5 @@ public sealed class OperatorBackupTests
         Func<System.Threading.CancellationToken, Task> save,
         TimeSpan interval = default,
         TimeProvider? clock = null) =>
-        new(write, save, ServerTexts.Load(), NullLogger.Instance, interval, clock ?? TimeProvider.System);
+        new(write, save, ServerTexts.Load(), NullLogger.Instance, interval, clock ?? new ManualClock());
 }

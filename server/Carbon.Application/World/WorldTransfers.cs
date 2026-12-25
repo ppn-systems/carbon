@@ -147,23 +147,26 @@ internal sealed class WorldTransfers : IWorldJourneys
             {
                 // Roll back eviction from source so a failed target entry never leaves the player stranded.
                 _ = source.Admit(connectionId, snapshot, look: null, unsaved: true);
+                source.RefreshPlayerVisibility(connectionId);
                 write.Dispose();
                 return WorldTransferOutcome.Failed(entered.Status);
             }
 
             _sessions.MovedLocked(connectionId, target);
+            _sessions.Announcer.Entered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Power, entered.ClassId);
         }
 
         using CharacterWrite inFlight = write;
-        _sessions.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Power, entered.ClassId);
+        _sessions.Announcer.Tell();
         try
         {
             await source.FlushTransferredPlayerAsync(saved, ct).ConfigureAwait(false);
         }
-        catch
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            // The player has arrived, whatever the store says (ADR-138): the next flush writes them.
             target.MarkPlayerDirtyForTransfer(connectionId);
-            throw;
+            _logger?.LogError(ex, "Saving character {CharacterId} after the move to world {WorldId} failed.", nextRecord.Id, target.WorldId);
         }
 
         WorldTransferOutcome transfer = new(

@@ -9,12 +9,11 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -46,7 +45,7 @@ public sealed class WorldDirectoryEntryFaultTests
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
         CharacterRecord hero = new(
             Guid.NewGuid(), Guid.NewGuid(), "Traveller", 1, new CharacterLook(1, 0, []), 16f, 16f, 100f, 100f, 0, [],
-            DateTimeOffset.UtcNow, WorldId: "skyhaven");
+            ManualClock.DefaultStart, WorldId: "skyhaven");
         directory.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
 
         WorldTransferOutcome away = await directory.SubmitPortalInteractAsync(Conn, WorldPortalTargets.WaystoneHome, 0, 0).ConfigureAwait(true);

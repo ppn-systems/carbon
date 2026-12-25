@@ -17,8 +17,8 @@ public interface ILocalWorld : IAsyncDisposable
     /// <summary>Starts the local host for <paramref name="world"/> and awaits listener readiness.</summary>
     Task<LocalWorldEndpoint> StartAsync(LocalWorldEntry world, CancellationToken cancellationToken = default);
 
-    /// <summary>Gracefully stops any running local host process and waits for exit.</summary>
-    Task StopAsync();
+    /// <summary>Stops any running local host process, waiting for its last save, and says whether the world was saved.</summary>
+    Task<LocalWorldStop> StopAsync();
 
     /// <summary>Updates Allow Cheats live on a running local host sidecar via its control pipe (ADR-065).</summary>
     bool TrySetCheatsEnabled(bool enabled) => false;

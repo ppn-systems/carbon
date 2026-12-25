@@ -268,4 +268,9 @@ public enum SystemNoticeKind : byte
     /// waits. Args: the currency (<c>gold</c> or <c>diamond</c>), the amount that needs room.
     /// </summary>
     WalletFull = 107,
+
+    /// <summary>
+    /// The hero was entered from another connection (ADR-138); this one is closed after the notice. Args: none.
+    /// </summary>
+    EnteredElsewhere = 108,
 }

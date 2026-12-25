@@ -44,7 +44,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int i = 0; i < ticks; i++)
                 {
-                    _clock.Tick();
+                    _clock.Advance(TestWorld.TickStep);
                     world.StepFixedTick();
                     this.Ticks++;
                 }

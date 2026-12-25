@@ -335,7 +335,7 @@ public sealed class FairFightWorldTests
 
         public RecordingOutboundSink Sink { get; } = new();
 
-        public SettableTimeProvider Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
+        public ManualClock Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 
         public ChestState Chest
         {

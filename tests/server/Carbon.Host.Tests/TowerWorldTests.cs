@@ -17,7 +17,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Tower;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Tower;
 using Carbon.Maps.Tower;
 using Carbon.Testing;

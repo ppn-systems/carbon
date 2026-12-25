@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class HudRegistrationTests : IDisposable
 {
     private readonly HudOverlayRenderer _hud = new(
-        Substitute.For<IGraphicsDevice>(),
+        Substitute.For<IGraphicsDevice>(), string.Empty,
         Substitute.For<IVectorArtLibrary>(),
         new HudUiState(),
         uiSettings: new UiSettings());

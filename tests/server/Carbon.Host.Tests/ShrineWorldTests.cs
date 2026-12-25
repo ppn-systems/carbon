@@ -16,10 +16,11 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Props;
+using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -261,7 +262,7 @@ public sealed class ShrineWorldTests
 
         public RecordingOutboundSink Sink { get; }
 
-        public SettableTimeProvider Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
+        public ManualClock Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 
         public int ShrineX { get; }
 
@@ -283,7 +284,7 @@ public sealed class ShrineWorldTests
         }
 
         /// <summary>The state an accepted duel leaves the player in, from its countdown on.</summary>
-        public void EnterADuel() => this.Hero.Bout = new DuelFighter(new ActiveDuel(1U, Conn, Conn + 1UL, 0UL), this.Hero, this.Hero);
+        public void EnterADuel() => this.Hero.Bout = new DuelFighter(new ActiveDuel(1U, Conn, Conn + 1UL, 0UL, FixedTickClock.WorldTickRate), this.Hero, this.Hero);
 
         public OpStatus Pray() => this.World.TryPray(Conn, this.ShrineX, this.ShrineY);
 

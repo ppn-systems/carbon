@@ -10,15 +10,14 @@ using Carbon.Application.World;
 using Carbon.Application.World.Codex;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Progression.Achievements;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -39,7 +38,7 @@ public sealed class CodexAndWardrobeServerTests
             KillsBlob: [101, 0, 10, 0, 0, 0],
             DiscoveredBiomeMask: 0x0003u,
             DiscoveredItemsBlob: [201, 0, 202, 0],
-            DateTimeOffset.UtcNow);
+            ManualClock.DefaultStart);
 
         await store.UpsertAsync(expected);
         CharacterCodexRecord? loaded = await store.LoadAsync(charId);
@@ -69,7 +68,7 @@ public sealed class CodexAndWardrobeServerTests
             "codexuser",
             "CODEXUSER",
             new PasswordVerifier(string.Empty),
-            DateTimeOffset.UtcNow,
+            ManualClock.DefaultStart,
             false));
 
         ItemRules rules = ItemRules.LoadShippedDefaults();
@@ -107,7 +106,7 @@ public sealed class CodexAndWardrobeServerTests
             100f,
             0,
             blob,
-            DateTimeOffset.UtcNow,
+            ManualClock.DefaultStart,
             WorldId: "skyhaven");
         _ = await characters.TryCreateAsync(starter);
 
@@ -154,7 +153,7 @@ public sealed class CodexAndWardrobeServerTests
         AuthoritativeWorld world = TestWorld.Create(new StatusRecordingSink(), d => d with
         {
             WorldSeed = 0UL,
-            Time = new FixedClock(now),
+            Time = new ManualClock(now),
             CodexStore = codexStore,
         });
         CharacterRecord starter = new(
@@ -171,11 +170,6 @@ public sealed class CodexAndWardrobeServerTests
         (await codexStore.LoadAsync(starter.Id))!.UpdatedAtUtc.Should().Be(now);
     }
 
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
-
     [Fact]
     public void CodexBinaryCodec_RoundTripsPlayerCodexState()
     {
@@ -186,7 +180,7 @@ public sealed class CodexAndWardrobeServerTests
         _ = source.TryDiscoverItem(201);
 
         Guid charId = Guid.NewGuid();
-        CharacterCodexRecord record = CodexBinaryCodec.Serialize(charId, source, DateTimeOffset.UtcNow);
+        CharacterCodexRecord record = CodexBinaryCodec.Serialize(charId, source, ManualClock.DefaultStart);
 
         PlayerCodexState restored = new();
         CodexBinaryCodec.DeserializeInto(record, restored);

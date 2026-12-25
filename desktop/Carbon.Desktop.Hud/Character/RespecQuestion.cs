@@ -1,0 +1,94 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Formatting;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Skin;
+
+namespace Carbon.Desktop.Hud.Character;
+
+/// <summary>
+/// "Reset the attributes?" (ADR-081): the Potential that comes back, the elixir it costs and, without one, where to get
+/// it. Closes by itself when nothing is left to reset.
+/// </summary>
+internal sealed class RespecQuestion
+{
+    private readonly SpendDialog _dialog = new();
+    private readonly CachedLabel<(ulong RefundTn, int Version)> _refund = new();
+    private readonly CachedLabel<(bool Creative, int Count, int Version)> _body = new();
+
+    public bool IsOpen => _dialog.IsOpen;
+
+    public void Open(double now) => _dialog.Open(now);
+
+    public void Close() => _dialog.Close();
+
+    /// <returns>Whether the player confirmed the reset.</returns>
+    public bool Click(IWorldReadModel world, Vector2 mouse, int viewportWidth, int viewportHeight, double now)
+    {
+        if (!AttributeRespec.HasAllocatedSteps(world))
+        {
+            _dialog.Close();
+            return false;
+        }
+
+        if (_dialog.Click(mouse, viewportWidth, viewportHeight, now) != UiDialogPart.Confirm || !CanPay(world))
+        {
+            return false;
+        }
+
+        _dialog.Close();
+        return true;
+    }
+
+    public void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight) =>
+        _dialog.CollectFocus(targets, viewportWidth, viewportHeight);
+
+    public void Draw(in HudWindowFrame f, bool pointerDown)
+    {
+        if (_dialog.IsOpen && !AttributeRespec.HasAllocatedSteps(f.World))
+        {
+            _dialog.Close();
+        }
+
+        if (!_dialog.IsVisible)
+        {
+            return;
+        }
+
+        UiDialogContent content = _dialog.IsOpen ? this.Ask(f.World) : default;
+        _dialog.Draw(in f, in content, default, pointerDown);
+    }
+
+    /// <summary>Gets what is asked about <paramref name="world"/>.</summary>
+    internal UiDialogContent Ask(IWorldReadModel world)
+    {
+        bool creative = world.IsLocalPlayerCreative;
+        int elixirs = AttributeRespec.CountBackpackElixirs(world);
+        string refund = _refund.Get(
+            (AttributeRespec.ComputeRefundPotential(world, world.Progression?.Current), GameText.Current.Version),
+            static k => GameText.Format("character.respec_refund", new TextArg("tn", PowerNumberFormatter.FormatExact(k.RefundTn))));
+        string body = _body.Get(
+            (creative, elixirs, GameText.Current.Version),
+            static k => k.Creative
+                ? GameText.Get("character.respec_cost_creative") + "\n" + GameText.Get("character.respec_note")
+                : GameText.Format("character.respec_cost_item", new TextArg("count", k.Count)) + "\n" +
+                    GameText.Get(k.Count > 0 ? "character.respec_note" : "character.respec_sources"));
+
+        return new UiDialogContent(
+            GameText.Get("character.respec_title"),
+            refund,
+            UiPalette.SuccessText,
+            body,
+            GameText.Get("character.respec_confirm"),
+            GameText.Get("character.respec_cancel"),
+            UiButtonKind.Primary,
+            ConfirmDisabled: !CanPay(world));
+    }
+
+    private static bool CanPay(IWorldReadModel world) =>
+        world.IsLocalPlayerCreative || AttributeRespec.CountBackpackElixirs(world) > 0;
+}

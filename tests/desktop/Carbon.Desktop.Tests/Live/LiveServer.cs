@@ -26,10 +26,11 @@ using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Security;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Abstractions.Networking;
 using Nalix.Hosting;
-using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests.Live;
 
@@ -40,6 +41,9 @@ namespace Carbon.Desktop.Tests.Live;
 internal sealed class LiveServer : IAsyncDisposable
 {
     public const float TileSize = 32f;
+
+    // An hour of ticks: the world boss turns up 90 minutes after the clock's start.
+    internal const ulong ClockTicks = 60UL * 60UL * 30UL;
 
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-live-{Guid.NewGuid():N}.db");
     private PersistenceStores _stores = null!;
@@ -60,6 +64,15 @@ internal sealed class LiveServer : IAsyncDisposable
     public GameEconomy Economy { get; private set; } = null!;
 
     public ICharacterStore Characters => _characters;
+
+    /// <summary>Closes every connection from the server's side, as a lost line does.</summary>
+    public void DropConnections()
+    {
+        foreach (IConnection connection in _transports.ResolveHub()!.ListConnections())
+        {
+            _transports.DisconnectSession(_transports.ResolveLogicalConnectionId(connection), "test_drop");
+        }
+    }
 
     public int ConnectionCount => _transports.ResolveHub()!.ListConnections().Count;
 
@@ -170,6 +183,8 @@ internal sealed class LiveServer : IAsyncDisposable
             Quests = data.Quests,
             NameMask = nameMask,
             ClosedArrivalGround = true,
+            // 12:30 and moving with the ticks: the countdowns of a scenario end, and no world event falls into it.
+            Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
         });
 
         ChatParts chat = new(chatRules, sink, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
@@ -207,7 +222,7 @@ internal sealed class LiveServer : IAsyncDisposable
         await this.Worlds.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
         Pbkdf2PasswordHasher hasher = new();
-        LoginAttemptGate attempts = new(new LoginRateLimiter(), TimeProvider.System);
+        LoginAttemptGate attempts = new(new LoginRateLimiter(), new ManualClock());
         _auth = new AuthService(
             _stores.Accounts, _characters, hasher, rememberTokens: _stores.RememberTokens, attempts: attempts, hashGate: _hashGate);
         PasswordChangeService passwords = new(

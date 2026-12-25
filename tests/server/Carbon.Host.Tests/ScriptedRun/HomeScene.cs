@@ -18,7 +18,6 @@ using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -34,7 +33,7 @@ namespace Carbon.Host.Tests.ScriptedRun;
 /// What a player does around home: smelting in a furnace, a contract from the bounty board that fills the codex, and a
 /// respec, with a companion in the party and the achievements counting.
 /// </summary>
-internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEconomy economy)
+internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEconomy economy)
 {
     private const ulong Keeper = 2001UL;
     private const ulong Friend = 2002UL;
