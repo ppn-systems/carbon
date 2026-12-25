@@ -18,7 +18,7 @@ Mọi quái vật ra đời theo một cách: client làm nó hiện dần trong
 - **D5 — Client chỉ diễn cho ca sinh nó thấy từ đầu.** Chỉ actor có bit ngay ở spawn đầu tiên mới được diễn; còn lại vẫn hiện dần như cũ. Bit tắt sớm thì hình kết thúc trong 0,1 giây. Spawn gửi lại không diễn lại.
 - **D6 — Một kiểu chỗ đứng cho phòng 20 × 20.** Tháp và vết nứt dùng chung cửa vào, hàng quái và bốn chỗ của trùm: (10, 13), (10, 7), (5, 10), (15, 10). Trùm lấy chỗ đầu tiên cách mọi người ít nhất bốn ô; không còn chỗ như vậy thì lấy chỗ mà người gần nó nhất còn ở xa nhất.
 - **D7 — Loài nói cách nó đến.** File art của mỗi loài quái bắt buộc có khoá `arrival` là `rise`, `leap`, `gather` hoặc `burn`; thiếu hoặc lạ thì bị từ chối kèm tên file, kể cả mod. Hình là hàm thuần của số giây, loài và nền đất; phần ngẫu nhiên trang trí lấy từ hash của actor, không bao giờ từ seed công khai.
-- **D8 — Phần còn lại chỉ là trình bày.** Camera nghiêng về trùm, thanh trùm đợi tiếng gầm, điềm báo trùm thế giới (chỉ từ `WorldBossView`) và nhịp chuyển pha ở 70 % và 45 % máu đều nằm ở client. Reduce Motion bỏ nhảy, nghiêng và rung; Reduce Flashes bỏ nhấp nháy; Low bỏ ô bay. Tối đa 120 ô mỗi khung hình cho mọi ca đến và chuyển pha.
+- **D8 — Phần còn lại chỉ là trình bày.** Camera nghiêng về trùm, thanh trùm đợi tiếng gầm, điềm báo trùm thế giới (chỉ từ `WorldBossView`) và nhịp chuyển pha ở 70 % và 45 % máu đều nằm ở client. Reduce Motion bỏ nhảy, nghiêng và rung; Reduce Flashes bỏ nhấp nháy; Low bỏ ô bay. Tối đa 120 ô mỗi khung hình cho mọi ca đến và chuyển pha; điềm báo trùm thế giới có ngân sách riêng 200 ô, nên một đợt quái đến không làm mất vòng báo.
 
 ## Alternatives considered
 
