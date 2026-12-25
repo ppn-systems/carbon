@@ -76,7 +76,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
-        if (PartyFrameWidget.LeaveRect().Contains(mouse))
+        if (PartyFrameWidget.LeaveRect(_hud.LeftColumn.Party).Contains(mouse))
         {
             this.AskOnce(PartyAction.Leave, string.Empty);
             return true;
@@ -84,20 +84,20 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
 
         for (int i = 0; party.IsLeader && i < party.Members.Count; i++)
         {
-            if (i != party.SelfIndex && PartyFrameWidget.PromoteRect(i).Contains(mouse))
+            if (i != party.SelfIndex && PartyFrameWidget.PromoteRect(i, _hud.LeftColumn.Party).Contains(mouse))
             {
                 this.AskOnce(PartyAction.Promote, party.Members[i].Name);
                 return true;
             }
 
-            if (i != party.SelfIndex && PartyFrameWidget.KickRect(i).Contains(mouse))
+            if (i != party.SelfIndex && PartyFrameWidget.KickRect(i, _hud.LeftColumn.Party).Contains(mouse))
             {
                 this.AskOnce(PartyAction.Kick, party.Members[i].Name);
                 return true;
             }
         }
 
-        return PartyFrameWidget.Rect(party).Contains(mouse);
+        return PartyFrameWidget.Rect(party, _hud.LeftColumn.Party).Contains(mouse);
     }
 
     // A frame button asks first; only the same click again, soon, sends the request. Typed commands are already deliberate.

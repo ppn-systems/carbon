@@ -4,33 +4,36 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Hud.Party;
 
 /// <summary>
-/// The party frame on the left, under the player target frame (ADR-101 D7): each member's name, realm, health, mana and
+/// The party frame in the left column, under the player target frame (ADR-101 D7): each member's name, realm, health, mana and
 /// where it is, a leave button, and for the leader the promote and remove buttons of each other member. A dead or
 /// disconnected member is told by words, not only by colour.
 /// </summary>
 internal sealed class PartyFrameWidget
 {
-    private const float X = 16f;
-    private const float Y = 182f;
-    private const float Width = 232f;
+    private const float X = HudLeftColumn.X;
+    private const float Width = HudLeftColumn.Width;
     private const float HeaderHeight = 24f;
-    private const float RowHeight = 40f;
+    private const float Foot = 4f;
+    private const float Pad = 10f;
     private const float ButtonWidth = 52f;
-    private const float ButtonHeight = 16f;
+    private const float ButtonHeight = 14f;
     private const float ButtonGap = 3f;
+    private const float StatusWidth = 56f;
     private const float TileSize = 32f;
 
+    private static readonly ColorRgba s_shade = new(255, 255, 255, 14);
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
     private static readonly ColorRgba s_dead = new(248, 113, 113, 255);
 
@@ -41,98 +44,160 @@ internal sealed class PartyFrameWidget
     private PartyView? _textFor;
     private int _textVersion;
 
+    /// <summary>Gets how tall the frame of <paramref name="members"/> rows is.</summary>
+    public static float HeightOf(int members, float rowHeight) => HeaderHeight + (members * rowHeight) + Foot;
+
     /// <summary>Gets the whole frame.</summary>
-    public static RectangleF Rect(PartyView party) => new(X, Y, Width, HeaderHeight + (party.Members.Count * RowHeight) + 4f);
+    public static RectangleF Rect(PartyView party, in PartyLayout at) => new(X, at.Top, Width, HeightOf(party.Members.Count, at.RowHeight));
 
     /// <summary>Gets the leave button.</summary>
-    public static RectangleF LeaveRect() => new(X + Width - 66f, Y + 3f, 60f, HeaderHeight - 6f);
+    public static RectangleF LeaveRect(in PartyLayout at) => new(X + Width - 66f, at.Top + 3f, 60f, HeaderHeight - 6f);
 
     /// <summary>Gets the row of member <paramref name="index"/>.</summary>
-    public static RectangleF RowRect(int index) => new(X + 4f, Y + HeaderHeight + (index * RowHeight), Width - 8f, RowHeight - 2f);
+    public static RectangleF RowRect(int index, in PartyLayout at) => new(X, at.Top + HeaderHeight + (index * at.RowHeight), Width, at.RowHeight);
 
-    /// <summary>Gets the leader's promote button on row <paramref name="index"/>.</summary>
-    public static RectangleF PromoteRect(int index) =>
-        new(RowRect(index).Right - (ButtonWidth * 2f) - ButtonGap - 2f, RowRect(index).Y + 2f, ButtonWidth, ButtonHeight);
+    /// <summary>Gets the leader's promote button on row <paramref name="index"/>, on the name's line.</summary>
+    public static RectangleF PromoteRect(int index, in PartyLayout at) =>
+        new(RowRect(index, in at).Right - (ButtonWidth * 2f) - ButtonGap - 6f, RowRect(index, in at).Y + 1f, ButtonWidth, ButtonHeight);
 
     /// <summary>Gets the leader's remove button on row <paramref name="index"/>.</summary>
-    public static RectangleF KickRect(int index) => new(RowRect(index).Right - ButtonWidth - 2f, RowRect(index).Y + 2f, ButtonWidth, ButtonHeight);
+    public static RectangleF KickRect(int index, in PartyLayout at) => new(RowRect(index, in at).Right - ButtonWidth - 6f, RowRect(index, in at).Y + 1f, ButtonWidth, ButtonHeight);
 
-    /// <summary>Draws the frames.</summary>
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PartyView party, Vector2? mouse)
+    /// <summary>Gets member <paramref name="index"/>'s health bar; it sits under the name's line.</summary>
+    public static RectangleF HealthBar(int index, in PartyLayout at)
     {
+        RectangleF row = RowRect(index, in at);
+        return new RectangleF(X + Pad, row.Y + (at.IsCompact ? 18f : 16f), Width - (Pad * 2f), 6f);
+    }
+
+    /// <summary>Gets member <paramref name="index"/>'s mana bar; a compact row has none.</summary>
+    public static RectangleF ManaBar(int index, in PartyLayout at)
+    {
+        RectangleF health = HealthBar(index, in at);
+        return new RectangleF(health.X, health.Bottom + 1f, health.Width, at.IsCompact ? 0f : 4f);
+    }
+
+    /// <summary>Gets the top of member <paramref name="index"/>'s realm line, which no bar crosses.</summary>
+    public static float RealmTop(int index, in PartyLayout at) => ManaBar(index, in at).Bottom;
+
+    /// <summary>
+    /// Gets where a row's status word goes: at the right of the name's line, or, on a row with the leader's buttons, under
+    /// them on a full row and before them on a compact one.
+    /// </summary>
+    public static RectangleF StatusRect(int index, in PartyLayout at, bool buttons, float width)
+    {
+        RectangleF row = RowRect(index, in at);
+        float right = buttons && at.IsCompact ? PromoteRect(index, in at).X - 4f : row.Right - Pad;
+        float y = buttons && !at.IsCompact ? RealmTop(index, in at) : row.Y + 1f;
+        float shown = MathF.Min(width, StatusWidth);
+        return new RectangleF(right - shown, y, shown, ButtonHeight);
+    }
+
+    /// <summary>Gets where a row's name ends, clear of the buttons and of a status on the same line.</summary>
+    public static float NameRight(int index, in PartyLayout at, bool buttons, float statusWidth)
+    {
+        if (buttons && !at.IsCompact)
+        {
+            return PromoteRect(index, in at).X - 4f;
+        }
+
+        if (statusWidth > 0f)
+        {
+            return StatusRect(index, in at, buttons, statusWidth).X - 4f;
+        }
+
+        return buttons ? PromoteRect(index, in at).X - 4f : RowRect(index, in at).Right - Pad;
+    }
+
+    /// <summary>
+    /// Gets whether a row shows its status. A compact row with buttons has room for one short word only: that a member is
+    /// dead or offline.
+    /// </summary>
+    public static bool ShowsStatus(PartyMemberView member, bool buttons, in PartyLayout at)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+        return !(buttons && at.IsCompact) || member.IsDead || !member.Online;
+    }
+
+    /// <summary>Draws the frame, its bars and buttons.</summary>
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PartyView party, in PartyLayout at, Vector2? mouse)
+    {
+        ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(party);
-        skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, Rect(party), UiPalette.WindowFill, UiPalette.BorderOuter);
-        RectangleF leave = LeaveRect();
+        RectangleF frame = Rect(party, in at);
+        HudPlate.Draw(spriteBatch, skin, in frame);
+        RectangleF leave = LeaveRect(in at);
         UiButton.Draw(spriteBatch, skin, in leave, UiButtonKind.Danger, UiButton.Resolve(in leave, mouse, pointerDown: false));
         for (int i = 0; i < party.Members.Count; i++)
         {
-            RectangleF row = RowRect(i);
-            skin.DrawInset(spriteBatch, in row, UiPalette.SlotFill, UiPalette.BorderSubtle);
+            PartyMemberView member = party.Members[i];
+            RectangleF row = RowRect(i, in at);
+            // Every other row is shaded, so a realm line never reads as the next row's.
+            if (i % 2 == 0)
+            {
+                skin.DrawFill(spriteBatch, new RectangleF(row.X + HudPlate.EdgeWidth, row.Y - 1f, row.Width - (HudPlate.EdgeWidth * 2f), row.Height), s_shade);
+            }
+
+            DrawBar(spriteBatch, skin, HealthBar(i, in at), member.Health, member.MaxHealth, UiPalette.HpFill);
+            if (!at.IsCompact)
+            {
+                DrawBar(spriteBatch, skin, ManaBar(i, in at), member.Mana, member.MaxMana, UiPalette.MpFill);
+            }
+
             if (party.IsLeader && i != party.SelfIndex)
             {
-                RectangleF promote = PromoteRect(i);
-                RectangleF kick = KickRect(i);
+                RectangleF promote = PromoteRect(i, in at);
+                RectangleF kick = KickRect(i, in at);
                 UiButton.Draw(spriteBatch, skin, in promote, UiButtonKind.Secondary, UiButton.Resolve(in promote, mouse, pointerDown: false));
                 UiButton.Draw(spriteBatch, skin, in kick, UiButtonKind.Danger, UiButton.Resolve(in kick, mouse, pointerDown: false));
             }
         }
     }
 
-    /// <summary>Draws the health and mana bars.</summary>
-    public static void DrawGeometry(GeometryBatch batch, PartyView party)
-    {
-        ArgumentNullException.ThrowIfNull(party);
-        for (int i = 0; i < party.Members.Count; i++)
-        {
-            PartyMemberView member = party.Members[i];
-            RectangleF row = RowRect(i);
-            DrawBar(batch, new RectangleF(row.X + 6f, row.Y + 20f, row.Width - 12f, 6f), member.Health, member.MaxHealth, UiPalette.HpFill);
-            DrawBar(batch, new RectangleF(row.X + 6f, row.Y + 29f, row.Width - 12f, 3f), member.Mana, member.MaxMana, UiPalette.PrimaryFill);
-        }
-    }
-
     /// <summary>Draws the title, names, realms, distances and button labels.</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, PartyView party, ProgressionConfig? progression)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, PartyView party, in PartyLayout at, ProgressionConfig? progression)
     {
         ArgumentNullException.ThrowIfNull(party);
         this.Refresh(party, progression);
         ColorRgba outline = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, GameText.Get("party.title"), new Vector2(X + 10f, Y + 4f), UiPalette.TextWarm, outline, 1, 0.85f);
-        RectangleF leave = LeaveRect();
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get("party.leave"), in leave, UiButtonState.Normal, 0.75f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("party.title"), new Vector2(X + Pad, at.Top + 4f), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
+        RectangleF leave = LeaveRect(in at);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("party.leave"), in leave, UiButtonState.Normal, UiMetrics.CaptionScale);
         for (int i = 0; i < party.Members.Count; i++)
         {
             PartyMemberView member = party.Members[i];
-            RectangleF row = RowRect(i);
+            RectangleF row = RowRect(i, in at);
             bool buttons = party.IsLeader && i != party.SelfIndex;
-            float nameWidth = buttons ? PromoteRect(i).X - row.X - 9f : row.Width - 62f;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._names[i], new Vector2(row.X + 6f, row.Y + 2f), nameWidth, i == party.LeaderIndex ? s_gold : UiPalette.TextPrimary, outline, 0.8f);
-            string status = this._status[i];
+            string status = ShowsStatus(member, buttons, in at) ? this._status[i] : string.Empty;
+            float statusWidth = status.Length == 0 ? 0f : MathF.Ceiling(font.MeasureString(status, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width);
+            float nameRight = NameRight(i, in at, buttons, statusWidth);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._names[i], new Vector2(X + Pad, row.Y + 1f), nameRight - X - Pad, i == party.LeaderIndex ? s_gold : UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
             if (status.Length > 0)
             {
-                ColorRgba color = member.IsDead ? s_dead : UiPalette.TextMuted;
-                // The leader's buttons take the top line, so the status moves to the realm's.
-                float statusY = buttons ? row.Y + 30f : row.Y + 3f;
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(row.Right - 58f, statusY), 56f, color, outline, buttons ? 0.55f : 0.68f);
+                RectangleF word = StatusRect(i, in at, buttons, statusWidth);
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(word.X, word.Y), word.Width, member.IsDead ? s_dead : UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
             }
 
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(row.X + 6f, row.Y + 31f), row.Width - (buttons ? 70f : 12f), UiPalette.TextMuted, outline, 0.55f);
+            if (!at.IsCompact)
+            {
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(X + Pad, RealmTop(i, in at)), row.Width - (Pad * 2f) - (buttons ? StatusWidth + 4f : 0f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+            }
+
             if (buttons)
             {
-                RectangleF promote = PromoteRect(i);
-                RectangleF kick = KickRect(i);
+                RectangleF promote = PromoteRect(i, in at);
+                RectangleF kick = KickRect(i, in at);
                 UiButton.DrawLabel(spriteBatch, font, GameText.Get("party.promote"), in promote, UiButtonState.Normal, 0.65f);
                 UiButton.DrawLabel(spriteBatch, font, GameText.Get("party.kick"), in kick, UiButtonState.Normal, 0.65f);
             }
         }
     }
 
-    private static void DrawBar(GeometryBatch batch, RectangleF bar, int value, int max, ColorRgba fill)
+    private static void DrawBar(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF bar, int value, int max, ColorRgba fill)
     {
-        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), UiPalette.BarRim);
-        batch.FillRectangle(bar, UiPalette.SlotFill);
+        skin.DrawFill(spriteBatch, in bar, HudCardColors.Track);
         float ratio = Math.Clamp(value / MathF.Max(1f, max), 0f, 1f);
-        batch.FillRectangle(new RectangleF(bar.X, bar.Y, bar.Width * ratio, bar.Height), fill);
+        skin.DrawFill(spriteBatch, bar with { Width = MathF.Round(bar.Width * ratio) }, fill);
     }
 
     private static string Status(PartyView party, int index)
