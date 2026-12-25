@@ -18,34 +18,48 @@ internal sealed class FlightScene
     private readonly IFlightPainting _village = new VillagePainting();
     private readonly IFlightPainting _island = new FloatingIslandPainting();
     private readonly CellVeil _veil = new();
+    private readonly FlightBankPainter _banks = new();
 
     public void Compose(IFlightStage stage, in FlightView view, in FlightMoment moment, bool ascending, in FlightSettings settings, float time)
     {
         ArgumentNullException.ThrowIfNull(stage);
-        bool birds = !settings.Low && (view.Palette == SkyPalette.Day || view.Palette == SkyPalette.Twilight);
-        float clouds = moment.Travel;
+        bool birds = !settings.Low && !settings.ReduceMotion && (view.Palette == SkyPalette.Day || view.Palette == SkyPalette.Twilight);
+        float travel = moment.Travel;
 
-        stage.Still(_sky, 0);
-        if (!settings.Low)
+        stage.Still(_sky, StillBox.At(in view, 0));
+        if (view.Palette == SkyPalette.Night && !settings.ReduceMotion && !settings.Low)
         {
-            FlightClouds.Paint(stage.Cells, in view, CloudDepth.Far, clouds, ascending);
+            FlightTwinkles.Paint(stage.Cells, in view, time);
         }
 
+        if (!settings.Low)
+        {
+            _banks.Paint(stage.Cells, in view, FlightBankLayer.Far, FlightBankLayer.Far, travel, ascending);
+        }
+
+        if (!settings.Low)
+        {
+            DistantIslandPainter.Paint(stage.Cells, in view, travel, ascending);
+        }
+
+        // On the low preset the two nearer layers move as one.
+        FlightBankLayer nearPace = settings.Low ? FlightBankLayer.Middle : FlightBankLayer.Near;
+
         this.Land(stage, in view, in moment, settings.Low);
-        FlightClouds.Paint(stage.Cells, in view, CloudDepth.Middle, clouds, ascending);
+        _banks.Paint(stage.Cells, in view, FlightBankLayer.Middle, FlightBankLayer.Middle, travel, ascending);
 
         // The island hangs nearer than the passing clouds, so none of them covers its roofs.
         this.Island(stage, in view, in moment, ascending);
         if (birds)
         {
-            BirdFlock.Paint(stage.Cells, in view, clouds);
+            FlockPainter.Paint(stage.Cells, in view, travel, ascending);
         }
 
         Balloon(stage, in view, in moment, ascending, in settings, time);
-        FlightClouds.Paint(stage.Cells, in view, CloudDepth.Near, clouds, ascending);
+        _banks.Paint(stage.Cells, in view, FlightBankLayer.Near, nearPace, travel, ascending);
         if (view.Palette == SkyPalette.Rain)
         {
-            RainSteps.Paint(stage.Cells, in view, clouds);
+            RainSteps.Paint(stage.Cells, in view, travel);
         }
 
         this.Bank(stage, in view, in moment);
@@ -69,13 +83,12 @@ internal sealed class FlightScene
         _veil.Lay(stage.Cells, moment.Bank.Alpha);
     }
 
-    // The farther a layer lies, the less it moves; on the low preset all move as one.
     private void Land(IFlightStage stage, in FlightView view, in FlightMoment moment, bool low)
     {
-        float away = (1f - moment.Land.Rise) * view.Rows;
-        stage.Still(_farShore, (int)MathF.Round(away * (low ? 0.36f : 0.26f)));
-        stage.Still(_river, (int)MathF.Round(away * (low ? 0.36f : 0.34f)));
-        stage.Still(_village, (int)MathF.Round(away * (low ? 0.36f : 0.44f)));
+        LandMoment land = moment.Land;
+        stage.Still(_farShore, LandPlacement.Place(in view, in land, LandDepth.Far, low));
+        stage.Still(_river, LandPlacement.Place(in view, in land, LandDepth.Middle, low));
+        stage.Still(_village, LandPlacement.Place(in view, in land, LandDepth.Near, low));
     }
 
     private void Island(IFlightStage stage, in FlightView view, in FlightMoment moment, bool ascending)
@@ -83,7 +96,7 @@ internal sealed class FlightScene
         // Asked for from the first frame, while it still hangs above the window, so it is painted behind the bank.
         if (ascending)
         {
-            stage.Still(_island, -(int)MathF.Round((1f - moment.Land.IslandDrop) * view.Rows * 0.66f));
+            stage.Still(_island, StillBox.At(in view, -(int)MathF.Round((1f - moment.Land.IslandDrop) * view.Rows * 0.66f)));
         }
     }
 

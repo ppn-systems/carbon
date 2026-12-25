@@ -32,10 +32,12 @@ namespace Carbon.ScreenshotTool;
 internal static class FlightSheet
 {
     private const float Zoom = 3f;
-    private const float Step = 0.2f;
+    private const float Step = 0.15f;
 
     private static readonly (string Name, float Hour, float Night, float Rain, bool Ascending)[] s_films =
     [
+        ("day_up", 10f, 0f, 0f, true),
+        ("day_down", 15f, 0f, 0f, false),
         ("night_up", 23f, 1f, 0f, true),
         ("night_down", 23f, 1f, 0f, false),
         ("dusk_down", 18.6f, 0.3f, 0f, false),
@@ -108,11 +110,12 @@ internal static class FlightSheet
 
         IGraphicsDevice device = window.Device;
         FrameStatsSampler stats = new(() => device.DrawCallCount, () => device.VertexCount, Console.Out, StatsFrames * StatsFilms);
+        string label = "flight_" + name;
         for (int i = 0; i < StatsFrames * StatsFilms; i++)
         {
             stats.BeginFrame();
             Film(window, stage, scene, i % StatsFrames * StatsStep, hour, night, rain, ascending);
-            stats.EndFrame("flight_" + name);
+            stats.EndFrame(label);
             device.Gl.Finish();
         }
     }

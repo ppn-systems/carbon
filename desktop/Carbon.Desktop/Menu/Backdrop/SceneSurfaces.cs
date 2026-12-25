@@ -147,7 +147,7 @@ internal sealed class SceneSurfaces : IDisposable
         ColorRgba tint = art
             ? new ColorRgba((byte)(a * 0.70f), (byte)(a * 0.72f), (byte)(a * 0.86f), (byte)a)
             : new ColorRgba((byte)a, (byte)a, (byte)a, (byte)a);
-        _cells.Compose(this.Grid, target, offset - CellGrid.Margin, 0, tint);
+        _cells.Compose(this.Grid, target, new RectangleF(offset - CellGrid.Margin, 0, target.Width, target.Height), tint);
     }
 
     /// <summary>Blows the frame up to the window.</summary>

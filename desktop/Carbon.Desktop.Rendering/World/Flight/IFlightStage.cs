@@ -13,8 +13,8 @@ internal interface IFlightStage
     /// <summary>Gets the cells drawn over the film and over what it lets through.</summary>
     ICellCanvas Cover { get; }
 
-    /// <summary>Adds a still picture, <paramref name="row"/> cells down from its place; it may not be painted yet.</summary>
-    void Still(IFlightPainting painting, int row);
+    /// <summary>Adds a still picture in <paramref name="box"/>; it may not be painted yet.</summary>
+    void Still(IFlightPainting painting, in StillBox box);
 
     /// <summary>Draws the burner's flame standing on cell (x, row).</summary>
     void Flame(int x, int row, float time, bool burning, bool still);

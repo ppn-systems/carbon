@@ -85,7 +85,7 @@ internal sealed class FlightStage : IFlightStage, IDisposable
     }
 
     /// <inheritdoc/>
-    public void Still(IFlightPainting painting, int row)
+    public void Still(IFlightPainting painting, in StillBox box)
     {
         this.Close();
         if (!_ledger.IsPainted(painting))
@@ -98,7 +98,7 @@ internal sealed class FlightStage : IFlightStage, IDisposable
             this.Paint(painting);
         }
 
-        _cells.Compose(_view.Grid, _stills[painting], -CellGrid.Margin, row, ColorRgba.White);
+        _cells.Compose(_view.Grid, _stills[painting], new RectangleF(box.X, box.Y, box.Width, box.Height), ColorRgba.White);
     }
 
     /// <inheritdoc/>

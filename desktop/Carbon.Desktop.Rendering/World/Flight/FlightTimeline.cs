@@ -54,10 +54,11 @@ internal static class FlightTimeline
             : (int)MathF.Round(MathF.Sin(MathF.PI * Part(t, 1.70f, Duration)));
         float rise = ascending ? 1f - EaseIn(Part(t, 0.30f, 1.90f)) : EaseOut(Part(t, 0.12f, 1.75f));
         float drop = ascending ? EaseOut(Part(t, 0.30f, 1.65f)) : 0f;
+        float near = ascending ? 1f - EaseInOut(Part(t, 0.20f, 1.60f)) : EaseInOut(Part(t, 0.30f, 1.80f));
         return new FlightMoment(
             new BankMoment(EaseInOut(parted), parted < 1f ? 1f : 0f),
             new VesselMoment(height, dip, (int)MathF.Round(3f * sway), MathF.Abs(sway) > 0.45f ? MathF.Sign(sway) : 0, 0),
-            new LandMoment(rise, 0f, drop),
+            new LandMoment(rise, near, drop),
             t,
             new EndMoment(end, end < 1f ? 1f : 0f),
             caption);
