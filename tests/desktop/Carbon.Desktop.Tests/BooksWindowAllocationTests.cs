@@ -157,10 +157,32 @@ public sealed class BooksWindowAllocationTests : IDisposable
     [Fact]
     public void Rift_WithTheOffer_AllocatesNothing()
     {
+        using RiftStatus offer = Offer();
+        _world.OnRiftStatus(offer);
         RiftModalWidget widget = new();
         RectangleF panel = RiftWindowLayout.Panel(Width, Height);
-        HudWindowFrame frame = this.Frame(new Vector2(panel.X + 40f, panel.Y + 120f));
+        RectangleF member = RiftWindowLayout.Member(in panel, 1);
+        HudWindowFrame frame = this.Frame(new Vector2(member.X + 20f, member.Y + 8f));
 
+        _world.Rift.Phase.Should().Be(RiftPhase.Offer);
+        this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void Rift_WithTheRewardOfAClearedRun_AllocatesNothing()
+    {
+        using RiftStatus offer = Offer();
+        using RiftStatus run = new() { Phase = RiftPhase.Run, Room = 1, MemberCount = 2, Member0 = "An", Member1 = "Binh" };
+        using RiftStatus end = new() { Phase = RiftPhase.Ended, EndReason = RiftEndReason.Completed, Gold = 195, Shards = 5, Scrolls = 1 };
+        _world.OnRiftStatus(offer);
+        _world.OnRiftStatus(run);
+        _world.OnRiftStatus(end);
+        RiftModalWidget widget = new();
+        RectangleF panel = RiftWindowLayout.Panel(Width, Height);
+        RectangleF reward = RiftWindowLayout.Reward(in panel);
+        HudWindowFrame frame = this.Frame(new Vector2(panel.X + 8f, reward.Center.Y));
+
+        (_world.Rift.Phase, _world.Rift.Shards).Should().Be((RiftPhase.Ended, 5));
         this.Allocated(() => widget.Render(in frame, 1, pointerDown: false)).Should().Be(0L);
     }
 
@@ -212,6 +234,9 @@ public sealed class BooksWindowAllocationTests : IDisposable
             _sprites.End();
         }).Should().Be(0L);
     }
+
+    private static RiftStatus Offer() =>
+        new() { Phase = RiftPhase.Offer, Tier = 1, MaxTier = 1, SecondsLeft = 30, MemberCount = 2, Member0 = "An", Member1 = "Binh", AgreedMask = 1 };
 
     private HudWindowFrame Frame(Vector2 mouse) =>
         new(_world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f);

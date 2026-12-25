@@ -43,6 +43,14 @@ public sealed class QuestWindow : HudWindow
         }
 
         _drawnAt = f.AnimTime;
+        // The book takes only clicks, so a held scroll bar follows the pointer from here.
+        if (f.Mouse is { } held)
+        {
+            RectangleF panel = QuestWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
+            RectangleF track = QuestWindowLayout.ScrollTrack(in panel);
+            _ = this.Log.ScrollBar.HandlePointer(in track, this.Log.Range, held, pressed: false, _surface.State.PointerDown);
+        }
+
         f.DrawScrim(138);
         _widget.Render(in f, this.Log, _surface.State.QuestNpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World));
     }
@@ -111,13 +119,6 @@ public sealed class QuestWindow : HudWindow
         }
 
         return true;
-    }
-
-    internal override void HandleDrag(in HudPointer p)
-    {
-        RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
-        RectangleF track = QuestWindowLayout.ScrollTrack(in panel);
-        _ = this.Log.ScrollBar.HandlePointer(in track, this.Log.Range, p.Mouse, pressed: false, down: true);
     }
 
     internal override bool HandleWheel(in HudPointer p, int notches)

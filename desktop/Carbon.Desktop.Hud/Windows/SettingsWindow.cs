@@ -135,6 +135,9 @@ public sealed class SettingsWindow : HudWindow
         return action;
     }
 
+    internal override bool HandleWheel(in HudPointer p, int notches) =>
+        _widget.HandleScroll(notches, p.Mouse, p.ViewportWidth, p.ViewportHeight, _surface.State.IsSingleplayer);
+
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         bool solo = _surface.State.IsSingleplayer;

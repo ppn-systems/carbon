@@ -322,7 +322,7 @@ internal sealed class SettingsModalWidget
         }
         else
         {
-            SettingsControlsPage.DrawSkin(spriteBatch, skin, _capture, ox, oy, mouseScreenPos);
+            _controls.DrawSkin(spriteBatch, skin, _capture, ox, oy, mouseScreenPos);
         }
 
         RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer);
