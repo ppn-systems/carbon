@@ -5,9 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Achievements;
-using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
 using Carbon.Progression.Achievements;
@@ -29,39 +27,31 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     private readonly List<CharacterAchievementRecord> _saving = [];
     private readonly AchievementCatalog _catalog;
     private readonly IAchievementStore? _store;
-    private readonly IAchievementOutboundSink _sink;
-    private readonly ISystemNoticeService _notices;
+    private readonly AchievementAnnouncer _announcer;
     private readonly IAchievementHistory? _history;
     private readonly Func<ulong, int> _stageOf;
-    private readonly IGuildChannel? _guild;
     private readonly ILogger? _logger;
 
     /// <summary>Initializes a new instance of the <see cref="AchievementLedger"/> class.</summary>
     /// <param name="catalog">The achievements.</param>
     /// <param name="store">Saved progress, or <see langword="null"/> to keep it in memory only.</param>
-    /// <param name="sink">Outbound packets.</param>
-    /// <param name="notices">The earned lines.</param>
+    /// <param name="announcer">What is sent.</param>
     /// <param name="stageOf">The character stage of a power value.</param>
     /// <param name="history">What existing characters had before achievements (ADR-108 D2).</param>
-    /// <param name="guild">Who hears a rare achievement.</param>
     /// <param name="logger">Store failures.</param>
     public AchievementLedger(
         AchievementCatalog catalog,
         IAchievementStore? store,
-        IAchievementOutboundSink sink,
-        ISystemNoticeService notices,
+        AchievementAnnouncer announcer,
         Func<ulong, int> stageOf,
         IAchievementHistory? history = null,
-        IGuildChannel? guild = null,
         ILogger? logger = null)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _store = store;
-        _sink = sink ?? throw new ArgumentNullException(nameof(sink));
-        _notices = notices ?? throw new ArgumentNullException(nameof(notices));
+        _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
         _stageOf = stageOf ?? throw new ArgumentNullException(nameof(stageOf));
         _history = history;
-        _guild = guild;
         _logger = logger;
     }
 
@@ -75,26 +65,21 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     public void Seed(Guid characterId, AchievementCounter counter, uint value)
     {
         AchievementEntry entry;
-        ulong connectionId = 0UL;
-        string title = string.Empty;
-        uint[] counters = [];
-        string[] earned = [];
+        AchievementView? held = null;
         lock (_gate)
         {
             entry = this.EntryLocked(characterId);
             if (entry.Tally.Hold(counter, value))
             {
                 entry.IsDirty = true;
-                connectionId = entry.ConnectionId;
-                title = entry.Tally.Progress.TitleId;
-                (counters, earned) = Snapshot(entry);
+                held = ViewLocked(entry);
             }
         }
 
-        if (connectionId != 0UL)
+        if (held is { } view)
         {
             // What was already held is earned without a notice, but the player's tab still learns it.
-            _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, title, counters, earned);
+            _announcer.Tab(view);
         }
 
         this.StartLoad(entry);
@@ -116,9 +101,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
         AchievementEntry entry;
         List<string> names = [];
         List<string> titles = [];
-        ulong[] others = [];
-        uint[]? counters = null;
-        string[] earned = [];
+        AchievementView? own = null;
         lock (_gate)
         {
             if (_online.TryGetValue(connectionId, out AchievementEntry? existing))
@@ -148,22 +131,15 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
 
             if (entry.Tally.IsLoaded)
             {
-                (counters, earned) = Snapshot(entry);
-                if (entry.Tally.Progress.TitleId.Length > 0)
-                {
-                    others = this.OthersLocked(connectionId);
-                }
+                own = ViewLocked(entry, entry.Tally.Progress.TitleId.Length > 0 ? this.OthersLocked(connectionId) : null);
             }
         }
 
-        _sink.SendPlayerTitles([connectionId], replace: true, [.. names], [.. titles]);
-        if (counters is not null)
+        _announcer.Titles(connectionId, [.. names], [.. titles]);
+        if (own is { } view)
         {
-            _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, entry.Tally.Progress.TitleId, counters, earned);
-            if (others.Length > 0)
-            {
-                _sink.SendPlayerTitles(others, replace: false, [characterName], [entry.Tally.Progress.TitleId]);
-            }
+            _announcer.Tab(view);
+            _announcer.Title(view);
         }
 
         this.Seed(characterId, AchievementCounter.PowerStage, (uint)Math.Max(0, _stageOf(power)));
@@ -190,12 +166,9 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     {
         ArgumentNullException.ThrowIfNull(titleId);
         AchievementResult result = AchievementResult.Ok;
-        uint[] counters;
-        string[] earned;
-        string title;
-        string name = string.Empty;
-        ulong[] everyone = [];
+        ulong[]? everyone = null;
         AchievementEntry? entry;
+        AchievementView view;
         lock (_gate)
         {
             if (!_online.TryGetValue(connectionId, out entry))
@@ -216,21 +189,15 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
                 else if (changed)
                 {
                     entry.IsDirty = true;
-                    name = entry.Name;
                     everyone = [.. _online.Keys];
                 }
             }
 
-            (counters, earned) = Snapshot(entry);
-            title = entry.Tally.Progress.TitleId;
+            view = ViewLocked(entry, everyone);
         }
 
-        _sink.SendAchievementStatus(connectionId, isReply: true, result, title, counters, earned);
-        if (everyone.Length > 0)
-        {
-            _sink.SendPlayerTitles(everyone, replace: false, [name], [title]);
-        }
-
+        _announcer.Tab(view, result, isReply: true);
+        _announcer.Title(view);
         this.StartLoad(entry);
     }
 
@@ -328,6 +295,7 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     {
         AchievementEntry entry;
         List<AchievementDefinition>? earned;
+        AchievementView view = default;
         lock (_gate)
         {
             entry = this.EntryLocked(characterId);
@@ -337,11 +305,15 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
             }
 
             entry.IsDirty |= entry.Tally.Count(counter, amount, sum, out earned);
+            if (earned is not null)
+            {
+                view = ViewLocked(entry);
+            }
         }
 
         if (earned is not null)
         {
-            this.Announce(entry, earned);
+            _announcer.Earned(view, earned);
         }
 
         this.StartLoad(entry);
@@ -397,75 +369,26 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
     {
         AchievementProgress? saved = record is null ? null : AchievementRecordText.Read(_catalog, record);
         List<AchievementDefinition>? earned;
-        uint[] counters;
-        string[] ids;
-        string title;
-        ulong connectionId;
-        ulong[] others = [];
+        AchievementView view;
         lock (_gate)
         {
             earned = entry.Tally.Load(saved, history, out bool changed);
             entry.IsDirty |= changed;
             entry.IsLoading = false;
-            connectionId = entry.ConnectionId;
-            title = entry.Tally.Progress.TitleId;
-            (counters, ids) = Snapshot(entry);
-            if (connectionId != 0UL && title.Length > 0)
-            {
-                others = [.. _online.Keys];
-            }
+            bool titled = entry.ConnectionId != 0UL && entry.Tally.Progress.TitleId.Length > 0;
+            view = ViewLocked(entry, titled ? [.. _online.Keys] : null);
         }
 
         if (earned is not null)
         {
-            this.Announce(entry, earned);
+            _announcer.Earned(view, earned);
         }
-        else if (connectionId != 0UL)
+        else
         {
-            _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, title, counters, ids);
+            _announcer.Tab(view);
         }
 
-        if (others.Length > 0)
-        {
-            _sink.SendPlayerTitles(others, replace: false, [entry.Name], [title]);
-        }
-    }
-
-    private void Announce(AchievementEntry entry, List<AchievementDefinition> earned)
-    {
-        ulong connectionId;
-        string name;
-        uint[] counters;
-        string[] ids;
-        string title;
-        lock (_gate)
-        {
-            connectionId = entry.ConnectionId;
-            name = entry.Name;
-            title = entry.Tally.Progress.TitleId;
-            (counters, ids) = Snapshot(entry);
-        }
-
-        if (connectionId == 0UL)
-        {
-            return;
-        }
-
-        List<ulong> guild = [];
-        for (int i = 0; i < earned.Count; i++)
-        {
-            _notices.Notify(connectionId, SystemNoticeKind.AchievementEarned, earned[i].Id);
-            guild.Clear();
-            if (earned[i].Rare && _guild?.TryCollectGuildRecipients(connectionId, guild) == true)
-            {
-                for (int m = 0; m < guild.Count; m++)
-                {
-                    _notices.Notify(guild[m], SystemNoticeKind.GuildAchievement, name, earned[i].Id);
-                }
-            }
-        }
-
-        _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, title, counters, ids);
+        _announcer.Title(view);
     }
 
     private AchievementEntry EntryLocked(Guid characterId)
@@ -479,8 +402,14 @@ public sealed class AchievementLedger : IAchievementRecorder, IAchievementServic
         return entry;
     }
 
-    private static (uint[] Counters, string[] Earned) Snapshot(AchievementEntry entry) =>
-        ([.. entry.Tally.Progress.Counters], entry.Tally.Progress.EarnedIds());
+    private static AchievementView ViewLocked(AchievementEntry entry, ulong[]? audience = null) => new(
+        entry.CharacterId,
+        entry.ConnectionId,
+        entry.Name,
+        entry.Tally.Progress.TitleId,
+        [.. entry.Tally.Progress.Counters],
+        entry.Tally.Progress.EarnedIds(),
+        audience ?? []);
 
     private ulong[] OthersLocked(ulong connectionId)
     {

@@ -256,11 +256,9 @@ public static class Program
         AchievementLedger achievements = new(
             achievementCatalog,
             stores.Achievements,
-            outboundSink,
-            chat,
+            new AchievementAnnouncer(outboundSink, chat, social),
             world.DefaultWorld.Progression.GetEquivalentStage,
             new StoredAchievementHistory(stores.Codex, stores.Tower, creatureContent.Catalog),
-            social,
             logger);
         world.Achievements = achievements;
         social.Achievements = achievements;

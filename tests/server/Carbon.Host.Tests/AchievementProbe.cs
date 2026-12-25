@@ -22,7 +22,7 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
     public AchievementProbe(IAchievementStore? store = null, IAchievementHistory? history = null, IGuildChannel? guild = null)
     {
         this.Store = store ?? new InMemoryAchievementStore();
-        this.Ledger = new AchievementLedger(AchievementCatalog.Embedded, this.Store, this, this, static power => (int)(power / 100UL), history, guild);
+        this.Ledger = new AchievementLedger(AchievementCatalog.Embedded, this.Store, new AchievementAnnouncer(this, this, guild), static power => (int)(power / 100UL), history);
     }
 
     public IAchievementStore Store { get; }

@@ -146,9 +146,8 @@ public sealed class AchievementLedgerTests
     [Fact]
     public async Task RareAchievement_IsToldToTheGuild()
     {
-        InMemoryAchievementStore store = new();
-        AchievementProbe probe = new();
-        AchievementLedger ledger = new(s_catalog, store, probe, probe, static _ => 0, guild: new BothInOneGuild());
+        AchievementProbe probe = new(guild: new BothInOneGuild());
+        AchievementLedger ledger = probe.Ledger;
         Guid ann = Guid.NewGuid();
         ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL);
         await ledger.WaitForLoadsAsync();
