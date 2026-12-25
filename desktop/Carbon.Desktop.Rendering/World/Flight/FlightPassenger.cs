@@ -48,6 +48,10 @@ internal sealed class FlightPassenger
         _loadout = WornLoadout.Of(world, 0, 0, 0);
     }
 
+    /// <summary>Takes who flies where no world says: a sheet of the capture tool brings its own hero.</summary>
+    public void Board(IVectorArtLibrary art, CompiledVectorRig rig, CharacterPalette palette, in VisualEquipmentLoadout loadout) =>
+        (_art, _rig, _palette, _loadout) = (art, rig, palette, loadout);
+
     /// <summary>Draws the hero over the foot of the basket at cell (x, row); one unit of <paramref name="batch"/> is one cell.</summary>
     public void Draw(GeometryBatch batch, int x, int row, float time)
     {
