@@ -17,17 +17,31 @@ internal sealed class MemoryFarmPlotStore : IFarmPlotStore
 
     public bool Fails { get; set; }
 
+    /// <summary>Gets or sets what a commit waits for before it is stored.</summary>
+    public Task? Hold { get; set; }
+
+    /// <summary>Gets whether a commit waits for <see cref="Hold"/>.</summary>
+    public bool Holding { get; private set; }
+
     public Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<FarmPlotRecord>>([.. this.Rows.Values]);
 
-    public Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
+    public async Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
     {
         if (this.Fails)
         {
             throw new IOException("the disk is gone");
         }
 
-        this.Commits.Add(commit with { Characters = [.. commit.Characters] }); // The world reuses the list.
+        FarmCommit copy = commit with { Characters = [.. commit.Characters] }; // The world reuses the list.
+        if (this.Hold is { } hold)
+        {
+            this.Holding = true;
+            await hold.ConfigureAwait(false);
+            this.Holding = false;
+        }
+
+        this.Commits.Add(copy);
         foreach ((int x, int y) in commit.Removed)
         {
             _ = this.Rows.Remove((x, y));
@@ -37,7 +51,5 @@ internal sealed class MemoryFarmPlotStore : IFarmPlotStore
         {
             this.Rows[(plot.TileX, plot.TileY)] = plot;
         }
-
-        return Task.CompletedTask;
     }
 }

@@ -1,0 +1,392 @@
+== six plots built
+SendQuestStatus 81 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendQuestStatus 81 CharacterQuest{Completed=0;Accepted=True;Progress=8;Hidden=False;QuestId="first_wood";}
+SendQuestStatus 82 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendQuestStatus 82 CharacterQuest{Completed=0;Accepted=True;Progress=8;Hidden=False;QuestId="first_wood";}
+SendSystemNotice [81,] QuestReady ["first_wood",] 0 0
+SendSystemNotice [82,] QuestReady ["first_wood",] 0 0
+place FarmPlot -26,26 -> Ok
+place FarmPlot -25,26 -> Ok
+place FarmPlot -24,26 -> Ok
+place FarmPlot -23,26 -> Ok
+place FarmPlot -22,26 -> Ok
+place FarmPlot -24,28 -> Ok
+sync -26,26 crop=0 flags=0 grown=0 watered=0
+sync -25,26 crop=0 flags=0 grown=0 watered=0
+sync -24,26 crop=0 flags=0 grown=0 watered=0
+sync -23,26 crop=0 flags=0 grown=0 watered=0
+sync -22,26 crop=0 flags=0 grown=0 watered=0
+sync -24,28 crop=0 flags=0 grown=0 watered=0
+bag owner 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0 6:409x4:0 7:410x4:0 8:411x4:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== planted
+Plant -26,26 slot=0 by=81 -> Ok
+Plant -25,26 slot=6 by=81 -> Ok
+Plant -24,26 slot=7 by=81 -> Ok
+Plant -23,26 slot=8 by=81 -> Ok
+Plant -22,26 slot=3 by=81 -> Ok
+Plant -24,28 slot=9 by=81 -> Ok
+sync -26,26 crop=1 flags=0 grown=0 watered=0
+sync -25,26 crop=2 flags=0 grown=0 watered=0
+sync -24,26 crop=3 flags=0 grown=0 watered=0
+sync -23,26 crop=4 flags=0 grown=0 watered=0
+sync -22,26 crop=5 flags=0 grown=0 watered=0
+sync -24,28 crop=5 flags=0 grown=0 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== refusals
+Plant -26,26 slot=6 by=81 -> Conflict
+Harvest -26,26 slot=4 by=81 -> Invalid
+Clear -26,26 slot=4 by=81 -> Invalid
+Water -26,26 slot=4 by=81 -> Invalid
+Harvest -16,26 slot=4 by=81 -> OutOfRange
+Water -23,23 slot=1 by=81 -> NotFound
+sync -26,26 crop=1 flags=0 grown=0 watered=0
+sync -25,26 crop=2 flags=0 grown=0 watered=0
+sync -24,26 crop=3 flags=0 grown=0 watered=0
+sync -23,26 crop=4 flags=0 grown=0 watered=0
+sync -22,26 crop=5 flags=0 grown=0 watered=0
+sync -24,28 crop=5 flags=0 grown=0 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== a stranger's hand
+Water -26,26 slot=1 by=82 -> Forbidden
+Clear -25,26 slot=2 by=82 -> Forbidden
+sync -26,26 crop=1 flags=0 grown=0 watered=0
+sync -25,26 crop=2 flags=0 grown=0 watered=0
+sync -24,26 crop=3 flags=0 grown=0 watered=0
+sync -23,26 crop=4 flags=0 grown=0 watered=0
+sync -22,26 crop=5 flags=0 grown=0 watered=0
+sync -24,28 crop=5 flags=0 grown=0 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== watered
+Water -26,26 slot=1 by=81 -> Ok
+Water -25,26 slot=1 by=81 -> Ok
+sync -26,26 crop=1 flags=0 grown=0 watered=1800
+sync -25,26 crop=2 flags=0 grown=0 watered=1800
+sync -24,26 crop=3 flags=0 grown=0 watered=0
+sync -23,26 crop=4 flags=0 grown=0 watered=0
+sync -22,26 crop=5 flags=0 grown=0 watered=0
+sync -24,28 crop=5 flags=0 grown=0 watered=0
+bag owner 0:408x63:0 1:406x1:18 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== the can filled
+Water -25,23 slot=1 by=81 -> Ok
+sync -26,26 crop=1 flags=0 grown=0 watered=1800
+sync -25,26 crop=2 flags=0 grown=0 watered=1800
+sync -24,26 crop=3 flags=0 grown=0 watered=0
+sync -23,26 crop=4 flags=0 grown=0 watered=0
+sync -22,26 crop=5 flags=0 grown=0 watered=0
+sync -24,28 crop=5 flags=0 grown=0 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== five minutes later
+sync -26,26 crop=1 flags=0 grown=300 watered=1500
+sync -25,26 crop=2 flags=0 grown=300 watered=1500
+sync -24,26 crop=3 flags=0 grown=300 watered=0
+sync -23,26 crop=4 flags=0 grown=300 watered=0
+sync -22,26 crop=5 flags=0 grown=300 watered=0
+sync -24,28 crop=5 flags=0 grown=300 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== rain begins
+sync -26,26 crop=1 flags=0 grown=0 watered=1800
+sync -25,26 crop=2 flags=0 grown=0 watered=1800
+sync -24,26 crop=3 flags=0 grown=0 watered=0
+sync -23,26 crop=4 flags=0 grown=0 watered=0
+sync -22,26 crop=5 flags=0 grown=0 watered=0
+sync -24,28 crop=5 flags=0 grown=0 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== half a period of rain
+sync -26,26 crop=1 flags=0 grown=300 watered=1500
+sync -25,26 crop=2 flags=0 grown=300 watered=1500
+sync -24,26 crop=3 flags=0 grown=300 watered=0
+sync -23,26 crop=4 flags=0 grown=300 watered=0
+sync -22,26 crop=5 flags=0 grown=300 watered=0
+sync -24,28 crop=5 flags=0 grown=300 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== a roof over the moonflower
+place WoodWall -25,27 -> Ok
+place WoodWall -24,27 -> Ok
+place WoodWall -23,27 -> Ok
+place WoodWall -25,28 -> Ok
+place WoodWall -23,28 -> Ok
+place WoodWall -25,29 -> Ok
+place WoodWall -24,29 -> Ok
+place WoodWall -23,29 -> Ok
+sync -26,26 crop=1 flags=0 grown=300 watered=1500
+sync -25,26 crop=2 flags=0 grown=300 watered=1500
+sync -24,26 crop=3 flags=0 grown=300 watered=0
+sync -23,26 crop=4 flags=0 grown=300 watered=0
+sync -22,26 crop=5 flags=0 grown=300 watered=0
+sync -24,28 crop=5 flags=1 grown=300 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== the roof torn down
+SendInventorySlotChanged 81 0 408 63 0 0 0 0 0 0
+SendInventorySlotChanged 81 6 409 3 0 0 0 0 0 0
+SendInventorySlotChanged 81 7 410 3 0 0 0 0 0 0
+SendInventorySlotChanged 81 8 411 3 0 0 0 0 0 0
+SendInventorySlotChanged 81 3 412 7 0 0 0 0 0 0
+SendInventorySlotChanged 81 3 412 6 0 0 0 0 0 0
+SendInventorySlotChanged 81 1 406 1 19 0 0 0 0 0
+SendInventorySlotChanged 81 1 406 1 18 0 0 0 0 0
+SendInventorySlotChanged 81 1 406 1 20 0 0 0 0 0
+SendStructureChanged [81,82,] -26 26 49 0 False False
+SendStructureChanged [81,82,] -25 26 49 0 False False
+SendStructureChanged [81,82,] -24 26 49 0 False False
+SendStructureChanged [81,82,] -23 26 49 0 False False
+SendStructureChanged [81,82,] -22 26 49 0 False False
+SendStructureChanged [81,82,] -24 28 49 0 False False
+SendStructureChanged [81,82,] -25 27 1 0 False False
+SendStructureChanged [81,82,] -24 27 1 0 False False
+SendStructureChanged [81,82,] -23 27 1 0 False False
+SendStructureChanged [81,82,] -25 28 1 0 False False
+SendStructureChanged [81,82,] -23 28 1 0 False False
+SendStructureChanged [81,82,] -25 29 1 0 False False
+SendStructureChanged [81,82,] -24 29 1 0 False False
+SendStructureChanged [81,82,] -23 29 1 0 False False
+SendStructureChanged [81,82,] -24 27 0 0 True False
+SendStructureChanged [81,82,] -24 29 0 0 True False
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-23;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-22;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=2;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=3;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-23;TileY=26;Crop=4;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-22;TileY=26;Crop=5;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=1800;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=2;Flags=0;GrownSeconds=0;WateredSeconds=1800;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=1;GrownSeconds=300;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=0;GrownSeconds=300;WateredSeconds=0;}
+SendConstructionChanged [81,82,] -26 26 49 0 4 17 1 False
+SendConstructionChanged [81,82,] -25 26 49 0 4 17 1 False
+SendConstructionChanged [81,82,] -24 26 49 0 4 17 1 False
+SendConstructionChanged [81,82,] -23 26 49 0 4 17 1 False
+SendConstructionChanged [81,82,] -22 26 49 0 4 17 1 False
+SendConstructionChanged [81,82,] -24 28 49 0 4 17 1 False
+SendConstructionChanged [81,82,] -25 27 1 0 4 17 1 False
+SendConstructionChanged [81,82,] -24 27 1 0 4 17 1 False
+SendConstructionChanged [81,82,] -23 27 1 0 4 17 1 False
+SendConstructionChanged [81,82,] -25 28 1 0 4 17 1 False
+SendConstructionChanged [81,82,] -23 28 1 0 4 17 1 False
+SendConstructionChanged [81,82,] -25 29 1 0 4 17 1 False
+SendConstructionChanged [81,82,] -24 29 1 0 4 17 1 False
+SendConstructionChanged [81,82,] -23 29 1 0 4 17 1 False
+SendConstructionChanged [81,82,] -24 27 0 0 4 17 0 True
+SendConstructionChanged [81,82,] -24 29 0 0 4 17 0 True
+SendCodexProgress 81 ItemDiscovered 409 1 []
+SendCodexProgress 81 ItemDiscovered 410 1 []
+SendCodexProgress 81 ItemDiscovered 411 1 []
+SendCodexProgress 81 ItemDiscovered 413 1 []
+sync -26,26 crop=1 flags=0 grown=500 watered=1300
+sync -25,26 crop=2 flags=0 grown=500 watered=1300
+sync -24,26 crop=3 flags=0 grown=500 watered=0
+sync -23,26 crop=4 flags=0 grown=500 watered=0
+sync -22,26 crop=5 flags=0 grown=500 watered=0
+sync -24,28 crop=5 flags=0 grown=300 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== a sprinkler
+place Sprinkler -24,27 -> Ok
+Water -24,26 slot=1 by=81 -> Conflict
+sync -26,26 crop=1 flags=0 grown=500 watered=1300
+sync -25,26 crop=2 flags=4 grown=500 watered=1300
+sync -24,26 crop=3 flags=4 grown=500 watered=0
+sync -23,26 crop=4 flags=4 grown=500 watered=0
+sync -22,26 crop=5 flags=0 grown=500 watered=0
+sync -24,28 crop=5 flags=4 grown=300 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== two hours later the sprinkler breaks
+SendStructureChanged [81,82,] -24 27 59 0 False False
+SendStructureChanged [81,82,] -24 27 0 0 True False
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=2;Flags=4;GrownSeconds=500;WateredSeconds=1300;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=3;Flags=4;GrownSeconds=500;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-23;TileY=26;Crop=4;Flags=4;GrownSeconds=500;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=4;GrownSeconds=300;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=3;Flags=4;GrownSeconds=500;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=2;Flags=0;GrownSeconds=1500;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=3;Flags=0;GrownSeconds=1800;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-23;TileY=26;Crop=4;Flags=0;GrownSeconds=2400;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=28;Crop=5;Flags=0;GrownSeconds=3600;WateredSeconds=0;}
+SendConstructionChanged [81,82,] -24 27 59 0 4 17 1 False
+SendConstructionChanged [81,82,] -24 27 0 0 4 17 0 True
+sync -26,26 crop=1 flags=0 grown=1200 watered=0
+sync -25,26 crop=2 flags=0 grown=1500 watered=0
+sync -24,26 crop=3 flags=0 grown=1800 watered=0
+sync -23,26 crop=4 flags=0 grown=2400 watered=0
+sync -22,26 crop=5 flags=0 grown=2300 watered=0
+sync -24,28 crop=5 flags=0 grown=3600 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== a friend clears
+Clear -25,26 slot=2 by=82 -> Ok
+sync -26,26 crop=1 flags=0 grown=1200 watered=0
+sync -25,26 crop=0 flags=0 grown=0 watered=0
+sync -24,26 crop=3 flags=0 grown=1800 watered=0
+sync -23,26 crop=4 flags=0 grown=2400 watered=0
+sync -22,26 crop=5 flags=0 grown=2300 watered=0
+sync -24,28 crop=5 flags=0 grown=3600 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== flushed
+sync -26,26 crop=1 flags=0 grown=1200 watered=0
+sync -25,26 crop=0 flags=0 grown=0 watered=0
+sync -24,26 crop=3 flags=0 grown=1800 watered=0
+sync -23,26 crop=4 flags=0 grown=2400 watered=0
+sync -22,26 crop=5 flags=0 grown=2300 watered=0
+sync -24,28 crop=5 flags=0 grown=3600 watered=0
+row -26,26 8100000000000000 crop=1 planted=1780315200 grown=0 settled=1780315200 watered=1780317000
+row -25,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -24,26 8100000000000000 crop=3 planted=1780315200 grown=1800 settled=1780322900 watered=0
+row -23,26 8100000000000000 crop=4 planted=1780315200 grown=2400 settled=1780322900 watered=0
+row -22,26 8100000000000000 crop=5 planted=1780315200 grown=0 settled=1780315200 watered=0
+row -24,28 8100000000000000 crop=5 planted=1780315200 grown=3600 settled=1780322900 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== a full bag
+Harvest -26,26 slot=4 by=81 -> InventoryFull
+sync -26,26 crop=1 flags=0 grown=1200 watered=0
+sync -25,26 crop=0 flags=0 grown=0 watered=0
+sync -24,26 crop=3 flags=0 grown=1800 watered=0
+sync -23,26 crop=4 flags=0 grown=2400 watered=0
+sync -22,26 crop=5 flags=0 grown=2300 watered=0
+sync -24,28 crop=5 flags=0 grown=3600 watered=0
+row -26,26 8100000000000000 crop=1 planted=1780315200 grown=0 settled=1780315200 watered=1780317000
+row -25,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -24,26 8100000000000000 crop=3 planted=1780315200 grown=1800 settled=1780322900 watered=0
+row -23,26 8100000000000000 crop=4 planted=1780315200 grown=2400 settled=1780322900 watered=0
+row -22,26 8100000000000000 crop=5 planted=1780315200 grown=0 settled=1780315200 watered=0
+row -24,28 8100000000000000 crop=5 planted=1780315200 grown=3600 settled=1780322900 watered=0
+bag owner 0:408x63:0 1:406x1:20 2:407x1:0 3:412x6:0 4:4x99:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0 10:4x99:0 11:4x99:0 12:4x99:0 13:4x99:0 14:4x99:0 15:4x99:0 16:4x99:0 17:4x99:0 18:4x99:0 19:4x99:0 20:4x99:0 21:4x99:0 22:4x99:0 23:4x99:0 24:4x99:0 25:4x99:0 26:4x99:0 27:4x99:0 28:4x99:0 29:4x99:0 30:4x99:0 31:4x99:0 32:4x99:0 33:4x99:0 34:4x99:0 35:4x99:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== harvested and saved
+Harvest -26,26 slot=4 by=81 -> Ok
+sync -26,26 crop=0 flags=0 grown=0 watered=0
+sync -25,26 crop=0 flags=0 grown=0 watered=0
+sync -24,26 crop=3 flags=0 grown=1800 watered=0
+sync -23,26 crop=4 flags=0 grown=2400 watered=0
+sync -22,26 crop=5 flags=0 grown=2300 watered=0
+sync -24,28 crop=5 flags=0 grown=3600 watered=0
+row -26,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -25,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -24,26 8100000000000000 crop=3 planted=1780315200 grown=1800 settled=1780322900 watered=0
+row -23,26 8100000000000000 crop=4 planted=1780315200 grown=2400 settled=1780322900 watered=0
+row -22,26 8100000000000000 crop=5 planted=1780315200 grown=0 settled=1780315200 watered=0
+row -24,28 8100000000000000 crop=5 planted=1780315200 grown=3600 settled=1780322900 watered=0
+bag owner 0:408x64:0 1:406x1:20 2:407x1:0 3:412x6:0 4:126x2:0 5:4x99:0 6:409x3:0 7:410x3:0 8:411x3:0 9:413x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== the store fails
+SendInventorySlotChanged 81 0 408 64 0 0 0 0 0 0
+SendInventorySlotChanged 81 4 126 2 0 0 0 0 0 0
+SendInventorySlotChanged 81 7 410 5 0 0 0 0 0 0
+SendInventorySlotChanged 81 10 415 4 0 0 0 0 0 0
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-25;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=1;Flags=0;GrownSeconds=1200;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-26;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [81,82,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendCodexProgress 81 ItemDiscovered 126 1 []
+SendCodexProgress 81 ItemDiscovered 415 1 []
+Harvest -24,26 slot=4 by=81 -> Ok
+sync -26,26 crop=0 flags=0 grown=0 watered=0
+sync -25,26 crop=0 flags=0 grown=0 watered=0
+sync -24,26 crop=0 flags=0 grown=0 watered=0
+sync -23,26 crop=4 flags=0 grown=2400 watered=0
+sync -22,26 crop=5 flags=0 grown=2300 watered=0
+sync -24,28 crop=5 flags=0 grown=3600 watered=0
+row -26,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -25,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -24,26 8100000000000000 crop=3 planted=1780315200 grown=1800 settled=1780322900 watered=0
+row -23,26 8100000000000000 crop=4 planted=1780315200 grown=2400 settled=1780322900 watered=0
+row -22,26 8100000000000000 crop=5 planted=1780315200 grown=0 settled=1780315200 watered=0
+row -24,28 8100000000000000 crop=5 planted=1780315200 grown=3600 settled=1780322900 watered=0
+bag owner 0:408x64:0 1:406x1:20 2:407x1:0 3:412x6:0 4:126x2:0 5:4x99:0 6:409x3:0 7:410x5:0 8:411x3:0 9:413x4:0 10:415x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== the store is back
+sync -26,26 crop=0 flags=0 grown=0 watered=0
+sync -25,26 crop=0 flags=0 grown=0 watered=0
+sync -24,26 crop=0 flags=0 grown=0 watered=0
+sync -23,26 crop=4 flags=0 grown=2400 watered=0
+sync -22,26 crop=5 flags=0 grown=2300 watered=0
+sync -24,28 crop=5 flags=0 grown=3600 watered=0
+row -26,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -25,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -24,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=0
+row -23,26 8100000000000000 crop=4 planted=1780315200 grown=2400 settled=1780322900 watered=0
+row -22,26 8100000000000000 crop=5 planted=1780315200 grown=0 settled=1780315200 watered=0
+row -24,28 8100000000000000 crop=5 planted=1780315200 grown=3600 settled=1780322900 watered=0
+bag owner 0:408x64:0 1:406x1:20 2:407x1:0 3:412x6:0 4:126x2:0 5:4x99:0 6:409x3:0 7:410x5:0 8:411x3:0 9:413x4:0 10:415x4:0
+bag other 0:408x64:0 1:406x1:20 2:407x1:0 3:412x8:0 5:4x99:0
+== a transfer in the middle of a save
+Harvest -23,26 slot=4 by=81 -> Ok
+owed before=True after=False
+commit 0: plots=6 removed=0 characters=2 chunks=2
+commit 1: plots=1 removed=0 characters=1 chunks=0
+commit 2: plots=1 removed=0 characters=1 chunks=0
+commit 3: plots=1 removed=0 characters=1 chunks=0
+commit 4: plots=1 removed=0 characters=1 chunks=0
+row -26,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -25,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=1780317000
+row -24,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=0
+row -23,26 8100000000000000 crop=0 planted=1780315200 grown=0 settled=1780322900 watered=0
+row -22,26 8100000000000000 crop=5 planted=1780315200 grown=2300 settled=1780322900 watered=1780324700
+row -24,28 8100000000000000 crop=5 planted=1780315200 grown=3600 settled=1780322900 watered=0
+bag owner 0:408x64:0 1:406x1:19 2:407x1:0 3:412x6:0 4:126x2:0 5:4x99:0 6:409x3:0 7:410x5:0 8:411x5:0 9:413x4:0 10:415x4:0 11:416x2:0
+== a sprinkled plot
+SendQuestStatus 961 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendQuestStatus 962 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendStructureChanged [961,] -22 24 48 0 False False
+SendConstructionChanged [961,] -22 24 48 0 4 17 1 False
+plant -> Ok
+sync crop=1 flags=4 grown=0
+row -24,26 owner crop=1 planted=1767323045 grown=0 settled=1767323045 watered=0
+bag owner 0:405x3:0
+== plot and sprinkler in ruins
+SendInventorySlotChanged 961 1 0 0 0 0 0 0 0 0
+SendStructureChanged [961,962,] -24 26 49 0 False False
+SendStructureChanged [961,962,] -25 26 59 0 False False
+SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=0;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=0;GrownSeconds=0;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=4;GrownSeconds=0;WateredSeconds=0;}
+SendConstructionChanged [961,962,] -24 26 49 0 4 17 1 False
+SendConstructionChanged [961,962,] -25 26 59 0 4 17 1 False
+SendInventorySlotChanged 961 0 405 2 0 0 0 0 0 0
+sync crop=1 flags=2 grown=100
+row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323145 watered=0
+bag owner 0:405x2:0
+== ten minutes of ruin
+harvest -> NotFound
+sync crop=1 flags=2 grown=100
+row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323145 watered=0
+bag owner 0:405x2:0
+== both built again
+SendStructureChanged [961,962,] -24 26 0 0 True False
+SendStructureChanged [961,962,] -25 26 0 0 True False
+SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=6;GrownSeconds=100;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=2;GrownSeconds=100;WateredSeconds=0;}
+SendConstructionChanged [961,962,] -24 26 0 0 4 17 0 True
+SendConstructionChanged [961,962,] -25 26 0 0 4 17 0 True
+SendStructureChanged [961,962,] -24 26 49 0 False False
+SendStructureChanged [961,962,] -25 26 59 0 False False
+SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=0;GrownSeconds=100;WateredSeconds=0;}
+SendFarmPlot [961,962,] FarmPlotSnapshot{TileX=-24;TileY=26;Crop=1;Flags=4;GrownSeconds=100;WateredSeconds=0;}
+sync crop=1 flags=4 grown=100
+row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323745 watered=0
+bag owner 0:405x2:0
+== growing again
+sync crop=1 flags=4 grown=200
+row -24,26 owner crop=1 planted=1767323045 grown=100 settled=1767323745 watered=0
+bag owner 0:405x2:0

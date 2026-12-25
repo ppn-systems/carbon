@@ -22,10 +22,10 @@ internal sealed class SprinklerCoverage
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
-    private readonly FarmingRules? _rules;
+    private readonly FarmingRules _rules;
     private readonly SprinklerBook _sprinklers = new();
 
-    public SprinklerCoverage(ChunkWorld2D chunkWorld, ConstructionService construction, DefenceGrounds defence, FarmingRules? rules)
+    public SprinklerCoverage(ChunkWorld2D chunkWorld, ConstructionService construction, DefenceGrounds defence, FarmingRules rules)
     {
         _chunkWorld = chunkWorld;
         _construction = construction;
@@ -42,7 +42,7 @@ internal sealed class SprinklerCoverage
         if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) && FarmingRules.IsSprinkler(tile.Type) && !tile.IsDestroyed)
         {
             ulong owner = _chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0;
-            now = new Sprinkler(owner, _rules!.SprinklerRadiusOf(tile.Type));
+            now = new Sprinkler(owner, _rules.SprinklerRadiusOf(tile.Type));
         }
         else if (_chunkWorld.Construction.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite site) && FarmingRules.IsSprinkler(site.Type))
         {
@@ -60,11 +60,6 @@ internal sealed class SprinklerCoverage
     /// <summary>Reads every sprinkler and blueprint of the saved chunks.</summary>
     public void Import()
     {
-        if (_rules is null)
-        {
-            return;
-        }
-
         ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
         foreach (ChunkDelta delta in deltas)
         {
@@ -84,17 +79,20 @@ internal sealed class SprinklerCoverage
     /// Gets whether a sprinkler waters the plot: one of its owner or of a player who trusts them (ADR-125 D2), leaving
     /// out those on the tiles of <paramref name="except"/>.
     /// </summary>
-    public bool Covers(FarmPlot plot, List<(int X, int Y)>? except = null)
+    public bool Covers(FarmPlot plot, List<(int X, int Y)>? except = null) => this.Covers(plot.TileX, plot.TileY, plot.OwnerId, except);
+
+    /// <summary>Gets whether a sprinkler waters a plot of <paramref name="ownerId"/> on the tile.</summary>
+    public bool Covers(int tileX, int tileY, ulong ownerId, List<(int X, int Y)>? except = null)
     {
         const int Reach = FarmingRules.MaxSprinklerRadius;
         for (int dy = -Reach; dy <= Reach; dy++)
         {
             for (int dx = -Reach; dx <= Reach; dx++)
             {
-                (int x, int y) = (plot.TileX + dx, plot.TileY + dy);
+                (int x, int y) = (tileX + dx, tileY + dy);
                 if (_sprinklers.TryGet(x, y, out Sprinkler sprinkler) &&
                     Math.Max(Math.Abs(dx), Math.Abs(dy)) <= sprinkler.Radius && sprinkler.OwnerId != 0 &&
-                    _construction.Permissions.CanModify(plot.OwnerId, sprinkler.OwnerId) &&
+                    _construction.Permissions.CanModify(ownerId, sprinkler.OwnerId) &&
                     except?.Contains((x, y)) != true)
                 {
                     return true;

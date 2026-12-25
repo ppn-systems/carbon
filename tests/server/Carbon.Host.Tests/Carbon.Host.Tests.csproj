@@ -15,7 +15,7 @@
         <None Include="CommandArgumentTable.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
-        <!-- TradingRecordingTests: who stands where, what each trader shows and what each refusal answers. -->
+        <!-- TradingRecordingTests and FarmingWorldTests: what a recorded run sends, stores and shows. -->
         <None Include="Recordings\*.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
