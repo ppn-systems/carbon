@@ -71,9 +71,9 @@ internal sealed class WorldMapStatusPainter
         bool under = plot.Contains(mouse, 2f);
         if (under)
         {
-            string readout = this.Readout(world, archive, view.ScreenToTile(mouse), out bool explored);
+            string readout = this.Readout(world, archive, view.ScreenToTile(mouse), out _);
             NineSliceUiSkin.DrawTruncatedOutlinedString(
-                spriteBatch, explored ? fonts.Display : fonts.Ui, readout, at, room, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+                spriteBatch, fonts.Ui, readout, at, room, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
         else if (state.ArmedPinIcon is not null)
         {

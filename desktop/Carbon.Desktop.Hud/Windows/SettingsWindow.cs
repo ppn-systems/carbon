@@ -54,12 +54,9 @@ public sealed class SettingsWindow : HudWindow
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, _surface.Settings, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
         f.SpriteBatch.End();
-        if (_widget.CurrentPage is SettingsPage.Mods or SettingsPage.Account)
-        {
-            f.Geometry.Begin(f.ScreenProj);
-            _widget.DrawGeometry(f.Geometry, f.Font, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
-            f.Geometry.End();
-        }
+        f.Geometry.Begin(f.ScreenProj);
+        _widget.DrawGeometry(f.Geometry, f.Font, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
+        f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawText(f.SpriteBatch, f.Font, _surface.Settings, f.ViewportWidth, f.ViewportHeight, context);

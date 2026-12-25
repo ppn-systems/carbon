@@ -326,7 +326,6 @@ internal sealed class SettingsModalWidget
             RectangleF window = new(ox, oy, w, h);
             RectangleF closeRect = UiWindowFrame.CloseRect(in window);
             UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in closeRect, mouseScreenPos, pointerDown: false));
-            UiWindowFrame.DrawCloseCross(spriteBatch, skin, in window);
             skin.Flat = true;
         }
 
@@ -384,6 +383,12 @@ internal sealed class SettingsModalWidget
     {
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(font);
+
+        if (context.InWorld)
+        {
+            (float x, float y, float width, float height) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+            UiWindowFrame.DrawCloseGlyph(geometry, new RectangleF(x, y, width, height));
+        }
 
         if (_page == SettingsPage.Account)
         {
