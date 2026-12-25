@@ -86,8 +86,7 @@ public sealed class ItemCardTests
             ItemSlot[] slots = new ItemSlot[ChestLayout.SingleChestSlots];
             slots[4] = new ItemSlot(Sword, 1, Durability: 7f);
             ChestView chest = new(0, 0, ChestLayout.SingleChestSlots, slots);
-            (float ox, float oy) = ChestLayout.Origin(1280, 720);
-            ChestModalWidget.TryGetHovered(Center(ChestLayout.ChestSlotRect(ox, oy, 4)), chest, world, 1280, 720, out ItemSlot stored, out _, out _).Should().BeTrue();
+            new ChestModalWidget().TryGetHovered(Center(ChestLayout.For(1280, 720).SlotRect(4)), chest, world, 1280, 720, out ItemSlot stored, out _, out _).Should().BeTrue();
             stored.Durability.Should().Be(7f);
         }
         finally
@@ -183,10 +182,9 @@ public sealed class ItemCardTests
                     Center(TradeModalLayout.BuildLayout(1280, 720, 0, 0).BagCell(0)), trader, world, 1280, 720, 0, out item, out _, out slot);
                 break;
             case Window.Chest:
-                (float cx, float cy) = ChestLayout.Origin(1280, 720);
                 ChestView chest = new(0, 0, ChestLayout.SingleChestSlots, new ItemSlot[ChestLayout.SingleChestSlots]);
-                found = ChestModalWidget.TryGetHovered(
-                    Center(ChestLayout.BagRect(cx, cy, 0)), chest, world, 1280, 720, out item, out _, out slot);
+                found = new ChestModalWidget().TryGetHovered(
+                    Center(ChestLayout.For(1280, 720).BagRect(0)), chest, world, 1280, 720, out item, out _, out slot);
                 break;
             case Window.GuildVault:
                 (float vx, float vy) = GuildVaultLayout.Origin(1280, 720);
@@ -229,9 +227,8 @@ public sealed class ItemCardTests
             case Window.Chest:
                 ItemSlot[] chestSlots = new ItemSlot[ChestLayout.SingleChestSlots];
                 chestSlots[0] = hovered;
-                (float cx, float cy) = ChestLayout.Origin(1280, 720);
-                found = ChestModalWidget.TryGetHovered(
-                    Center(ChestLayout.ChestSlotRect(cx, cy, 0)), new ChestView(0, 0, ChestLayout.SingleChestSlots, chestSlots), world, 1280, 720,
+                found = new ChestModalWidget().TryGetHovered(
+                    Center(ChestLayout.For(1280, 720).SlotRect(0)), new ChestView(0, 0, ChestLayout.SingleChestSlots, chestSlots), world, 1280, 720,
                     out item, out _, out slot);
                 break;
             case Window.GuildVault:

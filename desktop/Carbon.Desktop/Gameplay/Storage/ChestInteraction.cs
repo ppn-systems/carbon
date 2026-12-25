@@ -103,7 +103,8 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         Vector2 mouse = input.MouseScreenPosition;
         bool released = _wasDown && !input.LeftMouseDown;
         _wasDown = input.LeftMouseDown;
-        ChestTarget target = ChestLayout.HitTest(mouse, width, height, out int index, chest.Capacity);
+        ChestLayout layout = ChestLayout.For(width, height, chest.Capacity);
+        ChestTarget target = layout.HitTest(mouse, out int index);
         if (input.RightClickPressed)
         {
             _bulk.Stop();
@@ -120,7 +121,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
                 return;
             }
 
-            if (target == ChestTarget.Close || !ChestLayout.Contains(mouse, width, height, chest.Capacity))
+            if (target == ChestTarget.Close || !layout.Window.Contains(mouse))
             {
                 _hud.State.Chest = null;
                 this.ResetDrag();

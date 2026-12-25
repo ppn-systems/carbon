@@ -50,11 +50,11 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void ChestCloseCross_IsHitWhereItIsDrawn()
     {
-        (float ox, float oy) = ChestLayout.Origin(Width, Height, ChestLayout.SingleChestSlots);
-        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, ChestLayout.PanelW, 0f));
+        ChestLayout layout = ChestLayout.For(Width, Height);
+        RectangleF drawn = UiWindowFrame.CloseRect(layout.Window);
 
-        ChestLayout.HitTest(Center(drawn), Width, Height, out _).Should().Be(ChestTarget.Close);
-        ChestLayout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), Width, Height, out _).Should().Be(ChestTarget.Close);
+        layout.HitTest(Center(drawn), out _).Should().Be(ChestTarget.Close);
+        layout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), out _).Should().Be(ChestTarget.Close);
     }
 
     [Fact]
