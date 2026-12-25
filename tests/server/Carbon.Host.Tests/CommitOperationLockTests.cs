@@ -12,7 +12,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Postgres;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
@@ -59,7 +58,7 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task GuildVaultStore_CommitAndLookUp_TakeTheOperationLockBeforeAnythingElse()
     {
-        VaultStore store = new(this);
+        SqlGuildVaultStore store = new(new LockingDatabase(this));
         Guid operation = Guid.NewGuid();
         GuildVaultCommit commit = new(
             operation, Guid.NewGuid(), null!, [], 1, 0L, new GuildVaultLogEntry(Guid.NewGuid(), "a", GuildVaultLogKind.Donate, 0, 1L, 0L), 0L);
@@ -140,6 +139,4 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
             DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct) =>
             Task.CompletedTask;
     }
-
-    private sealed class VaultStore(CommitOperationLockTests test) : SqlGuildVaultStore(new LockingDatabase(test));
 }

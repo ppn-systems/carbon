@@ -12,24 +12,16 @@ using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
-using Carbon.Infrastructure.Persistence.Sql;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>
 /// Guild vaults over plain ADO.NET (ADR-085; columns of <c>guilds</c>, tables <c>guild_vault_slots</c> and
 /// <c>guild_vault_log</c>). One commit writes the character row, the slots, the level and
 /// the log line in one transaction.
 /// </summary>
-public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
+public sealed class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
 {
-    /// <summary>Initializes a new instance of the <see cref="SqlGuildVaultStore"/> class.</summary>
-    /// <param name="database">The database the store runs on.</param>
-    protected SqlGuildVaultStore(SqlDatabase database)
-        : base(database)
-    {
-    }
-
     private const string GuildLoadSql = "SELECT vault_level, donated_gold FROM guilds WHERE guild_id = @guild;";
 
     private const string SlotsLoadSql = """
@@ -72,6 +64,13 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
     private const string HasItemsSql = "SELECT COUNT(*) FROM guild_vault_slots WHERE guild_id = @guild;";
 
     private const string CommittedSql = "SELECT COUNT(*) FROM guild_vault_log WHERE op_id = @op;";
+
+    /// <summary>Initializes a new instance of the <see cref="SqlGuildVaultStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlGuildVaultStore(SqlDatabase database)
+        : base(database)
+    {
+    }
 
     /// <inheritdoc/>
     public async Task<GuildVaultRecord> LoadAsync(Guid guildId, CancellationToken ct = default)
