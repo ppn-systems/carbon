@@ -29,7 +29,7 @@ public sealed class SkillTextFitTests
     [InlineData("vi")]
     public void SkillCard_NameAndSummary_AreReadWhole(string code)
     {
-        ILocalizer previous = GameText.Current;
+        string previous = GameText.Current.Language;
         try
         {
             _ = GameText.Initialize(code);
@@ -60,7 +60,7 @@ public sealed class SkillTextFitTests
         }
         finally
         {
-            GameText.Current = previous;
+            _ = GameText.Current.SetLanguage(previous);
         }
     }
 

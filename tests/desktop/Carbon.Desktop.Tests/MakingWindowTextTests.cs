@@ -81,7 +81,7 @@ public sealed class MakingWindowTextTests
 
     private static void In(string code, Action<BitmapFont, SyncedItemCatalog> check)
     {
-        ILocalizer previous = GameText.Current;
+        string previous = GameText.Current.Language;
         try
         {
             _ = GameText.Initialize(code);
@@ -96,7 +96,7 @@ public sealed class MakingWindowTextTests
         }
         finally
         {
-            GameText.Current = previous;
+            _ = GameText.Current.SetLanguage(previous);
         }
     }
 
