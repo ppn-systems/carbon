@@ -1,0 +1,205 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.CaptureHooks;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Text;
+using Carbon.Desktop.Networking.Mail;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.Scenes.Abstractions;
+using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.ScreenshotTool;
+using Carbon.Testing;
+using FluentAssertions;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A frame in which nothing happens allocates nothing, however often it reads what is around it.</summary>
+public sealed class QuietFrameAllocationTests
+{
+    private const long ClosureAndDelegateBytes = 24 + 64;
+
+    [Fact]
+    public async Task RemoteEntities_WithSomebodyInView_RebuildEveryFrameWithoutAllocating()
+    {
+        string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-quiet-frame-{Guid.NewGuid():N}");
+        try
+        {
+            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            await using (session.ConfigureAwait(true))
+            {
+                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                    playerNetworkId: 9UL,
+                    worldId: "skyhaven",
+                    worldKind: WorldKind.TownHub,
+                    generatorKind: "skyhaven",
+                    worldSeed: 50501UL,
+                    frequency: 0.02f,
+                    position: Vector2.Zero));
+                for (ulong id = 9001UL; id <= 9008UL; id++)
+                {
+                    using Contracts.Entities.S2C.EntitySpawn spawn = new()
+                    {
+                        NetworkId = id,
+                        Kind = EntityKind.Monster,
+                        ArchetypeId = 101,
+                        Name = "Wild Slime",
+                        PositionX = 32f,
+                        Radius = 7f,
+                        CurrentHealth = 50f,
+                        MaxHealth = 50f,
+                        Level = 1,
+                    };
+                    session.OnEntitySpawn(spawn);
+                }
+
+                int seen = 0;
+                AllocationResult result = AllocationProbe.Measure(600, warmupIterations: 120, _ =>
+                {
+                    session.Update(1.0 / 60.0, Vector2.Zero, sprint: false);
+                    IReadOnlyList<RemoteEntityView> views = session.RemoteEntities;
+                    seen = views.Count;
+                });
+
+                seen.Should().Be(8);
+                result.Bytes.Should().Be(0L, result.ToString());
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+            {
+                Directory.Delete(cacheDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void MatchClock_ASecondNotShownYet_CostsNothing()
+    {
+        _ = MatchClock.Format(TimeSpan.Zero);
+        AllocationWindow window = AllocationProbe.Start();
+        for (int second = 1; second <= 900; second++)
+        {
+            _ = MatchClock.Format(TimeSpan.FromSeconds(second));
+        }
+
+        AllocationResult result = window.Stop(900);
+
+        result.Bytes.Should().Be(0L, result.ToString());
+        MatchClock.Format(TimeSpan.FromSeconds(61.5)).Should().Be("1:02");
+    }
+
+    [Fact]
+    public async Task MailPoll_EveryMinute_BuildsNothingForTheRequest()
+    {
+        using TcpListener silent = new(IPAddress.Loopback, 0);
+        silent.Start();
+        using TcpSession tcp = new(
+            new TransportOptions { Address = "127.0.0.1", Port = (ushort)((IPEndPoint)silent.LocalEndpoint).Port },
+            null);
+        await tcp.ConnectAsync().ConfigureAwait(true);
+        MailSession mail = new(() => tcp);
+        bool sent = false;
+
+        // What the transport costs for a send is its own affair. A page the player asks for names its page, so it is
+        // written by a closure and a delegate made for it; the poll the clock asks for has to do without both.
+        long asked = Quietest(() => sent = mail.TryOpen());
+        long polled = Quietest(() => sent = mail.TryPoll());
+
+        sent.Should().BeTrue();
+        polled.Should().BeLessThanOrEqualTo(asked - ClosureAndDelegateBytes, $"a poll costs {polled} B, a request the player made {asked} B");
+    }
+
+    [Fact]
+    public async Task CaptureTool_EveryFrame_BuildsNothingToAskWhetherItIsDone()
+    {
+        string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-quiet-capture-{Guid.NewGuid():N}");
+        try
+        {
+            DesktopOptions options = new() { ConfigCacheDirectory = cacheDir };
+            MultiplayerSession session = new(options);
+            await using (session.ConfigureAwait(true))
+            {
+                using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+                IWorldSceneCapture capture = new DesktopCaptureSession(options).CreateWorldCapture(session, hud, options);
+                SceneContext context = new(Substitute.For<IGameWindow>(), new Camera2D(1280f, 720f), Substitute.For<ISceneDirector>());
+                IReadOnlyList<RemoteEntityView> nobody = [];
+                static Vector2 ToScreen(Vector2 at) => at;
+                void Frame(int _) => capture.AfterFrame(context, 1, otherInteractionsWaiting: true, nobody, default, ToScreen, playerDead: false);
+
+                // Before the compiler has seen the frame often, it puts nothing on the stack: what a later run only
+                // sometimes avoids shows here every time.
+                AllocationResult result = AllocationProbe.Measure(10, warmupIterations: 1, Frame);
+
+                result.Bytes.Should().Be(0L, result.ToString());
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+            {
+                Directory.Delete(cacheDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void RemoteEntities_TheFrameWalksThem_WithAnEnumeratorThatIsAValue()
+    {
+        // Whether the compiler keeps a heap enumerator off the heap changes from run to run; a value never goes there.
+        Type entities = typeof(ReplicatedWorld).GetProperty(nameof(ReplicatedWorld.RemoteEntities))!.PropertyType;
+
+        entities.GetMethod(nameof(IEnumerable.GetEnumerator), Type.EmptyTypes)!.ReturnType.IsValueType.Should().BeTrue();
+    }
+
+    [Fact]
+    public void VoyageDriver_ABoatSailingItsCourse_DoesNotReadThePlanAgainEveryFrame()
+    {
+        IWorldSession session = Substitute.For<IWorldSession>();
+        session.IsReady.Returns(true);
+        VoyageCaptureDriver rest = new(session, "rest:1,0");
+        VoyageCaptureDriver turn = new(session, "turn");
+        rest.Update(40);
+        turn.Update(40);
+
+        // Both ask the session the same, so what one costs above the other is its own.
+        long resting = Quietest(() => _ = rest.Steer(Vector2.Zero));
+        long turning = Quietest(() => _ = turn.Steer(Vector2.Zero));
+
+        resting.Should().BeLessThanOrEqualTo(turning);
+    }
+
+    // The least a call of several windows costs: a send that went asynchronous does not count.
+    private static long Quietest(Action call)
+    {
+        long quietest = long.MaxValue;
+        for (int window = 0; window < 10; window++)
+        {
+            quietest = Math.Min(quietest, AllocationProbe.Measure(1, warmupIterations: 20, _ => call()).Bytes);
+        }
+
+        return quietest;
+    }
+}
