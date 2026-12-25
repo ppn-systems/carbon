@@ -457,8 +457,9 @@
   ],
   "heldVisible": false,
   "armorVisual": {
-    "primaryColor": "#64748B",
+    "primaryColor": "#94A3B8",
     "secondaryColor": "#94A3B8",
-    "trimColor": "#CBD5E1"
+    "trimColor": "#CBD5E1",
+    "style": "plate"
   }
 }

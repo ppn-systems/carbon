@@ -10,7 +10,7 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.VectorArt.Characters;
 
 /// <summary>
-/// The eyes and brows of a modular character.
+/// The eyes, brows and mouth of a modular character, as its <see cref="FaceExpression"/> has them.
 /// </summary>
 internal static class FaceRenderer
 {
@@ -19,6 +19,10 @@ internal static class FaceRenderer
 
     /// <summary>Eye radius, in on-screen pixels, under which the simplified three-shape eye is drawn (#266).</summary>
     internal const float SmallEyeMaxPixels = 4.5f;
+
+    private static readonly ColorRgba s_mouth = new(124, 45, 18, 255);
+    private static readonly Vector2 s_frontMouth = new(0f, -23.2f);
+    private static readonly Vector2 s_profileMouth = new(5.0f, -23.2f);
 
     /// <summary>Draws the eyes and brows; a head turned north shows none.</summary>
     internal static void Draw(
@@ -31,7 +35,8 @@ internal static class FaceRenderer
         bool isSouth,
         bool isSide,
         in CharacterPalette palette,
-        float hitFlash)
+        float hitFlash,
+        FaceExpression expression = default)
     {
         Vector2 headPivot = rig.GetBonePivot(VectorBoneId.Head);
         float absS = MathF.Abs(sx);
@@ -50,8 +55,9 @@ internal static class FaceRenderer
             Vector2 rightEye = RigSpace.Transform(new Vector2(2.5f, -26.0f), headPivot, headPose, origin, sx, sy);
             float rx = 1.3f * absS;
             float ry = eyeH * absS;
-            DrawEye(batch, leftEye, rx, ry, 1f, irisColor, hitFlash, pixel);
-            DrawEye(batch, rightEye, rx, ry, -1f, irisColor, hitFlash, pixel);
+            DrawLidded(batch, leftEye, rx, ry, 1f, irisColor, hitFlash, pixel, expression.Eyes);
+            DrawLidded(batch, rightEye, rx, ry, -1f, irisColor, hitFlash, pixel, expression.Eyes);
+            DrawMouth(batch, RigSpace.Transform(s_frontMouth, headPivot, headPose, origin, sx, sy), expression.Mouth, hitFlash, pixel);
 
             if (IsSmallEye(rx, ry, pixel))
             {
@@ -73,7 +79,8 @@ internal static class FaceRenderer
             Vector2 eye = RigSpace.Transform(new Vector2(3.5f, -26.0f), headPivot, headPose, origin, sx, sy);
             float rx = 1.15f * absS;
             float ry = eyeH * absS;
-            DrawEye(batch, eye, rx, ry, MathF.Sign(sx), irisColor, hitFlash, pixel);
+            DrawLidded(batch, eye, rx, ry, MathF.Sign(sx), irisColor, hitFlash, pixel, expression.Eyes);
+            DrawMouth(batch, RigSpace.Transform(s_profileMouth, headPivot, headPose, origin, sx, sy), expression.Mouth, hitFlash, pixel);
             if (IsSmallEye(rx, ry, pixel))
             {
                 DrawSmallBrow(batch, eye, rx, ry, browCol, pixel);
@@ -156,6 +163,38 @@ internal static class FaceRenderer
                     break;
             }
         }
+    }
+
+    // Shut and squinting eyes are a dark line two pixels wide; half-shut ones keep their lower half under a lid.
+    private static void DrawLidded(GeometryBatch batch, Vector2 eye, float rx, float ry, float lookX, ColorRgba iris, float hitFlash, float pixel, EyeState state)
+    {
+        ColorRgba lid = HitFlash.Apply(RigSpace.Outline, hitFlash * 0.45f);
+        float width = MathF.Max(2f, MathF.Round(2f * rx / pixel)) * pixel;
+        float left = Snap(eye.X - (width * 0.5f), pixel);
+        if (state is EyeState.Closed or EyeState.Squint)
+        {
+            batch.FillRectangle(new RectangleF(left, Snap(eye.Y - (pixel * 0.5f), pixel), width, pixel), lid);
+            return;
+        }
+
+        DrawEye(batch, eye, rx, ry, lookX, iris, hitFlash, pixel);
+        if (state == EyeState.Half)
+        {
+            float height = MathF.Max(2f, MathF.Round(2f * ry / pixel)) * pixel;
+            batch.FillRectangle(new RectangleF(left, Snap(eye.Y - (height * 0.5f), pixel), width, MathF.Max(pixel, height * 0.5f)), lid);
+        }
+    }
+
+    // Hurt is a 2x2 pixel mouth; a bite alternates between that and 2x1.
+    private static void DrawMouth(GeometryBatch batch, Vector2 at, MouthState state, float hitFlash, float pixel)
+    {
+        if (state == MouthState.Rest)
+        {
+            return;
+        }
+
+        float height = state == MouthState.ChewShut ? pixel : 2f * pixel;
+        batch.FillRectangle(new RectangleF(Snap(at.X - pixel, pixel), Snap(at.Y - pixel, pixel), 2f * pixel, height), HitFlash.Apply(s_mouth, hitFlash));
     }
 
     // One flat row, one pixel above the eye white, a pixel wider on the outer side.
