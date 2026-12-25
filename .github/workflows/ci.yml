@@ -395,8 +395,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # Two shards, balanced by the seconds their classes take. The second is the negation of the first, so a new
-  # class runs in the second and none can be missed; CiCoverageTests proves it from these two lines.
+  # Two shards, balanced by the seconds their classes take: a class that runs alone counts whole, the others share
+  # the runner's threads. The second is the negation of the first, so a new class runs in the second and none can
+  # be missed; CiCoverageTests proves it from these two lines.
   test-host:
     name: Test server (${{ matrix.shard.name }})
     needs: [changes, build-all]
