@@ -87,7 +87,7 @@ internal sealed class UiScrollBar
     }
 
     /// <summary>Draws the track and thumb in a skin pass.</summary>
-    public void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF track, ScrollRange range, Vector2? mouse, bool pointerDown)
+    public void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF track, ScrollRange range, Vector2? mouse, bool pointerDown = true)
     {
         if (!range.IsScrollable)
         {

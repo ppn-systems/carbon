@@ -184,7 +184,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         RectangleF divider = CreativeCatalogLayout.GetHotbarDividerRect(in layout);
         skin.DrawEdge(spriteBatch, in divider, UiSide.Top, 1f, UiPalette.Hairline);
         RectangleF track = CreativeCatalogLayout.GetScrollbarTrackRect(in layout);
-        state.CreativeCatalog.ScrollBar.Draw(spriteBatch, skin, in track, state.CreativeCatalog.Rows, mouseScreenPos, state.CreativeCatalog.ScrollBar.IsDragging);
+        state.CreativeCatalog.ScrollBar.Draw(spriteBatch, skin, in track, state.CreativeCatalog.Rows, mouseScreenPos);
     }
 
     private static void DrawTab(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF tab, bool active, bool hovered)
