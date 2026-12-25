@@ -90,6 +90,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly TravelCaptureDriver _travel = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_TRAVEL"));
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
         private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
+        private Func<string?>? _missing;
 
         public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input, hud);
 
@@ -158,7 +159,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _cast.IsCaptureWaiting(frame) ||
                 _sample.IsCaptureWaiting(frame) ||
                 _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown),
-                this.Missing);
+                _missing ??= this.Missing);
         }
 
         private string? Missing() =>

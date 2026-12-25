@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
@@ -11,13 +12,23 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.CaptureHooks;
+using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.Scenes.Abstractions;
+using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.ScreenshotTool;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -118,6 +129,48 @@ public sealed class QuietFrameAllocationTests
 
         sent.Should().BeTrue();
         polled.Should().BeLessThanOrEqualTo(asked - ClosureAndDelegateBytes, $"a poll costs {polled} B, a request the player made {asked} B");
+    }
+
+    [Fact]
+    public async Task CaptureTool_EveryFrame_BuildsNothingToAskWhetherItIsDone()
+    {
+        string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-quiet-capture-{Guid.NewGuid():N}");
+        try
+        {
+            DesktopOptions options = new() { ConfigCacheDirectory = cacheDir };
+            MultiplayerSession session = new(options);
+            await using (session.ConfigureAwait(true))
+            {
+                using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+                IWorldSceneCapture capture = new DesktopCaptureSession(options).CreateWorldCapture(session, hud, options);
+                SceneContext context = new(Substitute.For<IGameWindow>(), new Camera2D(1280f, 720f), Substitute.For<ISceneDirector>());
+                IReadOnlyList<RemoteEntityView> nobody = [];
+                static Vector2 ToScreen(Vector2 at) => at;
+                void Frame(int _) => capture.AfterFrame(context, 1, otherInteractionsWaiting: true, nobody, default, ToScreen, playerDead: false);
+
+                // Before the compiler has seen the frame often, it puts nothing on the stack: what a later run only
+                // sometimes avoids shows here every time.
+                AllocationResult result = AllocationProbe.Measure(10, warmupIterations: 1, Frame);
+
+                result.Bytes.Should().Be(0L, result.ToString());
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+            {
+                Directory.Delete(cacheDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void RemoteEntities_TheFrameWalksThem_WithAnEnumeratorThatIsAValue()
+    {
+        // Whether the compiler keeps a heap enumerator off the heap changes from run to run; a value never goes there.
+        Type entities = typeof(ReplicatedWorld).GetProperty(nameof(ReplicatedWorld.RemoteEntities))!.PropertyType;
+
+        entities.GetMethod(nameof(IEnumerable.GetEnumerator), Type.EmptyTypes)!.ReturnType.IsValueType.Should().BeTrue();
     }
 
     // The least a call of several windows costs: a send that went asynchronous does not count.
