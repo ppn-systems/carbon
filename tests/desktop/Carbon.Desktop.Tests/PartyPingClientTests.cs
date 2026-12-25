@@ -15,12 +15,12 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Networking.Parties;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -50,7 +50,8 @@ public sealed class PartyPingClientTests : IDisposable
         ChunkWorld2D world = new(new ProceduralWorldGenerator(11UL), tileSize: 32f);
         _session.ChunkWorld.Returns(world);
         _session.Parties.Returns(_sent);
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         _hud.Settings.ShowMinimap = true;
         _input = new WorldInteractionInput(
             _session,
@@ -72,7 +73,7 @@ public sealed class PartyPingClientTests : IDisposable
     public void APing_IsShownForFifteenSeconds_OnePerSender()
     {
         this.Receive("An", 1, PartyPingKind.Go);
-        _clock.Advance(5);
+        _clock.Advance(TimeSpan.FromSeconds(5));
         this.Receive("Binh", 2, PartyPingKind.Loot);
         this.Receive("An", 3, PartyPingKind.Danger);
 
@@ -80,9 +81,9 @@ public sealed class PartyPingClientTests : IDisposable
             .Should().Equal(("Binh", 2, PartyPingKind.Loot), ("An", 3, PartyPingKind.Danger));
         _party.PingSerial.Should().Be(3U, "each ping sounds once");
 
-        _clock.Advance(14.9);
+        _clock.Advance(TimeSpan.FromSeconds(14.9));
         _party.Pings.Should().HaveCount(2);
-        _clock.Advance(0.1);
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
         _party.Pings.Should().BeEmpty();
     }
 

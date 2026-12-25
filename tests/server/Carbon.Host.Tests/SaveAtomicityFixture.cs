@@ -28,9 +28,9 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -134,7 +134,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
             this.AuctionSink,
             () => this.Economy.Config.Auction,
             NullLogger.Instance,
-            TimeProvider.System);
+            new ManualClock());
 
     public async Task<CharacterRecord> CreateCharacterAsync(string name, params (int Slot, uint Item, int Quantity)[] items)
     {
@@ -151,7 +151,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         Vector2 at = this.TownWorld.DefaultSpawnWorldPosition;
         CharacterRecord record = new(
             Guid.NewGuid(), accountId, name, 100UL, default, at.X, at.Y, 100f, 100f, 0,
-            InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow, Gold: 1000L, WorldId: Town);
+            InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart, Gold: 1000L, WorldId: Town);
         (await _stores.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
         return record;
     }
@@ -217,13 +217,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     public async Task PumpAsync(Task task)
     {
-        for (int i = 0; i < 4000 && !task.IsCompleted; i++)
-        {
-            this.Step(1);
-            _ = await Task.WhenAny(task, Task.Delay(2)).ConfigureAwait(true);
-        }
-
-        task.IsCompleted.Should().BeTrue();
+        await Eventually.UntilAsync(() => task.IsCompleted, "the command must be answered", () => this.Step(1), pauseMilliseconds: 2).ConfigureAwait(true);
         await task.ConfigureAwait(true);
     }
 

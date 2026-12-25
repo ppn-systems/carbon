@@ -49,6 +49,9 @@ public sealed class DesktopOptions
     /// <summary>Gets or sets the folder the screenshot key keeps the player's pictures in.</summary>
     public string PicturesFolder { get; init; } = PlayerDataFolder.Of("screenshots");
 
+    /// <summary>Gets or sets the folder of the player's explored maps; <see cref="string.Empty"/> stores nothing.</summary>
+    public string MapsDirectory { get; init; } = PlayerDataFolder.Of("maps");
+
     /// <summary>Gets or sets the count of sequential animation frames to capture after frame 20.</summary>
     public int CaptureFrames { get; init; }
 

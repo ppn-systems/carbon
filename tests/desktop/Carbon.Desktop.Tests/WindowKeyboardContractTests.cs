@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -94,7 +95,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
     {
         _fake.Inner.Items.Returns(new SyncedItemCatalog());
         _fake.Inner.Monsters.Returns(new SyncedMonsterCatalog());
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         InventoryInputController inventory = new(_fake);
         RepairInteraction repair = new(_fake, _state, new DesktopOptions(), _uiScale);
         _router = new GameplayHotkeyRouter(_fake, _hud, _state, inventory, repair, () =>
@@ -434,7 +436,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         this.PressEnter(interaction);
         auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
 
-        clock.Advance(0.5);
+        clock.Advance(TimeSpan.FromSeconds(0.5));
         this.PressEnter(interaction);
         auction.Received(1).TryBuy(9UL, 50L);
     }

@@ -43,7 +43,8 @@ internal sealed class MinimapOverlayPainter
         in RectangleF map,
         PartyView? party,
         IReadOnlyList<PartyPingView> pings,
-        ExploredMapArchive? archive,
+        MapPins? pins,
+        WayMarker? way,
         float animTime)
     {
         if (world.LocalTreasure is { IsHunting: true } hunt)
@@ -152,9 +153,9 @@ internal sealed class MinimapOverlayPainter
             PartyPingMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in view, at), 5f, ping.Kind);
         }
 
-        if (archive is not null)
+        if (pins is not null && way is not null)
         {
-            if (archive.LastDeathTile is (float dtx, float dty))
+            if (way.LastDeathTile is (float dtx, float dty))
             {
                 Vector2 dp = view.Project(dtx, dty);
                 if (MinimapIconCollector.IsInsideCircle(in view, dp, 5f))
@@ -163,18 +164,18 @@ internal sealed class MinimapOverlayPainter
                 }
             }
 
-            ReadOnlyCollection<MapPinEntry> pins = archive.Pins;
-            for (int i = 0; i < pins.Count; i++)
+            ReadOnlyCollection<MapPinEntry> all = pins.All;
+            for (int i = 0; i < all.Count; i++)
             {
-                MapPinEntry pin = pins[i];
+                MapPinEntry pin = all[i];
                 Vector2 pp = view.Project(pin.TileX, pin.TileY);
                 if (MinimapIconCollector.IsInsideCircle(in view, pp, 5f))
                 {
-                    MapPinGlyphs.DrawPin(batch, pp, pin.Icon, 5.2f, isActiveRoute: pin.Id == archive.ActivePinId);
+                    MapPinGlyphs.DrawPin(batch, pp, pin.Icon, 5.2f, isActiveRoute: pin.Id == way.ActivePinId);
                 }
             }
 
-            if (archive.TryGetActiveTarget(out MapNavigationTarget target) && target.OtherWorldId is null)
+            if (way.TryGetTarget(out MapNavigationTarget target) && target.OtherWorldId is null)
             {
                 float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
                 Vector2 playerTile = world.LocalPlayerInterpolatedPosition / tileSize;

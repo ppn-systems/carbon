@@ -18,6 +18,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Skills;
+using Carbon.Testing;
 using Carbon.Desktop.Ui.Controls;
 using FluentAssertions;
 using NSubstitute;
@@ -81,7 +82,8 @@ public sealed class SkillMasterWindowTests
     public void Window_CancelsATraining_OnlyAfterTheQuestionIsAnswered()
     {
         HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
         IGameplayController controller = Substitute.For<IGameplayController>();
         ManualClock clock = new();
         hud.SkillMasterWindow.Time = clock;
@@ -94,7 +96,7 @@ public sealed class SkillMasterWindowTests
 
         Press(cancel);
         controller.ReceivedCalls().Should().BeEmpty("the window asks first");
-        clock.Advance(1.0);
+        clock.Advance(TimeSpan.FromSeconds(1.0));
         Press(confirm);
 
         _ = controller.Received(1).TrySkillTraining(9UL, SkillCatalog.WhirlwindId, SkillTrainingOp.Cancel);
@@ -104,7 +106,8 @@ public sealed class SkillMasterWindowTests
     public void Escape_OnTheQuestion_ClosesItAndKeepsTheWindow()
     {
         HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
         IGameplayController controller = Substitute.For<IGameplayController>();
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
         RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);

@@ -33,7 +33,7 @@ public sealed class ExploredMapSaveTests : IDisposable
     [Fact]
     public async Task TrySave_MapChangesWhileTheSaveRuns_WritesTheMapAsItWasWhenTheSaveStarted()
     {
-        ExploredMapArchive archive = this.Explore();
+        ExploredMap archive = this.Explore();
         byte[] before = Pixels(archive, 0, 0);
         byte[] changedPixels;
 
@@ -41,7 +41,7 @@ public sealed class ExploredMapSaveTests : IDisposable
         {
             archive.TrySave();
             this.PaveChunkZero();
-            archive.InvalidateChunk(0, 0);
+            archive.Chunks.Invalidate(0, 0);
             archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
             changedPixels = Pixels(archive, 0, 0);
         }
@@ -50,8 +50,8 @@ public sealed class ExploredMapSaveTests : IDisposable
         await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
 
         changedPixels.Should().NotEqual(before);
-        ExploredMapArchive saved = this.Load();
-        saved.ExploredChunkCount.Should().Be(9);
+        ExploredMap saved = this.Load();
+        saved.Chunks.Count.Should().Be(9);
         Pixels(saved, 0, 0).Should().Equal(before);
 
         archive.TrySave(force: true);
@@ -61,18 +61,18 @@ public sealed class ExploredMapSaveTests : IDisposable
     [Fact]
     public void TrySave_SavedAndLoaded_HoldsEveryChunk()
     {
-        ExploredMapArchive archive = this.Explore();
+        ExploredMap archive = this.Explore();
 
         archive.TrySave(force: true);
-        ExploredMapArchive loaded = this.Load();
+        ExploredMap loaded = this.Load();
 
-        loaded.ExploredChunkCount.Should().Be(9);
+        loaded.Chunks.Count.Should().Be(9);
         for (int cy = -1; cy <= 1; cy++)
         {
             for (int cx = -1; cx <= 1; cx++)
             {
-                loaded.TryGetChunkSnapshot(cx, cy, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
-                archive.TryGetChunkSnapshot(cx, cy, out ExploredChunkSnapshot? original).Should().BeTrue();
+                loaded.Chunks.TryGetSnapshot(cx, cy, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
+                archive.Chunks.TryGetSnapshot(cx, cy, out ExploredChunkSnapshot? original).Should().BeTrue();
                 snapshot!.RgbaPixels.Should().Equal(original!.RgbaPixels);
                 snapshot.Biomes.Should().Equal(original.Biomes);
             }
@@ -82,12 +82,12 @@ public sealed class ExploredMapSaveTests : IDisposable
     [Fact]
     public async Task TrySave_AfterTheFirstSave_DoesNotCopyTheMapOnTheCallingThread()
     {
-        ExploredMapArchive archive = this.Explore();
+        ExploredMap archive = this.Explore();
         // The smallest of several saves: one of them may also grow a thread-pool queue.
         long smallest = long.MaxValue;
         for (int i = 0; i < 5; i++)
         {
-            archive.SetActivePin(0);
+            archive.Way.TrackPin(0);
             long before = GC.GetAllocatedBytesForCurrentThread();
             archive.TrySave();
             smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
@@ -101,24 +101,24 @@ public sealed class ExploredMapSaveTests : IDisposable
     public void RecordAroundPlayer_ChunkWhoseNeighboursStillStream_WaitsForThem()
     {
         _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 4);
-        ExploredMapArchive archive = new(string.Empty);
+        ExploredMap archive = new(string.Empty);
         archive.BindWorld(Seed, "Aria");
 
         archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
-        int early = archive.ExploredChunkCount;
+        int early = archive.Chunks.Count;
         _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
         archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
 
         early.Should().Be(1, "only the player's chunk has all four neighbours");
-        archive.ExploredChunkCount.Should().Be(9);
+        archive.Chunks.Count.Should().Be(9);
     }
 
     [Fact]
     public async Task BindWorld_WorkerIsHeldBack_ReturnsBeforeTheMapIsWrittenOrRead()
     {
         this.Explore().TrySave(force: true);
-        ExploredMapArchive archive = this.Explore();
-        archive.SetActivePin(0);
+        ExploredMap archive = this.Explore();
+        archive.Way.TrackPin(0);
         Task journey;
         lock (archive.FileWriteGate)
         {
@@ -127,20 +127,20 @@ public sealed class ExploredMapSaveTests : IDisposable
 
             journey = archive.PendingLoad!;
             journey.IsCompleted.Should().BeFalse();
-            archive.ExploredChunkCount.Should().Be(0, "the map of the new world is not read yet");
+            archive.Chunks.Count.Should().Be(0, "the map of the new world is not read yet");
         }
 
         await journey.WaitAsync(TimeSpan.FromSeconds(10));
         archive.RecordAroundPlayer(_world, null, new Vector2(100_000f, 100_000f), 0f, exploreRadiusChunks: 1);
 
         archive.PendingLoad.Should().BeNull();
-        archive.ExploredChunkCount.Should().Be(9);
+        archive.Chunks.Count.Should().Be(9);
     }
 
     [Fact]
     public void BindWorld_TwoQuickJourneys_KeepsEveryMapAsItWasLeft()
     {
-        ExploredMapArchive archive = this.Explore();
+        ExploredMap archive = this.Explore();
         byte[] first = Pixels(archive, 0, 0);
         archive.BindWorld(Seed, "Aria", "other");
         archive.TakeLoadedMap(wait: true);
@@ -152,53 +152,53 @@ public sealed class ExploredMapSaveTests : IDisposable
         archive.BindWorld(Seed, "Aria");
         archive.TakeLoadedMap(wait: true);
 
-        archive.ExploredChunkCount.Should().Be(9);
+        archive.Chunks.Count.Should().Be(9);
         Pixels(archive, 0, 0).Should().Equal(first);
     }
 
     [Fact]
     public void BindWorld_LeftBeforeTheMapIsRead_AddsWhatWasSeenToTheSavedMap()
     {
-        ExploredMapArchive earlier = this.Explore();
-        earlier.AddPin(1f, 2f, MapPinIconKind.Home, "Home");
+        ExploredMap earlier = this.Explore();
+        earlier.Pins.Add(1f, 2f, MapPinIconKind.Home, "Home");
         earlier.TrySave(force: true);
 
-        ExploredMapArchive archive = new(_directory);
+        ExploredMap archive = new(_directory);
         lock (archive.FileWriteGate)
         {
             archive.BindWorld(Seed, "Aria");
-            archive.AddPin(3f, 4f, MapPinIconKind.Star, "Seen");
+            archive.Pins.Add(3f, 4f, MapPinIconKind.Star, "Seen");
             archive.BindWorld(Seed, "Aria", "other");
         }
 
         // Quitting right after the journey waits for what was left behind.
         archive.TrySave(force: true);
-        ExploredMapArchive saved = this.Load();
+        ExploredMap saved = this.Load();
 
-        saved.ExploredChunkCount.Should().Be(9);
-        saved.Pins.Select(p => p.Name).Should().Equal("Home", "Seen");
-        saved.FindPin(saved.ActivePinId)!.Name.Should().Be("Seen");
+        saved.Chunks.Count.Should().Be(9);
+        saved.Pins.All.Select(p => p.Name).Should().Equal("Home", "Seen");
+        saved.Pins.Find(saved.Way.ActivePinId)!.Name.Should().Be("Seen");
     }
 
-    private static byte[] Pixels(ExploredMapArchive archive, int chunkX, int chunkY)
+    private static byte[] Pixels(ExploredMap archive, int chunkX, int chunkY)
     {
-        archive.TryGetChunkSnapshot(chunkX, chunkY, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
+        archive.Chunks.TryGetSnapshot(chunkX, chunkY, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
         return [.. snapshot!.RgbaPixels];
     }
 
-    private ExploredMapArchive Explore()
+    private ExploredMap Explore()
     {
         _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
-        ExploredMapArchive archive = new(_directory);
+        ExploredMap archive = new(_directory);
         archive.BindWorld(Seed, "Aria");
         archive.TakeLoadedMap(wait: true);
         archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
         return archive;
     }
 
-    private ExploredMapArchive Load()
+    private ExploredMap Load()
     {
-        ExploredMapArchive archive = new(_directory);
+        ExploredMap archive = new(_directory);
         archive.BindWorld(Seed, "Aria");
         archive.TakeLoadedMap(wait: true);
         return archive;
