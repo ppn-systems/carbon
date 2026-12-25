@@ -51,10 +51,12 @@ using Carbon.Desktop.Hud.Travel;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Social;
+using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
@@ -124,7 +126,7 @@ public sealed class WindowAllocationTests : IDisposable
         }
 
         _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
-        _world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments", "lucky_wheel"));
+        _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments", "lucky_wheel"));
         this.Discover();
     }
 
@@ -191,7 +193,7 @@ public sealed class WindowAllocationTests : IDisposable
         state.OpenWaystone(12, 12);
         using (WaystoneList list = WaystoneSample.List(WaystoneWindowLayout.Rows + 1))
         {
-            _world.Travel.OnWaystoneList(list);
+            _world.Feature<TravelSession>().OnWaystoneList(list);
         }
 
         WaystoneModalWidget widget = new();

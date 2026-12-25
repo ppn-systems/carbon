@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
@@ -146,7 +147,7 @@ public sealed class MerchantWindowTests
     public void ARefusedBatch_OfAMerchantThatTakesDiamonds_NamesDiamonds_ThoughTheShopClosedFirst()
     {
         List<string> notices = [];
-        TraderSession session = new(static () => null, notices.Add);
+        TraderSession session = new(new PacketOutbox(static () => null, static () => false), notices.Add);
         ActiveTraderOf(session) = Goods(1, price: 50) with { UsesDiamonds = true };
         Action<TradeBatchReply> conclude = session.Answering();
         session.Close();

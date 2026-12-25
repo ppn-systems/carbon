@@ -1,22 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Storage;
 
@@ -26,12 +23,12 @@ namespace Carbon.Desktop.Networking.Storage;
 /// totals while a window watches them, and quick stack.
 /// </summary>
 /// <param name="reached">Starts the player's own reach for a tile.</param>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class ChestSession(Func<TcpSession?> tcp, Action<PlayerAct, int, int> reached) : IChestSession
+/// <param name="outbox">Where it sends from.</param>
+internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, int> reached) : SessionFeature, IChestSession
 {
     private const int DefaultCapacity = 27;
 
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Action<PlayerAct, int, int> _reached = reached ?? throw new ArgumentNullException(nameof(reached));
     private ChestView? _active;
     private long _requested = long.MinValue;
@@ -73,7 +70,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp, Action<PlayerAct, int, i
 
     // Apart from WatchStorage, which runs every frame: a lambda that captures its parameter would allocate on entry.
     private static void SendWatch(TcpSession session, StorageWatchPurpose purpose) =>
-        _ = SendAsync<StorageWatchRequest>(session, p => p.Purpose = purpose);
+        _ = PacketOutbox.SendAsync<StorageWatchRequest>(session, p => p.Purpose = purpose);
 
     // What the server was last asked for.
     internal void Remember(StorageWatchPurpose purpose)
@@ -93,7 +90,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp, Action<PlayerAct, int, i
             return false;
         }
 
-        _ = SendAsync<QuickStackRequest>(session, p => p.ExcludedSlots = excludedSlots);
+        _ = PacketOutbox.SendAsync<QuickStackRequest>(session, p => p.ExcludedSlots = excludedSlots);
         return true;
     }
 
@@ -136,7 +133,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp, Action<PlayerAct, int, i
         Volatile.Write(ref _requested, Pack(tileX, tileY));
         Volatile.Write(ref _accessLost, 0);
         _reached(PlayerAct.Reach, tileX, tileY);
-        _ = SendAsync<ChestOpenRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<ChestOpenRequest>(session, p =>
         {
             p.TileX = tileX;
             p.TileY = tileY;
@@ -179,7 +176,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp, Action<PlayerAct, int, i
         Volatile.Write(ref _requested, long.MinValue);
         if (open is not null && this.Connected() is TcpSession session)
         {
-            _ = SendAsync<ChestOpenRequest>(session, p =>
+            _ = PacketOutbox.SendAsync<ChestOpenRequest>(session, p =>
             {
                 p.TileX = open.TileX;
                 p.TileY = open.TileY;
@@ -276,7 +273,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp, Action<PlayerAct, int, i
             return false;
         }
 
-        _ = SendAsync<ChestTransferRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<ChestTransferRequest>(session, p =>
         {
             p.TileX = open.TileX;
             p.TileY = open.TileY;
@@ -291,23 +288,23 @@ public sealed class ChestSession(Func<TcpSession?> tcp, Action<PlayerAct, int, i
 
     private void ForgetTotals() => Volatile.Write(ref _totals, new StorageTotals([], [], this.StorageRevision + 1));
 
-    private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
+    private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
     private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 
     private sealed record StorageTotals(ushort[] ItemIds, int[] Totals, int Revision);
 
-    private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        try
-        {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-        }
+        subscriptions.Add(tcp.On<ChestStatus>(this.OnStatus));
+        subscriptions.Add(tcp.On<NearbyStorage>(this.OnNearbyStorage));
+        subscriptions.Add(tcp.On<QuickStackResult>(this.OnQuickStack));
     }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

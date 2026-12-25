@@ -8,8 +8,10 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Parties;
 
@@ -17,13 +19,13 @@ namespace Carbon.Desktop.Networking.Parties;
 /// Parties (ADR-101): sends intents and keeps the roster and vitals for the HUD and the maps. Packets arrive on the
 /// network thread; readers get an immutable snapshot.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Times how long a ping shows.</param>
-public sealed class PartySession(Func<TcpSession?> tcp, TimeProvider? clock = null) : IPartySession
+internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = null) : SessionFeature, IPartySession
 {
     private static readonly TimeSpan s_pingShown = TimeSpan.FromSeconds(SocialLimits.PartyPingShownSeconds);
 
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private PartyPingView[] _pings = [];
     private uint _pingSerial;
@@ -59,7 +61,7 @@ public sealed class PartySession(Func<TcpSession?> tcp, TimeProvider? clock = nu
     /// <inheritdoc/>
     public bool TryPing(int tileX, int tileY, PartyPingKind kind)
     {
-        if (this.Current is null || _tcp() is not { IsConnected: true } session)
+        if (this.Current is null || _outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
@@ -90,7 +92,7 @@ public sealed class PartySession(Func<TcpSession?> tcp, TimeProvider? clock = nu
     public bool TrySend(PartyAction action, string targetName)
     {
         ArgumentNullException.ThrowIfNull(targetName);
-        if (_tcp() is not { IsConnected: true } session)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
@@ -211,4 +213,21 @@ public sealed class PartySession(Func<TcpSession?> tcp, TimeProvider? clock = nu
             // A dropped connection is handled by the session's own fault path.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<PartyStatus>(this.OnStatus));
+        subscriptions.Add(tcp.On<PartyVitals>(this.OnVitals));
+        subscriptions.Add(tcp.On<PartyPingShown>(this.OnPing));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.ClearPings();
 }

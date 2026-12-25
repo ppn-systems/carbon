@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Networking.Codex;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
@@ -41,7 +42,7 @@ public sealed class CodexCompletenessTests : IDisposable
         Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
         _ = localizer.SetLanguage("en");
         GameText.Current = localizer;
-        _world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments"));
+        _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments"));
         _metadata.Rebuild(_world.Monsters.Current, GameEconomy.LoadFromDirectory(RepositoryPaths.ConfigDirectory));
         this.Discover();
     }

@@ -16,7 +16,9 @@ using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
@@ -129,7 +131,7 @@ internal static class CaptureWindowSamples
             RewardItemIds = [bread, 0, ingot, bread, ingot, 0, ingot, bread, ingot, bread],
             RewardItemCounts = [5, 0, 4, 10, 8, 0, 12, 10, 20, 15],
         };
-        session.OnTowerStatus(status);
+        session.Feature<TowerSession>().OnStatus(status);
     }
 
     private static ushort FirstMonster(IWorldReadModel world)
@@ -179,7 +181,7 @@ internal static class CaptureWindowSamples
                 (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
             ],
         };
-        session.Travel.OnWaystoneList(list);
+        session.Feature<TravelSession>().OnWaystoneList(list);
     }
 
     // The map with a few pins, one of them chosen, so the side panel shows.

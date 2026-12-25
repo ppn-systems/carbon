@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -76,8 +77,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
     private readonly uint _playerLayer;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerDeeds _deeds;
+    private readonly BagLocks _bags;
+    private readonly PlayerDeeds _deeds;
 
     // Battle marks of guard post tiles by owner, mirroring the chunk deltas so lookups never scan them.
     private readonly Dictionary<(int X, int Y, ulong OwnerId), DefenceMark> _defenceMarks = new();
@@ -110,8 +111,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
         uint playerLayer,
         IWorldClock clock,
         ICharacterChanges changes,
-        IBagLocks bags,
-        IPlayerDeeds deeds)
+        BagLocks bags,
+        PlayerDeeds deeds)
     {
         _players = players;
         _simulation = simulation;
