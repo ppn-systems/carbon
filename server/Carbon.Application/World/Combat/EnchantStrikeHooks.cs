@@ -32,7 +32,7 @@ internal sealed class EnchantStrikeHooks
     public const string BleedEffectKey = "bleeding";
 
     private readonly WorldSimulation _simulation;
-    private readonly Func<StatusEffectService> _statusEffects;
+    private readonly StatusEffectService _statusEffects;
     private readonly IGameplayEntropy _entropy;
     private readonly IWorldClock _clock;
     private readonly Func<ulong, ushort> _resolveArchetype;
@@ -40,13 +40,13 @@ internal sealed class EnchantStrikeHooks
 
     /// <summary>Initializes a new instance of the <see cref="EnchantStrikeHooks"/> class.</summary>
     /// <param name="simulation">World simulation.</param>
-    /// <param name="statusEffects">Status effect service (resolved lazily; it is built after combat).</param>
+    /// <param name="statusEffects">Status effect service.</param>
     /// <param name="entropy">Secret roll keys (ADR-026).</param>
     /// <param name="clock">The world clock.</param>
     /// <param name="resolveArchetype">Monster archetype of a network id (0 when not a monster).</param>
     public EnchantStrikeHooks(
         WorldSimulation simulation,
-        Func<StatusEffectService> statusEffects,
+        StatusEffectService statusEffects,
         IGameplayEntropy entropy,
         IWorldClock clock,
         Func<ulong, ushort> resolveArchetype)
@@ -147,7 +147,7 @@ internal sealed class EnchantStrikeHooks
             return;
         }
 
-        StatusEffectService statuses = _statusEffects();
+        StatusEffectService statuses = _statusEffects;
         if (!statuses.Catalog.TryGetByKey(BleedEffectKey, out StatusEffectDefinition definition))
         {
             return;
@@ -157,7 +157,6 @@ internal sealed class EnchantStrikeHooks
         DeterministicRandom rng = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.EnchantHit, tick, attacker.Session.PlayerNetworkId, targetNetworkId);
         if (rng.NextFloat() < bleed * 0.01f)
         {
-            _ = statuses.Attach(target);
             _ = statuses.Apply(target, definition, attacker.Entity, StatusSource.Skill, 0);
         }
     }

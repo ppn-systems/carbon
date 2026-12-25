@@ -11,7 +11,6 @@ using Climber = Carbon.Host.Tests.TowerWorldFixture.Climber;
 namespace Carbon.Host.Tests;
 
 /// <summary>The top of the tower is seen: the climber stays a moment after floor 30 (ADR-095).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class TowerFarewellTests
 {
     private const int TickRate = TowerWorldFixture.TickRate;
