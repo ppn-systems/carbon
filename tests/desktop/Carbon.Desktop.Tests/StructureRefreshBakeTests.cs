@@ -24,12 +24,12 @@ using Carbon.Infrastructure.Security;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -82,22 +82,25 @@ public sealed class StructureRefreshBakeTests
                 List<(int, int)> maps = [];
                 List<(int, int)> meshes = [];
                 List<(int, int)> whole = [];
-                async Task FrameAsync()
+                void Frame()
                 {
                     client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
                     world.StepFixedTick();
                     client.DrainChangedChunks(maps, meshes);
                     client.DrainDirtyChunks(whole);
-                    await Task.Delay(10).ConfigureAwait(true);
                 }
 
-                // Lets the chunks around the hero arrive: ten frames in a row without a new one.
-                for (int quiet = 0, frame = 0; quiet < 40 && frame < 1500; frame++)
-                {
-                    int before = whole.Count;
-                    await FrameAsync().ConfigureAwait(true);
-                    quiet = whole.Count == before && before > 0 ? quiet + 1 : 0;
-                }
+                // Lets the chunks around the hero arrive: forty frames in a row without a new one.
+                int quiet = 0;
+                await Eventually.UntilAsync(
+                    () => quiet >= 40,
+                    "the chunks around the hero stop arriving",
+                    () =>
+                    {
+                        int before = whole.Count;
+                        Frame();
+                        quiet = whole.Count == before && before > 0 ? quiet + 1 : 0;
+                    }).ConfigureAwait(true);
 
                 Vector2 hereAt = client.LocalPlayerInterpolatedPosition;
                 int cx = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.X / options.TileSize));
@@ -114,14 +117,11 @@ public sealed class StructureRefreshBakeTests
                 world.Chunks.Buildings.ForcePlaceStructure(silentX, toldY, StructureKind.WoodWall); // on the border, never pushed
                 client.ReplicatedWorld.Post(WorldInboxEvent.ForStructureChanged(toldX, toldY, (byte)StructureKind.WoodWall, 0));
 
-                await FrameAsync().ConfigureAwait(true); // applies the push and asks
+                Frame(); // applies the push and asks
                 meshes.Should().Equal((cx, cy));
                 meshes.Clear();
 
-                for (int frame = 0; frame < 500 && !client.ChunkWorld!.Buildings.TryGetStructure(silentX, toldY, out _); frame++)
-                {
-                    await FrameAsync().ConfigureAwait(true);
-                }
+                _ = await Eventually.HoldsAsync(() => client.ChunkWorld!.Buildings.TryGetStructure(silentX, toldY, out _), Frame).ConfigureAwait(true);
 
                 client.ChunkWorld!.Buildings.TryGetStructure(silentX, toldY, out _).Should().BeTrue("the answer arrived");
                 meshes.Should().BeEquivalentTo([(cx, cy), (cx + 1, cy)]);
@@ -143,7 +143,7 @@ public sealed class StructureRefreshBakeTests
                     meshes.Clear();
                     client.ReplicatedWorld.Post(WorldInboxEvent.ForConstructionMarker(new ConstructionMarker(
                         silentX, toldY + 4, 1, 1, StructureKind.WoodWall, StructureRotation.North, stage, 0f, false)));
-                    await FrameAsync().ConfigureAwait(true);
+                    Frame();
                     meshes.Should().BeEquivalentTo([(cx, cy), (cx + 1, cy)]);
                 }
             }

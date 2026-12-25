@@ -61,7 +61,7 @@ public sealed class PasswordChangeHostTests
 
             (await ChangeAsync(changer, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
 
-            await UntilAsync(() => !second.IsConnected, "the connection that took over is closed").ConfigureAwait(true);
+            await Eventually.UntilAsync(() => !second.IsConnected, "the connection that took over is closed").ConfigureAwait(true);
             changer.IsConnected.Should().BeTrue();
         }).ConfigureAwait(true);
 
@@ -77,7 +77,7 @@ public sealed class PasswordChangeHostTests
             using CommandFeedback feedback = await owner.RequestAsync<CommandFeedback>(command, s_request).ConfigureAwait(true);
             feedback.Code.Should().Be(CommandFeedbackCode.PlayerBanned);
 
-            await UntilAsync(() => !second.IsConnected, "the connection that took over is closed").ConfigureAwait(true);
+            await Eventually.UntilAsync(() => !second.IsConnected, "the connection that took over is closed").ConfigureAwait(true);
         }).ConfigureAwait(true);
 
     [Fact]
@@ -212,7 +212,7 @@ public sealed class PasswordChangeHostTests
         other.IsConnected.Should().BeTrue();
         (await ChangeAsync(changer, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
 
-        await UntilAsync(() => !other.IsConnected, "the other session is closed").ConfigureAwait(true);
+        await Eventually.UntilAsync(() => !other.IsConnected, "the other session is closed").ConfigureAwait(true);
         changer.IsConnected.Should().BeTrue();
         _ = (await RequestTokenAsync(changer).ConfigureAwait(true)).IsZero.Should().BeFalse("the device that made the change stays signed in");
 
@@ -276,16 +276,6 @@ public sealed class PasswordChangeHostTests
         using PasswordChangeRequest request = new() { CurrentPassword = current, NewPassword = next };
         using PasswordChangeResult result = await tcp.RequestAsync<PasswordChangeResult>(request, s_request).ConfigureAwait(true);
         return result.Code;
-    }
-
-    private static async Task UntilAsync(Func<bool> condition, string expected)
-    {
-        using CancellationTokenSource deadline = new(s_timeout);
-        while (!condition())
-        {
-            deadline.IsCancellationRequested.Should().BeFalse(expected);
-            await Task.Delay(50).ConfigureAwait(true);
-        }
     }
 
     private static TransportOptions Options(ushort port) => new()

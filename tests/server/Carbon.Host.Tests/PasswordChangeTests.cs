@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Commands;
+using Carbon.Testing;
 using Nalix.Abstractions.Security;
 using Nalix.Abstractions.Networking.Packets;
 using Carbon.Handlers.Identity;
@@ -252,9 +253,9 @@ public sealed class PasswordChangeTests
             Substitute.For<IAccountStore>(),
             Substitute.For<IPasswordHasher>(),
             Substitute.For<IRememberTokenStore>(),
-            new LoginAttemptGate(new LoginRateLimiter(), TimeProvider.System),
+            new LoginAttemptGate(new LoginRateLimiter(), new ManualClock()),
             gate,
-            new KickedAccounts(TimeProvider.System),
+            new KickedAccounts(new ManualClock()),
             Substitute.For<IConnectionDisconnectPort>(),
             singleplayer: new SingleplayerAuthOptions(true, new string('s', 64)));
 
@@ -311,9 +312,9 @@ public sealed class PasswordChangeTests
             accounts,
             hasher,
             server.Database.RememberTokens,
-            new LoginAttemptGate(new LoginRateLimiter(), TimeProvider.System),
+            new LoginAttemptGate(new LoginRateLimiter(), new ManualClock()),
             gate,
-            new KickedAccounts(TimeProvider.System),
+            new KickedAccounts(new ManualClock()),
             server.Disconnect);
 
         (await passwords.ChangeAsync(account, KeptConnection, Old, New, clientAddress: null).ConfigureAwait(true)).Should().Be(expected);
@@ -414,7 +415,7 @@ public sealed class PasswordChangeTests
         /// <summary>The account store the server itself runs on, cache included.</summary>
         public IAccountStore Accounts => _stores.Accounts;
 
-        public Clock Time { get; } = new();
+        public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
 
         public AuthService Auth { get; }
 
@@ -451,14 +452,5 @@ public sealed class PasswordChangeTests
             _stores.Dispose();
             this.Database.Dispose();
         }
-    }
-
-    private sealed class Clock : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan by) => _now += by;
     }
 }

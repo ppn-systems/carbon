@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -40,17 +41,24 @@ public sealed class WorldJourneyRiftFaultTests
     [Fact]
     public async Task RiftJourney_WhenTheRiftWorldThrowsForOneMember_EndsTheOfferForThatMemberOnly()
     {
-        FailOnce time = new();
+        ManualClock time = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
         using RiftWorldFixture f = new(riftTime: time);
         Hero[] party = f.Party("Ash", "Birch", "Cedar");
 
         (await f.SendAsync(party[0], RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
-        time.When = () => f.WorldOf(party[0]).WorldId == "rift"; // Ash has arrived; Birch is entering.
+        time.Reading = () => // Ash has arrived; Birch is entering.
+        {
+            if (f.WorldOf(party[0]).WorldId == "rift")
+            {
+                time.Reading = null;
+                throw new InvalidOperationException("the world cannot take anyone");
+            }
+        };
         (await f.SendAsync(party[1], RiftAction.Agree)).Error.Should().Be(RiftError.None);
         (await f.SendAsync(party[2], RiftAction.Agree)).Error.Should().Be(RiftError.None);
         f.Step(3);
 
-        time.When.Should().BeNull("the entry of the second member threw");
+        time.Reading.Should().BeNull("the entry of the second member threw");
         f.WorldOf(party[0]).WorldId.Should().Be("rift");
         f.WorldOf(party[1]).WorldId.Should().Be("skyhaven");
         f.LastStatus(party[1]).Phase.Should().Be(RiftPhase.Ended);
@@ -62,22 +70,6 @@ public sealed class WorldJourneyRiftFaultTests
 
     private static void Set(object owner, string name, object? value) =>
         owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(owner, value);
-
-    private sealed class FailOnce : TimeProvider
-    {
-        public Func<bool>? When { get; set; }
-
-        public override DateTimeOffset GetUtcNow()
-        {
-            if (this.When?.Invoke() == true)
-            {
-                this.When = null;
-                throw new InvalidOperationException("the world cannot take anyone");
-            }
-
-            return new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero);
-        }
-    }
 
     private sealed class RecordingLogger : ILogger
     {
