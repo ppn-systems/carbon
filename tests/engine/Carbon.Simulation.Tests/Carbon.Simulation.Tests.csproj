@@ -3,4 +3,7 @@
         <ProjectReference Include="..\..\..\engine\Carbon.Physics\Carbon.Physics.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Simulation\Carbon.Simulation.csproj" />
     </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\shared\TileObstacleGrid.cs" Link="shared\TileObstacleGrid.cs" />
+  </ItemGroup>
 </Project>

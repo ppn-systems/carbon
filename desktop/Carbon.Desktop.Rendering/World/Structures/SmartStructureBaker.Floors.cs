@@ -8,6 +8,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Primitives.Math;
 using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
@@ -166,9 +167,9 @@ internal static partial class SmartStructureBaker
     /// <summary>Gets the slab that covers the world cell (<paramref name="cellX"/>, <paramref name="cellY"/>).</summary>
     internal static Slab SlabAt(int cellX, int cellY)
     {
-        int blockY = FloorDiv(cellY, BlockCells);
+        int blockY = DeterministicMath.FloorDiv(cellY, BlockCells);
         int shift = (blockY & 1) * (BlockCells / 2);
-        int blockX = FloorDiv(cellX + shift, BlockCells);
+        int blockX = DeterministicMath.FloorDiv(cellX + shift, BlockCells);
         int originX = (blockX * BlockCells) - shift;
         int originY = blockY * BlockCells;
         int localX = cellX - originX;
@@ -206,8 +207,6 @@ internal static partial class SmartStructureBaker
 
         throw new InvalidOperationException("every cell of a block belongs to a slab");
     }
-
-    private static int FloorDiv(int value, int by) => (value >= 0 ? value : value - by + 1) / by;
 
     private static void BakeStoneFloorTiles(
         in SurfaceTarget t,

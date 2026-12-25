@@ -8,6 +8,7 @@ using Carbon.Configuration.Modding.Scripting;
 using Carbon.Configuration.Modding.Scripting.Model;
 using Carbon.Configuration.Modding.Scripting.Ports;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -69,7 +70,7 @@ public sealed class ModToggleAndReloadableScriptTests : IDisposable
                 },
             ],
         };
-        runtime.Replace(ScriptRuntime.LoadFromDocuments([("mod_a", firstDoc, "a.script.json")]));
+        runtime.Replace(TestScripts.Load("mod_a", firstDoc));
         runtime.RuleCount.Should().Be(1);
         runtime.RegisteredCommands.Should().ContainSingle(c => c.Command == "modhello");
 
@@ -86,7 +87,7 @@ public sealed class ModToggleAndReloadableScriptTests : IDisposable
                 },
             ],
         };
-        runtime.Replace(ScriptRuntime.LoadFromDocuments([("mod_b", secondDoc, "b.script.json")]));
+        runtime.Replace(TestScripts.Load("mod_b", secondDoc));
         runtime.RuleCount.Should().Be(1);
         runtime.RegisteredCommands.Should().ContainSingle(c => c.Command == "modworld");
 

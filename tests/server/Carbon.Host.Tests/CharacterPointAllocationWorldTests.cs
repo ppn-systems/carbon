@@ -10,6 +10,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -80,7 +81,7 @@ public sealed class CharacterPointAllocationWorldTests
     {
         Fixture f = new();
 
-        f.World.TryEquipSkillSlot(ConnectionId, CharacterProgressionState.MaxEquippedSkillSlots, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Invalid);
+        f.World.TryEquipSkillSlot(ConnectionId, CharacterProgressionState.MaxEquippedSkillSlots, TestSkillIds.ArcaneNovaId).Should().Be(OpStatus.Invalid);
     }
 
     [Fact]
@@ -97,18 +98,18 @@ public sealed class CharacterPointAllocationWorldTests
     {
         Fixture f = new();
 
-        f.World.TryEquipSkillSlot(ConnectionId, 0, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Forbidden);
+        f.World.TryEquipSkillSlot(ConnectionId, 0, TestSkillIds.ArcaneNovaId).Should().Be(OpStatus.Forbidden);
     }
 
     [Fact]
     public void TryEquipSkillSlot_LearnedSkillThenZero_EquipsThenClearsTheSlot()
     {
         CharacterProgressionState prog = new();
-        prog.SetSkillRank(SkillCatalog.ArcaneNovaId, 1);
+        prog.SetSkillRank(TestSkillIds.ArcaneNovaId, 1);
         Fixture f = new(progression: prog);
 
-        f.World.TryEquipSkillSlot(ConnectionId, 3, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Ok);
-        f.SavedProgression().GetEquippedSkill(3).Should().Be(SkillCatalog.ArcaneNovaId);
+        f.World.TryEquipSkillSlot(ConnectionId, 3, TestSkillIds.ArcaneNovaId).Should().Be(OpStatus.Ok);
+        f.SavedProgression().GetEquippedSkill(3).Should().Be(TestSkillIds.ArcaneNovaId);
 
         f.World.TryEquipSkillSlot(ConnectionId, 3, 0).Should().Be(OpStatus.Ok);
         f.SavedProgression().GetEquippedSkill(3).Should().Be(0, "skill id 0 clears the slot");

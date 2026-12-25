@@ -3,6 +3,7 @@
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

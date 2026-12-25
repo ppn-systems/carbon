@@ -9,13 +9,13 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>
-/// Friend lists and guilds over plain ADO.NET (ADR-060; tables <c>friends</c>, <c>guilds</c>, <c>guild_members</c>). The SQL is the same on SQLite and PostgreSQL; the providers differ only in
-/// how a connection opens and how a character id is stored.
+/// Friend lists and guilds over plain ADO.NET (ADR-060; tables <c>friends</c>, <c>guilds</c>, <c>guild_members</c>). The SQL is the same on SQLite and PostgreSQL; what differs is how a connection
+/// opens and how a character id is stored, which <see cref="SqlDatabase"/> answers.
 /// </summary>
-public abstract class SqlSocialStore : ISocialStore
+public sealed class SqlSocialStore : ISocialStore
 {
     private const string FriendsLoadSql = """
         SELECT f.friend_id, f.friend_name, c.power, c.class_id, c.last_online_utc
@@ -79,12 +79,18 @@ public abstract class SqlSocialStore : ISocialStore
 
     private const string ApplicationsDeleteByGuildSql = "DELETE FROM guild_applications WHERE guild_id = @guild;";
 
+    private readonly SqlDatabase _database;
+
+    /// <summary>Initializes a new instance of the <see cref="SqlSocialStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlSocialStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
+
     /// <inheritdoc/>
     public async Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, FriendsLoadSql, ("@id", this.IdValue(characterId)));
+        DbCommand cmd = SqlStatements.Command(conn, null, FriendsLoadSql, ("@id", _database.IdValue(characterId)));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -104,27 +110,27 @@ public abstract class SqlSocialStore : ISocialStore
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", this.IdValue(a.FriendId)), ("@friend", this.IdValue(b.FriendId)), ("@name", b.FriendName), ("@created", now)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", this.IdValue(b.FriendId)), ("@friend", this.IdValue(a.FriendId)), ("@name", a.FriendName), ("@created", now)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(a.FriendId)), ("@friend", _database.IdValue(b.FriendId)), ("@name", b.FriendName), ("@created", now)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(b.FriendId)), ("@friend", _database.IdValue(a.FriendId)), ("@name", a.FriendName), ("@created", now)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public async Task RemoveFriendshipAsync(Guid a, Guid b, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, null, FriendDeleteSql, ct, ("@a", this.IdValue(a)), ("@b", this.IdValue(b))).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, null, FriendDeleteSql, ct, ("@a", _database.IdValue(a)), ("@b", _database.IdValue(b))).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<GuildRecord>> LoadGuildsAsync(CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         Dictionary<Guid, List<GuildMemberRecord>> members = [];
         DbCommand memberCmd = SqlStatements.Command(conn, null, MembersLoadSql);
@@ -166,8 +172,8 @@ public abstract class SqlSocialStore : ISocialStore
     public async Task SaveGuildAsync(GuildRecord guild, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(guild);
-        object id = this.IdValue(guild.GuildId);
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        object id = _database.IdValue(guild.GuildId);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
@@ -176,7 +182,7 @@ public abstract class SqlSocialStore : ISocialStore
         for (int i = 0; i < guild.Members.Count; i++)
         {
             GuildMemberRecord m = guild.Members[i];
-            await SqlStatements.ExecuteAsync(conn, tx, MemberInsertSql, ct, ("@character", this.IdValue(m.CharacterId)), ("@id", id), ("@name", m.Name), ("@rank", (int)m.Rank), ("@joined", m.JoinedUnixSeconds * 1000L)).ConfigureAwait(false);
+            await SqlStatements.ExecuteAsync(conn, tx, MemberInsertSql, ct, ("@character", _database.IdValue(m.CharacterId)), ("@id", id), ("@name", m.Name), ("@rank", (int)m.Rank), ("@joined", m.JoinedUnixSeconds * 1000L)).ConfigureAwait(false);
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
@@ -185,8 +191,8 @@ public abstract class SqlSocialStore : ISocialStore
     /// <inheritdoc/>
     public async Task DeleteGuildAsync(Guid guildId, CancellationToken ct = default)
     {
-        object id = this.IdValue(guildId);
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        object id = _database.IdValue(guildId);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
@@ -201,7 +207,7 @@ public abstract class SqlSocialStore : ISocialStore
     /// <inheritdoc/>
     public async Task<IReadOnlyList<GuildApplicationRecord>> LoadGuildApplicationsAsync(CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbCommand cmd = SqlStatements.Command(conn, null, ApplicationsLoadSql);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
@@ -227,15 +233,15 @@ public abstract class SqlSocialStore : ISocialStore
     public async Task UpsertGuildApplicationAsync(GuildApplicationRecord application, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(application);
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         await SqlStatements.ExecuteAsync(
             conn,
             null,
             ApplicationUpsertSql,
             ct,
-            ("@guild", this.IdValue(application.GuildId)),
-            ("@character", this.IdValue(application.CharacterId)),
+            ("@guild", _database.IdValue(application.GuildId)),
+            ("@character", _database.IdValue(application.CharacterId)),
             ("@name", application.CharacterName),
             ("@created", application.CreatedUtc.ToUnixTimeMilliseconds())).ConfigureAwait(false);
     }
@@ -243,34 +249,24 @@ public abstract class SqlSocialStore : ISocialStore
     /// <inheritdoc/>
     public async Task DeleteGuildApplicationAsync(Guid guildId, Guid characterId, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         await SqlStatements.ExecuteAsync(
             conn,
             null,
             ApplicationDeleteSql,
             ct,
-            ("@guild", this.IdValue(guildId)),
-            ("@character", this.IdValue(characterId))).ConfigureAwait(false);
+            ("@guild", _database.IdValue(guildId)),
+            ("@character", _database.IdValue(characterId))).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public async Task DeleteGuildApplicationsForCharacterAsync(Guid characterId, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, null, ApplicationsDeleteByCharacterSql, ct, ("@character", this.IdValue(characterId))).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, null, ApplicationsDeleteByCharacterSql, ct, ("@character", _database.IdValue(characterId))).ConfigureAwait(false);
     }
-
-    /// <summary>Opens a connection.</summary>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>An open connection the caller disposes.</returns>
-    protected abstract Task<DbConnection> OpenAsync(CancellationToken ct);
-
-    /// <summary>Converts an id to the value the provider stores.</summary>
-    /// <param name="id">The id.</param>
-    /// <returns>The parameter value.</returns>
-    protected abstract object IdValue(Guid id);
 
     private static async Task<(ulong Power, byte ClassId, long LastOnlineUnixSeconds)> ReadCharacterMetaAsync(
         DbDataReader reader,

@@ -6,13 +6,13 @@ using Carbon.AI.Components;
 using Carbon.AI.Navigation;
 using Carbon.AI.Systems;
 using Carbon.Maps.Navigation;
-using Carbon.Physics.Obstacles;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.AI.Tests;
 

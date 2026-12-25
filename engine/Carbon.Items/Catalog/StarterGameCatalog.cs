@@ -23,23 +23,8 @@ public static class StarterGameCatalog
     /// <summary>Timber harvested from trees.</summary>
     public const uint WoodLog = 4;
 
-    /// <summary>Stone mined from boulders and mountain rock.</summary>
-    public const uint StoneChunk = 5;
-
-    /// <summary>Raw iron ore mined from iron veins.</summary>
-    public const uint IronOre = 6;
-
-    /// <summary>Iron ingot smelted from iron ore in a furnace (ADR-053).</summary>
-    public const uint IronIngot = 104;
-
-    /// <summary>Refined mana crystal harvested from crystalline deposits.</summary>
-    public const uint ManaCrystal = 7;
-
     /// <summary>Restorative berry/mushroom consumable (+25 HP).</summary>
     public const uint BerryHerb = 8;
-
-    /// <summary>Crystal pickaxe (Harvest tier 3).</summary>
-    public const uint CrystalPickaxe = 12;
 
     /// <summary>Light stitched leather cap (Head armor).</summary>
     public const uint LeatherCap = 13;
@@ -83,26 +68,8 @@ public static class StarterGameCatalog
     /// <summary>Archmage astral crystal staff (+50 MaxMP, high-power mana bolts).</summary>
     public const uint CrystalStaff = 27;
 
-    /// <summary>Hearty roast haunch ration (+55 HP, +40 Stamina).</summary>
-    public const uint RoastMeat = 29;
-
-    /// <summary>Arcane berry pastry (+30 HP, +60 MP).</summary>
-    public const uint ArcanePie = 30;
-
-    /// <summary>Abyssal serrated demon cleaver (heavy melee crit weapon).</summary>
-    public const uint DemonCleaver = 31;
-
-    /// <summary>Tribal skull shaman staff (medium-high hex bolt caster, +40 MaxMP).</summary>
-    public const uint ShamanStaff = 32;
-
     /// <summary>Tier 1 wooden builder's hammer (unifies basic wood/floor/furniture blueprint placement).</summary>
     public const uint WoodHammer = 219;
-
-    /// <summary>Tier 2 forged iron builder's hammer (unlocks stone, sandstone &amp; anvil construction).</summary>
-    public const uint IronHammer = 220;
-
-    /// <summary>Tier 3 crystal builder's hammer (unlocks metal &amp; advanced fortifications).</summary>
-    public const uint CrystalHammer = 221;
 
     /// <summary>
     /// Populates a fresh character inventory with default starter Vanguard gear.
