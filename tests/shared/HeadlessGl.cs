@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Silk.NET.Core.Contexts;
 using Silk.NET.OpenGL;
@@ -17,6 +18,9 @@ internal static unsafe class HeadlessGl
 
     [ThreadStatic]
     private static byte[]? s_upload;
+
+    [ThreadStatic]
+    private static List<object>? s_frame;
 
     public static GL Create() => new(s_context);
 
@@ -36,6 +40,52 @@ internal static unsafe class HeadlessGl
             s_upload = null;
         }
     }
+
+    /// <summary>
+    /// Runs <paramref name="frame"/> and returns, in order, each buffer upload (<see cref="BufferUpload"/>) and draw call
+    /// (<see cref="Draw"/>) it sent from this thread.
+    /// </summary>
+    public static IReadOnlyList<object> CaptureDraws(Action frame)
+    {
+        List<object> sent = [];
+        s_frame = sent;
+        try
+        {
+            frame();
+            return sent;
+        }
+        finally
+        {
+            s_frame = null;
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static void BufferData(uint target, nint size, byte* data, uint usage)
+    {
+        _ = usage;
+        if (s_frame is { } frame && data != null)
+        {
+            frame.Add(new BufferUpload(target, new ReadOnlySpan<byte>(data, checked((int)size)).ToArray()));
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static void BufferSubData(uint target, nint offset, nint size, byte* data)
+    {
+        _ = offset;
+        s_frame?.Add(new BufferUpload(target, new ReadOnlySpan<byte>(data, checked((int)size)).ToArray()));
+    }
+
+    [UnmanagedCallersOnly]
+    private static void DrawElements(uint mode, uint count, uint type, nint indices)
+    {
+        _ = type;
+        s_frame?.Add(new Draw(mode, count, indices));
+    }
+
+    [UnmanagedCallersOnly]
+    private static void DrawArrays(uint mode, int first, uint count) => s_frame?.Add(new Draw(mode, count, first));
 
     // Copies the pixels only while a test asks for them, so that allocation tests count nothing of this.
     [UnmanagedCallersOnly]
@@ -71,6 +121,12 @@ internal static unsafe class HeadlessGl
         return 0x8CD5;
     }
 
+    /// <summary>Bytes handed to a vertex or index buffer.</summary>
+    public sealed record BufferUpload(uint Target, byte[] Bytes);
+
+    /// <summary>One draw call: its primitive, how many indices or vertices, and where they start.</summary>
+    public sealed record Draw(uint Mode, uint Count, long Start);
+
     private sealed class StubContext : INativeContext
     {
         public nint GetProcAddress(string proc, int? slot = null) => proc switch
@@ -78,6 +134,10 @@ internal static unsafe class HeadlessGl
             "glGetShaderiv" or "glGetProgramiv" => (nint)(delegate* unmanaged<uint, uint, int*, void>)&Succeed,
             "glCheckFramebufferStatus" => (nint)(delegate* unmanaged<int, int>)&Complete,
             "glCreateShader" or "glCreateProgram" => (nint)(delegate* unmanaged<nint>)&Named,
+            "glBufferData" => (nint)(delegate* unmanaged<uint, nint, byte*, uint, void>)&BufferData,
+            "glBufferSubData" => (nint)(delegate* unmanaged<uint, nint, nint, byte*, void>)&BufferSubData,
+            "glDrawElements" => (nint)(delegate* unmanaged<uint, uint, uint, nint, void>)&DrawElements,
+            "glDrawArrays" => (nint)(delegate* unmanaged<uint, int, uint, void>)&DrawArrays,
             "glTexSubImage2D" => (nint)(delegate* unmanaged<uint, int, int, int, uint, uint, uint, uint, byte*, void>)&Upload,
             _ => (nint)(delegate* unmanaged<nint>)&Noop,
         };

@@ -1,0 +1,905 @@
+== pictures servers en 1920
+short: draws=20 vertices=13630 CA3663CBC15B8283
+scrolled: draws=20 vertices=15589 FC7D72D2DD8BC2E5
+hover: draws=20 vertices=13630 19249DAF1ABB576F
+own focus 1: draws=20 vertices=13646 312C330C9565A71B
+own focus 2: draws=20 vertices=13646 551BBD518AF11293
+own focus 3: draws=20 vertices=13646 635442F121C5F60B
+own focus 4: draws=20 vertices=13646 19D4746094B7141B
+own focus 5: draws=20 vertices=13646 6C1D4DF8986B80ED
+own focus 6: draws=20 vertices=13646 245D0A5E9B0AD0CC
+own focus 7: draws=20 vertices=13646 A20673D5809BE804
+own focus 8: draws=20 vertices=13646 171CBA171BEA80F0
+shipped focus 3: draws=20 vertices=13630 F5BB4045A1E72F5B
+question: draws=20 vertices=13638 451374D90E8777E0
+question delete focused: draws=20 vertices=15890 B96E0DD1135EE523
+direct 0: draws=20 vertices=9549 D11F19B345AC6190
+direct 1: draws=20 vertices=9557 6ACB3E7093B2B69B
+direct 2: draws=20 vertices=9557 91BA3D98A5E15778
+direct 3: draws=20 vertices=9561 9442B9EA0B1CC927
+add 0: draws=20 vertices=10089 88D0A9A9DAB893F6
+add 1: draws=20 vertices=10101 554AFCCA96228CBD
+add 2: draws=20 vertices=10097 76CE803EB4C9A979
+add 3: draws=20 vertices=10097 5EDAA143EAAB3EC9
+edit 0: draws=20 vertices=9585 C3749C4F24C8E9D5
+edit 1: draws=20 vertices=9597 EB784059C677022C
+edit 2: draws=20 vertices=9593 20C413DE44E8EA10
+edit 3: draws=20 vertices=9593 594190B2A3E95747
+add refused: draws=20 vertices=10817 6A6A24EC5518AE13
+== pictures servers vi 1920
+short: draws=20 vertices=13270 0A62F8B079E6D3E8
+scrolled: draws=20 vertices=15733 ECD5C24827BBB103
+hover: draws=20 vertices=13270 A5AB1E66EC693756
+own focus 1: draws=20 vertices=13286 CAFF692FA13A041A
+own focus 2: draws=20 vertices=13286 CC3C853294B4613D
+own focus 3: draws=20 vertices=13286 A48FD143A6CDB269
+own focus 4: draws=20 vertices=13286 D12806E9170809CF
+own focus 5: draws=20 vertices=13286 540A0546D2C1F8C4
+own focus 6: draws=20 vertices=13286 B7F546C450FFC863
+own focus 7: draws=20 vertices=13286 BC16D1A90316562D
+own focus 8: draws=20 vertices=13286 BFE7634880912728
+shipped focus 3: draws=20 vertices=13270 289729A9721E81A1
+question: draws=20 vertices=13278 964B319E917FD34E
+question delete focused: draws=20 vertices=15278 7A48A15D356D41D2
+direct 0: draws=20 vertices=9297 D6981E216646DC27
+direct 1: draws=20 vertices=9305 B6ACBE58AD5A0E79
+direct 2: draws=20 vertices=9305 846CAA75F80144F9
+direct 3: draws=20 vertices=9309 049E5F3C42964436
+add 0: draws=20 vertices=9909 A9F0F9027A3E20B8
+add 1: draws=20 vertices=9921 6C6EBD68ED5C2743
+add 2: draws=20 vertices=9917 2D176B826BC2EA05
+add 3: draws=20 vertices=9917 E1C5ED9FA372A3A3
+edit 0: draws=20 vertices=9333 3ACD9D50FE71E10F
+edit 1: draws=20 vertices=9345 A9D500A8651AC2CA
+edit 2: draws=20 vertices=9341 641B05883B70FFBC
+edit 3: draws=20 vertices=9341 F21C7AD370DC92AA
+add refused: draws=20 vertices=10601 E23AB03AA476572C
+== pictures servers en 1280
+short: draws=20 vertices=13574 B25A5E89DE965871
+scrolled: draws=20 vertices=15533 7F80D92DAB82A395
+hover: draws=20 vertices=13574 748C4C6F0CEDF07E
+own focus 1: draws=20 vertices=13590 1AF2CCCFC4112BC8
+own focus 2: draws=20 vertices=13590 A432A28B472B77B0
+own focus 3: draws=20 vertices=13590 7544968FF1FA5ED2
+own focus 4: draws=20 vertices=13590 34ACE00549660F6E
+own focus 5: draws=20 vertices=13590 052AD8F21A265C08
+own focus 6: draws=20 vertices=13590 29EBE5E2EC3E13CD
+own focus 7: draws=20 vertices=13590 835308CAA576CFA8
+own focus 8: draws=20 vertices=13590 51727625B676DA39
+shipped focus 3: draws=20 vertices=13574 2375E03558CD1EA0
+question: draws=20 vertices=13582 F796383B304F339D
+question delete focused: draws=20 vertices=15834 C1D42297A09C92FE
+direct 0: draws=20 vertices=9493 D8D1F0ABC3BBF13E
+direct 1: draws=20 vertices=9501 3ECF7B4DCE450539
+direct 2: draws=20 vertices=9501 449EC8E554220366
+direct 3: draws=20 vertices=9505 AC6C28D0A11A4504
+add 0: draws=20 vertices=10033 8530296B0C59EA32
+add 1: draws=20 vertices=10045 D1FBB2A03A74543B
+add 2: draws=20 vertices=10041 D5DC483EBA870E64
+add 3: draws=20 vertices=10041 BE5BE5CB10E347E2
+edit 0: draws=20 vertices=9529 1FF9A205CC636B5F
+edit 1: draws=20 vertices=9541 5915261E78E2FC6B
+edit 2: draws=20 vertices=9537 3103C9D47259BECF
+edit 3: draws=20 vertices=9537 6886B62318791E94
+add refused: draws=20 vertices=10761 3EBEC58259564178
+== pictures servers vi 1280
+short: draws=20 vertices=13214 9B1F4F91CBB8B13B
+scrolled: draws=20 vertices=15677 32854380C07D5637
+hover: draws=20 vertices=13214 0B39758A5C726852
+own focus 1: draws=20 vertices=13230 06AFAE503E29792F
+own focus 2: draws=20 vertices=13230 83BFBB0FA5D2BB87
+own focus 3: draws=20 vertices=13230 2FBB888198665E64
+own focus 4: draws=20 vertices=13230 B85B723E0FFDC493
+own focus 5: draws=20 vertices=13230 22BE2DBDE17D8CEB
+own focus 6: draws=20 vertices=13230 4DE85779B305781F
+own focus 7: draws=20 vertices=13230 43D3D308DBD704DC
+own focus 8: draws=20 vertices=13230 08A8F8762AAE96A2
+shipped focus 3: draws=20 vertices=13214 713861F372CB27F4
+question: draws=20 vertices=13222 D276D81A0255F693
+question delete focused: draws=20 vertices=15222 1F35961A575A7F48
+direct 0: draws=20 vertices=9241 DCECFCE98FEEF84A
+direct 1: draws=20 vertices=9249 1A09AC3929734BCE
+direct 2: draws=20 vertices=9249 FE471586AA80537D
+direct 3: draws=20 vertices=9253 8D86D0D44328035C
+add 0: draws=20 vertices=9853 178B20A6709353CC
+add 1: draws=20 vertices=9865 75A7F8680422C207
+add 2: draws=20 vertices=9861 FA0D489862F9D85B
+add 3: draws=20 vertices=9861 570D614B2B8184DB
+edit 0: draws=20 vertices=9277 23DED2F3BBE34983
+edit 1: draws=20 vertices=9289 5E34A2BC83A95221
+edit 2: draws=20 vertices=9285 7001DDBD88F3A9A7
+edit 3: draws=20 vertices=9285 441CD6B09F574125
+add refused: draws=20 vertices=10545 0BDB445435123BE7
+== server delete confirm by keys
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+click:556,663: page=List focus=row2 question=open server=Mine status='' scene=- calls=-
+Tab: page=List focus=row2 question=open server=Mine status='' scene=- calls=-
+Enter: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=save[];probe[10.0.0.1];probe[10.0.0.2]
+Tab: page=List focus=join question=- server=Realm 0 status='' scene=- calls=-
+== server click row then join
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,192: page=List focus=row1 question=- server=Realm 1 status='' scene=- calls=-
+click:416,622: page=List focus=row1 question=- server=Realm 1 status='' scene=ServerJoin calls=-
+== server add save fails
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:864,622: page=AddServer focus=name question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=AddServer focus=address question=- server=Realm 0 status='' scene=- calls=-
+type:10.1.1.3: page=AddServer focus=address question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=AddServer focus=confirm question=- server=Realm 0 status='' scene=- calls=-
+Enter: page=AddServer focus=confirm question=- server=Realm 0 status='The server list could not be saved.' scene=- calls=save[Mine@10.9.9.9:57207,10.1.1.3@10.1.1.3:57207]
+== server tab ring shipped
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Tab: page=List focus=join question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=direct question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=add question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=refresh question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=back question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
+STab: page=List focus=back question=- server=Realm 0 status='' scene=- calls=-
+STab: page=List focus=refresh question=- server=Realm 0 status='' scene=- calls=-
+== server keypad enter on back
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Up: page=List focus=back question=- server=Realm 0 status='' scene=- calls=-
+KpEnter: page=List focus=back question=- server=Realm 0 status='' scene=Start calls=-
+== server enter on join
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Tab: page=List focus=join question=- server=Realm 0 status='' scene=- calls=-
+Enter: page=List focus=join question=- server=Realm 0 status='' scene=ServerJoin calls=-
+== server space on back
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Up: page=List focus=back question=- server=Realm 0 status='' scene=- calls=-
+Space: page=List focus=back question=- server=Realm 0 status='' scene=Start calls=-
+== server tab ring own
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=join question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=direct question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=add question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=edit question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=delete question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=refresh question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=back question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+STab: page=List focus=back question=- server=Mine status='' scene=- calls=-
+STab: page=List focus=refresh question=- server=Mine status='' scene=- calls=-
+== server space on direct
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Tab: page=List focus=join question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=direct question=- server=Realm 0 status='' scene=- calls=-
+Space: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Esc: page=List focus=direct question=- server=Realm 0 status='' scene=- calls=-
+== server direct typed
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,622: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Back: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Back: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Back: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Back: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Back: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+type:1234: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Enter: page=DirectConnect focus=address question=- server= status='' scene=ServerJoin calls=-
+== server delete keeps rows deaf
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+click:556,663: page=List focus=row2 question=open server=Mine status='' scene=- calls=-
+click:640,124: page=List focus=row2 question=open server=Mine status='' scene=- calls=-
+Down: page=List focus=row2 question=open server=Mine status='' scene=- calls=-
+Esc: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+== server add no name
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:864,622: page=AddServer focus=name question=- server=Realm 0 status='' scene=- calls=-
+click:640,246: page=AddServer focus=address question=- server=Realm 0 status='' scene=- calls=-
+type:10.1.1.2: page=AddServer focus=address question=- server=Realm 0 status='' scene=- calls=-
+click:513,640: page=List focus=row3 question=- server=10.1.1.2 status='' scene=- calls=save[Mine@10.9.9.9:57207,10.1.1.2@10.1.1.2:57207];probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9];probe[10.1.1.2]
+== server direct listed
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,622: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+click:513,640: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=ServerJoin calls=-
+== server delete cancel by escape
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+click:556,663: page=List focus=row2 question=open server=Mine status='' scene=- calls=-
+Esc: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+== server double click row
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+dbl:640,192: page=List focus=row1 question=- server=Realm 1 status='' scene=ServerJoin calls=-
+== server arrows
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Down: page=List focus=row1 question=- server=Realm 1 status='' scene=- calls=-
+Down: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+Down: page=List focus=back question=- server=Mine status='' scene=- calls=-
+Down: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
+Up: page=List focus=back question=- server=Realm 0 status='' scene=- calls=-
+Up: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=join question=- server=Mine status='' scene=- calls=-
+Down: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=join question=- server=Realm 0 status='' scene=- calls=-
+Up: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+== server delete cancel by enter
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+click:556,663: page=List focus=row2 question=open server=Mine status='' scene=- calls=-
+Enter: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+== server delete from the tab stop
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=join question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=direct question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=add question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=edit question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=delete question=- server=Mine status='' scene=- calls=-
+Enter: page=List focus=delete question=open server=Mine status='' scene=- calls=-
+Left: page=List focus=delete question=open server=Mine status='' scene=- calls=-
+Enter: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=save[];probe[10.0.0.1];probe[10.0.0.2]
+== server add space on save
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:864,622: page=AddServer focus=name question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=AddServer focus=address question=- server=Realm 0 status='' scene=- calls=-
+type:10.1.1.4: page=AddServer focus=address question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=AddServer focus=confirm question=- server=Realm 0 status='' scene=- calls=-
+Space: page=List focus=row3 question=- server=10.1.1.4 status='' scene=- calls=save[Mine@10.9.9.9:57207,10.1.1.4@10.1.1.4:57207];probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9];probe[10.1.1.4]
+== server click refresh
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:724,663: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+== server edit and delete shipped
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:388,663: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
+click:556,663: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
+== server enter on refresh
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Tab: page=List focus=join question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=direct question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=add question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=refresh question=- server=Realm 0 status='' scene=- calls=-
+Enter: page=List focus=refresh question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+== server escape
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Esc: page=List focus=row0 question=- server=Realm 0 status='' scene=Start calls=-
+== server click beside rows
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:100,192: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
+== server add enter on cancel
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:864,622: page=AddServer focus=name question=- server=Realm 0 status='' scene=- calls=-
+type:x: page=AddServer focus=name question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=AddServer focus=address question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=AddServer focus=confirm question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=AddServer focus=cancel question=- server=Realm 0 status='' scene=- calls=-
+Enter: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
+== server direct tab
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,622: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=DirectConnect focus=confirm question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=DirectConnect focus=cancel question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=DirectConnect focus=confirm question=- server=Realm 0 status='' scene=- calls=-
+STab: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Space: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+== server direct refused
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,622: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+type:  no: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=- calls=-
+Enter: page=DirectConnect focus=address question=- server=Realm 0 status='' scene=ServerJoin calls=-
+Esc: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
+== server click back
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:892,663: page=List focus=row0 question=- server=Realm 0 status='' scene=Start calls=-
+== server click join
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:416,622: page=List focus=row0 question=- server=Realm 0 status='' scene=ServerJoin calls=-
+== server enter on add
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Tab: page=List focus=join question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=direct question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=List focus=add question=- server=Realm 0 status='' scene=- calls=-
+Enter: page=AddServer focus=name question=- server=Realm 0 status='' scene=- calls=-
+Esc: page=List focus=add question=- server=Realm 0 status='' scene=- calls=-
+== server enter on row
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Down: page=List focus=row1 question=- server=Realm 1 status='' scene=- calls=-
+Enter: page=List focus=row1 question=- server=Realm 1 status='' scene=ServerJoin calls=-
+== server unreadable list
+open: page=List focus=row0 question=- server=Realm 0 status='Your saved servers could not be read.' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Down: page=List focus=row1 question=- server=Realm 1 status='Your saved servers could not be read.' scene=- calls=-
+== server add saved
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:864,622: page=AddServer focus=name question=- server=Realm 0 status='' scene=- calls=-
+type:Home: page=AddServer focus=name question=- server=Realm 0 status='' scene=- calls=-
+Tab: page=AddServer focus=address question=- server=Realm 0 status='' scene=- calls=-
+type:10.1.1.1:9: page=AddServer focus=address question=- server=Realm 0 status='' scene=- calls=-
+Enter: page=List focus=row3 question=- server=10.1.1.1 status='' scene=- calls=save[Mine@10.9.9.9:57207,10.1.1.1@10.1.1.1:9];probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9];probe[10.1.1.1]
+== server space on row
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+Space: page=List focus=row0 question=- server=Realm 0 status='' scene=ServerJoin calls=-
+== server delete confirm save fails
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+click:556,663: page=List focus=row2 question=open server=Mine status='' scene=- calls=-
+Right: page=List focus=row2 question=open server=Mine status='' scene=- calls=-
+Space: page=List focus=row2 question=- server=Mine status='The server list could not be saved.' scene=- calls=save[]
+== server edit saved
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+click:388,663: page=EditServer focus=name question=- server=Mine status='' scene=- calls=-
+type:2: page=EditServer focus=name question=- server=Mine status='' scene=- calls=-
+Enter: page=List focus=row2 question=- server=Mine status='' scene=- calls=save[Mine@10.9.9.9:57207];probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+== server enter on edit
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:640,260: page=List focus=row2 question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=join question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=direct question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=add question=- server=Mine status='' scene=- calls=-
+Tab: page=List focus=edit question=- server=Mine status='' scene=- calls=-
+Enter: page=EditServer focus=name question=- server=Mine status='' scene=- calls=-
+Esc: page=List focus=edit question=- server=Mine status='' scene=- calls=-
+== server add click cancel
+open: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=probe[10.0.0.1];probe[10.0.0.2];probe[10.9.9.9]
+click:864,622: page=AddServer focus=name question=- server=Realm 0 status='' scene=- calls=-
+click:773,640: page=List focus=row0 question=- server=Realm 0 status='' scene=- calls=-
+== world create defaults
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=List focus=list question=- world=New World listed=4 search='' status='' scene=WorldLoading(New World) calls=create[New World,random,False,Survival]
+== world keypad enter on list
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+KpEnter: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=WorldLoading(World 0) calls=-
+== world search
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:640,73: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+type:world 2: page=List focus=search question=- world=World 2 listed=1 search='world 2' status='' scene=- calls=-
+Enter: page=List focus=search question=- world=World 2 listed=1 search='world 2' status='' scene=- calls=-
+Space: page=List focus=search question=- world=World 2 listed=1 search='world 2' status='' scene=- calls=-
+Back: page=List focus=search question=- world=World 2 listed=3 search='world ' status='' scene=- calls=-
+Back: page=List focus=search question=- world=World 2 listed=3 search='world' status='' scene=- calls=-
+type:zzz: page=List focus=search question=- world=- listed=0 search='worldzzz' status='' scene=- calls=-
+Tab: page=List focus=list question=- world=- listed=0 search='worldzzz' status='' scene=- calls=-
+Tab: page=List focus=create question=- world=- listed=0 search='worldzzz' status='' scene=- calls=-
+== world recreate
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:640,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
+click:731,665: page=Create focus=name question=- world=World 1 listed=3 search='' name='Copy of World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+Enter: page=List focus=list question=- world=Copy of World 1 listed=4 search='' status='' scene=WorldLoading(Copy of World 1) calls=create[Copy of World 1,15838,True,Creative]
+== world escape
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=Start calls=-
+== world create typed
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+type: two: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World two' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World two' seed='' mode=Survival cheats=False status='' scene=- calls=-
+type:abc: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Survival cheats=False status='' scene=- calls=-
+Right: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=False status='' scene=- calls=-
+Space: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=True status='' scene=- calls=-
+Enter: page=List focus=list question=- world=New World two listed=4 search='' status='' scene=WorldLoading(New World two) calls=create[New World two,16654208175385433931,True,Creative]
+== world space on empty list
+open: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+Space: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+== world arrows in search
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:640,73: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Down: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Down: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
+== world wheel many
+open: page=List focus=list question=- world=World 0 listed=12 search='' status='' scene=- calls=-
+wheel:-1: page=List focus=list question=- world=World 0 listed=12 search='' status='' scene=- calls=-
+click:640,155: page=List focus=list question=- world=World 1 listed=12 search='' status='' scene=- calls=-
+wheel:1: page=List focus=list question=- world=World 1 listed=12 search='' status='' scene=- calls=-
+Up: page=List focus=list question=- world=World 0 listed=12 search='' status='' scene=- calls=-
+Up: page=List focus=list question=- world=World 11 listed=12 search='' status='' scene=- calls=-
+== world create write fails
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='The world could not be saved. Check the worlds folder.' scene=- calls=create[New World,random,False,Survival]
+Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world delete confirm
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Down: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
+click:548,665: page=List focus=list question=open world=World 1 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=list question=open world=World 1 listed=3 search='' status='' scene=- calls=-
+Enter: page=List focus=list question=- world=World 0 listed=2 search='' status='World deleted.' scene=- calls=delete[world_1]
+== world enter on edit
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=create question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=edit question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Enter: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world unreadable
+open: page=List focus=list question=- world=- listed=0 search='' status='The worlds folder could not be read.' scene=- calls=-
+Down: page=List focus=list question=- world=- listed=0 search='' status='The worlds folder could not be read.' scene=- calls=-
+Enter: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Esc: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+== world create after search
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:640,73: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+type:zzz: page=List focus=search question=- world=- listed=0 search='zzz' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=- listed=0 search='zzz' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=List focus=list question=- world=New World listed=4 search='' status='' scene=WorldLoading(New World) calls=create[New World,random,False,Survival]
+== world click play mark
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:972,155: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=WorldLoading(World 0) calls=-
+== world delete cancel
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world search by seed
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:640,73: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+type:15838: page=List focus=search question=- world=World 1 listed=1 search='15838' status='' scene=- calls=-
+click:640,155: page=List focus=list question=- world=World 1 listed=1 search='15838' status='' scene=- calls=-
+== world space on play
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Space: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=WorldLoading(World 0) calls=-
+== world space on back
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+STab: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+STab: page=List focus=back question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Space: page=List focus=back question=- world=World 0 listed=3 search='' status='' scene=Start calls=-
+== world edit ring cheats on
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:640,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=mode question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=confirm question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=cancel question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
+== world typed without focus
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+type:1: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Back: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world enter on list
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Down: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
+Enter: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=WorldLoading(World 1) calls=-
+== world space on list
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Space: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world edit mode unlocked then locked
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:640,253: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+STab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+STab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Space: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+STab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Right: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Space: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Enter: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Creative cheats=True status='' scene=- calls=-
+== world edit mode locked
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:640,255: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Space: page=Edit focus=mode question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Creative cheats=True status='' scene=- calls=-
+Right: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Creative cheats=True status='' scene=- calls=-
+== world enter on recreate
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=create question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=edit question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=delete question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=recreate question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Enter: page=Create focus=name question=- world=World 0 listed=3 search='' name='Copy of World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world empty buttons
+open: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+click:457,624: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+click:365,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+click:548,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+click:731,665: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+== world click play
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:640,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
+click:457,624: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=WorldLoading(World 1) calls=-
+== world enter on create
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=create question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Enter: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world create mode clicked
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:640,281: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:640,335: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=True status='' scene=- calls=-
+click:513,640: page=List focus=list question=- world=New World listed=4 search='' status='' scene=WorldLoading(New World) calls=create[New World,random,True,Survival]
+== world edit ring cheats off
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=confirm question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+STab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+== world create empty name
+open: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New Worl' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New Wor' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New Wo' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New W' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New ' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='New' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='Ne' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='N' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Back: page=Create focus=name question=- world=- listed=0 search='' name='' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=List focus=list question=- world=New World listed=1 search='' status='' scene=WorldLoading(New World) calls=create[New World,random,False,Survival]
+== world delete confirm write fails
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+Right: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='The world could not be deleted completely.' scene=- calls=delete[world_0]
+== world click play mark unchosen
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:972,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
+== world create cancel by keys
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Space: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world delete confirm in use
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='This world is already open.' scene=- calls=delete[world_0]
+== world edit enter on cheats
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=confirm question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=update[world_0,World 0,True,Survival]
+== world double click
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+dbl:640,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=WorldLoading(World 1) calls=-
+== world space on delete
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=create question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=edit question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=delete question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Space: page=List focus=delete question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world create click cancel
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+click:773,640: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world enter on empty list
+open: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+Enter: page=Create focus=name question=- world=- listed=0 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+== world click back
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:914,665: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=Start calls=-
+== world tab ring empty
+open: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+Tab: page=List focus=create question=- world=- listed=0 search='' status='' scene=- calls=-
+Tab: page=List focus=back question=- world=- listed=0 search='' status='' scene=- calls=-
+Tab: page=List focus=search question=- world=- listed=0 search='' status='' scene=- calls=-
+Tab: page=List focus=list question=- world=- listed=0 search='' status='' scene=- calls=-
+STab: page=List focus=search question=- world=- listed=0 search='' status='' scene=- calls=-
+== world arrows
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Down: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
+Down: page=List focus=list question=- world=World 2 listed=3 search='' status='' scene=- calls=-
+Down: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Up: page=List focus=list question=- world=World 2 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=play question=- world=World 2 listed=3 search='' status='' scene=- calls=-
+Down: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world tab ring
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=play question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=create question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=edit question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=delete question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=recreate question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=back question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+Tab: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+STab: page=List focus=search question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+STab: page=List focus=back question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+STab: page=List focus=recreate question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world create ring
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+STab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+== world edit saved
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:640,239: page=List focus=list question=- world=World 1 listed=3 search='' status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='' mode=Creative cheats=True status='' scene=- calls=-
+type: new: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1 new' seed='' mode=Creative cheats=True status='' scene=- calls=-
+Enter: page=List focus=list question=- world=World 1 new listed=3 search='' status='' scene=- calls=update[world_1,World 1 new,True,Creative]
+== world create mode by keys
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:823,624: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Space: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Creative cheats=False status='' scene=- calls=-
+Enter: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Left: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Creative cheats=False status='' scene=- calls=-
+Right: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=True status='' scene=- calls=-
+Enter: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='' mode=Survival cheats=False status='' scene=- calls=-
+== world delete deaf
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:548,665: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+click:640,239: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+Down: page=List focus=list question=open world=World 0 listed=3 search='' status='' scene=- calls=-
+Esc: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+== world edit write fails
+open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
+click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='' mode=Survival cheats=False status='' scene=- calls=-
+type:x: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='' mode=Survival cheats=False status='' scene=- calls=-
+Enter: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0x' seed='' mode=Survival cheats=False status='The world could not be saved. Check the worlds folder.' scene=- calls=update[world_0,World 0x,False,Survival]
+== pictures worlds en 1280
+empty: draws=20 vertices=11681 AACFAABBA4D7CD08
+short: draws=20 vertices=11655 E85D785CD5019D3B
+scrolled: draws=20 vertices=12487 2D168053D565F632
+hover: draws=20 vertices=11655 D75382EE2AB8810A
+hover play: draws=20 vertices=11655 D80E019465F7499C
+focus 1: draws=20 vertices=11655 F97E73A9A65EB39C
+focus 2: draws=20 vertices=11655 CB8F6F6413B46D4D
+focus 3: draws=20 vertices=11655 8BC398FC749EDAC6
+focus 4: draws=20 vertices=11655 F0CA15BF30569FE7
+focus 5: draws=20 vertices=11655 7E3346DBE3660522
+focus 6: draws=20 vertices=11655 1C26348DCCC6253D
+focus 7: draws=20 vertices=11659 6E208466B147AF76
+focus 8: draws=20 vertices=11655 76AE2BE249A00976
+search: draws=20 vertices=10519 037C37E5761C55BF
+question: draws=20 vertices=11647 257A9B314570B538
+question delete focused: draws=20 vertices=14547 E44B7E32B49A8DA7
+create 0: draws=20 vertices=13566 976C2B43D19935E3
+create 1: draws=20 vertices=13598 8D72ADB583FCE103
+create 2: draws=20 vertices=13594 0FABB87D664E17F2
+create 3: draws=20 vertices=13594 6568F9A7BAEE561A
+create 4: draws=20 vertices=13594 22BC28B835386BAC
+create 5: draws=20 vertices=13594 2575A24410292652
+recreate 0: draws=20 vertices=13214 5382C2CEB72A800E
+recreate 1: draws=20 vertices=13246 EE3815A9831DB998
+recreate 2: draws=20 vertices=13242 BFFA495DD34A3A08
+recreate 3: draws=20 vertices=13242 17D80B0FFF43BF6A
+recreate 4: draws=20 vertices=13242 712C721A60150278
+recreate 5: draws=20 vertices=13242 5848E9E15D933D3F
+edit 0: draws=20 vertices=11694 BFB361AC2DAE7DDC
+edit 1: draws=20 vertices=11706 E8259B27B289F06C
+edit 2: draws=20 vertices=11706 FBAE0C1674AC6DA4
+edit 3: draws=20 vertices=11706 AB533E2E71F777D1
+edit 4: draws=20 vertices=11710 3F6A849D77CEB9E3
+edit 5: draws=20 vertices=11706 1ECE3D417F7EB026
+edit cheats 0: draws=20 vertices=11702 04DE25B688E2461C
+edit cheats 1: draws=20 vertices=11730 E4F4443DB89C36EB
+edit cheats 2: draws=20 vertices=11730 748C42979B4B4790
+edit cheats 3: draws=20 vertices=11730 E51C0E086C8648D1
+edit cheats 4: draws=20 vertices=11730 D1C9A96F77BD84D3
+edit cheats 5: draws=20 vertices=11734 89EB25EE21866A6F
+== pictures worlds vi 1280
+empty: draws=20 vertices=11717 C5B81EEEDA7FB745
+short: draws=20 vertices=11451 986233F6D6067634
+scrolled: draws=20 vertices=12315 9AB72E6482C8BBF2
+hover: draws=20 vertices=11451 EE23DE28BD07BBA3
+hover play: draws=20 vertices=11451 6D3F7EFB046DE623
+focus 1: draws=20 vertices=11451 BA858DAD62BE57DC
+focus 2: draws=20 vertices=11451 69DA96442130398F
+focus 3: draws=20 vertices=11451 7FE85690D53AE27D
+focus 4: draws=20 vertices=11451 44E8F8F5600AC8C6
+focus 5: draws=20 vertices=11451 CB9486EC532C778F
+focus 6: draws=20 vertices=11451 5948F7736E0EEBBA
+focus 7: draws=20 vertices=11455 CBC98939F039BE6F
+focus 8: draws=20 vertices=11451 2827565CE4F66431
+search: draws=20 vertices=10355 748D197657ECF9E6
+question: draws=20 vertices=11443 7EDA8B2791E735C2
+question delete focused: draws=20 vertices=13659 8721D7C8D79EBE9D
+create 0: draws=20 vertices=13602 7FD5367441EAA68B
+create 1: draws=20 vertices=13634 BC85FF7FF9E5C139
+create 2: draws=20 vertices=13630 ECE188CE49C9E86F
+create 3: draws=20 vertices=13630 3D242C0F7060ADB9
+create 4: draws=20 vertices=13630 0CF76A2058BEE5AF
+create 5: draws=20 vertices=13630 9ACDE20825D749B2
+recreate 0: draws=20 vertices=13106 D28EDB9CEE594B65
+recreate 1: draws=20 vertices=13138 25C1C16FD2305BFF
+recreate 2: draws=20 vertices=13134 FCDC40E592CF808B
+recreate 3: draws=20 vertices=13134 6E8C293EF22555FF
+recreate 4: draws=20 vertices=13134 5F45F23CD89BB018
+recreate 5: draws=20 vertices=13134 C432366316A5D9F1
+edit 0: draws=20 vertices=11730 A0DD2E0E3BC2EACF
+edit 1: draws=20 vertices=11742 8B3E3F0936ED88E6
+edit 2: draws=20 vertices=11742 18EC6768C3AD91D2
+edit 3: draws=20 vertices=11742 695688F79969A5FB
+edit 4: draws=20 vertices=11746 CDBB9781146679A8
+edit 5: draws=20 vertices=11742 7DD81D7D4E5A6B23
+edit cheats 0: draws=20 vertices=11738 112E97A9F9C97781
+edit cheats 1: draws=20 vertices=11766 50CD6F00E702FB42
+edit cheats 2: draws=20 vertices=11766 D285A540963D57DA
+edit cheats 3: draws=20 vertices=11766 685EAB46B05FC136
+edit cheats 4: draws=20 vertices=11766 0C1875F97B6539DC
+edit cheats 5: draws=20 vertices=11770 ED60291F68864AF3
+== pictures worlds vi 1920
+empty: draws=20 vertices=11773 D09D400975F69144
+short: draws=20 vertices=11507 5221DC05F2B430FA
+scrolled: draws=20 vertices=12371 E400C0BAEB7D04CE
+hover: draws=20 vertices=11507 FC50162CE15AAD9E
+hover play: draws=20 vertices=11507 97377AD88AF9EBA6
+focus 1: draws=20 vertices=11507 5C1BD69B23B88722
+focus 2: draws=20 vertices=11507 729C4BEA9AB4A0EE
+focus 3: draws=20 vertices=11507 AFB41A994448C28D
+focus 4: draws=20 vertices=11507 6AE344F45037CBE0
+focus 5: draws=20 vertices=11507 77DBF42B16C509F6
+focus 6: draws=20 vertices=11507 938BC0A6E1608851
+focus 7: draws=20 vertices=11511 ABFD726728174E88
+focus 8: draws=20 vertices=11507 334DB7F88490A76F
+search: draws=20 vertices=10411 2EB6C94345DE58F6
+question: draws=20 vertices=11499 AC999ABA46CE4C17
+question delete focused: draws=20 vertices=13715 2389BCF001BD56FE
+create 0: draws=20 vertices=13658 A61E3B395514DB70
+create 1: draws=20 vertices=13690 63ECD77D5085FECC
+create 2: draws=20 vertices=13686 6752210F5221A868
+create 3: draws=20 vertices=13686 D8717900768E0250
+create 4: draws=20 vertices=13686 10C81024D0935BB0
+create 5: draws=20 vertices=13686 983656E5BB286677
+recreate 0: draws=20 vertices=13162 0F7D62A1C8DBB35F
+recreate 1: draws=20 vertices=13194 ACD6B5CF0C77F38D
+recreate 2: draws=20 vertices=13190 6CE913F8E9456634
+recreate 3: draws=20 vertices=13190 5140B2ACBCF8BBB3
+recreate 4: draws=20 vertices=13190 2E228C80E75F9E30
+recreate 5: draws=20 vertices=13190 8531F7D1B13F1905
+edit 0: draws=20 vertices=11786 A09C63353B67F94B
+edit 1: draws=20 vertices=11798 A1C462FAA49B810F
+edit 2: draws=20 vertices=11798 F91B8DF5E68C2179
+edit 3: draws=20 vertices=11798 2E6AF4A3BE40C74E
+edit 4: draws=20 vertices=11802 AA4886A881DDD4AE
+edit 5: draws=20 vertices=11798 F581F6896A7057B1
+edit cheats 0: draws=20 vertices=11794 929B5CE4D0C16EDE
+edit cheats 1: draws=20 vertices=11822 AF347A4D0A3626E6
+edit cheats 2: draws=20 vertices=11822 00662470D8E1A6AB
+edit cheats 3: draws=20 vertices=11822 A30BD5A4D2F9710F
+edit cheats 4: draws=20 vertices=11822 3EABA19526A593D4
+edit cheats 5: draws=20 vertices=11826 E70431674288E73F
+== pictures worlds en 1920
+empty: draws=20 vertices=11737 E3C1FA2849A43F6D
+short: draws=20 vertices=11711 9B75D78894E4F573
+scrolled: draws=20 vertices=12543 CC4579B36F9E65F4
+hover: draws=20 vertices=11711 6C7950A978A80E31
+hover play: draws=20 vertices=11711 35DD1C59738E203B
+focus 1: draws=20 vertices=11711 7BB94F709C2E22F8
+focus 2: draws=20 vertices=11711 12B31D80598963E8
+focus 3: draws=20 vertices=11711 A9B71F92D9FD57B2
+focus 4: draws=20 vertices=11711 3515400168DEAB26
+focus 5: draws=20 vertices=11711 A55D1EA259587B02
+focus 6: draws=20 vertices=11711 91B3550988D6A769
+focus 7: draws=20 vertices=11715 CF7C04AB1D0C2D57
+focus 8: draws=20 vertices=11711 34B886C0789EC538
+search: draws=20 vertices=10575 204EABD53AC369A9
+question: draws=20 vertices=11703 3D05F9D1A1E3B534
+question delete focused: draws=20 vertices=14603 B2063C45A83AB6E1
+create 0: draws=20 vertices=13622 B0D8347CC1CFF08A
+create 1: draws=20 vertices=13654 9A6C4A5001596C28
+create 2: draws=20 vertices=13650 6AA09E63E5C579C9
+create 3: draws=20 vertices=13650 4ADF1EB07840CA0C
+create 4: draws=20 vertices=13650 4D6BA59DD117FC88
+create 5: draws=20 vertices=13650 F9906672518D4832
+recreate 0: draws=20 vertices=13270 E4F164A998184A4F
+recreate 1: draws=20 vertices=13302 C9D4A6066B00AA6C
+recreate 2: draws=20 vertices=13298 3B28806A0762D263
+recreate 3: draws=20 vertices=13298 54FDC9DC89155A8D
+recreate 4: draws=20 vertices=13298 CF12302FD8F1C5B4
+recreate 5: draws=20 vertices=13298 BA3669F1F45CFB63
+edit 0: draws=20 vertices=11750 F1CA6463ACD0FDF0
+edit 1: draws=20 vertices=11762 1D1D065E8364E4BE
+edit 2: draws=20 vertices=11762 7829329F4A084984
+edit 3: draws=20 vertices=11762 3E8649121C875F01
+edit 4: draws=20 vertices=11766 7955F86CAE5D3FFE
+edit 5: draws=20 vertices=11762 086543A7E46851B3
+edit cheats 0: draws=20 vertices=11758 E2DC06A48C4C7412
+edit cheats 1: draws=20 vertices=11786 62B23AA1D802248C
+edit cheats 2: draws=20 vertices=11786 24487CA3C783C36C
+edit cheats 3: draws=20 vertices=11786 ED8067398AF341DA
+edit cheats 4: draws=20 vertices=11786 EFD71CB031201B32
+edit cheats 5: draws=20 vertices=11790 12B91B736C3CC7AF
+== start last played not written
+failed=False error='' local=True notice='The world could not be saved. Check the worlds folder.' scene=- calls=host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters;enter
+later scene=WorldGameplay
+== start starts
+failed=False error='' local=True notice='' scene=- calls=host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters;enter
+later scene=WorldGameplay
+== start cancel signing in
+before: host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET]
+failed=False error='' local=False notice='' scene=- calls=host stop
+later scene=-
+== start cancel leaving
+before: host start[world_0]
+failed=False error='' local=False notice='' scene=- calls=host stop
+later scene=-
+== start cancel entering
+before: host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters
+failed=False error='' local=False notice='' scene=- calls=host stop
+later scene=-
+== start world outdated
+failed=True error='Another version of the game made this world. Create a new one.' local=False notice='' scene=- calls=host stop
+later scene=-
+== start cancel starting
+before: host start[world_0]
+failed=False error='' local=False notice='' scene=- calls=host stop
+later scene=-
+== start hero refused
+failed=True error='The realm is closed.' local=False notice='' scene=- calls=host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters;enter;host stop
+later scene=-
+== start host fails
+failed=True error='Could not start the local world. Please try again.' local=False notice='' scene=- calls=host stop
+later scene=-
+== start world in use
+failed=True error='This world is already open.' local=False notice='' scene=- calls=host stop
+later scene=-
+== start host missing
+failed=True error='Could not find the local world server executable.' local=False notice='' scene=- calls=host stop
+later scene=-
+== start sign in refused
+failed=True error='Invalid username or password.' local=False notice='' scene=- calls=login[:0,,];host start[world_0];touch[world_0];login;host stop
+later scene=-
+== pictures loading vi 1280
+starting 1: draws=19 vertices=8760 6F4D1B2552A804BF
+starting 8: draws=19 vertices=8780 02C598F99A59F4FD
+starting 200: draws=19 vertices=9228 A7F3B9B23A2A0B2F
+authenticating 12: draws=19 vertices=8960 E6C03056E18FD404
+entering 12: draws=19 vertices=9364 611DB1B3D05FC978
+finalizing 1: draws=19 vertices=8560 205FB64FC7225DAB
+finalizing 200: draws=19 vertices=8700 A036302F1816F023
+failed one line: draws=20 vertices=8704 DDB7F46023E84E10
+failed two lines: draws=20 vertices=12664 4DE05EBB81984A5E
+== pictures loading en 1920
+starting 1: draws=19 vertices=8636 2658A6BAB699E7AC
+starting 8: draws=19 vertices=8656 9D97834980CC28C2
+starting 200: draws=19 vertices=9104 9456E6432E7967FE
+authenticating 12: draws=19 vertices=9052 431B3DB066637F07
+entering 12: draws=19 vertices=9240 FA06424765960294
+finalizing 1: draws=19 vertices=8652 CA91060CBF4AF2C8
+finalizing 200: draws=19 vertices=8792 9C7B325C71FC0216
+failed one line: draws=20 vertices=8652 9CD56DB045DFDCA4
+failed two lines: draws=20 vertices=12612 7B05D4759C8302A8
+== pictures loading en 1280
+starting 1: draws=19 vertices=8580 C3CBDF68E4996004
+starting 8: draws=19 vertices=8600 9177F7F6DD8953C2
+starting 200: draws=19 vertices=9048 F44A58B924783B74
+authenticating 12: draws=19 vertices=8996 B46C1F682DA5022A
+entering 12: draws=19 vertices=9184 62EFA08B5F59336E
+finalizing 1: draws=19 vertices=8596 954B661C3C44C358
+finalizing 200: draws=19 vertices=8736 0B6F4F5FDC87B850
+failed one line: draws=20 vertices=8596 AC5FD1B9ADF94F2D
+failed two lines: draws=20 vertices=12556 41BC6D032AEBCF36
+== pictures loading vi 1920
+starting 1: draws=19 vertices=8816 7D873DB6A0D459C2
+starting 8: draws=19 vertices=8836 872F61E26DFC2557
+starting 200: draws=19 vertices=9284 517ECAFBA2D6521E
+authenticating 12: draws=19 vertices=9016 38DE9411E6199A8C
+entering 12: draws=19 vertices=9420 CE494274C31F9FDA
+finalizing 1: draws=19 vertices=8616 513F1E9C5F5EAC85
+finalizing 200: draws=19 vertices=8756 A14D6BBE343D85A5
+failed one line: draws=20 vertices=8760 E5E066D0D570F8DC
+failed two lines: draws=20 vertices=12720 80BB51D93A437FC9
