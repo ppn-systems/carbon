@@ -75,7 +75,7 @@ public sealed class CommandUxTests
     }
 
     [Fact]
-    public void CommandSuggestionProvider_SuggestsVerbsSubcommandsAndPlayers()
+    public void CommandCompletion_SuggestsVerbsSubcommandsAndPlayers()
     {
         List<CommandTreeEntry> serverCommands = WithTeleport(ServerCommandTree.ForOwner());
         CommandCompletionContext context = new(["Alice", "Bob"], [], [], [], [], []);
@@ -206,7 +206,7 @@ public sealed class CommandUxTests
     }
 
     [Fact]
-    public void CommandSuggestionProvider_SuggestsMinecraftSelectorsAndRelativeCoordinates()
+    public void CommandCompletion_SuggestsMinecraftSelectorsAndRelativeCoordinates()
     {
         List<CommandTreeEntry> serverCommands = ServerCommandTree.ForOwner();
         CommandCompletionContext context = new(["Alice", "Bob"], [], [], [], [], []);
@@ -230,7 +230,7 @@ public sealed class CommandUxTests
     }
 
     [Fact]
-    public void CommandSuggestionProvider_SuggestsSyncedCatalogsAliasesAndLocationTargets()
+    public void CommandCompletion_SuggestsSyncedCatalogsAliasesAndLocationTargets()
     {
         List<CommandTreeEntry> serverCommands = WithTeleport(ServerCommandTree.ForOwner());
 
@@ -299,7 +299,7 @@ public sealed class CommandUxTests
     }
 
     [Fact]
-    public void CommandSuggestionProvider_RestrictsSingleAccountAndUnbanTargets()
+    public void CommandCompletion_RestrictsSingleAccountAndUnbanTargets()
     {
         List<CommandTreeEntry> serverCommands = ServerCommandTree.ForOwner();
         CommandCompletionContext context = new(["Alice"], [], [], [], [], []);
