@@ -48,6 +48,7 @@ internal sealed class BaseDefenceService
     public ShutdownDoors Doors { get; init; } = new();
 
     private readonly PlayerRegistry _players;
+    private readonly Func<int, int, bool> _isOpenToSpawn;
     private readonly WorldSimulation _simulation;
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
@@ -131,6 +132,7 @@ internal sealed class BaseDefenceService
         _monsterLayer = monsterLayer;
         _playerLayer = playerLayer;
         _clock = clock;
+        _isOpenToSpawn = (x, y) => chunkWorld.NavGrid.IsWalkable(x, y) && !chunkWorld.Buildings.TryGetStructure(x, y, out _);
         _changes = changes;
         _bags = bags;
         _deeds = deeds;
@@ -231,11 +233,11 @@ internal sealed class BaseDefenceService
             }
         }
 
-        DefenceBattle battle = new(postX, postY, ownerId, state.SourceCharacter.Id, level);
+        DefenceBattle battle = new(postX, postY, ownerId, state.SourceCharacter.Id, level, this.DefenceRules);
         _defence.Battles.Add(battle);
         _marks.Set(postX, postY, DefenceMark.Running(ownerId, state.SourceCharacter.Id));
         _changes.MarkExchanged(state); // the horn leaves the bag for the mark, so both are saved together
-        this.SpawnWaveLocked(battle, 0);
+        this.SpawnWaveLocked(battle);
         this.PushDefenceStatusLocked(battle, DefencePhase.Active);
         return true;
     }
@@ -259,35 +261,33 @@ internal sealed class BaseDefenceService
         for (int i = _defence.Battles.Count - 1; i >= 0; i--)
         {
             DefenceBattle battle = _defence.Battles[i];
-            if (!_posts.Stands(battle.PostX, battle.PostY))
+            RaidVerdict verdict = battle.Clock.Tick(_posts.Stands(battle.PostX, battle.PostY), _tickRate);
+            if (verdict == RaidVerdict.SecondPassed)
             {
-                this.EndDefenceLocked(battle, DefencePhase.PostFallen);
-                continue;
+                this.PruneBattleMonstersLocked(battle);
+                verdict = battle.Clock.Second(_defenders.Holds(battle), battle.Monsters.Count);
             }
 
-            if (++battle.Ticks % _tickRate != 0UL)
+            switch (verdict)
             {
-                continue;
-            }
-
-            this.PruneBattleMonstersLocked(battle);
-            battle.AbsentSeconds = _defenders.Holds(battle) ? 0 : battle.AbsentSeconds + 1;
-            if (battle.AbsentSeconds >= this.DefenceRules.PresenceGraceSeconds)
-            {
-                this.EndDefenceLocked(battle, DefencePhase.Abandoned);
-                continue;
-            }
-
-            battle.WaveSeconds++;
-            if (battle.Monsters.Count == 0 || battle.WaveSeconds >= this.DefenceRules.WaveSeconds)
-            {
-                if (battle.Wave + 1 >= this.DefenceRules.WaveSizes.Count)
-                {
+                case RaidVerdict.PostFallen:
+                    this.EndDefenceLocked(battle, DefencePhase.PostFallen);
+                    continue;
+                case RaidVerdict.Abandoned:
+                    this.EndDefenceLocked(battle, DefencePhase.Abandoned);
+                    continue;
+                case RaidVerdict.Won:
                     this.EndDefenceLocked(battle, DefencePhase.Won);
                     continue;
-                }
-
-                this.SpawnWaveLocked(battle, battle.Wave + 1);
+                case RaidVerdict.NextWave:
+                    this.SpawnWaveLocked(battle);
+                    break;
+                case RaidVerdict.Fighting:
+                    break;
+                case RaidVerdict.Waiting:
+                case RaidVerdict.SecondPassed:
+                default:
+                    continue;
             }
 
             this.StepSiegeLocked(battle);
@@ -311,20 +311,17 @@ internal sealed class BaseDefenceService
         }
     }
 
-    private void SpawnWaveLocked(DefenceBattle battle, int wave)
+    private void SpawnWaveLocked(DefenceBattle battle)
     {
         DefenceRules rules = this.DefenceRules;
-        battle.Wave = wave;
-        battle.WaveSeconds = 0;
-        int size = rules.WaveSizes[wave];
-        bool isLast = wave == rules.WaveSizes.Count - 1;
+        int size = battle.Clock.WaveSize;
         Vector2 post = new((battle.PostX + 0.5f) * _tileSize, (battle.PostY + 0.5f) * _tileSize);
         ulong stream = ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY;
         DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.Defence, _clock.CurrentTick, stream);
         for (int i = 0; i < size; i++)
         {
-            bool isElite = isLast && i == size - 1;
-            string id = isElite ? rules.EliteMonster : rules.Monsters[random.NextInt(0, rules.Monsters.Count)];
+            bool isElite = WaveRoster.IsElite(battle.Clock, i);
+            string id = WaveRoster.Pick(rules, isElite, ref random);
             if (!_creatureCatalog.TryGetIndex(id, out ushort index))
             {
                 continue;
@@ -350,21 +347,7 @@ internal sealed class BaseDefenceService
 
     private Vector2 PickWaveSpawnLocked(DefenceBattle battle, ref DeterministicRandom random)
     {
-        DefenceRules rules = this.DefenceRules;
-        int tileX = battle.PostX;
-        int tileY = battle.PostY;
-        for (int attempt = 0; attempt < 32; attempt++)
-        {
-            float angle = random.NextFloat() * MathF.Tau;
-            float distance = rules.SpawnMinTiles + (random.NextFloat() * (rules.SpawnMaxTiles - rules.SpawnMinTiles));
-            tileX = battle.PostX + (int)MathF.Round(MathF.Cos(angle) * distance);
-            tileY = battle.PostY + (int)MathF.Round(MathF.Sin(angle) * distance);
-            if (_chunkWorld.NavGrid.IsWalkable(tileX, tileY) && !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out _))
-            {
-                break;
-            }
-        }
-
+        (int tileX, int tileY) = SpawnRing.Pick(this.DefenceRules, battle.PostX, battle.PostY, ref random, _isOpenToSpawn);
         return new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
     }
 
@@ -504,11 +487,11 @@ internal sealed class BaseDefenceService
             phase,
             battle.PostX,
             battle.PostY,
-            (byte)(battle.Wave + 1),
-            (byte)this.DefenceRules.WaveSizes.Count,
+            (byte)(battle.Clock.Wave + 1),
+            (byte)battle.Clock.WaveCount,
             (ushort)battle.Monsters.Count,
             _posts.DurabilityFraction(battle.PostX, battle.PostY),
-            (ushort)Math.Max(0, this.DefenceRules.WaveSeconds - battle.WaveSeconds));
+            (ushort)battle.Clock.SecondsLeft);
         foreach (KeyValuePair<ulong, PlayerState> entry in _players)
         {
             if (entry.Value.SourceCharacter.Id == battle.CharacterId ||
