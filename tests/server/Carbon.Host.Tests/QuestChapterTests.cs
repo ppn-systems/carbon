@@ -62,7 +62,7 @@ public sealed class QuestChapterTests
     public void Skip_InCreativeMode_IsForbidden()
     {
         QuestWorldFixture f = new(quest: QuestWorldFixture.QuestAt("together_boss"));
-        f.World.Creative.SetPlayerCreativeModeLocked(f.Hero, creative: true);
+        f.World.CreativeModes.SetCreativeLocked(f.Hero, creative: true);
 
         f.World.TrySkipQuest(Conn).Should().Be(OpStatus.Forbidden);
     }

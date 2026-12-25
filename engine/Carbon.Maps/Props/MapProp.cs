@@ -47,7 +47,13 @@ public readonly record struct MapProp(
     /// </summary>
     public Vector2 CollisionCenter => IsTree(this.Type)
         ? new Vector2(this.WorldPositionX, this.WorldPositionY + (12f * (this.Radius > 0.1f ? this.Radius / 24f : this.Scale)))
-        : this.WorldPosition;
+        : this.StandsOnOrigin ? new Vector2(this.WorldPositionX, this.WorldPositionY - (this.CollisionRadius * 0.5f)) : this.WorldPosition;
+
+    /// <summary>
+    /// Gets a value indicating whether the prop's art is drawn up from its origin (the cactus): its footprint is the
+    /// origin, and its collider and marks are lifted with the art.
+    /// </summary>
+    public bool StandsOnOrigin => this.Type != MapPropKind.None && SpecFor(this.Type).Anchor == FootprintAnchor.Origin;
 
     /// <summary>
     /// Gets a value indicating whether this prop acts as a physical collision obstacle on the ground.
@@ -98,7 +104,7 @@ public readonly record struct MapProp(
         new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 22f),      // 5: BirchTree
         new(PropCategory.Flora, true, PropDestructibility.Create(620f, 1), FootprintAnchor.ScaledOffset, 20f),      // 6: WillowTree
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.ScaledOffset, 18f),      // 7: DeadTree
-        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.ScaledOffset, 20f),      // 8: Cactus
+        new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Origin, 0f),             // 8: Cactus
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 9: Bush
         new(PropCategory.Flora, false, PropDestructibility.Create(90f, 0), FootprintAnchor.Radius, 0f),             // 10: MushroomCluster
         new(PropCategory.Mineral, false, PropDestructibility.Create(820f, 1), FootprintAnchor.CollisionOrRadius, 0f), // 11: CopperVein

@@ -15,23 +15,27 @@ namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// The torches that light a rift room, so its monsters and floor stay readable under the dungeon dark. Decoration of the
-/// client only, with no collision: a tall flame on a post and a broad pool of light. Allocation-free.
+/// client only, with no collision: a tall flame on a post and a broad pale pool of light. Allocation-free.
 /// </summary>
 internal static class RiftTorchRenderer
 {
     /// <summary>Torches of one room.</summary>
     public const int Count = 6;
 
-    // A torch's own light barely lifts the dungeon dark across a room this wide; each one adds a broad, soft pool.
-    private const float PoolRadius = 320f;
+    // A torch's own light barely lifts the dungeon dark across a room this wide; each one adds a broad, soft pool, so
+    // floor, heroes and monsters read everywhere and only the corners stay dark.
+    private const float PoolRadius = 360f;
     private const float PoolIntensity = 0.85f;
+
+    // The flame keeps a small warm glow of its own; at a full torch's strength it washes the floor yellow.
+    private const float FlameShare = 0.3f;
     private const int Near = 4;
     private const int Far = RiftArenaLayout.RoomSize - 1 - Near;
     private const int Middle = RiftArenaLayout.RoomSize / 2;
     private const int PostColumns = 2;
     private const int PostRows = 9;
 
-    private static readonly ColorRgba s_pool = new(255, 214, 160, 255);
+    private static readonly ColorRgba s_pool = new(0xDC, 0xE8, 0xDC, 255);
     private static readonly ColorRgba s_post = new(0x2B, 0x24, 0x20);
 
     /// <summary>Writes the torch tiles of the room the player stands in during a run.</summary>
@@ -81,7 +85,7 @@ internal static class RiftTorchRenderer
             if (scene.CollectLights)
             {
                 lights.Add(new PointLight(new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), PoolRadius, s_pool, PoolIntensity));
-                StationLights.Shine(lights, in flameLight, flame - new Vector2(0f, cell * 6f), scene.Time, seed, scene.SteadyLight, in view);
+                StationLights.Shine(lights, in flameLight, flame - new Vector2(0f, cell * 6f), scene.Time, seed, scene.SteadyLight, in view, FlameShare);
             }
         }
     }

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -12,15 +11,18 @@ internal sealed class OverheadSky(Wilds wilds)
 {
     private readonly SnowField _snow = new();
 
+    /// <summary>Gets the flocks of the land and their shadows.</summary>
+    public LandBirdPainter Birds { get; } = new();
+
     /// <summary>Gets the falling rain.</summary>
     public RainField Rain { get; } = new();
 
-    /// <summary>Draws over the view; a town in the sky has flocks of its own, so it asks for no <paramref name="birds"/>.</summary>
+    /// <summary>Draws over the view; where no flock flies (a town in the sky, a cave, under water) it asks for no <paramref name="birds"/>.</summary>
     public void Draw(GeometryBatch batch, in SkyFrame sky, float minX, float minY, float maxX, float maxY, bool birds = true)
     {
         if (birds)
         {
-            AmbientLife.DrawSky(batch, sky.Time, new Vector2(minX, minY), new Vector2(maxX, maxY), AmbientLife.DayActivity(sky.Night, sky.Rain));
+            this.Birds.Draw(batch, in sky, new RectangleF(minX, minY, maxX - minX, maxY - minY));
         }
 
         if (sky.Rain > 0.02f)
