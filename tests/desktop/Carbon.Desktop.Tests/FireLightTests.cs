@@ -303,6 +303,27 @@ public sealed class FireLightTests
     }
 
     [Fact]
+    public void StallLamp_ShinesTheColourAndFlickerOfTheOneTable()
+    {
+        ChunkWorld2D world = Loaded();
+        world.Buildings.ForcePlaceStructure(5, 5, StructureKind.RoofPillar);
+        PillarLampRenderer lamps = new();
+        using GeometryCapture capture = new();
+        List<PointLight> lights = [];
+        FireScene scene = new(1.3f, 1.5f, 0f, true, false, false, true);
+        RectangleF view = new(-1000f, -1000f, 2000f, 2000f);
+
+        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, lights, in view, in scene, 1f));
+
+        StationLights.TryGet(StructureKind.Campfire, out StationLight fire).Should().BeTrue();
+        StationLights.StallLamp.Color.Should().Be(fire.Color);
+        List<PointLight> expected = [];
+        StationLight lamp = StationLights.StallLamp;
+        StationLights.Shine(expected, in lamp, lamps.Lamps[0], 1.3f, AmbientAnimator.Hash01(2003u, 0), steady: false, in view);
+        lights.Should().Equal(expected);
+    }
+
+    [Fact]
     public void Lanterns_HangOnAVillage_AndNotOnAPillarAPlayerBuilt()
     {
         ProceduralWorldGenerator generator = new(1337UL);

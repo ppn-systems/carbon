@@ -40,6 +40,12 @@ internal static class StationLights
 
     private static readonly StructureKind[] s_kinds = Array.ConvertAll(s_table, static row => row.Kind);
 
+    /// <summary>
+    /// Gets the light of a stall's lantern, which hangs on a pillar and has no tile offset of its own: a fire's colour,
+    /// wider and softer, because two campfires and a lamp often meet.
+    /// </summary>
+    public static StationLight StallLamp => new(default, 140f, 0.55f, s_fire, LampFlicker);
+
     /// <summary>Gets the kinds that give light.</summary>
     public static ReadOnlySpan<StructureKind> Kinds => s_kinds;
 
