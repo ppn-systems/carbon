@@ -68,6 +68,12 @@ public abstract class SqlDatabase
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
+    /// <summary>The expression of the larger of two values.</summary>
+    /// <param name="first">One expression.</param>
+    /// <param name="second">The other expression.</param>
+    /// <returns>The SQL text.</returns>
+    public abstract string Larger(string first, string second);
+
     /// <summary>Updates character rows inside an open transaction, as the character store writes them.</summary>
     /// <param name="conn">Open connection.</param>
     /// <param name="tx">The commit's transaction.</param>

@@ -141,6 +141,8 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
 
         public override DateTimeOffset ReadTime(DbDataReader reader, int ordinal) => throw new NotSupportedException();
 
+        public override string Larger(string first, string second) => throw new NotSupportedException();
+
         protected override Task UpdateCharacterRowsAsync(
             DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct) =>
             Task.CompletedTask;

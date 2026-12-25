@@ -71,6 +71,9 @@ public sealed class PostgresDatabase : SqlDatabase
     }
 
     /// <inheritdoc/>
+    public override string Larger(string first, string second) => $"GREATEST({first}, {second})";
+
+    /// <inheritdoc/>
     protected override Task UpdateCharacterRowsAsync(
         DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct) =>
         PostgresCharacterStore.WriteBatchAsync((NpgsqlConnection)conn, (NpgsqlTransaction)tx, characters, requireRows, ct);

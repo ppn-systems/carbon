@@ -66,6 +66,9 @@ public sealed class SqliteDatabase : SqlDatabase
     }
 
     /// <inheritdoc/>
+    public override string Larger(string first, string second) => $"MAX({first}, {second})";
+
+    /// <inheritdoc/>
     protected override Task UpdateCharacterRowsAsync(
         DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct) =>
         SqliteCharacterStore.WriteBatchAsync((SqliteConnection)conn, (SqliteTransaction)tx, characters, requireRows, ct);
