@@ -131,11 +131,11 @@ public sealed class LunarAndBloodMoonTests
     {
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 1,
-            sink: new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink());
+            sink: new RecordingOutboundSink());
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink =
-            (AuthoritativeWorldMultiplayerTests.RecordingOutboundSink)world.OutboundSink;
+        RecordingOutboundSink sink =
+            (RecordingOutboundSink)world.OutboundSink;
 
         FakeClock clock = new();
         RoleCatalog roles = RoleCatalog.CreateDefault();

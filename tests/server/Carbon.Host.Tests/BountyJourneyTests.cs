@@ -21,9 +21,8 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -164,21 +163,10 @@ public sealed class BountyJourneyTests
         public static async Task<Journey> StartAsync()
         {
             Journey j = new();
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
                 BountyStore = j.Store,
                 Entropy = TestGameplayEntropy.Create(1UL),
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
             });
             j.Home = directory.Worlds.Single(w => w.WorldId == "overworld");
             j.Away = directory.Worlds.Single(w => w.WorldId == "skyhaven");

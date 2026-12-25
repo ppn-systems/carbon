@@ -17,8 +17,8 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -162,7 +162,7 @@ public sealed class BoatWorldTests
     [Fact]
     public void SelectingABoat_TellsOtherClientsThroughTheHeldItem()
     {
-        (AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, PlayerState state) =
+        (AuthoritativeWorld world, RecordingOutboundSink sink, PlayerState state) =
             Enter(WaterDepthTier.Medium, held: Sword, bagged: SailBoat);
         _ = world.TryEnterWorld(2UL, Character(Position(world, state), new InventoryContainer(PlayerInventoryLayout.TotalCapacity)));
         world.StepFixedTick();
@@ -222,23 +222,22 @@ public sealed class BoatWorldTests
 
     private static Vector2 Position(AuthoritativeWorld world, PlayerState state) => world.Simulation.Entities.GetTransform(state.Entity).Position;
 
-    private static (AuthoritativeWorld World, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink, PlayerState State) Enter(
+    private static (AuthoritativeWorld World, RecordingOutboundSink Sink, PlayerState State) Enter(
         WaterDepthTier tier,
         uint held,
         uint bagged,
         float durability = 0f,
         int direction = 1)
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = new(
-            42UL,
-            Tile,
-            Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency,
-            TickRate,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            entropy: TestGameplayEntropy.Create(7UL));
+        RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            WorldSeed = 42UL,
+            TileSize = Tile,
+            Frequency = Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency,
+            TickRate = TickRate,
+            Entropy = TestGameplayEntropy.Create(7UL),
+        });
         float depth = tier switch
         {
             WaterDepthTier.Dry => 0f,

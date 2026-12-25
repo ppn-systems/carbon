@@ -116,7 +116,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
 
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 1,
-            sink: new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink());
+            sink: new RecordingOutboundSink());
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
 

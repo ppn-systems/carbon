@@ -20,6 +20,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -181,14 +182,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private static AuthoritativeWorld CreateServerWorld()
     {
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            Substitute.For<global::Carbon.Abstractions.World.Sinks.IWorldOutboundSink>());
+        AuthoritativeWorld world = TestWorld.Create(Substitute.For<global::Carbon.Abstractions.World.Sinks.IWorldOutboundSink>());
         CharacterRecord record = new(
             Guid.Parse("10700000-0000-0000-0000-000000000003"),
             Guid.NewGuid(),

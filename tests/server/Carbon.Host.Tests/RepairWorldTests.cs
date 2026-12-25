@@ -32,6 +32,7 @@ using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Settlements.Buildings;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -233,19 +234,16 @@ public sealed class RepairWorldTests
             _factory = factory;
             this.Economy = economy;
             this.Characters = new SqliteCharacterStore(factory);
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                this.Characters,
-                this.Sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = this.Characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
         }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public GameEconomy Economy { get; }
 

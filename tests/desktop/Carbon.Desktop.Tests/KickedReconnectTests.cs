@@ -100,14 +100,15 @@ public sealed class KickedReconnectTests
             TcpPort = tcpPort,
             UdpPort = FreeUdpPort(),
         };
-        AuthoritativeWorld world = new(
-            options.WorldSeed,
-            options.TileSize,
-            options.Frequency,
-            options.TickRate,
-            new SqliteChunkDeltaStore(database),
-            characters,
-            new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance));
+        AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+        {
+            WorldSeed = options.WorldSeed,
+            TileSize = options.TileSize,
+            Frequency = options.Frequency,
+            TickRate = options.TickRate,
+            ChunkDeltaStore = new SqliteChunkDeltaStore(database),
+            CharacterStore = characters,
+        });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
         RoleCommandAuthorization authorization = new(RoleCatalog.CreateDefault());

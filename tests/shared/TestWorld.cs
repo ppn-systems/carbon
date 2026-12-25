@@ -2,9 +2,23 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
+using Carbon.Application.World.Entropy;
+using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Common;
+using Carbon.Creatures;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Worlds;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Config;
+using Carbon.Progression.Quests;
+using Carbon.Progression.Skills;
+using Carbon.Survival.Config;
+using Carbon.Survival.Food;
+using Carbon.Survival.Stamina;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -17,20 +31,56 @@ internal static class TestWorld
     public const int TickRate = 30;
 
     /// <summary>
-    /// The overworld of the shipped catalog at 30 Hz, with stores that keep nothing and no log. A test changes what it
-    /// cares about with a <c>with</c> expression.
+    /// The overworld of the shipped catalog at 30 Hz, with the shipped rules, stores that keep nothing and no log.
+    /// A test changes what it cares about with a <c>with</c> expression. No economy and no optional store means that
+    /// feature is off.
     /// </summary>
-    public static AuthoritativeWorldDependencies Dependencies(IWorldOutboundSink outbound) => new()
+    public static AuthoritativeWorldDependencies Dependencies(IWorldOutboundSink outbound)
     {
-        WorldSeed = 1337UL,
-        TileSize = 32f,
-        Frequency = 0.0008f,
-        TickRate = TickRate,
-        ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-        CharacterStore = Substitute.For<ICharacterStore>(),
-        OutboundSink = outbound,
-        Logger = NullLogger.Instance,
-    };
+        NeedsConfig needs = new();
+        return new AuthoritativeWorldDependencies
+        {
+            WorldId = "overworld",
+            WorldKind = WorldKind.Overworld,
+            GeneratorKind = "procedural",
+            WorldSeed = 1337UL,
+            TileSize = 32f,
+            Frequency = 0.0008f,
+            TickRate = TickRate,
+            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
+            CharacterStore = Substitute.For<ICharacterStore>(),
+            OutboundSink = outbound,
+            Time = TimeProvider.System,
+            NeedsConfig = needs,
+            FoodCatalog = new FoodCatalog([], needs.FoodMax),
+            Economy = null,
+            StructureCatalog = StructureCatalog.LoadEmbedded(),
+            Creatures = CreatureContent.LoadDefault(),
+            Progression = ProgressionConfig.LoadShippedDefaults(),
+            TraderStock = null,
+            Entropy = GameplayEntropy.CreateEphemeral(TickRate),
+            StatusEffects = StatusEffectCatalog.LoadShippedDefaults(),
+            Stamina = StaminaConfig.LoadShippedDefaults(),
+            PropRegrowth = PropRegrowthRules.LoadEmbedded(),
+            Skills = SkillBookCatalog.Embedded,
+            Npcs = NpcCatalog.Embedded,
+            Quests = QuestCatalog.Embedded,
+            Logger = NullLogger.Instance,
+            NameMask = null,
+            BuildPermissions = null,
+            BountyStore = null,
+            CodexStore = null,
+            TreasureStore = null,
+            Farming = null,
+            FarmingOdds = null,
+            FarmPlots = null,
+            TowerStore = null,
+            RiftStore = null,
+            Weather = null,
+            ClosedArrivalGround = false,
+            Doors = new ShutdownDoors(),
+        };
+    }
 
     /// <summary>The same for one world of a catalog.</summary>
     public static AuthoritativeWorldDependencies Dependencies(WorldTemplate template, IWorldOutboundSink outbound) =>
@@ -46,8 +96,11 @@ internal static class TestWorld
 
     /// <summary>One world.</summary>
     public static AuthoritativeWorld Create(
-        IWorldOutboundSink outbound, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies> configure) =>
-        new(configure(Dependencies(outbound)));
+        IWorldOutboundSink outbound, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? configure = null)
+    {
+        AuthoritativeWorldDependencies dependencies = Dependencies(outbound);
+        return new AuthoritativeWorld(configure?.Invoke(dependencies) ?? dependencies);
+    }
 
     /// <summary>Every world of the shipped catalog.</summary>
     public static WorldDirectory CreateDirectory(

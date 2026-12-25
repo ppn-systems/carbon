@@ -28,10 +28,9 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -322,16 +321,11 @@ public sealed class BountyAndWaystoneTests
             this.Service = new BountyService(
                 new GameplayEntropy(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30),
                 new InMemoryBountyStore());
-            _world = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                Substitute.For<IChunkDeltaStore>(),
-                Substitute.For<ICharacterStore>(),
-                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1UL));
+            _world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            {
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1UL),
+            });
             _world.BountyCoordinator.SetBountyService(this.Service);
 
             Vector2 spawn = _world.DefaultSpawnWorldPosition;
@@ -435,20 +429,11 @@ public sealed class BountyAndWaystoneTests
                 WorldId: "overworld");
             _ = await characters.TryCreateAsync(starter);
 
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
                 BountyStore = bountyStore,
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
             });
 
             await directory.InitializeAllFromStoreAsync();

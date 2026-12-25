@@ -15,10 +15,10 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -113,18 +113,15 @@ public sealed class CodexAndWardrobeServerTests
         _ = await characters.TryCreateAsync(starter);
 
         StatusRecordingSink sink = new();
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
+            WorldSeed = 0UL,
             WorldId = "skyhaven",
             WorldKind = WorldKind.TownHub,
             GeneratorKind = "town_hub",
-            TileSize = 32f,
-            TickRate = 30,
             ChunkDeltaStore = chunkDeltas,
             CharacterStore = characters,
             CodexStore = codexStore,
-            OutboundSink = sink,
-            Logger = NullLogger.Instance,
         });
 
         await world.InitializeFromStoreAsync();

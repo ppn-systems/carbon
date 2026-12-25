@@ -40,6 +40,7 @@ using Nalix.Runtime.Middleware.Standard;
 using Nalix.Runtime.Options;
 using Nalix.Runtime.Throttling;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -170,7 +171,7 @@ public sealed class SharedAddressLiveTests
             CreatureContent creatures = CreatureContent.LoadDefault();
             creatures.Spawning.PlayerBudget = 0;
             SessionTransportRegistry transports = new();
-            host._world = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            host._world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
             {
                 WorldSeed = options.WorldSeed,
                 TileSize = options.TileSize,
@@ -178,7 +179,6 @@ public sealed class SharedAddressLiveTests
                 TickRate = options.TickRate,
                 ChunkDeltaStore = new SqliteChunkDeltaStore(host._database),
                 CharacterStore = characters,
-                OutboundSink = new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance),
                 Economy = GameEconomy.LoadFromDirectory(config),
                 Creatures = creatures,
             });

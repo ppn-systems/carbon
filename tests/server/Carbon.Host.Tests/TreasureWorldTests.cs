@@ -37,6 +37,7 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -574,17 +575,12 @@ public sealed class TreasureWorldTests
             this.Store = store ?? new InMemoryTreasureHuntStore();
             this.MapId = economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
             this.PotionId = (ushort)economy.ItemRules.ItemCatalog.ResolveId("small_health_potion");
-            this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.Sink = new RecordingOutboundSink();
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
                 WorldKind = worldKind,
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
                 TickRate = TickRate,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = characters ?? Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Economy = economy,
                 Creatures = creatures,
                 TreasureStore = this.Store,
@@ -661,7 +657,7 @@ public sealed class TreasureWorldTests
 
         private readonly CreatureContent _creatures;
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+        public RecordingOutboundSink Sink { get; }
 
         public ITreasureHuntStore Store { get; }
 

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
@@ -28,9 +27,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -204,7 +201,7 @@ internal sealed class RiftWorldFixture : IDisposable
 
     public PlayerState State(Hero hero)
     {
-        PlayerRegistry players = (PlayerRegistry)Field(this.WorldOf(hero), "_players");
+        PlayerRegistry players = WorldProbe.Players(this.WorldOf(hero));
         players.TryGetByConnection(hero.Connection, out PlayerState? state).Should().BeTrue();
         return state!;
     }
@@ -229,15 +226,7 @@ internal sealed class RiftWorldFixture : IDisposable
         this.Move(hero, Simulation(this.Town).Entities.GetTransform(Entity(this.Town, this.KeeperNetworkId)).Position);
 
     /// <summary>Kills a player by the server's own death path.</summary>
-    public void Kill(Hero hero)
-    {
-        AuthoritativeWorld world = this.WorldOf(hero);
-        lock (typeof(AuthoritativeWorld).GetField("_gate", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!)
-        {
-            _ = typeof(AuthoritativeWorld).GetMethod("KillPlayerLocked", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(world, [this.State(hero), 0UL, this.Position(hero), DeathCause.Unknown]);
-        }
-    }
+    public void Kill(Hero hero) => WorldProbe.Kill(this.WorldOf(hero), this.State(hero));
 
     /// <summary>Saves the character and drops the connection, the way a lost link does.</summary>
     public async Task<CharacterRecord> DisconnectAsync(Hero hero)
@@ -267,12 +256,9 @@ internal sealed class RiftWorldFixture : IDisposable
         return entity;
     }
 
-    private static object Field(AuthoritativeWorld world, string name) =>
-        typeof(AuthoritativeWorld).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
+    private static WorldSimulation Simulation(AuthoritativeWorld world) => world.Simulation;
 
-    private static WorldSimulation Simulation(AuthoritativeWorld world) => (WorldSimulation)Field(world, "_simulation");
-
-    private static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) => (Dictionary<ulong, NpcActorProfile>)Field(world, "_actorsByNetworkId");
+    private static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) => WorldProbe.Actors(world);
 
     private static GameEconomy LoadShortTimedEconomy()
     {
@@ -301,23 +287,13 @@ internal sealed class RiftWorldFixture : IDisposable
     {
         this.Notices = new PartyFixture.FakeNotices();
         this.Parties = new PartyService(new PartyRules(), new PartyFixture.FakeSink(), this.Notices, time: this.Time);
-        this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
             TickRate = TickRate,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = this.Sink,
             Economy = Economy,
             Entropy = TestGameplayEntropy.Create(106UL),
             RiftStore = this.Store,
             Time = this.Time,
-            Logger = NullLogger.Instance,
         });
         this.Directory.AttachParties(this.Parties);
         _ = this.Directory.TryGetWorld("rift", out AuthoritativeWorld? rift);
