@@ -299,11 +299,11 @@ public sealed class TerrainGroundAndShoreTests
     [InlineData(BiomeKind.BeachSand, 0, true)]
     public void Paint_TileBesideTheEndOfAShore_GetsItsBandsOnlyOnTheSameGround(BiomeKind biome, byte height, bool painted)
     {
-        // Sand meets water along x = 16; south of row 16 the land is the tile under test.
+        // Sand meets water along x = 16 and the coast ends at row 16: the band's round cap reaches into the tile under test.
         ChunkWorld2D world = new(
             new BiomeGridGenerator(
-                (x, y) => x >= 16 ? BiomeKind.ShallowWater : y < 16 ? BiomeKind.BeachSand : biome,
-                (x, y) => x < 16 && y >= 16 ? height : (byte)0),
+                (x, y) => y >= 16 ? biome : x >= 16 ? BiomeKind.ShallowWater : BiomeKind.BeachSand,
+                (_, y) => y >= 16 ? height : (byte)0),
             tileSize: TileSize);
         ChunkGroundSampler ground = new();
         ground.Fill(world.GetOrCreateChunk(0, 0), world);
