@@ -11,12 +11,15 @@ using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
-/// <summary>A middle click in Creative Mode takes what stands under the cursor into the selected slot (ADR-078).</summary>
-internal sealed class CreativePickPress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
+/// <summary>
+/// A middle click in Creative Mode takes what stands under the cursor into the selected slot (ADR-078); on the HUD it
+/// picks nothing.
+/// </summary>
+internal sealed class CreativePickPress(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {
-        if (!press.Input.MiddleClickPressed || !session.IsLocalPlayerCreative)
+        if (!press.Input.MiddleClickPressed || !session.IsLocalPlayerCreative || pointer.IsOver(in press))
         {
             return false;
         }

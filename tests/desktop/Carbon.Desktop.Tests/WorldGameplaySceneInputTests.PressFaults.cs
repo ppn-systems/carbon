@@ -38,6 +38,14 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Received(1).TryCreativeSpawnItem((ushort)expected!.Id, 1, 0, CreativeInventoryOp.SetSlot);
     }
 
+    [Theory]
+    [InlineData(PressOn.Palette)]
+    [InlineData(PressOn.SkillBar)]
+    [InlineData(PressOn.Status)]
+    [InlineData(PressOn.Radar)]
+    public void RightPress_OnTheHud_PullsDownNothingBehindIt(PressOn widget) =>
+        this.PressAndRead(widget, By.Right).Should().BeEmpty();
+
     // The centre of the nearest tile of the kind around the spawn.
     private Vector2 FindProp(MapPropKind kind)
     {

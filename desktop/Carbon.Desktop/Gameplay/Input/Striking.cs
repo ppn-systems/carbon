@@ -51,7 +51,7 @@ internal sealed class Striking(IWorldSession session, HudOverlayRenderer hud, Po
     {
         if (_pressIsTheWorlds && press.Input.AttackDown && !press.Input.AttackPressed && !press.Input.PingHeld &&
             !session.CurrentAction.IsActive && !hud.State.BuildPalette.HasActiveTool &&
-            !pointer.IsOverWidgets(in press) && !this.RepeatIsBlocked())
+            !pointer.IsOver(in press) && !this.RepeatIsBlocked())
         {
             this.Strike(press.Cursor);
         }

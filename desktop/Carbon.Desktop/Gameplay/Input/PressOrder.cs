@@ -36,20 +36,21 @@ internal static class PressOrder
     }
 
     /// <summary>The right button, when no action is bound to it.</summary>
-    public static PressList Right(IWorldSession session, HudOverlayRenderer hud, DemolishPress demolish)
+    public static PressList Right(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer, DemolishPress demolish)
     {
         BuildPaletteState palette = hud.State.BuildPalette;
         return new PressList(
             new QuickMovePress(session, hud),          // the hotbar, over whatever is in hand
             new DropToolPress(palette),                // an armed tool is put away before anything is built or pulled down
+            new HudTakesPress(pointer),                // nothing behind a widget is opened or pulled down
             new HammerPress(session, palette),
             demolish);
     }
 
     /// <summary>The middle button, and a ping bound to a mouse button.</summary>
-    public static PressList Middle(IWorldSession session, HudOverlayRenderer hud) =>
+    public static PressList Middle(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer) =>
         new(
             new RadarPingPress(session, hud),          // on the radar the ping is for the tile shown, not the one behind it
-            new BoundPingPress(session),
-            new CreativePickPress(session, hud));
+            new BoundPingPress(session),               // the ping needs no click, so the HUD does not take it
+            new CreativePickPress(session, hud, pointer));
 }

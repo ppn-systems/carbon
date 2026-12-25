@@ -190,11 +190,11 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         { PressOn.Ground, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Banner, "map=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
-        { PressOn.Radar, "map=True", Strike, Demolish, "TryPing(otherX,otherY,Go)", Strike, StrikeAndDemolish },
-        { PressOn.Palette, "", "", Demolish, "", Strike, Demolish },
-        { PressOn.Status, "", "", Demolish, "", Strike, Demolish },
+        { PressOn.Radar, "map=True", "", "", "TryPing(otherX,otherY,Go)", Strike, "" },
+        { PressOn.Palette, "", "", "", "", Strike, "" },
+        { PressOn.Status, "", "", "", "", Strike, "" },
         { PressOn.Hotbar, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "", Strike, "TryQuickMoveInventorySlot(0)" },
-        { PressOn.SkillBar, "TryCastSkill(1,elsewhere)", "", Demolish, "", Strike, Demolish },
+        { PressOn.SkillBar, "TryCastSkill(1,elsewhere)", "", "", "", Strike, "" },
         { PressOn.PingHeld, "TryPing(x,y,Go)", "", Demolish, "", Strike, Demolish },
         { PressOn.PlaceOne, "TryPlaceStructure(x,y,WoodWall,North)", "", "tool=None", "", "", "tool=None" },
         { PressOn.PlaceLine, "drag=True", "", "tool=None", "", "", "tool=None" },
@@ -210,9 +210,9 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.Rod, Strike, "", Demolish, "", Strike, Demolish },
         { PressOn.Potion, "toasts=1", "", Demolish, "", "toasts=1", Demolish },
         { PressOn.CreativeWall, Strike, Strike, Demolish, "palette=True tool=Place", Strike, StrikeAndDemolish },
-        { PressOn.CreativeWallUnderHud, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "palette=True tool=Place", Strike, "TryQuickMoveInventorySlot(0)" },
+        { PressOn.CreativeWallUnderHud, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "", Strike, "TryQuickMoveInventorySlot(0)" },
         { PressOn.ToolOverStatus, "", "", "tool=None", "", "", "tool=None" },
-        { PressOn.HammerOverSkillBar, "TryCastSkill(1,elsewhere)", "", "palette=True", "", Strike, "palette=True" },
+        { PressOn.HammerOverSkillBar, "TryCastSkill(1,elsewhere)", "", "", "", Strike, "" },
         { PressOn.HiddenHud, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Auction, "TryOpen()", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.AuctionRefused, "TryTriggerPrimaryAction(cursor) TryOpen()", Strike, Demolish, "", Strike, StrikeAndDemolish },
@@ -249,8 +249,8 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.HammerOnTrader, "TryOpen(41)", Strike, "palette=True", "", Strike, "TryTriggerPrimaryAction(cursor) palette=True" },
         { PressOn.KitOnPlayer, "targets=41", "", Demolish, "", Strike, Demolish },
         { PressOn.KitOnAuction, "TryOpen()", "", Demolish, "", Strike, Demolish },
-        { PressOn.PingButtonOnRadar, "map=True", Strike, Demolish, "TryPing(otherX,otherY,Go)", Strike, StrikeAndDemolish },
-        { PressOn.CreativeOnRadar, "map=True", Strike, Demolish, "TryPing(otherX,otherY,Go)", Strike, StrikeAndDemolish },
+        { PressOn.PingButtonOnRadar, "map=True", "", "", "TryPing(otherX,otherY,Go)", Strike, "" },
+        { PressOn.CreativeOnRadar, "map=True", "", "", "TryPing(otherX,otherY,Go)", Strike, "" },
     };
 
     [Theory]

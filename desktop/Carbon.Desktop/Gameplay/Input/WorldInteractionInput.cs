@@ -52,8 +52,8 @@ internal sealed class WorldInteractionInput
         _striking = new Striking(session, hud, _pointer);
         _demolish = new DemolishPress(session);
         _left = PressOrder.Left(session, hud, trade, windows, _skills, _striking);
-        _right = PressOrder.Right(session, hud, _demolish);
-        _middle = PressOrder.Middle(session, hud);
+        _right = PressOrder.Right(session, hud, _pointer, _demolish);
+        _middle = PressOrder.Middle(session, hud, _pointer);
     }
 
     /// <summary>Remembers the last walking direction, which the skill bar aims along.</summary>
@@ -127,7 +127,7 @@ internal sealed class WorldInteractionInput
         }
 
         // The demolish key pulls down on its own; a right press in the world with it does that once, above.
-        if (press.Input.DemolishStructurePressed && (!rightPress || _pointer.IsOverHotbar(in press)))
+        if (press.Input.DemolishStructurePressed && (!rightPress || _pointer.IsOver(in press)))
         {
             _ = _demolish.TryHandle(in press);
         }
