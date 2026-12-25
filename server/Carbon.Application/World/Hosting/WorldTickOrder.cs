@@ -34,7 +34,7 @@ internal sealed class WorldTickOrder
             new("trade", world.Trade.DrainLocked),
             new("wandering-trader", () => { if (IsNewSecond()) { world.Wanderer.UpdateLocked(Tick()); } }),
             new("seasons", () => { if (IsNewSecond()) { world.Seasons.UpdateLocked(Tick()); } }),
-            new("wheel-spins", world.LuckyWheel.DrainSpinsLocked),
+            new("wheel-spins", world.LuckyWheel.DrainLocked),
             new("furnace-commands", world.Furnaces.DrainLocked),
             new("furnaces", () => world.FurnaceRound.TickLocked(Tick())),
             new("chest-commands", world.Chests.DrainLocked),

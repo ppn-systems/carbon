@@ -66,7 +66,7 @@ internal sealed class WorldFeatures
     public required TradeService Trade { get; init; }
     public required WanderingTraderService Wanderer { get; init; }
     public required SeasonService Seasons { get; init; }
-    public required LuckyWheelService LuckyWheel { get; init; }
+    public required LuckyWheelQueue LuckyWheel { get; init; }
     public required FurnaceService Furnaces { get; init; }
     public required FurnaceRound FurnaceRound { get; init; }
     public required ChestService Chests { get; init; }
