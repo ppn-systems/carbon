@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -39,7 +40,7 @@ internal sealed class InventorySession : SessionFeature
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
     private readonly SyncedItemCatalog _items;
-    private readonly SessionTransport _connection;
+    private readonly ServerConnection _connection;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
     private readonly SyncedFoodCatalog _foods;
@@ -56,7 +57,7 @@ internal sealed class InventorySession : SessionFeature
         LocalAvatar avatar,
         LocalPlayerState local,
         SyncedItemCatalog items,
-        SessionTransport connection,
+        ServerConnection connection,
         GameplayCommandSender commands,
         SessionFeedback feedback,
         SyncedFoodCatalog foods)
