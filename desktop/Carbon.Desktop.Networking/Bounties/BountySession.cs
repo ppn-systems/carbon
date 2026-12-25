@@ -7,6 +7,8 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
@@ -15,13 +17,15 @@ namespace Carbon.Desktop.Networking.Bounties;
 
 /// <summary>
 /// Daily bounty board client session (ADR-077): sends <see cref="BountyBoardAction"/> requests and stores the latest
-/// <see cref="BountyStatusSync"/> snapshot.
+/// <see cref="BountyStatusSync"/> snapshot, with the reason when it refused. A <see cref="SystemNoticeKind.WalletFull"/>
+/// line, before or after the answer, says that a refusal was about room for the money.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
 public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private Snapshot _snapshot = new(BountyBoardView.Empty);
+    private volatile bool _walletFull;
 
     /// <summary>Gets the latest cached daily bounty board snapshot.</summary>
     public BountyBoardView CurrentView => Volatile.Read(ref _snapshot).View;
@@ -53,12 +57,38 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
         }
     }
 
+    /// <summary>Follows the line that names what does not fit in the wallet (network thread).</summary>
+    public void OnNotice(SystemNotice pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        if (pkt.Kind != SystemNoticeKind.WalletFull)
+        {
+            return;
+        }
+
+        _walletFull = true;
+        BountyBoardView view = this.CurrentView;
+        if (view.Refusal == BountyRefusal.NotPossible)
+        {
+            Volatile.Write(ref _snapshot, new Snapshot(view with { Refusal = BountyRefusal.NoRoom }));
+        }
+    }
+
     /// <summary>Applies an incoming <see cref="BountyStatusSync"/> packet (network thread).</summary>
     public void OnStatus(BountyStatusSync pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
+        BountyRefusal refusal = pkt.Status switch
+        {
+            OpStatus.Ok => BountyRefusal.None,
+            OpStatus.OutOfRange => BountyRefusal.TooFar,
+            OpStatus.Conflict when _walletFull => BountyRefusal.NoRoom,
+            OpStatus.Forbidden or OpStatus.NotFound or OpStatus.Invalid or OpStatus.Conflict or OpStatus.RateLimited or
+            OpStatus.EnhancementFailed or OpStatus.InventoryFull or _ => BountyRefusal.NotPossible,
+        };
         if (pkt.Status != OpStatus.Ok && pkt.SlotIndices.Length == 0)
         {
+            Volatile.Write(ref _snapshot, new Snapshot(this.CurrentView with { Refusal = refusal }));
             return;
         }
 
@@ -92,7 +122,7 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
         }
 
         byte maxTurns = pkt.MaxDailyTurns > 0 ? pkt.MaxDailyTurns : BountyTierCatalog.MaxDailyTurns;
-        Volatile.Write(ref _snapshot, new Snapshot(new BountyBoardView(pkt.DayNumber, views, pkt.DailyTurnsUsed, maxTurns)));
+        Volatile.Write(ref _snapshot, new Snapshot(new BountyBoardView(pkt.DayNumber, views, pkt.DailyTurnsUsed, maxTurns, Refusal: refusal)));
     }
 
     private bool SendAction(BountyActionKind action, byte slotIndex, int tileX, int tileY)
@@ -100,6 +130,12 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
         if (this.Connected() is not TcpSession session)
         {
             return false;
+        }
+
+        // A board request may cross a change's answer; only a change starts a new question about the wallet.
+        if (action != BountyActionKind.Query)
+        {
+            _walletFull = false;
         }
 
         _ = SendActionAsync(session, action, slotIndex, tileX, tileY);
