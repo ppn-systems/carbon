@@ -453,7 +453,7 @@ internal sealed class MenuFlow : IDisposable
         this.ModAssets = effective;
         _ = GameText.Initialize(GameText.Current.Language, effective.Localization);
         this.Ui.ResetFonts();
-        this.Audio?.ReloadOverlays(effective.Audio, UiSettings.LoadOrDefault());
+        this.Audio?.ReloadOverlays(effective.Audio, this.LoadProfileSettings());
         if (!keepArt)
         {
             _vectorArt.Reset(effective.Art);
