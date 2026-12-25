@@ -8,6 +8,7 @@ using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

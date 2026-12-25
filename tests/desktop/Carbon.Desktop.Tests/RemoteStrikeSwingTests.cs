@@ -90,7 +90,7 @@ public sealed class RemoteStrikeSwingTests
     public async Task TheShotsOfASkill_StartNoSwingOfTheirOwn()
     {
         MultiplayerSession session = Arrange(EntityKind.Player, weapon: 0);
-        Cast(session, (byte)SkillCatalog.VenomVolleyId);
+        Cast(session, 6);
         session.AdvanceRemoteEntityPresentation(View(session).AttackAnimDuration + 0.05f);
 
         Hit(session, damage: 5f, statusEffectId: 0);
@@ -103,7 +103,7 @@ public sealed class RemoteStrikeSwingTests
     public async Task ABlowAfterTheShotsHaveLanded_SwingsAgain()
     {
         MultiplayerSession session = Arrange(EntityKind.Player, weapon: 0);
-        Cast(session, (byte)SkillCatalog.VenomVolleyId);
+        Cast(session, 6);
         session.AdvanceRemoteEntityPresentation(3f);
 
         Hit(session, damage: 5f, statusEffectId: 0);

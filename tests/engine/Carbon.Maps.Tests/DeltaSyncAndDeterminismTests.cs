@@ -12,6 +12,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using Xunit;
 
 namespace Carbon.Maps.Tests;

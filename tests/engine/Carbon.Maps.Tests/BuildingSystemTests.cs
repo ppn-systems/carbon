@@ -4,11 +4,12 @@ using System.Numerics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using Xunit;
-using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Tests;
 
@@ -33,7 +34,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void BuildingGrid_PlacesWallsAndUpdatesNeighborConnectivity()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
 
         // 1. Place central wall at (10, 10)
         grid.ForcePlaceStructure(10, 10, StructureKind.WoodWall);
@@ -73,7 +74,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void BuildingGrid_ApplyDamage_DestroysStructureAndUpdatesConnectivity()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
 
         // Place two adjacent walls at (5, 5) and (5, 6)
         grid.ForcePlaceStructure(5, 5, StructureKind.WoodWall);
@@ -105,7 +106,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void BuildingGrid_DoorState_ChangesPassageCollision()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
 
         grid.ForcePlaceStructure(20, 20, StructureKind.WoodDoor);
         Assert.True(grid.TryGetStructure(20, 20, out StructureTile door));
@@ -128,7 +129,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void RoomDetector_WalledRoom_IsRoofSupported()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
 
         // Build a 4x4 wall perimeter (interior is a 2x2 room at (1, 1), (1, 2), (2, 1), (2, 2))
         // Perimeter walls:
@@ -179,7 +180,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void IsRoofedAt_IsolatedOutdoorWall_DoesNotRoofWilderness_WhileEnclosedRoomWithOpenDoorIsRoofed()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(50, 50, StructureKind.StoneWall);
 
         Assert.False(grid.IsRoofedAt(50, 50));
@@ -214,7 +215,7 @@ public sealed class BuildingSystemTests
     [Fact]
     public void HarvestTier_PreventsLowTierToolsFromDamagingHighTierWallsAndProps()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(2, 2, StructureKind.StoneWall);
         Assert.True(grid.TryGetStructure(2, 2, out StructureTile placed));
         Assert.Equal(2, placed.Destructibility.HarvestTier);

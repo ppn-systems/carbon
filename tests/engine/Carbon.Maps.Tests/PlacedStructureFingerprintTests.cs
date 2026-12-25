@@ -8,10 +8,10 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Settlements;
-using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.Hashing;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -32,7 +32,7 @@ public sealed class PlacedStructureFingerprintTests
         StringBuilder text = new();
 
         ChunkWorld2D overworld = new(new ProceduralWorldGenerator(Seed, structures: structures));
-        VillageMaterializer villages = new(overworld, VillageBuildingCatalog.Default, structures);
+        VillageMaterializer villages = new(overworld, TestStructures.Villages, structures);
         for (int siteY = -4; siteY <= 4; siteY++)
         {
             for (int siteX = -4; siteX <= 4; siteX++)

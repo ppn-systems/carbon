@@ -33,7 +33,6 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private readonly int _maxLightRadius;
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
-    private static readonly Lazy<StructureCatalog> s_embeddedCatalog = new(StructureCatalog.LoadEmbedded);
     private readonly Func<int, int, bool> _isConnectableDelegate;
     private readonly Func<int, int, bool> _supportsRoofDelegate;
     private readonly Func<int, int, bool> _isRoomBoundaryDelegate;
@@ -46,19 +45,11 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private int _structureCount;
     private int _trapCount;
 
-    /// <summary>
-    /// Initializes a new standalone instance of the <see cref="BuildingGrid"/> class.
-    /// </summary>
-    public BuildingGrid()
-        : this(catalog: null)
-    {
-    }
-
     /// <summary>Initializes a standalone grid whose structures are those of <paramref name="catalog"/>.</summary>
-    /// <param name="catalog">The structures of the host; <see langword="null"/> for the shipped ones.</param>
-    public BuildingGrid(StructureCatalog? catalog)
+    /// <param name="catalog">The structures of the world.</param>
+    public BuildingGrid(StructureCatalog catalog)
     {
-        _catalog = catalog ?? s_embeddedCatalog.Value;
+        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _maxLightRadius = MaxLightRadius(_catalog);
         _isConnectableDelegate = this.IsConnectableAt;
         _supportsRoofDelegate = this.SupportsRoofAt;
@@ -69,10 +60,10 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// Initializes a new instance of the <see cref="BuildingGrid"/> class wired to delta synchronization callbacks.
     /// </summary>
     internal BuildingGrid(
+        StructureCatalog catalog,
         Action<int, int, StructureTile>? onStructureChanged,
         Action<int, int, WallConnectivityMask>? onConnectivityUpdated = null,
-        Action<int, int, bool>? onNoRoofChanged = null,
-        StructureCatalog? catalog = null)
+        Action<int, int, bool>? onNoRoofChanged = null)
         : this(catalog)
     {
         _onStructureChanged = onStructureChanged;
@@ -955,15 +946,4 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             }
         }
     }
-
-    /// <summary>
-    /// Creates the full-health tile of a structure type from the shipped catalog, for world generation that has no
-    /// catalog of the host at hand.
-    /// </summary>
-    /// <param name="type">The structure type.</param>
-    /// <returns>The default tile, or <see cref="StructureTile.Empty"/> for unknown types.</returns>
-    public static StructureTile CreateBlueprint(StructureKind type) =>
-        type != StructureKind.None && s_embeddedCatalog.Value.TryGet(type, out StructureDefinition definition)
-            ? definition.CreateTile()
-            : StructureTile.Empty;
 }

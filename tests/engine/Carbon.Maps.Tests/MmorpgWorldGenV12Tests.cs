@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -14,6 +13,7 @@ using Carbon.Maps.Noise;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
@@ -192,7 +192,7 @@ public sealed class MmorpgWorldGenV12Tests
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
         _ = chunk.RemoveProps(static p => p.LocalTileX == 10 && p.LocalTileY == 10);
         chunk.SetTile(10, 10, new MapTile(BiomeKind.ShallowWater, 0.10f, 0.5f, 0.5f, false, 0));
-        StructureTile bridge = BuildingGrid.CreateBlueprint(StructureKind.WoodBridge);
+        StructureTile bridge = TestStructures.Blueprint(StructureKind.WoodBridge);
         world.Buildings.PlaceStructure(10, 10, in bridge);
 
         Assert.True(world.IsBridgeAtWorld(10, 10));

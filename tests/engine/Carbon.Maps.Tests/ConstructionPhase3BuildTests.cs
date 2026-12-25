@@ -23,7 +23,7 @@ public sealed class ConstructionPhase3BuildTests
     [Fact]
     public void RoomRoleClassifier_ClassifiesEnclosedRooms_ZeroAllocInSteadyState()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         BuildRoom(grid, 0, 0, 5, 5);
 
         grid.ForcePlaceStructure(2, 2, StructureKind.WoodBed);
@@ -42,7 +42,7 @@ public sealed class ConstructionPhase3BuildTests
         RoomRoleClassifier.Classify(grid, 1, 1).IsEnclosed.Should().BeFalse();
 
         // Storeroom test in fresh sealed room.
-        BuildingGrid storeroomGrid = new();
+        BuildingGrid storeroomGrid = new(TestStructures.Shipped);
         BuildRoom(storeroomGrid, 10, 10, 14, 14);
         storeroomGrid.ForcePlaceStructure(11, 11, StructureKind.WoodChest);
         storeroomGrid.ForcePlaceStructure(12, 11, StructureKind.WoodShelf);
@@ -59,7 +59,7 @@ public sealed class ConstructionPhase3BuildTests
     [Fact]
     public void BridgesAndDefenses_ValidateTerrainBuildOnBridgeAndMatchPassability()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         ConstructionLedger ledger = new();
         FakeConstructionEnvironment env = new();
         ConstructionEngine service = new(grid, ledger, ConstructionFixtures.Catalog, env, new BuildPermissionTable());
