@@ -6,6 +6,7 @@ using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
 
 namespace Carbon.Maps.Building;
 
@@ -197,15 +198,18 @@ internal sealed class PlacementValidator
     {
         tileReplacement = false;
         MapTile terrain = _environment.GetTerrain(x, y);
-        bool hasBridgeFloor = _grid.TryGetStructure(x, y, out StructureTile bridgeCandidate) &&
-            bridgeCandidate.IsOccupied &&
-            !bridgeCandidate.IsDestroyed &&
-            _catalog.TryGet(bridgeCandidate.Type, out StructureDefinition bridgeDef) &&
-            bridgeDef.IsBridge;
+        bool hasBridgeFloor = this.IsBridge(_grid.TryGetStructure(x, y, out StructureTile top) && !top.IsDestroyed ? top.Type : StructureKind.None) ||
+            (_ledger.TryGetRecord(x, y, out StructureRecord below) && this.IsBridge(below.FloorBeneath));
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(terrain.Biome);
         if (affordance == TerrainAffordance.None &&
             !hasBridgeFloor &&
             !(definition.IsBridge && terrain.Biome == Biomes.BiomeKind.ShallowWater))
+        {
+            return BuildOutcomeCode.BlockedByWater;
+        }
+
+        // Over water only a bridge replaces a bridge: any other floor would sink what stands there.
+        if (hasBridgeFloor && WaterWading.IsWater(terrain.Biome) && definition.Category == StructureCategory.Floor && !definition.IsBridge)
         {
             return BuildOutcomeCode.BlockedByWater;
         }
@@ -284,6 +288,8 @@ internal sealed class PlacementValidator
 
         return BuildOutcomeCode.Ok;
     }
+
+    private bool IsBridge(StructureKind kind) => _catalog.TryGet(kind, out StructureDefinition definition) && definition.IsBridge;
 
     private bool CanReplaceExisting(
         StructureDefinition incoming,

@@ -162,20 +162,20 @@ public sealed class ConstructionPhase2BuildTests
     }
 
     [Fact]
-    public void ChunkDelta_V7Roundtrip_PreservesHoldOpenReplacementAndNoRoof_AndReadsV6()
+    public void ChunkDelta_Roundtrip_PreservesHoldOpenReplacementAndNoRoof()
     {
         ChunkDelta original = new(1, -2);
         ConstructionFixtures.Catalog.TryGet(StructureKind.WoodDoor, out StructureDefinition doorDef).Should().BeTrue();
         StructureTile holdOpenDoor = doorDef.CreateTile().WithDoorState(DoorState.HoldOpen);
         original.SetStructure(2, 3, in holdOpenDoor);
 
-        ConstructionSite site = new(StructureKind.StoneWall, StructureRotation.East, 99UL, 1, 1, 1)
+        ConstructionSite site = new(StructureKind.StoneWall, StructureRotation.East, 99UL, 1, 1)
         {
             Stage = ConstructionStage.Frame,
             IsReplacement = true,
             WorkDone = 12.5f,
         };
-        site.SetDelivered(0, 4);
+        site.SetDelivered("stone", 4);
         original.SetSite(5, 6, site);
         original.SetNoRoof(4, 7, noRoof: true);
 
@@ -187,6 +187,7 @@ public sealed class ConstructionPhase2BuildTests
         restoredSite.Stage.Should().Be(ConstructionStage.Frame);
         restoredSite.IsReplacement.Should().BeTrue();
         restoredSite.WorkDone.Should().BeApproximately(12.5f, 0.001f);
+        restoredSite.GetDelivered("stone").Should().Be(4);
         restored.NoRoofTiles.Should().Contain(ChunkDelta.ToLocalIndex(4, 7));
     }
 

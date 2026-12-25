@@ -124,7 +124,7 @@ public sealed class ConstructionServiceTests
         Harness h = new();
         BuildJob job = new();
 
-        h.Construction.StepJob(job, new BuildActor(1UL, 0, 0, 0), new NoMaterials(), 10f);
+        h.Construction.StepJob(job, new BuildActor(1UL, 0, 0, 0), new NoMaterials(), 10f, connectionId: 1UL);
 
         job.Kind.Should().Be(BuildJobKind.None);
         h.Outbound.Pending.ConstructionChanges.Should().BeEmpty();
@@ -143,6 +143,53 @@ public sealed class ConstructionServiceTests
         Harness h = new();
 
         h.Construction.ChunkRevision(100, 100).Should().Be(0U);
+    }
+
+    [Fact]
+    public void PlaceBlueprint_OneEmptyFrameTooMany_IsRefusedAndAFrameWithMaterialStillGoesUp()
+    {
+        Harness h = new();
+        int open = 0;
+        for (int i = 0; open < 64 && i < 4096; i++)
+        {
+            int x = i % 64;
+            int y = i / 64;
+            if (h.Construction.PlaceBlueprint(new BuildActor(1UL, x, y, 1), new BuildJob(), new NoMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out _).IsSuccess)
+            {
+                open++;
+            }
+        }
+
+        open.Should().Be(64);
+        BuildMutationOutcome refused = BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument);
+        BuildMutationOutcome paid = refused;
+        for (int i = 0; !paid.IsSuccess && i < 4096; i++)
+        {
+            int x = i % 64;
+            int y = 64 + (i / 64);
+            BuildActor actor = new(1UL, x, y, 1);
+            BuildJob job = new();
+            BuildMutationOutcome empty = h.Construction.PlaceBlueprint(actor, job, new NoMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out bool heldBack);
+            if (heldBack)
+            {
+                refused = empty;
+                paid = h.Construction.PlaceBlueprint(actor, job, new EndlessMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out _);
+            }
+        }
+
+        refused.Code.Should().Be(BuildOutcomeCode.PermissionDenied);
+        paid.IsSuccess.Should().BeTrue("a frame with material has no limit");
+    }
+
+    private sealed class EndlessMaterials : IMaterialSource
+    {
+        public int CountOf(string itemId) => 1_000;
+
+        public int Take(string itemId, int quantity) => quantity;
+
+        public void Add(string itemId, int quantity)
+        {
+        }
     }
 
     private sealed class Harness

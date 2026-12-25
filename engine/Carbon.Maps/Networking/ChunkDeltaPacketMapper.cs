@@ -247,7 +247,7 @@ public static class ChunkDeltaPacketMapper
             }
 
             // Delivered quantities stay server-side; clients only render stage and progress.
-            ConstructionSite site = new((StructureKind)siteTypes[i], (StructureRotation)siteRotations[i], siteOwnerIds[i], width, height, costEntries: 0)
+            ConstructionSite site = new((StructureKind)siteTypes[i], (StructureRotation)siteRotations[i], siteOwnerIds[i], width, height)
             {
                 Stage = stage,
                 WorkDone = MathF.Max(0f, siteWorkDone[i])

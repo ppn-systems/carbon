@@ -61,7 +61,7 @@ public sealed class ConstructionUxTests
         book.Apply(Site(40, 4, ConstructionStage.Blueprint));
 
         ChunkDelta delta = new(0, 0);
-        ConstructionSite site = new(StructureKind.WoodWall, StructureRotation.North, ownerId: 1, width: 1, height: 1, costEntries: 1);
+        ConstructionSite site = new(StructureKind.WoodWall, StructureRotation.North, ownerId: 1, width: 1, height: 1);
         delta.SetSite(10, 2, site);
         book.ReplaceChunkSites(0, 0, delta.Sites, StructureCatalog.LoadEmbedded());
 

@@ -18,6 +18,7 @@ using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Stamina;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 
@@ -49,6 +50,7 @@ internal sealed class BuildingService
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly bool _isForbidden;
+    private readonly BuildingGrid _buildings;
 
     /// <summary>Initializes a new instance of the <see cref="BuildingService"/> class.</summary>
     public BuildingService(
@@ -71,7 +73,8 @@ internal sealed class BuildingService
         PlayerMaterialSource playerMaterials,
         float tileSize,
         ushort tickRate,
-        bool isForbidden)
+        bool isForbidden,
+        BuildingGrid buildings)
     {
         _gate = gate;
         _players = players;
@@ -93,6 +96,7 @@ internal sealed class BuildingService
         _tileSize = tileSize;
         _tickRate = tickRate;
         _isForbidden = isForbidden;
+        _buildings = buildings;
     }
 
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
@@ -128,12 +132,12 @@ internal sealed class BuildingService
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
 
-            BuildMutationOutcome result = this.PlaceBlueprintLocked(state, actor, tileX, tileY, structureType, rotation);
+            BuildMutationOutcome result = this.PlaceBlueprintLocked(state, actor, tileX, tileY, structureType, rotation, out _);
             return ConstructionService.ToOutcome(result, _construction.ChunkRevision(tileX, tileY));
         }
     }
 
-    /// <summary>Places up to 32 blueprints of one type/rotation; accepted sites queue into <see cref="BuildJob"/> for auto-continuation (ADR-046).</summary>
+    /// <summary>Places up to 32 blueprints of one type/rotation; accepted sites wait in the builder's queue (ADR-046).</summary>
     public WorldMutationOutcome TryPlaceStructureBatch(
         ulong connectionId,
         (int X, int Y)[] tiles,
@@ -163,6 +167,7 @@ internal sealed class BuildingService
             int placedCount = 0;
             uint lastRevision = 0;
             BuildMutationOutcome firstFailure = default;
+            BuildMutationOutcome noRoom = default;
             for (int i = 0; i < tiles.Length; i++)
             {
                 (int tx, int ty) = tiles[i];
@@ -176,7 +181,12 @@ internal sealed class BuildingService
                     continue;
                 }
 
-                BuildMutationOutcome result = this.PlaceBlueprintLocked(state, actor, tx, ty, structureType, rotation, queueBehindActiveJob: placedCount > 0);
+                BuildMutationOutcome result = this.PlaceBlueprintLocked(state, actor, tx, ty, structureType, rotation, out bool heldBack, batchPosition: placedCount);
+                if (heldBack && noRoom.Code == BuildOutcomeCode.Ok)
+                {
+                    noRoom = result;
+                }
+
                 if (result.IsSuccess)
                 {
                     placedCount++;
@@ -186,6 +196,12 @@ internal sealed class BuildingService
                 {
                     firstFailure = result;
                 }
+            }
+
+            // What did not fit is said, though the rest of the drag was taken.
+            if (noRoom.Code != BuildOutcomeCode.Ok)
+            {
+                return ConstructionService.ToOutcome(noRoom, 0);
             }
 
             return placedCount > 0
@@ -264,6 +280,7 @@ internal sealed class BuildingService
         uint revision;
         StructureTile updated;
         bool dispatchImmediate = false;
+        bool noRoof = false;
 
         try
         {
@@ -284,17 +301,12 @@ internal sealed class BuildingService
                     (int offset, int count) = _area.AppendTileRecipients(tileX, tileY);
                     if (count > 0)
                     {
-                        _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(
-                            offset,
-                            count,
-                            tileX,
-                            tileY,
-                            (byte)updated.Type,
-                            (byte)updated.DoorState));
+                        _outbound.Pending.StructureChanges.Add(OutboundStructureChange.Of(_buildings, offset, count, tileX, tileY));
                     }
                 }
                 else
                 {
+                    noRoof = _buildings.IsNoRoofAt(tileX, tileY);
                     _area.SnapshotTileViewers(tileX, tileY, ref recipientBuffer);
                     dispatchImmediate = recipientBuffer.Count > 0;
                 }
@@ -309,7 +321,9 @@ internal sealed class BuildingService
                     tileX,
                     tileY,
                     (byte)updated.Type,
-                    (byte)updated.DoorState);
+                    (byte)updated.DoorState,
+                    isDamaged: false,
+                    noRoof);
             }
 
             return new WorldMutationOutcome(OpStatus.Ok, revision);
@@ -417,18 +431,22 @@ internal sealed class BuildingService
 
         if (_reach.IsWithinRange(state.Entity, aimTx, aimTy))
         {
-            _ = this.PlaceBlueprintLocked(state, actor, aimTx, aimTy, structureType, StructureRotation.North);
+            BuildMutationOutcome placed = this.PlaceBlueprintLocked(state, actor, aimTx, aimTy, structureType, StructureRotation.North, out bool heldBack);
+            if (heldBack)
+            {
+                _construction.Refuse(state.Session.ConnectionId, placed.Code);
+            }
         }
     }
 
     /// <summary>Sends a furnace whose lit state changed to the players near it (ADR-053). Call under the world lock.</summary>
-    public void ReplicateFurnaceLit(int tileX, int tileY, StructureTile updated)
+    public void ReplicateFurnaceLit(int tileX, int tileY)
     {
         _flusher.MarkTileDirty(tileX, tileY);
         (int offset, int count) = _area.AppendTileRecipients(tileX, tileY);
         if (count > 0)
         {
-            _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, count, tileX, tileY, (byte)updated.Type, (byte)updated.DoorState));
+            _outbound.Pending.StructureChanges.Add(OutboundStructureChange.Of(_buildings, offset, count, tileX, tileY));
         }
     }
 
@@ -461,7 +479,7 @@ internal sealed class BuildingService
 
             _playerMaterials.Bind(state, (state.Build.TileX, state.Build.TileY));
             this.CurrentBuilder = state;
-            if (_construction.StepJob(state.Build, actor, _playerMaterials, work))
+            if (_construction.StepJob(state.Build, actor, _playerMaterials, work, state.Session.ConnectionId))
             {
                 _stamina.DrainWork(state, dt);
             }
@@ -473,8 +491,9 @@ internal sealed class BuildingService
     /// <summary>
     /// Places a blueprint for <paramref name="state"/>, delivers what the player carries and makes it the player's build job.
     /// </summary>
-    private BuildMutationOutcome PlaceBlueprintLocked(PlayerState state, in BuildActor actor, int tileX, int tileY, StructureKind type, StructureRotation rotation, bool queueBehindActiveJob = false)
+    private BuildMutationOutcome PlaceBlueprintLocked(PlayerState state, in BuildActor actor, int tileX, int tileY, StructureKind type, StructureRotation rotation, out bool heldBack, int batchPosition = 0)
     {
+        heldBack = false;
         if (_reserved.IsReserved(tileX, tileY, type, rotation))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
@@ -486,7 +505,7 @@ internal sealed class BuildingService
         }
 
         _playerMaterials.Bind(state, (tileX, tileY));
-        return _construction.PlaceBlueprint(actor, state.Build, _playerMaterials, tileX, tileY, type, rotation, queueBehindActiveJob);
+        return _construction.PlaceBlueprint(actor, state.Build, _playerMaterials, tileX, tileY, type, rotation, batchPosition, out heldBack);
     }
 
     private bool TryResolveBuildActorInRangeLocked(

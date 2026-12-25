@@ -73,6 +73,6 @@ public sealed partial class MultiplayerSession
     void IWorldInboxSink.ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, Carbon.Maps.Props.Growth.TreeGrowthStage stage) =>
         _zone.ApplyMapPropChanged(tileX, tileY, durability, isDestroyed, stage);
 
-    void IWorldInboxSink.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged) =>
-        _zone.ApplyMapStructureChanged(tileX, tileY, structureType, doorState, isDamaged);
+    void IWorldInboxSink.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) =>
+        _zone.ApplyMapStructureChanged(tileX, tileY, structureType, doorState, isDamaged, noRoof);
 }

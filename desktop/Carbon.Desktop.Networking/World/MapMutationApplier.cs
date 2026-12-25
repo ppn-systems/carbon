@@ -353,6 +353,7 @@ internal sealed class MapMutationApplier
     /// When the hero has just swung at this tile, the time on the session's clock in seconds: a structure that arrives
     /// unchanged and undamaged then resisted the blow (ADR-136 D2), as a prop does.
     /// </param>
+    /// <param name="noRoof">Whether the tile is marked as open to the sky; the server says so with every push.</param>
     public void ApplyStructureChanged(
         ChunkWorld2D world,
         int tileX,
@@ -360,14 +361,24 @@ internal sealed class MapMutationApplier
         byte structureType,
         byte doorState,
         bool isDamaged = false,
-        double? answersBlowAt = null)
+        double? answersBlowAt = null,
+        bool noRoof = false)
     {
+        // The mark is part of the tile's state and stands on bare ground too.
+        bool marked = world.Buildings.SetNoRoof(tileX, tileY, noRoof);
+        if (marked)
+        {
+            this.QueueMapAround(tileX, tileY);
+            this.QueueMeshesAround(tileX, tileY, 1);
+        }
+
         bool unchanged = structureType != 0 &&
             world.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) &&
             existing.IsOccupied &&
             !existing.IsDestroyed &&
             existing.Type == (StructureKind)structureType &&
             (byte)existing.DoorState == doorState;
+        unchanged &= !marked;
         if (unchanged && !isDamaged && answersBlowAt is double now && _refusedBlows.TryTake(now, out HudNotice refused))
         {
             _hudNotifications.Add(refused);

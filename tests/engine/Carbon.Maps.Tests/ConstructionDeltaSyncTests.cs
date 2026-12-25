@@ -49,7 +49,7 @@ public sealed class ConstructionDeltaSyncTests
         (anchorX, anchorY).Should().Be((benchX, benchY));
         site.Stage.Should().Be(ConstructionStage.Blueprint);
         site.OwnerId.Should().Be(OwnerId);
-        site.GetDelivered(0).Should().Be(3);
+        site.GetDelivered("wood_log").Should().Be(3);
 
         // The restored world keeps enforcing the lifecycle: the remaining 5 planks finish the frame.
         ConstructionEngine restoredService = ConstructionEngine.ForWorld(restored, ConstructionFixtures.Catalog, new BuildPermissionTable());
@@ -62,7 +62,7 @@ public sealed class ConstructionDeltaSyncTests
     public void ChunkDeltaPacketMapper_RoundTrip_PreservesSitesAndRecords()
     {
         ChunkDelta delta = new(-2, 3);
-        ConstructionSite site = new(StructureKind.WoodBed, StructureRotation.East, OwnerId, width: 2, height: 1, costEntries: 1);
+        ConstructionSite site = new(StructureKind.WoodBed, StructureRotation.East, OwnerId, width: 2, height: 1);
         site.WorkDone.Should().Be(0f);
         delta.SetSite(4, 5, site);
         delta.SetStructure(10, 10, TestStructures.Blueprint(StructureKind.Stove));

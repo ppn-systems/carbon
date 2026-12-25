@@ -22,7 +22,7 @@ internal interface IWorldInboxSink
     void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage);
 
     /// <summary>Applies a structure change.</summary>
-    void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged);
+    void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof);
 
     /// <summary>Applies a construction site marker.</summary>
     void ApplyConstructionMarker(ConstructionMarker marker);

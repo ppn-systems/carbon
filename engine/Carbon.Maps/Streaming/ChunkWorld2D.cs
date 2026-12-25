@@ -142,7 +142,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _streamer = new ChunkStreamer(generator, _deltas, _gate, _frequency, _tileSize);
         _deltaBridge = new ChunkDeltaRecorder(_gate, _deltas, _streamer);
         _buildings = new BuildingGrid(generator.Structures, _deltaBridge.OnStructureChanged, _deltaBridge.OnStructureConnectivityUpdated, _deltaBridge.OnNoRoofChanged);
-        _construction = new ConstructionLedger(_deltaBridge.OnConstructionSiteChanged, _deltaBridge.OnStructureRecordChanged);
+        _construction = new ConstructionLedger(_deltaBridge.OnConstructionSiteChanged, _deltaBridge.OnStructureRecordChanged, _buildings.NoteFloorBeneath);
         _props = new ChunkWorldPropMutator(_gate, _deltas, _streamer, _buildings, _construction, _tileSize);
         _waterQueries = new ChunkWorldWaterQueries(this, _buildings, _tileSize);
 

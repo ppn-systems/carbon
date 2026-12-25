@@ -23,7 +23,7 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 5;
+    private const byte FormatVersion = 6;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
     private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
     private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
@@ -46,7 +46,11 @@ internal static class ChunkDeltaCodec
         int siteBytes = 0;
         foreach (ConstructionSite site in delta.Sites.Values)
         {
-            siteBytes += SiteBaseSize + (site.CostEntryCount * 4);
+            siteBytes += SiteBaseSize;
+            for (int i = 0; i < site.DeliveryCount; i++)
+            {
+                siteBytes += 1 + site.DeliveryAt(i).ItemId.Length + 4;
+            }
         }
 
         int chestBytes = 0;
@@ -263,11 +267,16 @@ internal static class ChunkDeltaCodec
             span[o + 6] = (byte)site.Height;
             BinaryPrimitives.WriteUInt64LittleEndian(span[(o + 7)..], site.OwnerId);
             BinaryPrimitives.WriteSingleLittleEndian(span[(o + 15)..], site.WorkDone);
-            span[o + 19] = (byte)site.CostEntryCount;
+            span[o + 19] = (byte)site.DeliveryCount;
             o += SiteBaseSize;
-            for (int i = 0; i < site.CostEntryCount; i++, o += 4)
+            for (int i = 0; i < site.DeliveryCount; i++)
             {
-                BinaryPrimitives.WriteInt32LittleEndian(span[o..], site.GetDelivered(i));
+                MaterialCost delivery = site.DeliveryAt(i);
+                span[o] = (byte)delivery.ItemId.Length;
+                _ = Encoding.ASCII.GetBytes(delivery.ItemId, span[(o + 1)..]);
+                o += 1 + delivery.ItemId.Length;
+                BinaryPrimitives.WriteInt32LittleEndian(span[o..], delivery.Quantity);
+                o += 4;
             }
         }
 
@@ -736,7 +745,7 @@ internal static class ChunkDeltaCodec
             int key = ReadIndex(data[o..]);
             int width = data[o + 5];
             int height = data[o + 6];
-            int costEntries = data[o + 19];
+            int deliveries = data[o + 19];
             byte rawStage = data[o + 4];
             ConstructionStage stage = (ConstructionStage)(rawStage & 0x7F);
             bool isReplacement = (rawStage & 0x80) != 0;
@@ -751,18 +760,22 @@ internal static class ChunkDeltaCodec
                 (StructureRotation)data[o + 3],
                 BinaryPrimitives.ReadUInt64LittleEndian(data[(o + 7)..]),
                 width,
-                height,
-                costEntries)
+                height)
             {
                 Stage = stage,
                 IsReplacement = isReplacement,
                 WorkDone = BinaryPrimitives.ReadSingleLittleEndian(data[(o + 15)..])
             };
             o += SiteBaseSize;
-            Require(data, o + (costEntries * 4));
-            for (int c = 0; c < costEntries; c++, o += 4)
+            for (int c = 0; c < deliveries; c++)
             {
-                site.SetDelivered(c, BinaryPrimitives.ReadInt32LittleEndian(data[o..]));
+                Require(data, o + 1);
+                int length = data[o];
+                Require(data, o + 1 + length + 4);
+                string itemId = Encoding.ASCII.GetString(data.Slice(o + 1, length));
+                o += 1 + length;
+                site.SetDelivered(itemId, BinaryPrimitives.ReadInt32LittleEndian(data[o..]));
+                o += 4;
             }
 
             delta.RawSites[key] = site;
