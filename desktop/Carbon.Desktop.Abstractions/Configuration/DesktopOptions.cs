@@ -78,7 +78,7 @@ public sealed class DesktopOptions
 
     /// <summary>
     /// Gets or sets a forced window size in pixels (<c>CARBON_WINDOW_SIZE=WxH</c>, e.g. <c>1920x1080</c>). It overrides
-    /// the saved display mode and size, is not fitted to the monitor and leaves <c>[window]</c> unwritten. The screenshot
+    /// the saved display mode and size, is not fitted to the monitor and leaves the <c>window.</c> lines unwritten. The screenshot
     /// tool passes its <c>WIDTH</c> × <c>HEIGHT</c> so captures match that resolution.
     /// </summary>
     public (int Width, int Height)? WindowSize { get; init; }

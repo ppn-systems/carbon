@@ -25,6 +25,7 @@ namespace Carbon.Desktop.Menu;
 /// </summary>
 internal sealed class MenuFlow : IDisposable
 {
+    private readonly SettingsEffects _effects;
     private bool _disposed;
     private StrongBox<LocalWorldStop>? _unsavedWorld;
     private RaceCatalog? _shippedRaces;
@@ -40,7 +41,7 @@ internal sealed class MenuFlow : IDisposable
         ILocalWorld localWorld,
         UiScaleState ui,
         GameAudio? audio,
-        Func<UiSettings> loadProfileSettings,
+        PlayerFiles files,
         MenuNotice notice,
         TitleSplash splash,
         PlayTarget target,
@@ -58,7 +59,7 @@ internal sealed class MenuFlow : IDisposable
         this.LocalWorld = localWorld ?? throw new ArgumentNullException(nameof(localWorld));
         this.Ui = ui ?? throw new ArgumentNullException(nameof(ui));
         this.Audio = audio;
-        this.LoadProfileSettings = loadProfileSettings ?? throw new ArgumentNullException(nameof(loadProfileSettings));
+        this.Files = files ?? throw new ArgumentNullException(nameof(files));
         this.Notice = notice ?? throw new ArgumentNullException(nameof(notice));
         this.Splash = splash ?? throw new ArgumentNullException(nameof(splash));
         this.Target = target ?? throw new ArgumentNullException(nameof(target));
@@ -66,6 +67,7 @@ internal sealed class MenuFlow : IDisposable
         this.SignIns = signIns ?? throw new ArgumentNullException(nameof(signIns));
         this.Hero = hero ?? throw new ArgumentNullException(nameof(hero));
         this.Backdrop = new MenuBackdrop(options.MenuMotion, mods.VectorArt);
+        _effects = new SettingsEffects(files.Settings, ui, audio, this.RefreshBackdrop);
     }
 
     public IWorldSession Session { get; }
@@ -96,8 +98,8 @@ internal sealed class MenuFlow : IDisposable
     /// <summary>Gets the client audio service (ADR-057); <see langword="null"/> in tests and tools.</summary>
     public GameAudio? Audio { get; }
 
-    /// <summary>Gets what loads the player's saved settings and profile.</summary>
-    public Func<UiSettings> LoadProfileSettings { get; }
+    /// <summary>Gets what this computer keeps of the player: settings and heroes.</summary>
+    public PlayerFiles Files { get; }
 
     /// <summary>Gets what the next screen has to tell the player.</summary>
     public MenuNotice Notice { get; }
@@ -163,19 +165,16 @@ internal sealed class MenuFlow : IDisposable
         }
     }
 
-    /// <summary>
-    /// Gives the backdrop the hero's saved look and the player's comfort and graphics settings, from
-    /// <paramref name="inHand"/> when the caller holds them, else from disk.
-    /// </summary>
-    public void RefreshBackdrop(UiSettings? inHand = null)
+    /// <summary>Gives the backdrop the hero's saved look and the player's comfort and graphics settings.</summary>
+    public void RefreshBackdrop()
     {
-        UiSettings profile = inHand ?? this.LoadProfileSettings();
+        DisplaySettings display = this.Files.Settings.Settings.Display;
         this.Backdrop.Apply(
-            profile.GetCharacterLook(),
+            this.Files.Heroes.Profile.Look,
             this.Session.Races?.Current ?? (_shippedRaces ??= RaceCatalog.LoadShippedDefaults()),
-            profile.ReduceMotion,
-            profile.ReduceFlashes,
-            profile.EffectiveGraphicsQuality == GraphicsQuality.Low);
+            display.ReduceMotion,
+            display.ReduceFlashes,
+            display.GraphicsQuality == GraphicsQuality.Low);
     }
 
     /// <summary>Disconnects the active game session cleanly, stopping the local sidecar if running in singleplayer.</summary>
@@ -211,6 +210,7 @@ internal sealed class MenuFlow : IDisposable
         }
 
         _disposed = true;
+        _effects.Dispose();
         this.Mods.Dispose();
         this.Ui.Dispose();
         this.Backdrop.Dispose();

@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Hud;
@@ -30,7 +29,7 @@ public sealed class MailReplyTests : IDisposable
 
     public MailReplyTests() =>
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
 
     public void Dispose()
     {

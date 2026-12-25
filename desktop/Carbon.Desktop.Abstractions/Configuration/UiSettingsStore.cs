@@ -6,82 +6,49 @@ using System.IO;
 namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
-/// File-system persistence for <see cref="UiSettings"/> stored as <c>settings.ini</c> in the user's local
-/// configuration directory (SRP).
+/// The preferences in use, kept in <c>settings.ini</c> one fact per line, and the one way a change of them is taken: saved,
+/// then told to whoever listens. The file also holds the window's lines, which <see cref="WindowPreferenceFile"/> writes.
 /// </summary>
-internal static class UiSettingsStore
+public sealed class UiSettingsStore
 {
-    private static readonly string s_settingsPath = PlayerDataFolder.Of("settings.ini");
+    private const string Header = "; Carbon client settings. CARBON_LANG overrides general.language.";
 
-    public static UiSettings LoadOrDefault(string? filePath = null)
+    private readonly PlayerGroupFile _file;
+
+    /// <summary>Initializes a new instance of the <see cref="UiSettingsStore"/> class from <paramref name="path"/>.</summary>
+    /// <param name="path">The settings file; <see langword="null"/> keeps the settings in memory only.</param>
+    /// <param name="diagnostics">Told about every unusable line; the error console when <see langword="null"/>.</param>
+    public UiSettingsStore(string? path = null, TextWriter? diagnostics = null)
     {
-        UiSettings settings = new();
-        if (!string.IsNullOrWhiteSpace(filePath))
-        {
-            settings.SourcePath = filePath;
-        }
-
-        try
-        {
-            settings.Apply(Open(filePath).Read());
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine($"[Settings] The settings file cannot be read, using the defaults: {ex.Message}");
-            settings.MissedFile = true;
-        }
-
-        return settings;
+        _file = Open(path, diagnostics);
+        _file.Load(this.Settings.General, this.Settings.Display, this.Settings.Audio, this.Settings.Keys, new WindowFileGroup());
     }
 
-    public static WindowPreferences LoadWindow(string? filePath = null)
+    /// <summary>Raised when a group of <see cref="Settings"/> changed.</summary>
+    public event Action<IPlayerFileGroup>? Changed;
+
+    /// <summary>Gets the player's own settings file.</summary>
+    public static string PlayerPath => PlayerDataFolder.Of("settings.ini");
+
+    /// <summary>Gets the preferences in use.</summary>
+    public UiSettings Settings { get; } = new();
+
+    /// <summary>Saves a changed group of <see cref="Settings"/> and tells it.</summary>
+    public void Take(IPlayerFileGroup group)
     {
-        try
-        {
-            return WindowPreferences.Read(Open(filePath).Read());
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // LoadOrDefault reports it.
-            return new WindowPreferences();
-        }
+        this.Save(group);
+        this.Tell(group);
     }
 
-    public static void Save(UiSettings settings, string? filePath = null)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        PlayerIniFile file = Open(string.IsNullOrWhiteSpace(filePath) ? settings.SourcePath : filePath);
-        try
-        {
-            Write(file, settings, WindowPreferences.Read(file.Read()), settings.MissedFile);
-            settings.MissedFile = false;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine($"[Settings] Not saved: {ex.Message}");
-        }
-    }
+    /// <summary>Tells a change that is not to be written yet, as of a slider still held.</summary>
+    public void Tell(IPlayerFileGroup group) => this.Changed?.Invoke(group);
 
-    public static void SaveWindow(WindowPreferences window, string? filePath = null)
-    {
-        ArgumentNullException.ThrowIfNull(window);
-        PlayerIniFile file = Open(filePath);
-        try
-        {
-            // The window saves on its own, also on close: the other sections stay as the file has them.
-            UiSettings settings = new();
-            settings.Apply(file.Read());
-            Write(file, settings, window, keepCopy: false);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Console.Error.WriteLine($"[Settings] Window not saved: {ex.Message}");
-        }
-    }
+    /// <summary>Writes a group, leaving the other lines of the file as they stand.</summary>
+    public void Save(IPlayerFileGroup group) => _file.Save(group);
 
-    private static PlayerIniFile Open(string? filePath) =>
-        new(string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath);
-
-    private static void Write(PlayerIniFile file, UiSettings settings, WindowPreferences window, bool keepCopy) =>
-        file.Write([.. settings.ToIniLines(), string.Empty, .. window.ToIniLines()], keepCopy);
+    internal static PlayerGroupFile Open(string? path, TextWriter? diagnostics) => new(
+        path,
+        diagnostics,
+        static () => [new GeneralSettings(), new DisplaySettings(), new AudioSettings(), new KeySettings(), new WindowFileGroup()],
+        Header);
 }
