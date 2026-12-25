@@ -8,7 +8,6 @@ using Carbon.Combat.Statuses;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Biomes;
@@ -385,7 +384,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         _survival.PrepareNeedsForTickLocked(state, isSprinting);
-        this.StepCavernHazardsLocked(state);
+        _cavernHazards.StepLocked(state);
 
         if (state.PendingPickupLootId != 0UL)
         {
@@ -399,82 +398,6 @@ public sealed partial class AuthoritativeWorld
             }
 
             state.PendingPickupLootId = 0UL;
-        }
-    }
-
-    private void StepCavernHazardsLocked(PlayerState state)
-    {
-        if (this.WorldKind != WorldKind.Dungeon ||
-            (long)_clock.CurrentTick < state.NextTrapTriggerTick ||
-            state.IsDead ||
-            state.IsGodMode ||
-            state.IsCreative ||
-            state.IsProtected(_clock.CurrentTick) ||
-            !_simulation.Entities.HasTransform(state.Entity) ||
-            !_simulation.Entities.HasHealth(state.Entity))
-        {
-            return;
-        }
-
-        Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-        int tileX = (int)MathF.Floor(pos.X / this.TileSize);
-        int tileY = (int)MathF.Floor(pos.Y / this.TileSize);
-        if (tileX == state.LastSafeHazardTileX && tileY == state.LastSafeHazardTileY)
-        {
-            return;
-        }
-
-        long nextTrapTick = state.NextTrapTriggerTick;
-        Caverns.CavernHazardEffect effect = Caverns.CavernHazardService.TryTriggerEffectAtPlayerPosition(
-            _chunkWorld,
-            pos,
-            (long)_clock.CurrentTick,
-            ref nextTrapTick);
-        state.NextTrapTriggerTick = nextTrapTick;
-
-        if (!effect.IsTriggered)
-        {
-            state.LastSafeHazardTileX = tileX;
-            state.LastSafeHazardTileY = tileY;
-            return;
-        }
-
-        state.LastSafeHazardTileX = int.MinValue;
-        state.LastSafeHazardTileY = int.MinValue;
-
-        // ADR-084 D8: the world is not held off by a duel; it is called off, then the hazard hits in full.
-        _duels.CancelLocked(state);
-        HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
-        float nextHp = MathF.Max(0f, hp.Current - effect.Damage);
-        _simulation.Entities.SetHealth(state.Entity, new HealthComponent(nextHp, hp.Max));
-        _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-        state.LastCombatDamageTick = _clock.CurrentTick;
-        state.IsStatsDirty = true;
-        _survival.InterruptMealOnDamageLocked(state);
-
-        bool hasDungeonWard = _statusEffects.HasDungeonWard(state.Entity);
-        StatusDurationWard ward = StatusDurationWard.Of(state, hasDungeonWard);
-        float wardedDuration = effect.StatusDurationSeconds * ward.ScaleFor(effect.StatusEffectKey);
-        if (wardedDuration > 0f)
-        {
-            _ = _statusEffects.Apply(
-                state.Entity,
-                effect.StatusEffectKey,
-                Carbon.Combat.Statuses.StatusSource.Monster,
-                0,
-                wardedDuration,
-                effect.StatusLevel);
-        }
-
-        bool killed = nextHp <= 0f;
-        if (_simulation.TryGetNetworkIdentity(state.Entity, out NetworkIdentity netId))
-        {
-            _combat.QueueCombatHit(pos, 0UL, netId.NetworkId, effect.Damage, nextHp, false, killed);
-        }
-
-        if (killed)
-        {
-            _death.KillPlayerLocked(state, 0UL, pos, DeathCause.Monster);
         }
     }
 

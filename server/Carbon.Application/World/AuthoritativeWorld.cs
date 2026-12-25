@@ -226,6 +226,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly WorldBounds _bounds;
     private readonly HealthRegeneration _healthRegeneration;
+    private readonly CavernHazardStep _cavernHazards;
 
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
 
@@ -944,6 +945,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _worldBoss.PrepareSites();
         _bounds = new WorldBounds(_players, _simulation, this.TileSize);
         _healthRegeneration = new HealthRegeneration(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
+        _cavernHazards = new CavernHazardStep(
+            _traits, _clock, this.TileSize, _chunkWorld, _simulation,
+            new CavernHazardStrike(_duels, _simulation, _survival, _statusEffects, _combat, _death, _clock));
     }
 
     /// <summary>Gets the world zone identifier (ADR-050).</summary>
