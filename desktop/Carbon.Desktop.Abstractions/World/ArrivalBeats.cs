@@ -20,12 +20,12 @@ public static class ArrivalBeats
     /// <summary>A boss roars, and its bar comes in.</summary>
     public const float RoarSeconds = 1.5f;
 
+    /// <summary>After a boss's arrival the view takes this long to lean back.</summary>
+    public const float LeanOutSeconds = 0.5f;
+
     /// <summary>A picture whose arrival has ended early in the simulation finishes within this long.</summary>
     public const float CatchUpSeconds = 0.1f;
 
-    /// <summary>The length of the arrival of a monster of <paramref name="rank"/>.</summary>
-    public static float SecondsOf(MonsterRank rank) => MonsterArrival.SecondsOf(rank);
-
     /// <summary>Whether a monster of <paramref name="rank"/> that has been arriving for <paramref name="seconds"/> still is.</summary>
-    public static bool IsArriving(MonsterRank rank, float seconds) => seconds < SecondsOf(rank);
+    public static bool IsArriving(MonsterRank rank, float seconds) => seconds < MonsterArrival.SecondsOf(rank);
 }

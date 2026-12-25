@@ -46,19 +46,21 @@ public static class AiBrainChanges
     /// <summary>
     /// Gives up the fight. It walks home; a marcher marches on instead, because walking home heals and, when stuck,
     /// moves the actor there. What stuck the fight says nothing about the way ahead: kept, the first step home would
-    /// already count as stuck.
+    /// already count as stuck. One that is still arriving has no fight to give up: it only forgets whom it took note of.
     /// </summary>
-    public static AiBrainComponent GoingHome(this AiBrainComponent brain) => brain with
-    {
-        State = brain.Marches ? AiState.Idle : AiState.ReturnHome,
-        TargetEntity = Entity.Null,
-        RepathCooldownTicks = 0,
-        ChaseTicks = 0,
-        FleeRemainingTicks = 0,
-        StuckTicks = 0,
-        LastProgressPosition = default,
-        UnstuckStrafeSign = 0,
-    };
+    public static AiBrainComponent GoingHome(this AiBrainComponent brain) => brain.State == AiState.Arriving
+        ? brain.Targeting(Entity.Null)
+        : brain with
+        {
+            State = brain.Marches ? AiState.Idle : AiState.ReturnHome,
+            TargetEntity = Entity.Null,
+            RepathCooldownTicks = 0,
+            ChaseTicks = 0,
+            FleeRemainingTicks = 0,
+            StuckTicks = 0,
+            LastProgressPosition = default,
+            UnstuckStrafeSign = 0,
+        };
 
     /// <summary>Has arrived, at <paramref name="position"/>: the engagement is over and it may flee again in the next.</summary>
     public static AiBrainComponent AtHome(this AiBrainComponent brain, Vector2 position) => brain with

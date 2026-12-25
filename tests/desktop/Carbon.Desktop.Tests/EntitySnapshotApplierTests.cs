@@ -24,7 +24,7 @@ public sealed class EntitySnapshotApplierTests
     {
         RemoteEntityState wolf = Spawned(42UL, new Vector2(10f, 20f));
 
-        EntitySnapshotApplier.ApplySpawn(wolf, latestServerTime: 3.0, _remotes);
+        EntitySnapshotApplier.ApplySpawn(wolf, latestServerTime: 3.0, _remotes, default);
 
         _remotes.Should().ContainKey(42UL).WhoseValue.Should().BeSameAs(wolf);
         wolf.Interpolation.Count.Should().Be(1);
@@ -35,11 +35,11 @@ public sealed class EntitySnapshotApplierTests
     public void ApplySpawn_ResentSpawn_ReplacesTheEntityButKeepsItsFadeInAge()
     {
         RemoteEntityState first = Spawned(42UL, Vector2.Zero);
-        EntitySnapshotApplier.ApplySpawn(first, 1.0, _remotes);
+        EntitySnapshotApplier.ApplySpawn(first, 1.0, _remotes, default);
         first.SpawnAgeSeconds = 0.8f;
         RemoteEntityState again = Spawned(42UL, new Vector2(5f, 5f));
 
-        EntitySnapshotApplier.ApplySpawn(again, 2.0, _remotes);
+        EntitySnapshotApplier.ApplySpawn(again, 2.0, _remotes, default);
 
         _remotes[42UL].Should().BeSameAs(again);
         again.SpawnAgeSeconds.Should().Be(0.8f, "a re-sent spawn must not restart the fade-in");
@@ -49,7 +49,7 @@ public sealed class EntitySnapshotApplierTests
     public void ApplyDeltaBatch_LocalRowSetsHealth_KnownRemoteMoves_UnknownIsSkipped()
     {
         RemoteEntityState wolf = Spawned(42UL, Vector2.Zero);
-        EntitySnapshotApplier.ApplySpawn(wolf, 0.0, _remotes);
+        EntitySnapshotApplier.ApplySpawn(wolf, 0.0, _remotes, default);
         using EntityDeltaBatch batch = new()
         {
             NetworkIds = new ulong[] { LocalId, 42UL, 77UL },
@@ -76,7 +76,7 @@ public sealed class EntitySnapshotApplierTests
         const int RowsPerSlice = 32;
         for (int i = 0; i < Rows; i++)
         {
-            EntitySnapshotApplier.ApplySpawn(Spawned((ulong)i + 2, Vector2.Zero), 0.0, _remotes);
+            EntitySnapshotApplier.ApplySpawn(Spawned((ulong)i + 2, Vector2.Zero), 0.0, _remotes, default);
         }
 
         for (int start = 0; start <= Rows; start += RowsPerSlice)

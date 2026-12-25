@@ -8,14 +8,17 @@ using System.Numerics;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures.Spawning;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Bosses;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
@@ -82,8 +85,60 @@ public sealed class ArrivalPresentationTests
 
         session.OnEntitySpawn(done);
 
-        float duration = ArrivalBeats.SecondsOf((MonsterRank)rank);
+        float duration = MonsterArrival.SecondsOf((MonsterRank)rank);
         View(session, Id).ArrivalSeconds.Should().BeApproximately(duration - ArrivalBeats.CatchUpSeconds, 1e-4f);
+        await session.DisposeAsync().ConfigureAwait(true);
+    }
+
+    [Fact]
+    public async Task Newcomer_FirstSeen_FacesThePlayer_AndASpawnSentAgainKeepsThat()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        using EntitySpawn newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
+        newcomer.PositionX = 96f;
+        newcomer.PositionY = 0f;
+        using EntitySpawn resident = Spawn(Id + 1, ActorVisualEffectMask.None);
+        resident.PositionX = 96f;
+        resident.PositionY = 0f;
+
+        session.OnEntitySpawn(newcomer);
+        session.OnEntitySpawn(resident);
+        Vector2 toPlayer = Vector2.Normalize(session.LocalPlayerInterpolatedPosition - new Vector2(96f, 0f));
+        View(session, Id).FacingDirection.Should().Be(toPlayer);
+        View(session, Id + 1).FacingDirection.Should().Be(new Vector2(0f, 1f));
+        session.OnEntitySpawn(newcomer);
+
+        View(session, Id).FacingDirection.Should().Be(toPlayer);
+        await session.DisposeAsync().ConfigureAwait(true);
+    }
+
+    [Fact]
+    public void Gear_OfAFigureThatIsNotYetThere_IsNotDrawn()
+    {
+        const ushort sword = 3;
+
+        VerticesOfABoss(float.PositiveInfinity, sword).Should().BeGreaterThan(VerticesOfABoss(float.PositiveInfinity, 0), "a sword is drawn");
+        VerticesOfABoss(0.1f, sword).Should().Be(VerticesOfABoss(0.1f, 0));
+    }
+
+    [Fact]
+    public async Task RunCard_FoldsWhileABossArrives()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        using EntitySpawn ordinary = Spawn(Id, ActorVisualEffectMask.Arriving);
+        using EntitySpawn boss = Spawn(Id + 1, ActorVisualEffectMask.Arriving, (byte)MonsterRank.Boss);
+        session.OnEntitySpawn(ordinary);
+        session.AdvanceRemoteEntityPresentation(0.1f);
+        RunCardFold.IsFolded(session).Should().BeFalse("only a boss folds it");
+
+        session.OnEntitySpawn(boss);
+        session.AdvanceRemoteEntityPresentation(0.1f);
+        RunCardFold.IsFolded(session).Should().BeTrue();
+        session.AdvanceRemoteEntityPresentation(MonsterArrival.BossSeconds);
+        RunCardFold.IsFolded(session).Should().BeTrue("the view still leans");
+        session.AdvanceRemoteEntityPresentation(ArrivalBeats.LeanOutSeconds);
+
+        RunCardFold.IsFolded(session).Should().BeFalse();
         await session.DisposeAsync().ConfigureAwait(true);
     }
 
@@ -155,14 +210,14 @@ public sealed class ArrivalPresentationTests
     public void Phase_ShowsOncePerShare_AlsoWhenHealthGoesUpAndDown()
     {
         BossPhaseWatch watch = new();
-        watch.Passes(1UL, 1f, out _).Should().BeFalse();
+        watch.Passes(1UL, 1f, 1f, out _).Should().BeFalse();
 
-        watch.Passes(1UL, 0.69f, out bool first).Should().BeTrue();
-        watch.Passes(1UL, 0.75f, out _).Should().BeFalse();
-        watch.Passes(1UL, 0.60f, out _).Should().BeFalse();
-        watch.Passes(1UL, 0.44f, out bool second).Should().BeTrue();
-        watch.Passes(1UL, 0.80f, out _).Should().BeFalse();
-        watch.Passes(1UL, 0.10f, out _).Should().BeFalse();
+        watch.Passes(1UL, 0.69f, 1f, out bool first).Should().BeTrue();
+        watch.Passes(1UL, 0.75f, 1f, out _).Should().BeFalse();
+        watch.Passes(1UL, 0.60f, 1f, out _).Should().BeFalse();
+        watch.Passes(1UL, 0.44f, 1f, out bool second).Should().BeTrue();
+        watch.Passes(1UL, 0.80f, 1f, out _).Should().BeFalse();
+        watch.Passes(1UL, 0.10f, 1f, out _).Should().BeFalse();
 
         (first, second).Should().Be((false, true));
     }
@@ -172,8 +227,8 @@ public sealed class ArrivalPresentationTests
     {
         BossPhaseWatch watch = new();
 
-        watch.Passes(1UL, 0.4f, out _).Should().BeFalse();
-        watch.Passes(1UL, 0.3f, out _).Should().BeFalse();
+        watch.Passes(1UL, 0.4f, 1f, out _).Should().BeFalse();
+        watch.Passes(1UL, 0.3f, 1f, out _).Should().BeFalse();
     }
 
     [Fact]
@@ -229,6 +284,18 @@ public sealed class ArrivalPresentationTests
     }
 
     [Fact]
+    public void Phase_IsEnteredAtItsShare_NotOnlyUnderIt()
+    {
+        BossPhaseWatch watch = new();
+        watch.Passes(Id, 100f, 100f, out _);
+
+        watch.Passes(Id, BossPhase.SecondPhaseFraction * 100f, 100f, out bool second).Should().BeTrue();
+        watch.Passes(Id, BossEnrage.HealthFraction * 100f, 100f, out bool third).Should().BeTrue();
+
+        (second, third).Should().Be((false, true));
+    }
+
+    [Fact]
     public void ArenaBoss_IsWholeInTheWindow_FromEveryEntryTile_AtTheEndOfTheLean()
     {
         const float tile = 32f;
@@ -272,6 +339,28 @@ public sealed class ArrivalPresentationTests
                 feet.Should().BeLessThan(camera.Position.Y + 150f, $"the feet of {boss} from entry {e}");
             }
         }
+    }
+
+    // The vertices of one boss: standing, or arriving and still only told of by the ground.
+    private static int VerticesOfABoss(float arrival, ushort weapon)
+    {
+        ushort archetype;
+        using (JsonDocument monsters = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.ConfigFile("monsters.json"))))
+        {
+            archetype = monsters.RootElement.GetProperty("monsters").EnumerateArray()
+                .Single(monster => monster.GetProperty("id").GetString() == "death_knight").GetProperty("archetypeId").GetUInt16();
+        }
+
+        StillWorld world = new();
+        using HeadlessGeometry geometry = new(1.5f);
+        WorldActorRenderer actors = new(s_art, new LootDropTracker());
+        ImpactPresenter impact = new();
+        RemoteEntityView boss = Monster(Id, archetype, MonsterRank.Boss, world.LocalPlayerInterpolatedPosition, arrival) with { EquippedWeaponId = weapon };
+        actors.Spectacle.Collect(world, [boss], impact, ImpactFeelOptions.Default, low: false, 1f / 60f);
+
+        actors.DrawRemoteEntity(geometry.Batch, world, in boss, impact, ImpactFeelOptions.Default, [], 0f, plain: false, isNight: false);
+
+        return geometry.VertexCount;
     }
 
     private static IEnumerable<string> Bosses(string file)

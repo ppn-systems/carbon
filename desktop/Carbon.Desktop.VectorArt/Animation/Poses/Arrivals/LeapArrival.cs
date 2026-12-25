@@ -72,19 +72,15 @@ internal sealed class LeapArrival : IArrivalWay
             return;
         }
 
-        int count = subject.IsBoss ? 24 : 14;
         float out01 = ArrivalCurves.EaseOut(q);
-        ColorRgba light = this.Ring(in subject);
-        ColorRgba shade = ArrivalCurves.Darken(light, 0.3f);
-        float alpha = 1f - (q * q);
-        for (int i = 0; i < count; i++)
-        {
-            float angle = (i + (CellNoise.At(subject.Seed, i, 0) * 0.7f)) / count * MathF.Tau;
-            float distance = subject.Radius * (0.9f + (out01 * (1.3f + (CellNoise.At(subject.Seed, i, 1) * 0.5f))));
-            Vector2 at = ArrivalCurves.Ring(angle, distance) - new Vector2(0f, out01 * 6f * CellNoise.At(subject.Seed, i, 2));
-            float size = (subject.IsBoss ? 7f : 5f) * (1f - (0.55f * q));
-            cells.Add(at, size, i % 3 == 0 ? shade : light, alpha, MathF.Sin(angle) > 0f ? ArrivalLayer.Front : ArrivalLayer.Behind);
-        }
+        DustClumps.Add(
+            unchecked(subject.Seed + 1UL),
+            subject.IsBoss ? 7 : 5,
+            subject.Radius * (0.9f + (1.5f * out01)),
+            (subject.IsBoss ? 6f : 4.5f) * (1f - (0.55f * q)),
+            this.Ring(in subject),
+            1f - (q * q),
+            ref cells);
     }
 
     // A few feathers of its own colour left in the air behind a flier.

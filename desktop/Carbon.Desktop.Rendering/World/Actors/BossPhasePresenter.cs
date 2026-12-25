@@ -48,7 +48,7 @@ internal sealed class BossPhasePresenter(IVectorArtLibrary? art)
                 continue;
             }
 
-            if (_watch.Passes(boss.NetworkId, boss.CurrentHealth / boss.MaxHealth, out bool rage))
+            if (_watch.Passes(boss.NetworkId, boss.CurrentHealth, boss.MaxHealth, out bool rage))
             {
                 _shown = boss.NetworkId;
                 _age = 0f;

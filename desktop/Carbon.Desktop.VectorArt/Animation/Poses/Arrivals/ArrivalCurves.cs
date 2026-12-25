@@ -60,4 +60,27 @@ internal static class ArrivalCurves
             cells.Add(new Vector2(0f, (i - (rows / 2)) * row), half * 2f, row, colour, alpha, ArrivalLayer.Ground);
         }
     }
+
+    /// <summary>
+    /// One large flat patch whose rim breaks up in a checker: each row of it ends in squares of half its height, set out
+    /// by turns above and below. It is opaque, so that its rows leave no seam: it comes and goes by its size.
+    /// </summary>
+    public static void DitheredPool(float radius, ColorRgba colour, ref ArrivalCells cells)
+    {
+        const int rows = 9;
+        float row = radius * Flatten * 2f / rows;
+        float dot = row * 0.5f;
+        for (int i = 0; i < rows && radius > 1f; i++)
+        {
+            float y = (i - (rows / 2)) / (rows * 0.5f);
+            float half = MathF.Max(dot, (radius * MathF.Sqrt(1f - (y * y))) - row);
+            float centre = (i - (rows / 2)) * row;
+            cells.Add(new Vector2(0f, centre), half * 2f, row * 1.3f, colour, 1f, ArrivalLayer.Ground);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                cells.Add(new Vector2(side * (half + (dot * 0.5f)), centre - (dot * 0.5f)), dot, colour, 1f, ArrivalLayer.Ground);
+                cells.Add(new Vector2(side * (half + (dot * 1.5f)), centre + (dot * 0.5f)), dot, colour, 1f, ArrivalLayer.Ground);
+            }
+        }
+    }
 }

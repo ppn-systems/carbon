@@ -4,12 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures.Spawning;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
-using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
@@ -22,8 +22,6 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
     private const int Tracked = 32;
     private const float ThumpTrauma = 0.35f;
     private const float ThumpSight = 400f;
-
-    private static readonly ColorRgba s_plainGround = new(110, 104, 92, 255);
 
     private readonly Arrival[] _arrivals = new Arrival[Tracked];
     private int _count;
@@ -83,7 +81,7 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
             float height = ActorClipResolver.DrawnHeight(rig, in monster);
             ArrivalSubject subject = new(
                 monster.ArrivalSeconds,
-                ArrivalBeats.SecondsOf(monster.Rank),
+                MonsterArrival.SecondsOf(monster.Rank),
                 boss,
                 MathF.Max(monster.Radius * 1.4f, height * 0.28f),
                 height,
@@ -143,10 +141,8 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
         }
 
         Vector2 away = monster.Position - player;
-        float tile = world.ChunkWorld.TileSize;
-        byte biome = (byte)world.ChunkWorld.PeekTileAtWorld((int)MathF.Floor(monster.Position.X / tile), (int)MathF.Floor(monster.Position.Y / tile)).Biome;
         ArrivalGround under = new(
-            art!.TryGetBiome(biome, out VectorArt.Biomes.CompiledBiomeArt? look) ? look.GroundColor : s_plainGround,
+            GroundColour.At(world, art, monster.Position),
             ActorFooting.Remote(world, in monster, art).Wade.IsWading);
         return new Arrival
         {

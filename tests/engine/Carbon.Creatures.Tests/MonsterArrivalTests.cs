@@ -79,6 +79,27 @@ public sealed class MonsterArrivalTests
     }
 
     [Fact]
+    public void TargetLost_WhileArriving_ForgetsItAndKeepsItsTick()
+    {
+        FightArena arena = new();
+        Entity player = arena.SpawnPlayer(FightArena.At(40, 40));
+        Entity monster = arena.SpawnArriving("wild_slime", FightArena.At(10, 10));
+        arena.TakeNote(monster, player);
+
+        EnemyLoss.Forget(arena.World.Entities, monster, player);
+
+        arena.World.Entities.GetComponent<AiBrainComponent>(monster).TargetEntity.Should().Be(Entity.Null);
+        for (int tick = 1; tick < OrdinaryTicks; tick++)
+        {
+            arena.Step();
+            arena.State(monster).Should().Be(AiState.Arriving, "tick {0}", tick);
+        }
+
+        arena.Step();
+        arena.State(monster).Should().NotBe(AiState.Arriving).And.NotBe(AiState.ReturnHome);
+    }
+
+    [Fact]
     public void Join_WhileArriving_FollowsTheCallerOnlyOnceItHasArrived()
     {
         FightArena arena = new();

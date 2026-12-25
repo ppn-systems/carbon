@@ -26,7 +26,6 @@ internal sealed class WorldBossOmenPainter
     private const float Trauma = 0.08f;
     private const float GlowFrom = 60f;
 
-    private static readonly ColorRgba s_plainGround = new(110, 104, 92, 255);
     private static readonly ColorRgba s_unknown = new(200, 120, 220, 255);
 
     private readonly ArrivalCell[] _cells = new ArrivalCell[WorldBossOmen.Budget];
@@ -72,8 +71,7 @@ internal sealed class WorldBossOmenPainter
         }
 
         float tile = world.ChunkWorld.TileSize;
-        byte biome = (byte)world.ChunkWorld.PeekTileAtWorld((int)MathF.Floor(_place.X / tile), (int)MathF.Floor(_place.Y / tile)).Biome;
-        ColorRgba ground = art is not null && art.TryGetBiome(biome, out VectorArt.Biomes.CompiledBiomeArt? look) ? look.GroundColor : s_plainGround;
+        ColorRgba ground = GroundColour.At(world, art, _place);
         ColorRgba colour = art is not null && art.TryGetMonster(_species, out CompiledVectorRig? rig)
             ? rig.AccentColor
             : s_unknown;

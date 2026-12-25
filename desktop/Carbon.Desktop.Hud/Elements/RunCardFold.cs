@@ -1,0 +1,31 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using Carbon.Contracts.Entities;
+using Carbon.Creatures.Spawning;
+using Carbon.Desktop.Abstractions.World;
+
+namespace Carbon.Desktop.Hud.Elements;
+
+/// <summary>
+/// The card of a tower or rift run stands where a boss at the north of the arena does: it folds away while one arrives
+/// (ADR-134), until the view has leaned back.
+/// </summary>
+internal static class RunCardFold
+{
+    /// <summary>Whether a boss in view is arriving, or the view still leans from it.</summary>
+    public static bool IsFolded(IWorldReadModel world)
+    {
+        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            RemoteEntityView boss = remotes[i];
+            if (boss.Kind == EntityKind.Monster && boss.Rank == MonsterRank.Boss && boss.ArrivalSeconds < MonsterArrival.BossSeconds + ArrivalBeats.LeanOutSeconds)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

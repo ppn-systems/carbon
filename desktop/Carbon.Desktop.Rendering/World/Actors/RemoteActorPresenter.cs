@@ -260,6 +260,13 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     ? MonsterSpawnPose.Sample(remote.SpawnAgeSeconds)
                     : (posed.Opacity, 1f);
 
+                // Gear cannot fade with the figure, so a figure that is not opaque shows none.
+                if (spawnOpacity < 1f)
+                {
+                    remoteWeapon = null;
+                    remoteLoadout = default;
+                }
+
                 // Monster hurt recoil: knocked back along -facing and squashed; bosses take 40% amplitude.
                 float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
                 float hurtWeight = remoteDead ? 0f : ActorMotion.HurtLayerWeight(remote.HitFlashRemaining, remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude);

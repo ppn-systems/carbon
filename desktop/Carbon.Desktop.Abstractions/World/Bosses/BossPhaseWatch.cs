@@ -1,33 +1,30 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
+
 namespace Carbon.Desktop.Abstractions.World.Bosses;
 
 /// <summary>
-/// Says when a boss has fallen into its next phase (under 70 % and under 45 % of its health). A share is passed once, also
-/// when health goes up and down across it; a boss first seen under a share never passes it. Fixed storage, no allocation.
+/// Says when a boss has fallen into its next phase (<see cref="BossPhase"/>). A phase is entered once, also when health goes
+/// up and down across its share; a boss first seen in a phase never enters it. Fixed storage, no allocation.
 /// </summary>
 public sealed class BossPhaseWatch
 {
-    /// <summary>The first share of health.</summary>
-    public const float SecondShare = 0.7f;
-
-    /// <summary>The share a boss rages under.</summary>
-    public const float RageShare = 0.45f;
-
     private const int Tracked = 16;
 
     private readonly ulong[] _ids = new ulong[Tracked];
     private readonly byte[] _passed = new byte[Tracked];
     private int _next;
 
-    /// <summary>Takes the health of boss <paramref name="networkId"/> and says whether it has just passed a share.</summary>
+    /// <summary>Takes the health of boss <paramref name="networkId"/> and says whether it has just entered a further phase.</summary>
     /// <param name="networkId">The boss.</param>
-    /// <param name="health">Its health over its maximum.</param>
-    /// <param name="rage">Whether the share passed is the one it rages under.</param>
-    public bool Passes(ulong networkId, float health, out bool rage)
+    /// <param name="health">Its health, above 0.</param>
+    /// <param name="maxHealth">Its maximum health, above 0.</param>
+    /// <param name="rage">Whether it is enraged.</param>
+    public bool Passes(ulong networkId, float health, float maxHealth, out bool rage)
     {
-        byte under = health < RageShare ? (byte)2 : health < SecondShare ? (byte)1 : (byte)0;
-        rage = under == 2;
+        byte under = (byte)BossPhase.Resolve(MonsterRank.Boss, health, maxHealth);
+        rage = BossEnrage.IsEnraged(MonsterRank.Boss, health, maxHealth);
         for (int i = 0; i < Tracked; i++)
         {
             if (_ids[i] == networkId)

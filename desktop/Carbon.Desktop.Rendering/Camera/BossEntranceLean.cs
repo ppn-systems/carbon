@@ -21,7 +21,6 @@ public sealed class BossEntranceLean
     private const float SightTiles = 10f;
     private const float EdgeTiles = 2f;
     private const float InSeconds = 0.35f;
-    private const float OutSeconds = 0.5f;
 
     private Vector2 _toward;
     private float _blend;
@@ -52,7 +51,7 @@ public sealed class BossEntranceLean
             }
         }
 
-        _blend = Math.Clamp(_blend + (dt / (entering ? InSeconds : -OutSeconds)), 0f, 1f);
+        _blend = Math.Clamp(_blend + (dt / (entering ? InSeconds : -ArrivalBeats.LeanOutSeconds)), 0f, 1f);
         if (!allowed)
         {
             _blend = 0f;

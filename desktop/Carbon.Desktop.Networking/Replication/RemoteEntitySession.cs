@@ -314,7 +314,7 @@ internal sealed class RemoteEntitySession
 
         lock (_world.Gate)
         {
-            EntitySnapshotApplier.ApplySpawn(state, _clock.Time, _world.RemoteEntities);
+            EntitySnapshotApplier.ApplySpawn(state, _clock.Time, _world.RemoteEntities, _avatar.Position);
             _remoteViewsDirty = true;
         }
     }

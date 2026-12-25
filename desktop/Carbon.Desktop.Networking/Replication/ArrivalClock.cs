@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Entities;
+using Carbon.Creatures.Spawning;
 using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Networking.Replication;
@@ -19,7 +20,7 @@ internal static class ArrivalClock
     /// <summary>The age after the server last described the actor with <paramref name="effects"/>.</summary>
     public static float Told(float seconds, MonsterRank rank, ActorVisualEffectMask effects)
     {
-        float left = ArrivalBeats.SecondsOf(rank) - ArrivalBeats.CatchUpSeconds;
+        float left = MonsterArrival.SecondsOf(rank) - ArrivalBeats.CatchUpSeconds;
         return (effects & ActorVisualEffectMask.Arriving) == 0 && seconds < left ? left : seconds;
     }
 }
