@@ -107,6 +107,9 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _execute = this.Execute;
     }
 
+    /// <summary>Gets the spill of demolished furnaces.</summary>
+    internal FurnaceSpill Spill => _spill;
+
     /// <summary>Gets the number of furnaces the tick advances.</summary>
     internal int ActiveCount => _burning.Count;
 

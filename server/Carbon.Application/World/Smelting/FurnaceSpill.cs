@@ -55,6 +55,19 @@ internal sealed class FurnaceSpill(
         }
     }
 
+    /// <summary>
+    /// Spills a furnace the moment it is torn down, so that a new one on its tile starts empty. Told of every removed
+    /// structure tile; the sweep still catches one that went without a word.
+    /// </summary>
+    public void OnStructureRemovedLocked(int tileX, int tileY)
+    {
+        long key = FurnaceTiles.Key(tileX, tileY);
+        if (_stocked.Contains(key) && !_tiles.Stands(tileX, tileY))
+        {
+            this.Spill(key);
+        }
+    }
+
     private void Spill(long key)
     {
         _ = _stocked.Remove(key);

@@ -600,7 +600,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _entropy,
             _clock,
             this.TileSize);
-        _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, this.OnStructureCompletedLocked);
+        Action<int, int> structureRemoved = _chests.OnStructureRemovedLocked;
+        structureRemoved += _furnaces.Spill.OnStructureRemovedLocked;
+        _construction.SetStructureLifecycleCallbacks(structureRemoved, this.OnStructureCompletedLocked);
         _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
         {
             RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,

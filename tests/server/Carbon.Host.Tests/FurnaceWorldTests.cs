@@ -10,6 +10,8 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Maps.Building.Placement;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
@@ -37,6 +39,7 @@ public sealed class FurnaceWorldTests
     private const ushort OreSlot = 9;
     private const ushort CoalSlot = 10;
     private const int CopperTicks = 5 * 30;
+    private const int SweepEvery = FurnaceService.SweepIntervalTicks;
 
     [Fact]
     public async Task Furnace_KeepsSmeltingWhilePlayerAway()
@@ -236,6 +239,22 @@ public sealed class FurnaceWorldTests
         connection.Should().Be(Conn);
         status.Status.Should().Be(OpStatus.NotFound);
         (status.TileX, status.TileY).Should().Be((f.FurnaceX, f.FurnaceY));
+    }
+
+    [Fact]
+    public async Task Furnace_TornDown_SpillsAtOnceSoThatANewOneOnItsTileStartsEmpty()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(ore: 4, coal: 0).ConfigureAwait(true);
+        (await f.PutAsync(FurnaceSlot.Input, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        f.World.Building.DamageStructureFromMonster(f.FurnaceX, f.FurnaceY, 1_000_000f).Should().Be(BuildOutcomeCode.Ok);
+        f.Furnace().IsEmpty.Should().BeTrue("what it held is on the ground, not kept for the tile");
+        f.World.Chunks.Buildings.ForcePlaceStructure(f.FurnaceX, f.FurnaceY, StructureKind.Furnace);
+        f.Step(SweepEvery + 1);
+
+        f.Furnace().IsEmpty.Should().BeTrue();
+        f.Sink.Spawns.Should().Contain(s => s.Snapshot.Kind == EntityKind.LootDrop, "the ore was spilled");
     }
 
     private sealed class Fixture : IDisposable
