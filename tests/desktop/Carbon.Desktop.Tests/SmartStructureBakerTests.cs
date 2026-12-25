@@ -78,14 +78,14 @@ public sealed class SmartStructureBakerTests
         ChunkWorld2D isolatedWorld = CreateWorldWithChunk0();
         isolatedWorld.Buildings.ForcePlaceStructure(4, 4, StructureKind.StoneWall);
         ChunkMeshBuilder isolatedBuilder = new();
-        SmartStructureBaker.BakeWall(isolatedBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, isolatedWorld, 32f);
+        WallBaker.Bake(isolatedBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, isolatedWorld, 32f);
         int isolatedVertices = isolatedBuilder.VertexCount;
 
         ChunkWorld2D connectedWorld = CreateWorldWithChunk0();
         connectedWorld.Buildings.ForcePlaceStructure(4, 4, StructureKind.StoneWall);
         connectedWorld.Buildings.ForcePlaceStructure(4, 5, StructureKind.StoneWall);
         ChunkMeshBuilder connectedNorthBuilder = new();
-        SmartStructureBaker.BakeWall(connectedNorthBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, connectedWorld, 32f);
+        WallBaker.Bake(connectedNorthBuilder, 4, 4, 4 * 32f, 4 * 32f, StructureKind.StoneWall, connectedWorld, 32f);
 
         connectedNorthBuilder.VertexCount.Should().BeLessThan(isolatedVertices,
             "connected northern wall skips the South facade and mid-wall drop shadow");
@@ -122,7 +122,7 @@ public sealed class SmartStructureBakerTests
 
         foreach (StructureKind wall in s_wallTypes)
         {
-            SmartStructureBaker.BakeWall(builder, 6, 6, 192f, 192f, wall, world, 32f);
+            WallBaker.Bake(builder, 6, 6, 192f, 192f, wall, world, 32f);
             builder.VertexCount.Should().BeGreaterThan(0);
             builder.Clear();
         }

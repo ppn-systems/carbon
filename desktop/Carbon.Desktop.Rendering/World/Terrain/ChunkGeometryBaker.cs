@@ -94,7 +94,7 @@ internal sealed partial class ChunkGeometryBaker : CliffBaker.ISurroundings
                 break;
 
             case StructureCategory.Wall:
-                SmartStructureBaker.BakeWall(builder, wtx, wty, x, y, structure.Type, world, s);
+                WallBaker.Bake(builder, wtx, wty, x, y, structure.Type, world, s);
                 break;
 
             case StructureCategory.Door:

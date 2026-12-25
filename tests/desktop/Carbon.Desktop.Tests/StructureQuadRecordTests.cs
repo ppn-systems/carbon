@@ -433,7 +433,7 @@ public sealed class StructureQuadRecordTests
 
     // ---- The code under record ----
     private static void BakeWall(ChunkMeshBuilder builder, int wtx, int wty, float x, float y, StructureKind type, ChunkWorld2D world, float s) =>
-        SmartStructureBaker.BakeWall(builder, wtx, wty, x, y, type, world, s);
+        WallBaker.Bake(builder, wtx, wty, x, y, type, world, s);
 
     private static void BakeDoor(
         ChunkMeshBuilder builder, int wtx, int wty, float x, float y, in StructureTile tile, StructureRotation rotation, ChunkWorld2D world, float s) =>
