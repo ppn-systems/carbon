@@ -172,4 +172,7 @@ public sealed partial class MultiplayerSession
 
     /// <inheritdoc/>
     public WorldBossView WorldBoss => _worldBoss.View;
+
+    /// <summary>Takes a world boss status a capture hands over as if the server had pushed it.</summary>
+    internal void ShowWorldBoss(Carbon.Contracts.Maps.S2C.WorldBossStatus status) => _worldBoss.OnStatus(status);
 }

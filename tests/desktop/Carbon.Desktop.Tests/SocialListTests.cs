@@ -131,7 +131,7 @@ public sealed class SocialListTests
         }
 
         _state.Open(tab);
-        _widget.Update(_social, "Me", 0f);
+        _widget.Update(_social, _chat, "Me", 0f);
 
         float body = listing == Listing.Members ? 130f
             : listing == Listing.Directory ? 110f

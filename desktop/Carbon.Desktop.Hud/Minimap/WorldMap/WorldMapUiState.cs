@@ -50,6 +50,15 @@ public sealed class WorldMapUiState
     /// <summary>Whether the Last Death marker row is currently selected.</summary>
     public bool SelectedDeathMarker { get; set; }
 
+    /// <summary>Initializes a new instance of the <see cref="WorldMapUiState"/> class.</summary>
+    public WorldMapUiState() => this.PinName.Typed += () => this.IsNameTyped = true;
+
+    /// <summary>
+    /// Gets whether the player has typed in the name box since the pin in it was chosen. A name is written only then, so
+    /// a box that was merely filled never renames a pin.
+    /// </summary>
+    internal bool IsNameTyped { get; private set; }
+
     /// <summary>The name of the chosen pin as it is typed.</summary>
     public TextFieldBuffer PinName { get; } = new(MapPinEntry.MaxNameLength);
 
@@ -117,7 +126,15 @@ public sealed class WorldMapUiState
         this.SelectedPinId = pin?.Id ?? 0;
         this.PreEditPinName = pin?.Name ?? string.Empty;
         this.PinName.SetText(startBlankDraft ? string.Empty : this.PreEditPinName);
+        this.IsNameTyped = false;
         this.IsEditingPinName = pin is not null && focusNameEditor;
+    }
+
+    /// <summary>A choice belongs to its map: drops the chosen mark, the name box and the open question.</summary>
+    internal void ForgetChoice()
+    {
+        this.SelectPin(null);
+        this.PinDelete.Reset();
     }
 
     /// <summary>Gets whether the next press on <paramref name="subject"/>'s delete button deletes it.</summary>

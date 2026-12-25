@@ -368,6 +368,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _remotes.Views;
 
+    internal void AdvanceRemoteEntityPresentation(float fdt) => _remotes.Advance(fdt);
+
+    /// <summary>Moves every arrival by one frame of <paramref name="step"/> seconds, for a capture slower than real time.</summary>
+    internal void HoldArrivals(float step) => _remotes.HoldArrivals(step);
+
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _remotes.CopyDyingMonstersTo(destination);
 

@@ -18,6 +18,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Landmarks;
+using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -99,7 +100,7 @@ public sealed class CommandUxTests
         Populate("/teleport B", serverCommands, context, suggestions, hint);
         suggestions.ConvertAll(static s => s.Token).Should().Equal("Bob");
 
-        string applied = CommandCompletion.Apply("/teleport B", suggestions[0]);
+        (string applied, _) = CommandCompletion.Apply("/teleport B", "/teleport B".Length, suggestions[0]);
         applied.Should().Be("/teleport Bob ");
     }
 
@@ -361,6 +362,30 @@ public sealed class CommandUxTests
 
         tokens.Should().Contain(["Hero", "AllyInAoi", "FriendOnline", "GuildMateOnline", "ChatSender"]);
         tokens.Should().NotContain(["WildSlime", "FriendOffline", "[System]"]);
+    }
+
+    [Fact]
+    public void ChatAutocompleteController_WithTheCaretInsideAWord_OffersUpToTheCaretAndReplacesTheWholeWord()
+    {
+        ChatAutocompleteController controller = new();
+        controller.SyncSessionCommands(ServerCommandTree.ForOwner());
+        controller.RecordKnownPlayer("Bobby");
+        controller.SyncCompletionSources(world: null, social: null);
+        ChatPanelState state = new();
+        state.BeginCommandTyping();
+        state.InputLine.Replace("/tp Bozz north");
+        for (int i = 0; i < "zz north".Length; i++)
+        {
+            _ = state.InputLine.Press(new EditingKeyPress(EditingKey.Left));
+        }
+
+        controller.RefreshIfNeeded(state);
+        controller.Suggestions.Select(static s => s.Token).Should().Equal("Bobby");
+
+        controller.TryHandleTypingKeys(state, upPressed: false, downPressed: false, tabPressed: true, shiftHeld: false).Should().BeTrue();
+
+        state.Draft.Text.Should().Be("/tp Bobby north");
+        state.Draft.Caret.Should().Be("/tp Bobby ".Length);
     }
 
     [Fact]

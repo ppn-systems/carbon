@@ -26,6 +26,7 @@ public sealed class ConstructionEngine
     private readonly PlacementValidator _validator;
     private readonly Confinement _confinement;
     private readonly StructureMaintenance _maintenance;
+    private readonly RoofMarkRight _roofRight;
 
     /// <summary>Initializes a new instance of the <see cref="ConstructionEngine"/> class.</summary>
     /// <param name="grid">Grid of completed structures.</param>
@@ -49,6 +50,7 @@ public sealed class ConstructionEngine
         _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, _authority);
         _confinement = new Confinement(_grid, environment, _validator, _authority);
         _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, _authority, _validator);
+        _roofRight = new RoofMarkRight(_grid, _ledger, _authority);
     }
 
     /// <summary>Gets the structure catalog.</summary>
@@ -115,7 +117,7 @@ public sealed class ConstructionEngine
         ulong owner = isReplacement && _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord replaced) && replaced.OwnerId != 0UL
             ? replaced.OwnerId
             : actor.ActorId;
-        ConstructionSite site = new(type, rotation, owner, width, height, definition.Cost.Count)
+        ConstructionSite site = new(type, rotation, owner, width, height)
         {
             IsReplacement = isReplacement,
         };
@@ -151,20 +153,18 @@ public sealed class ConstructionEngine
         }
 
         int moved = 0;
-        bool complete = true;
         for (int i = 0; i < definition.Cost.Count; i++)
         {
             MaterialCost cost = definition.Cost[i];
-            int missing = cost.Quantity - site.GetDelivered(i);
+            int missing = cost.Quantity - site.GetDelivered(cost.ItemId);
             if (missing <= 0)
             {
                 continue;
             }
 
             int taken = Math.Clamp(source.Take(cost.ItemId, missing), 0, missing);
-            site.SetDelivered(i, site.GetDelivered(i) + taken);
+            site.SetDelivered(cost.ItemId, site.GetDelivered(cost.ItemId) + taken);
             moved += taken;
-            complete &= taken == missing;
         }
 
         if (moved == 0)
@@ -172,13 +172,87 @@ public sealed class ConstructionEngine
             return new BuildMutationOutcome(BuildOutcomeCode.InsufficientMaterials, site.Stage, ax, ay, site.Width, site.Height, 0f);
         }
 
-        if (complete)
+        if (site.IsPaidFor(definition))
         {
             site.Stage = ConstructionStage.Frame;
         }
 
         _ledger.NotifySiteChanged(ax, ay, site);
         return SiteOutcome(site, ax, ay, definition);
+    }
+
+    /// <summary>
+    /// Finds the open frame of a kind on a tile that the actor may build on and reach, so that work there can be taken up
+    /// again.
+    /// </summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <param name="type">The piece the actor asks for.</param>
+    /// <returns>The site's outcome, or <see cref="BuildOutcomeCode.NotFound"/> when there is none to take up.</returns>
+    public BuildMutationOutcome FindFrame(in BuildActor actor, int worldTileX, int worldTileY, StructureKind type) =>
+        _validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out _) &&
+        site.Type == type
+            ? SiteOutcome(site, ax, ay, definition)
+            : BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
+
+    /// <summary>Takes a site away without a refund: the placement that made it is refused after all.</summary>
+    /// <param name="anchorX">Anchor world tile X.</param>
+    /// <param name="anchorY">Anchor world tile Y.</param>
+    public void Withdraw(int anchorX, int anchorY) => _ = _ledger.RemoveSite(anchorX, anchorY);
+
+    /// <summary>
+    /// Brings a site the actor works on in line with what its piece costs now: deliveries of items the cost no longer
+    /// names are given to <paramref name="beside"/>, the rest counts.
+    /// </summary>
+    /// <param name="actor">Server-resolved acting player, within a builder's reach of the site and allowed to work on it.</param>
+    /// <param name="anchorX">Anchor world tile X.</param>
+    /// <param name="anchorY">Anchor world tile Y.</param>
+    /// <param name="beside">Receives the deliveries nobody asks for any more.</param>
+    /// <returns><c>true</c> when the site changed.</returns>
+    public bool SettleSite(in BuildActor actor, int anchorX, int anchorY, IMaterialSink beside)
+    {
+        ArgumentNullException.ThrowIfNull(beside);
+        if (!_validator.TryResolveSite(actor, anchorX, anchorY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out _))
+        {
+            return false;
+        }
+
+        bool changed = false;
+        for (int i = site.DeliveryCount - 1; i >= 0; i--)
+        {
+            MaterialCost delivery = site.DeliveryAt(i);
+            if (!Names(definition, delivery.ItemId))
+            {
+                site.SetDelivered(delivery.ItemId, 0);
+                beside.Add(delivery.ItemId, delivery.Quantity);
+                changed = true;
+            }
+        }
+
+        ConstructionStage stage = site.IsPaidFor(definition) ? ConstructionStage.Frame : ConstructionStage.Blueprint;
+
+        changed |= site.Stage != stage;
+        if (changed)
+        {
+            site.Stage = stage;
+            _ledger.NotifySiteChanged(ax, ay, site);
+        }
+
+        return changed;
+    }
+
+    private static bool Names(StructureDefinition definition, string itemId)
+    {
+        for (int i = 0; i < definition.Cost.Count; i++)
+        {
+            if (string.Equals(definition.Cost[i].ItemId, itemId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -253,18 +327,14 @@ public sealed class ConstructionEngine
     public BuildMutationOutcome CancelBlueprint(in BuildActor actor, int worldTileX, int worldTileY, IMaterialSink refundSink)
     {
         ArgumentNullException.ThrowIfNull(refundSink);
-        if (!_validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
+        if (!_validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out int ax, out int ay, out ConstructionSite site, out _, out BuildMutationOutcome failure))
         {
             return failure;
         }
 
-        for (int i = 0; i < definition.Cost.Count; i++)
+        for (int i = 0; i < site.DeliveryCount; i++)
         {
-            int delivered = site.GetDelivered(i);
-            if (delivered > 0)
-            {
-                refundSink.Add(definition.Cost[i].ItemId, delivered);
-            }
+            refundSink.Add(site.DeliveryAt(i).ItemId, site.DeliveryAt(i).Quantity);
         }
 
         _ = _ledger.RemoveSite(ax, ay);
@@ -349,6 +419,16 @@ public sealed class ConstructionEngine
         _validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved)
             ? _authority.Judge(actor, resolved.Record.OwnerId, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height)
             : BuildOutcomeCode.Ok;
+
+    /// <summary>Judges whether the actor may set or clear the no-roof mark on a tile (<see cref="RoofMarkRight"/>).</summary>
+    /// <param name="actor">Server-resolved acting player.</param>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the refusal.</returns>
+    public BuildOutcomeCode JudgeRoofMark(in BuildActor actor, int worldTileX, int worldTileY) =>
+        _ledger.TryGetRecord(worldTileX, worldTileY, out _)
+            ? this.JudgeStructure(actor, worldTileX, worldTileY)
+            : _roofRight.Judge(actor, worldTileX, worldTileY);
 
     /// <summary>Gets whether the tile carries a structure owned by a world faction (a generated village).</summary>
     /// <param name="worldTileX">World tile X.</param>

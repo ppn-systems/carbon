@@ -143,6 +143,17 @@ public sealed class CryptChestRefillTests
         f.Hero.Inventory.CountItem(362U).Should().Be(1);
     }
 
+    [Fact]
+    public async Task Open_WhileTheWardenLives_SaysSoWithAStatusOfItsOwn()
+    {
+        Fixture f = new();
+        _ = f.Seed();
+        _ = f.SpawnWarden();
+
+        (await f.RunAsync(f.World.Storage.SubmitChestOpenAsync(Conn, f.ChestX, f.ChestY, true)).ConfigureAwait(true))
+            .Should().Be(OpStatus.Conflict);
+    }
+
     private sealed class Fixture
     {
         private readonly CreatureContent _creatures = TestCreatures.WithoutWanderers();
@@ -251,14 +262,8 @@ public sealed class CryptChestRefillTests
             ushort warden = this.IndexOf("crypt_warden");
             Vector2 at = this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position + new Vector2(24f, 0f);
             ScaledMonsterStats stats = new MonsterScaling(_creatures.Spawning).Compute(0f, false, _creatures.Catalog.GetDefinition(warden));
-            Entity monster = MonsterFactory.Spawn(
-                this.World.Simulation,
-                _creatures.Catalog,
-                warden,
-                at,
-                in stats,
-                _creatures.Spawning.MonsterLayer,
-                _creatures.Spawning.TargetLayerMask);
+            Entity monster = MonsterFactory.Spawn(this.World.Simulation, _creatures.Catalog,
+                new MonsterBirth(warden, at, stats, _creatures.Spawning.MonsterLayer, _creatures.Spawning.TargetLayerMask));
             this.Step(1);
             return monster;
         }

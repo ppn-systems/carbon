@@ -230,7 +230,7 @@ public sealed class CodexWindowTests : IDisposable
         CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
         this.Draw(state);
 
-        _ = _codex.HandleClick(Centre(new CodexBestiaryLayout(layout).DropRect(0)), state, _world, Width, Height);
+        _ = _codex.HandleClick(Centre(this.FirstDrop(layout)), state, _world, Width, Height);
 
         state.ActiveTab.Should().Be(CodexModalTab.Compendium);
         state.SelectedCompendiumItemId.Should().Be((ushort)_world.Items.Rules.Recipes.All[0].Output.ItemId);
@@ -265,8 +265,10 @@ public sealed class CodexWindowTests : IDisposable
         CodexModalState compendium = Compendium(_world.Items.Rules.Recipes.All[0].Output.ItemId);
         CodexModalState bestiary = new() { ActiveTab = CodexModalTab.Bestiary };
 
-        this.Allocated(() => this.Draw(compendium, Centre(new CodexCompendiumLayout(layout).IngredientRect(0)))).Should().Be(0L);
-        this.Allocated(() => this.Draw(bestiary, Centre(new CodexBestiaryLayout(layout).DropRect(0)))).Should().Be(0L);
+        this.Allocated(() => this.Draw(compendium, Centre(new CodexCompendiumLayout(layout).IngredientBounds(0, scrolls: false) with { Height = ItemRow.Height }))).Should().Be(0L);
+        // Worked out before the frames: the helper itself allocates.
+        Vector2 drop = Centre(this.FirstDrop(layout));
+        this.Allocated(() => this.Draw(bestiary, drop)).Should().Be(0L);
     }
 
     private static ScrollRange Sized()
@@ -295,6 +297,14 @@ public sealed class CodexWindowTests : IDisposable
     }
 
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
+
+    // The first drop of the monster the bestiary opens with, which stands under all its places.
+    private RectangleF FirstDrop(CodexModalLayout layout)
+    {
+        CodexCellGrid grid = new CodexBestiaryLayout(layout).Drops(_world.Monsters.Current.Definitions[0].PreferredBiomes.Count, Sized());
+        _ = grid.TryGet(0, 1, out _, out RectangleF cell);
+        return cell;
+    }
 
     private int MostPeopledBiome()
     {
@@ -335,26 +345,6 @@ public sealed class CodexWindowTests : IDisposable
         codex.OnStatus(status);
     }
 
-    // The smallest of several runs of frames: a runtime tier-up may allocate once on the measuring thread.
-    private long Allocated(Action frame)
-    {
-        for (int i = 0; i < 20; i++)
-        {
-            frame();
-        }
-
-        long smallest = long.MaxValue;
-        for (int round = 0; round < 5; round++)
-        {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10; i++)
-            {
-                frame();
-            }
-
-            smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-
-        return smallest;
-    }
+    // What 50 frames allocate once the window is in steady state.
+    private long Allocated(Action frame) => AllocationProbe.Measure(50, warmupIterations: 50, _ => frame()).Bytes;
 }

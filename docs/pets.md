@@ -16,7 +16,7 @@ A player tames a common wild beast, and it follows, fights and grows beside them
 
 | Species | Trait | What it does |
 | :--- | :--- | :--- |
-| Wild slime | Fetcher | Picks up kill loot reserved for the owner within 4 tiles; never a thrown-down stack, a death drop or unclaimed items. |
+| Wild slime | Fetcher | Picks up kill loot reserved for the owner within 4 tiles (party shares, dropped gear, season tokens, treasure maps and defence rewards included); never a thrown-down stack, a death drop or unclaimed items. |
 | Plains stalker hound | Watchful | Points to the nearest monster. |
 | Thornback boar | Provoker | Every 15 s draws its target away for 2 s. |
 | Frost wolf | Chilling | Its bites slow the target. |
