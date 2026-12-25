@@ -12,6 +12,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.Binding;
 using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Social;
@@ -306,7 +307,7 @@ public sealed class ReportCommandTests
 
             CommandCaller caller = new(connection, this.Accounts[connection], characterName, _catalog.ResolveRoleOrDefault(null));
             string[] parts = raw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            return _commands.CreateCommands()[0].ExecuteAsync(new CommandInvocation(caller, "report", parts[1..], raw), CancellationToken.None);
+            return _commands.CreateCommands(new CommandBinder(this.Chat, Substitute.For<ICommandAuthorization>()))[0].ExecuteAsync(new CommandInvocation(caller, "report", parts[1..], raw), CancellationToken.None);
         }
     }
 

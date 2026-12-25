@@ -2,16 +2,17 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
+using Carbon.Application.Commands.Binding;
 using Carbon.Contracts.Common;
-using Carbon.Economy.Seasons;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
+using Carbon.Maps.Worlds;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Parsing;
 
@@ -22,30 +23,61 @@ namespace Carbon.Application.Commands.BuiltIn;
 /// </summary>
 public sealed class EnvironmentCommands
 {
-    private readonly ICommandAuthorization _authorization;
     private readonly IWorldAdminService _world;
     private readonly IWorldInventoryService _seasons;
 
     private const string Overworld = "overworld";
-    private const string SeasonUsage = "/season <tet|hung_kings|mid_autumn|halloween|christmas|off|auto>";
+    private const string Query = "query";
 
     /// <summary>Initializes a new instance of the <see cref="EnvironmentCommands"/> class.</summary>
-    public EnvironmentCommands(ICommandAuthorization authorization, IWorldAdminService world, IWorldInventoryService seasons)
+    public EnvironmentCommands(IWorldAdminService world, IWorldInventoryService seasons)
     {
-        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _seasons = seasons ?? throw new ArgumentNullException(nameof(seasons));
     }
 
-    /// <summary>Creates the environment command descriptors and handlers.</summary>
-    public IReadOnlyList<ISlashCommand> CreateCommands() =>
+    /// <summary>Creates the environment commands.</summary>
+    internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder) =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("time", [], "/time <query|set|add|freeze> [value]", CommandPermissions.TimeQuery), this.ExecuteTimeAsync),
-        new DelegateSlashCommand(new CommandDescriptor("weather", [], "/weather <clear|rain|thunder>", CommandPermissions.Weather), this.ExecuteWeatherAsync),
-        new DelegateSlashCommand(new CommandDescriptor("moon", [], "/moon [query|<phase>|auto]", CommandPermissions.TimeQuery), this.ExecuteMoonAsync),
-        new DelegateSlashCommand(new CommandDescriptor("season", [], SeasonUsage, CommandPermissions.Weather), this.ExecuteSeasonAsync),
-        new DelegateSlashCommand(new CommandDescriptor("event", [], "/event <bloodmoon|clear>", CommandPermissions.Weather), this.ExecuteEventAsync),
+        new BuiltInSlashCommand(binder, "time", CommandPermissions.TimeQuery, TimeGrammar(), this.ExecuteTimeAsync),
+        new BuiltInSlashCommand(binder, "weather", CommandPermissions.Weather, new CommandGrammar(
+            [CommandParameter.Required("weather", CommandArgumentKind.None, ArgumentReaders.Weather) with { Words = WorldEnvironmentParser.WeatherWords }]),
+            this.ExecuteWeatherAsync),
+        new BuiltInSlashCommand(binder, "moon", CommandPermissions.TimeQuery, new CommandGrammar(
+            [CommandParameter.Optional("phase", CommandArgumentKind.None, ArgumentReaders.Moon) with { Words = MoonPhaseWords.Offered }])
+        {
+            Guard = static word => string.Equals(word, Query, StringComparison.OrdinalIgnoreCase)
+                ? null
+                : (CommandPermissions.TimeSet, "moon"),
+        }, this.ExecuteMoonAsync),
+        new BuiltInSlashCommand(binder, "season", CommandPermissions.Weather, new CommandGrammar(
+            [CommandParameter.Required("season", CommandArgumentKind.None, ArgumentReaders.Season) with { Words = SeasonWords.Offered }]),
+            this.ExecuteSeasonAsync),
+        new BuiltInSlashCommand(binder, "event", CommandPermissions.Weather, new CommandGrammar(
+            [CommandParameter.Required("event", CommandArgumentKind.None, ArgumentReaders.NightEvent) with { Words = WorldEnvironmentParser.NightEventWords }]),
+            this.ExecuteEventAsync),
     ];
+
+    private static CommandGrammar TimeGrammar() => new(
+        [CommandParameter.Keyword("action", Query, optional: true)],
+        [
+            CommandParameter.Keyword("action", "set"),
+            CommandParameter.Required("time", CommandArgumentKind.Number, ArgumentReaders.Hour) with { Words = TimeOfDayWords.Offered },
+        ],
+        [CommandParameter.Keyword("action", "add"), CommandParameter.Required("ticks", CommandArgumentKind.Number, ArgumentReaders.Ticks)],
+        [
+            CommandParameter.Keyword("action", "freeze"),
+            CommandParameter.Optional("value", CommandArgumentKind.None, ArgumentReaders.Toggle) with { Words = SwitchWords.Offered },
+        ])
+    {
+        Guard = static word => word.ToLowerInvariant() switch
+        {
+            "set" => (CommandPermissions.TimeSet, "time set"),
+            "add" => (CommandPermissions.TimeAdd, "time add"),
+            "freeze" => (CommandPermissions.TimeFreeze, "time freeze"),
+            _ => null,
+        },
+    };
 
     // The console stands in no world; the default one is Skyhaven, where time and weather show nothing.
     private ValueTask<WorldAdminOutcome> SubmitAsync(CommandCaller caller, WorldAdminRequest request, CancellationToken ct) =>
@@ -54,112 +86,68 @@ public sealed class EnvironmentCommands
             caller.IsConsole && CommandArgumentParser.IsKnownWorldId(_world, Overworld) ? Overworld : null,
             ct);
 
-    private async Task<CommandOutcome> ExecuteTimeAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteTimeAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length == 0 || string.Equals(invocation.Args[0], "query", StringComparison.OrdinalIgnoreCase))
+        switch (arguments.Word("action")?.ToLowerInvariant())
         {
-            WorldAdminOutcome queryRes = await this.SubmitAsync(
-                invocation.Caller,
-                new WorldAdminRequest(WorldAdminActionKind.QueryTime, invocation.Caller.ConnectionId),
-                ct).ConfigureAwait(false);
-            string hhMm = CommandArgumentParser.FormatHourClock(queryRes.Arg0);
-            return CommandOutcome.Ok(
-                CommandFeedbackCode.TimeQuery,
-                hhMm,
-                queryRes.Arg0,
-                queryRes.Flag ? CommandFeedbackTokens.Frozen : CommandFeedbackTokens.Running);
+            case "set":
+                {
+                    WorldAdminOutcome res = await this.SubmitAsync(
+                        invocation.Caller,
+                        new WorldAdminRequest(WorldAdminActionKind.SetTime, invocation.Caller.ConnectionId, FloatArg0: arguments.ValueOr("time", 0f)),
+                        ct).ConfigureAwait(false);
+                    return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, CommandArgumentParser.FormatHourClock(res.Arg0));
+                }
+
+            case "add":
+                {
+                    WorldAdminOutcome res = await this.SubmitAsync(
+                        invocation.Caller,
+                        new WorldAdminRequest(WorldAdminActionKind.AddTime, invocation.Caller.ConnectionId, IntArg0: arguments.ValueOr("ticks", 0L)),
+                        ct).ConfigureAwait(false);
+                    return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, CommandArgumentParser.FormatHourClock(res.Arg0));
+                }
+
+            case "freeze":
+                {
+                    WorldAdminOutcome res = await this.SubmitAsync(
+                        invocation.Caller,
+                        new WorldAdminRequest(WorldAdminActionKind.FreezeTime, invocation.Caller.ConnectionId, BoolArg: arguments.ValueOr("value", true)),
+                        ct).ConfigureAwait(false);
+                    return CommandOutcome.Ok(
+                        CommandFeedbackCode.TimeFrozen,
+                        res.Flag ? CommandFeedbackTokens.Frozen : CommandFeedbackTokens.Running);
+                }
+
+            default:
+                {
+                    WorldAdminOutcome res = await this.SubmitAsync(
+                        invocation.Caller,
+                        new WorldAdminRequest(WorldAdminActionKind.QueryTime, invocation.Caller.ConnectionId),
+                        ct).ConfigureAwait(false);
+                    return CommandOutcome.Ok(
+                        CommandFeedbackCode.TimeQuery,
+                        CommandArgumentParser.FormatHourClock(res.Arg0),
+                        res.Arg0,
+                        res.Flag ? CommandFeedbackTokens.Frozen : CommandFeedbackTokens.Running);
+                }
         }
-
-        string sub = invocation.Args[0].ToLowerInvariant();
-        if (sub == "set")
-        {
-            if (!_authorization.CanExecute(invocation.Caller, CommandPermissions.TimeSet))
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "time set");
-            }
-
-            if (invocation.Args.Length < 2 || !CommandArgumentParser.TryParseHour(invocation.Args[1], out float targetHour))
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/time set <day|noon|sunset|night|midnight|0..24>");
-            }
-
-            WorldAdminOutcome res = await this.SubmitAsync(
-                invocation.Caller,
-                new WorldAdminRequest(WorldAdminActionKind.SetTime, invocation.Caller.ConnectionId, FloatArg0: targetHour),
-                ct).ConfigureAwait(false);
-
-            return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, CommandArgumentParser.FormatHourClock(res.Arg0));
-        }
-
-        if (sub == "add")
-        {
-            if (!_authorization.CanExecute(invocation.Caller, CommandPermissions.TimeAdd))
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "time add");
-            }
-
-            if (invocation.Args.Length < 2 || !long.TryParse(invocation.Args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out long ticks))
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/time add <ticks>");
-            }
-
-            WorldAdminOutcome res = await this.SubmitAsync(
-                invocation.Caller,
-                new WorldAdminRequest(WorldAdminActionKind.AddTime, invocation.Caller.ConnectionId, IntArg0: ticks),
-                ct).ConfigureAwait(false);
-
-            return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, CommandArgumentParser.FormatHourClock(res.Arg0));
-        }
-
-        if (sub == "freeze")
-        {
-            if (!_authorization.CanExecute(invocation.Caller, CommandPermissions.TimeFreeze))
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "time freeze");
-            }
-
-            bool freeze = true;
-            if (invocation.Args.Length >= 2 && !CommandArgumentParser.TryParseToggle(invocation.Args[1], out freeze))
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[1], "on|off");
-            }
-
-            WorldAdminOutcome res = await this.SubmitAsync(
-                invocation.Caller,
-                new WorldAdminRequest(WorldAdminActionKind.FreezeTime, invocation.Caller.ConnectionId, BoolArg: freeze),
-                ct).ConfigureAwait(false);
-
-            return CommandOutcome.Ok(
-                CommandFeedbackCode.TimeFrozen,
-                res.Flag ? CommandFeedbackTokens.Frozen : CommandFeedbackTokens.Running);
-        }
-
-        return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/time <query|set|add|freeze> [value]");
     }
 
-    private async Task<CommandOutcome> ExecuteWeatherAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteWeatherAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length < 1)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/weather <clear|rain|thunder>");
-        }
-
-        if (!CommandArgumentParser.TryParseWeather(invocation.Args[0], out WeatherKind weather))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], "clear|rain|thunder");
-        }
-
         WorldAdminOutcome res = await this.SubmitAsync(
             invocation.Caller,
-            new WorldAdminRequest(WorldAdminActionKind.SetWeather, invocation.Caller.ConnectionId, Weather: weather),
+            new WorldAdminRequest(WorldAdminActionKind.SetWeather, invocation.Caller.ConnectionId, Weather: arguments.ValueOr("weather", WeatherKind.Clear)),
             ct).ConfigureAwait(false);
 
         return CommandOutcome.Ok(CommandFeedbackCode.WeatherSet, res.Arg0, "0");
     }
 
-    private async Task<CommandOutcome> ExecuteMoonAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteMoonAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length == 0 || string.Equals(invocation.Args[0], "query", StringComparison.OrdinalIgnoreCase))
+        MoonRequest request = arguments.ValueOr("phase", new MoonRequest(IsQuery: true, Phase: 0));
+        if (request.IsQuery)
         {
             WorldAdminOutcome queryRes = await this.SubmitAsync(
                 invocation.Caller,
@@ -172,19 +160,9 @@ public sealed class EnvironmentCommands
                 queryRes.Flag ? CommandFeedbackTokens.Manual : CommandFeedbackTokens.Auto);
         }
 
-        if (!_authorization.CanExecute(invocation.Caller, CommandPermissions.TimeSet))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "moon");
-        }
-
-        if (!CommandArgumentParser.TryParseMoonPhase(invocation.Args[0], out byte phaseOrAuto))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], CommandFeedbackTokens.Valid);
-        }
-
         WorldAdminOutcome res = await this.SubmitAsync(
             invocation.Caller,
-            new WorldAdminRequest(WorldAdminActionKind.SetMoon, invocation.Caller.ConnectionId, IntArg0: phaseOrAuto),
+            new WorldAdminRequest(WorldAdminActionKind.SetMoon, invocation.Caller.ConnectionId, IntArg0: request.Phase),
             ct).ConfigureAwait(false);
 
         return CommandOutcome.Ok(
@@ -194,46 +172,20 @@ public sealed class EnvironmentCommands
     }
 
     // ADR-109 D6: switches an event on or off for testing; "auto" follows the calendar again.
-    private async Task<CommandOutcome> ExecuteSeasonAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteSeasonAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length != 1)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, SeasonUsage);
-        }
-
-        SeasonKind? forced = null;
-        string word = invocation.Args[0];
-        if (!string.Equals(word, "auto", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!SeasonCodes.TryParse(string.Equals(word, "off", StringComparison.OrdinalIgnoreCase) ? "none" : word, out SeasonKind season))
-            {
-                return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, word, CommandFeedbackTokens.Valid);
-            }
-
-            forced = season;
-        }
-
-        WorldMutationOutcome outcome = await _seasons.SubmitSeasonSwitchAsync(invocation.Caller.ConnectionId, forced).ConfigureAwait(false);
+        SeasonSwitch request = arguments.ValueOr("season", default(SeasonSwitch));
+        WorldMutationOutcome outcome = await _seasons.SubmitSeasonSwitchAsync(invocation.Caller.ConnectionId, request.Forced).ConfigureAwait(false);
         return outcome.Status == OpStatus.Ok
-            ? CommandOutcome.Ok(CommandFeedbackCode.SeasonSet, word.ToLowerInvariant())
+            ? CommandOutcome.Ok(CommandFeedbackCode.SeasonSet, arguments.Word("season")!.ToLowerInvariant())
             : CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, "season");
     }
 
-    private async Task<CommandOutcome> ExecuteEventAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteEventAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length < 1)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/event <bloodmoon|clear>");
-        }
-
-        if (!CommandArgumentParser.TryParseNightEvent(invocation.Args[0], out NightEventKind kind))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], CommandFeedbackTokens.Valid);
-        }
-
         WorldAdminOutcome res = await this.SubmitAsync(
             invocation.Caller,
-            new WorldAdminRequest(WorldAdminActionKind.SetNightEvent, invocation.Caller.ConnectionId, IntArg0: (long)kind),
+            new WorldAdminRequest(WorldAdminActionKind.SetNightEvent, invocation.Caller.ConnectionId, IntArg0: (long)arguments.ValueOr("event", NightEventKind.None)),
             ct).ConfigureAwait(false);
 
         return CommandOutcome.Ok(CommandFeedbackCode.NightEventUpdated, res.Arg0, res.Arg1);

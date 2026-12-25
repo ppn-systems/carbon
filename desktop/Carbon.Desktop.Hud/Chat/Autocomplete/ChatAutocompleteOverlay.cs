@@ -52,12 +52,12 @@ internal static class ChatAutocompleteOverlay
     /// </summary>
     internal static int HitTest(
         in RectangleF panel,
-        string syntaxHint,
+        IReadOnlyList<CommandHintPart> hint,
         IReadOnlyList<CommandSuggestion> suggestions,
         int scrollOffset,
         Vector2 mouse)
     {
-        bool hasSyntax = !string.IsNullOrEmpty(syntaxHint);
+        bool hasSyntax = hint.Count > 0;
         if (suggestions.Count == 0 && !hasSyntax)
         {
             return -1;
@@ -90,13 +90,13 @@ internal static class ChatAutocompleteOverlay
         BitmapFont font,
         in Matrix4x4 screenProj,
         in RectangleF panel,
-        string syntaxHint,
+        IReadOnlyList<CommandHintPart> hint,
         IReadOnlyList<CommandSuggestion> suggestions,
         int selectedIndex,
         int scrollOffset,
         Vector2? hoverMouse)
     {
-        bool hasSyntax = !string.IsNullOrEmpty(syntaxHint);
+        bool hasSyntax = hint.Count > 0;
         if (suggestions.Count == 0 && !hasSyntax)
         {
             return;
@@ -123,7 +123,7 @@ internal static class ChatAutocompleteOverlay
         }
 
         int hoveredIdx = hoverMouse is Vector2 m
-            ? HitTest(in panel, syntaxHint, suggestions, scrollOffset, m)
+            ? HitTest(in panel, hint, suggestions, scrollOffset, m)
             : -1;
 
         for (int r = 0; r < visible; r++)
@@ -151,13 +151,8 @@ internal static class ChatAutocompleteOverlay
         {
             float syntaxYOffset = MathF.Floor((SyntaxHeight - font.LineHeight) * 0.5f);
             float maxSyntaxW = MathF.Max(0f, popup.Width - (PadX * 2f));
-            ReadOnlySpan<char> shownSyntax = NineSliceUiSkin.TruncateToWidth(font, syntaxHint.AsSpan(), maxSyntaxW, scratch, out _, NativeScale);
-            spriteBatch.DrawString(
-                font,
-                shownSyntax,
-                new Vector2(MathF.Floor(popup.X + PadX), MathF.Floor(textYCursor + syntaxYOffset)),
-                s_hintText,
-                NativeScale);
+            Vector2 at = new(MathF.Floor(popup.X + PadX), MathF.Floor(textYCursor + syntaxYOffset));
+            DrawHint(spriteBatch, font, hint, at, maxSyntaxW, scratch);
             textYCursor += SyntaxHeight;
         }
 
@@ -194,5 +189,37 @@ internal static class ChatAutocompleteOverlay
         }
 
         spriteBatch.End();
+    }
+
+    private static void DrawHint(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        IReadOnlyList<CommandHintPart> hint,
+        Vector2 at,
+        float maxWidth,
+        Span<char> scratch)
+    {
+        float used = 0f;
+        for (int i = 0; i < hint.Count; i++)
+        {
+            CommandHintPart part = hint[i];
+            float width = font.MeasureString(part.Text, TextLayoutOptions.Default, NativeScale).Width;
+            bool fits = used + width <= maxWidth;
+            ReadOnlySpan<char> shown = fits
+                ? part.Text
+                : NineSliceUiSkin.TruncateToWidth(font, part.Text.AsSpan(), maxWidth - used, scratch, out _, NativeScale);
+            spriteBatch.DrawString(
+                font,
+                shown,
+                new Vector2(at.X + MathF.Floor(used), at.Y),
+                part.IsAccent ? UiPalette.BorderActive : s_hintText,
+                NativeScale);
+            if (!fits)
+            {
+                return;
+            }
+
+            used += width;
+        }
     }
 }
