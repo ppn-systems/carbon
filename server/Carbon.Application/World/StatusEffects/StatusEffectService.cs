@@ -35,7 +35,7 @@ internal sealed class StatusEffectService
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _saved = saved ?? throw new ArgumentNullException(nameof(saved));
         _tickRate = tickRate;
-        this.Catalog = catalog ?? StatusEffectCatalog.LoadShippedDefaults();
+        this.Catalog = catalog ?? StatusEffectLoader.ShippedDefaults();
         this.RefreshCachedDefinitions();
         _simulation.RegisterSystem(new StatusEffectSystem());
     }
@@ -67,7 +67,10 @@ internal sealed class StatusEffectService
         return false;
     }
 
-    /// <summary>Applies one application of <paramref name="definition"/>; returns whether the buffer changed.</summary>
+    /// <summary>
+    /// Applies one application of <paramref name="definition"/> to a living entity, which gets its buffer if it has none;
+    /// returns whether the buffer changed.
+    /// </summary>
     public bool Apply(
         Entity target,
         StatusEffectDefinition definition,
@@ -79,36 +82,16 @@ internal sealed class StatusEffectService
         byte level = 1)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        if (definition.Derived != StatusDerivation.None || !this.TryGetBuffer(target, out StatusEffectBuffer buffer))
+        if (!this.TryGetBuffer(target, out StatusEffectBuffer buffer))
         {
             return false;
         }
 
         ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
-        this.RemoveGroup(buffer, definition.Group);
-        ActiveStatusEffect active = StatusEffectCatalog.CreateActive(definition, _tickRate, caster, source, sourceId, durationSeconds, stacks, level);
-        active = active with { Origin = active.Origin with { PulseCap = buffer.LastBlow } };
-        bool changed = buffer.ApplyOrRefresh(in active);
+        StatusApplication application = new(definition, caster, source, sourceId, durationSeconds, stacks, level);
+        bool changed = StatusApplicationRule.Apply(buffer, in application, this.Catalog, _tickRate);
         this.MarkIfLookChanged(target, buffer, beforeVisual);
         return changed;
-    }
-
-    // A new effect of a group replaces the one the player holds, whichever is stronger (a meal).
-    private void RemoveGroup(StatusEffectBuffer buffer, string group)
-    {
-        if (group.Length == 0)
-        {
-            return;
-        }
-
-        for (int i = buffer.Count - 1; i >= 0; i--)
-        {
-            uint id = buffer.ActiveEffects[i].EffectId;
-            if (this.Catalog.TryGet(id, out StatusEffectDefinition held) && string.Equals(held.Group, group, StringComparison.Ordinal))
-            {
-                _ = buffer.RemoveByEffectId(id);
-            }
-        }
     }
 
     /// <summary>Applies the effect with <paramref name="key"/> at <paramref name="level"/>; returns whether the buffer changed.</summary>

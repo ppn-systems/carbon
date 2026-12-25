@@ -64,7 +64,7 @@ internal static class TestWorld
             Progression = ProgressionConfig.LoadShippedDefaults(),
             TraderStock = new InMemoryTraderStockStore(),
             Entropy = GameplayEntropy.CreateEphemeral(TickRate),
-            StatusEffects = StatusEffectCatalog.LoadShippedDefaults(),
+            StatusEffects = StatusEffectLoader.ShippedDefaults(),
             Stamina = StaminaConfig.LoadShippedDefaults(),
             PropRegrowth = PropRegrowthRules.LoadEmbedded(),
             Skills = SkillBookCatalog.Embedded,

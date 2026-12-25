@@ -56,7 +56,7 @@ public sealed class StatusEffectAbilityServerTests
     [Fact]
     public void OnMonsterHit_ProcDurationOverride_LastsTheConfiguredSeconds()
     {
-        StatusEffectCatalog catalog = StatusEffectCatalog.LoadFromJson(
+        StatusEffectCatalog catalog = StatusEffectLoader.FromJson(
             """{ "schemaVersion": 1, "effects": [ { "id": 2, "key": "slowed", "icon": "i", "durationSeconds": 3, "stacking": "Strongest", "moveSpeedMultiplier": 0.6 } ], "monsterProcs": [ { "monster": "wild_slime", "effect": "slowed", "chance": 1, "durationSeconds": 9 } ] }""");
         StatusRig h = new(entropyLabel: 1UL, catalog);
 
@@ -82,7 +82,7 @@ public sealed class StatusEffectAbilityServerTests
     [Fact]
     public void ShippedProcs_EveryMonsterAppliesAtLeastOneEffect()
     {
-        StatusEffectCatalog catalog = StatusEffectCatalog.LoadShippedDefaults();
+        StatusEffectCatalog catalog = StatusEffectLoader.ShippedDefaults();
         ReadOnlySpan<MonsterDefinition> monsters = CreatureContent.LoadDefault().Catalog.Definitions;
         List<string> without = [];
         for (int i = 0; i < monsters.Length; i++)
@@ -146,7 +146,7 @@ public sealed class StatusEffectAbilityServerTests
     private const int DryX = 940;
 
     private static ushort Id(string key) =>
-        StatusEffectCatalog.LoadShippedDefaults().TryGetByKey(key, out StatusEffectDefinition def) ? def.Id : (ushort)0;
+        StatusEffectLoader.ShippedDefaults().TryGetByKey(key, out StatusEffectDefinition def) ? def.Id : (ushort)0;
 
     private static ulong FirstProcTick(ushort archetype, ushort effectId)
     {

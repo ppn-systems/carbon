@@ -25,4 +25,20 @@ public readonly record struct StatusPulseEvent(
     float Applied = 0f,
     byte Level = 1,
     bool IsPercentMaxHealth = false,
-    float Cap = 0f);
+    float Cap = 0f)
+{
+    /// <summary>Gets the pulse of <paramref name="effect"/> on <paramref name="target"/>.</summary>
+    public static StatusPulseEvent Of(in ActiveStatusEffect effect, Entity target)
+    {
+        StatusPulse pulse = effect.Values.Pulse;
+        return new StatusPulseEvent(
+            effect.Origin.Caster,
+            target,
+            effect.EffectId,
+            pulse.MagnitudePerStack * effect.Stacks,
+            pulse.Lethal,
+            Level: effect.Values.Level,
+            IsPercentMaxHealth: pulse.IsPercentMaxHealth,
+            Cap: effect.Origin.PulseCap);
+    }
+}

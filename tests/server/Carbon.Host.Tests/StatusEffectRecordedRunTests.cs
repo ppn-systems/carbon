@@ -71,7 +71,7 @@ public sealed class StatusEffectRecordedRunTests
     public void SavedText_OfEveryEffectKind_ComesBackByteForByte()
     {
         List<string> texts = [];
-        StatusEffectCatalog catalog = StatusEffectCatalog.LoadShippedDefaults();
+        StatusEffectCatalog catalog = StatusEffectLoader.ShippedDefaults();
         foreach (StatusEffectDefinition definition in Enumerable.Range(1, 30).Select(id => catalog.TryGet((uint)id, out StatusEffectDefinition d) ? d : null!))
         {
             if (definition.Derived != StatusDerivation.None)

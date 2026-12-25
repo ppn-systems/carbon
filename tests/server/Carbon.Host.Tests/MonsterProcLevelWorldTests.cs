@@ -28,7 +28,7 @@ public sealed class MonsterProcLevelWorldTests
 
     // Every monster marks its victim on every landed hit; one effect level per monster level, +10 at night. The effect
     // is persisted, so the level can be read from the character's pending save.
-    private static readonly StatusEffectCatalog s_marking = StatusEffectCatalog.LoadFromJson(
+    private static readonly StatusEffectCatalog s_marking = StatusEffectLoader.FromJson(
         $$"""
         {
           "schemaVersion": 1,

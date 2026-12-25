@@ -149,7 +149,7 @@ internal sealed class MonsterHitStatuses
 
             if (hit.Roll(i) < proc.Chance)
             {
-                int rawLevel = catalog.ResolveProcLevel(proc, attackerLevel, isNight) + extraProcLevel;
+                int rawLevel = catalog.ProcLevels.LevelOf(proc, attackerLevel, isNight) + extraProcLevel;
                 changed |= this.ApplyProc(in hit, proc.Effect, proc.DurationSeconds, rawLevel);
             }
         }

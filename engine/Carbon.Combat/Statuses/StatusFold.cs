@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Combat.Statuses;
 
@@ -47,6 +48,56 @@ public struct StatusFold
 
     /// <summary>Gets the harvest yield multiplier (ADR-126 D11).</summary>
     public readonly float HarvestYield => _harvestYield;
+
+    /// <summary>Gets what <paramref name="effects"/> do together.</summary>
+    public static StatusFold Of(ReadOnlySpan<ActiveStatusEffect> effects)
+    {
+        StatusFold fold = Empty;
+        for (int i = 0; i < effects.Length; i++)
+        {
+            fold.Add(effects[i].Values.ControlMask, effects[i].Values.Modifiers);
+        }
+
+        return fold;
+    }
+
+    /// <summary>Gets the crowd control of <paramref name="effects"/> together.</summary>
+    public static CrowdControlMask ControlMaskOf(ReadOnlySpan<ActiveStatusEffect> effects)
+    {
+        CrowdControlMask mask = CrowdControlMask.None;
+        for (int i = 0; i < effects.Length; i++)
+        {
+            mask |= effects[i].Values.ControlMask;
+        }
+
+        return mask;
+    }
+
+    /// <summary>Gets the look of <paramref name="effects"/> together (ADR-067).</summary>
+    public static ActorVisualEffectMask VisualMaskOf(ReadOnlySpan<ActiveStatusEffect> effects)
+    {
+        ActorVisualEffectMask mask = ActorVisualEffectMask.None;
+        for (int i = 0; i < effects.Length; i++)
+        {
+            mask |= effects[i].Values.VisualMask;
+        }
+
+        return mask;
+    }
+
+    /// <summary>Gets whether water puts out any of <paramref name="effects"/>.</summary>
+    public static bool AnyExtinguishedByWater(ReadOnlySpan<ActiveStatusEffect> effects)
+    {
+        for (int i = 0; i < effects.Length; i++)
+        {
+            if (effects[i].Values.ExtinguishedByWater)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Gets whether <paramref name="control"/> keeps a body where it stands.</summary>
     public static bool HoldsStill(CrowdControlMask control) => (control & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) != 0;

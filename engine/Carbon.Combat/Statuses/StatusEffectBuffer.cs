@@ -15,9 +15,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
     private ActiveStatusEffect[] _effects = new ActiveStatusEffect[8];
     private int _count;
 
-    /// <summary>
-    /// Gets the number of active status effects currently on this actor.
-    /// </summary>
+    /// <summary>Gets the number of effects on this actor.</summary>
     public int Count => _count;
 
     /// <summary>
@@ -35,182 +33,118 @@ public sealed class StatusEffectBuffer : IReusableAttachment
     /// <summary>Gets or sets the damage of the latest blow on an owner with <see cref="PercentHealthBase"/>.</summary>
     public float LastBlow { get; set; }
 
-    /// <summary>
-    /// Computes the combined <see cref="CrowdControlMask"/> across all active status effects.
-    /// </summary>
-    public CrowdControlMask ActiveControlMask
-    {
-        get
-        {
-            CrowdControlMask mask = CrowdControlMask.None;
-            for (int i = 0; i < _count; i++)
-            {
-                mask |= _effects[i].Values.ControlMask;
-            }
+    /// <summary>Gets the crowd control of all effects together.</summary>
+    public CrowdControlMask ActiveControlMask => StatusFold.ControlMaskOf(this.ActiveEffects);
 
-            return mask;
-        }
-    }
-
-    /// <summary>
-    /// Computes the combined <see cref="ActorVisualEffectMask"/> across all active status effects (ADR-067).
-    /// </summary>
-    public ActorVisualEffectMask ActiveVisualMask
-    {
-        get
-        {
-            ActorVisualEffectMask mask = ActorVisualEffectMask.None;
-            for (int i = 0; i < _count; i++)
-            {
-                mask |= _effects[i].Values.VisualMask;
-            }
-
-            return mask;
-        }
-    }
-
-    /// <summary>Gets the movement speed scale: 0 while stunned or rooted.</summary>
-    public float MoveSpeedScale => this.Fold().MoveSpeed;
+    /// <summary>Gets the look of all effects together (ADR-067).</summary>
+    public ActorVisualEffectMask ActiveVisualMask => StatusFold.VisualMaskOf(this.ActiveEffects);
 
     /// <summary>Gets whether any active effect stuns.</summary>
     public bool IsStunned => (this.ActiveControlMask & CrowdControlMask.Stunned) != 0;
 
+    /// <summary>Gets the movement speed scale: 0 while stunned or rooted.</summary>
+    public float MoveSpeedScale => StatusFold.Of(this.ActiveEffects).MoveSpeed;
+
     /// <summary>Gets the out-of-combat health regeneration multiplier.</summary>
-    public float HealthRegenMultiplier => this.Fold().HealthRegen;
+    public float HealthRegenMultiplier => StatusFold.Of(this.ActiveEffects).HealthRegen;
 
     /// <summary>Gets the stamina regeneration multiplier.</summary>
-    public float StaminaRegenMultiplier => this.Fold().StaminaRegen;
+    public float StaminaRegenMultiplier => StatusFold.Of(this.ActiveEffects).StaminaRegen;
 
     /// <summary>Gets the multiplier on damage the owner deals (weakness).</summary>
-    public float DamageDealtMultiplier => this.Fold().DamageDealt;
+    public float DamageDealtMultiplier => StatusFold.Of(this.ActiveEffects).DamageDealt;
 
     /// <summary>Gets the multiplier on the owner's view radius (blindness).</summary>
-    public float ViewRadiusMultiplier => this.Fold().ViewRadius;
+    public float ViewRadiusMultiplier => StatusFold.Of(this.ActiveEffects).ViewRadius;
 
-    /// <summary>
-    /// Gets a read-only span over active status effects.
-    /// </summary>
+    /// <summary>Gets the active effects.</summary>
     public ReadOnlySpan<ActiveStatusEffect> ActiveEffects => _effects.AsSpan(0, _count);
 
+    /// <summary>Gets whether any active effect is one that water puts out.</summary>
+    public bool HasExtinguishedByWater => StatusFold.AnyExtinguishedByWater(this.ActiveEffects);
+
     /// <summary>
-    /// Applies a new status effect, or merges it into the active entry with the same
-    /// <see cref="ActiveStatusEffect.EffectId"/> according to <see cref="ActiveStatusEffect.Stacking"/> of the incoming effect.
+    /// Adds <paramref name="effect"/>, or merges it into the active entry with the same id by
+    /// <see cref="StatusMergeRule"/>.
     /// </summary>
-    /// <param name="effect">Status effect specification to apply.</param>
-    /// <returns><see langword="true"/> when the buffer changed; <see langword="false"/> when a weaker effect was ignored.</returns>
+    /// <returns><see langword="true"/> when the set changed; <see langword="false"/> when a weaker effect was ignored.</returns>
     public bool ApplyOrRefresh(in ActiveStatusEffect effect)
     {
-        for (int i = 0; i < _count; i++)
+        int index = this.IndexOf(effect.EffectId);
+        if (index >= 0)
         {
-            if (_effects[i].EffectId != effect.EffectId)
-            {
-                continue;
-            }
-
-            if (!StatusMergeRule.TryMerge(in _effects[i], in effect, out ActiveStatusEffect merged))
+            if (!StatusMergeRule.TryMerge(in _effects[index], in effect, out ActiveStatusEffect merged))
             {
                 return false;
             }
 
-            _effects[i] = Started(in merged);
-            this.Version++;
-            return true;
+            _effects[index] = Started(in merged);
         }
-
-        if (_count >= _effects.Length)
+        else
         {
-            Array.Resize(ref _effects, _effects.Length * 2);
+            if (_count >= _effects.Length)
+            {
+                Array.Resize(ref _effects, _effects.Length * 2);
+            }
+
+            byte maxStacks = Math.Max((byte)1, effect.MaxStacks);
+            byte stacks = Math.Clamp(effect.Stacks, (byte)1, maxStacks);
+            _effects[_count++] = Started(effect with { Stacks = stacks, MaxStacks = maxStacks });
         }
 
-        byte maxStacks = Math.Max((byte)1, effect.MaxStacks);
-        byte stacks = Math.Clamp(effect.Stacks, (byte)1, maxStacks);
-        _effects[_count++] = Started(effect with { Stacks = stacks, MaxStacks = maxStacks });
         this.Version++;
         return true;
     }
 
     /// <summary>Gets the active entry for <paramref name="effectId"/>.</summary>
-    /// <param name="effectId">Status effect identifier.</param>
-    /// <param name="effect">The active entry when found.</param>
     /// <returns><see langword="true"/> when the effect is active.</returns>
     public bool TryGet(uint effectId, out ActiveStatusEffect effect)
     {
-        for (int i = 0; i < _count; i++)
-        {
-            if (_effects[i].EffectId == effectId)
-            {
-                effect = _effects[i];
-                return true;
-            }
-        }
-
-        effect = default;
-        return false;
+        int index = this.IndexOf(effectId);
+        effect = index >= 0 ? _effects[index] : default;
+        return index >= 0;
     }
 
-    /// <summary>
-    /// Removes the status effect matching <paramref name="effectId"/> if active.
-    /// </summary>
-    /// <param name="effectId">Status effect identifier.</param>
-    /// <returns><see langword="true"/> if removed; otherwise, <see langword="false"/>.</returns>
+    /// <summary>Removes the effect <paramref name="effectId"/> if active.</summary>
+    /// <returns><see langword="true"/> when it was active.</returns>
     public bool RemoveByEffectId(uint effectId)
     {
-        for (int i = 0; i < _count; i++)
+        int index = this.IndexOf(effectId);
+        if (index >= 0)
         {
-            if (_effects[i].EffectId == effectId)
-            {
-                this.RemoveAt(i);
-                return true;
-            }
+            this.RemoveAt(index);
         }
 
-        return false;
+        return index >= 0;
     }
 
     /// <summary>Removes every effect <paramref name="caster"/> put on the owner.</summary>
     /// <returns><see langword="true"/> when an effect was removed.</returns>
-    public bool RemoveByCaster(Entity caster)
-    {
-        bool removed = false;
-        for (int i = _count - 1; i >= 0; i--)
-        {
-            if (_effects[i].Origin.Caster == caster)
-            {
-                this.RemoveAt(i);
-                removed = true;
-            }
-        }
+    public bool RemoveByCaster(Entity caster) =>
+        this.RemoveWhere(caster, static (in effect, by) => effect.Origin.Caster == by);
 
-        return removed;
-    }
+    /// <summary>Removes every effect that water puts out (burning, ADR-036 D9).</summary>
+    /// <returns><see langword="true"/> when an effect was removed.</returns>
+    public bool RemoveExtinguishedByWater() =>
+        this.RemoveWhere(Entity.Null, static (in effect, _) => effect.Values.ExtinguishedByWater);
 
     /// <summary>
-    /// Advances all active status effects by one fixed simulation tick, emitting periodic pulses into
-    /// <paramref name="pulseBuffer"/> and expiring completed effects.
+    /// Advances every effect by one simulation tick, writing the pulses due into <paramref name="pulseBuffer"/> and
+    /// removing the effects that ran out.
     /// </summary>
-    /// <param name="owner">Entity owning this status buffer.</param>
-    /// <param name="pulseBuffer">Caller-supplied span receiving periodic pulses triggered on this tick.</param>
-    /// <param name="pulseCount">Output number of pulses written to <paramref name="pulseBuffer"/>.</param>
+    /// <param name="owner">Entity owning this set.</param>
+    /// <param name="pulseBuffer">Receives the pulses of this tick.</param>
+    /// <param name="pulseCount">Number of pulses written.</param>
     public void AdvanceTick(Entity owner, Span<StatusPulseEvent> pulseBuffer, out int pulseCount)
     {
         pulseCount = 0;
-
         for (int i = _count - 1; i >= 0; i--)
         {
             ActiveStatusEffect effect = _effects[i];
-            StatusPulse pulse = effect.Values.Pulse;
-            StatusTimer time = effect.Time.Advance(pulse.IntervalTicks, out bool pulses);
+            StatusTimer time = effect.Time.Advance(effect.Values.Pulse.IntervalTicks, out bool pulses);
             if (pulses && pulseCount < pulseBuffer.Length)
             {
-                pulseBuffer[pulseCount++] = new StatusPulseEvent(
-                    effect.Origin.Caster,
-                    owner,
-                    effect.EffectId,
-                    pulse.MagnitudePerStack * effect.Stacks,
-                    pulse.Lethal,
-                    Level: effect.Values.Level,
-                    IsPercentMaxHealth: pulse.IsPercentMaxHealth,
-                    Cap: effect.Origin.PulseCap);
+                pulseBuffer[pulseCount++] = StatusPulseEvent.Of(in effect, owner);
             }
 
             if (time.RemainingTicks == 0)
@@ -224,42 +158,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         }
     }
 
-    /// <summary>Gets whether any active effect is one that water puts out.</summary>
-    public bool HasExtinguishedByWater
-    {
-        get
-        {
-            for (int i = 0; i < _count; i++)
-            {
-                if (_effects[i].Values.ExtinguishedByWater)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-    }
-
-    /// <summary>Removes every effect that water puts out (burning, ADR-036 D9).</summary>
-    /// <returns><see langword="true"/> when an effect was removed.</returns>
-    public bool RemoveExtinguishedByWater()
-    {
-        bool removed = false;
-        for (int i = _count - 1; i >= 0; i--)
-        {
-            if (_effects[i].Values.ExtinguishedByWater)
-            {
-                this.RemoveAt(i);
-                removed = true;
-            }
-        }
-
-        return removed;
-    }
-
     /// <summary>Replaces every effect with <paramref name="effects"/>, taken earlier from <see cref="ActiveEffects"/>.</summary>
-    /// <param name="effects">The effects to put back.</param>
     public void Restore(ReadOnlySpan<ActiveStatusEffect> effects)
     {
         if (effects.Length > _effects.Length)
@@ -272,9 +171,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         this.Version++;
     }
 
-    /// <summary>
-    /// Removes all active status effects.
-    /// </summary>
+    /// <summary>Removes all effects.</summary>
     public void Clear()
     {
         if (_count > 0)
@@ -303,15 +200,32 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         return effect with { Time = time with { TicksUntilNextPulse = countdown, DurationTicks = duration } };
     }
 
-    private StatusFold Fold()
+    private int IndexOf(uint effectId)
     {
-        StatusFold fold = StatusFold.Empty;
         for (int i = 0; i < _count; i++)
         {
-            fold.Add(_effects[i].Values.ControlMask, _effects[i].Values.Modifiers);
+            if (_effects[i].EffectId == effectId)
+            {
+                return i;
+            }
         }
 
-        return fold;
+        return -1;
+    }
+
+    private bool RemoveWhere(Entity caster, Condition matches)
+    {
+        bool removed = false;
+        for (int i = _count - 1; i >= 0; i--)
+        {
+            if (matches(in _effects[i], caster))
+            {
+                this.RemoveAt(i);
+                removed = true;
+            }
+        }
+
+        return removed;
     }
 
     private void RemoveAt(int index)
@@ -325,4 +239,6 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         _count--;
         this.Version++;
     }
+
+    private delegate bool Condition(in ActiveStatusEffect effect, Entity caster);
 }

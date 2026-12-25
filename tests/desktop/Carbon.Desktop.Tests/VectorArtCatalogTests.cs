@@ -142,7 +142,7 @@ public sealed class VectorArtCatalogTests
         diamondIcon!.Shapes.Length.Should().BePositive();
 
         // ADR-029: every status effect in the shipped config has its vector icon.
-        foreach (StatusEffectDefinition effect in StatusEffectCatalog.LoadShippedDefaults().Effects)
+        foreach (StatusEffectDefinition effect in StatusEffectLoader.ShippedDefaults().Effects)
         {
             lib.TryGetUiIcon(effect.Icon, out CompiledItemVectorArt? statusIcon).Should().BeTrue($"status effect '{effect.Key}' needs its '{effect.Icon}' icon");
             statusIcon!.Shapes.Length.Should().BePositive();

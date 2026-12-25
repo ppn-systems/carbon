@@ -49,7 +49,7 @@ public sealed class ItemUseRulesTests
         _world.LocalPlayerMana.Returns(100f);
         _world.LocalPlayerStamina.Returns(100f);
         _world.LocalStatusEffects.Returns([]);
-        _world.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
+        _world.StatusEffectDefinitions.Returns(StatusEffectLoader.ShippedDefaults());
         _world.Skills.Returns(skills);
         _world.Items.Returns(items);
         _world.Progression.Returns(progression);
