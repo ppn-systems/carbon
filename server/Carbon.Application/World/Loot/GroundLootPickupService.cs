@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -23,8 +24,8 @@ internal sealed class GroundLootPickupService
 {
     private readonly WorldSimulation _simulation;
     private readonly GroundLootService _groundLoot;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<ulong> _currentTick;
+    private readonly WorldTables _tables;
+    private readonly IWorldClock _clock;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Action<PlayerState, uint>? _onItemPickedUp;
@@ -36,8 +37,8 @@ internal sealed class GroundLootPickupService
     public GroundLootPickupService(
         WorldSimulation simulation,
         GroundLootService groundLoot,
-        Func<ItemRules> itemRules,
-        Func<ulong> currentTick,
+        WorldTables tables,
+        IWorldClock clock,
         OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
         Action<PlayerState, uint>? onItemPickedUp = null, Func<PlayerState, bool>? isBagLocked = null,
@@ -47,8 +48,8 @@ internal sealed class GroundLootPickupService
         _markExchanged = markExchanged;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _onItemPickedUp = onItemPickedUp;
@@ -92,7 +93,7 @@ internal sealed class GroundLootPickupService
         Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 lootPos = _simulation.Entities.GetTransform(lootEnt).Position;
         if (Vector2.DistanceSquared(playerPos, lootPos) > maxRangeSq ||
-            !meta.CanBePickedUpBy(state.Session.CharacterId, _currentTick()))
+            !meta.CanBePickedUpBy(state.Session.CharacterId, _clock.CurrentTick))
         {
             return false;
         }
@@ -103,7 +104,7 @@ internal sealed class GroundLootPickupService
         }
 
         ItemSlot metaItem = meta.Item;
-        int maxStack = _itemRules().GetMaxStackSize(metaItem.ItemId);
+        int maxStack = _tables.ItemRules.GetMaxStackSize(metaItem.ItemId);
         ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
         Span<ItemSlot> snapshot = stackalloc ItemSlot[before.Length];
         before.CopyTo(snapshot);
@@ -145,7 +146,7 @@ internal sealed class GroundLootPickupService
         long credit = meta.Currency == CurrencyKind.Gold && meta.CreditReason == CurrencyReason.MonsterLoot && _shareGold is not null
             ? _shareGold(state, lootPos, meta.CurrencyAmount)
             : meta.CurrencyAmount;
-        if (!state.Wallet.TryCredit(meta.Currency, credit, meta.CreditReason, _currentTick()).IsOk)
+        if (!state.Wallet.TryCredit(meta.Currency, credit, meta.CreditReason, _clock.CurrentTick).IsOk)
         {
             return false;
         }

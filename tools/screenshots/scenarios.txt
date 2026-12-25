@@ -115,6 +115,15 @@ village_night      | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=
 village_snow_macro | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear CARBON_MACRO_VIEW=1
 village_dsrt_macro | CARBON_DEBUG_SPAWN_POI=DesertVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_MACRO_VIEW=1
 village_swmp_macro | CARBON_WORLD_SEED=2 CARBON_DEBUG_SPAWN_POI=SwampVillage CARBON_DEBUG_START_HOUR=11 | CARBON_SEED=2 CARBON_WEATHER=clear CARBON_MACRO_VIEW=1
+
+# --- fire, rain and snow (prompt 184): no lamp at noon in rain, stall lamps at dusk, snow in the tundra, rings on water ---
+rain_village       | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=13                  | CARBON_WEATHER=rain
+dusk_village       | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=19.7                | CARBON_WEATHER=clear
+rain_tundra        | CARBON_DEBUG_SPAWN_BIOME=FrozenTundra CARBON_DEBUG_START_HOUR=11               | CARBON_FOCUS_BIOME=FrozenTundra CARBON_WEATHER=rain
+rain_lake          | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11               | CARBON_FOCUS_BIOME=ShallowWater CARBON_WEATHER=rain
+# frame series (1/15 s apart): flames and lamps at night, and rain while the hero walks through it
+fire_film          | CARBON_DEBUG_START_HOUR=23                                                     | CARBON_WEATHER=clear CARBON_CAPTURE_FRAMES=8
+rain_film          | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11                  | CARBON_WEATHER=rain CARBON_AUTO_WALK=1,0 CARBON_CAPTURE_FRAMES=8
 # roofs (ADR-027 revision 3): faded from a house's front step, cut away over the whole building from inside
 village_roof_near    | CARBON_DEBUG_SPAWN_POI=RiverVillage:House CARBON_DEBUG_START_HOUR=11         | CARBON_WEATHER=clear
 village_roof_in      | CARBON_DEBUG_SPAWN_POI=RiverVillage:House:inside CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear

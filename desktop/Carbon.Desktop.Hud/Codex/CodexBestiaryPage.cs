@@ -4,6 +4,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -320,7 +321,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         else
         {
             CodexText.Wrapped(
-                spriteBatch, font, _tierTwoText.Format("codex.tier2_locked", new TextArg("need", CodexMonsterKnowledge.TierTwoKills)),
+                spriteBatch, font, _tierTwoText.Format("codex.tier2_locked", new TextArg("need", BestiaryTiers.ValuesKills)),
                 facts.X, facts.Y + 80f, facts.Width, UiPalette.TextMuted);
         }
 
@@ -351,7 +352,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         if (!knows.Drops)
         {
             CodexText.Wrapped(
-                spriteBatch, font, _tierThreeText.Format("codex.tier3_locked", new TextArg("need", CodexMonsterKnowledge.TierThreeKills)),
+                spriteBatch, font, _tierThreeText.Format("codex.tier3_locked", new TextArg("need", BestiaryTiers.DropsKills)),
                 left, dropsY, width, UiPalette.TextMuted);
         }
         else if (drops.Length == 0)

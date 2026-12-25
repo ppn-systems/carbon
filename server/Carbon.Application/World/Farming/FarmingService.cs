@@ -41,6 +41,7 @@ using Carbon.Maps.Weather;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Farming;
 
@@ -63,8 +64,8 @@ internal sealed class FarmingService
     private readonly ConstructionService _construction;
     private readonly FarmPlotBook _book;
     private readonly WorldCommandQueue _commands;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly WorldTables _tables;
+    private readonly CodexDiscoveries _codex;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -82,7 +83,7 @@ internal sealed class FarmingService
     private readonly ICharacterChanges _changes;
     private readonly IBagLocks _bags;
     private readonly IPlayerVehicles _vehicles;
-    private readonly ISystemNotices _systemNotices;
+    private readonly WorldChatService _systemNotices;
     private readonly IGatedSaves _saves;
     private readonly IPlayerDeeds _deeds;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
@@ -109,8 +110,8 @@ internal sealed class FarmingService
         ConstructionService construction,
         FarmPlotBook book,
         WorldCommandQueue commands,
-        Func<ItemRules> itemRules,
-        WorldCodexCoordinator codex,
+        WorldTables tables,
+        CodexDiscoveries codex,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         TimeProvider time,
@@ -129,7 +130,7 @@ internal sealed class FarmingService
         ICharacterChanges changes,
         IBagLocks bags,
         IPlayerVehicles vehicles,
-        ISystemNotices systemNotices,
+        WorldChatService systemNotices,
         IGatedSaves saves,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
         IPlayerDeeds deeds)
@@ -145,7 +146,7 @@ internal sealed class FarmingService
         _construction = construction;
         _book = book;
         _commands = commands;
-        _itemRules = itemRules;
+        _tables = tables;
         _codex = codex;
         _entropy = entropy;
         _outbound = outbound;
@@ -239,7 +240,7 @@ internal sealed class FarmingService
 
             byte slotIndex = state.Session.SelectedHotbarSlot;
             ItemSlot held = state.Inventory.GetSlot(slotIndex);
-            string heldCode = !held.IsEmpty && _itemRules().ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? entry) ? entry.Code : string.Empty;
+            string heldCode = !held.IsEmpty && _tables.ItemRules.ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? entry) ? entry.Code : string.Empty;
 
             this.ReconcilePlotsLocked(tileX, tileY, 1, 1);
             bool standing = _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
@@ -344,7 +345,7 @@ internal sealed class FarmingService
         }
 
         if (_fishing.TierAt(tileX, tileY) == WaterDepthTier.Dry ||
-            !_itemRules().Items.TryGet(held.ItemId, out ItemArchetype? can))
+            !_tables.ItemRules.Items.TryGet(held.ItemId, out ItemArchetype? can))
         {
             return OpStatus.NotFound;
         }
@@ -369,8 +370,8 @@ internal sealed class FarmingService
             return OpStatus.Invalid;
         }
 
-        if (!_itemRules().ItemCatalog.TryGetByCode(crop.Produce, out ItemCatalogEntry? produce) ||
-            !_itemRules().ItemCatalog.TryGetByCode(crop.Seed, out ItemCatalogEntry? seed))
+        if (!_tables.ItemRules.ItemCatalog.TryGetByCode(crop.Produce, out ItemCatalogEntry? produce) ||
+            !_tables.ItemRules.ItemCatalog.TryGetByCode(crop.Seed, out ItemCatalogEntry? seed))
         {
             return OpStatus.Invalid;
         }
@@ -385,8 +386,8 @@ internal sealed class FarmingService
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
         Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
         InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, bagLimit);
-        if (draft.Add(in crops, _itemRules().GetMaxStackSize(crops.ItemId)) != 0 ||
-            draft.Add(in seeds, _itemRules().GetMaxStackSize(seeds.ItemId)) != 0)
+        if (draft.Add(in crops, _tables.ItemRules.GetMaxStackSize(crops.ItemId)) != 0 ||
+            draft.Add(in seeds, _tables.ItemRules.GetMaxStackSize(seeds.ItemId)) != 0)
         {
             return OpStatus.InventoryFull;
         }
@@ -548,7 +549,7 @@ internal sealed class FarmingService
             {
                 if (ConstructionService.OwnerIdOf(pair.Value.SourceCharacter.Id) == ownerId)
                 {
-                    _systemNotices.Queue(pair.Key, notice, args);
+                    _systemNotices.QueueSystemNoticeLocked(pair.Key, notice, args);
                 }
             }
         }

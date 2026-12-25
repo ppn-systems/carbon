@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
@@ -12,7 +13,6 @@ using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Rooms;
@@ -27,6 +27,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Application.World.Combat;
+using Carbon.Application.World.Fishing;
 
 namespace Carbon.Application.World.Needs;
 
@@ -45,10 +47,10 @@ internal sealed class SurvivalService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly NeedsService _needs;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
-    private readonly WorldCodexCoordinator _codex;
+    private readonly CodexDiscoveries _codex;
     private readonly PlayerActionService _actions;
     private readonly RoomComfort _comfort;
     private readonly float _tileSize;
@@ -58,9 +60,9 @@ internal sealed class SurvivalService
     private readonly ICharacterChanges _characters;
     private readonly IPlayerDeeds _deeds;
     private readonly IPlayerFates _fates;
-    private readonly ICombatHits _hits;
-    private readonly IBoutDefeats _bouts;
-    private readonly ICasts _casts;
+    private readonly CombatService _hits;
+    private readonly Late<BoutService> _bouts;
+    private readonly FishingService _casts;
     private readonly IPlayerVehicles _vehicles;
 
     public SurvivalService(
@@ -69,10 +71,10 @@ internal sealed class SurvivalService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         NeedsService needs,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         StatusEffectService statusEffects,
         OutboundTickBuffer outbound,
-        WorldCodexCoordinator codex,
+        CodexDiscoveries codex,
         PlayerActionService actions,
         RoomComfort comfort,
         float tileSize,
@@ -82,9 +84,9 @@ internal sealed class SurvivalService
         ICharacterChanges characters,
         IPlayerDeeds deeds,
         IPlayerFates fates,
-        ICombatHits hits,
-        IBoutDefeats bouts,
-        ICasts casts,
+        CombatService hits,
+        Late<BoutService> bouts,
+        FishingService casts,
         IPlayerVehicles vehicles)
     {
         _gate = gate;
@@ -92,7 +94,7 @@ internal sealed class SurvivalService
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _needs = needs;
-        _itemRules = itemRules;
+        _tables = tables;
         _statusEffects = statusEffects;
         _outbound = outbound;
         _codex = codex;
@@ -267,7 +269,7 @@ internal sealed class SurvivalService
                 // ADR-084 D4: in a duel nobody dies; the fighter loses it. A duel that just restored them leaves them alive.
                 if (state.Bout is not null)
                 {
-                    _bouts.Defeat(state, byEnemy: false);
+                    _bouts.Value.DefeatFighterLocked(state, byEnemy: false);
                     continue;
                 }
 
@@ -279,7 +281,7 @@ internal sealed class SurvivalService
                 // Starvation (health is already 0) enters the same dead state as a monster kill (ADR-031).
                 Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
                 _fates.Kill(state, 0UL, deathPos, DeathCause.Starvation);
-                _hits.QueueHit(deathPos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, 0f, 0f, false, true);
+                _hits.QueueCombatHit(deathPos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, 0f, 0f, false, true);
             }
         }
 
@@ -306,7 +308,7 @@ internal sealed class SurvivalService
             return;
         }
 
-        if (_itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def))
+        if (_tables.ItemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
         {
             _codex.RecordItemDiscoveredLocked(state, slot.ItemId);
             float restoreScale = 1f;
@@ -332,7 +334,7 @@ internal sealed class SurvivalService
     public void InterruptMealOnDamageLocked(PlayerState victim)
     {
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Damaged);
-        _casts.CancelCast(victim);
+        _casts.CancelCastLocked(victim);
         this.WakeLocked(victim);
     }
 

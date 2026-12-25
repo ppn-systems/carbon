@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Data;
 using Carbon.Simulation.World;
@@ -10,7 +9,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Replication;
 
 /// <summary>Who is near enough to a place to be told what happens there. Called only under the world lock.</summary>
-internal sealed class AreaOfInterest : INearbyViewers
+internal sealed class AreaOfInterest
 {
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;

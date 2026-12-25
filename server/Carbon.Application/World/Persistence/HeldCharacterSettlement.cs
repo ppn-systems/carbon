@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -32,9 +33,9 @@ internal sealed partial class HeldCharacterSettlement
     private readonly CharacterWriteLedger _writes;
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Action<PlayerState> _markInventoryDirty;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly Func<Guid, Task> _saveHarvest;
     private readonly Func<Task> _saveExchanges;
 
@@ -48,9 +49,9 @@ internal sealed partial class HeldCharacterSettlement
         CharacterWriteLedger writes,
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Action<PlayerState> markInventoryDirty,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         Func<Guid, Task> saveHarvest,
         Func<Task> saveExchanges)
     {
@@ -60,9 +61,9 @@ internal sealed partial class HeldCharacterSettlement
         _writes = writes;
         _outbound = outbound;
         _groundLoot = groundLoot;
-        _itemRules = itemRules;
+        _tables = tables;
         _markInventoryDirty = markInventoryDirty;
-        _currentTick = currentTick;
+        _clock = clock;
         _saveHarvest = saveHarvest;
         _saveExchanges = saveExchanges;
     }
@@ -91,7 +92,7 @@ internal sealed partial class HeldCharacterSettlement
         if (!stack.IsEmpty)
         {
             before = bag.Slots.ToArray();
-            _ = GuildVaultRules.PutInBag(bag, in stack, bagSlot, _itemRules().GetMaxStackSize((ushort)stack.ItemId));
+            _ = GuildVaultRules.PutInBag(bag, in stack, bagSlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId));
         }
 
         CharacterRecord record = _persistence.BuildRecord(state, serializeInventory: true);
@@ -153,7 +154,7 @@ internal sealed partial class HeldCharacterSettlement
                 state.Wallet.ReserveGold(0L);
             }
 
-            if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _currentTick(), counterparty).IsOk)
+            if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _clock.CurrentTick, counterparty).IsOk)
             {
                 this.QueueWallet(state);
             }
@@ -209,7 +210,7 @@ internal sealed partial class HeldCharacterSettlement
     /// <summary>Puts the stack in the bag; what no longer fits drops at the owner's feet.</summary>
     private void Give(InventoryContainer bag, ItemSlot stack, int bagSlot, Vector2 position)
     {
-        int left = GuildVaultRules.PutInBag(bag, in stack, bagSlot, _itemRules().GetMaxStackSize((ushort)stack.ItemId));
+        int left = GuildVaultRules.PutInBag(bag, in stack, bagSlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId));
         if (left > 0)
         {
             ItemSlot rest = stack with { Quantity = left };

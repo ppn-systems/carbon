@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Application.World.Codex;
@@ -56,6 +57,30 @@ internal sealed class PlayerCodexState
         }
 
         return itemId <= ushort.MaxValue && _overflowDiscoveredItems is not null && _overflowDiscoveredItems.Contains((ushort)itemId);
+    }
+
+    /// <summary>Gets the discovered item ids: those of the bitset ascending, then the higher ones.</summary>
+    internal ushort[] CopyDiscoveredItems()
+    {
+        if (this.DiscoveredItemCount == 0)
+        {
+            return [];
+        }
+
+        ushort[] items = new ushort[this.DiscoveredItemCount];
+        int next = 0;
+        for (int w = 0; w < _discoveredItemBits.Length; w++)
+        {
+            ulong bits = _discoveredItemBits[w];
+            while (bits != 0UL)
+            {
+                items[next++] = (ushort)((w << 6) + BitOperations.TrailingZeroCount(bits));
+                bits &= bits - 1UL;
+            }
+        }
+
+        _overflowDiscoveredItems?.CopyTo(items, next);
+        return items;
     }
 
     /// <summary>Records a monster kill, returning the new kill count (0 B allocation).</summary>

@@ -15,7 +15,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
-using Carbon.Economy;
 using Carbon.Economy.Seasons;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -42,15 +41,14 @@ internal sealed class SeasonService
     private readonly SettlementNpcSpawner _spawner;
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
     private readonly bool _hub;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
     private readonly SeasonSwitch _switch;
     private readonly Lock _gate;
     private readonly GameplayEntropy _entropy;
     private readonly GroundLootService _groundLoot;
-    private readonly WorldCodexCoordinator _codex;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly CodexDiscoveries _codex;
     private readonly ushort _tickRate;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
@@ -68,15 +66,14 @@ internal sealed class SeasonService
         SettlementNpcSpawner spawner,
         Dictionary<ulong, NpcActorProfile> actors,
         bool hub,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         TimeProvider time,
         SeasonSwitch seasonSwitch,
         Lock gate,
         GameplayEntropy entropy,
         GroundLootService groundLoot,
-        WorldCodexCoordinator codex,
-        Func<ItemRules> itemRules,
+        CodexDiscoveries codex,
         ushort tickRate,
         IWorldClock clock,
         ICharacterChanges characters)
@@ -85,7 +82,7 @@ internal sealed class SeasonService
         _entropy = entropy;
         _groundLoot = groundLoot;
         _codex = codex;
-        _itemRules = itemRules;
+        _tables = tables;
         _tickRate = tickRate;
         _clock = clock;
         _characters = characters;
@@ -94,7 +91,6 @@ internal sealed class SeasonService
         _spawner = spawner;
         _actors = actors;
         _hub = hub;
-        _economy = economy;
         _outbound = outbound;
         _time = time;
         _switch = seasonSwitch;
@@ -111,7 +107,7 @@ internal sealed class SeasonService
     public SeasonKind Current(out long endsAtUnixSeconds)
     {
         endsAtUnixSeconds = 0L;
-        if (_economy() is not { Seasons: { } calendar, Festivals: not null })
+        if (_tables.Economy is not { Seasons: { } calendar, Festivals: not null })
         {
             return SeasonKind.None;
         }
@@ -187,7 +183,7 @@ internal sealed class SeasonService
     {
         if (season != SeasonKind.None)
         {
-            if (_keeper == 0UL && _economy()?.Festivals is { } festivals)
+            if (_keeper == 0UL && _tables.Economy?.Festivals is { } festivals)
             {
                 _keeper = _spawner.TrySpawnFestivalKeeper(festivals.KeeperTileX, festivals.KeeperTileY);
             }
@@ -235,7 +231,7 @@ internal sealed class SeasonService
             }
 
             SeasonKind season = this.Current();
-            if (season == SeasonKind.None || _economy()?.Festivals?.Get(season) is not { } festival ||
+            if (season == SeasonKind.None || _tables.Economy?.Festivals?.Get(season) is not { } festival ||
                 !festival.TryGetOffer(itemId, out FestivalOffer offer))
             {
                 return OpStatus.NotFound;
@@ -261,7 +257,7 @@ internal sealed class SeasonService
             }
 
             if (draft.TryRemove(festival.TokenItemId, price) != price ||
-                draft.TryAdd(new ItemSlot(offer.ItemId, quantity), _itemRules().Items) != 0)
+                draft.TryAdd(new ItemSlot(offer.ItemId, quantity), _tables.ItemRules.Items) != 0)
             {
                 return OpStatus.Conflict;
             }
@@ -286,7 +282,7 @@ internal sealed class SeasonService
     public void TryDropTokenLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position)
     {
         SeasonKind season = this.Current();
-        if (season == SeasonKind.None || _economy() is not { Config: { } config, Seasons: { } calendar, Festivals: { } festivals } ||
+        if (season == SeasonKind.None || _tables.Economy is not { Config: { } config, Seasons: { } calendar, Festivals: { } festivals } ||
             festivals.Get(season) is not { } festival || meta.Level + calendar.TokenLevelGap < attackerStage)
         {
             return;
@@ -311,5 +307,5 @@ internal sealed class SeasonService
     // ADR-109 D5: a town refuses every blow, but a firework is only for the eyes and the festival is held in one.
     public bool IsHoldingFireworkLocked(PlayerState state, byte hotbarSlot) =>
         hotbarSlot < 9 && hotbarSlot < state.Inventory.Capacity &&
-        _itemRules().Items.TryGet(state.Inventory.GetSlot(hotbarSlot).ItemId, out ItemArchetype? held) && held.Firework > 0;
+        _tables.ItemRules.Items.TryGet(state.Inventory.GetSlot(hotbarSlot).ItemId, out ItemArchetype? held) && held.Firework > 0;
 }

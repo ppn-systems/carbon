@@ -4,7 +4,6 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
 
@@ -40,12 +39,12 @@ internal sealed class DuelFighter(ActiveDuel duel, PlayerState state, PlayerStat
     public override PlayerState OpponentAt(int index) => this.Opponent;
 
     /// <inheritdoc/>
-    public override CharacterRecord ApplyHeld(CharacterRecord record, StatusEffectService statusEffects) => record with
+    public override CharacterRecord ApplyHeld(CharacterRecord record, StatusSaveCodec savedStatuses) => record with
     {
         CurrentHealth = this.Health,
         CurrentMana = this.Mana,
         CurrentStamina = this.Stamina,
-        StatusEffects = statusEffects.Serialize(this.Effects),
+        StatusEffects = savedStatuses.Write(this.Effects),
     };
 
     /// <summary>Gets the health before the countdown.</summary>
