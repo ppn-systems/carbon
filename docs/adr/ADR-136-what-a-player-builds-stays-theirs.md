@@ -36,3 +36,7 @@ A swing damaged any structure without asking who swung and without a line of sig
 The mark of D1 was saved and sent with a chunk, but a change to it reached no other client. `MapStructureChanged` now carries `NoRoof`, because the mark is part of the tile's state: the server fills it from the grid for every sender, and the client keeps no value of its own. A wire change, accepted on the owner's delegation; older clients are not supported.
 
 On a tile without a record inside a closed room, the right is asked of the owners of the walls (`RoofMarkRight`).
+
+## Note, 2026-12-25 (prompt 227): frames
+
+A frame, a site not yet built, may be cleared by whoever D1 allows: its builder, the builder's guests, the owner of the floor below and an operator in creative mode. A character has at most 64 open frames without any material, because a free frame blocks its tile for as long as it stands; one more is refused. Frames with material are paid for and have no limit.
