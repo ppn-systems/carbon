@@ -427,17 +427,17 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         browser.EnterAddMode();
         browser.Mode.Should().Be(ServerSelectScene.BrowserMode.AddServer);
-        browser.TrySubmitForm(_context, "Friends", "friends.carbon.gg:57222").Should().BeTrue();
+        this.SubmitServerForm(browser, "Friends", "friends.carbon.gg:57222");
         _flow.Servers.Servers.Should().HaveCount(2);
         _flow.SelectedServer.Name.Should().Be("Friends");
 
         browser.EnterEditMode(_flow.SelectedServer);
-        browser.TrySubmitForm(_context, "Friends Updated", "friends.carbon.gg:57223").Should().BeTrue();
+        this.SubmitServerForm(browser, "Friends Updated", "friends.carbon.gg:57223");
         _flow.SelectedServer.Name.Should().Be("Friends Updated");
         _flow.SelectedServer.Port.Should().Be(57223);
 
         browser.EnterDirectConnectMode();
-        browser.TrySubmitForm(_context, null, "198.51.100.8:58000").Should().BeTrue();
+        this.SubmitServerForm(browser, name: null, "198.51.100.8:58000");
         _flow.SelectedServer.Host.Should().Be("198.51.100.8");
         _flow.SelectedServer.Port.Should().Be(58000);
         _changes.Should().ContainSingle().Which.Should().BeOfType<ServerJoinScene>();
@@ -638,6 +638,39 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         host.Dispose();
 
         host.IsRunning.Should().BeFalse();
+    }
+
+    // Fills the server form as a player does: the name, Tab, the address, Enter. Direct Connect has no name.
+    private void SubmitServerForm(ServerSelectScene browser, string? name, string address)
+    {
+        this.ClearInput();
+        browser.Update(_context, 0.016);
+        if (name is not null)
+        {
+            this.Retype(name);
+            this.Press(Key.Tab);
+            browser.Update(_context, 0.016);
+            this.ClearInput();
+        }
+
+        this.Retype(address);
+        this.Press(Key.Enter);
+        browser.Update(_context, 0.016);
+        this.ClearInput();
+    }
+
+    // Erases the focused field of the scene on show and types into it.
+    private void Retype(string text)
+    {
+        for (int i = 0; i < 128; i++)
+        {
+            _input.BackspaceTyped += Raise.Event<Action>();
+        }
+
+        foreach (char ch in text)
+        {
+            _input.CharacterReceived += Raise.Event<Action<char>>(ch);
+        }
     }
 
     private void Press(Key key)

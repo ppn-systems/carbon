@@ -2,13 +2,11 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Numerics;
-using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Menu.Server;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -32,25 +30,18 @@ namespace Carbon.Desktop.Scenes;
 internal sealed class ServerSelectScene : MenuScene
 {
     private const int VisibleRows = 5;
+    private const float RowHeight = 60f;
     private const float RowPitch = 68f;
     private const float ListWidth = 680f;
     private const float FooterWidth = 660f;
 
-    // Focus is a card index, or the server count for Back, or the server count plus one of these.
+    // Focus is a server index, or the server count for Back, or the server count plus one of these.
     private const int JoinSlot = 1;
     private const int DirectSlot = 2;
     private const int AddSlot = 3;
     private const int EditSlot = 4;
     private const int DeleteSlot = 5;
     private const int RefreshSlot = 6;
-    private const int ConfirmDeleteSlot = 7;
-    private const int CancelDeleteSlot = 8;
-
-    private const int NameFocus = 0;
-    private const int AddressFocus = 1;
-    private const int SaveFocus = 2;
-    private const int CancelFocus = 3;
-    private const int FormFocusCount = 4;
 
     internal enum BrowserMode
     {
@@ -60,11 +51,13 @@ internal sealed class ServerSelectScene : MenuScene
         EditServer,
     }
 
-    private readonly List<GameServer> _servers = [];
-    private readonly List<MenuButton> _cards = [];
-    private readonly List<ServerStatus> _status = [];
-    private readonly List<Task<TimeSpan?>?> _probes = [];
-    private readonly CachedText[] _statusLines = [new(), new(), new(), new(), new()];
+    private readonly CachedText[] _statusLines = CachedText.CreateArray(VisibleRows);
+    private readonly ScrollRange _rows = new();
+    private readonly UiScrollBar _scrollBar = new();
+    private readonly MenuRowPointer _rowPointer = new();
+    private readonly ServerEntryForm _form = new();
+    private readonly ServerChecks _checks;
+    private readonly MenuDeleteQuestion _question = new();
 
     private readonly MenuButton _joinButton = new(GameText.Get("multiplayer.join"), MenuButtonStyle.Primary);
     private readonly MenuButton _directButton = new(GameText.Get("multiplayer.direct_connect"), MenuButtonStyle.Secondary);
@@ -74,41 +67,22 @@ internal sealed class ServerSelectScene : MenuScene
     private readonly MenuButton _refreshButton = new(GameText.Get("multiplayer.refresh"), MenuButtonStyle.Secondary);
     private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
 
-    private readonly MenuTextField _nameField = new(
-        GameText.Get("multiplayer.field.name"),
-        GameText.Get("multiplayer.hint.name"),
-        string.Empty,
-        isPassword: false,
-        maxLength: 48);
-    private readonly MenuTextField _addressField = new(
-        GameText.Get("multiplayer.field.address"),
-        GameText.Get("login.hint.server"),
-        string.Empty,
-        isPassword: false,
-        maxLength: 96)
-    {
-        Icon = MenuFieldIcon.Globe,
-    };
-    private readonly MenuButton _confirmFormButton = new(GameText.Get("multiplayer.save"), MenuButtonStyle.Primary);
-    private readonly MenuButton _cancelFormButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
-
-    private readonly MenuButton _confirmDeleteButton = new(GameText.Get("multiplayer.confirm_delete"), MenuButtonStyle.Danger);
-    private readonly MenuButton _cancelDeleteButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
-
-    private CancellationTokenSource? _probing;
     private GameServer? _deletingServer;
     private int _focus;
-    private int _scrollOffset;
     private BrowserMode _mode = BrowserMode.List;
-    private GameServer? _editingServer;
-    private int _formFieldFocus;
     private DoubleClickTracker _clicks;
+    private UiRowList _list;
     private RectangleF _scrollTrack;
-    private RectangleF _scrollThumb;
+    private Vector2 _pointer;
 
     public ServerSelectScene(MenuFlow flow)
-        : base(nameof(ServerSelectScene), flow, "server") =>
+        : base(nameof(ServerSelectScene), flow, "server")
+    {
+        _checks = new ServerChecks(flow.Probe);
         this.ReloadServerList();
+    }
+
+    private IReadOnlyList<GameServer> Servers => this.Flow.Servers.Servers;
 
     /// <summary>Gets the focused row: a server index, or the server count for Back (tests).</summary>
     internal int FocusIndex => _focus;
@@ -117,10 +91,10 @@ internal sealed class ServerSelectScene : MenuScene
     internal BrowserMode Mode => _mode;
 
     /// <summary>Gets what the card of server <paramref name="index"/> shows (tests).</summary>
-    internal ServerStatus StatusOf(int index) => _status[index];
+    internal ServerStatus StatusOf(int index) => _checks[index];
 
     /// <summary>Gets whether the scene is awaiting delete confirmation (tests).</summary>
-    internal bool IsConfirmingDelete => _deletingServer is not null;
+    internal bool IsConfirmingDelete => _question.IsOpen;
 
     internal RectangleF DeleteButtonBounds => _deleteButton.Bounds;
 
@@ -164,43 +138,22 @@ internal sealed class ServerSelectScene : MenuScene
             _deleteButton,
             _refreshButton,
             _backButton,
-            _confirmFormButton,
-            _cancelFormButton,
-            _confirmDeleteButton,
-            _cancelDeleteButton);
-        foreach (MenuButton card in _cards)
-        {
-            this.AttachSounds(card);
-        }
+            _form.ConfirmButton,
+            _form.CancelButton);
 
         if (this.Flow.Servers.IsUserListUnreadable)
         {
             this.SetStatus(GameText.Get("multiplayer.status.read_failed"), isError: true);
         }
 
-        this.StartProbes();
+        _checks.Start(this.Servers);
     }
 
     /// <inheritdoc/>
     public override void Leave(SceneContext context)
     {
-        this.StopProbes();
+        _checks.Cancel();
         base.Leave(context);
-    }
-
-    /// <summary>Parses <c>host</c> or <c>host:port</c> (default port 57207).</summary>
-    internal static bool TryParseAddress(string raw, out string host, out ushort port)
-    {
-        if (ServerAddress.TryParse(raw, out ServerAddress parsed))
-        {
-            host = parsed.Host;
-            port = parsed.Port;
-            return true;
-        }
-
-        host = string.Empty;
-        port = ServerAddress.DefaultPort;
-        return false;
     }
 
     /// <inheritdoc/>
@@ -211,48 +164,14 @@ internal sealed class ServerSelectScene : MenuScene
         if (_mode != BrowserMode.List)
         {
             _scrollTrack = default;
-            _scrollThumb = default;
-            const float formW = 520f;
-            float fx = MathF.Floor((width - formW) * 0.5f);
-            float fieldY = bandTop + 56f;
-            bool showName = _mode is BrowserMode.AddServer or BrowserMode.EditServer;
-            if (showName)
-            {
-                _nameField.Bounds = new RectangleF(fx, fieldY, formW, 40f);
-                fieldY += 94f;
-            }
-            else
-            {
-                _nameField.Bounds = default;
-            }
-
-            _addressField.Bounds = new RectangleF(fx, fieldY, formW, 40f);
-            float halfW = MathF.Floor((formW - 14f) * 0.5f);
-            float btnY = bandBottom + 24f;
-            _confirmFormButton.Bounds = new RectangleF(fx, btnY, halfW, 40f);
-            _cancelFormButton.Bounds = new RectangleF(fx + halfW + 14f, btnY, formW - halfW - 14f, 40f);
-            return new RectangleF(fx, bandTop, formW, _confirmFormButton.Bounds.Bottom - bandTop);
+            return _form.Layout(width, bandTop, bandBottom);
         }
 
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
         float startY = bandTop + 18f;
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _servers.Count - _scrollOffset));
-        for (int i = 0; i < _cards.Count; i++)
-        {
-            if (i >= _scrollOffset && i < _scrollOffset + visibleCount)
-            {
-                int rel = i - _scrollOffset;
-                _cards[i].Bounds = new RectangleF(listX, startY + (rel * RowPitch), ListWidth, RowPitch - 8f);
-                _cards[i].IsSelected = _servers[i] == this.Flow.SelectedServer;
-            }
-            else
-            {
-                _cards[i].Bounds = default;
-            }
-        }
-
-        float trackH = (VisibleRows * RowPitch) - 8f;
-        MenuListScrollbar.ComputeGeometry(listX + ListWidth + 10f, startY, trackH, _servers.Count, VisibleRows, _scrollOffset, out _scrollTrack, out _scrollThumb);
+        float listHeight = (VisibleRows * RowPitch) - (RowPitch - RowHeight);
+        _list = new UiRowList(new RectangleF(listX, startY, ListWidth, listHeight), RowHeight, RowPitch, _rows);
+        _scrollTrack = new RectangleF(listX + ListWidth + 10f, startY, UiScrollBar.Width, listHeight);
 
         float footerX = MathF.Floor((width - FooterWidth) * 0.5f);
         float row1Y = bandBottom + 8f;
@@ -268,33 +187,33 @@ internal sealed class ServerSelectScene : MenuScene
         _refreshButton.Bounds = new RectangleF(footerX + ((botColW + 12f) * 2f), row2Y, botColW, 34f);
         _backButton.Bounds = new RectangleF(footerX + ((botColW + 12f) * 3f), row2Y, FooterWidth - ((botColW + 12f) * 3f), 34f);
 
-        float halfFooter = MathF.Floor((FooterWidth - 12f) * 0.5f);
-        // Cancel covers the Delete button, so the second click of a double click deletes nothing.
-        _cancelDeleteButton.Bounds = new RectangleF(footerX, row2Y, halfFooter, 34f);
-        _confirmDeleteButton.Bounds = new RectangleF(footerX + halfFooter + 12f, row2Y, FooterWidth - halfFooter - 12f, 34f);
-
         return new RectangleF(listX, bandTop, ListWidth, _backButton.Bounds.Bottom - bandTop);
     }
 
     /// <inheritdoc/>
     protected override void UpdateMenu(SceneContext context, float dt)
     {
-        this.CollectProbes();
+        _checks.Collect();
         KeyboardSnapshot kb = context.Input.Keyboard;
         MouseSnapshot mouse = context.Input.Mouse;
         bool leftDown = mouse.IsButtonDown(MouseButton.Left);
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
         Vector2 mousePos = this.PointerPosition(in mouse);
+        _pointer = mousePos;
 
         if (_mode != BrowserMode.List)
         {
-            this.UpdateFormMode(context, kb, mousePos, leftDown, leftPressed, dt);
+            this.UpdateForm(context, kb, mousePos, leftDown, leftPressed, dt);
             return;
         }
 
-        if (_deletingServer is not null)
+        bool asking = _question.IsOpen;
+        MenuFormAction answer = _question.Update(
+            kb, mousePos, leftDown, leftPressed, this.CanvasWidth, this.CanvasHeight, this.Elapsed, this.ReducedMotion, this.Flow.Audio);
+        if (asking)
         {
-            this.UpdateDeleteConfirmation(kb, mousePos, leftDown, leftPressed, dt);
+            _rowPointer.Clear();
+            this.Answer(answer);
             return;
         }
 
@@ -304,9 +223,9 @@ internal sealed class ServerSelectScene : MenuScene
             return;
         }
 
-        if (_servers.Count > VisibleRows && Math.Abs(mouse.ScrollDelta.Y) > 0.01f)
+        if (Math.Abs(mouse.ScrollDelta.Y) > 0.01f)
         {
-            _scrollOffset = MenuListScrollbar.StepWheel(mouse.ScrollDelta.Y, _servers.Count, VisibleRows, _scrollOffset);
+            _ = _rows.Step(mouse.ScrollDelta.Y > 0f ? -1 : 1);
         }
 
         bool shift = kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight);
@@ -323,37 +242,33 @@ internal sealed class ServerSelectScene : MenuScene
             this.MoveFocus(-1);
         }
 
-        for (int i = 0; i < _cards.Count; i++)
+        bool barUsedPointer = _scrollBar.HandlePointer(in _scrollTrack, _rows, mousePos, leftPressed, leftDown);
+        int clicked = _rowPointer.Update(_list, mousePos, leftPressed && !barUsedPointer, this.Flow.Audio);
+        if (clicked >= 0)
         {
-            _cards[i].IsEnabled = true;
-            _cards[i].IsFocused = _focus == i;
-            if (i >= _scrollOffset && i < _scrollOffset + VisibleRows && _cards[i].Update(mousePos, leftDown, leftPressed, dt))
+            bool isDoubleClick = _clicks.Click(clicked, this.Elapsed);
+            _focus = clicked;
+            this.Flow.SelectedServer = this.Servers[clicked];
+            if (isDoubleClick)
             {
-                bool isDoubleClick = _clicks.Click(i, this.Elapsed);
-                _focus = i;
-                this.Flow.SelectedServer = _servers[i];
-                if (isDoubleClick)
-                {
-                    ChangeTo(context, () => new ServerJoinScene(this.Flow));
-                    return;
-                }
+                ChangeTo(context, () => new ServerJoinScene(this.Flow));
+                return;
             }
         }
 
-        GameServer? activeServer = _focus >= 0 && _focus < _servers.Count ? _servers[_focus] : this.Flow.SelectedServer;
+        int count = this.Servers.Count;
+        GameServer? activeServer = _focus >= 0 && _focus < count ? this.Servers[_focus] : this.Flow.SelectedServer;
         bool canEditOrDelete = activeServer is { IsUserAdded: true };
         _joinButton.IsEnabled = activeServer is not null;
-        _directButton.IsEnabled = true;
-        _addButton.IsEnabled = true;
         _editButton.IsEnabled = canEditOrDelete;
         _deleteButton.IsEnabled = canEditOrDelete;
-        _joinButton.IsFocused = _focus == _servers.Count + JoinSlot;
-        _directButton.IsFocused = _focus == _servers.Count + DirectSlot;
-        _addButton.IsFocused = _focus == _servers.Count + AddSlot;
-        _editButton.IsFocused = _focus == _servers.Count + EditSlot;
-        _deleteButton.IsFocused = _focus == _servers.Count + DeleteSlot;
-        _refreshButton.IsFocused = _focus == _servers.Count + RefreshSlot;
-        _backButton.IsFocused = _focus == _servers.Count;
+        _joinButton.IsFocused = _focus == count + JoinSlot;
+        _directButton.IsFocused = _focus == count + DirectSlot;
+        _addButton.IsFocused = _focus == count + AddSlot;
+        _editButton.IsFocused = _focus == count + EditSlot;
+        _deleteButton.IsFocused = _focus == count + DeleteSlot;
+        _refreshButton.IsFocused = _focus == count + RefreshSlot;
+        _backButton.IsFocused = _focus == count;
 
         bool activate = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter) || kb.IsKeyPressed(Key.Space);
         if (this.Pressed(_joinButton, JoinSlot, activate, mousePos, leftDown, leftPressed, dt) && activeServer is not null)
@@ -384,25 +299,29 @@ internal sealed class ServerSelectScene : MenuScene
         if (this.Pressed(_deleteButton, DeleteSlot, activate, mousePos, leftDown, leftPressed, dt) && canEditOrDelete && activeServer is not null)
         {
             _deletingServer = activeServer;
-            _focus = _servers.Count + CancelDeleteSlot;
-            this.SetStatus(GameText.Format("multiplayer.status.confirm_delete", new TextArg("name", DisplayName(activeServer))), isError: true);
+            this.SetStatus(string.Empty, isError: false);
+            _question.Open(
+                GameText.Get("multiplayer.delete"),
+                GameText.Format("multiplayer.status.confirm_delete", new TextArg("name", DisplayName(activeServer))),
+                GameText.Get("multiplayer.confirm_delete"),
+                GameText.Get("singleplayer.cancel"));
             return;
         }
 
         if (this.Pressed(_refreshButton, RefreshSlot, activate, mousePos, leftDown, leftPressed, dt))
         {
-            this.StartProbes();
+            _checks.Start(this.Servers);
             return;
         }
 
         if (activate)
         {
-            if (_focus >= 0 && _focus < _servers.Count)
+            if (_focus >= 0 && _focus < count)
             {
-                this.Flow.SelectedServer = _servers[_focus];
+                this.Flow.SelectedServer = this.Servers[_focus];
                 ChangeTo(context, () => new ServerJoinScene(this.Flow));
             }
-            else if (_focus == _servers.Count)
+            else if (_focus == count)
             {
                 ChangeTo(context, () => new StartScene(this.Flow));
             }
@@ -413,122 +332,97 @@ internal sealed class ServerSelectScene : MenuScene
     private bool Pressed(MenuButton button, int slot, bool activate, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
     {
         bool clicked = button.Update(mousePos, leftDown, leftPressed, dt);
-        return clicked || (activate && button.IsEnabled && _focus == _servers.Count + slot);
+        return clicked || (activate && button.IsEnabled && _focus == this.Servers.Count + slot);
     }
 
-    private void UpdateDeleteConfirmation(KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
+    private void Answer(MenuFormAction answer)
     {
-        if (kb.IsKeyPressed(Key.Tab) || kb.IsKeyPressed(Key.Left) || kb.IsKeyPressed(Key.Right))
+        if (answer == MenuFormAction.None || _deletingServer is not { } server)
         {
-            int confirm = _servers.Count + ConfirmDeleteSlot;
-            _focus = _focus == confirm ? _servers.Count + CancelDeleteSlot : confirm;
+            return;
         }
 
-        for (int i = 0; i < _cards.Count; i++)
+        _deletingServer = null;
+        if (answer == MenuFormAction.Submit)
         {
-            _cards[i].IsEnabled = false;
-        }
-
-        _joinButton.IsEnabled = false;
-        _directButton.IsEnabled = false;
-        _addButton.IsEnabled = false;
-        _confirmDeleteButton.IsFocused = _focus == _servers.Count + ConfirmDeleteSlot;
-        _cancelDeleteButton.IsFocused = _focus == _servers.Count + CancelDeleteSlot;
-        bool activate = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter) || kb.IsKeyPressed(Key.Space);
-        GameServer server = _deletingServer!;
-        if (kb.IsKeyPressed(Key.Escape) || this.Pressed(_cancelDeleteButton, CancelDeleteSlot, activate, mousePos, leftDown, leftPressed, dt))
-        {
-            _deletingServer = null;
-            _focus = Math.Max(0, _servers.IndexOf(server));
-            this.SetStatus(string.Empty, isError: false);
-        }
-        else if (this.Pressed(_confirmDeleteButton, ConfirmDeleteSlot, activate, mousePos, leftDown, leftPressed, dt))
-        {
-            _deletingServer = null;
             this.RemoveServer(server);
+            return;
         }
+
+        _focus = Math.Max(0, this.IndexOf(server));
     }
 
     internal void EnterDirectConnectMode()
     {
-        _mode = BrowserMode.DirectConnect;
-        _editingServer = null;
-        _formFieldFocus = AddressFocus;
-        _confirmFormButton.Text = GameText.Get("multiplayer.connect");
-        _nameField.Text = string.Empty;
-        _addressField.Text = $"{this.Flow.SelectedServer.Host}:{this.Flow.SelectedServer.Port.ToString(CultureInfo.InvariantCulture)}";
-        this.SetStatus(string.Empty, isError: false);
+        _form.OpenDirect(this.Flow.SelectedServer);
+        this.ShowForm(BrowserMode.DirectConnect);
     }
 
     internal void EnterAddMode()
     {
-        _mode = BrowserMode.AddServer;
-        _editingServer = null;
-        _formFieldFocus = NameFocus;
-        _confirmFormButton.Text = GameText.Get("multiplayer.save");
-        _nameField.Text = string.Empty;
-        _addressField.Text = string.Empty;
-        this.SetStatus(string.Empty, isError: false);
+        _form.OpenAdd();
+        this.ShowForm(BrowserMode.AddServer);
     }
 
     internal void EnterEditMode(GameServer server)
     {
-        ArgumentNullException.ThrowIfNull(server);
-        _mode = BrowserMode.EditServer;
-        _editingServer = server;
-        _formFieldFocus = NameFocus;
-        _confirmFormButton.Text = GameText.Get("multiplayer.save");
-        _nameField.Text = server.Name;
-        _addressField.Text = $"{server.Host}:{server.Port.ToString(CultureInfo.InvariantCulture)}";
+        _form.OpenEdit(server);
+        this.ShowForm(BrowserMode.EditServer);
+    }
+
+    private void ShowForm(BrowserMode mode)
+    {
+        _mode = mode;
         this.SetStatus(string.Empty, isError: false);
     }
 
-    internal bool TrySubmitForm(SceneContext? context, string? overrideName = null, string? overrideAddress = null)
+    private void UpdateForm(SceneContext context, KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
     {
-        string rawAddress = overrideAddress ?? _addressField.Text;
-        if (!TryParseAddress(rawAddress, out string host, out ushort port))
+        switch (_form.Update(kb, mousePos, leftDown, leftPressed, dt))
         {
-            this.SetStatus(GameText.Get("login.error.invalid_gateway"), isError: true);
-            return false;
+            case MenuFormAction.Cancel:
+                _mode = BrowserMode.List;
+                this.SetStatus(string.Empty, isError: false);
+                break;
+            case MenuFormAction.Submit:
+                this.SubmitForm(context);
+                break;
+            case MenuFormAction.None:
+            default:
+                break;
         }
+    }
 
-        if (_mode == BrowserMode.DirectConnect)
-        {
-            this.Flow.SelectedServer = this.Flow.Servers.Find(host, port) ?? new GameServer(ServerDirectory.CustomId, string.Empty, host, port);
-            if (context is not null)
-            {
-                ChangeTo(context, () => new ServerJoinScene(this.Flow));
-            }
-
-            return true;
-        }
-
-        string serverName = (overrideName ?? _nameField.Text).Trim();
-        if (serverName.Length == 0)
-        {
-            serverName = host;
-        }
-
-        GameServer saved;
+    private void SubmitForm(SceneContext context)
+    {
+        GameServer? server;
         try
         {
-            saved = _mode == BrowserMode.EditServer && _editingServer is not null
-                ? this.Flow.Servers.UpdateUserServer(_editingServer, serverName, host, port)
-                : this.Flow.Servers.AddUserServer(serverName, host, port);
+            server = _form.Submit(this.Flow.Servers);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             this.ReportSaveFailure(ex);
-            return false;
+            return;
         }
 
-        this.Flow.SelectedServer = saved;
+        if (server is null)
+        {
+            this.SetStatus(GameText.Get("login.error.invalid_gateway"), isError: true);
+            return;
+        }
+
+        this.Flow.SelectedServer = server;
+        if (_form.IsDirect)
+        {
+            ChangeTo(context, () => new ServerJoinScene(this.Flow));
+            return;
+        }
+
         _mode = BrowserMode.List;
-        _editingServer = null;
         this.ReloadServerList();
-        this.StartProbes();
+        _checks.Start(this.Servers);
         this.SetStatus(string.Empty, isError: false);
-        return true;
     }
 
     internal void RemoveServer(GameServer server)
@@ -554,7 +448,7 @@ internal sealed class ServerSelectScene : MenuScene
         }
 
         this.ReloadServerList();
-        this.StartProbes();
+        _checks.Start(this.Servers);
     }
 
     private void ReportSaveFailure(Exception ex)
@@ -563,91 +457,25 @@ internal sealed class ServerSelectScene : MenuScene
         this.SetStatus(GameText.Get("multiplayer.status.save_failed"), isError: true);
     }
 
-    private void UpdateFormMode(SceneContext context, KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
-    {
-        bool showName = _mode is BrowserMode.AddServer or BrowserMode.EditServer;
-        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
-        bool activate = enter || kb.IsKeyPressed(Key.Space);
-        if (kb.IsKeyPressed(Key.Tab))
-        {
-            int step = kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight) ? FormFocusCount - 1 : 1;
-            do
-            {
-                _formFieldFocus = (_formFieldFocus + step) % FormFocusCount;
-            }
-            while (!showName && _formFieldFocus == NameFocus);
-        }
-
-        bool cancel = _cancelFormButton.Update(mousePos, leftDown, leftPressed, dt);
-        if (kb.IsKeyPressed(Key.Escape) || cancel || (activate && _formFieldFocus == CancelFocus))
-        {
-            _mode = BrowserMode.List;
-            _editingServer = null;
-            this.SetStatus(string.Empty, isError: false);
-            return;
-        }
-
-        if (leftPressed)
-        {
-            if (showName && _nameField.Bounds.Contains(mousePos))
-            {
-                _formFieldFocus = NameFocus;
-            }
-            else if (_addressField.Bounds.Contains(mousePos))
-            {
-                _formFieldFocus = AddressFocus;
-            }
-        }
-
-        _nameField.IsFocused = showName && _formFieldFocus == NameFocus;
-        _addressField.IsFocused = _formFieldFocus == AddressFocus;
-        _confirmFormButton.IsFocused = _formFieldFocus == SaveFocus;
-        _cancelFormButton.IsFocused = _formFieldFocus == CancelFocus;
-        if (showName)
-        {
-            _nameField.Update(dt, mousePos, leftPressed: false);
-        }
-
-        _addressField.Update(dt, mousePos, leftPressed: false);
-        bool submit = enter || (activate && _formFieldFocus == SaveFocus);
-        if (_confirmFormButton.Update(mousePos, leftDown, leftPressed, dt) || submit)
-        {
-            _ = this.TrySubmitForm(context);
-        }
-    }
-
     /// <inheritdoc/>
     protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         if (_mode != BrowserMode.List)
         {
-            if (_mode is BrowserMode.AddServer or BrowserMode.EditServer)
-            {
-                _nameField.DrawSkin(spriteBatch, skin);
-            }
-
-            _addressField.DrawSkin(spriteBatch, skin);
-            _confirmFormButton.DrawSkin(spriteBatch, skin);
-            _cancelFormButton.DrawSkin(spriteBatch, skin);
+            _form.DrawSkins(spriteBatch, skin);
             return;
         }
 
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _servers.Count - _scrollOffset));
-        for (int i = 0; i < visibleCount; i++)
+        for (int i = _rows.First; i < _rows.First + _list.Drawn; i++)
         {
-            _cards[_scrollOffset + i].DrawSkin(spriteBatch, skin);
+            _ = _list.TryGetRect(i, out RectangleF row);
+            UiRow.Draw(spriteBatch, skin, in row, hover: i == _rowPointer.Hovered, chosen: this.Servers[i] == this.Flow.SelectedServer);
         }
 
+        _scrollBar.Draw(spriteBatch, skin, in _scrollTrack, _rows, _pointer);
         _joinButton.DrawSkin(spriteBatch, skin);
         _directButton.DrawSkin(spriteBatch, skin);
         _addButton.DrawSkin(spriteBatch, skin);
-        if (_deletingServer is not null)
-        {
-            _cancelDeleteButton.DrawSkin(spriteBatch, skin);
-            _confirmDeleteButton.DrawSkin(spriteBatch, skin);
-            return;
-        }
-
         _editButton.DrawSkin(spriteBatch, skin);
         _deleteButton.DrawSkin(spriteBatch, skin);
         _refreshButton.DrawSkin(spriteBatch, skin);
@@ -659,29 +487,19 @@ internal sealed class ServerSelectScene : MenuScene
     {
         if (_mode != BrowserMode.List)
         {
-            if (_mode is BrowserMode.AddServer or BrowserMode.EditServer)
-            {
-                _nameField.DrawCursorGeometry(geometry, font);
-            }
-
-            _addressField.DrawCursorGeometry(geometry, font);
-            _confirmFormButton.DrawOverlay(geometry);
-            _cancelFormButton.DrawOverlay(geometry);
+            _form.DrawGeometry(geometry, font);
             return;
         }
 
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _servers.Count - _scrollOffset));
-        for (int i = 0; i < visibleCount; i++)
+        for (int i = _rows.First; i < _rows.First + _list.Drawn; i++)
         {
-            int idx = _scrollOffset + i;
-            MenuButton card = _cards[idx];
-            card.DrawOverlay(geometry);
-            RectangleF b = card.Bounds;
+            _ = _list.TryGetRect(i, out RectangleF b);
+            bool selected = this.Servers[i] == this.Flow.SelectedServer;
             RectangleF thumb = new(b.X + 8f, b.Y + 8f, 44f, 44f);
             geometry.FillRectangle(in thumb, UiPalette.SlotFill);
-            geometry.DrawRectangle(in thumb, _servers[idx] == this.Flow.SelectedServer ? UiPalette.BorderActive : UiPalette.BorderOuter, 1.5f);
+            geometry.DrawRectangle(in thumb, selected ? UiPalette.BorderActive : UiPalette.BorderOuter, 1.5f);
             Vector2 icon = new(thumb.X + (thumb.Width * 0.5f), thumb.Y + (thumb.Height * 0.5f));
-            if (_servers[idx] == this.Flow.SelectedServer)
+            if (selected)
             {
                 MenuIcons.DrawCheck(geometry, icon, UiPalette.BorderActive);
             }
@@ -690,25 +508,16 @@ internal sealed class ServerSelectScene : MenuScene
                 MenuIcons.DrawField(geometry, MenuFieldIcon.Globe, icon, MenuPalette.Icon);
             }
 
-            MenuEmblems.DrawSignal(geometry, b, _status[idx]);
-        }
-
-        if (_scrollTrack.Height > 0f)
-        {
-            geometry.FillRectangle(in _scrollTrack, MenuPalette.MeterTrack);
-            geometry.FillRectangle(in _scrollThumb, UiPalette.BorderActive);
+            MenuEmblems.DrawSignal(geometry, b, _checks[i]);
+            if (i == _focus && !_question.IsOpen)
+            {
+                MenuButton.DrawFocusRing(geometry, in b, this.Elapsed);
+            }
         }
 
         _joinButton.DrawOverlay(geometry);
         _directButton.DrawOverlay(geometry);
         _addButton.DrawOverlay(geometry);
-        if (_deletingServer is not null)
-        {
-            _cancelDeleteButton.DrawOverlay(geometry);
-            _confirmDeleteButton.DrawOverlay(geometry);
-            return;
-        }
-
         _editButton.DrawOverlay(geometry);
         _deleteButton.DrawOverlay(geometry);
         _refreshButton.DrawOverlay(geometry);
@@ -720,30 +529,21 @@ internal sealed class ServerSelectScene : MenuScene
     {
         if (_mode != BrowserMode.List)
         {
-            if (_mode is BrowserMode.AddServer or BrowserMode.EditServer)
-            {
-                _nameField.DrawText(spriteBatch, font);
-            }
-
-            _addressField.DrawText(spriteBatch, font);
-            _confirmFormButton.DrawText(spriteBatch, font);
-            _cancelFormButton.DrawText(spriteBatch, font);
+            _form.DrawTexts(spriteBatch, font);
             return;
         }
 
         ColorRgba black = UiPalette.TextOutline;
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _servers.Count - _scrollOffset));
-        for (int i = 0; i < visibleCount; i++)
+        for (int i = _rows.First; i < _rows.First + _list.Drawn; i++)
         {
-            int idx = _scrollOffset + i;
-            RectangleF b = _cards[idx].Bounds;
-            bool selected = _servers[idx] == this.Flow.SelectedServer;
+            _ = _list.TryGetRect(i, out RectangleF b);
+            bool selected = this.Servers[i] == this.Flow.SelectedServer;
             float textW = b.Width - 68f - 64f;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, DisplayName(_servers[idx]), new Vector2(b.X + 64f, b.Y + 10f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, DisplayName(this.Servers[i]), new Vector2(b.X + 64f, b.Y + 10f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
-            ServerStatus status = _status[idx];
+            ServerStatus status = _checks[i];
             string line = status.QualityKey is { } qualityKey
-                ? _statusLines[i].Format("login.server_status.line", new TextArg("status", GameText.Get(status.StatusKey)), new TextArg("quality", GameText.Get(qualityKey)))
+                ? _statusLines[i - _rows.First].Format("login.server_status.line", new TextArg("status", GameText.Get(status.StatusKey)), new TextArg("quality", GameText.Get(qualityKey)))
                 : GameText.Get(status.StatusKey);
             ColorRgba color = status.Health switch
             {
@@ -758,49 +558,32 @@ internal sealed class ServerSelectScene : MenuScene
         _joinButton.DrawText(spriteBatch, font);
         _directButton.DrawText(spriteBatch, font);
         _addButton.DrawText(spriteBatch, font);
-        if (_deletingServer is not null)
-        {
-            _cancelDeleteButton.DrawText(spriteBatch, font);
-            _confirmDeleteButton.DrawText(spriteBatch, font);
-            return;
-        }
-
         _editButton.DrawText(spriteBatch, font);
         _deleteButton.DrawText(spriteBatch, font);
         _refreshButton.DrawText(spriteBatch, font);
         _backButton.DrawText(spriteBatch, font);
+        if (this.Skin is { } skin)
+        {
+            _question.Draw(spriteBatch, skin, font, this.CanvasWidth, this.CanvasHeight);
+        }
     }
 
     /// <inheritdoc/>
     protected override void OnCharacter(char ch)
     {
-        if (_mode == BrowserMode.List)
+        if (_mode != BrowserMode.List)
         {
-            return;
+            _form.AppendChar(ch);
         }
-
-        if (_mode is BrowserMode.AddServer or BrowserMode.EditServer)
-        {
-            _ = _nameField.AppendChar(ch);
-        }
-
-        _ = _addressField.AppendChar(ch);
     }
 
     /// <inheritdoc/>
     protected override void OnBackspace()
     {
-        if (_mode == BrowserMode.List)
+        if (_mode != BrowserMode.List)
         {
-            return;
+            _form.Backspace();
         }
-
-        if (_mode is BrowserMode.AddServer or BrowserMode.EditServer)
-        {
-            _nameField.Backspace();
-        }
-
-        _addressField.Backspace();
     }
 
     /// <inheritdoc/>
@@ -808,47 +591,43 @@ internal sealed class ServerSelectScene : MenuScene
     {
         if (disposing)
         {
-            this.StopProbes();
+            _checks.Dispose();
         }
 
         base.Dispose(disposing);
     }
 
-    private void ReloadServerList()
+    private int IndexOf(GameServer server)
     {
-        _servers.Clear();
-        _cards.Clear();
-        _status.Clear();
-        _probes.Clear();
-        IReadOnlyList<GameServer> servers = this.Flow.Servers.Servers;
-        _focus = 0;
-        for (int i = 0; i < servers.Count; i++)
+        for (int i = 0; i < this.Servers.Count; i++)
         {
-            _servers.Add(servers[i]);
-            MenuButton btn = new(string.Empty);
-            this.AttachSounds(btn);
-            _cards.Add(btn);
-            _status.Add(ServerStatus.Checking);
-            _probes.Add(null);
-            if (servers[i] == this.Flow.SelectedServer)
+            if (this.Servers[i] == server)
             {
-                _focus = i;
+                return i;
             }
         }
 
+        return -1;
+    }
+
+    private void ReloadServerList()
+    {
+        _rows.Resize(this.Servers.Count, VisibleRows);
+        _focus = Math.Max(0, this.IndexOf(this.Flow.SelectedServer));
         this.EnsureFocusedVisible();
     }
 
     // Up and Down stay on the list and Back; from a footer button they return to it.
     private void MoveFocus(int step)
     {
-        int count = _servers.Count + 1;
+        int servers = this.Servers.Count;
+        int count = servers + 1;
         _focus = _focus >= count
-            ? step > 0 ? 0 : Math.Max(0, _servers.Count - 1)
+            ? step > 0 ? 0 : Math.Max(0, servers - 1)
             : (((_focus + step) % count) + count) % count;
-        if (_focus >= 0 && _focus < _servers.Count)
+        if (_focus >= 0 && _focus < servers)
         {
-            this.Flow.SelectedServer = _servers[_focus];
+            this.Flow.SelectedServer = this.Servers[_focus];
             this.EnsureFocusedVisible();
         }
     }
@@ -857,7 +636,7 @@ internal sealed class ServerSelectScene : MenuScene
     // it reads, skipping the disabled ones; Back comes last.
     private void TabFocus(int step)
     {
-        int back = _servers.Count;
+        int back = this.Servers.Count;
         const int count = RefreshSlot + 2;
         int position = _focus < back ? 0 : _focus == back ? count - 1 : _focus - back;
         bool editable = this.Flow.SelectedServer.IsUserAdded;
@@ -867,54 +646,15 @@ internal sealed class ServerSelectScene : MenuScene
         }
         while ((position == 0 && back == 0) || (!editable && position is EditSlot or DeleteSlot));
 
-        _focus = position == 0 ? Math.Max(0, _servers.IndexOf(this.Flow.SelectedServer)) : position == count - 1 ? back : back + position;
+        _focus = position == 0 ? Math.Max(0, this.IndexOf(this.Flow.SelectedServer)) : position == count - 1 ? back : back + position;
         this.EnsureFocusedVisible();
     }
 
     private void EnsureFocusedVisible()
     {
-        if (_focus < 0 || _focus >= _servers.Count)
+        if (_focus >= 0 && _focus < this.Servers.Count)
         {
-            return;
+            _ = _rows.Reveal(_focus);
         }
-
-        _scrollOffset = MenuListScrollbar.EnsureVisible(_focus, _servers.Count, VisibleRows, _scrollOffset);
-    }
-
-    private void StartProbes()
-    {
-        this.StopProbes();
-        _probing = new CancellationTokenSource();
-        for (int i = 0; i < _servers.Count; i++)
-        {
-            _status[i] = ServerStatus.Checking;
-            _probes[i] = this.Flow.Probe.ProbeAsync(_servers[i], _probing.Token);
-        }
-    }
-
-    private void CollectProbes()
-    {
-        for (int i = 0; i < _servers.Count; i++)
-        {
-            if (_probes[i] is not { IsCompleted: true } probe)
-            {
-                continue;
-            }
-
-            _probes[i] = null;
-            if (probe.IsFaulted && probe.Exception is { } ex)
-            {
-                _ = ex;
-            }
-
-            _status[i] = ServerStatus.FromProbe(probe.IsCompletedSuccessfully ? probe.Result : null);
-        }
-    }
-
-    private void StopProbes()
-    {
-        _probing?.Cancel();
-        _probing?.Dispose();
-        _probing = null;
     }
 }

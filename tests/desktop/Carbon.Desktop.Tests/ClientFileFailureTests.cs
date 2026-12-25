@@ -27,13 +27,14 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using ServerSelectScene browser = new(_flow);
         browser.Enter(_context);
         browser.EnterAddMode();
-        browser.TrySubmitForm(_context, "Friends", "friends.carbon.gg:57222").Should().BeTrue();
+        this.SubmitServerForm(browser, "Friends", "friends.carbon.gg:57222");
         string file = Path.Combine(_dir, "user_servers.ini");
         File.Delete(file);
         _ = Directory.CreateDirectory(file);
 
         browser.EnterAddMode();
-        browser.TrySubmitForm(_context, "Others", "others.carbon.gg:57223").Should().BeFalse();
+        this.SubmitServerForm(browser, "Others", "others.carbon.gg:57223");
+        browser.Mode.Should().Be(ServerSelectScene.BrowserMode.AddServer, "what was typed is kept");
         _flow.Servers.Servers.Should().HaveCount(2, "the new one is not in the file");
         browser.RemoveServer(_flow.Servers.Servers[^1]);
 

@@ -83,7 +83,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         this.Click(delete);
         scene.Update(_context, 0.016);
 
-        scene.IsConfirmingDelete.Should().BeFalse("the second click lands on Cancel");
+        scene.IsConfirmingDelete.Should().BeTrue("a click beside the two buttons of the question answers nothing");
         _servers.Servers.Should().Contain(own);
     }
 
@@ -171,7 +171,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         this.Click(delete);
         scene.Update(_context, 0.016);
 
-        scene.IsConfirmingDelete.Should().BeFalse("the second click lands on Cancel");
+        scene.IsConfirmingDelete.Should().BeTrue("a click beside the two buttons of the question answers nothing");
         _worlds.List().Should().ContainSingle();
     }
 
