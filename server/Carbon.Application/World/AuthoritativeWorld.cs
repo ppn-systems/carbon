@@ -775,10 +775,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Defence.RaidMarks raidMarks = new(_chunkWorld, _flusher, _defence, raidRules);
         Defence.OwedHorns owedHorns = new(raidMarks, _players, _bagLocks, _changes, _outbound, _tables);
         Defence.RaidStatus raidStatus = new(_outbound, _players, raidDefenders, posts);
+        Defence.RaidWaves raidWaves = new(_simulation, _chunkWorld, _creatures, _creatureCatalog, _entropy, _clock, this.TileSize);
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, raidDefenders, posts, raidStatus, owedHorns, raidMarks, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaceRebuild,
-            _fields?.Built, _progressionService, _commerce, _entropy, this.WorldKind,
-            creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds)
+            _players, _simulation, raidDefenders, posts, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _actorsByNetworkId, _construction, _defence, _furnaceRebuild,
+            _fields?.Built, _progressionService, _commerce, this.WorldKind,
+            creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, _clock, _changes, _bagLocks, _playerDeeds)
         {
             Doors = _shutdownDoors,
         };

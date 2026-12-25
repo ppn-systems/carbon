@@ -9,26 +9,19 @@ using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
-using Carbon.Creatures;
-using Carbon.Creatures.Definitions;
-using Carbon.Creatures.Scaling;
-using Carbon.Creatures.Spawning;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
-using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -46,30 +39,25 @@ internal sealed class BaseDefenceService
     public ShutdownDoors Doors { get; init; } = new();
 
     private readonly PlayerRegistry _players;
-    private readonly Func<int, int, bool> _isOpenToSpawn;
     private readonly WorldSimulation _simulation;
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
+    private readonly RaidWaves _waves;
     private readonly RaidStatus _status;
     private readonly OwedHorns _horns;
     private readonly RaidMarks _marks;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
-    private readonly CreatureSystems _creatures;
-    private readonly MonsterCatalog _creatureCatalog;
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
     private readonly FurnaceRebuild _furnaces;
     private readonly BuiltPlots? _plots;
     private readonly CharacterProgressionService _progressionService;
     private readonly EconomyService _commerce;
-    private readonly GameplayEntropy _entropy;
     private readonly WorldKind _worldKind;
     private readonly int _villageSafeMarginTiles;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
-    private readonly uint _monsterLayer;
-    private readonly uint _playerLayer;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
     private readonly BagLocks _bags;
@@ -80,26 +68,22 @@ internal sealed class BaseDefenceService
         WorldSimulation simulation,
         RaidDefenders defenders,
         GuardPosts posts,
+        RaidWaves waves,
         RaidStatus status,
         OwedHorns horns,
         RaidMarks marks,
         ChunkWorld2D chunkWorld,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-        CreatureSystems creatures,
-        MonsterCatalog creatureCatalog,
         ConstructionService construction,
         DefenceGrounds defence,
         FurnaceRebuild furnaces,
         BuiltPlots? plots,
         CharacterProgressionService progressionService,
         EconomyService commerce,
-        GameplayEntropy entropy,
         WorldKind worldKind,
         int villageSafeMarginTiles,
         float tileSize,
         ushort tickRate,
-        uint monsterLayer,
-        uint playerLayer,
         IWorldClock clock,
         ICharacterChanges changes,
         BagLocks bags,
@@ -109,28 +93,23 @@ internal sealed class BaseDefenceService
         _simulation = simulation;
         _defenders = defenders;
         _posts = posts;
+        _waves = waves;
         _status = status;
         _horns = horns;
         _marks = marks;
         _chunkWorld = chunkWorld;
         _actorsByNetworkId = actorsByNetworkId;
-        _creatures = creatures;
-        _creatureCatalog = creatureCatalog;
         _construction = construction;
         _defence = defence;
         _furnaces = furnaces;
         _plots = plots;
         _progressionService = progressionService;
         _commerce = commerce;
-        _entropy = entropy;
         _worldKind = worldKind;
         _villageSafeMarginTiles = villageSafeMarginTiles;
         _tileSize = tileSize;
         _tickRate = tickRate;
-        _monsterLayer = monsterLayer;
-        _playerLayer = playerLayer;
         _clock = clock;
-        _isOpenToSpawn = (x, y) => chunkWorld.NavGrid.IsWalkable(x, y) && !chunkWorld.Buildings.TryGetStructure(x, y, out _);
         _changes = changes;
         _bags = bags;
         _deeds = deeds;
@@ -235,7 +214,7 @@ internal sealed class BaseDefenceService
         _defence.Battles.Add(battle);
         _marks.Set(postX, postY, DefenceMark.Running(ownerId, state.SourceCharacter.Id));
         _changes.MarkExchanged(state); // the horn leaves the bag for the mark, so both are saved together
-        this.SpawnWaveLocked(battle);
+        _waves.Spawn(battle);
         _status.Push(battle, DefencePhase.Active);
         return true;
     }
@@ -272,7 +251,7 @@ internal sealed class BaseDefenceService
                     this.EndDefenceLocked(battle, DefencePhase.Won);
                     continue;
                 case RaidVerdict.NextWave:
-                    this.SpawnWaveLocked(battle);
+                    _waves.Spawn(battle);
                     break;
                 case RaidVerdict.Fighting:
                     break;
@@ -301,46 +280,6 @@ internal sealed class BaseDefenceService
                 battle.Monsters.RemoveAt(i);
             }
         }
-    }
-
-    private void SpawnWaveLocked(DefenceBattle battle)
-    {
-        DefenceRules rules = this.DefenceRules;
-        int size = battle.Clock.WaveSize;
-        Vector2 post = new((battle.PostX + 0.5f) * _tileSize, (battle.PostY + 0.5f) * _tileSize);
-        ulong stream = ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY;
-        DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.Defence, _clock.CurrentTick, stream);
-        for (int i = 0; i < size; i++)
-        {
-            bool isElite = WaveRoster.IsElite(battle.Clock, i);
-            string id = WaveRoster.Pick(rules, isElite, ref random);
-            if (!_creatureCatalog.TryGetIndex(id, out ushort index))
-            {
-                continue;
-            }
-
-            MonsterDefinition definition = _creatureCatalog.GetDefinition(index);
-            ScaledMonsterStats stats = _creatures.Spawner.Scaling.ComputeAtLevel(battle.Level, 0, isNight: false, definition);
-            Vector2 at = this.PickWaveSpawnLocked(battle, ref random);
-            MonsterBirth birth = new(index, at, stats, _monsterLayer, _playerLayer)
-            {
-                Rank = isElite ? MonsterRank.Elite : MonsterRank.Normal,
-            };
-            Entity monster = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
-
-            // ADR-096 D2: they walk on the post, fight who stands in the way, and never give up or run.
-            AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(monster);
-            _simulation.Entities.SetComponent(monster, brain.MarchingTo(post, rules.SpawnMaxTiles * 2 * _tileSize));
-            AiTacticsComponent tactics = _simulation.Entities.GetComponent<AiTacticsComponent>(monster);
-            _simulation.Entities.SetComponent(monster, tactics with { FleeHealthFraction = 0f, GiveUpTicks = 0 });
-            battle.Monsters.Add(monster);
-        }
-    }
-
-    private Vector2 PickWaveSpawnLocked(DefenceBattle battle, ref DeterministicRandom random)
-    {
-        (int tileX, int tileY) = SpawnRing.Pick(this.DefenceRules, battle.PostX, battle.PostY, ref random, _isOpenToSpawn);
-        return new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
     }
 
     /// <summary>Once a second each battle monster strikes the plot structure in its way, or the post beside it.</summary>
