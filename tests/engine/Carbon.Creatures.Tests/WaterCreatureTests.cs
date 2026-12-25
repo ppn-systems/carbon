@@ -217,7 +217,7 @@ public sealed class WaterCreatureTests
         SpawningConfig config = CreatureTestData.LoadSpawning();
         ushort index = catalog.GetIndex(id);
         ScaledMonsterStats stats = new MonsterScaling(config).Compute(0f, isNight: false, catalog.GetDefinition(index));
-        return MonsterFactory.Spawn(world, catalog, index, position, in stats, config.MonsterLayer, config.TargetLayerMask);
+        return MonsterFactory.Spawn(world, catalog, new MonsterBirth(index, position, stats, config.MonsterLayer, config.TargetLayerMask));
     }
 
     private static Vector2 Centre(int tx) => new((tx + 0.5f) * Tile, (Row + 0.5f) * Tile);
@@ -282,7 +282,8 @@ public sealed class WaterCreatureTests
         {
             ushort index = this.Catalog.GetIndex(id);
             ScaledMonsterStats stats = _systems.Spawner.Scaling.Compute(0f, isNight: false, this.Catalog.GetDefinition(index));
-            return MonsterFactory.Spawn(this.World, this.Catalog, index, position, in stats, _config.MonsterLayer, _config.TargetLayerMask);
+            return MonsterFactory.Spawn(this.World, this.Catalog,
+                new MonsterBirth(index, position, stats, _config.MonsterLayer, _config.TargetLayerMask));
         }
 
         public void StepTick()

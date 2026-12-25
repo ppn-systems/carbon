@@ -43,18 +43,7 @@ public static class RiftArenaLayout
     public static (int X, int Y) GetEntryTile(int zone, int room, int member)
     {
         (int x, int y) = GetOrigin(zone, room);
-        return (x + (RoomSize / 2) - 2 + member, y + RoomSize - 3);
-    }
-
-    /// <summary>Gets the tile of spawn point <paramref name="ordinal"/>: rows across the north half.</summary>
-    public static (int X, int Y) GetSpawnTile(int zone, int room, int ordinal)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
-        (int x, int y) = GetOrigin(zone, room);
-        const int PerRow = 5;
-        int column = ordinal % PerRow;
-        int row = ordinal / PerRow % 3;
-        return (x + 2 + (column * 4), y + 2 + (row * 3));
+        return (x + ArenaPlaces.Entry.X - 2 + member, y + ArenaPlaces.Entry.Y);
     }
 
     /// <summary>Gets the centre of a pool, in tiles from the room's origin: one toward each corner.</summary>

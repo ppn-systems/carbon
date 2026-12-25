@@ -158,8 +158,12 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
             this.LastPositions[entry.NetworkId] = new Vector2(entry.PositionX, entry.PositionY);
             this.DeltaEntityIds.Add((connectionId, entry.NetworkId));
             this.LastHealth[entry.NetworkId] = entry.CurrentHealth;
+            this.LastVisualEffects[entry.NetworkId] = entry.VisualEffects;
         }
     }
+
+    /// <summary>Gets the visual effects of the last delta of each entity.</summary>
+    public Dictionary<ulong, ushort> LastVisualEffects { get; } = [];
 
     public Dictionary<ulong, float> LastHealth { get; } = [];
 

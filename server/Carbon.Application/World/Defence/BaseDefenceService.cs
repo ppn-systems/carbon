@@ -411,15 +411,11 @@ internal sealed class BaseDefenceService : IBaseDefenders
             MonsterDefinition definition = _creatureCatalog.GetDefinition(index);
             ScaledMonsterStats stats = _creatures.Spawner.Scaling.ComputeAtLevel(battle.Level, 0, isNight: false, definition);
             Vector2 at = this.PickWaveSpawnLocked(battle, ref random);
-            Entity monster = MonsterFactory.Spawn(
-                _simulation,
-                _creatureCatalog,
-                index,
-                at,
-                in stats,
-                _monsterLayer,
-                _playerLayer,
-                rankOverride: isElite ? MonsterRank.Elite : MonsterRank.Normal);
+            MonsterBirth birth = new(index, at, stats, _monsterLayer, _playerLayer)
+            {
+                Rank = isElite ? MonsterRank.Elite : MonsterRank.Normal,
+            };
+            Entity monster = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
 
             // ADR-096 D2: they walk on the post, fight who stands in the way, and never give up or run.
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(monster);

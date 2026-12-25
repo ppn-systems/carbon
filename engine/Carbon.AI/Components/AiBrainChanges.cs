@@ -11,9 +11,27 @@ namespace Carbon.AI.Components;
 /// </summary>
 public static class AiBrainChanges
 {
-    /// <summary>Goes after <paramref name="target"/>, with its way there and its patience counted afresh.</summary>
-    public static AiBrainComponent Chasing(this AiBrainComponent brain, Entity target) =>
-        brain with { State = AiState.Chase, TargetEntity = target, RepathCooldownTicks = 0, ChaseTicks = 0 };
+    /// <summary>
+    /// Goes after <paramref name="target"/>, with its way there and its patience counted afresh. One that is still
+    /// arriving only takes note of it: nothing cuts an arrival short (ADR-134).
+    /// </summary>
+    public static AiBrainComponent Chasing(this AiBrainComponent brain, Entity target) => brain.State == AiState.Arriving
+        ? brain.Targeting(target)
+        : brain with { State = AiState.Chase, TargetEntity = target, RepathCooldownTicks = 0, ChaseTicks = 0 };
+
+    /// <summary>Comes into the world in sight: it arrives for <paramref name="ticks"/> ticks before it does anything else.</summary>
+    public static AiBrainComponent Arriving(this AiBrainComponent brain, uint ticks) =>
+        brain with { State = AiState.Arriving, ArrivalTicks = ticks };
+
+    /// <summary>Has arrived in the world: goes after whoever it took note of, or takes up what it was born for.</summary>
+    public static AiBrainComponent Arrived(this AiBrainComponent brain)
+    {
+        AiBrainComponent born = brain with { State = brain.BornState(), ArrivalTicks = 0 };
+        return born.TargetEntity.IsValid ? born.Chasing(born.TargetEntity) : born;
+    }
+
+    /// <summary>The state an actor with nobody to fight is born in.</summary>
+    public static AiState BornState(this AiBrainComponent brain) => brain.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle;
 
     /// <summary>Is told that <paramref name="target"/> is who it is after now, and goes on doing what it does.</summary>
     public static AiBrainComponent Targeting(this AiBrainComponent brain, Entity target) => brain with { TargetEntity = target, RepathCooldownTicks = 0 };
@@ -45,7 +63,7 @@ public static class AiBrainChanges
     /// <summary>Has arrived, at <paramref name="position"/>: the engagement is over and it may flee again in the next.</summary>
     public static AiBrainComponent AtHome(this AiBrainComponent brain, Vector2 position) => brain with
     {
-        State = brain.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
+        State = brain.BornState(),
         TargetEntity = Entity.Null,
         RepathCooldownTicks = 0,
         ChaseTicks = 0,
