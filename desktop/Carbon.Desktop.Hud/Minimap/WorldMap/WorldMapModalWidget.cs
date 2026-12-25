@@ -101,7 +101,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, archive, state);
         WorldMapPlot plot = WorldMapPlot.For(in layout, in panel, state);
         double now = this.Now;
-        _terrain.Prepare(archive, world.ChunkWorld, in view);
+        _terrain.Prepare(archive.Chunks, world.ChunkWorld, in view);
 
         // The map and what stands on it.
         batch.Begin(screenProj);
@@ -117,7 +117,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         batch.Begin(screenProj);
         UiWindowFrame.DrawCloseGlyph(batch, in layout.Window);
         WorldMapToolbar.DrawGlyphs(batch, in layout);
-        WorldMapTerrainPainter.DrawGeometry(batch, archive, in layout, in view);
+        WorldMapTerrainPainter.DrawGeometry(batch, archive.Chunks, in layout, in view);
         _markers.Draw(batch, world, archive, state, in view, in plot, this.Pings, this.Party);
         WorldMapMarkerPainter.DrawGhost(batch, state, in plot, mouse);
         batch.DrawRectangle(in layout.MapViewport, UiPalette.Hairline, 1f);
@@ -159,7 +159,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             WorldMapLegend.DrawText(spriteBatch, fonts.Ui, in layout);
         }
 
-        _status.DrawText(spriteBatch, fonts, world, archive, state, in layout, in view, in plot, mouse);
+        _status.DrawText(spriteBatch, fonts, world, archive.Chunks, state, in layout, in view, in plot, mouse);
         string? cutName = _side.DrawText(spriteBatch, skin, fonts.Ui, archive, state, in panel, mouse, pointerDown, now, out RectangleF cutRow);
         if (cutName is not null)
         {

@@ -378,7 +378,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void InvalidateMinimapChunk(int chunkX, int chunkY)
     {
         _minimap.InvalidateChunk(chunkX, chunkY);
-        _exploration.Archive.InvalidateChunk(chunkX, chunkY);
+        _exploration.Archive.Chunks.Invalidate(chunkX, chunkY);
     }
 
     /// <summary>Gets whether a chat offer still waits for an answer.</summary>

@@ -41,7 +41,7 @@ public sealed class ExploredMapSaveTests : IDisposable
         {
             archive.TrySave();
             this.PaveChunkZero();
-            archive.InvalidateChunk(0, 0);
+            archive.Chunks.Invalidate(0, 0);
             archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
             changedPixels = Pixels(archive, 0, 0);
         }
@@ -51,7 +51,7 @@ public sealed class ExploredMapSaveTests : IDisposable
 
         changedPixels.Should().NotEqual(before);
         ExploredMapArchive saved = this.Load();
-        saved.ExploredChunkCount.Should().Be(9);
+        saved.Chunks.Count.Should().Be(9);
         Pixels(saved, 0, 0).Should().Equal(before);
 
         archive.TrySave(force: true);
@@ -66,13 +66,13 @@ public sealed class ExploredMapSaveTests : IDisposable
         archive.TrySave(force: true);
         ExploredMapArchive loaded = this.Load();
 
-        loaded.ExploredChunkCount.Should().Be(9);
+        loaded.Chunks.Count.Should().Be(9);
         for (int cy = -1; cy <= 1; cy++)
         {
             for (int cx = -1; cx <= 1; cx++)
             {
-                loaded.TryGetChunkSnapshot(cx, cy, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
-                archive.TryGetChunkSnapshot(cx, cy, out ExploredChunkSnapshot? original).Should().BeTrue();
+                loaded.Chunks.TryGetSnapshot(cx, cy, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
+                archive.Chunks.TryGetSnapshot(cx, cy, out ExploredChunkSnapshot? original).Should().BeTrue();
                 snapshot!.RgbaPixels.Should().Equal(original!.RgbaPixels);
                 snapshot.Biomes.Should().Equal(original.Biomes);
             }
@@ -105,12 +105,12 @@ public sealed class ExploredMapSaveTests : IDisposable
         archive.BindWorld(Seed, "Aria");
 
         archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
-        int early = archive.ExploredChunkCount;
+        int early = archive.Chunks.Count;
         _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
         archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
 
         early.Should().Be(1, "only the player's chunk has all four neighbours");
-        archive.ExploredChunkCount.Should().Be(9);
+        archive.Chunks.Count.Should().Be(9);
     }
 
     [Fact]
@@ -127,14 +127,14 @@ public sealed class ExploredMapSaveTests : IDisposable
 
             journey = archive.PendingLoad!;
             journey.IsCompleted.Should().BeFalse();
-            archive.ExploredChunkCount.Should().Be(0, "the map of the new world is not read yet");
+            archive.Chunks.Count.Should().Be(0, "the map of the new world is not read yet");
         }
 
         await journey.WaitAsync(TimeSpan.FromSeconds(10));
         archive.RecordAroundPlayer(_world, null, new Vector2(100_000f, 100_000f), 0f, exploreRadiusChunks: 1);
 
         archive.PendingLoad.Should().BeNull();
-        archive.ExploredChunkCount.Should().Be(9);
+        archive.Chunks.Count.Should().Be(9);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class ExploredMapSaveTests : IDisposable
         archive.BindWorld(Seed, "Aria");
         archive.TakeLoadedMap(wait: true);
 
-        archive.ExploredChunkCount.Should().Be(9);
+        archive.Chunks.Count.Should().Be(9);
         Pixels(archive, 0, 0).Should().Equal(first);
     }
 
@@ -175,14 +175,14 @@ public sealed class ExploredMapSaveTests : IDisposable
         archive.TrySave(force: true);
         ExploredMapArchive saved = this.Load();
 
-        saved.ExploredChunkCount.Should().Be(9);
+        saved.Chunks.Count.Should().Be(9);
         saved.Pins.Select(p => p.Name).Should().Equal("Home", "Seen");
         saved.FindPin(saved.ActivePinId)!.Name.Should().Be("Seen");
     }
 
     private static byte[] Pixels(ExploredMapArchive archive, int chunkX, int chunkY)
     {
-        archive.TryGetChunkSnapshot(chunkX, chunkY, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
+        archive.Chunks.TryGetSnapshot(chunkX, chunkY, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
         return [.. snapshot!.RgbaPixels];
     }
 

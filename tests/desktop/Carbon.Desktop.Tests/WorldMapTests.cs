@@ -41,14 +41,14 @@ public sealed class WorldMapTests
             archive.TakeLoadedMap(wait: true);
             archive.RecordAroundPlayer(world, null, origin, 0f, exploreRadiusChunks: 1);
 
-            archive.ExploredChunkCount.Should().BeGreaterThanOrEqualTo(9, "3x3 chunks around player were explored");
-            archive.TryGetExploredBiome(16, 16, out _).Should().BeTrue("explored center tile retains biome history");
+            archive.Chunks.Count.Should().BeGreaterThanOrEqualTo(9, "3x3 chunks around player were explored");
+            archive.Chunks.TryGetBiome(16, 16, out _).Should().BeTrue("explored center tile retains biome history");
 
             // Walking far away evicts old chunks from ChunkWorld2D, but archive keeps them.
             Vector2 far = new(2000f * TileSize, 2000f * TileSize);
             world.UpdateAroundPosition(far, chunkRadius: 1, evictionRadius: 2);
             world.TryGetChunk(0, 0, out _).Should().BeFalse("chunk (0,0) was evicted from live streaming");
-            archive.IsChunkExplored(0, 0).Should().BeTrue("chunk (0,0) remains in explored history");
+            archive.Chunks.IsExplored(0, 0).Should().BeTrue("chunk (0,0) remains in explored history");
 
             MapPinEntry? pin = archive.AddPin(42.5f, -18.25f, MapPinIconKind.Home, "Base Camp", activateNavigation: true);
             pin.Should().NotBeNull();
@@ -58,7 +58,7 @@ public sealed class WorldMapTests
             ExploredMapArchive reloaded = new(tempDir);
             reloaded.BindWorld(9001UL, "Aria");
             reloaded.TakeLoadedMap(wait: true);
-            reloaded.IsChunkExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
+            reloaded.Chunks.IsExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
             reloaded.Pins.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIconKind.Home);
             reloaded.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
             target.TileX.Should().BeApproximately(42.5f, 0.01f);
@@ -70,7 +70,7 @@ public sealed class WorldMapTests
             ExploredMapArchive afterUpgrade = new(tempDir);
             afterUpgrade.BindWorld(9001UL, "Aria");
             afterUpgrade.TakeLoadedMap(wait: true);
-            afterUpgrade.ExploredChunkCount.Should().Be(0, "the old generator's terrain is not this world's");
+            afterUpgrade.Chunks.Count.Should().Be(0, "the old generator's terrain is not this world's");
         }
         finally
         {
@@ -295,13 +295,13 @@ public sealed class WorldMapTests
             overworldArchive.BindWorld(1337UL, "Aria", "overworld");
             overworldArchive.TakeLoadedMap(wait: true);
             overworldArchive.RecordAroundPlayer(overworld, null, sitePos, 0f, exploreRadiusChunks: 1);
-            overworldArchive.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
+            overworldArchive.Chunks.Landmarks.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
             overworldArchive.TrySave(force: true);
 
             ExploredMapArchive overworldReloaded = new(tempDir);
             overworldReloaded.BindWorld(1337UL, "Aria", "overworld");
             overworldReloaded.TakeLoadedMap(wait: true);
-            overworldReloaded.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
+            overworldReloaded.Chunks.Landmarks.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
 
             ChunkWorld2D caverns = new(new CavernWorldGenerator(1337UL), TileSize);
             caverns.UpdateAroundPosition(sitePos, chunkRadius: 2, evictionRadius: 4);
@@ -309,7 +309,7 @@ public sealed class WorldMapTests
             cavernArchive.BindWorld(1337UL, "Aria", "caverns");
             cavernArchive.TakeLoadedMap(wait: true);
             cavernArchive.RecordAroundPlayer(caverns, null, sitePos, 0f, exploreRadiusChunks: 1);
-            cavernArchive.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveExit && p.TileX == site.TileX && p.TileY == site.TileY);
+            cavernArchive.Chunks.Landmarks.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveExit && p.TileX == site.TileX && p.TileY == site.TileY);
         }
         finally
         {

@@ -66,7 +66,7 @@ internal sealed class WorldMapLabelPainter
         // Village names under their markers once zoomed in far enough to read them.
         if (state.ShowLandmarks && view.PixelsPerTile >= VillageLabelMinPixelsPerTile)
         {
-            IReadOnlyList<MapLandmark> pois = archive.DiscoveredPois;
+            IReadOnlyList<MapLandmark> pois = archive.Chunks.Landmarks;
             for (int i = 0; i < pois.Count; i++)
             {
                 MapLandmark poi = pois[i];

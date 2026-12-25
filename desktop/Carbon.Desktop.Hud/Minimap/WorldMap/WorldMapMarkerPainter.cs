@@ -36,7 +36,7 @@ internal sealed class WorldMapMarkerPainter
         // Permanent discovered POIs
         if (state.ShowLandmarks)
         {
-            IReadOnlyList<MapLandmark> pois = archive.DiscoveredPois;
+            IReadOnlyList<MapLandmark> pois = archive.Chunks.Landmarks;
             for (int i = 0; i < pois.Count; i++)
             {
                 MapLandmark poi = pois[i];

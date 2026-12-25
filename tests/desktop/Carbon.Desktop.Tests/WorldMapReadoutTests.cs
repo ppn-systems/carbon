@@ -46,9 +46,9 @@ public sealed class WorldMapReadoutTests : IDisposable
         WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
         Vector2 mouse = new(layout.MapViewport.X + (layout.MapViewport.Width * 0.5f), layout.MapViewport.Y + (layout.MapViewport.Height * 0.5f));
         WorldMapModalWidget.TryGetTile(mouse, archive, state, Width, Height, out int tileX, out int tileY).Should().BeTrue();
-        archive.TryGetExploredBiome(tileX, tileY, out BiomeKind biome).Should().BeTrue();
+        archive.Chunks.TryGetBiome(tileX, tileY, out BiomeKind biome).Should().BeTrue();
 
-        string readout = new WorldMapStatusPainter().Readout(world, archive, (tileX, tileY), out bool explored);
+        string readout = new WorldMapStatusPainter().Readout(world, archive.Chunks, (tileX, tileY), out bool explored);
 
         explored.Should().BeTrue();
         readout.Should().Contain(GameText.Get(GameText.BiomeKey(biome)));

@@ -76,7 +76,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         archive.TrySave(force: true);
 
         ExploredMapArchive saved = this.Bound(_directory);
-        saved.ExploredChunkCount.Should().Be(18);
+        saved.Chunks.Count.Should().Be(18);
         saved.Pins.Select(p => p.Name).Should().Equal("Saved", "Seen");
     }
 
@@ -161,7 +161,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         lock (archive.FileWriteGate)
         {
             archive.BindWorld(Seed, "Aria");
-            archive.InvalidateChunk(0, 0);
+            archive.Chunks.Invalidate(0, 0);
         }
 
         archive.TakeLoadedMap(wait: true);
@@ -192,7 +192,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
 
     private static byte[] Pixels(ExploredMapArchive archive)
     {
-        archive.TryGetChunkSnapshot(0, 0, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
+        archive.Chunks.TryGetSnapshot(0, 0, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
         return [.. snapshot!.RgbaPixels];
     }
 
