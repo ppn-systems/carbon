@@ -41,6 +41,7 @@ internal sealed class WorldCodexCoordinator
     private readonly List<Task> _pendingHydrations = [];
     private readonly Dictionary<Guid, CharacterCodexRecord> _pendingLeaveRecords = new();
     private readonly CodexUnsaved _unsaved;
+    private readonly TimeProvider _time;
 
     // Players whose codex is being read, under _gate.
     private readonly HashSet<PlayerState> _loading = [];
@@ -55,6 +56,7 @@ internal sealed class WorldCodexCoordinator
         MonsterCatalog? monsters,
         GameEconomy? economy,
         ILogger? logger,
+        TimeProvider time,
         CodexTransferCache? transferCache = null)
     {
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
@@ -63,6 +65,7 @@ internal sealed class WorldCodexCoordinator
         _codexSink = codexSink ?? throw new ArgumentNullException(nameof(codexSink));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _logger = logger;
+        _time = time ?? throw new ArgumentNullException(nameof(time));
         _transferCache = transferCache;
         _unsaved = transferCache?.Unsaved ?? new CodexUnsaved();
 
@@ -234,7 +237,7 @@ internal sealed class WorldCodexCoordinator
     public void OnPlayerRemovedLocked(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        CharacterCodexRecord snap = CodexBinaryCodec.Serialize(state.SourceCharacter.Id, state.Codex, DateTimeOffset.UtcNow);
+        CharacterCodexRecord snap = CodexBinaryCodec.Serialize(state.SourceCharacter.Id, state.Codex, _time.GetUtcNow());
 
         // A codex never read holds this visit alone: it is added to the stored one, never written or handed over as it.
         if (!state.Codex.IsHydrated)
@@ -272,7 +275,7 @@ internal sealed class WorldCodexCoordinator
 
         List<CharacterCodexRecord> dirty = [];
         List<PlayerCodexState?> states = [];
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = _time.GetUtcNow();
 
         lock (_gate)
         {
@@ -444,7 +447,7 @@ internal sealed class WorldCodexCoordinator
                 {
                     if (kvp.Value.SourceCharacter.Id == characterId && kvp.Value.Codex.IsDirty && kvp.Value.Codex.IsHydrated)
                     {
-                        toFlush = CodexBinaryCodec.Serialize(characterId, kvp.Value.Codex, DateTimeOffset.UtcNow);
+                        toFlush = CodexBinaryCodec.Serialize(characterId, kvp.Value.Codex, _time.GetUtcNow());
                         onlineState = kvp.Value.Codex;
                         onlineState.IsDirty = false;
                         break;
