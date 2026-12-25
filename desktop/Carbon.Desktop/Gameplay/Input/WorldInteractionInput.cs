@@ -13,7 +13,6 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
-using Carbon.Graphics.Batching.Camera;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -37,7 +36,6 @@ internal sealed class WorldInteractionInput
     private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
     private readonly TradeInteraction _trade;
-    private readonly Camera2D _camera;
     private readonly Func<bool> _openForge;
     private readonly Func<int, int, bool>? _openBountyBoard;
     private readonly List<(int X, int Y)> _dragTiles = new(32);
@@ -51,17 +49,15 @@ internal sealed class WorldInteractionInput
     /// <param name="inventoryInput">Inventory input, whose drag ends outside the inventory.</param>
     /// <param name="interaction">Interact and door keys.</param>
     /// <param name="trade">Trader clicks.</param>
-    /// <param name="camera">World camera (cursor to world).</param>
     /// <param name="openForge">Opens the forge window; returns whether it opened.</param>
     /// <param name="openBountyBoard">Optional callback opening the bounty board modal at <c>(tileX, tileY)</c>.</param>
-    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InventoryInputController inventoryInput, InteractionController interaction, TradeInteraction trade, Camera2D camera, Func<bool> openForge, Func<int, int, bool>? openBountyBoard = null)
+    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InventoryInputController inventoryInput, InteractionController interaction, TradeInteraction trade, Func<bool> openForge, Func<int, int, bool>? openBountyBoard = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
         _inventoryInput = inventoryInput ?? throw new ArgumentNullException(nameof(inventoryInput));
         _interaction = interaction ?? throw new ArgumentNullException(nameof(interaction));
         _trade = trade ?? throw new ArgumentNullException(nameof(trade));
-        _camera = camera ?? throw new ArgumentNullException(nameof(camera));
         _openForge = openForge ?? throw new ArgumentNullException(nameof(openForge));
         _openBountyBoard = openBountyBoard;
     }
@@ -173,35 +169,29 @@ internal sealed class WorldInteractionInput
             }
             else if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None)
             {
-                Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
-                int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
-                int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
                 if (palette.DrawMode == BuildDrawMode.SingleTile)
                 {
-                    _ = _session.TryPlaceStructure(clickTileX, clickTileY, palette.SelectedStructure, this.RotationFor(palette, palette.SelectedStructure));
+                    _ = _session.TryPlaceStructure(aimTileX, aimTileY, palette.SelectedStructure, this.RotationFor(palette, palette.SelectedStructure));
                 }
                 else
                 {
-                    palette.BeginDrag(clickTileX, clickTileY);
+                    palette.BeginDrag(aimTileX, aimTileY);
                 }
             }
             else if (palette.ToolMode is BuildToolMode.Demolish or BuildToolMode.Repair or BuildToolMode.Uninstall or BuildToolMode.NoRoof)
             {
-                Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
-                int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
-                int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
                 _ = palette.ToolMode switch
                 {
-                    BuildToolMode.Demolish => _session.TryDemolishStructure(aimWorld, out _),
-                    BuildToolMode.Repair => _session.TryRepairStructure(clickTileX, clickTileY),
-                    BuildToolMode.Uninstall => _session.TryUninstallStructure(clickTileX, clickTileY),
-                    BuildToolMode.NoRoof => _session.TryToggleNoRoof(clickTileX, clickTileY, !_session.ChunkWorld.Buildings.IsNoRoofAt(clickTileX, clickTileY)),
+                    BuildToolMode.Demolish => _session.TryDemolishStructure(mouseWorld, out _),
+                    BuildToolMode.Repair => _session.TryRepairStructure(aimTileX, aimTileY),
+                    BuildToolMode.Uninstall => _session.TryUninstallStructure(aimTileX, aimTileY),
+                    BuildToolMode.NoRoof => _session.TryToggleNoRoof(aimTileX, aimTileY, !_session.ChunkWorld.Buildings.IsNoRoofAt(aimTileX, aimTileY)),
                     BuildToolMode.None or BuildToolMode.Place or _ => false,
                 };
             }
             else
             {
-                Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
+                Vector2 aimWorld = mouseWorld;
                 bool openedForgeNpc = _trade.TryClick(aimWorld);
                 bool targetedPlayer = false;
                 IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
@@ -309,9 +299,7 @@ internal sealed class WorldInteractionInput
                     else if (TryGetHeldPlaceableType(_session, out StructureKind heldStructure) &&
                         (!_session.IsLocalPlayerCreative || this.RotationFor(palette, heldStructure) != StructureRotation.North))
                     {
-                        int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
-                        int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
-                        _ = _session.TryPlaceStructure(clickTileX, clickTileY, heldStructure, this.RotationFor(palette, heldStructure));
+                        _ = _session.TryPlaceStructure(aimTileX, aimTileY, heldStructure, this.RotationFor(palette, heldStructure));
                     }
                     else if (input.AttackPressed)
                     {
@@ -338,8 +326,7 @@ internal sealed class WorldInteractionInput
                         (activeDef.Capabilities & ToolCapabilities.Fishing) != 0); // holding the button must not reel at once
                 if (!blockRepeat)
                 {
-                    Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
-                    this.Strike(aimWorld);
+                    this.Strike(mouseWorld);
                 }
             }
         }
