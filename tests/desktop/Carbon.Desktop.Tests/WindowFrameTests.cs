@@ -71,8 +71,8 @@ public sealed class WindowFrameTests : IAsyncDisposable
     [Fact]
     public void ConfirmDialogs_DrawDestructiveActionsAsDanger()
     {
-        InventoryConfirmDialog.ConfirmKind(InventoryDialogKind.ConfirmDrop).Should().Be(UiButtonKind.Danger);
-        InventoryConfirmDialog.ConfirmKind(InventoryDialogKind.Split).Should().Be(UiButtonKind.Primary);
+        InventoryQuestion.ConfirmKind(InventoryDialogKind.ConfirmDrop).Should().Be(UiButtonKind.Danger);
+        InventoryQuestion.ConfirmKind(InventoryDialogKind.Split).Should().Be(UiButtonKind.Primary);
         SocialConfirm.ConfirmKind(SocialConfirmKind.RemoveFriend).Should().Be(UiButtonKind.Danger);
         SocialConfirm.ConfirmKind(SocialConfirmKind.TransferLeader).Should().Be(UiButtonKind.Primary);
     }

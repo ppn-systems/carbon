@@ -8,7 +8,6 @@ using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
-using Carbon.Graphics.Audio.Voices;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Audio;
 
@@ -17,20 +16,30 @@ namespace Carbon.Desktop.Audio;
 /// <summary>
 /// The client's audio service (ADR-057): one <see cref="AudioEngine"/> for the whole session, settings applied live,
 /// window focus tracking and output-device selection. Without a device it runs silently on <see cref="NullAudioBackend"/>
-/// after logging once; nothing here throws for a missing device.
+/// after logging once; nothing here throws for a missing device. It knows the music, the ambience and the loops that
+/// run, and starts them again when a mod reload replaces the engine.
 /// </summary>
 public sealed class GameAudio : IUiSoundSink, IDisposable
 {
+    /// <summary>Seconds music and ambience take to come back after the engine was replaced.</summary>
+    private const float ResumeFadeSeconds = 0.5f;
+
+    private readonly List<SoundLoop> _loops = new(8);
+    private readonly Func<string, IAudioBackend> _openBackend;
     private readonly Action<string> _logger;
     private readonly string? _audioRoot;
     private string[] _modAudioDirectories;
     private string _device;
+    private string? _music;
+    private string? _ambience;
+    private int _engineNumber;
 
     private GameAudio(
         AudioEngine engine,
         string[] devices,
         string device,
         Action<string> log,
+        Func<string, IAudioBackend> openBackend,
         string? audioRoot = null,
         string[]? modAudioDirectories = null)
     {
@@ -38,12 +47,16 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         this.OutputDevices = devices;
         _device = device;
         _logger = log;
+        _openBackend = openBackend;
         _audioRoot = audioRoot;
         _modAudioDirectories = modAudioDirectories ?? [];
     }
 
-    /// <summary>Gets the engine.</summary>
-    public AudioEngine Engine { get; private set; }
+    /// <summary>Gets the engine of the moment; a mod reload replaces it, so nobody keeps it or its handles.</summary>
+    internal AudioEngine Engine { get; private set; }
+
+    /// <summary>Gets a value indicating whether clips are still loading.</summary>
+    internal bool IsLoading => this.Engine.IsLoading;
 
     /// <summary>Gets the output devices found at startup (empty when OpenAL is unavailable).</summary>
     public string[] OutputDevices { get; }
@@ -63,14 +76,25 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         Action<string>? log = null,
         IReadOnlyList<string>? modAudioDirectories = null)
     {
-        ArgumentNullException.ThrowIfNull(settings);
         Action<string> logger = log ?? Console.WriteLine;
+        return Create(audioRoot, settings, device => OpenBackend(device, logger), logger, modAudioDirectories);
+    }
+
+    /// <summary>Creates the service over the outputs <paramref name="openBackend"/> makes for a device name.</summary>
+    internal static GameAudio Create(
+        string audioRoot,
+        UiSettings settings,
+        Func<string, IAudioBackend> openBackend,
+        Action<string> logger,
+        IReadOnlyList<string>? modAudioDirectories = null)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
         string[] copyDirs = modAudioDirectories is { Count: > 0 } ? [.. modAudioDirectories] : [];
         AudioCatalog catalog = LoadCatalog(audioRoot, copyDirs, logger);
         IAudioAssetSource assetSource = BuildAssetSource(audioRoot, copyDirs);
 
 #pragma warning disable CA2000 // The engine owns the backend and disposes it; the service owns the engine.
-        IAudioBackend backend = OpenBackend(settings.AudioDevice, logger);
+        IAudioBackend backend = openBackend(settings.AudioDevice);
         AudioEngine engine = new(backend, catalog, assetSource);
 #pragma warning restore CA2000
         engine.BeginLoadClips();
@@ -79,6 +103,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
             backend.IsAvailable ? OpenAlAudioBackend.ListDevices() : [],
             settings.AudioDevice,
             logger,
+            openBackend,
             audioRoot,
             copyDirs);
         audio.Apply(settings);
@@ -111,17 +136,24 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         IAudioAssetSource assetSource = BuildAssetSource(_audioRoot, nextDirs);
 
 #pragma warning disable CA2000 // Ownership transfers to this.Engine; previous engine is disposed below.
-        IAudioBackend backend = OpenBackend(settings.AudioDevice, _logger);
+        IAudioBackend backend = _openBackend(settings.AudioDevice);
         AudioEngine replacement = new(backend, catalog, assetSource);
 #pragma warning restore CA2000
         replacement.BeginLoadClips();
 
         AudioEngine previous = this.Engine;
+        replacement.ListenerPosition = previous.ListenerPosition;
+        replacement.Mix.WindowFocused = previous.Mix.WindowFocused;
         this.Engine = replacement;
+        _engineNumber++;
         _modAudioDirectories = nextDirs;
         _device = settings.AudioDevice;
         this.Apply(settings);
         previous.Dispose();
+
+        // Loops need their clips, so Update starts them once those are in.
+        replacement.PlayMusic(_music, ResumeFadeSeconds);
+        replacement.PlayAmbience(_ambience, ResumeFadeSeconds);
     }
 
     private static AudioCatalog LoadCatalog(string audioRoot, IReadOnlyList<string>? modAudioDirectories, Action<string> logger)
@@ -157,7 +189,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     /// <summary>Wraps an existing engine (tests).</summary>
     /// <param name="engine">Engine.</param>
     /// <returns>The service.</returns>
-    internal static GameAudio FromEngine(AudioEngine engine) => new(engine, [], string.Empty, static _ => { });
+    internal static GameAudio FromEngine(AudioEngine engine) => new(engine, [], string.Empty, static _ => { }, static _ => new NullAudioBackend());
 
     /// <summary>Applies volumes, switches and the output device from <paramref name="settings"/>.</summary>
     /// <param name="settings">Current settings.</param>
@@ -177,7 +209,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         {
             _device = settings.AudioDevice;
 #pragma warning disable CA2000 // ReplaceBackend takes ownership of the new backend.
-            this.Engine.ReplaceBackend(OpenBackend(_device, _logger));
+            this.Engine.ReplaceBackend(_openBackend(_device));
 #pragma warning restore CA2000
         }
     }
@@ -196,6 +228,89 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         {
             _logger.Invoke($"[Audio] {this.Engine.LoadedClipCount} clips loaded");
         }
+
+        for (int i = 0; i < _loops.Count; i++)
+        {
+            this.StartIfSilent(_loops[i]);
+        }
+    }
+
+    /// <summary>Crossfades the music to <paramref name="cueId"/> (null fades out).</summary>
+    public void PlayMusic(string? cueId, float fadeSeconds = 2.5f)
+    {
+        _music = cueId;
+        this.Engine.PlayMusic(cueId, fadeSeconds);
+    }
+
+    /// <summary>Crossfades the ambience to <paramref name="cueId"/> (null fades out).</summary>
+    public void PlayAmbience(string? cueId, float fadeSeconds = 3f)
+    {
+        _ambience = cueId;
+        this.Engine.PlayAmbience(cueId, fadeSeconds);
+    }
+
+    /// <summary>Stops every voice and loop; music and ambience go on.</summary>
+    public void StopAllVoices()
+    {
+        for (int i = 0; i < _loops.Count; i++)
+        {
+            _loops[i].IsRunning = false;
+        }
+
+        _loops.Clear();
+        this.Engine.StopAllVoices();
+    }
+
+    /// <summary>Runs <paramref name="loop"/> at <paramref name="position"/> while it is <paramref name="wanted"/>.</summary>
+    internal void Keep(SoundLoop loop, bool wanted, Vector2 position)
+    {
+        if (!wanted)
+        {
+            if (loop.IsRunning)
+            {
+                this.Stop(loop.Voice);
+                loop.IsRunning = false;
+                _ = _loops.Remove(loop);
+            }
+
+            return;
+        }
+
+        loop.Position = position;
+        if (!loop.IsRunning)
+        {
+            loop.IsRunning = true;
+            _loops.Add(loop);
+        }
+
+        if (this.IsPlaying(loop.Voice))
+        {
+            this.Engine.Move(loop.Voice.Voice, position);
+        }
+        else
+        {
+            this.StartIfSilent(loop);
+        }
+    }
+
+    /// <summary>Gets whether the voice still plays in the engine that started it.</summary>
+    internal bool IsPlaying(SoundHandle handle) => handle.Engine == _engineNumber && this.Engine.IsPlaying(handle.Voice);
+
+    /// <summary>Stops the voice (no-op when it ended or its engine was replaced).</summary>
+    internal void Stop(SoundHandle handle)
+    {
+        if (this.IsPlaying(handle))
+        {
+            this.Engine.Stop(handle.Voice);
+        }
+    }
+
+    private void StartIfSilent(SoundLoop loop)
+    {
+        if (!this.IsPlaying(loop.Voice))
+        {
+            loop.Voice = this.Start(loop.CueId, loop.Position);
+        }
     }
 
     /// <summary>Plays a non-positional one-shot cue.</summary>
@@ -207,11 +322,8 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
     /// <param name="position">World position.</param>
     public void PlayAt(string cueId, Vector2 position) => _ = this.Engine.PlayAt(cueId, position);
 
-    /// <summary>Starts a positional cue and returns its handle (loops).</summary>
-    /// <param name="cueId">Cue id.</param>
-    /// <param name="position">World position.</param>
-    /// <returns>Voice handle.</returns>
-    public AudioVoiceHandle Start(string cueId, Vector2 position) => this.Engine.PlayAt(cueId, position);
+    /// <summary>Starts a positional cue and returns its handle.</summary>
+    internal SoundHandle Start(string cueId, Vector2 position) => new(_engineNumber, this.Engine.PlayAt(cueId, position));
 
     /// <inheritdoc />
     public void Hover() => this.Play(AudioCueIds.UiHover);

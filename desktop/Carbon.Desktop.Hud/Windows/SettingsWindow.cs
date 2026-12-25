@@ -26,7 +26,7 @@ public sealed class SettingsWindow : HudWindow
     internal SettingsWindow(HudSurface surface, ModPackIconCache modIcons)
     {
         _surface = surface;
-        _widget = new SettingsModalWidget();
+        _widget = new SettingsModalWidget { AccountForm = surface.State.AccountForm };
         _modIcons = modIcons;
     }
 
@@ -53,7 +53,7 @@ public sealed class SettingsWindow : HudWindow
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, _surface.Settings, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
         f.SpriteBatch.End();
-        if (_widget.CurrentPage == SettingsPage.Mods)
+        if (_widget.CurrentPage is SettingsPage.Mods or SettingsPage.Account)
         {
             f.Geometry.Begin(f.ScreenProj);
             _widget.DrawGeometry(f.Geometry, f.Font, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
@@ -169,6 +169,7 @@ public sealed class SettingsWindow : HudWindow
                 targets.Add(SettingsModalLayout.GetMenuReturnToTitleRect(ox, oy));
                 if (!solo)
                 {
+                    targets.Add(SettingsModalLayout.GetMenuAccountRect(ox, oy));
                     targets.Add(SettingsModalLayout.GetMenuSignOutRect(ox, oy));
                 }
 
@@ -198,6 +199,13 @@ public sealed class SettingsWindow : HudWindow
                 for (int i = 0; i < SettingsModsPage.VisibleRows; i++)
                 {
                     targets.Add(SettingsModsPage.ComputeAvailableRowRect(ox, oy, i));
+                }
+
+                break;
+            case SettingsPage.Account:
+                for (int i = 0; i < SettingsAccountForm.StopCount; i++)
+                {
+                    targets.Add(SettingsAccountForm.StopRect(ox, oy, i));
                 }
 
                 break;

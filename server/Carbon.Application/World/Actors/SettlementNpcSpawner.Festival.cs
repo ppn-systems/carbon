@@ -30,7 +30,6 @@ internal sealed partial class SettlementNpcSpawner
             spec.Radius,
             0f,
             0U,
-            0U,
             PatrolRadius: 0f));
     }
 }

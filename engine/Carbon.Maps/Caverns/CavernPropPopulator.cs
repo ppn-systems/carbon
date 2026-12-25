@@ -20,15 +20,11 @@ internal static class CavernPropPopulator
         ulong seed,
         ulong pocketSeed,
         in CaveEntranceSite site,
-        bool[] walkable,
-        byte[] heightLevels,
-        byte[] chamberKindAt,
+        CavernFloor floor,
         FractalNoise2D floorNoise,
         float tileSize,
         List<CavernPropEntry> props,
-        bool hasGrandHall = false,
-        (int TileX, int TileY) grandHallBossTile = default,
-        (int TileX, int TileY) grandHallChestTile = default)
+        GrandHallSites? hall)
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
         const int GridSize = CavernPocketPlan.GridSize;
@@ -37,8 +33,7 @@ internal static class CavernPropPopulator
             int wy = site.TileY + (ly - HalfExtent);
             for (int lx = 2; lx < GridSize - 2; lx++)
             {
-                int idx = (ly * GridSize) + lx;
-                if (!walkable[idx])
+                if (!floor.IsWalkable(lx, ly))
                 {
                     continue;
                 }
@@ -51,15 +46,15 @@ internal static class CavernPropPopulator
                     continue;
                 }
 
-                if (HasAdjacentHeightTransition(heightLevels, lx, ly))
+                if (HasAdjacentHeightTransition(floor, lx, ly))
                 {
                     continue;
                 }
 
                 int wx = site.TileX + (lx - HalfExtent);
-                if (hasGrandHall &&
-                    (DistSq(wx, wy, grandHallBossTile.TileX, grandHallBossTile.TileY) <= 9 ||
-                     DistSq(wx, wy, grandHallChestTile.TileX, grandHallChestTile.TileY) <= 9))
+                if (hall is GrandHallSites sites &&
+                    (DistSq(wx, wy, sites.BossTile.TileX, sites.BossTile.TileY) <= 9 ||
+                     DistSq(wx, wy, sites.ChestTile.TileX, sites.ChestTile.TileY) <= 9))
                 {
                     continue;
                 }
@@ -74,15 +69,15 @@ internal static class CavernPropPopulator
                 float scale = rng.NextFloat(0.92f, 1.15f);
 
                 bool isOreSlot = ((wx & 1) == 0) && ((wy & 1) == 0);
-                bool nearWall = !CavernTopologyCarver.HasFloorMargin(walkable, lx, ly, margin: 2);
-                bool isAlcove = chamberKindAt[idx] == (byte)CavernChamberKind.OreAlcove;
-                bool isHallOrGrotto = chamberKindAt[idx] is (byte)CavernChamberKind.GrandHall or (byte)CavernChamberKind.MidGrotto;
+                bool nearWall = !floor.HasFloorMargin(lx, ly, margin: 2);
+                bool isAlcove = floor.ChamberKindAt(lx, ly) == CavernChamberKind.OreAlcove;
+                bool isHallOrGrotto = floor.ChamberKindAt(lx, ly) is CavernChamberKind.GrandHall or CavernChamberKind.MidGrotto;
 
                 // Eerie soul-fire braziers framing GrandHall & MidGrotto inner perimeters.
                 if (isHallOrGrotto &&
                     ((wx & 3) == 0) && ((wy & 3) == 0) &&
-                    CavernTopologyCarver.HasFloorMargin(walkable, lx, ly, margin: 1) &&
-                    !CavernTopologyCarver.HasFloorMargin(walkable, lx, ly, margin: 3) &&
+                    floor.HasFloorMargin(lx, ly, margin: 1) &&
+                    !floor.HasFloorMargin(lx, ly, margin: 3) &&
                     roll < 0.24f)
                 {
                     int cx = Chunk2D.ToChunkCoord(wx);
@@ -247,10 +242,9 @@ internal static class CavernPropPopulator
         return (dx * dx) + (dy * dy);
     }
 
-    private static bool HasAdjacentHeightTransition(byte[] heightLevels, int x, int y)
+    private static bool HasAdjacentHeightTransition(CavernFloor floor, int x, int y)
     {
-        const int GridSize = CavernPocketPlan.GridSize;
-        byte center = heightLevels[(y * GridSize) + x];
+        byte center = floor.HeightAt(x, y);
         for (int dy = -1; dy <= 1; dy++)
         {
             for (int dx = -1; dx <= 1; dx++)
@@ -260,7 +254,7 @@ internal static class CavernPropPopulator
                     continue;
                 }
 
-                if (heightLevels[((y + dy) * GridSize) + x + dx] != center)
+                if (floor.HeightAt(x + dx, y + dy) != center)
                 {
                     return true;
                 }

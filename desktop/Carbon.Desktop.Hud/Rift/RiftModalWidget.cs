@@ -30,6 +30,7 @@ internal sealed class RiftModalWidget
     private readonly CachedLabel<(int Tier, int Level, int Seconds, int Version)> _offer = new();
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftWindowLayout.MemberRows);
     private readonly RewardCells _reward = new();
+    private readonly CachedLabel<(int Gold, int Version)> _gold = new();
 
     /// <summary>The tier the keeper's view opens: the chosen one, kept inside what the player may open.</summary>
     public static int ChosenTier(in RiftView view, int chosen)
@@ -276,6 +277,20 @@ internal sealed class RiftModalWidget
         UiButton.DrawLabel(spriteBatch, font, GameText.Get("rift.decline"), in decline, UiButton.Resolve(in decline, f.Mouse, pointerDown));
     }
 
+    /// <summary>
+    /// What the result of a cleared run says about its gold: the amount; that the day's rewards are used up when nothing
+    /// at all was given; or null when only items were, the gold waiting for room in the wallet (the chat line says why).
+    /// </summary>
+    internal string? GoldLine(in RiftView view, int version)
+    {
+        if (view.Gold > 0)
+        {
+            return _gold.Get((view.Gold, version), static k => GameText.Format("rift.reward", new TextArg("gold", k.Gold)));
+        }
+
+        return view.Shards == 0 && view.Scrolls == 0 ? GameText.Get("rift.reward_spent") : null;
+    }
+
     private void DrawResult(in HudWindowFrame f, in RiftView view, in RectangleF panel, bool pointerDown)
     {
         SpriteBatch spriteBatch = f.SpriteBatch;
@@ -290,9 +305,10 @@ internal sealed class RiftModalWidget
         }
         else
         {
-            if (view.Gold == 0)
+            // With gold the amount stands beside the cells; only the "used up" line takes this place.
+            if (view.Gold == 0 && this.GoldLine(in view, GameText.Current.Version) is { } spent)
             {
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("rift.reward_spent"), in body, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, spent, in body, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
             }
 
             _reward.DrawText(in f);

@@ -15,10 +15,10 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -113,18 +113,15 @@ public sealed class CodexAndWardrobeServerTests
         _ = await characters.TryCreateAsync(starter);
 
         StatusRecordingSink sink = new();
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
+            WorldSeed = 0UL,
             WorldId = "skyhaven",
             WorldKind = WorldKind.TownHub,
             GeneratorKind = "town_hub",
-            TileSize = 32f,
-            TickRate = 30,
             ChunkDeltaStore = chunkDeltas,
             CharacterStore = characters,
             CodexStore = codexStore,
-            OutboundSink = sink,
-            Logger = NullLogger.Instance,
         });
 
         await world.InitializeFromStoreAsync();
@@ -148,6 +145,36 @@ public sealed class CodexAndWardrobeServerTests
         await world.WaitForCodexHydrationAsync();
         (await achievements.CountAsync(charId, AchievementCounter.Biomes).ConfigureAwait(true)).Should().Be(1U);
         (await achievements.CountAsync(charId, AchievementCounter.ItemsSeen).ConfigureAwait(true)).Should().BeGreaterThan(0U);
+    }
+
+    [Fact]
+    public async Task CodexCoordinator_WritesTheTimeOfItsClock()
+    {
+        DateTimeOffset now = new(2031, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        InMemoryCodexStore codexStore = new();
+        AuthoritativeWorld world = TestWorld.Create(new StatusRecordingSink(), d => d with
+        {
+            WorldSeed = 0UL,
+            Time = new FixedClock(now),
+            CodexStore = codexStore,
+        });
+        CharacterRecord starter = new(
+            Guid.NewGuid(), Guid.NewGuid(), "Reader", 1, default, 0f, 0f, 100f, 100f, 0,
+            InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), now);
+        world.TryEnterWorld(9UL, starter).Status.Should().Be(OpStatus.Ok);
+        await world.WaitForCodexHydrationAsync();
+
+        await world.FlushTransferredPlayerAsync(starter);
+        (await codexStore.LoadAsync(starter.Id))!.UpdatedAtUtc.Should().Be(now);
+
+        world.LeaveWorld(9UL).Should().BeTrue();
+        await world.FlushDirtyPersistenceAsync();
+        (await codexStore.LoadAsync(starter.Id))!.UpdatedAtUtc.Should().Be(now);
+    }
+
+    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     [Fact]

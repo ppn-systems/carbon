@@ -21,10 +21,10 @@ on:
     - cron: "41 2 * * *"
   workflow_dispatch:
 
-# Never cancel master push runs — every commit merged to master finishes verification.
-# Cancel stale PR runs as soon as a newer commit lands on the PR.
+# Master pushes share a group: a started run ends, a waiting one gives way to the newer push, whose scope
+# covers it, so master does not fill the queue. A newer commit on a PR cancels the older run.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && 'push' || github.event_name == 'pull_request' && 'pr' || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -70,18 +70,30 @@ jobs:
           python3 -I tools/ci/trx.py self-test
           python3 -I tools/ci/postgres_tests.py self-test
 
+      # What master proved. Without a readable answer the plan below runs everything.
+      - name: Read the successful push runs of master
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROVEN_RUNS: ${{ runner.temp }}/proven-runs.json
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=master&event=push&status=success&per_page=100" > "$PROVEN_RUNS" || echo "::warning::Could not read the runs of master."
+
       # Tree-dedup gate (master pushes only): a green run stores an artifact named after the tree it tested
-      # (see "CI OK"). Only a run of this repository counts, never one of a fork.
+      # (see "CI OK"). Only a run of this repository counts, never one of a fork. It skips only when every commit
+      # before this one is proven or needs no job.
       - name: Tree-dedup gate
         id: dedup
         env:
           GH_TOKEN: ${{ github.token }}
+          PROVEN_RUNS: ${{ runner.temp }}/proven-runs.json
         run: |
           set -u
           dedup_hit=false
           dedup_run_url=""
 
-          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/master" ]; then
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/master" ] &&
+             [ "$(python3 -I tools/ci/scope.py nothing-untested)" = "true" ]; then
             tree=$(git rev-parse 'HEAD^{tree}' 2>/dev/null || true)
             if [ -n "$tree" ]; then
               run_id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=verified-tree-${tree}" \
@@ -109,7 +121,8 @@ jobs:
         id: scope
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PROVEN_RUNS: ${{ runner.temp }}/proven-runs.json
           DEDUP_HIT: ${{ steps.dedup.outputs.dedup_hit }}
         run: |
           set -euo pipefail
@@ -513,6 +526,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I tools/screenshots/check_frame.py --self-test
+          python3 -I tools/screenshots/check_frame_stats.py --self-test
           tools/screenshots/smoke.sh artifacts/smoke
       - name: Upload the captures
         if: always()

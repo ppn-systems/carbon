@@ -4,6 +4,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Xunit;
@@ -104,17 +105,23 @@ public sealed class CommandPacketTests
     }
 
     [Fact]
-    public void CommandTreeWireCodec_EncodeAndDecode_PreservesNameAliasesAndSyntax()
+    public void CommandTreeWireCodec_EncodeAndDecode_PreservesNameAliasesAndShape()
     {
-        string wire = CommandTreeWireCodec.Encode("teleport", ["tp"], "<x> <y>");
-        Assert.Equal("teleport|tp|<x> <y>", wire);
+        CommandShape shape = new([new CommandForm(
+        [
+            new CommandArgument("x", false, CommandArgumentKind.Coordinate, []),
+            new CommandArgument("y", true, CommandArgumentKind.Coordinate, []),
+        ])]);
+        string wire = CommandTreeWireCodec.Encode("teleport", ["tp"], shape);
+        Assert.Equal("teleport|tp|=<x:$coordinate> [y:$coordinate]", wire);
 
-        Assert.True(CommandTreeWireCodec.TryDecode(" TP | tele,move | <target> ", out string name, out string[] aliases, out string syntax));
+        Assert.True(CommandTreeWireCodec.TryDecode(
+            " TP | tele,move |=<x:$coordinate>", out string name, out string[] aliases, out CommandShape? read, out _));
         Assert.Equal("tp", name);
         Assert.Equal(["tele", "move"], aliases);
-        Assert.Equal("<target>", syntax);
+        Assert.Equal("x", Assert.Single(Assert.Single(read!.Forms).Arguments).Name);
 
-        Assert.False(CommandTreeWireCodec.TryDecode("   ", out _, out _, out _));
-        Assert.False(CommandTreeWireCodec.TryDecode("|alias|syntax", out _, out _, out _));
+        Assert.False(CommandTreeWireCodec.TryDecode("   ", out _, out _, out _, out _));
+        Assert.False(CommandTreeWireCodec.TryDecode("|alias|syntax", out _, out _, out _, out _));
     }
 }

@@ -26,6 +26,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

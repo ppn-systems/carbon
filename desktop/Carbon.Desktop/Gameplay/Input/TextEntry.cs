@@ -17,7 +17,11 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
 
     public void Receive(char ch)
     {
-        if (hudInput.TextField is { } field)
+        if (hudState.IsAccountInputCapturingText)
+        {
+            hudState.AccountForm.AppendChar(ch);
+        }
+        else if (hudInput.TextField is { } field)
         {
             _ = field.AppendChar(ch);
         }
@@ -34,7 +38,11 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
 
     public void Backspace()
     {
-        if (hudInput.TextField is { } field)
+        if (hudState.IsAccountInputCapturingText)
+        {
+            hudState.AccountForm.Backspace();
+        }
+        else if (hudInput.TextField is { } field)
         {
             _ = field.Backspace();
         }

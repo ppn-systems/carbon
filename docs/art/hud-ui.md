@@ -11,13 +11,17 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Des
 3. **Buttons** (`UiButton`): a flat fill, drawn over the rectangle that is clicked, lit by a 2 px line on top and standing on a 3 px lip. Primary (ember) is the action the window is for, danger (red) destroys or removes, secondary is everything else. Every button has normal, hover, pressed and disabled. A pressed button loses its lip, and its face and label move down by two units (`UiButton.DrawLabel`).
 4. **Disabled** is flat grey with dim text, the same for every kind. Disable a button whose action would be refused, and show the reason beside it.
 5. **Cards** (`UiSurface.DrawCard`): a faint fill with a lit top edge, no outline.
-6. **Slots and rows** (`UiSurface.DrawSlot`): a faint fill. An empty slot keeps a faint outline so that slots can be counted. Rarity and selection are a bar under the cell, not a border. A hovered slot has four brackets outside it, so hover is told by shape too.
+6. **Cells and rows.** `ItemCell` is the only way to draw an item in a box, in three sizes (36, 44 and 56 px), and every mark has its own place: rarity bar at the foot, set-aside bar on the left, wear bar above the foot, ember ring when chosen, brackets outside on hover, amount or +N bottom right, star top right. `ItemRow` shows an item as a line, `UiRow` any other list row (faint at rest, ember bar on the left when chosen), `BagGrid` the player's bag.
 7. **Text**: the three scales in `UiMetrics` only, always with a width. Check Vietnamese and 1280x720.
 8. **Colour**: only `UiPalette`. No per-window copies of a palette colour.
 9. **Cost**: flat fills from the skin atlas, so a window adds no texture and no draw call.
-10. **Tooltips** (`TooltipPlacement`): anchored to the hovered rectangle, outside the window when there is room, always on screen, never over the anchor or the other party's offer.
+10. **Cards and tips.** `ItemCardPopup` and `TextTip` place with `CardPlacement`: 8 px beside the hovered cell or row, tops level, on the side with more room, else the other side, below or above; 12 px inside the screen, never over the cell or a rectangle the window names (the partner's offer, the skill bar). A card appears after 80 ms (at once within 250 ms of another), fades in within 100 ms and takes no clicks. A card shows no zero.
 11. **Lacking**: an unaffordable price, a missing material or an unmet requirement carries a red cross (`UiGlyphs.DrawLacking`) or the shortfall in words, never the colour alone.
 12. **No instructions**: a window carries no sentence telling the player what to click. Use a key glyph (`[E]`), an empty-slot outline or the control itself.
+
+**Shared parts** (`desktop/Carbon.Desktop.Ui/Controls`, `desktop/Carbon.Desktop.Hud/ItemCells`): `ItemCell`, `ItemRow`, `BagGrid`, `ItemCardPopup`, `DragGhost`, `UiRow`, `UiRowList`, `UiScrollBar`, `UiPager`, `UiTabStrip`, `UiStepper`, `UiCheckBox`, `UiChip`, `UiKeyCap`, `UiGauge`, `UiTextField`, `UiConfirmDialog`, `MoneyText`, `TextTip`, `TwoLineText`. A window draws them in its own passes from rectangles it gives; they keep no static state and build no string each frame.
+
+Still outside the parts: the trade, repair, crafting, forge, codex, festival and lucky wheel windows draw some item boxes themselves (`DesktopArchitectureTests` lists the files), and most windows still draw their own tabs, chips, list rows and prices. A window that is changed takes the parts.
 
 ## Books and people
 
@@ -40,7 +44,7 @@ One contract for every in-world window (`HudModalKind`), held by `WindowKeyboard
 4. **Enter** presses the focused control with one whole click at its centre, through the same handler as the mouse. The focus drops when the window, page or dialog changes, or another control takes its place. Tab skips an item slot whose single click picks up or moves the stack (inventory, chest, furnace, guild vault); trade cells only stage, so they take focus. Without focus it confirms a dialog, except one that destroys or spends (dropping an item, removing a friend or guild member, leaving or disbanding a guild, spending points): that one needs the button focused. On the death screen it takes the free respawn.
 5. **A text field** keeps its keys: Tab, Enter and the drop key do nothing else while you type.
 
-A window adds its controls in its `CollectFocus`, from the same rectangles it draws and hit-tests. The audio sliders take their value from where they are clicked, so Tab skips them.
+A window adds its controls in its `CollectFocus`, from the same rectangles it draws and hit-tests. While a control has the focus, windows take the pointer to be at its centre, so hover looks and item cards follow the keyboard until the pointer moves. The audio sliders take their value from where they are clicked, so Tab skips them.
 
 ## Key bindings
 

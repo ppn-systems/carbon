@@ -430,7 +430,7 @@ public sealed class ConstructionEngine
                     {
                         foreach (MaterialCost cost in oldDefinition.Cost)
                         {
-                            int quantity = (int)MathF.Floor(cost.Quantity * _catalog.Rules.DeconstructRefundFraction);
+                            int quantity = cost.Refund(_catalog.Rules.DeconstructRefundFraction);
                             if (quantity > 0)
                             {
                                 replaceRefundSink.Add(cost.ItemId, quantity);

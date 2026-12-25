@@ -185,7 +185,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
         if (readEnv is not null)
         {
-            return options.WithEnvironmentOverrides(readEnv);
+            return options.WithOverrides(readEnv);
         }
 
         ValidateAndNormalize(options);
@@ -194,22 +194,25 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
     /// <summary>Loads options from <paramref name="readEnv"/> (environment variable reader) with safe local SQLite defaults.</summary>
     /// <param name="readEnv">Environment variable reader.</param>
+    /// <param name="args">Launch flags of <c>Carbon.Host</c>.</param>
     /// <returns>The options.</returns>
     /// <exception cref="InvalidOperationException">Postgres is selected without a connection string, or a variable is malformed.</exception>
-    internal static HostRuntimeOptions FromEnvironment(Func<string, string?> readEnv)
+    internal static HostRuntimeOptions FromEnvironment(Func<string, string?> readEnv, string[]? args = null)
     {
         ArgumentNullException.ThrowIfNull(readEnv);
-        return new HostRuntimeOptions().WithEnvironmentOverrides(readEnv);
+        return new HostRuntimeOptions().WithOverrides(readEnv, args);
     }
 
     /// <summary>
-    /// Returns a copy of these options with any non-empty <c>CARBON_*</c> environment variables applied on top,
-    /// leaving cached INI instances untouched.
+    /// Returns a copy of these options with any non-empty <c>CARBON_*</c> environment variables and then the launch
+    /// flags applied on top, leaving cached INI instances untouched. What only a singleplayer host honours is settled
+    /// last, so it does not matter whether a variable or a flag made it one.
     /// </summary>
     /// <param name="readEnv">Environment variable reader.</param>
-    /// <returns>A validated copy with environment overrides applied.</returns>
+    /// <param name="args">Launch flags of <c>Carbon.Host</c>; a flag wins over a variable.</param>
+    /// <returns>A validated copy with the overrides applied.</returns>
     /// <exception cref="InvalidOperationException">Postgres is selected without a connection string, or a variable is malformed.</exception>
-    public HostRuntimeOptions WithEnvironmentOverrides(Func<string, string?> readEnv)
+    public HostRuntimeOptions WithOverrides(Func<string, string?> readEnv, string[]? args = null)
     {
         ArgumentNullException.ThrowIfNull(readEnv);
 
@@ -360,6 +363,8 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.SingleplayerDefaultGameMode = Carbon.Contracts.Common.GameMode.Survival;
         }
 
+        HostCommandLineParser.Apply(copy, args ?? []);
+
         if (copy.Singleplayer)
         {
             ApplySingleplayerConstraints(copy);
@@ -372,27 +377,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
         ValidateAndNormalize(copy);
         return copy;
-    }
-
-    /// <summary>
-    /// Applies sidecar launch flags (<c>--singleplayer</c>, <c>--parent-pid</c>) on top of loaded options.
-    /// </summary>
-    /// <param name="args">Command-line arguments passed to <c>Carbon.Host</c>.</param>
-    public void ApplyCommandLineArgs(string[] args)
-    {
-        HostCommandLineParser.Apply(this, args);
-
-        if (this.Singleplayer)
-        {
-            ApplySingleplayerConstraints(this);
-        }
-        else
-        {
-            this.SingleplayerAllowCheats = false;
-            this.SingleplayerDefaultGameMode = Carbon.Contracts.Common.GameMode.Survival;
-        }
-
-        ValidateAndNormalize(this);
     }
 
     private static void ApplySingleplayerConstraints(HostRuntimeOptions target)

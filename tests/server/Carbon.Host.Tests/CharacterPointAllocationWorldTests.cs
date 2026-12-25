@@ -10,8 +10,8 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Serialization;
@@ -80,7 +80,7 @@ public sealed class CharacterPointAllocationWorldTests
     {
         Fixture f = new();
 
-        f.World.TryEquipSkillSlot(ConnectionId, CharacterProgressionState.MaxEquippedSkillSlots, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Invalid);
+        f.World.TryEquipSkillSlot(ConnectionId, CharacterProgressionState.MaxEquippedSkillSlots, TestSkillIds.ArcaneNovaId).Should().Be(OpStatus.Invalid);
     }
 
     [Fact]
@@ -97,18 +97,18 @@ public sealed class CharacterPointAllocationWorldTests
     {
         Fixture f = new();
 
-        f.World.TryEquipSkillSlot(ConnectionId, 0, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Forbidden);
+        f.World.TryEquipSkillSlot(ConnectionId, 0, TestSkillIds.ArcaneNovaId).Should().Be(OpStatus.Forbidden);
     }
 
     [Fact]
     public void TryEquipSkillSlot_LearnedSkillThenZero_EquipsThenClearsTheSlot()
     {
         CharacterProgressionState prog = new();
-        prog.SetSkillRank(SkillCatalog.ArcaneNovaId, 1);
+        prog.SetSkillRank(TestSkillIds.ArcaneNovaId, 1);
         Fixture f = new(progression: prog);
 
-        f.World.TryEquipSkillSlot(ConnectionId, 3, SkillCatalog.ArcaneNovaId).Should().Be(OpStatus.Ok);
-        f.SavedProgression().GetEquippedSkill(3).Should().Be(SkillCatalog.ArcaneNovaId);
+        f.World.TryEquipSkillSlot(ConnectionId, 3, TestSkillIds.ArcaneNovaId).Should().Be(OpStatus.Ok);
+        f.SavedProgression().GetEquippedSkill(3).Should().Be(TestSkillIds.ArcaneNovaId);
 
         f.World.TryEquipSkillSlot(ConnectionId, 3, 0).Should().Be(OpStatus.Ok);
         f.SavedProgression().GetEquippedSkill(3).Should().Be(0, "skill id 0 clears the slot");
@@ -157,16 +157,11 @@ public sealed class CharacterPointAllocationWorldTests
 
         public Fixture(ulong power = 100UL, ulong potential = 0UL, CharacterProgressionState? progression = null, (uint ItemId, int Qty)? extraItem = null)
         {
-            this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                Substitute.For<IChunkDeltaStore>(),
-                Substitute.For<ICharacterStore>(),
-                this.Sink,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            this.Sink = new RecordingOutboundSink();
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(inv);
             if (extraItem is { } bonus)
@@ -194,7 +189,7 @@ public sealed class CharacterPointAllocationWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+        public RecordingOutboundSink Sink { get; }
 
         public CharacterProgressionState SavedProgression()
         {

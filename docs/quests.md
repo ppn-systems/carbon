@@ -55,7 +55,7 @@ A build goal reads only the chunks the server has in memory, so a structure far 
 
 ## Rewards
 
-Gold (`CurrencyReason.Quest`), experience and items, paid once. With no room for the items nothing is paid and the quest stays open. Chapters 1 to 5 are worth about three hours of hunting at the levels of their chapters. Chapters 6 to 10 are worth about fifteen: about 10 minutes of hunting in gold (never more than 20) and 20 minutes in Power for each quest, plus consumables.
+Gold (`CurrencyReason.Quest`), experience and items, paid once. With no room for the items, or for the gold in a full wallet, nothing is paid and the quest stays open; for the wallet, a notice names the gold that does not fit. Chapters 1 to 5 are worth about three hours of hunting at the levels of their chapters. Chapters 6 to 10 are worth about fifteen: about 10 minutes of hunting in gold (never more than 20) and 20 minutes in Power for each quest, plus consumables.
 
 ## Server
 

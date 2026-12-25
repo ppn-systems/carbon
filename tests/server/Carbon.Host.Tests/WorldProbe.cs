@@ -6,12 +6,22 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Monsters;
+using Carbon.Creatures;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Loot;
+using Carbon.Application.World.Codex;
+using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
+using Carbon.Application.World.Rift;
+using Carbon.Creatures.Definitions;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Simulation.ECS.Systems;
@@ -29,10 +39,65 @@ internal static class WorldProbe
     public static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) =>
         Field<Dictionary<ulong, NpcActorProfile>>(world, "_actorsByNetworkId");
 
+    public static Lock Gate(AuthoritativeWorld world) => Field<Lock>(world, "_gate");
+
+    public static ArenaGrounds Arenas(AuthoritativeWorld world) => Field<ArenaGrounds>(world, "_arenas");
+
+    public static MonsterSpawnService MonsterSpawns(AuthoritativeWorld world) => Field<MonsterSpawnService>(world, "_monsterSpawns");
+
+    public static CreatureSystems CreatureSystemsOf(AuthoritativeWorld world) => Field<CreatureSystems>(world, "_creatures");
+
+    public static PlayerRegistry Players(AuthoritativeWorld world) => Field<PlayerRegistry>(world, "_players");
+
+    public static MonsterCatalog Creatures(AuthoritativeWorld world) => Field<MonsterCatalog>(world, "_creatureCatalog");
+
+    public static WorldCodexCoordinator Codex(AuthoritativeWorld world) => Field<WorldCodexCoordinator>(world, "_codex");
+
+    public static SettlementNpcSpawner Settlements(AuthoritativeWorld world) => Field<SettlementNpcSpawner>(world, "_settlements");
+
+    public static WorldEnvironmentState Environment(AuthoritativeWorld world) => Field<WorldEnvironmentState>(world, "_environment");
+
+    public static RiftService Rift(AuthoritativeWorld world) => Field<RiftService>(world, "_rift");
+
+    public static PetService Pets(AuthoritativeWorld world) => Field<PetService>(world, "_pets");
+
+    public static void OnPlayerDeed(AuthoritativeWorld world, PlayerState state, PlayerDeed deed, uint subject, int count) =>
+        PlayerDeeds(world)(state, deed, subject, count);
+
+    /// <summary>The world's own deed handler as a delegate, for a test that measures what calling it allocates.</summary>
+    public static Action<PlayerState, PlayerDeed, uint, int> PlayerDeeds(AuthoritativeWorld world) =>
+        Method<Action<PlayerState, PlayerDeed, uint, int>>(world, "OnPlayerDeedLocked");
+
+    public static void OnAchievementDeed(AuthoritativeWorld world, PlayerState state, AchievementDeed deed, uint subject, uint count) =>
+        Method<Action<PlayerState, AchievementDeed, uint, uint>>(world, "OnAchievementDeedLocked")(state, deed, subject, count);
+
+    public static Func<PlayerState, float> MountSpeed(AuthoritativeWorld world) => Method<Func<PlayerState, float>>(world, "MountSpeedLocked");
+
+    public static Action RiftStep(AuthoritativeWorld world) => Method<Action>(world, "StepRiftLocked");
+
+    public static Task SaveRiftProgressAsync(AuthoritativeWorld world) =>
+        Method<Func<CancellationToken, Task>>(world, "SaveRiftProgressAsync")(CancellationToken.None);
+
+    /// <summary>Owner and currency of every stack on the ground.</summary>
+    public static List<(Guid Owner, CurrencyKind Currency)> GroundStacks(AuthoritativeWorld world)
+    {
+        List<(Guid, CurrencyKind)> stacks = [];
+        foreach (object entry in Field<IDictionary>(world.GroundLoot, "_byNetworkId").Values)
+        {
+            Type type = entry.GetType();
+            stacks.Add(((Guid)type.GetProperty("OwnerCharacterId")!.GetValue(entry)!, (CurrencyKind)type.GetProperty("Currency")!.GetValue(entry)!));
+        }
+
+        return stacks;
+    }
+
+    /// <summary>The last network id the world gave out, to take the next one.</summary>
+    public static ref ulong NextNetworkId(AuthoritativeWorld world) => ref LastNetworkId(world);
+
     /// <summary>A death by the world's own path, under the world lock as in a tick.</summary>
     public static void Kill(AuthoritativeWorld world, PlayerState victim)
     {
-        lock (Field<Lock>(world, "_gate"))
+        lock (Gate(world))
         {
             Vector2 at = world.Simulation.Entities.GetTransform(victim.Entity).Position;
             _ = typeof(AuthoritativeWorld).GetMethod("KillPlayerLocked", Private)!.Invoke(world, [victim, 0UL, at, DeathCause.Unknown]);
@@ -46,7 +111,7 @@ internal static class WorldProbe
         HashSet<ulong> before = [.. stacks.Keys.Cast<ulong>()];
         world.GroundLoot.SpawnCurrency(at, CurrencyKind.Gold, amount, new LootClaim(Guid.Empty, 0UL, 0UL, 3_000UL));
         ulong pile = stacks.Keys.Cast<ulong>().Single(id => !before.Contains(id));
-        lock (Field<Lock>(world, "_gate"))
+        lock (Gate(world))
         {
             _ = Field<GroundLootPickupService>(world, "_lootPickup").TryPickup(picker, pile, 10_000f);
         }
@@ -66,6 +131,13 @@ internal static class WorldProbe
         object queue = feature.GetType().GetProperty("Commits")!.GetValue(feature)!;
         return Field<WorldCommandQueue>(queue, "_commands").Count > 0 || Field<ICollection>(queue, "_completions").Count > 0;
     }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_nextNetworkId")]
+    private static extern ref ulong LastNetworkId(AuthoritativeWorld world);
+
+    private static T Method<T>(AuthoritativeWorld world, string name)
+        where T : Delegate =>
+        typeof(AuthoritativeWorld).GetMethod(name, Private)!.CreateDelegate<T>(world);
 
     private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Private)!.GetValue(owner)!;
 }

@@ -1,0 +1,158 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Social.Tabs;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A wheel turn over a window that scrolls reaches it through the router that gets the wheel in play.</summary>
+public sealed class WindowWheelTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    private readonly MultiplayerSession _config = new(new DesktopOptions());
+    private readonly SubstituteWorldSession _social = new();
+    private readonly HudUiState _state = new();
+    private readonly UiScaleState _ui = new(() => null);
+    private readonly HudOverlayRenderer _hud;
+
+    public WindowWheelTests()
+    {
+        _config.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "monsters", "progression"));
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+    }
+
+    public void Dispose()
+    {
+        _hud.Dispose();
+        _ui.Dispose();
+        _config.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        ((IAsyncDisposable)_social).DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Theory]
+    [InlineData("character")]
+    [InlineData("crafting")]
+    [InlineData("forge")]
+    [InlineData("creative catalogue")]
+    [InlineData("trade")]
+    [InlineData("social")]
+    [InlineData("codex")]
+    [InlineData("world map")]
+    public void WheelTurnedTowardThePlayer_MovesTheWindowsList(string window)
+    {
+        IWorldSession session = window == "social" ? _social : _config;
+        (Vector2 over, Func<float> position) = this.Open(window);
+        float before = position();
+        WorldModalInputRouter router = new(
+            session, _hud, _state, new InventoryInputController(session), new DesktopOptions(), null!, static _ => { }, static _ => { });
+
+        router.HandleScrollWheel(1, over, Width, Height);
+
+        position().Should().BeGreaterThan(before, "the list scrolls down, and the map zooms out");
+    }
+
+    // A window that can scroll but takes no wheel is a list the mouse cannot move.
+    [Fact]
+    public void EveryWindowWithSomethingToScroll_TakesTheWheel()
+    {
+        const BindingFlags Own = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        static bool Scrolls(Type type) => type.GetMethods(Own).Any(m => m.Name.Contains("Scroll", StringComparison.Ordinal) && !m.IsSpecialName);
+
+        static bool Overrides(Type type) => type.GetMethods(Own).Any(m => m.Name == "HandleWheel");
+
+        IEnumerable<Type> windows = typeof(HudOverlayRenderer).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(HudWindow)) || t.IsSubclassOf(typeof(HudPlayerTab))));
+        string[] deaf = [.. windows
+            .Where(t => (Scrolls(t) || t.GetFields(Own).Any(f => f.FieldType.Name.EndsWith("Widget", StringComparison.Ordinal) && Scrolls(f.FieldType))) && !Overrides(t))
+            .Select(t => t.Name)];
+
+        deaf.Should().BeEmpty();
+    }
+
+    private static Vector2 Centre(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
+
+    private static Func<float> ScrollOffsetOf(object window)
+    {
+        object widget = window.GetType().GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+        FieldInfo offset = widget.GetType().GetField("_scrollOffset", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        return () => (int)offset.GetValue(widget)!;
+    }
+
+    private (Vector2 Over, Func<float> Position) Open(string window)
+    {
+        Vector2 middle = new(Width * 0.5f, Height * 0.5f);
+        switch (window)
+        {
+            case "character" or "crafting":
+                _state.ActivePlayerTab = window == "character" ? PlayerModalTab.Character : PlayerModalTab.Crafting;
+                _state.ShowPlayerModal = true;
+                return (middle, ScrollOffsetOf(window == "character" ? _hud.CharacterTab : _hud.CraftingTab));
+            case "forge":
+                _state.ShowForgeModal = true;
+                return (middle, ScrollOffsetOf(_hud.ForgeWindow));
+            case "creative catalogue":
+                _state.ActivePlayerTab = PlayerModalTab.Inventory;
+                _state.ShowPlayerModal = true;
+                _state.IsCreativeMode = true;
+                _ = _state.CreativeCatalog.GetFilteredItems(_config.Items.Rules.ItemCatalog);
+                PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
+                return (Centre(CreativeCatalogLayout.GetCatalogAreaRect(in layout)), () => _state.CreativeCatalog.ScrollRow);
+            case "trade":
+                _state.Trader = new TraderView(
+                    1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch,
+                    [.. Enumerable.Repeat((ushort)1, 40)], [.. Enumerable.Repeat(1, 40)], [], [], [], [], CanRepair: false);
+                return (middle, () => _state.TradeStockScrollOffset);
+            case "social":
+                _social.Social = Substitute.For<ISocialSession>();
+                _social.Social.Snapshot.Returns(SocialSnapshot.Empty with { BlockedPlayers = [.. Enumerable.Range(0, 30).Select(i => $"player{i}")] });
+                _state.Social.Open(SocialTab.Blocked);
+                RectangleF social = SocialModalLayout.WindowRect(Width, Height);
+                RectangleF list = BlockedLayout.For(SocialModalLayout.ContentRect(social)).List;
+                SocialModalWidget widget = (SocialModalWidget)_hud.SocialWindow.GetType()
+                    .GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_hud.SocialWindow)!;
+
+                // The window learns whose lists it shows from the first click on it; the title does nothing else.
+                IWorldSession self = _social;
+                HudPointer title = new(self, self, self.Trading, self.Social, new Vector2(social.X + 24f, social.Y + 12f), Width, Height, false);
+                _ = _hud.Input.DeliverClick(in title);
+                return (Centre(list), () => widget.Blocked.List.Range.First);
+            case "codex":
+                _hud.CodexWindow.Open();
+                _state.Codex.ActiveTab = CodexModalTab.Bestiary;
+                return (middle, () => _state.Codex.BestiaryScroll.First);
+            default:
+                _state.ShowWorldMapModal = true;
+                return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _state.WorldMap.RadiusTiles);
+        }
+    }
+}

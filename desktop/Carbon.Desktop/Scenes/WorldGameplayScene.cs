@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Gameplay;
 using Carbon.Desktop.Abstractions.Hud;
 using System;
 using System.Collections.Generic;
@@ -103,6 +104,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private WindowReach? _windowReach;
     private ChatInput? _chatInput;
     private TextEntry? _textEntry;
+    private AccountPasswordInteraction? _accountPassword;
     private CreativeFlight? _flight;
     private ForgeStation? _forge;
     private RiftAutomation? _riftAutomation;
@@ -210,6 +212,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudState, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
+        _accountPassword = new AccountPasswordInteraction(_hudRenderer, _hudState, _flow);
         _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.Settings);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
@@ -340,6 +343,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
+        _accountPassword!.Update(in input, (float)dt);
         bool wasSettingsOpen = _hudState.ShowSettingsModal;
         _hotkeys!.RouteEscape(in input);
         if (!wasSettingsOpen && _hudState.ShowSettingsModal)
@@ -374,6 +378,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         _repair?.Update((float)dt, _frameCount);
         _textEntry?.Step(input.BackspacePressed, input.BackspaceDown, (float)dt);
+        _inventoryInput.RepeatDialogStep(in input, context.WindowWidth, context.WindowHeight, (float)dt);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
         _ = _interaction.Refresh();
@@ -412,7 +417,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudRenderer?.InventoryDialog.Close();
         }
 
-        if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight, (float)dt) &&
+        if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight) &&
             !_hudState.Chat.IsTyping && !chatUsedClick &&
             !this.HandleHudButtons(in input, context.WindowWidth, context.WindowHeight))
         {

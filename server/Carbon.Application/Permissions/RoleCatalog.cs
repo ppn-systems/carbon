@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Frozen;
+using System.Collections.Generic;
+using System.Linq;
 using Carbon.Abstractions.Permissions;
 
 namespace Carbon.Application.Permissions;
@@ -29,6 +31,7 @@ public sealed class RoleCatalog : IRoleCatalog
         ArgumentException.ThrowIfNullOrWhiteSpace(operatorRoleId);
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerRoleId);
         _roles = roles ?? throw new ArgumentNullException(nameof(roles));
+        this.RoleIds = [.. roles.Values.OrderBy(static r => r.Priority).ThenBy(static r => r.Id, StringComparer.Ordinal).Select(static r => r.Id)];
         this.DefaultRoleId = defaultRoleId;
         this.SingleplayerCheatsRoleId = singleplayerCheatsRoleId;
         this.OperatorRoleId = operatorRoleId;
@@ -45,7 +48,7 @@ public sealed class RoleCatalog : IRoleCatalog
             "player": {
               "priority": 0,
               "inherits": [],
-              "permissions": ["command.help", "command.pos", "command.seed", "command.list", "command.time.query", "command.mods"]
+              "permissions": ["command.help", "command.pos", "command.seed", "command.list", "command.time.query", "command.mods", "command.report"]
             },
             "moderator": {
               "priority": 10,
@@ -78,6 +81,9 @@ public sealed class RoleCatalog : IRoleCatalog
 
     /// <summary>Parses and compiles a <c>roles.json</c> document.</summary>
     public static RoleCatalog Parse(string json) => RoleCatalogCompiler.CompileFromJson(json);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> RoleIds { get; }
 
     /// <inheritdoc/>
     public string DefaultRoleId { get; }

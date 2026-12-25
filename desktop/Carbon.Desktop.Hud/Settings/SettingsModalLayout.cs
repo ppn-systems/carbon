@@ -30,6 +30,10 @@ internal static class SettingsModalLayout
     internal const float ControlsRowStep = 24f;
     internal const float ControlsCardHeight = 438f;
     internal const float OptionRowHeight = 36f;
+    internal const float AccountPanelH = 474f;
+    internal const float AccountFieldWidth = 400f;
+    internal const float AccountFieldTop = 72f;
+    internal const float AccountFieldStep = 76f;
 
     private const float OptionRowPitch = 40f;
     private const float OptionColumnWidth = (OptionsPanelW - (2f * UiMetrics.WindowInset) - UiMetrics.WindowCardGap) / 2f;
@@ -41,6 +45,7 @@ internal static class SettingsModalLayout
         {
             SettingsPage.Options => (OptionsPanelW, isSingleplayer ? DisplaySingleplayerPanelH : DisplayPanelH),
             SettingsPage.Audio => (OptionsPanelW, AudioPanelH),
+            SettingsPage.Account => (OptionsPanelW, AccountPanelH),
             SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
             SettingsPage.Mods => (ModsPanelW, ModsPanelH),
             SettingsPage.Menu or _ => (MenuPanelW, isSingleplayer ? MenuPanelH : MenuServerPanelH),
@@ -118,8 +123,26 @@ internal static class SettingsModalLayout
 
     internal static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 10f, oy + 268f, 440f, 42f);
 
+    /// <summary>Gets the Account button, which only a server's menu has.</summary>
+    internal static RectangleF GetMenuAccountRect(float ox, float oy) => new(ox + 10f, oy + 320f, 214f, 42f);
+
     /// <summary>Gets the Sign out button, which only a server's menu has.</summary>
-    internal static RectangleF GetMenuSignOutRect(float ox, float oy) => new(ox + 10f, oy + 320f, 440f, 42f);
+    internal static RectangleF GetMenuSignOutRect(float ox, float oy) => new(ox + 236f, oy + 320f, 214f, 42f);
+
+    /// <summary>Gets the Account page field <paramref name="index"/>: current, new, then the new one again.</summary>
+    internal static RectangleF GetAccountFieldRect(float ox, float oy, int index) =>
+        new(ox + ((OptionsPanelW - AccountFieldWidth) * 0.5f), oy + AccountFieldTop + (index * AccountFieldStep), AccountFieldWidth, 40f);
+
+    /// <summary>Gets the change button, in the column of the fields.</summary>
+    internal static RectangleF GetAccountChangeRect(float ox, float oy) =>
+        new(ox + ((OptionsPanelW - AccountFieldWidth) * 0.5f), oy + 282f, AccountFieldWidth, 40f);
+
+    /// <summary>Gets the button that signs other devices out, under the change button.</summary>
+    internal static RectangleF GetAccountSignOutOthersRect(float ox, float oy) =>
+        new(ox + ((OptionsPanelW - AccountFieldWidth) * 0.5f), oy + 330f, AccountFieldWidth, 40f);
+
+    /// <summary>Gets the line under the sign-out button: its hint, or what came of a request.</summary>
+    internal static RectangleF GetAccountStatusRect(float ox, float oy) => new(ox + 10f, oy + 374f, OptionsPanelW - 20f, 28f);
 
     internal static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page, bool isSingleplayer = false)
     {
@@ -130,6 +153,7 @@ internal static class SettingsModalLayout
             SettingsPage.Options when isSingleplayer => oy + DisplaySingleplayerPanelH - 56f,
             SettingsPage.Options => oy + DisplayPanelH - 56f,
             SettingsPage.Audio => oy + AudioPanelH - 56f,
+            SettingsPage.Account => oy + 418f,
             SettingsPage.Menu or _ => oy + 356f,
         };
         return new(ox + MathF.Floor((panelW - 260f) * 0.5f), y, 260f, 40f);

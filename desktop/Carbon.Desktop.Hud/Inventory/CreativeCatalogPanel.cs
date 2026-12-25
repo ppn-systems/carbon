@@ -36,13 +36,17 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
     private static readonly ColorRgba s_trashHoverFill = new(115, 28, 32, 240);
     private static readonly ColorRgba s_trashBorder = new(210, 76, 76, 230);
     private static readonly ColorRgba s_trashCrossFill = new(244, 96, 96, 255);
-    private static readonly ColorRgba s_searchIconColor = new(186, 198, 218, 235);
+    private static readonly ColorRgba s_tabRest = new(255, 255, 255, 8);
+    private static readonly ColorRgba s_tabHover = new(255, 255, 255, 24);
+    private static readonly ColorRgba s_tabActive = new(255, 255, 255, 36);
     private static readonly ColorRgba s_chestWood = new(156, 102, 52, 255);
     private static readonly ColorRgba s_chestLid = new(126, 80, 38, 255);
     private static readonly ColorRgba s_chestTrim = new(56, 36, 18, 255);
     private static readonly ColorRgba s_chestLock = new(244, 200, 76, 255);
 
-    private readonly ItemCardPopup _card = new();
+    private const float ActiveTabLine = 3f;
+
+    private readonly ItemCardPopup _card = new(comparesHeld: false);
     private readonly List<UiTextLine> _simpleTipLines = new(2);
 
     public bool TryHitTestSearchBox(Vector2 mousePos, in PlayerModalLayout layout, out bool clearClicked)
@@ -132,7 +136,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             }
 
             RectangleF tabRect = CreativeCatalogLayout.GetTabRect(in layout, t, active: false);
-            UiButton.Draw(spriteBatch, skin, in tabRect, UiButtonKind.Secondary, UiButton.Resolve(in tabRect, mouseScreenPos, state.PointerDown));
+            DrawTab(spriteBatch, skin, in tabRect, active: false, mouseScreenPos is { } point && tabRect.Contains(point));
         }
     }
 
@@ -145,7 +149,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
     {
         int active = (int)state.CreativeCatalog.ActiveCategory;
         RectangleF activeTab = CreativeCatalogLayout.GetTabRect(in layout, active, active: true);
-        UiButton.Draw(spriteBatch, skin, in activeTab, UiButtonKind.Primary, UiButtonState.Normal);
+        DrawTab(spriteBatch, skin, in activeTab, active: true, hovered: false);
 
         // Always draw the red Destroy-Item slot in the bottom-right gutter across all 8 tabs.
         RectangleF trash = CreativeCatalogLayout.GetDestroySlotRect(in layout);
@@ -177,21 +181,19 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             ItemCell.Draw(spriteBatch, skin, in slotRect, cell with { Hover = hovered });
         }
 
+        RectangleF divider = CreativeCatalogLayout.GetHotbarDividerRect(in layout);
+        skin.DrawEdge(spriteBatch, in divider, UiSide.Top, 1f, UiPalette.Hairline);
         RectangleF track = CreativeCatalogLayout.GetScrollbarTrackRect(in layout);
-        UiSurface.DrawCard(spriteBatch, skin, in track);
+        state.CreativeCatalog.ScrollBar.Draw(spriteBatch, skin, in track, state.CreativeCatalog.Rows, mouseScreenPos);
+    }
 
-        int maxScroll = state.CreativeCatalog.MaxScrollRow;
-        if (maxScroll > 0)
+    private static void DrawTab(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF tab, bool active, bool hovered)
+    {
+        skin.DrawFill(spriteBatch, in tab, UiPalette.GlassWindow);
+        skin.DrawFill(spriteBatch, in tab, active ? s_tabActive : hovered ? s_tabHover : s_tabRest);
+        if (active)
         {
-            RectangleF thumb = CreativeCatalogLayout.GetScrollbarThumbRect(
-                in layout,
-                state.CreativeCatalog.ScrollRow,
-                state.CreativeCatalog.TotalRows,
-                maxScroll);
-            UiButtonState thumbState = state.CreativeCatalog.IsDraggingScrollbar
-                ? UiButtonState.Pressed
-                : UiButton.Resolve(in thumb, mouseScreenPos, state.PointerDown);
-            UiButton.Draw(spriteBatch, skin, in thumb, UiButtonKind.Secondary, thumbState);
+            skin.DrawEdge(spriteBatch, in tab, UiSide.Top, ActiveTabLine, UiPalette.Ember);
         }
     }
 
@@ -216,7 +218,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             CreativeCatalogCategory cat = (CreativeCatalogCategory)t;
             if (cat == CreativeCatalogCategory.All)
             {
-                DrawMagnifierIcon(batch, center, MathF.Round(7f * s), s_searchIconColor, MathF.Max(1.5f, 2f * s));
+                DrawMagnifierIcon(batch, center, 7f, UiPalette.TextPrimary, 2f);
                 continue;
             }
 
@@ -264,10 +266,6 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             return drawn;
         }
 
-        // Hotbar divider line above the 9 hotbar slots + destroy slot.
-        RectangleF divider = CreativeCatalogLayout.GetHotbarDividerRect(in layout);
-        batch.FillRectangle(in divider, UiPalette.BorderSubtle);
-
         IReadOnlyList<ItemCatalogEntry> items = state.CreativeCatalog.GetFilteredItems(world.Items.Rules.ItemCatalog);
         int startIdx = state.CreativeCatalog.ScrollRow * CreativeCatalogState.GridColumns;
         for (int slot = 0; slot < CreativeCatalogState.VisibleSlots && startIdx + slot < items.Count; slot++)
@@ -276,24 +274,6 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             ItemCellState cell = ItemCellState.OfStack(world.Items.Rules, items[startIdx + slot].Id);
             ItemCell.DrawIcon(batch, art, in rect, in cell, animTime, quality);
             drawn += art is null ? 0 : 1;
-        }
-
-        int maxScroll = state.CreativeCatalog.MaxScrollRow;
-        if (maxScroll > 0)
-        {
-            RectangleF thumb = CreativeCatalogLayout.GetScrollbarThumbRect(
-                in layout,
-                state.CreativeCatalog.ScrollRow,
-                state.CreativeCatalog.TotalRows,
-                maxScroll);
-            float midY = thumb.Y + (thumb.Height * 0.5f);
-            float gripW = thumb.Width * 0.45f;
-            float cx = thumb.X + (thumb.Width * 0.5f);
-            for (int g = -1; g <= 1; g++)
-            {
-                float gy = midY + (g * MathF.Round(4f * s));
-                batch.DrawLine(new Vector2(cx - gripW, gy), new Vector2(cx + gripW, gy), UiPalette.BorderOuter, 1f);
-            }
         }
 
         return drawn;
@@ -341,6 +321,9 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
     }
 
     public void HideCard() => _card.Hide();
+
+    /// <summary>Gets what the card of the catalog item under the pointer says.</summary>
+    internal ItemCardContent CardContent => _card.Content;
 
     /// <summary>Draws the tip of the hovered tab or destroy slot, or the card of the hovered catalog item.</summary>
     public void DrawCard(in HudWindowFrame frame, in PlayerModalLayout layout)
@@ -466,14 +449,10 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
 
     private static void DrawMagnifierIcon(GeometryBatch batch, Vector2 center, float radius, ColorRgba color, float thickness)
     {
-        Vector2 lensCenter = center + new Vector2(-radius * 0.25f, -radius * 0.25f);
-        batch.DrawCircle(lensCenter, radius, color, 14, thickness);
-        Vector2 dir = Vector2.Normalize(new Vector2(1f, 1f));
-        batch.DrawLine(
-            lensCenter + (dir * (radius * 0.85f)),
-            lensCenter + (dir * (radius * 2.0f)),
-            color,
-            thickness * 1.15f);
+        Vector2 lens = center - new Vector2(radius * 0.25f, radius * 0.25f);
+        batch.DrawCircle(lens, radius, color, 14, thickness);
+        Vector2 handle = Vector2.Normalize(Vector2.One);
+        batch.DrawLine(lens + (handle * (radius * 0.85f)), lens + (handle * (radius * 2f)), color, thickness * 1.15f);
     }
 
     private static void DrawCrossIcon(GeometryBatch batch, Vector2 center, float halfSpan, ColorRgba color, float thickness)

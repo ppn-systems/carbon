@@ -108,17 +108,13 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
     /// <param name="input">This frame's input.</param>
     /// <param name="width">Viewport width.</param>
     /// <param name="height">Viewport height.</param>
-    /// <param name="dt">Frame seconds, for the caret.</param>
-    public void HandleWindowInput(in DesktopInputFrame input, int width, int height, float dt)
+    public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
         if (_hud.State.Mail is not { } contents)
         {
             return;
         }
 
-        this.View.Recipient.Step(dt);
-        this.View.Message.Step(dt);
-        this.View.Gold.Step(dt);
         if (this.View.Tab == MailTab.Inbox && input.ScrollSlotDelta != 0)
         {
             this.Turn(contents, Math.Sign(input.ScrollSlotDelta));
@@ -300,5 +296,5 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
 
     private bool IsNear() => StationReach.IsNearStructure(
         _session.ChunkWorld.Buildings, _session.LocalPlayerInterpolatedPosition, _session.ChunkWorld.TileSize,
-        StructureKind.Mailbox, StructureKind.Mailbox, StationReach.MailboxTiles + CloseSlackTiles);
+        StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox).Widened(CloseSlackTiles).WholeTiles);
 }

@@ -9,6 +9,8 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
+using Carbon.Application.Commands.Binding;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -41,15 +43,19 @@ public sealed class LifecycleCommands
         _treeSynchronizer = treeSynchronizer;
     }
 
-    /// <summary>Creates the lifecycle command descriptors and handlers.</summary>
-    public IReadOnlyList<ISlashCommand> CreateCommands() =>
+    /// <summary>Creates the lifecycle commands.</summary>
+    internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder) =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("reload", [], "/reload", CommandPermissions.Reload), this.ExecuteReloadAsync),
-        new DelegateSlashCommand(new CommandDescriptor("save", [], "/save", CommandPermissions.Save), this.ExecuteSaveAsync),
-        new DelegateSlashCommand(new CommandDescriptor("stop", [], "/stop [seconds|cancel]", CommandPermissions.Stop), this.ExecuteStopAsync),
+        new BuiltInSlashCommand(binder, "reload", CommandPermissions.Reload, CommandGrammar.Bare, this.ExecuteReloadAsync),
+        new BuiltInSlashCommand(binder, "save", CommandPermissions.Save, CommandGrammar.Bare, this.ExecuteSaveAsync),
+        new BuiltInSlashCommand(binder, "stop", CommandPermissions.Stop, new CommandGrammar(
+            [
+                CommandParameter.Optional("seconds", CommandArgumentKind.Number, ArgumentReaders.StopDelay(CancelArgument))
+                    with { Words = [CancelArgument] },
+            ]), this.ExecuteStopAsync),
     ];
 
-    private Task<CommandOutcome> ExecuteReloadAsync(CommandInvocation invocation, CancellationToken ct)
+    private Task<CommandOutcome> ExecuteReloadAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
         uint version = 0U;
         if (_lifecycle is not null)
@@ -66,22 +72,17 @@ public sealed class LifecycleCommands
         return Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.ConfigReloaded, version.ToString(CultureInfo.InvariantCulture)));
     }
 
-    private async Task<CommandOutcome> ExecuteSaveAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteSaveAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
         await _simulationLoop.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
         return CommandOutcome.Ok(CommandFeedbackCode.WorldSaved);
     }
 
-    private async Task<CommandOutcome> ExecuteStopAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteStopAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length > 1)
+        if (arguments.Word("seconds") is { } delay)
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/stop [seconds|cancel]");
-        }
-
-        if (invocation.Args.Length == 1)
-        {
-            return this.ScheduleStop(invocation.Args[0]);
+            return this.ScheduleStop(delay);
         }
 
         await _simulationLoop.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
@@ -89,24 +90,17 @@ public sealed class LifecycleCommands
         return CommandOutcome.Ok(CommandFeedbackCode.ServerStopping);
     }
 
+    // The word has been read by the binder: a delay in range, or the word that cancels.
     private CommandOutcome ScheduleStop(string argument)
     {
-        if (_countdown is not null && string.Equals(argument, CancelArgument, StringComparison.OrdinalIgnoreCase))
-        {
-            // The announcement every player gets is the answer, as for /say; the same when a stop is scheduled.
-            return _countdown.Cancel()
-                ? new CommandOutcome(CommandFeedbackCode.None, IsError: false)
-                : CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, argument, CommandFeedbackTokens.Valid);
-        }
+        bool done = _countdown is not null &&
+            (string.Equals(argument, CancelArgument, StringComparison.OrdinalIgnoreCase)
+                ? _countdown.Cancel()
+                : _countdown.Start(int.Parse(argument, NumberStyles.None, CultureInfo.InvariantCulture)));
 
-        return _countdown is not null &&
-            int.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out int seconds) &&
-            seconds is >= StopCountdown.MinSeconds and <= StopCountdown.MaxSeconds &&
-            _countdown.Start(seconds)
-                ? new CommandOutcome(CommandFeedbackCode.None, IsError: false)
-                : CommandOutcome.Fail(
-                    CommandFeedbackCode.InvalidArgument,
-                    argument,
-                    string.Create(CultureInfo.InvariantCulture, $"{StopCountdown.MinSeconds}..{StopCountdown.MaxSeconds} | {CancelArgument}"));
+        // The announcement every player gets is the answer, as for /say; the same when a stop is cancelled.
+        return done
+            ? new CommandOutcome(CommandFeedbackCode.None, IsError: false)
+            : CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, argument, CommandFeedbackTokens.Valid);
     }
 }

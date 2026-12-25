@@ -21,7 +21,7 @@ internal static class UiPreviews
     }.ToFrozenSet(StringComparer.Ordinal);
 
     // Values with an argument after the colon (a slot, an icon index, a title id).
-    private static readonly string[] s_prefixes = ["inventory-destroy:", "inventory-split:", "inventory-tooltip:", "item-break:", "status-details:", "status-hover:", "title:"];
+    private static readonly string[] s_prefixes = ["focus:", "inventory-destroy:", "inventory-split:", "inventory-tooltip:", "item-break:", "status-details:", "status-hover:", "title:"];
 
     /// <summary>Gets whether <paramref name="preview"/> names a state the client can draw.</summary>
     public static bool Knows(string preview)

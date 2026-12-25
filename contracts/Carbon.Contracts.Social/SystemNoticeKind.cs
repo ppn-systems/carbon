@@ -259,4 +259,13 @@ public enum SystemNoticeKind : byte
 
     /// <summary>An emptied crypt chest nearby holds loot again (ADR-126 D5). Args: none.</summary>
     CryptChestRefilled = 105,
+
+    /// <summary>A player was reported; sent to those who may mute. Args: the reporter, the reported player, the reason.</summary>
+    PlayerReported = 106,
+
+    /// <summary>
+    /// A reward's money does not fit in the wallet (ADR-120): what the player asked for is refused, what comes by itself
+    /// waits. Args: the currency (<c>gold</c> or <c>diamond</c>), the amount that needs room.
+    /// </summary>
+    WalletFull = 107,
 }

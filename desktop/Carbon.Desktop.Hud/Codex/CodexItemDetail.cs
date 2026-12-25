@@ -47,7 +47,7 @@ internal sealed class CodexItemDetail
         Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(carried);
         ItemSlot sample = Sample(world, itemId);
-        _card.Fill(world.Items, world.Foods, in sample, -1, carried, heldSlot: -1);
+        _card.Fill(world.Items, world.Foods, in sample, -1, carried, heldSlot: -1, skills: world.Skills.Current);
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)

@@ -2,8 +2,6 @@
 
 using System;
 using System.IO;
-using System.Text;
-using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
 
@@ -13,15 +11,10 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 /// </summary>
 internal static class UiSettingsStore
 {
-    private static readonly string s_configDirectory = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Carbon");
-
-    private static readonly string s_settingsPath = Path.Combine(s_configDirectory, "settings.ini");
+    private static readonly string s_settingsPath = PlayerDataFolder.Of("settings.ini");
 
     public static UiSettings LoadOrDefault(string? filePath = null)
     {
-        string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
         UiSettings settings = new();
         if (!string.IsNullOrWhiteSpace(filePath))
         {
@@ -30,18 +23,12 @@ internal static class UiSettingsStore
 
         try
         {
-            if (File.Exists(path))
-            {
-                settings.Apply(IniDocument.Load(path));
-            }
+            settings.Apply(Open(filePath).Read());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Keep default settings if local config directory is read-only.
-        }
-        catch (IniFormatException ex)
-        {
-            Console.Error.WriteLine($"[Settings] Ignoring malformed settings file: {ex.Message}");
+            Console.Error.WriteLine($"[Settings] The settings file cannot be read, using the defaults: {ex.Message}");
+            settings.MissedFile = true;
         }
 
         return settings;
@@ -49,89 +36,52 @@ internal static class UiSettingsStore
 
     public static WindowPreferences LoadWindow(string? filePath = null)
     {
-        string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
         try
         {
-            if (File.Exists(path))
-            {
-                return WindowPreferences.Read(IniDocument.Load(path));
-            }
+            return WindowPreferences.Read(Open(filePath).Read());
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // LoadOrDefault reports a malformed file; an unreadable one leaves the defaults.
+            // LoadOrDefault reports it.
+            return new WindowPreferences();
         }
-
-        return new WindowPreferences();
     }
 
     public static void Save(UiSettings settings, string? filePath = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        string path = !string.IsNullOrWhiteSpace(filePath)
-            ? filePath
-            : !string.IsNullOrWhiteSpace(settings.SourcePath)
-                ? settings.SourcePath
-                : s_settingsPath;
-        Write(settings, LoadWindow(path), path);
+        PlayerIniFile file = Open(string.IsNullOrWhiteSpace(filePath) ? settings.SourcePath : filePath);
+        try
+        {
+            Write(file, settings, WindowPreferences.Read(file.Read()), settings.MissedFile);
+            settings.MissedFile = false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"[Settings] Not saved: {ex.Message}");
+        }
     }
 
     public static void SaveWindow(WindowPreferences window, string? filePath = null)
     {
         ArgumentNullException.ThrowIfNull(window);
-        string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
-
-        // The window saves on its own, also on close: it must not replace a file it cannot read with defaults.
-        UiSettings settings = new();
+        PlayerIniFile file = Open(filePath);
         try
         {
-            if (File.Exists(path))
-            {
-                settings.Apply(IniDocument.Load(path));
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException)
-        {
-            Console.Error.WriteLine($"[Settings] Window not saved, the settings file cannot be read: {ex.Message}");
-            return;
-        }
-
-        Write(settings, window, path);
-    }
-
-    private static void Write(UiSettings settings, WindowPreferences window, string path)
-    {
-        string? tmpPath = null;
-
-        try
-        {
-            string? dir = Path.GetDirectoryName(path);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                _ = Directory.CreateDirectory(dir);
-            }
-
-            tmpPath = $"{path}.{Guid.NewGuid():N}.tmp";
-            File.WriteAllLines(tmpPath, [.. settings.ToIniLines(), string.Empty, .. window.ToIniLines()], new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            File.Move(tmpPath, path, overwrite: true);
-            tmpPath = null;
+            // The window saves on its own, also on close: the other sections stay as the file has them.
+            UiSettings settings = new();
+            settings.Apply(file.Read());
+            Write(file, settings, window, keepCopy: false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Ignore disk write failure on restricted environments.
-        }
-        finally
-        {
-            if (tmpPath is not null && File.Exists(tmpPath))
-            {
-                try
-                {
-                    File.Delete(tmpPath);
-                }
-                catch (IOException)
-                {
-                }
-            }
+            Console.Error.WriteLine($"[Settings] Window not saved: {ex.Message}");
         }
     }
+
+    private static PlayerIniFile Open(string? filePath) =>
+        new(string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath);
+
+    private static void Write(PlayerIniFile file, UiSettings settings, WindowPreferences window, bool keepCopy) =>
+        file.Write([.. settings.ToIniLines(), string.Empty, .. window.ToIniLines()], keepCopy);
 }

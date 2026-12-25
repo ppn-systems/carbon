@@ -233,11 +233,10 @@ public sealed class SocialModalState
         return false;
     }
 
-    /// <summary>Advances focus caret blink, and search debounce.</summary>
+    /// <summary>Advances the search debounce.</summary>
     public void Step(float dt)
     {
         float safeDt = Math.Max(0f, dt);
-        this.FocusedInput?.Step(safeDt);
 
         if (_directorySearchDelay > 0f)
         {

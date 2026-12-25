@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using System;
 using Carbon.Contracts.Common;
@@ -40,7 +43,6 @@ using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Travel;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
@@ -56,6 +58,7 @@ using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -352,6 +355,64 @@ public sealed class WindowAllocationTests : IDisposable
             widget.DrawText(_sprites, _skin, _fonts, Width, Height, chat);
             _sprites.End();
         }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void Inventory_WithAnItemHovered_AllocatesNothing()
+    {
+        this.PutInBag(9, StarterGameCatalog.IronSword, upgradeLevel: 3);
+        HudUiState state = new();
+        InventoryModalWidget widget = new(state);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: false);
+        RectangleF slot = InventoryModalLayout.GetSlotRect(in layout, 9);
+        Vector2 mouse = new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
+        HudWindowFrame frame = this.WindowFrame(mouse);
+
+        this.Allocated(() =>
+        {
+            _sprites.Begin(DepthSortMode.Immediate);
+            widget.DrawSkin(_sprites, _skin, _world, Width, Height, mouse);
+            _sprites.End();
+            _geometry.Begin(Matrix4x4.Identity);
+            int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, mouse, 1f, GraphicsQuality.High, _font);
+            _geometry.End();
+            _sprites.Begin(DepthSortMode.Immediate);
+            widget.DrawText(_sprites, _skin, _fonts!, _world, Width, Height, mouse);
+            _sprites.End();
+            widget.DrawCard(in frame, hovered);
+        }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void CreativeCatalog_WithAnItemHovered_AllocatesNothing()
+    {
+        HudUiState state = new() { IsCreativeMode = true };
+        CreativeCatalogPanel panel = new(state);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
+        RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, 2);
+        Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
+        HudWindowFrame frame = this.WindowFrame(mouse);
+
+        this.Allocated(() =>
+        {
+            _sprites.Begin(DepthSortMode.Immediate);
+            panel.DrawSkin(_sprites, _skin, _world, in layout, mouse);
+            _sprites.End();
+            _geometry.Begin(Matrix4x4.Identity);
+            _ = panel.DrawGeometry(_geometry, _world, null, in layout, 1f, GraphicsQuality.High);
+            _geometry.End();
+            _sprites.Begin(DepthSortMode.Immediate);
+            panel.DrawText(_sprites, _skin, _font, _font, in layout, UiPalette.TextOutline);
+            _sprites.End();
+            panel.DrawCard(in frame, in layout);
+        }).Should().Be(0L);
+    }
+
+    private HudWindowFrame WindowFrame(Vector2 mouse)
+    {
+        _fonts ??= new GameFontSet(_font);
+        return new HudWindowFrame(
+            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, AnimTime: 5f, TransitionAlpha: 1f);
     }
 
     [Fact]

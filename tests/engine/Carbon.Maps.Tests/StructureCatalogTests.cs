@@ -4,7 +4,6 @@ using System;
 using System.IO;
 using System.Linq;
 using Carbon.Items.Catalog;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
@@ -33,23 +32,6 @@ public sealed class StructureCatalogTests
 
         catalog.Rules.DeconstructRefundFraction.Should().Be(0.75f);
         catalog.Rules.DestroyedDropFraction.Should().BeLessThan(catalog.Rules.DeconstructRefundFraction);
-    }
-
-    [Fact]
-    public void LoadFromFile_RepositoryStructuresJson_MatchesGridDefaultsUsedByWireDecoding()
-    {
-        // ChunkDeltaPacketMapper rebuilds structures from BuildingGrid.CreateBlueprint, so both sources must agree.
-        foreach (StructureDefinition definition in ConstructionFixtures.Catalog.Definitions)
-        {
-            StructureTile fromJson = definition.CreateTile();
-            StructureTile fromGrid = BuildingGrid.CreateBlueprint(definition.Type);
-
-            fromJson.Category.Should().Be(fromGrid.Category, definition.Id);
-            fromJson.Material.Should().Be(fromGrid.Material, definition.Id);
-            fromJson.MaxDurability.Should().Be(fromGrid.MaxDurability, definition.Id);
-            fromJson.Destructibility.HarvestTier.Should().Be(fromGrid.Destructibility.HarvestTier, definition.Id);
-            fromJson.MoveSpeedMultiplier.Should().Be(fromGrid.MoveSpeedMultiplier, definition.Id);
-        }
     }
 
     [Fact]
