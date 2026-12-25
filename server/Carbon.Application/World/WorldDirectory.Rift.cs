@@ -3,12 +3,12 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -69,13 +69,8 @@ public sealed partial class WorldDirectory
 
         try
         {
-            _ = await this.ExecuteWorldTransferAsync(
-                connectionId,
-                _defaultWorldId,
-                requirePortalTile: null,
-                this.DefaultWorld.DefaultSpawnWorldPosition,
-                notifyOutbound: true,
-                CancellationToken.None).ConfigureAwait(false);
+            _ = await _transfers.TravelAsync(
+                new WorldJourney(connectionId, _defaultWorldId, WorldTransferPurpose.Rift) { Destination = this.DefaultWorld.DefaultSpawnWorldPosition }).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -509,14 +504,8 @@ public sealed partial class WorldDirectory
                     Vector2 entry = new((x + 0.5f) * rift.TileSize, (y + 0.5f) * rift.TileSize);
                     try
                     {
-                        WorldTransferOutcome transfer = await this.ExecuteWorldTransferAsync(
-                            connections[i],
-                            rift.WorldId,
-                            requirePortalTile: null,
-                            entry,
-                            notifyOutbound: true,
-                            CancellationToken.None,
-                            intoRift: true).ConfigureAwait(false);
+                        WorldTransferOutcome transfer = await _transfers.TravelAsync(
+                            new WorldJourney(connections[i], rift.WorldId, WorldTransferPurpose.Rift) { Destination = entry }).ConfigureAwait(false);
                         if (transfer.Status == OpStatus.Ok)
                         {
                             arrived.Add(going[i].Id);

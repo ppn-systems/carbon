@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Items.Tower;
@@ -56,13 +56,8 @@ public sealed partial class WorldDirectory
 
         try
         {
-            _ = await this.ExecuteWorldTransferAsync(
-                connectionId,
-                _defaultWorldId,
-                requirePortalTile: null,
-                this.DefaultWorld.DefaultSpawnWorldPosition,
-                notifyOutbound: true,
-                CancellationToken.None).ConfigureAwait(false);
+            _ = await _transfers.TravelAsync(
+                new WorldJourney(connectionId, _defaultWorldId, WorldTransferPurpose.Tower) { Destination = this.DefaultWorld.DefaultSpawnWorldPosition }).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -148,14 +143,8 @@ public sealed partial class WorldDirectory
         bool started = false;
         try
         {
-            WorldTransferOutcome transfer = await this.ExecuteWorldTransferAsync(
-                connectionId,
-                tower.WorldId,
-                requirePortalTile: null,
-                entry,
-                notifyOutbound: true,
-                CancellationToken.None,
-                intoTower: true).ConfigureAwait(false);
+            WorldTransferOutcome transfer = await _transfers.TravelAsync(
+                new WorldJourney(connectionId, tower.WorldId, WorldTransferPurpose.Tower) { Destination = entry }).ConfigureAwait(false);
             started = transfer.Status == OpStatus.Ok && tower.StartTowerRun(characterId, connectionId);
         }
         finally

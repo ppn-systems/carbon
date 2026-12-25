@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
@@ -55,14 +55,8 @@ public sealed partial class WorldDirectory : IWorldGuildWarService
             {
                 if (ReferenceEquals(source, battlefield))
                 {
-                    _ = await this.ExecuteWorldTransferAsync(
-                        move.ConnectionId,
-                        home.WorldId,
-                        requirePortalTile: null,
-                        new Vector2(home.PositionX, home.PositionY),
-                        notifyOutbound: true,
-                        CancellationToken.None,
-                        war: true).ConfigureAwait(false);
+                    _ = await _transfers.TravelAsync(
+                        new WorldJourney(move.ConnectionId, home.WorldId, WorldTransferPurpose.War) { Destination = new Vector2(home.PositionX, home.PositionY) }).ConfigureAwait(false);
                 }
 
                 return;
@@ -72,15 +66,8 @@ public sealed partial class WorldDirectory : IWorldGuildWarService
             {
                 (int x, int y) = WarfieldLayout.GetCampTile(move.Arena, move.Side);
                 Vector2 camp = new((x + 0.5f) * battlefield.TileSize, (y + 0.5f) * battlefield.TileSize);
-                WorldTransferOutcome transfer = await this.ExecuteWorldTransferAsync(
-                    move.ConnectionId,
-                    battlefield.WorldId,
-                    requirePortalTile: null,
-                    camp,
-                    notifyOutbound: true,
-                    CancellationToken.None,
-                    war: true,
-                    warMatchId: move.MatchId).ConfigureAwait(false);
+                WorldTransferOutcome transfer = await _transfers.TravelAsync(
+                    new WorldJourney(move.ConnectionId, battlefield.WorldId, WorldTransferPurpose.War) { Destination = camp, WarMatchId = move.MatchId }).ConfigureAwait(false);
                 arrived = transfer.Status == OpStatus.Ok;
             }
         }
