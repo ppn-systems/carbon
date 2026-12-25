@@ -6,6 +6,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Menu.Joining;
 using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -324,7 +325,7 @@ internal sealed class ServerJoinView
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, GameServer server, string profileName)
     {
         ColorRgba black = UiPalette.TextOutline;
-        UiText.DrawCenteredText(spriteBatch, font, ServerSelectScene.DisplayName(server), in _serverRect, UiPalette.TextMuted, black, 0.92f);
+        UiText.DrawCenteredText(spriteBatch, font, ServerNameWording.Of(server), in _serverRect, UiPalette.TextMuted, black, 0.92f);
 
         _backButton.DrawText(spriteBatch, font);
 
