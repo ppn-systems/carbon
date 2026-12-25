@@ -30,7 +30,7 @@ internal sealed class PillarLampRenderer
     private static readonly ColorRgba s_glass = new(0xFF, 0xC6, 0x6B);
     private static readonly ColorRgba s_core = new(0xFF, 0xF0, 0xC0);
 
-    private static readonly StationLight s_light = new(default, 140f, 0.70f, new ColorRgba(0xFF, 0xC4, 0x40), 0.03f);
+    private static readonly StationLight s_light = new(default, 140f, 0.55f, new ColorRgba(0xFF, 0xB2, 0x56), 0.03f);
 
     private readonly VisibleStructureEffectIndex _index = new(StructureKind.RoofPillar);
     private readonly List<(int Tx, int Ty)> _lanterns = [];

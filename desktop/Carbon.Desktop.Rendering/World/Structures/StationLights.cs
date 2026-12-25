@@ -18,7 +18,7 @@ internal static class StationLights
     private const float FireFlicker = 0.07f;
     private const float LampFlicker = 0.03f;
 
-    private static readonly ColorRgba s_fire = new(0xFF, 0xC4, 0x40);
+    private static readonly ColorRgba s_fire = new(0xFF, 0xB2, 0x56);
     private static readonly ColorRgba s_waystone = new(0x6F, 0xC8, 0xFF);
     private static readonly ColorRgba s_star = new(0xFF, 0x6A, 0x5A);
     private static readonly ColorRgba s_pumpkin = new(0xFF, 0x9A, 0x3C);

@@ -29,8 +29,8 @@ internal sealed class RainField
     private const float Margin = 16f;
     private const double HomeSpread = 4096d;
 
-    private static readonly ColorRgba s_near = new(0xB4, 0xCB, 0xE4, 110);
-    private static readonly ColorRgba s_far = new(0xB4, 0xCB, 0xE4, 55);
+    private static readonly ColorRgba s_near = new(0xC4, 0xDA, 0xF2, 175);
+    private static readonly ColorRgba s_far = new(0xC4, 0xDA, 0xF2, 100);
 
     // The way a unit of speed has carried a streak since the start; integrated, so a change of wind bends its path.
     private double _driftX;
@@ -88,7 +88,7 @@ internal sealed class RainField
             if (bands)
             {
                 float band = (MathF.Floor(head.X / BandWidth) + 0.5f) * BandWidth;
-                float density = 0.45f + (0.8f * WindField.Gust(time, new Vector2(band, head.Y)));
+                float density = 0.65f + (0.8f * WindField.Gust(time, new Vector2(band, head.Y)));
                 shown = Math.Clamp((density - (AmbientAnimator.Hash01(63u, i) * 0.8f)) * 4f, 0f, 1f);
                 if (shown <= 0f)
                 {
@@ -96,7 +96,7 @@ internal sealed class RainField
                 }
             }
 
-            float length = 8f + (AmbientAnimator.Hash01(64u, i) * 4f);
+            float length = 13f + (AmbientAnimator.Hash01(64u, i) * 7f);
             Vector2 foot = WildPixels.Snap(head, cell);
             Vector2 top = foot - (this.Axis * length);
             quad[0] = top;

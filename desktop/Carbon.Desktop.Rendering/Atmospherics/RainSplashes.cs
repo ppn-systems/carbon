@@ -26,8 +26,8 @@ internal static class RainSplashes
 
     private const double HomeSpread = 4096d;
 
-    private static readonly ColorRgba s_land = new(0xBF, 0xD4, 0xE6, 190);
-    private static readonly ColorRgba s_ring = new(0x9D, 0xB7, 0xD0, 190);
+    private static readonly ColorRgba s_land = new(0xD6, 0xE8, 0xF8, 230);
+    private static readonly ColorRgba s_ring = new(0xB4, 0xD0, 0xEA, 220);
 
     /// <summary>Gets where place <paramref name="i"/> is now and how old its drop is, in seconds.</summary>
     public static (Vector2 At, float Age) PlaceOf(int i, float time, in RectangleF window)

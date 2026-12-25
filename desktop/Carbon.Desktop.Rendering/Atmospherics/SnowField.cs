@@ -22,7 +22,7 @@ internal static class SnowField
     private const float Margin = 8f;
     private const double HomeSpread = 4096d;
 
-    private static readonly ColorRgba s_flake = new(0xEE, 0xF4, 0xFA, 220);
+    private static readonly ColorRgba s_flake = new(0xF4, 0xF9, 0xFF, 240);
 
     /// <summary>Gets where flake <paramref name="i"/> is.</summary>
     public static Vector2 PositionOf(int i, float time, bool straight, in RectangleF window)
@@ -45,7 +45,7 @@ internal static class SnowField
         for (int i = 0; i < count; i++)
         {
             Vector2 at = WildPixels.Snap(PositionOf(i, time, straight, in window), cell);
-            float side = (i % 3) == 0 ? cell * 2f : cell;
+            float side = (i % 3) == 0 ? cell : cell * 2f;
             batch.FillRectangle(new RectangleF(at.X, at.Y, side, side), s_flake);
         }
     }
