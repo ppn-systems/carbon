@@ -2,33 +2,40 @@
 
 using System;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
 
 namespace Carbon.Maps.Building;
 
 /// <summary>
 /// Whether a piece holds a player prisoner (ADR-136 D3). A player is walled in when the tiles they can walk to, with
 /// every door counted as open, are a closed area of at most <see cref="RoomDetector.DefaultMaxRoomTiles"/> without a
-/// ladder, cave mouth or portal. Structures and rock close it; trees and boulders, which can be harvested, do not.
+/// ladder, cave mouth or portal. Rock, cliffs and what others built close it; water, which every hero swims, trees and
+/// boulders, which can be harvested, and pieces the player may change themselves do not.
 /// </summary>
 internal sealed class Confinement
 {
     private readonly BuildingGrid _grid;
     private readonly IConstructionEnvironment _environment;
+    private readonly PlacementValidator _structures;
+    private readonly BuildAuthority _authority;
 
-    public Confinement(BuildingGrid grid, IConstructionEnvironment environment)
+    public Confinement(BuildingGrid grid, IConstructionEnvironment environment, PlacementValidator structures, BuildAuthority authority)
     {
         _grid = grid;
         _environment = environment;
+        _structures = structures;
+        _authority = authority;
     }
 
     /// <summary>
-    /// Gets whether the piece on the tile is one a walled-in player at the given tile may break: solid, holding nothing,
-    /// and part of what closes them in. Allocates nothing.
+    /// Gets whether the piece on the tile is one the walled-in actor may break: solid, holding nothing, and part of what
+    /// closes them in. Allocates nothing.
     /// </summary>
-    public bool IsHeldBy(int playerTileX, int playerTileY, int pieceX, int pieceY)
+    public bool IsHeldBy(in BuildActor actor, int pieceX, int pieceY)
     {
         if (!_grid.TryGetStructure(pieceX, pieceY, out StructureTile piece) ||
             !piece.IsOccupied ||
@@ -38,8 +45,8 @@ internal sealed class Confinement
             return false;
         }
 
-        Walls walls = new(this, pieceX, pieceY);
-        return RoomDetector.IsAreaClosed(playerTileX, playerTileY, ref walls) && walls.ReachesPiece;
+        Walls walls = new(this, actor, pieceX, pieceY);
+        return RoomDetector.IsAreaClosed(actor.TileX, actor.TileY, ref walls) && walls.ReachesPiece;
     }
 
     // A door opens, so it bars nobody who is looking for a way out.
@@ -48,9 +55,9 @@ internal sealed class Confinement
     private static bool Stores(StructureKind kind) =>
         kind is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.Furnace;
 
-    private AreaStep Judge(int fromX, int fromY, int toX, int toY)
+    // Steps as movement takes them: a bridge deck carries over anything, a hero swims, and a jump climbs or drops one level.
+    private AreaStep Judge(in BuildActor actor, int fromX, int fromY, int toX, int toY)
     {
-        bool isDeck = false;
         if (_grid.TryGetStructure(toX, toY, out StructureTile structure) && structure.IsOccupied)
         {
             if (structure.Type is StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.AirshipBalloon)
@@ -58,35 +65,44 @@ internal sealed class Confinement
                 return AreaStep.WayOut;
             }
 
-            if (Bars(in structure))
+            if (Bars(in structure) && !this.MayChange(actor, toX, toY))
             {
                 return AreaStep.Closed;
             }
-
-            isDeck = structure.Category == StructureCategory.Floor && structure.MoveSpeedMultiplier > 0f;
         }
 
-        if (isDeck)
+        if (_grid.IsBridgeAt(toX, toY))
         {
             return AreaStep.Open;
         }
 
         MapTile to = _environment.GetTerrain(toX, toY);
-        MapTile from = _environment.GetTerrain(fromX, fromY);
+        if (to.IsSolid && !WaterWading.IsWater(to.Biome))
+        {
+            return AreaStep.Closed;
+        }
 
-        // A jump climbs or drops one level; a greater step is a cliff.
-        return to.IsSolid || Math.Abs(to.HeightLevel - from.HeightLevel) > 1 ? AreaStep.Closed : AreaStep.Open;
+        return !_grid.IsBridgeAt(fromX, fromY) && Math.Abs(to.HeightLevel - _environment.GetTerrain(fromX, fromY).HeightLevel) > 1
+            ? AreaStep.Closed
+            : AreaStep.Open;
     }
+
+    // What the player may take down themselves holds nobody: walling oneself in against another's house gives no right.
+    private bool MayChange(in BuildActor actor, int tileX, int tileY) =>
+        _structures.TryResolveStructure(tileX, tileY, out ResolvedStructure piece) &&
+        _authority.Judge(actor, piece.Record.OwnerId, piece.AnchorX, piece.AnchorY, piece.Width, piece.Height) == BuildOutcomeCode.Ok;
 
     private struct Walls : IAreaBoundary
     {
         private readonly Confinement _confinement;
+        private readonly BuildActor _actor;
         private readonly int _pieceX;
         private readonly int _pieceY;
 
-        public Walls(Confinement confinement, int pieceX, int pieceY)
+        public Walls(Confinement confinement, in BuildActor actor, int pieceX, int pieceY)
         {
             _confinement = confinement;
+            _actor = actor;
             _pieceX = pieceX;
             _pieceY = pieceY;
         }
@@ -96,7 +112,7 @@ internal sealed class Confinement
         public AreaStep Judge(int fromX, int fromY, int toX, int toY)
         {
             this.ReachesPiece |= toX == _pieceX && toY == _pieceY;
-            return _confinement.Judge(fromX, fromY, toX, toY);
+            return _confinement.Judge(_actor, fromX, fromY, toX, toY);
         }
     }
 }

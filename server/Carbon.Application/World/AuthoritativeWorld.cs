@@ -418,7 +418,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _entropy,
             _clock,
             _groundLoot,
-            _construction,
+            new StructureBlowService(_construction, _tables, _outbound),
             _outbound,
             _flusher.DirtyChunks,
             this.AppendTileRecipientsLocked,

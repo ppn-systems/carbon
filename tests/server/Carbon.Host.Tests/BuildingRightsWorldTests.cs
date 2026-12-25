@@ -85,6 +85,19 @@ public sealed class BuildingRightsWorldTests
     }
 
     [Fact]
+    public async Task Swing_TheOwnerAtTheirChestThroughTheirWall_LeavesItWhole()
+    {
+        HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
+        (ulong owner, Guid character) = home.Enter(1, 4, "stone_axe");
+        home.Place(character, 2, 4, StructureKind.WoodWall);
+        home.Place(character, 3, 4, StructureKind.WoodChest);
+
+        home.Swing(owner, 3, 4);
+
+        home.IsWhole(3, 4).Should().BeTrue("a blow needs sight, the owner's too");
+    }
+
+    [Fact]
     public async Task Swing_TheOwnerAtTheirOwnChest_DamagesIt()
     {
         HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);

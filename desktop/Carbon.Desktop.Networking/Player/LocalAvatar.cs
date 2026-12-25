@@ -50,11 +50,22 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
         _swungSeconds = nowSeconds;
     }
 
-    /// <summary>Gets whether the hero's last swing aimed at the tile a moment ago.</summary>
-    public bool HasJustSwungAt(int tileX, int tileY, float tileSize, double nowSeconds) =>
-        nowSeconds - _swungSeconds <= SwingAnswerSeconds &&
-        (int)MathF.Floor(_swungAt.X / tileSize) == tileX &&
-        (int)MathF.Floor(_swungAt.Y / tileSize) == tileY;
+    /// <summary>
+    /// Takes the swing on record as answered when it aimed at the tile a moment ago: a swing has one answer, so what
+    /// arrives for the tile afterwards, such as the progress of a repair, is not taken for it.
+    /// </summary>
+    public bool TryAnswerSwing(int tileX, int tileY, float tileSize, double nowSeconds)
+    {
+        if (nowSeconds - _swungSeconds > SwingAnswerSeconds ||
+            (int)MathF.Floor(_swungAt.X / tileSize) != tileX ||
+            (int)MathF.Floor(_swungAt.Y / tileSize) != tileY)
+        {
+            return false;
+        }
+
+        _swungSeconds = double.NegativeInfinity;
+        return true;
+    }
 
     /// <summary>Gets or sets what is left of the last correction, added to the drawn position while it fades.</summary>
     public Vector2 VisualOffset { get; set; }

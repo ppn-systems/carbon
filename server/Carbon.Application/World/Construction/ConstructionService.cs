@@ -82,9 +82,6 @@ internal sealed class ConstructionService
     /// <summary>Gets or sets who hears every changed footprint: anchor tile and size.</summary>
     public Action<int, int, int, int>? FootprintChanged { get; set; }
 
-    /// <summary>Judges whether the actor may strike the structure on the tile (ADR-136 D2, D3).</summary>
-    public BuildOutcomeCode JudgeBlow(in BuildActor actor, int tileX, int tileY) => _building.JudgeBlow(actor, tileX, tileY);
-
     /// <summary>Gets whether the tile carries a village structure.</summary>
     public bool IsFactionProtected(int tileX, int tileY) => _building.IsFactionProtected(tileX, tileY);
 
@@ -494,12 +491,13 @@ internal sealed class ConstructionService
     /// <summary>
     /// Damages a structure by a player's tool strike and drops a fraction of its materials when it is destroyed. A piece
     /// the player may not change is refused and left as it was (ADR-136 D2); so is a tile a base defence battle holds.
+    /// The blow is judged here, once; a blow without damage (too weak a tool) is judged all the same.
     /// </summary>
     /// <returns><see cref="BuildOutcomeCode.PermissionDenied"/> or <see cref="BuildOutcomeCode.ProtectedSettlement"/> when refused.</returns>
     public BuildOutcomeCode DamageStructure(in BuildActor actor, int tileX, int tileY, float damage, bool dropRefund = true)
     {
         BuildOutcomeCode right = _building.JudgeBlow(actor, tileX, tileY);
-        if (right != BuildOutcomeCode.Ok)
+        if (right != BuildOutcomeCode.Ok || damage <= 0f)
         {
             return right;
         }
@@ -511,7 +509,7 @@ internal sealed class ConstructionService
         }
 
         IMaterialSink sink = dropRefund && battle is null ? _groundDrops : NoOpMaterialSink.Instance;
-        BuildMutationOutcome result = _building.ApplyPlayerDamage(actor, tileX, tileY, damage, sink);
+        BuildMutationOutcome result = _building.ApplyDamage(tileX, tileY, damage, sink);
         this.EndStrike(in result, battle, ruin, anchorX, anchorY);
         if (result.IsSuccess)
         {

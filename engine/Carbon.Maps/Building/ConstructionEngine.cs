@@ -46,8 +46,8 @@ public sealed class ConstructionEngine
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(permissions);
         _authority = new BuildAuthority(_grid, _ledger, permissions);
-        _confinement = new Confinement(_grid, environment);
         _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, _authority);
+        _confinement = new Confinement(_grid, environment, _validator, _authority);
         _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, _authority, _validator);
     }
 
@@ -324,24 +324,6 @@ public sealed class ConstructionEngine
         _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink);
 
     /// <summary>
-    /// A player's tool strike: a change like any other, so it needs the right to change the piece (ADR-136 D2). Reach and
-    /// line of sight are the caller's.
-    /// </summary>
-    /// <param name="actor">Server-resolved acting player.</param>
-    /// <param name="worldTileX">Any footprint tile X.</param>
-    /// <param name="worldTileY">Any footprint tile Y.</param>
-    /// <param name="damage">Damage amount (positive).</param>
-    /// <param name="dropSink">Optional receiver of dropped materials (ground loot).</param>
-    /// <returns>A refusal that changed nothing, or as <see cref="ApplyDamage(int, int, float, IMaterialSink?)"/>.</returns>
-    public BuildMutationOutcome ApplyPlayerDamage(in BuildActor actor, int worldTileX, int worldTileY, float damage, IMaterialSink? dropSink)
-    {
-        BuildOutcomeCode right = this.JudgeBlow(actor, worldTileX, worldTileY);
-        return right == BuildOutcomeCode.Ok
-            ? _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink)
-            : BuildMutationOutcome.Fail(right);
-    }
-
-    /// <summary>
     /// Judges whether the actor may strike the completed structure on a tile: the right of <see cref="JudgeStructure"/>,
     /// or, for a walled-in player, the piece that holds them (<see cref="Confinement"/>).
     /// </summary>
@@ -353,7 +335,7 @@ public sealed class ConstructionEngine
     {
         BuildOutcomeCode right = this.JudgeStructure(actor, worldTileX, worldTileY);
         return right == BuildOutcomeCode.PermissionDenied &&
-            _confinement.IsHeldBy(actor.TileX, actor.TileY, worldTileX, worldTileY)
+            _confinement.IsHeldBy(actor, worldTileX, worldTileY)
                 ? BuildOutcomeCode.Ok
                 : right;
     }

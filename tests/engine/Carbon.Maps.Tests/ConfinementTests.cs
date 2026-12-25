@@ -17,15 +17,17 @@ namespace Carbon.Maps.Tests;
 public sealed class ConfinementTests
 {
     private const ulong Prisoner = 1UL;
+    private const ulong Friend = 2UL;
     private const ulong Stranger = 3UL;
 
     private readonly BuildingGrid _grid = new(ConstructionFixtures.Catalog);
     private readonly ConstructionLedger _ledger = new();
     private readonly FakeConstructionEnvironment _environment = new();
+    private readonly BuildPermissionTable _permissions = new();
     private readonly ConstructionEngine _engine;
 
     public ConfinementTests() =>
-        _engine = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, new BuildPermissionTable());
+        _engine = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, _permissions);
 
     private static BuildActor Inside => new(Prisoner, 2, 2, 0);
 
@@ -123,6 +125,80 @@ public sealed class ConfinementTests
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
         code.Should().Be(BuildOutcomeCode.Ok);
     }
+
+    [Fact]
+    public void JudgeBlow_ASwimmerBesideAWall_IsNoPrisoner()
+    {
+        this.Flood(from: -20, to: 20);
+        this.Put(2, 0, StructureKind.WoodWall);
+
+        _engine.JudgeBlow(new BuildActor(Prisoner, 2, 1, 0), 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "every hero swims");
+    }
+
+    [Fact]
+    public void JudgeBlow_AHouseOnAnIslet_HoldsNobody()
+    {
+        this.Flood(from: -20, to: 20);
+        for (int y = 1; y <= 3; y++)
+        {
+            for (int x = 1; x <= 3; x++)
+            {
+                _environment.SetHeight(x, y, 0);
+            }
+        }
+
+        this.Put(2, 1, StructureKind.WoodWall);
+
+        _engine.JudgeBlow(Inside, 2, 1).Should().Be(BuildOutcomeCode.PermissionDenied, "one swims away");
+    }
+
+    [Theory]
+    [InlineData(Prisoner)]
+    [InlineData(Friend)]
+    [InlineData(0UL)]
+    public void JudgeBlow_ClosedInByPiecesTheActorMayChange_IsNoPrisoner(ulong owner)
+    {
+        _permissions.Grant(Friend, Prisoner);
+        this.WallIn(size: 3);
+        for (int i = 0; i <= 4; i++)
+        {
+            this.Own(i, 4, owner);
+            this.Own(0, i, owner);
+            this.Own(4, i, owner);
+        }
+
+        _engine.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "only what others built holds somebody");
+    }
+
+    [Theory]
+    [InlineData(StructureKind.StoneFloor, BuildOutcomeCode.Ok)]
+    [InlineData(StructureKind.WoodBridge, BuildOutcomeCode.PermissionDenied)]
+    public void JudgeBlow_ACliffWithSomethingLaidOnIt_IsCrossedOnABridgeAlone(StructureKind laid, BuildOutcomeCode expected)
+    {
+        this.WallIn(size: 3);
+        for (int x = 1; x <= 3; x++)
+        {
+            this.Clear(x, 4);
+            _environment.SetHeight(x, 4, 2);
+            this.Put(x, 4, laid);
+        }
+
+        _engine.JudgeBlow(Inside, 2, 0).Should().Be(expected);
+    }
+
+    private void Flood(int from, int to)
+    {
+        for (int y = from; y <= to; y++)
+        {
+            for (int x = from; x <= to; x++)
+            {
+                _environment.SetDeepWater(x, y);
+            }
+        }
+    }
+
+    private void Own(int x, int y, ulong owner) =>
+        _ledger.SetRecord(x, y, new StructureRecord(owner, 0, 0, StructureRotation.North, StructureKind.None));
 
     private void WallIn(int size)
     {

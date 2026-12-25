@@ -438,7 +438,7 @@ internal sealed class ZoneWorldSession : IDisposable
                 ? (byte)existing.Type
                 : (byte)0;
             double now = NowSeconds();
-            bool answersBlow = _avatar.HasJustSwungAt(tileX, tileY, _world.ChunkWorld.TileSize, now);
+            bool answersBlow = _avatar.TryAnswerSwing(tileX, tileY, _world.ChunkWorld.TileSize, now);
             _mapMutations.ApplyStructureChanged(
                 _world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged, answersBlow ? now : null);
             if (before != structureType)

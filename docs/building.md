@@ -28,7 +28,7 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
 - Using is not changing: doors, chests, furnaces and farm plots have their own access rules.
 - On another player's floor only who may change the floor can build. The floor stays its owner's when a piece on it is taken away.
 - A wall or floor upgrade by a guest stays the host's; the guest pays the materials.
-- A **walled-in** player may break a solid piece that holds them and stores nothing, even a stranger's. Walled in: walking from their tile, with every door open, they stay inside at most 300 tiles and reach no ladder, cave mouth or balloon. Structures, rock and cliffs close the area; trees and boulders do not.
+- A **walled-in** player may break a solid piece that holds them and stores nothing, even a stranger's. Walled in: walking or swimming from their tile, with every door open, they stay inside at most 300 tiles and reach no ladder, cave mouth or balloon. Rock, cliffs and what others built close the area; water, trees and boulders do not, and pieces the player may change themselves count as open, so walling oneself in gives no right.
 - A world without building refuses every building order, placing a kit or sapling from the hand included.
 
 ## 2. Server & Advanced Features

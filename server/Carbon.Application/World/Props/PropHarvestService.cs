@@ -13,7 +13,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -53,7 +52,7 @@ internal sealed class PropHarvestService
     private readonly GameplayEntropy _entropy;
     private readonly IWorldClock _clock;
     private readonly GroundLootService _groundLoot;
-    private readonly ConstructionService _construction;
+    private readonly StructureBlowService _structureBlows;
     private readonly OutboundTickBuffer _outbound;
     private readonly HashSet<long> _dirtyChunks;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
@@ -79,7 +78,7 @@ internal sealed class PropHarvestService
         GameplayEntropy entropy,
         IWorldClock clock,
         GroundLootService groundLoot,
-        ConstructionService construction,
+        StructureBlowService structureBlows,
         OutboundTickBuffer outbound,
         HashSet<long> dirtyChunks,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
@@ -97,7 +96,7 @@ internal sealed class PropHarvestService
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
-        _construction = construction ?? throw new ArgumentNullException(nameof(construction));
+        _structureBlows = structureBlows ?? throw new ArgumentNullException(nameof(structureBlows));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _dirtyChunks = dirtyChunks ?? throw new ArgumentNullException(nameof(dirtyChunks));
         _appendTileRecipients = appendTileRecipients ?? throw new ArgumentNullException(nameof(appendTileRecipients));
@@ -338,48 +337,8 @@ internal sealed class PropHarvestService
             targetStruct.Type != StructureKind.None &&
             _isInSight(state.Entity, aimTx, aimTy))
         {
-            this.StrikeStructure(state, aimTx, aimTy, in targetStruct, in heldSlot);
+            _structureBlows.Strike(state, aimTx, aimTy, in targetStruct, in heldSlot);
         }
-    }
-
-    private void StrikeStructure(PlayerState state, int tileX, int tileY, in StructureTile target, in ItemSlot heldSlot)
-    {
-        if (!_construction.TryCreateActor(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out BuildActor actor, state.IsCreative))
-        {
-            return;
-        }
-
-        if (_construction.JudgeBlow(actor, tileX, tileY) != BuildOutcomeCode.Ok)
-        {
-            this.QueueUnchanged(state.Session.ConnectionId, tileX, tileY, in target);
-            return;
-        }
-
-        if (state.IsCreative)
-        {
-            _ = _construction.DamageStructure(actor, tileX, tileY, 999999f, dropRefund: false);
-            return;
-        }
-
-        float damage = SkillMasteryPolicy.EvaluateStructureDamage(
-            _tables.ItemRules,
-            in heldSlot,
-            state.Progression,
-            target.Material == StructureMaterial.Wood,
-            out byte toolTier);
-
-        if (toolTier >= target.Destructibility.HarvestTier)
-        {
-            _ = _construction.DamageStructure(actor, tileX, tileY, damage);
-        }
-    }
-
-    // A refused blow answers as a prop that resists does, to the striker alone: the piece's state is as it was.
-    private void QueueUnchanged(ulong connectionId, int tileX, int tileY, in StructureTile tile)
-    {
-        int offset = _outbound.Pending.Recipients.Count;
-        _outbound.Pending.Recipients.Add(connectionId);
-        _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, 1, tileX, tileY, (byte)tile.Type, (byte)tile.DoorState));
     }
 
     /// <summary>
