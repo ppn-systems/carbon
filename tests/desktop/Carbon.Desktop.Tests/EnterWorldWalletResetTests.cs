@@ -63,13 +63,14 @@ public sealed class EnterWorldWalletResetTests
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using AuthService authService = new(new SqlAccountStore(new SqliteDatabase(dbFactory)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transports = new();
-            HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
+            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
+            ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
             {
-                WorldSeed = hostOptions.WorldSeed,
-                TileSize = hostOptions.TileSize,
-                Frequency = hostOptions.Frequency,
+                WorldSeed = file.WorldSeed,
+                TileSize = file.TileSize,
+                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
@@ -78,7 +79,7 @@ public sealed class EnterWorldWalletResetTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             NetworkApplication app = Startup.Build(
-                hostOptions, authService, world, transports, NullLogger.Instance, GameConfigStore.Load(configDirectory));
+                listeners, authService, world, transports, NullLogger.Instance, GameConfigStore.Load(configDirectory));
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort });
 

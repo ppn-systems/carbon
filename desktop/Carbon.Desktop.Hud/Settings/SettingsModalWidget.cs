@@ -326,13 +326,13 @@ internal sealed class SettingsModalWidget
             RectangleF window = new(ox, oy, w, h);
             RectangleF closeRect = UiWindowFrame.CloseRect(in window);
             UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in closeRect, mouseScreenPos, pointerDown: false));
-            skin.Flat = true;
+            skin.Requests.Flat = true;
         }
 
         if (_page == SettingsPage.Menu)
         {
             this.DrawMenuSkin(spriteBatch, skin, ox, oy, mouseScreenPos, context.IsSingleplayer);
-            skin.Flat = false;
+            skin.Requests.Flat = false;
             return;
         }
 
@@ -361,7 +361,7 @@ internal sealed class SettingsModalWidget
         // On the Account page the password change is the one primary action.
         UiButtonKind doneKind = _page == SettingsPage.Account ? UiButtonKind.Secondary : UiButtonKind.Primary;
         UiButton.Draw(spriteBatch, skin, in doneRect, doneKind, UiButton.Resolve(in doneRect, mouseScreenPos, pointerDown: false));
-        skin.Flat = false;
+        skin.Requests.Flat = false;
     }
 
     internal RectangleF CloseRect(int viewportWidth, int viewportHeight, bool isSingleplayer)
@@ -461,7 +461,7 @@ internal sealed class SettingsModalWidget
             {
                 RectangleF titleBand = new(ox + 10f, oy + 6f, w - 20f, 32f);
                 float titleScale = _page == SettingsPage.Menu ? 1.25f : 1.15f;
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, UiPalette.TextWarm, black, titleScale);
+                UiText.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, UiPalette.TextWarm, black, titleScale);
             }
         }
 
@@ -492,7 +492,7 @@ internal sealed class SettingsModalWidget
             _controls.DrawText(spriteBatch, font, _capture, settings.Keys, ox, oy, black);
         }
 
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer), UiPalette.TextPrimary, black, 1f);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer), UiPalette.TextPrimary, black, 1f);
         if (_page == SettingsPage.Options && context.IsSingleplayer && _skin is { } skin)
         {
             _cheatsConfirmDialog.Draw(spriteBatch, skin, font, viewportWidth, viewportHeight, _pointer, this.Clock(), settings.ReduceMotion);
@@ -745,5 +745,5 @@ internal sealed class SettingsModalWidget
         UiButton.Draw(spriteBatch, skin, in rect, kind, UiButton.Resolve(in rect, mouseScreenPos, pointerDown: false));
 
     private static void DrawCenteredMenuLabel(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect, ColorRgba outline) =>
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 16f, UiPalette.TextPrimary, outline, 1f);
+        UiText.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 16f, UiPalette.TextPrimary, outline, 1f);
 }

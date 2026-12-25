@@ -16,7 +16,8 @@ internal readonly record struct SocialFrame(
     IChatSession? ChatSession,
     string SelfName,
     long Balance,
-    DateTimeOffset NowUtc)
+    DateTimeOffset NowUtc,
+    double Seconds)
 {
     public SocialSnapshot Snapshot => this.Social.Snapshot;
 }

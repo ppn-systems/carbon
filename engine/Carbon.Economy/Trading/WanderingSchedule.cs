@@ -7,13 +7,10 @@ namespace Carbon.Economy.Trading;
 /// <summary>
 /// When the wandering trader calls at a village (ADR-089 D1, D2): a pure function of a secret server key, the village key
 /// and the wall-clock window, so it survives restarts and no client can predict it. The window is the restock period of
-/// the <see cref="ProfileId"/> profile, so one visit has one stock.
+/// the <see cref="TraderProfiles.Wanderer"/> profile, so one visit has one stock.
 /// </summary>
 public static class WanderingSchedule
 {
-    /// <summary>Profile id of the wandering trader in <c>traders.json</c>.</summary>
-    public const string ProfileId = "wanderer";
-
     /// <summary>Chance in percent that a village is visited in one window.</summary>
     public const int ChancePercent = 15;
 

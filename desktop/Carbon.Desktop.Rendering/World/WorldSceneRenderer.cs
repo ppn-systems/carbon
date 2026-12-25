@@ -16,6 +16,7 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Desktop.Rendering.World.Bosses;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -38,6 +39,7 @@ using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -52,6 +54,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
     private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
 
+    // The zoom a new camera rests at (CameraRig2D).
+    private const float RestingZoom = 1.95f;
     private const int MaxActorFeet = 64;
 
     private readonly IGraphicsDevice _device;
@@ -83,9 +87,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private Houses? _houses;
     private readonly List<PointLight> _lights = new(128);
     private readonly WorldEffectsPass _effects = new();
+    private readonly TownSky _townSky = new();
     private readonly LootDropTracker _loot = new();
     private int _dyingCount;
     private readonly GroundPass _ground;
+    private readonly WorldBossOmenPainter _omen = new();
     private readonly DiverLights _diverLights = new();
     private readonly BiomeMoodField _moodField = new();
     private BiomeMood _mood = BiomeMood.Neutral;
@@ -101,7 +107,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
     private readonly List<DamagedPropOverlayMarker> _damagedProps = new(64);
     private float _frameWindStrength;
-    private float _petalDrift;
 
     private string[] _modVfxDirectories;
     private PointOfInterestResolver? _landmarks;
@@ -303,6 +308,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Invalidates cached GPU terrain meshes around a modified chunk (nothing is cached before the first draw).</summary>
     public void InvalidateChunk(int chunkX, int chunkY)
     {
+        _townSky.Invalidate(chunkX, chunkY);
         if (_gpuReady)
         {
             _terrainRenderer.InvalidateChunk(chunkX, chunkY);
@@ -312,6 +318,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Invalidates the cached GPU terrain mesh of one chunk (nothing is cached before the first draw).</summary>
     public void InvalidateMesh(int chunkX, int chunkY)
     {
+        _townSky.Invalidate(chunkX, chunkY);
         if (_gpuReady)
         {
             _terrainRenderer.InvalidateMesh(chunkX, chunkY);
@@ -444,19 +451,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _geometryBatch.Begin(viewProj);
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
-            SkyCloudRenderer.DrawSkyAtmosphere(
-                _geometryBatch,
-                chunkWorld,
-                tileSize,
-                minX,
-                maxX,
-                minY,
-                maxY,
-                cameraPos,
-                _animTime,
-                _sky.Clock.Hour,
-                skyFrame.Night,
-                skyFrame.Rain);
+            _townSky.DrawBelow(_geometryBatch, chunkWorld, new SkyView(
+                new RectangleF(minX, minY, maxX - minX, maxY - minY), cameraPos, _animTime, _sky.Clock.Hour, skyFrame.Night, skyFrame.Rain,
+                tileSize, _geometryBatch.MinLineThickness > 0f ? _geometryBatch.MinLineThickness : SkyView.DefaultCell,
+                this.Quality == GraphicsQuality.Low, this.Feel.ReduceMotion)
+            {
+                // The island is shaped for the zoom the camera rests at, not the one it is easing through.
+                Unit = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, RestingZoom) : SkyView.DefaultCell,
+            });
         }
 
         // Under the ripples and the waterfalls, which lie on the water.
@@ -472,7 +474,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
 
             AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
-            AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
+            // A town in the sky draws its own falls.
+            if (world.WorldKind != Contracts.Common.WorldKind.TownHub)
+            {
+                AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
+            }
         }
 
         if (!isDungeon)
@@ -511,7 +517,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             ? default
             : SunShadow.At(_sky.Clock.Hour, _sky.Scene.Light.Rain, _sky.Scene.Light.Moon);
         _frameWindStrength = WindField.Strength(_animTime, _sky.Scene.Light.Rain);
-        _petalDrift = SkyCloudRenderer.AdvancePetalDrift(_petalDrift, _frameWindStrength, frameDt);
+        _townSky.Advance(_frameWindStrength, frameDt);
         Span<CanopyRenderPayload> shadowTrees = CollectionsMarshal.AsSpan(_canopyPayloads);
         for (int i = 0; i < shadowTrees.Length; i++)
         {
@@ -555,7 +561,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         this.DrawHouseShadows(chunkWorld, playerPos, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
-        _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt);
+        _omen.Draw(_geometryBatch, world, _art, _impact, this.Feel, _lights, this.Quality == GraphicsQuality.Low, DateTimeOffset.UtcNow);
+        _actors.Spectacle.Collect(world, _groundRemotes, _impact, this.Feel, this.Quality == GraphicsQuality.Low, frameDt);
+        _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt, _actors.Spectacle);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
         this.DrawYSortedPass(world, tileSize, trample);
 
@@ -566,12 +574,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
 
-        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, in skyFrame, _lights, _houses?.InView, _feedback, frameDt, _animTime, _petalDrift, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
+        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, in skyFrame, _lights, _houses?.InView, _feedback, frameDt, _animTime, _townSky, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
         this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _sky.Scene.Gloom > 0.02f);
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
-        this.DrawWeatherOverlay(cameraRig, in skyFrame, minX, minY, maxX, maxY, isDungeon);
+        this.DrawWeatherOverlay(cameraRig, world.WorldKind, in skyFrame, minX, minY, maxX, maxY);
 
         _geometryBatch.End();
 
@@ -918,11 +926,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
-    private void DrawWeatherOverlay(CameraRig2D cameraRig, in SkyFrame sky, float minX, float minY, float maxX, float maxY, bool isDungeon)
+    private void DrawWeatherOverlay(CameraRig2D cameraRig, Contracts.Common.WorldKind kind, in SkyFrame sky, float minX, float minY, float maxX, float maxY)
     {
-        if (!isDungeon && cameraRig.InteriorBlend < 0.5f)
+        if (kind != Contracts.Common.WorldKind.Dungeon && cameraRig.InteriorBlend < 0.5f)
         {
-            _sky.Overhead.Draw(_geometryBatch, in sky, minX, minY, maxX, maxY);
+            _sky.Overhead.Draw(_geometryBatch, in sky, minX, minY, maxX, maxY, birds: kind != Contracts.Common.WorldKind.TownHub);
         }
 
         if (cameraRig.InteriorBlend > 0.01f)

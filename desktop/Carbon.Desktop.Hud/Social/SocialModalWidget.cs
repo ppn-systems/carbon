@@ -97,7 +97,13 @@ internal sealed class SocialModalWidget(SocialModalState state)
         return _answer;
     }
 
-    public void Update(ISocialSession social, string selfName, float frameDt, IChatSession? chatSession = null, long balance = 0L)
+    public void Update(
+        ISocialSession social,
+        ChatPanelState chat,
+        string selfName,
+        float frameDt,
+        IChatSession? chatSession = null,
+        long balance = 0L)
     {
         ArgumentNullException.ThrowIfNull(social);
         _social = social;
@@ -107,6 +113,11 @@ internal sealed class SocialModalWidget(SocialModalState state)
         _nowUtc = DateTimeOffset.UtcNow;
         _time += frameDt;
         _state.Step(frameDt);
+        if (_state.IsOpen)
+        {
+            this.Sync();
+            this.Page(social.Snapshot).Observe(this.Frame(social, chat));
+        }
 
         if (!social.Snapshot.InGuild && _state.DirectoryRefreshPending)
         {
@@ -297,7 +308,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
         RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
         _controls.Clear();
-        skin.ControlSink = _controls;
+        skin.Requests.ControlSink = _controls;
         RectangleF close = SocialModalLayout.CloseRect(in window);
         UiWindowFrame.Draw(spriteBatch, skin, in window, _pointer.State(in close), 1f);
         _controls.Add(close);
@@ -310,7 +321,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
         RectangleF content = SocialModalLayout.ContentRect(in window);
         this.Page(social.Snapshot).DrawSkin(spriteBatch, skin, this.Frame(social, chat), in content);
-        skin.ControlSink = null;
+        skin.Requests.ControlSink = null;
     }
 
     public void DrawGeometry(GeometryBatch batch, int viewportWidth, int viewportHeight, ChatPanelState chat)
@@ -379,7 +390,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
     };
 
     private SocialFrame Frame(ISocialSession social, ChatPanelState chat) =>
-        new(social, _state, chat, _pointer, _chatSession, _selfName, _balance, _nowUtc);
+        new(social, _state, chat, _pointer, _chatSession, _selfName, _balance, _nowUtc, _time);
 
     private void DrawTabLabels(SpriteBatch spriteBatch, BitmapFont font, in RectangleF window, SocialSnapshot snapshot, int invites)
     {
@@ -420,7 +431,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
         }
 
         float x = titleRect.X + font.MeasureString(title, TextLayoutOptions.Default, UiMetrics.TitleScale).Width + UiMetrics.Space4;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, _answerText.AsSpan(), new Vector2(MathF.Floor(x), titleRect.Y + 7f), titleRect.Right - x,
             ChatLineFormatter.ColorOf(answer), UiPalette.TextOutline, UiMetrics.BodyScale);
     }

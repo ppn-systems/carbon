@@ -91,10 +91,11 @@ internal sealed class CharacterStatsPreview
     /// Recomputes from the read views. Returns <see langword="false"/> (and keeps no stats) until <c>progression.json</c>
     /// has been synced.
     /// </summary>
-    public bool Update(IWorldCombatView combat, IWorldInventoryView inventory, ProgressionConfig? config, PrimaryAttributeId? hovered)
+    public bool Update(IWorldReadModel world, ProgressionConfig? config, PrimaryAttributeId? hovered)
     {
-        ArgumentNullException.ThrowIfNull(combat);
-        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(world);
+        IWorldCombatView combat = world;
+        IWorldInventoryView inventory = world;
         Span<uint> points = stackalloc uint[Attributes.Length];
         for (int i = 0; i < Attributes.Length; i++)
         {
@@ -104,7 +105,9 @@ internal sealed class CharacterStatsPreview
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
         int stage = config?.GetEquivalentStage(combat.LocalPlayerPower) ?? 1;
-        return this.Update(config, inventory.Items.Rules, stage, combat.LocalPlayerPotential, points, slots, inventory.SelectedHotbarSlot, hovered, combat.LocalPlayerPower);
+        // The race's numbers, a mod's race among them, as the server's own config lists them (ADR-042).
+        StatBlock? race = world.Races.Current?.FindRace(world.LocalPlayerRaceId)?.StatModifiers;
+        return this.Update(config, inventory.Items.Rules, stage, combat.LocalPlayerPotential, points, slots, inventory.SelectedHotbarSlot, hovered, combat.LocalPlayerPower, race);
     }
 
     /// <summary>Recomputes from explicit inputs (see the read-model overload).</summary>
@@ -117,7 +120,8 @@ internal sealed class CharacterStatsPreview
         ReadOnlySpan<ItemSlot> slots,
         byte selectedHotbarSlot,
         PrimaryAttributeId? hovered,
-        ulong power = ulong.MaxValue)
+        ulong power = ulong.MaxValue,
+        StatBlock? raceModifiers = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         this.Config = config;
@@ -134,7 +138,7 @@ internal sealed class CharacterStatsPreview
         }
 
         InventoryContainer inventory = this.FillInventory(slots);
-        this.Current = CharacterStatCalculator.Compute(rules, config, inventory, selectedHotbarSlot, _current);
+        this.Current = CharacterStatCalculator.Compute(rules, config, inventory, selectedHotbarSlot, _current, raceModifiers);
 
         if (hovered is PrimaryAttributeId attr &&
             config.Attributes.Get(attr) is not null)
@@ -146,7 +150,7 @@ internal sealed class CharacterStatsPreview
             {
                 _current.CopyTo(_preview);
                 _preview.AddAttribute(attr, 1U);
-                this.Preview = CharacterStatCalculator.Compute(rules, config, inventory, selectedHotbarSlot, _preview);
+                this.Preview = CharacterStatCalculator.Compute(rules, config, inventory, selectedHotbarSlot, _preview, raceModifiers);
                 this.PreviewAttribute = attr;
                 return true;
             }

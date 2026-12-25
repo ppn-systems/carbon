@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Items.Containers;
@@ -146,9 +145,9 @@ internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? ti
                 _basket.ClearBuy();
                 return null;
             case TradeWindowTarget.SellButton:
-                return Describe(_basket.PressSell(session, trader.TraderNetworkId, _time.GetElapsedTime(0).TotalSeconds));
+                return Describe(_basket.PressSell(session, trader.TraderNetworkId, _time.GetElapsedTime(0).TotalSeconds), trader);
             case TradeWindowTarget.BuyButton:
-                return Describe(_basket.PressBuy(session, trader, gold, _time.GetElapsedTime(0).TotalSeconds));
+                return Describe(_basket.PressBuy(session, trader, gold, _time.GetElapsedTime(0).TotalSeconds), trader);
             case TradeWindowTarget.None or TradeWindowTarget.SellArea or TradeWindowTarget.BuyArea or TradeWindowTarget.SellMinus or
                 TradeWindowTarget.SellPlus or TradeWindowTarget.Repair or TradeWindowTarget.Enhance or
                 TradeWindowTarget.SellMaterials:
@@ -158,9 +157,9 @@ internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? ti
         }
     }
 
-    private static string? Describe(TradeBasketStep step) => step switch
+    private static string? Describe(TradeBasketStep step, TraderView trader) => step switch
     {
-        TradeBasketStep.NotEnoughGold => GameText.Get("trade_basket.not_enough_gold"),
+        TradeBasketStep.NotEnoughGold => TradeBasket.DescribeTooLittle(trader.UsesDiamonds),
         TradeBasketStep.Nothing or TradeBasketStep.Sent or TradeBasketStep.ConfirmPrices or TradeBasketStep.ConfirmEnhanced or
         TradeBasketStep.ConfirmFavorite or
         TradeBasketStep.Busy => null,

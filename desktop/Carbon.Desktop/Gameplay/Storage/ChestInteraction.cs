@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -41,9 +40,9 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
     public void Sync()
     {
         IChestSession storage = _session.Storage;
-        if (storage.TryTakeOpenFailure() == OpStatus.Forbidden)
+        if (storage.TryTakeAccessLost())
         {
-            _hud.PushNotification(GameText.Get("chest.locked_by_boss"), NoticeTone.Warning);
+            _hud.PushNotification(GameText.Get("chest.access_lost"), NoticeTone.Warning);
         }
 
         // ADR-123: the windows that count what is in the chests nearby, and the answer to a quick stack.
@@ -234,6 +233,17 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         }
 
         ItemSlot item = chest.Slots[chestSlot];
+        if (targetBagSlot == ushort.MaxValue)
+        {
+            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            _session.CopyInventorySlots(bag);
+            if (!ChestBulkTransfer.HasRoom(bag[..PlayerInventoryLayout.BagLimit], in item, _session.Items.Rules))
+            {
+                _hud.PushNotification(GameText.Get("chest.error.bag_full"), NoticeTone.Warning);
+                return;
+            }
+        }
+
         _ = _session.Storage.TryTake((byte)chestSlot, targetBagSlot, quantity, (ushort)item.ItemId);
     }
 

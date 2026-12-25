@@ -111,6 +111,28 @@ public sealed class WindowPartsTests
     }
 
     [Theory]
+    [InlineData(0xD83D, 0xDE00)]
+    [InlineData(0xD83D, 0)]
+    [InlineData(0xDE00, 0)]
+    public void TextField_TakesNoHalfOfASurrogatePair_TypedOrSet(int first, int second)
+    {
+        // Lone halves cannot stand in an attribute's string, so the line is built here.
+        string letters = "a" + (char)first + (second == 0 ? string.Empty : ((char)second).ToString()) + "b";
+        TextFieldBuffer typed = new(8) { IsFocused = true };
+        TextFieldBuffer set = new(8);
+
+        foreach (char ch in letters)
+        {
+            typed.AppendChar(ch).Should().Be(!char.IsSurrogate(ch));
+        }
+
+        set.SetText(letters);
+
+        typed.Text.Should().Be("ab");
+        set.Text.Should().Be("ab");
+    }
+
+    [Theory]
     [InlineData(1f)]
     [InlineData(1.25f)]
     [InlineData(1.5f)]
@@ -119,11 +141,11 @@ public sealed class WindowPartsTests
     {
         foreach (float units in (float[])[1f, 2f, 3f])
         {
-            float expected = NineSliceUiSkin.EdgePixels(units, pixelScale);
+            float expected = UiPixelGrid.EdgePixels(units, pixelScale);
             for (int i = 0; i < 9; i++)
             {
                 RectangleF cell = new(368.3f + (i * 60f), 347.7f, 56f, 56f);
-                RectangleF line = NineSliceUiSkin.EdgeRect(in cell, UiSide.Bottom, units, pixelScale);
+                RectangleF line = UiPixelGrid.EdgeRect(in cell, UiSide.Bottom, units, pixelScale);
 
                 (line.Height * pixelScale).Should().BeApproximately(expected, 0.001f);
                 float top = line.Y * pixelScale;

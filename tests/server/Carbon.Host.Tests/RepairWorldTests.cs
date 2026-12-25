@@ -26,10 +26,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Landmarks;
-using Carbon.Maps.Settlements;
-using Carbon.Maps.Settlements.Buildings;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
@@ -81,6 +77,22 @@ public sealed class RepairWorldTests
         InventoryBinaryCodec.TryDeserializeInto(stored.InventoryBlob, reloaded).Should().BeTrue();
         reloaded.GetSlot(Chest).Durability.Should().Be(260f);
         reloaded.CountItem(f.Ingot).Should().Be(3);
+    }
+
+    [Fact]
+    public async Task BesideTheBlacksmith_WornGearStaysWorn()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(chestDurability: 130f, ingots: 5, gold: 1_000).ConfigureAwait(true);
+        List<(ushort SlotIndex, ItemSlot Slot)> before = f.Snapshot();
+
+        // Ten seconds: nothing mends by itself (ADR-028).
+        for (int i = 0; i < 300; i++)
+        {
+            f.World.StepFixedTick();
+        }
+
+        f.Snapshot().Should().Equal(before);
     }
 
     [Fact]
@@ -274,7 +286,7 @@ public sealed class RepairWorldTests
         // The player stands at the nearest village smithy entrance, beside its blacksmith, unless moved by offsetX.
         public async Task<CharacterRecord> EnterAsync(float chestDurability, int ingots, long gold, float offsetX = 0f)
         {
-            (int fx, int fy) = FindNearestVillageSmithyFrontTile();
+            (int fx, int fy) = VillageSmithy.NearestTile();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             bag.SetSlot(WornSwordSlot, new ItemSlot(StarterGameCatalog.IronSword, 1, InstanceId: 41, Durability: 50f));
             bag.SetSlot(SpareChestSlot, new ItemSlot(this.Chestplate, 1, InstanceId: 43, Durability: 60f));
@@ -302,36 +314,6 @@ public sealed class RepairWorldTests
             }
 
             return record;
-        }
-
-        private static (int X, int Y) FindNearestVillageSmithyFrontTile()
-        {
-            ProceduralWorldGenerator gen = new(1337UL);
-            for (int ring = 0; ring < 6; ring++)
-            {
-                for (int sy = -ring; sy <= ring; sy++)
-                {
-                    for (int sx = -ring; sx <= ring; sx++)
-                    {
-                        if (gen.Landmarks.GetSite(sx, sy).Type != PointOfInterestKind.RiverVillage)
-                        {
-                            continue;
-                        }
-
-                        foreach (VillagePlot plot in gen.Landmarks.GetLayout(sx, sy).Plots)
-                        {
-                            if (plot.Role == VillageBuildingRole.Smithy)
-                            {
-                                return VillageBlueprint.TryGetNpcTile(plot, out int nx, out int ny)
-                                    ? (nx, ny)
-                                    : VillageBlueprint.FrontTile(plot);
-                            }
-                        }
-                    }
-                }
-            }
-
-            throw new InvalidOperationException("No river village with a Smithy near the origin.");
         }
 
         public List<(ushort SlotIndex, ItemSlot Slot)> Snapshot()

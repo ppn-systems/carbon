@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
 
@@ -14,10 +15,10 @@ internal static class SkyBands
     /// <summary>Returns the band of cell (x, y) of a sky <paramref name="rows"/> high.</summary>
     public static int At(int x, int y, int rows)
     {
-        float place = (y + 0.5f) / rows * FlightPalette.Bands;
-        int band = Math.Clamp((int)place, 0, FlightPalette.Bands - 1);
+        float place = (y + 0.5f) / rows * SkyPalette.Bands;
+        int band = Math.Clamp((int)place, 0, SkyPalette.Bands - 1);
         float into = place - band;
-        if (into > 1f - Blend && band < FlightPalette.Bands - 1)
+        if (into > 1f - Blend && band < SkyPalette.Bands - 1)
         {
             return CellCanvasShapes.Dither(x, y, (into - (1f - Blend)) / Blend * 0.5f) ? band + 1 : band;
         }

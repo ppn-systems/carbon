@@ -183,7 +183,7 @@ public sealed class BountyJourneyTests
         // secret until the claim, so the roll is read with the same key as the worlds'.
         public async Task<BountyContractEntry> AcceptAsync(AuthoritativeWorld world)
         {
-            BountyService rolls = new(TestGameplayEntropy.Create(1UL), new InMemoryBountyStore());
+            BountyService rolls = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Create(1UL).BountyKey, new InMemoryBountyStore());
             for (byte slot = 0; ; slot++)
             {
                 WorldBountyOutcome outcome = await this.ActAsync(world, BountyActionKind.Accept, slot).ConfigureAwait(true);
@@ -208,7 +208,7 @@ public sealed class BountyJourneyTests
         public Task<WorldBountyOutcome> ClaimAsync(AuthoritativeWorld world) => this.ActAsync(world, BountyActionKind.Claim, _slot);
 
         public void Kill(AuthoritativeWorld world, ushort archetypeId) =>
-            world.BountyCoordinator.OnMonsterKilledLocked(Player(world), archetypeId, 1);
+            world.BountyCoordinator.OnMonsterKilledLocked(Player(world), archetypeId);
 
         public long Gold(AuthoritativeWorld world) => Player(world).Wallet.Gold;
 
@@ -235,7 +235,7 @@ public sealed class BountyJourneyTests
         }
 
         public async Task<BountyProgressRecord> SavedSlotAsync() =>
-            (await this.Store.LoadByCharacterDayAsync(_heroId, 1).ConfigureAwait(true)).Single(r => r.SlotIndex == _slot);
+            (await this.Store.LoadBoardAsync(_heroId, 1).ConfigureAwait(true)).Single(r => r.SlotIndex == _slot);
 
         private static PlayerState Player(AuthoritativeWorld world)
         {
@@ -282,7 +282,7 @@ public sealed class BountyJourneyTests
             held?.SetResult();
         }
 
-        public async Task<IReadOnlyList<BountyProgressRecord>> LoadByCharacterDayAsync(Guid characterId, int dayNumber, CancellationToken ct = default)
+        public async Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(Guid characterId, int today, CancellationToken ct = default)
         {
             if (_heldLoads is { } held)
             {
@@ -291,7 +291,7 @@ public sealed class BountyJourneyTests
 
             return this.LoadFailing
                 ? throw new IOException("the store is down")
-                : await _inner.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(true);
+                : await _inner.LoadBoardAsync(characterId, today, ct).ConfigureAwait(true);
         }
 
         public async Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default)

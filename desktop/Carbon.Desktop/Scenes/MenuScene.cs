@@ -141,12 +141,12 @@ internal abstract class MenuScene : GameScene
         this.DetachInput();
         _boundInput = context.Input;
         _boundInput.CharacterReceived += this.ReceiveCharacter;
-        _boundInput.BackspaceTyped += this.OnBackspace;
+        _boundInput.EditingKeyTyped += this.OnEditingKey;
         _transition.Restart();
         UiSettings settings = this.Flow.LoadProfileSettings();
         this.ReducedMotion = settings.ReduceMotion;
         _transition.ReduceMotion = settings.ReduceMotion;
-        this.Skin?.SoftShadows = settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
+        this.Skin?.Requests.SoftShadows = settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
         if (this.Flow.Notice.Take() is { } notice)
         {
             this.SetStatus(notice, isError: true);
@@ -319,7 +319,7 @@ internal abstract class MenuScene : GameScene
             if (this.UseFullWidthBandLayout)
             {
                 RectangleF headerRect = new(0f, 14f, canvasWidth, 34f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, header, in headerRect, UiPalette.TextWarm, black, 1.15f);
+                UiText.DrawCenteredText(spriteBatch, font, header, in headerRect, UiPalette.TextWarm, black, 1.15f);
             }
             else
             {
@@ -332,7 +332,7 @@ internal abstract class MenuScene : GameScene
         if (showStatus)
         {
             ColorRgba statusColor = this.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 12f, statusPill.Y + 7f), statusPill.Width - 22f, statusColor, black, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 12f, statusPill.Y + 7f), statusPill.Width - 22f, statusColor, black, 1f);
         }
 
         spriteBatch.End();
@@ -465,7 +465,7 @@ internal abstract class MenuScene : GameScene
 
     private void HandleBackspaceRepeat(in KeyboardSnapshot kb, float dt)
     {
-        // The press itself arrived with the typed letters (BackspaceTyped); only the repeat of a held key is timed here.
+        // The press itself arrived with the typed letters (EditingKeyTyped); only the repeat of a held key is timed here.
         if (_backspace.Step(kb.IsKeyPressed(Key.Backspace), kb.IsKeyDown(Key.Backspace), dt))
         {
             this.OnBackspace();
@@ -504,8 +504,17 @@ internal abstract class MenuScene : GameScene
         }
 
         Span<char> scratch = stackalloc char[256];
-        ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
+        ReadOnlySpan<char> fitted = UiText.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
         spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
+    }
+
+    // A menu's text fields take Backspace only.
+    private void OnEditingKey(EditingKeyPress press)
+    {
+        if (press.Key == EditingKey.Backspace)
+        {
+            this.OnBackspace();
+        }
     }
 
     private void ReceiveCharacter(char ch)
@@ -551,7 +560,7 @@ internal abstract class MenuScene : GameScene
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         RectangleF textBox = new(box.X, box.Y, box.Width, box.Height - 5f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text, in textBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.86f);
+        UiText.DrawCenteredText(spriteBatch, font, text, in textBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.86f);
         spriteBatch.End();
     }
 
@@ -560,7 +569,7 @@ internal abstract class MenuScene : GameScene
         if (_boundInput is { } bound)
         {
             bound.CharacterReceived -= this.ReceiveCharacter;
-            bound.BackspaceTyped -= this.OnBackspace;
+            bound.EditingKeyTyped -= this.OnEditingKey;
             _boundInput = null;
         }
     }

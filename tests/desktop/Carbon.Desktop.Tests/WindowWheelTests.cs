@@ -120,7 +120,7 @@ public sealed class WindowWheelTests : IDisposable
                 CraftingModalWidget crafting = WidgetOf<CraftingModalWidget>(_hud.CraftingTab);
                 // A list knows how far it can turn once the window has looked at the world.
                 crafting.CollectFocus(new HudFocusTargets(), _config, Width, Height);
-                return (middle, () => crafting.List.Range.First);
+                return (middle, () => crafting.Browser.List.Range.First);
             case "forge":
                 _state.ShowForgeModal = true;
                 ForgeAnvilModalWidget forge = WidgetOf<ForgeAnvilModalWidget>(_hud.ForgeWindow);

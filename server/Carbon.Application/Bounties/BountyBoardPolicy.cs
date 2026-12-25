@@ -216,6 +216,15 @@ public sealed class BountyBoardPolicy
     };
 
     /// <summary>
+    /// The objective of a contract of a slot whose kind is <paramref name="slotKind"/> that names <paramref name="targetId"/>:
+    /// a hunt is called a cavern hunt exactly when its species lives there.
+    /// </summary>
+    public BountyObjectiveKind ObjectiveFor(BountyObjectiveKind slotKind, ushort targetId) =>
+        slotKind is BountyObjectiveKind.KillOverworldMonster or BountyObjectiveKind.KillCavernMonster
+            ? this.CavernTargets.Contains(targetId) ? BountyObjectiveKind.KillCavernMonster : BountyObjectiveKind.KillOverworldMonster
+            : slotKind;
+
+    /// <summary>
     /// Builds a validated <see cref="BountyBoardPolicy"/> from live <see cref="MonsterCatalog"/> and
     /// <see cref="ItemCatalog"/> definitions, falling back to <see cref="Default"/> for any empty bucket.
     /// </summary>
@@ -276,41 +285,21 @@ public sealed class BountyBoardPolicy
                     continue;
                 }
 
-                bool isCavern = PrefersBiome(def.PreferredBiomes, BiomeKind.Cavern);
-                if (isCavern || def.MinLevel >= 18)
+                if (PrefersBiome(def.PreferredBiomes, BiomeKind.Cavern))
                 {
                     _ = cavernSet.Add(def.ArchetypeId);
-                    _ = goldSet.Add(def.ArchetypeId);
                 }
-
-                if (isCavern || def.MinLevel >= 24)
-                {
-                    _ = platinumSet.Add(def.ArchetypeId);
-                }
-
-                if (!isCavern)
+                else
                 {
                     _ = overworldSet.Add(def.ArchetypeId);
-                    if (def.MinLevel <= 6)
-                    {
-                        _ = woodSet.Add(def.ArchetypeId);
-                    }
-
-                    if (def.MinLevel <= 12)
-                    {
-                        _ = bronzeSet.Add(def.ArchetypeId);
-                    }
                 }
 
-                if (def.MinLevel is >= 6 and <= 20)
-                {
-                    _ = ironSet.Add(def.ArchetypeId);
-                }
-
-                if (def.MinLevel is >= 12 and <= 30)
-                {
-                    _ = silverSet.Add(def.ArchetypeId);
-                }
+                Admit(woodSet, BountyTier.Wood, def);
+                Admit(bronzeSet, BountyTier.Bronze, def);
+                Admit(ironSet, BountyTier.Iron, def);
+                Admit(silverSet, BountyTier.Silver, def);
+                Admit(goldSet, BountyTier.Gold, def);
+                Admit(platinumSet, BountyTier.Platinum, def);
             }
 
             if (overworldSet.Count > 0)
@@ -417,6 +406,14 @@ public sealed class BountyBoardPolicy
             rewards,
             bossRewardId,
             luckyTicketId);
+    }
+
+    private static void Admit(HashSet<ushort> pool, BountyTier tier, MonsterDefinition def)
+    {
+        if (BountyRankLevels.Admits(tier, def.MinLevel))
+        {
+            _ = pool.Add(def.ArchetypeId);
+        }
     }
 
     // A lair on land: the cavern crypt is underground and the leviathan's deep water allows no fight from a boat.

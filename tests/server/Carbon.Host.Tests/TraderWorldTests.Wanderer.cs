@@ -35,7 +35,7 @@ public sealed partial class TraderWorldTests
     [InlineData("general", Carbon.Contracts.Items.TraderKind.General)]
     [InlineData("modded_fishmonger", Carbon.Contracts.Items.TraderKind.General)]
     public void KindOf_OnlyTheWandererHasNoKind(string profileId, Carbon.Contracts.Items.TraderKind expected) =>
-        TradeService.KindOf(profileId).Should().Be(expected);
+        TraderStockMessage.KindOf(profileId).Should().Be(expected);
 
     private const int Window = 2 * 60 * 60;
 
@@ -195,25 +195,13 @@ public sealed partial class TraderWorldTests
             sink.Spawns.Should().NotContain(s => s.Snapshot.ArchetypeId == WanderingTraderNpc.ArchetypeId);
 
             // Sites are cached now: an update with no visit near anyone allocates nothing.
-            long quiet = 0;
             while (AnyVisitInRange(fx, fy, time.GetUtcNow().ToUnixTimeSeconds()))
             {
                 time.Advance(TimeSpan.FromSeconds(Window));
             }
 
-            for (int i = 0; i < 3; i++)
-            {
-                world.Wanderer.UpdateLocked((ulong)i);
-            }
-
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 1_000; i++)
-            {
-                world.Wanderer.UpdateLocked((ulong)i);
-            }
-
-            quiet = GC.GetAllocatedBytesForCurrentThread() - before;
-            quiet.Should().Be(0);
+            AllocationResult quiet = AllocationProbe.Measure(1_000, warmupIterations: 100, i => world.Wanderer.UpdateLocked((ulong)i));
+            quiet.Bytes.Should().Be(0, quiet.ToString());
         }
         finally
         {
@@ -244,7 +232,7 @@ public sealed partial class TraderWorldTests
     private static long NextVisit(PointOfInterest village, long window)
     {
         long arrives;
-        while (!WanderingSchedule.TryGetVisit(ScheduleKey(), WanderingTraderService.KeyOf(in village), window, Window, out arrives))
+        while (!WanderingSchedule.TryGetVisit(ScheduleKey(), TraderKey.Of(village.TileX, village.TileY, TraderKey.WandererPost), window, Window, out arrives))
         {
             window++;
         }
@@ -263,7 +251,7 @@ public sealed partial class TraderWorldTests
                     (int)Math.Floor(tileX / (double)PointOfInterestResolver.SiteSize) + sx,
                     (int)Math.Floor(tileY / (double)PointOfInterestResolver.SiteSize) + sy);
                 if (poi.Type != PointOfInterestKind.None &&
-                    WanderingSchedule.TryGetVisit(ScheduleKey(), WanderingTraderService.KeyOf(in poi), now / Window, Window, out long at) &&
+                    WanderingSchedule.TryGetVisit(ScheduleKey(), TraderKey.Of(poi.TileX, poi.TileY, TraderKey.WandererPost), now / Window, Window, out long at) &&
                     now >= at && now < at + WanderingSchedule.VisitSeconds)
                 {
                     return true;

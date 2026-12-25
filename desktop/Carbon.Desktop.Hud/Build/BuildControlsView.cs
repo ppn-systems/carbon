@@ -110,7 +110,7 @@ internal sealed class BuildControlsView
         UiKeyCap.DrawText(spriteBatch, font, GameText.Get("build.palette.rotate_key"), in key);
         string direction = GameText.Get(s_directionKeys[(int)state.Rotation % s_directionKeys.Length]);
         RectangleF label = new(key.Right + 24f, turn.Y, turn.Right - key.Right - 28f, turn.Height);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch,
             font,
             _direction.Format("build.palette.rotate", new TextArg("dir", direction)),

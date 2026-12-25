@@ -99,6 +99,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly MailSession _mail;
     private readonly ChestSession _chest;
     private readonly BountySession _bounties;
+    private readonly BountyClock _bountyClock;
     private readonly CodexSession _codex = new();
     private readonly PlayerTradeSession _playerTrade;
     private readonly DuelSession _duels;
@@ -166,6 +167,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public BountyBoardView BountyBoard => _bounties.CurrentView;
+
+    /// <inheritdoc/>
+    public int? BountyClockDay => _bountyClock.Day;
+
+    /// <inheritdoc/>
+    public float? BountyClockHour => _bountyClock.Hour;
 
     /// <inheritdoc/>
     public IBountySession Bounties => _bounties;
@@ -269,6 +276,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _mail = new MailSession(outbox);
         _chest = new ChestSession(outbox, ActAtTile);
         _bounties = new BountySession(outbox);
+        _bountyClock = new BountyClock(_clock, () => this.IsReady && _connection.IsConnected);
         _chat = new ChatSession(outbox);
         _achievements = new AchievementSession(outbox);
         _social = new SocialSession(outbox, () => ActHere(PlayerAct.Reach), _achievements.GetTitle);
@@ -359,6 +367,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _remotes.Views;
+
+    internal void AdvanceRemoteEntityPresentation(float fdt) => _remotes.Advance(fdt);
+
+    /// <summary>Moves every arrival by one frame of <paramref name="step"/> seconds, for a capture slower than real time.</summary>
+    internal void HoldArrivals(float step) => _remotes.HoldArrivals(step);
 
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _remotes.CopyDyingMonstersTo(destination);

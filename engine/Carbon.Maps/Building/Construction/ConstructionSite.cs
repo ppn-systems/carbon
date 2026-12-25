@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building.Construction;
@@ -14,7 +15,8 @@ public sealed class ConstructionSite
     /// <summary>Largest allowed footprint side in tiles (fits the packed nibble encoding).</summary>
     public const int MaxFootprintSide = 15;
 
-    private readonly int[] _delivered;
+    // Kept by item, not by the place of the item in the cost list: the cost may change while the site waits (D7 of 227).
+    private readonly List<MaterialCost> _delivered = [];
 
     /// <summary>Initializes a new instance of the <see cref="ConstructionSite"/> class.</summary>
     /// <param name="type">Structure type being built.</param>
@@ -22,15 +24,12 @@ public sealed class ConstructionSite
     /// <param name="ownerId">Player id that placed the blueprint (0 = unowned).</param>
     /// <param name="width">Rotated footprint width.</param>
     /// <param name="height">Rotated footprint height.</param>
-    /// <param name="costEntries">Number of material cost entries tracked in <see cref="GetDelivered"/>.</param>
-    public ConstructionSite(StructureKind type, StructureRotation rotation, ulong ownerId, int width, int height, int costEntries)
+    public ConstructionSite(StructureKind type, StructureRotation rotation, ulong ownerId, int width, int height)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(width, MaxFootprintSide);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(height, MaxFootprintSide);
-        ArgumentOutOfRangeException.ThrowIfNegative(costEntries);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(costEntries, byte.MaxValue);
 
         this.Type = type;
         this.Rotation = rotation;
@@ -38,7 +37,6 @@ public sealed class ConstructionSite
         this.Width = width;
         this.Height = height;
         this.Stage = ConstructionStage.Blueprint;
-        _delivered = costEntries == 0 ? [] : new int[costEntries];
     }
 
     /// <summary>Gets the structure type being built.</summary>
@@ -65,15 +63,75 @@ public sealed class ConstructionSite
     /// <summary>Gets or sets a value indicating whether this site replaces an existing structure atomically on completion.</summary>
     public bool IsReplacement { get; internal set; }
 
-    /// <summary>Gets the number of tracked material cost entries.</summary>
-    public int CostEntryCount => _delivered.Length;
+    /// <summary>Gets the number of items something was delivered of.</summary>
+    public int DeliveryCount => _delivered.Count;
 
-    /// <summary>Gets the delivered quantity of a cost entry, in definition order.</summary>
-    /// <param name="costIndex">Cost entry index.</param>
+    /// <summary>Gets one delivery: an item and how much of it lies here.</summary>
+    /// <param name="index">0 to <see cref="DeliveryCount"/> - 1.</param>
+    /// <returns>The delivery.</returns>
+    public MaterialCost DeliveryAt(int index) => _delivered[index];
+
+    /// <summary>Gets whether anything at all was delivered.</summary>
+    public bool HasDeliveries => _delivered.Count > 0;
+
+    /// <summary>Gets the delivered quantity of an item.</summary>
+    /// <param name="itemId">Item id string.</param>
     /// <returns>Delivered units.</returns>
-    public int GetDelivered(int costIndex) => _delivered[costIndex];
+    public int GetDelivered(string itemId)
+    {
+        int at = this.IndexOf(itemId);
+        return at < 0 ? 0 : _delivered[at].Quantity;
+    }
 
-    internal void SetDelivered(int costIndex, int quantity) => _delivered[costIndex] = quantity;
+    /// <summary>Gets whether everything <paramref name="definition"/> costs lies here.</summary>
+    /// <param name="definition">The definition of <see cref="Type"/>.</param>
+    /// <returns><c>true</c> when nothing is missing.</returns>
+    public bool IsPaidFor(StructureDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        for (int i = 0; i < definition.Cost.Count; i++)
+        {
+            if (this.GetDelivered(definition.Cost[i].ItemId) < definition.Cost[i].Quantity)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    internal void SetDelivered(string itemId, int quantity)
+    {
+        int at = this.IndexOf(itemId);
+        if (quantity <= 0)
+        {
+            if (at >= 0)
+            {
+                _delivered.RemoveAt(at);
+            }
+        }
+        else if (at < 0)
+        {
+            _delivered.Add(new MaterialCost(itemId, quantity));
+        }
+        else
+        {
+            _delivered[at] = new MaterialCost(itemId, quantity);
+        }
+    }
+
+    private int IndexOf(string itemId)
+    {
+        for (int i = 0; i < _delivered.Count; i++)
+        {
+            if (string.Equals(_delivered[i].ItemId, itemId, StringComparison.Ordinal))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
 
     /// <summary>Copies the mutable state of a site with the same shape into this instance without allocating.</summary>
     /// <param name="other">The source site.</param>
@@ -81,7 +139,7 @@ public sealed class ConstructionSite
     internal bool TryCopyFrom(ConstructionSite other)
     {
         if (other.Type != this.Type || other.Rotation != this.Rotation || other.OwnerId != this.OwnerId ||
-            other.Width != this.Width || other.Height != this.Height || other._delivered.Length != _delivered.Length ||
+            other.Width != this.Width || other.Height != this.Height ||
             other.IsReplacement != this.IsReplacement)
         {
             return false;
@@ -89,7 +147,8 @@ public sealed class ConstructionSite
 
         this.Stage = other.Stage;
         this.WorkDone = other.WorkDone;
-        other._delivered.CopyTo(_delivered, 0);
+        _delivered.Clear();
+        _delivered.AddRange(other._delivered);
         return true;
     }
 
@@ -97,13 +156,13 @@ public sealed class ConstructionSite
     /// <returns>The copy.</returns>
     public ConstructionSite Clone()
     {
-        ConstructionSite copy = new(this.Type, this.Rotation, this.OwnerId, this.Width, this.Height, _delivered.Length)
+        ConstructionSite copy = new(this.Type, this.Rotation, this.OwnerId, this.Width, this.Height)
         {
             Stage = this.Stage,
             WorkDone = this.WorkDone,
             IsReplacement = this.IsReplacement
         };
-        _delivered.CopyTo(copy._delivered, 0);
+        copy._delivered.AddRange(_delivered);
         return copy;
     }
 }

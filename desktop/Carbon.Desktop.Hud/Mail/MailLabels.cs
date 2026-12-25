@@ -95,8 +95,8 @@ internal sealed class MailLabels
 
             float width = layout.Letter(i).Width - (2f * UiMetrics.Space2);
             rows[i] = new MailRow(
-                NineSliceUiSkin.TruncateToWidth(font, sender, width, UiMetrics.BodyScale),
-                NineSliceUiSkin.TruncateToWidth(font, info, width, UiMetrics.CaptionScale));
+                UiText.TruncateToWidth(font, sender, width, UiMetrics.BodyScale),
+                UiText.TruncateToWidth(font, info, width, UiMetrics.CaptionScale));
         }
 
         this.Rows = rows;

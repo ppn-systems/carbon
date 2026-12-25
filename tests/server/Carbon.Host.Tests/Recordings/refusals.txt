@@ -1,0 +1,28 @@
+open: unknown trader: NotFound revision=0 None line=0 stocks=0 slots=0 wallets=0
+open: an actor that trades nothing: NotFound revision=0 None line=0 stocks=0 slots=0 wallets=0
+open: nobody: Forbidden revision=0 None line=0 stocks=0 slots=0 wallets=0
+open: too far: OutOfRange revision=0 None line=0 stocks=0 slots=0 wallets=0
+buy: too far: OutOfRange revision=65280 None line=255 stocks=0 slots=0 wallets=0
+sell: too far: OutOfRange revision=65280 None line=255 stocks=0 slots=0 wallets=0
+open: dead: Forbidden revision=0 None line=0 stocks=0 slots=0 wallets=1
+buy: dead: Forbidden revision=65280 None line=255 stocks=0 slots=0 wallets=0
+sell: dead: Forbidden revision=65280 None line=255 stocks=0 slots=0 wallets=0
+buy: unknown trader: NotFound revision=65280 None line=255 stocks=0 slots=0 wallets=0
+buy: empty: Invalid revision=65281 InvalidRequest line=255 stocks=0 slots=0 wallets=0
+buy: uneven: Invalid revision=65281 InvalidRequest line=255 stocks=0 slots=0 wallets=0
+buy: too many lines: Invalid revision=65281 InvalidRequest line=255 stocks=0 slots=0 wallets=0
+sell: empty: Invalid revision=65281 InvalidRequest line=255 stocks=0 slots=0 wallets=0
+sell: uneven: Invalid revision=65281 InvalidRequest line=255 stocks=0 slots=0 wallets=0
+sell: too many lines: Invalid revision=65281 InvalidRequest line=255 stocks=0 slots=0 wallets=0
+buy: wrong total: Conflict revision=65285 PricesChanged line=255 stocks=1 slots=0 wallets=0
+buy: old epoch: Conflict revision=65285 PricesChanged line=255 stocks=1 slots=0 wallets=0
+buy: another item: Conflict revision=5 PricesChanged line=0 stocks=1 slots=0 wallets=0
+buy: no such slot: Invalid revision=1 InvalidRequest line=0 stocks=0 slots=0 wallets=0
+buy: sold out: Conflict revision=6 SoldOut line=0 stocks=1 slots=0 wallets=0
+sell: wrong total: Conflict revision=65285 PricesChanged line=255 stocks=1 slots=0 wallets=0
+sell: empty slot: Conflict revision=3 BagChanged line=0 stocks=0 slots=0 wallets=0
+open: frozen bag: Ok revision=0 None line=0 stocks=1 slots=0 wallets=0
+buy: frozen bag: Forbidden revision=65281 InvalidRequest line=255 stocks=0 slots=0 wallets=0
+sell: frozen bag: Forbidden revision=65281 InvalidRequest line=255 stocks=0 slots=0 wallets=0
+open: departed: NotFound revision=0 None line=0 stocks=0 slots=0 wallets=0
+buy: departed: NotFound revision=65280 None line=255 stocks=0 slots=0 wallets=0

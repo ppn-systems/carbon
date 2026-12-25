@@ -7,6 +7,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using Xunit;
 
@@ -184,7 +185,7 @@ public sealed class ChatPanelWidgetTests
         TypeOnTab(state, "/world hello");
         widget.Submit(session, diamonds: 100);
         state.BeginCommandTyping();
-        _ = state.InputLine.Backspace();
+        _ = state.InputLine.Press(new EditingKeyPress(EditingKey.Backspace));
         Append(state, "two");
         widget.Submit(session, diamonds: 100);
 
@@ -496,7 +497,7 @@ public sealed class ChatPanelWidgetTests
     {
         foreach (char c in text)
         {
-            _ = state.InputLine.Append(c);
+            _ = state.InputLine.Insert(c);
         }
     }
 
@@ -505,7 +506,7 @@ public sealed class ChatPanelWidgetTests
         state.BeginTyping();
         foreach (char c in text)
         {
-            _ = state.InputLine.Append(c);
+            _ = state.InputLine.Insert(c);
         }
     }
 
