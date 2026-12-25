@@ -115,7 +115,7 @@ public sealed class MapAllocationTests : IDisposable
             minimap.DrawSkin(_sprites, _skin, _world, null, Width);
             _sprites.End();
             _geometry.Begin(s_projection);
-            minimap.DrawGeometry(_geometry, _world, _world, 0UL, null, Width, _archive.Pins, _archive.Way, look);
+            minimap.DrawGeometry(_geometry, _world, 0UL, null, Width, _archive.Pins, _archive.Way, look);
             _geometry.End();
         });
 

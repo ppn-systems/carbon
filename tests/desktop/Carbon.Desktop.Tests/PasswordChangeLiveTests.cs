@@ -27,8 +27,8 @@ public sealed class PasswordChangeLiveTests
 
         outcome.Code.Should().Be(PasswordChangeCode.Ok);
         outcome.Grant.Should().NotBeNull();
-        client.Connection.LastPassword.Should().Be("password456");
-        ushort port = client.Connection.ReconnectPort;
+        client.Connection.SignIn.Password.Should().Be("password456");
+        ushort port = client.Connection.SignIn.Port;
         MultiplayerSession other = Client(port);
         await using ConfiguredAsyncDisposable scope = other.ConfigureAwait(true);
         (await other.LoginAsync("127.0.0.1", port, "player", "password123").ConfigureAwait(true)).Succeeded.Should().BeFalse();
@@ -41,7 +41,7 @@ public sealed class PasswordChangeLiveTests
         LiveHero hero = await LiveHero.EnterAsync(_ => { }).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable lifetime = hero.ConfigureAwait(true);
         RememberTokenGrant? first = await hero.Client.RequestRememberTokenAsync().ConfigureAwait(true);
-        ushort port = hero.Client.Connection.ReconnectPort;
+        ushort port = hero.Client.Connection.SignIn.Port;
         await hero.Client.LogoutAsync().ConfigureAwait(true);
         MultiplayerSession client = Client(port);
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(true);
@@ -51,8 +51,8 @@ public sealed class PasswordChangeLiveTests
 
         outcome.Code.Should().Be(PasswordChangeCode.Ok);
         outcome.Grant.Should().NotBeNull();
-        client.Connection.LastToken.Should().Be(outcome.Grant!.Token).And.NotBe(first.Token);
-        client.Connection.LastPassword.Should().BeEmpty();
+        client.Connection.SignIn.Token.Should().Be(outcome.Grant!.Token).And.NotBe(first.Token);
+        client.Connection.SignIn.Password.Should().BeEmpty();
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class PasswordChangeLiveTests
         PasswordChangeOutcome outcome = await hero.Client.ChangePasswordAsync("not-it-at-all", "password456", "player").ConfigureAwait(true);
 
         outcome.Should().Be(new PasswordChangeOutcome(PasswordChangeCode.WrongPassword));
-        hero.Client.Connection.LastPassword.Should().Be("password123");
+        hero.Client.Connection.SignIn.Password.Should().Be("password123");
     }
 
     private static MultiplayerSession Client(ushort port) =>
