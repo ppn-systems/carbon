@@ -207,13 +207,14 @@ internal sealed class StructureMaintenance
                 int tx = resolved.AnchorX + dx;
                 int ty = resolved.AnchorY + dy;
                 StructureKind floorBeneath = _ledger.TryGetRecord(tx, ty, out StructureRecord record) ? record.FloorBeneath : StructureKind.None;
+                ulong floorOwner = record.FloorOwnerId;
                 _ = _grid.TryDemolishStructure(tx, ty);
                 _ledger.RemoveRecord(tx, ty);
                 if (floorBeneath != StructureKind.None && _catalog.TryGet(floorBeneath, out StructureDefinition floor))
                 {
                     StructureTile floorTile = floor.CreateTile();
                     _grid.PlaceStructure(tx, ty, in floorTile);
-                    _ledger.SetRecord(tx, ty, new StructureRecord(record.OwnerId, 0, 0, StructureRotation.North, StructureKind.None));
+                    _ledger.SetRecord(tx, ty, new StructureRecord(floorOwner, 0, 0, StructureRotation.North, StructureKind.None));
                 }
             }
         }

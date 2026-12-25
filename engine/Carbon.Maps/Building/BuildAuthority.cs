@@ -78,9 +78,15 @@ public sealed class BuildAuthority
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns>The floor's owner id.</returns>
-    public ulong FloorOwnerAt(int worldTileX, int worldTileY) =>
-        _grid.TryGetStructure(worldTileX, worldTileY, out StructureTile tile) && tile.Category == StructureCategory.Floor &&
-        _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record)
+    public ulong FloorOwnerAt(int worldTileX, int worldTileY)
+    {
+        if (!_ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record))
+        {
+            return 0UL;
+        }
+
+        return _grid.TryGetStructure(worldTileX, worldTileY, out StructureTile tile) && tile.Category == StructureCategory.Floor
             ? record.OwnerId
-            : 0UL;
+            : record.FloorOwnerId;
+    }
 }

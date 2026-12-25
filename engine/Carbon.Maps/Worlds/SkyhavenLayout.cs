@@ -137,7 +137,8 @@ public static class SkyhavenLayout
                     (byte)dx,
                     (byte)dy,
                     StructureRotation.North,
-                    existingFloor));
+                    existingFloor,
+                    existingFloor == StructureKind.None ? 0UL : StructureOwners.Village));
             }
         }
     }

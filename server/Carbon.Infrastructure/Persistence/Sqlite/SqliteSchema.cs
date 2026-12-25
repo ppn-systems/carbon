@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 public sealed class SqliteSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     private const string SchemaSql = """
         CREATE TABLE schema_version (

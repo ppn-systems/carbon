@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
@@ -73,6 +74,53 @@ public sealed class BuildingRightsWorldTests
         home.Swing(owner, 3, 4);
 
         home.IsWhole(3, 4).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Upgrade_AGuestsStoneWallOverTheHostsWall_StaysTheHosts()
+    {
+        HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
+        (ulong host, Guid hostId) = home.Enter(2, 4);
+        (ulong guest, Guid guestId) = home.Enter(4, 4);
+        home.Place(hostId, 3, 4, StructureKind.WoodWall);
+        home.Trust(hostId, guestId);
+
+        home.Place(guestId, 3, 4, StructureKind.StoneWall);
+        home.RecordAt(3, 4).OwnerId.Should().Be(StructureOwners.OwnerIdOf(hostId));
+        home.World.TryShareWithCharacter(host, guestId, allow: false).Should().Be(OpStatus.Ok);
+        (int x, int y) = home.Tile(3, 4);
+
+        home.World.TryDemolishStructure(guest, x, y).Status.Should().Be(OpStatus.Forbidden);
+        home.World.TryDemolishStructure(host, x, y).Status.Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
+    public async Task Floor_AStrangersTorchOnIt_IsRefused()
+    {
+        HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
+        home.Place(Guid.NewGuid(), 3, 4, StructureKind.WoodFloor);
+
+        home.TryPlace(Guid.NewGuid(), 3, 4, StructureKind.StandingTorch).Should().Be(BuildOutcomeCode.PermissionDenied);
+
+        home.At(3, 4)!.Value.Type.Should().Be(StructureKind.WoodFloor);
+    }
+
+    [Fact]
+    public async Task Floor_AGuestsTorchTakenAway_StaysTheOwners()
+    {
+        HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
+        Guid hostId = Guid.NewGuid();
+        (ulong guest, Guid guestId) = home.Enter(2, 4);
+        home.Place(hostId, 3, 4, StructureKind.WoodFloor);
+        home.Trust(hostId, guestId);
+        home.Place(guestId, 3, 4, StructureKind.StandingTorch);
+        (int x, int y) = home.Tile(3, 4);
+        home.RecordAt(3, 4).FloorOwnerId.Should().Be(StructureOwners.OwnerIdOf(hostId));
+
+        home.World.TryUninstallStructure(guest, x, y).Status.Should().Be(OpStatus.Ok);
+
+        home.At(3, 4)!.Value.Type.Should().Be(StructureKind.WoodFloor);
+        home.RecordAt(3, 4).OwnerId.Should().Be(StructureOwners.OwnerIdOf(hostId));
     }
 
     [Fact]

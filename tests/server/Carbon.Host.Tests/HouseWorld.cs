@@ -75,13 +75,18 @@ internal sealed class HouseWorld
         return (connection, hero.Id);
     }
 
+    public void Trust(Guid owner, Guid guest) =>
+        this.World.LoadBuildPermissions([(StructureOwners.OwnerIdOf(owner), StructureOwners.OwnerIdOf(guest))]);
+
+    public BuildOutcomeCode TryPlace(Guid owner, int dx, int dy, StructureKind type) =>
+        this.World.PlaceOwnedStructure(owner, this.Left + dx, this.Top + dy, type, StructureRotation.North);
+
     public (int X, int Y) Tile(int dx, int dy) => (this.Left + dx, this.Top + dy);
 
     public Vector2 Centre(int dx, int dy) => new((this.Left + dx + 0.5f) * TileSize, (this.Top + dy + 0.5f) * TileSize);
 
     public void Place(Guid owner, int dx, int dy, StructureKind type) =>
-        this.World.PlaceOwnedStructure(owner, this.Left + dx, this.Top + dy, type, StructureRotation.North)
-            .Should().Be(BuildOutcomeCode.Ok, $"{type} fits at ({dx},{dy})");
+        this.TryPlace(owner, dx, dy, type).Should().Be(BuildOutcomeCode.Ok, $"{type} fits at ({dx},{dy})");
 
     /// <summary>Swings once at a tile of the patch and lets the swing and its cooldown pass.</summary>
     public void Swing(ulong connection, int dx, int dy)

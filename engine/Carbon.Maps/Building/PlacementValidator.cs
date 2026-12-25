@@ -260,6 +260,13 @@ internal sealed class PlacementValidator
             }
         }
 
+        // ADR-136 D4: only who has the right builds on the floor of another.
+        if (hasFloor && definition.Category != StructureCategory.Floor && actor is { } builder &&
+            _authority.Judge(builder, _authority.FloorOwnerAt(x, y), floorOwnerId: 0UL) is BuildOutcomeCode floorDenied and not BuildOutcomeCode.Ok)
+        {
+            return floorDenied;
+        }
+
         if (_environment.HasSolidProp(x, y))
         {
             return BuildOutcomeCode.BlockedByNaturalObstacle;

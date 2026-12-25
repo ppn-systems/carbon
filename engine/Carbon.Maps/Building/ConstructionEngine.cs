@@ -109,7 +109,11 @@ public sealed class ConstructionEngine
             return BuildMutationOutcome.Fail(BuildOutcomeCode.OutOfReach);
         }
 
-        ConstructionSite site = new(type, rotation, actor.ActorId, width, height, definition.Cost.Count)
+        // ADR-136 D5: a site that replaces a piece is that piece's owner's from the start; an upgrade changes no owner.
+        ulong owner = isReplacement && _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord replaced) && replaced.OwnerId != 0UL
+            ? replaced.OwnerId
+            : actor.ActorId;
+        ConstructionSite site = new(type, rotation, owner, width, height, definition.Cost.Count)
         {
             IsReplacement = isReplacement,
         };
@@ -374,12 +378,12 @@ public sealed class ConstructionEngine
 
         anchorX = resolved.AnchorX;
         anchorY = resolved.AnchorY;
-        StructureKind[] floors = new StructureKind[resolved.Width * resolved.Height];
+        CoveredFloor[] floors = new CoveredFloor[resolved.Width * resolved.Height];
         for (int i = 0; i < floors.Length; i++)
         {
             floors[i] = _ledger.TryGetRecord(anchorX + (i % resolved.Width), anchorY + (i / resolved.Width), out StructureRecord below)
-                ? below.FloorBeneath
-                : StructureKind.None;
+                ? new CoveredFloor(below.FloorBeneath, below.FloorOwnerId)
+                : default;
         }
 
         ruin = new DefenceRuin(resolved.Definition.Type, resolved.Record.Rotation, resolved.Record.OwnerId, resolved.Width, resolved.Height, floors, default);
@@ -419,7 +423,7 @@ public sealed class ConstructionEngine
             int dx = i % ruin.Width;
             int dy = i / ruin.Width;
             _grid.PlaceStructure(anchorX + dx, anchorY + dy, in tile);
-            _ledger.SetRecord(anchorX + dx, anchorY + dy, new StructureRecord(ruin.OwnerId, (byte)dx, (byte)dy, ruin.Rotation, ruin.Floors[i]));
+            _ledger.SetRecord(anchorX + dx, anchorY + dy, new StructureRecord(ruin.OwnerId, (byte)dx, (byte)dy, ruin.Rotation, ruin.Floors[i].Type, ruin.Floors[i].OwnerId));
         }
 
         return true;
@@ -436,11 +440,13 @@ public sealed class ConstructionEngine
                 int tx = ax + dx;
                 int ty = ay + dy;
                 StructureKind floorBeneath = StructureKind.None;
+                ulong floorOwner = 0UL;
                 if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
                 {
                     if (definition.Category != StructureCategory.Floor && _ledger.TryGetRecord(tx, ty, out StructureRecord prevRecord))
                     {
                         floorBeneath = prevRecord.FloorBeneath;
+                        floorOwner = prevRecord.FloorOwnerId;
                     }
 
                     if (replaceRefundSink is not null && _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
@@ -458,10 +464,11 @@ public sealed class ConstructionEngine
                 else if (_grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor)
                 {
                     floorBeneath = existing.Type;
+                    floorOwner = _ledger.TryGetRecord(tx, ty, out StructureRecord floorRecord) ? floorRecord.OwnerId : 0UL;
                 }
 
                 _grid.PlaceStructure(tx, ty, in tile);
-                _ledger.SetRecord(tx, ty, new StructureRecord(site.OwnerId, (byte)dx, (byte)dy, site.Rotation, floorBeneath));
+                _ledger.SetRecord(tx, ty, new StructureRecord(site.OwnerId, (byte)dx, (byte)dy, site.Rotation, floorBeneath, floorOwner));
             }
         }
     }
