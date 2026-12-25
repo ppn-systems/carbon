@@ -104,7 +104,7 @@ internal sealed class EconomyService
         LootRollOutcome result = LootRoller.Roll(table, context, ref random, ref pity, drops);
         killer.LootPity = pity;
 
-        LootClaim claim = this.CreateKillClaim(economy.Config.GroundLoot, killer.Session, tick) with { IsKillLoot = true };
+        LootClaim claim = this.CreateKillClaim(economy.Config.GroundLoot, killer.Session, tick);
         for (int i = 0; i < result.ItemCount; i++)
         {
             LootDrop drop = drops[i];
@@ -154,8 +154,8 @@ internal sealed class EconomyService
         _groundLoot.SpawnCurrency(position + new Vector2(0f, -14f), CurrencyKind.Gold, result.Gold, in claim, CurrencyReason.Defence);
     }
 
-    /// <summary>Drops one item reserved for <paramref name="owner"/> like kill loot.</summary>
-    public void SpawnOwnedDrop(PlayerState owner, Vector2 position, in ItemSlot item)
+    /// <summary>Drops one item of a kill, reserved for <paramref name="owner"/>.</summary>
+    public void SpawnKillDrop(PlayerState owner, Vector2 position, in ItemSlot item)
     {
         ArgumentNullException.ThrowIfNull(owner);
         LootClaim claim = this.CreateKillClaim((_tables.Economy?.Config.GroundLoot) ?? new GroundLootConfig(), owner.Session, _clock.CurrentTick);
@@ -235,5 +235,5 @@ internal sealed class EconomyService
 
     /// <summary>Builds the claim of a kill at <paramref name="tick"/>: owner protection and ground lifetime from config.</summary>
     private LootClaim CreateKillClaim(GroundLootConfig rules, ConnectedPlayerSession killer, ulong tick) =>
-        LootClaim.FromRules(rules, killer.CharacterId, killer.PlayerNetworkId, tick, _tickRate);
+        LootClaim.ForKill(rules, killer.CharacterId, killer.PlayerNetworkId, tick, _tickRate);
 }
