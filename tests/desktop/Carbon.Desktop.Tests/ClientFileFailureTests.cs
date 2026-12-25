@@ -16,6 +16,7 @@ using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -49,15 +50,17 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         ILocalWorldStore worlds = Substitute.For<ILocalWorldStore>();
         worlds.List().Throws(new UnauthorizedAccessException("denied"));
         worlds.Create(default!, default, default, default).ReturnsForAnyArgs(_ => throw new IOException("full"));
-        using MenuFlow flow = new(
-            _session,
-            new DesktopOptionsForWorlds(_dir).Value,
-            _context.Camera,
-            Substitute.For<IRememberedAccountStore>(),
-            _servers,
-            _probe,
-            worlds: worlds,
-            localWorld: _localWorld);
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = new DesktopOptionsForWorlds(_dir).Value,
+            Camera = _context.Camera,
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = _servers,
+            Probe = _probe,
+            Worlds = worlds,
+            LocalWorld = _localWorld,
+        }.Build();
 
         using SingleplayerWorldScene scene = new(flow);
         scene.Enter(_context);
@@ -79,15 +82,17 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         ILocalWorldStore worlds = Substitute.For<ILocalWorldStore>();
         worlds.List().Returns(_ => [world], _ => [world], _ => throw new IOException("gone"));
         worlds.Update(default!, default!, default, default).ReturnsForAnyArgs(world);
-        using MenuFlow flow = new(
-            _session,
-            new DesktopOptionsForWorlds(_dir).Value,
-            _context.Camera,
-            Substitute.For<IRememberedAccountStore>(),
-            _servers,
-            _probe,
-            worlds: worlds,
-            localWorld: _localWorld);
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = new DesktopOptionsForWorlds(_dir).Value,
+            Camera = _context.Camera,
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = _servers,
+            Probe = _probe,
+            Worlds = worlds,
+            LocalWorld = _localWorld,
+        }.Build();
         using SingleplayerWorldScene scene = new(flow);
         scene.Enter(_context);
         scene.OpenEditMode(world);
@@ -105,13 +110,21 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         accounts.When(a => a.Clear(Arg.Any<string>(), Arg.Any<ushort>())).Throw(new UnauthorizedAccessException("denied"));
         _session.RequestRememberTokenAsync()
             .Returns(Task.FromResult<RememberTokenGrant?>(new RememberTokenGrant(new Bytes32(new byte[32]), ManualClock.DefaultStart.AddDays(1))));
-        using MenuFlow flow = new(_session, new DesktopOptionsForWorlds(_dir).Value, _context.Camera, accounts, _servers, _probe);
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = new DesktopOptionsForWorlds(_dir).Value,
+            Camera = _context.Camera,
+            Accounts = accounts,
+            Servers = _servers,
+            Probe = _probe,
+        }.Build();
 
-        (await flow.RememberAsync("kestrel", _flow.SelectedServer)).Should().BeFalse();
-        flow.TakeNotice().Should().Be(GameText.Get("login.status.account_not_saved"));
+        (await flow.SignIns.RememberAsync("kestrel", _flow.Target.SelectedServer)).Should().BeFalse();
+        flow.Notice.Take().Should().Be(GameText.Get("login.status.account_not_saved"));
 
-        flow.TryClearRemembered(new RememberedAccount("kestrel", "127.0.0.1", 57207, default, ManualClock.DefaultStart)).Should().BeFalse();
-        flow.TakeNotice().Should().Be(GameText.Get("login.status.account_not_removed"));
+        flow.SignIns.TryClearRemembered(new RememberedAccount("kestrel", "127.0.0.1", 57207, default, ManualClock.DefaultStart)).Should().BeFalse();
+        flow.Notice.Take().Should().Be(GameText.Get("login.status.account_not_removed"));
     }
 
     [Fact]
@@ -121,14 +134,22 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         string file = Path.Combine(_dir, "locked_account.ini");
         FileRememberedAccountStore accounts = new(file);
         accounts.Save(new RememberedAccount("kestrel", "127.0.0.1", 57207, new Bytes32(new byte[32]), ManualClock.DefaultStart.AddDays(1)));
-        using MenuFlow flow = new(_session, new DesktopOptionsForWorlds(_dir).Value, _context.Camera, accounts, _servers, _probe);
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = new DesktopOptionsForWorlds(_dir).Value,
+            Camera = _context.Camera,
+            Accounts = accounts,
+            Servers = _servers,
+            Probe = _probe,
+        }.Build();
 
         using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            await flow.SignOutAsync().ConfigureAwait(true);
+            await flow.SignIns.SignOutAsync(flow.ReturnToTitleAsync).ConfigureAwait(true);
         }
 
-        flow.TakeNotice().Should().Be(GameText.Get("login.status.account_not_removed"));
+        flow.Notice.Take().Should().Be(GameText.Get("login.status.account_not_removed"));
     }
 
     [Fact]
@@ -167,15 +188,17 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         await File.WriteAllTextAsync(Path.Combine(mods, "junk.zip"), "not a zip").ConfigureAwait(true);
         _localWorld.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>())
             .Returns<LocalWorldEndpoint>(_ => throw new InvalidOperationException("the host stopped"));
-        using MenuFlow flow = new(
-            _session,
-            new Abstractions.Configuration.DesktopOptions { ModsDirectory = mods },
-            _context.Camera,
-            Substitute.For<IRememberedAccountStore>(),
-            _servers,
-            _probe,
-            worlds: _worlds,
-            localWorld: _localWorld);
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = new Abstractions.Configuration.DesktopOptions { ModsDirectory = mods },
+            Camera = _context.Camera,
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = _servers,
+            Probe = _probe,
+            Worlds = _worlds,
+            LocalWorld = _localWorld,
+        }.Build();
         using WorldLoadingScene loading = new(flow, _worlds.Create("Realm", 7UL));
 
         loading.Enter(_context);

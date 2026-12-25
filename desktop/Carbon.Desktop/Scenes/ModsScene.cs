@@ -557,7 +557,7 @@ internal sealed class ModsScene : MenuScene
             }
 
             _modState.MarkSaved();
-            this.Flow.ReloadLocalModAssets();
+            this.Flow.Mods.ReloadLocalModAssets();
         }
 
         ChangeTo(context, _back);

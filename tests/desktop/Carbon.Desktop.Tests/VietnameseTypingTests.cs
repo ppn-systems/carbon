@@ -64,7 +64,14 @@ public sealed class VietnameseTypingTests : IDisposable
         window.Height.Returns(720);
         window.Input.Returns(_input);
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
-        _flow = new(_fake, new DesktopOptions(), new Camera2D(1280f, 720f), Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
+        _flow = new MenuFlowBuilder
+        {
+            Session = _fake,
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+        }.Build();
     }
 
     public void Dispose()
