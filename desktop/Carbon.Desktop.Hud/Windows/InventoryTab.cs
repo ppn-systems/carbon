@@ -234,9 +234,6 @@ public sealed class InventoryTab : HudPlayerTab
 
         // No item slot takes focus here or in a chest, furnace or vault: a click there picks up or moves
         // the stack, and Enter must never do that by itself.
-        targets.Add(InventoryButtons.Rect(in page, InventoryButton.Potentials));
-        targets.Add(InventoryButtons.Rect(in page, InventoryButton.Skills));
-        targets.Add(InventoryButtons.Rect(in page, InventoryButton.Sort));
-        targets.Add(InventoryButtons.Rect(in page, InventoryButton.Close));
+        InventoryButtons.CollectFocus(targets, in page);
     }
 }

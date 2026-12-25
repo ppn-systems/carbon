@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -23,6 +24,10 @@ internal sealed class InventoryButtons
     // The order they are drawn in.
     private static readonly InventoryButton[] s_drawn =
         [InventoryButton.Potentials, InventoryButton.Sort, InventoryButton.QuickStack, InventoryButton.Skills];
+
+    // The order the keyboard walks them in.
+    private static readonly InventoryButton[] s_focused =
+        [InventoryButton.Potentials, InventoryButton.Skills, InventoryButton.Sort, InventoryButton.QuickStack, InventoryButton.Close];
 
     private readonly List<SkillDefinition> _skillScratch = new(8);
 
@@ -44,6 +49,19 @@ internal sealed class InventoryButtons
     /// <summary>Gets whether <paramref name="mouse"/> is on <paramref name="button"/>, which the page offers.</summary>
     public static bool Hit(in InventoryPage page, InventoryButton button, Vector2 mouse) =>
         Offers(in page, button) && Rect(in page, button).Contains(mouse);
+
+    /// <summary>Puts every button the page offers on the keyboard's ring.</summary>
+    public static void CollectFocus(HudFocusTargets targets, in InventoryPage page)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        foreach (InventoryButton button in s_focused)
+        {
+            if (Offers(in page, button))
+            {
+                targets.Add(Rect(in page, button));
+            }
+        }
+    }
 
     public void DrawSkin(
         SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, in InventoryPage page, Vector2? mouse, bool pointerDown)
