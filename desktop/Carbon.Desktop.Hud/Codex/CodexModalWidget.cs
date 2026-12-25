@@ -214,7 +214,7 @@ internal sealed class CodexModalWidget
             return false;
         }
 
-        int step = delta > 0 ? -1 : 1;
+        int step = Math.Sign(delta);
         return state.ActiveTab switch
         {
             CodexModalTab.Bestiary => _bestiaryPage.HandleScroll(step, state, world),
