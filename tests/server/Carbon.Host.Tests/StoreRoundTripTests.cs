@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
@@ -10,6 +11,8 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Infrastructure.Persistence;
 using FluentAssertions;
+using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Security.Hashing;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -21,6 +24,56 @@ namespace Carbon.Host.Tests;
 public sealed class StoreRoundTripTests
 {
     private static readonly DateTimeOffset s_time = new(2026, 3, 4, 5, 6, 7, 891, TimeSpan.Zero);
+
+    [Theory]
+    [OnEachProvider]
+    public async Task AccountStore_EveryColumn_IsReadBackAsItWasCreated(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        AccountRecord account = Account("Full") with
+        {
+            PasswordVerifier = new PasswordVerifier("verifier – Việt"),
+            IsBanned = true,
+            RoleId = "moderator",
+        };
+
+        (await database.Accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
+
+        (await database.Accounts.FindByIdAsync(account.Id).ConfigureAwait(true))
+            .Should().BeEquivalentTo(account, o => o.ComparingByMembers<AccountRecord>());
+        (await database.Accounts.FindStoredByIdAsync(account.Id).ConfigureAwait(true))
+            .Should().BeEquivalentTo(account, o => o.ComparingByMembers<AccountRecord>());
+        (await database.Accounts.FindByUsernameAsync("FULL").ConfigureAwait(true))
+            .Should().BeEquivalentTo(account, o => o.ComparingByMembers<AccountRecord>());
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task RememberTokenStore_EveryColumn_IsReadBack(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        AccountRecord account = Account("tokens");
+        _ = await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true);
+        Bytes32 hash = Keccak256.HashDataToFixed([1, 2, 3]);
+        Bytes32 other = Keccak256.HashDataToFixed([4]);
+        // An expiry of another time zone: both databases keep the instant.
+        RememberTokenRecord record = new(hash, account.Id, new DateTimeOffset(2030, 1, 2, 10, 4, 5, 6, TimeSpan.FromHours(7)));
+
+        await database.RememberTokens.InsertAsync(record, keepPerAccount: 8).ConfigureAwait(true);
+        await database.RememberTokens.InsertAsync(record with { TokenHash = other }, keepPerAccount: 8).ConfigureAwait(true);
+
+        RememberTokenRecord? read = await database.RememberTokens.FindAsync(hash).ConfigureAwait(true);
+        read!.AccountId.Should().Be(account.Id);
+        read.ExpiresAtUtc.Should().Be(record.ExpiresAtUtc);
+        read.TokenHash.Should().Be(hash);
+        (await database.RememberTokens.IsStoredAsync(hash).ConfigureAwait(true)).Should().BeTrue();
+        (await database.RememberTokens.DeleteAsync(hash).ConfigureAwait(true)).Should().BeTrue();
+        (await database.RememberTokens.DeleteAsync(hash).ConfigureAwait(true)).Should().BeFalse();
+        (await database.RememberTokens.IsStoredAsync(hash).ConfigureAwait(true)).Should().BeFalse();
+        (await database.RememberTokens.RevokeAccountAsync(account.Id).ConfigureAwait(true)).Should().Be(1);
+    }
 
     [Theory]
     [OnEachProvider]
@@ -78,14 +131,15 @@ public sealed class StoreRoundTripTests
             NeedsMalnutrition = 12f,
             NeedsRest = 14f,
             StatusEffects = "poison:3;'quoted' – Việt",
-            WorldId = "skyhaven",
-            ReturnWorldId = "overworld",
+            WorldId = "overworld",
+            ReturnWorldId = "caverns",
             ReturnPositionX = 9f,
             ReturnPositionY = 8f,
             HasReturnPosition = true,
             LastOnlineUtcMs = long.MaxValue,
             Quest = new CharacterQuest(65_535, Accepted: true, Progress: long.MaxValue, Hidden: true, QuestId: "first_boss"),
             Pets = [1, 0, 0, 0],
+            Shrines = new CharacterShrines(20_123, "1,2;-3,4"),
         };
         await database.Characters.SaveBatchAsync([saved]).ConfigureAwait(true);
 
@@ -93,6 +147,13 @@ public sealed class StoreRoundTripTests
         read.Should().BeEquivalentTo(saved, o => o.ComparingByMembers<CharacterRecord>());
         (await database.Characters.ListByAccountAsync(account.Id).ConfigureAwait(true)).Should().ContainSingle()
             .Which.Should().BeEquivalentTo(saved, o => o.ComparingByMembers<CharacterRecord>());
+
+        // The insert names every column too.
+        CharacterRecord second = saved with { Id = Guid.NewGuid(), Name = "Bryn", SelectedHotbarSlot = 7, UpdatedAtUtc = s_time.AddDays(1) };
+        (await database.Characters.TryCreateAsync(second).ConfigureAwait(true)).Should().BeTrue();
+        (await database.Characters.FindByIdAsync(second.Id).ConfigureAwait(true))
+            .Should().BeEquivalentTo(second, o => o.ComparingByMembers<CharacterRecord>());
+        (await database.Characters.ListByAccountAsync(account.Id).ConfigureAwait(true)).Select(c => c.Name).Should().Equal("Aria", "Bryn");
     }
 
     [Theory]

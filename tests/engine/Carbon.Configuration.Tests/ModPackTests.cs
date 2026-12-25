@@ -234,14 +234,13 @@ public sealed class ModPackTests : IDisposable
         moonSteps.Should().Be(1);
         ctx.Announces.Should().ContainSingle(a => a == "The crimson tide begins!");
 
-        bool cmdOk = runtime.TryExecuteCommand(
+        ScriptCommandStatus status = runtime.ExecuteCommand(
             "hello",
             new ScriptEvent("overworld", IsNight: false, IsBloodMoon: false, PlayerConnectionId: 7UL, PlayerName: "Alice"),
             ctx,
             ref rng,
-            out int cmdSteps);
-        cmdOk.Should().BeTrue();
-        cmdSteps.Should().Be(2);
+            static _ => true);
+        status.Should().Be(ScriptCommandStatus.Ran);
         ctx.Replies.Should().ContainSingle().Which.Should().Be((7UL, "Hello Alice in overworld!"));
         ctx.Items.Should().ContainSingle().Which.Should().Be((7UL, "crimson_core", 2));
 

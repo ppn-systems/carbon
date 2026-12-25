@@ -107,6 +107,13 @@ internal static class CaptureModalOpener
             return;
         }
 
+        // The pause menu reads the packs when Esc opens it, which a capture does not press.
+        if (string.Equals(modal, "mods", StringComparison.Ordinal) && Environment.GetEnvironmentVariable("CARBON_MODS_DIR") is { Length: > 0 } mods)
+        {
+            CaptureListSamples.Packs(mods);
+            hud.ModSettings.Load(mods, [], isConnected: true);
+        }
+
         hud.OpenSettings(
             string.Equals(modal, "controls", StringComparison.Ordinal) ? SettingsPage.Controls
             : string.Equals(modal, "audio", StringComparison.Ordinal) ? SettingsPage.Audio

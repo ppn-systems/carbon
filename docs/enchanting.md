@@ -107,7 +107,7 @@ Where each effect lands: weapon damage and harvest power in `ToolUsagePolicy`; c
 health and mana in `CharacterStatCalculator`; durability loss in `DurabilityWear`; bane, executioner, lifesteal, mana on
 hit and the bleed proc on basic weapon hits (melee swings and weapon shots, not skills) in `EnchantStrikeHooks`; reflect
 on physical hits taken (never finishes a monster; shares under a point add up until whole points are reflected), and
-lifesteal counts only the health a hit took; ward durations in `StatusEffectService.OnMonsterHit`; stamina regen
+lifesteal counts only the health a hit took; ward durations in `MonsterHitStatuses.OnMonsterHit`; stamina regen
 and swing cost in `StaminaService`; extra drop and Arcane Dust find in `PropHarvestService`; Renewal Weave once a
 minute on worn and held gear.
 

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.Permissions;
+using Carbon.Application.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Configuration.Modding.Scripting.Model;
 using Carbon.Configuration.Modding.Scripting.Ports;
@@ -24,13 +24,14 @@ public sealed class ModScriptCommands
     public ModScriptCommands(
         IScriptRuntime? modScripts,
         IScriptContext? modScriptContext,
+        ModScriptRolls? modScriptRolls,
         IWorldAdminService? world,
         IOnlinePlayerRoster? roster = null,
         ushort tickRate = 30)
     {
         _modScripts = modScripts;
-        _executor = modScripts is not null && modScriptContext is not null
-            ? new ModScriptCommandExecutor(modScripts, modScriptContext, world, roster, tickRate)
+        _executor = modScripts is not null && modScriptContext is not null && modScriptRolls is not null
+            ? new ModScriptCommandExecutor(modScripts, modScriptContext, modScriptRolls, world, roster, tickRate)
             : null;
     }
 
@@ -49,15 +50,10 @@ public sealed class ModScriptCommands
         for (int i = 0; i < regs.Count; i++)
         {
             ScriptCommandDefinition reg = regs[i];
-            if (string.IsNullOrWhiteSpace(reg.Command) || !seen.Add(reg.Command))
+            if (!string.IsNullOrWhiteSpace(reg.Command) && seen.Add(reg.Command))
             {
-                continue;
+                list.Add(new ModScriptSlashCommand(_executor, reg));
             }
-
-            string permission = string.IsNullOrWhiteSpace(reg.RequiredPermission)
-                ? CommandPermissions.Mods
-                : reg.RequiredPermission;
-            list.Add(new ModScriptSlashCommand(_executor, reg.Command, reg.Description, permission));
         }
 
         return list;

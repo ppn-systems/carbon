@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Immutable;
+using Carbon.Abstractions.Permissions;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Commands;
 
@@ -22,6 +24,29 @@ public sealed record CommandDescriptor(
 
     /// <summary>Gets the description of a mod's command, shown where a built-in command shows its shape.</summary>
     public string? Note { get; init; }
+
+    /// <summary>Gets the further permission nodes that each open the command as <see cref="PermissionNode"/> does.</summary>
+    public ImmutableArray<string> OtherPermissionNodes { get; init; } = [];
+
+    /// <summary>Returns whether <paramref name="caller"/> holds one of the nodes that open the command.</summary>
+    public bool IsOpenTo(CommandCaller caller, ICommandAuthorization authorization)
+    {
+        ArgumentNullException.ThrowIfNull(authorization);
+        if (authorization.CanExecute(caller, this.PermissionNode))
+        {
+            return true;
+        }
+
+        foreach (string node in this.OtherPermissionNodes)
+        {
+            if (authorization.CanExecute(caller, node))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Gets the usage text for people.</summary>
     public string Usage => _usage ??= this.Note ?? CommandUsageText.Of(this.Name, this.Shape);

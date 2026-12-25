@@ -12,6 +12,7 @@ using Carbon.Abstractions.Mail;
 using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Infrastructure.Persistence.Caching;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
@@ -77,12 +78,13 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
 
     private const string CommittedSql = "SELECT COUNT(*) FROM mail_operations WHERE operation_id = @op;";
 
+    private readonly CachedCharacterStore _characters;
+
     /// <summary>Initializes a new instance of the <see cref="SqlMailStore"/> class.</summary>
     /// <param name="database">The database the store runs on.</param>
-    public SqlMailStore(SqlDatabase database)
-        : base(database)
-    {
-    }
+    /// <param name="characters">The character cache a commit keeps right.</param>
+    public SqlMailStore(SqlDatabase database, CachedCharacterStore characters)
+        : base(database) => _characters = characters ?? throw new ArgumentNullException(nameof(characters));
 
     /// <inheritdoc/>
     public async Task ExpireAsync(long nowUnixMs, long keepMs, CancellationToken ct = default)
@@ -178,6 +180,7 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
     {
         ArgumentNullException.ThrowIfNull(commit);
         MailRecord mail = commit.Mail;
+        using CharacterRowCommit row = new(this.Database, _characters, [commit.Character]);
         DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
@@ -231,8 +234,8 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
                 return MailResultCode.Invalid;
         }
 
-        await this.Database.WriteCharactersAsync(conn, tx, [commit.Character], requireRows: true, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+        await row.WriteAsync(conn, tx, ct).ConfigureAwait(false);
+        await row.CommitAsync(tx, ct).ConfigureAwait(false);
         return MailResultCode.Ok;
     }
 

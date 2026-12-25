@@ -113,18 +113,6 @@ public sealed class WorldTemplateCatalog
         }
     }
 
-    /// <summary>Loads <c>worlds.json</c> from disk if present, otherwise falls back to embedded.</summary>
-    public static WorldTemplateCatalog LoadFromFileOrEmbedded(string? path)
-    {
-        if (!string.IsNullOrWhiteSpace(path) && File.Exists(path))
-        {
-            using FileStream stream = File.OpenRead(path);
-            return ParseStream(stream);
-        }
-
-        return LoadEmbedded();
-    }
-
     private static WorldTemplateCatalog ParseStream(Stream stream)
     {
         try

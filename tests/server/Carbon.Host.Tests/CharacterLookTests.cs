@@ -54,13 +54,13 @@ public sealed class CharacterLookTests : IDisposable
 
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-look-{Guid.NewGuid():N}.db");
     private readonly SqliteConnectionFactory _factory;
-    private readonly SqliteCharacterStore _characters;
+    private readonly SqlCharacterStore _characters;
 
     public CharacterLookTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
         new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
-        _characters = new SqliteCharacterStore(_factory);
+        _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public sealed class CharacterLookTests : IDisposable
     }
 
     private AuthService CreateAuth(RaceCatalog races) =>
-        new(new SqliteAccountStore(_factory), _characters, new Pbkdf2PasswordHasher(), races: () => races);
+        new(new SqlAccountStore(new SqliteDatabase(_factory)), _characters, new Pbkdf2PasswordHasher(), races: () => races);
 
     private async Task<AuthoritativeWorld> CreateWorldAsync(RecordingOutboundSink sink, RaceCatalog races)
     {

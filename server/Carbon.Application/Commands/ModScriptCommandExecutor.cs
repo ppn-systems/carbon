@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
+using Carbon.Application.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
@@ -23,6 +24,7 @@ public sealed class ModScriptCommandExecutor
 {
     private readonly IScriptRuntime _runtime;
     private readonly IScriptContext _context;
+    private readonly ModScriptRolls _rolls;
     private readonly IWorldAdminService? _world;
     private readonly IOnlinePlayerRoster? _roster;
     private readonly ushort _tickRate;
@@ -31,12 +33,14 @@ public sealed class ModScriptCommandExecutor
     public ModScriptCommandExecutor(
         IScriptRuntime runtime,
         IScriptContext context,
+        ModScriptRolls rolls,
         IWorldAdminService? world,
         IOnlinePlayerRoster? roster = null,
         ushort tickRate = 30)
     {
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         _context = context ?? throw new ArgumentNullException(nameof(context));
+        _rolls = rolls ?? throw new ArgumentNullException(nameof(rolls));
         _world = world;
         _roster = roster;
         _tickRate = tickRate > 0 ? tickRate : (ushort)30;
@@ -93,11 +97,21 @@ public sealed class ModScriptCommandExecutor
             CommandArgs: invocation.Args);
 
         ReplyInterceptingContext capture = new(_context, invocation.Caller.ConnectionId);
-        ulong seed = tick ^ invocation.Caller.ConnectionId;
-        DeterministicRandom rng = new(seed == 0UL ? 1UL : seed);
-        if (!_runtime.TryExecuteCommand(commandName, in data, capture, ref rng, out _))
+        DeterministicRandom rng = _rolls.CreateRandom(_rolls.KeyAt(tick), tick, invocation.Caller.ConnectionId);
+        ScriptCommandStatus status = _runtime.ExecuteCommand(
+            commandName,
+            in data,
+            capture,
+            ref rng,
+            required => invocation.Caller.HasPermission(ModScriptSlashCommand.PermissionNodeOf(required)));
+        if (status == ScriptCommandStatus.Unknown)
         {
             return CommandOutcome.Fail(CommandFeedbackCode.UnknownCommand, commandName);
+        }
+
+        if (status == ScriptCommandStatus.Refused)
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, commandName);
         }
 
         if (capture.Replies.Count == 0)

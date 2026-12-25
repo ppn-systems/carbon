@@ -38,7 +38,7 @@ public sealed class ConfigSyncEndToEndTests : System.IDisposable
 
         // Hot reload changes one document: the pushed manifest triggers a download of only that one.
         _dir.Write("monsters.json", "[{\"id\":7,\"hp\":45}]");
-        store.Reload().HasChanges.Should().BeTrue();
+        store.Reload().Outcome.HasChanges.Should().BeTrue();
         (await this.RunAsync(store, second)).Should().Equal(["monsters"]);
         second.Catalog!.ManifestVersion.Should().Be(2u);
         second.Catalog.GetRequired("monsters").Version.Should().Be(2u);

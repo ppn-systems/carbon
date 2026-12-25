@@ -49,20 +49,11 @@ internal sealed class LocalWorldForm
     private readonly MenuButton _formConfirmButton = new(GameText.Get("singleplayer.create_play"), MenuButtonStyle.Primary);
     private readonly MenuButton _formCancelButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
 
-    private SingleplayerWorldScene.WorldScreenMode _mode = SingleplayerWorldScene.WorldScreenMode.Create;
     private LocalWorldEntry? _editingWorld;
     private int _formFieldFocus;
 
-    /// <summary>What a frame of the form asks the scene to do.</summary>
-    public enum FormAction : byte
-    {
-        None,
-        Cancel,
-        Submit,
-    }
-
     /// <summary>Gets whether the form edits an existing world rather than creating one.</summary>
-    public bool IsEdit => _mode == SingleplayerWorldScene.WorldScreenMode.Edit;
+    public bool IsEdit { get; private set; }
 
     public MenuTextField NameField => _nameField;
 
@@ -78,7 +69,7 @@ internal sealed class LocalWorldForm
         get => _gameModePicker.Index == 1 ? GameMode.Creative : GameMode.Survival;
         set
         {
-            if (_mode == SingleplayerWorldScene.WorldScreenMode.Edit && !_allowCheatsCheckbox.IsChecked)
+            if (this.IsEdit && !_allowCheatsCheckbox.IsChecked)
             {
                 return;
             }
@@ -95,7 +86,7 @@ internal sealed class LocalWorldForm
         set
         {
             _allowCheatsCheckbox.IsChecked = value;
-            if (_mode == SingleplayerWorldScene.WorldScreenMode.Edit)
+            if (this.IsEdit)
             {
                 _gameModePicker.IsEnabled = value;
                 if (!value && _editingWorld is { } target)
@@ -110,7 +101,7 @@ internal sealed class LocalWorldForm
     /// <summary>Opens the Create New World view (tests &amp; UI).</summary>
     public void OpenCreate()
     {
-        _mode = SingleplayerWorldScene.WorldScreenMode.Create;
+        this.IsEdit = false;
         _editingWorld = null;
         _formFieldFocus = NameFocus;
         _formConfirmButton.Text = GameText.Get("singleplayer.create_play");
@@ -129,7 +120,7 @@ internal sealed class LocalWorldForm
     public void OpenRecreate(LocalWorldEntry source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        _mode = SingleplayerWorldScene.WorldScreenMode.Create;
+        this.IsEdit = false;
         _editingWorld = null;
         _formFieldFocus = NameFocus;
         _formConfirmButton.Text = GameText.Get("singleplayer.create_play");
@@ -148,7 +139,7 @@ internal sealed class LocalWorldForm
     public void OpenEdit(LocalWorldEntry world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _mode = SingleplayerWorldScene.WorldScreenMode.Edit;
+        this.IsEdit = true;
         _editingWorld = world;
         _formFieldFocus = NameFocus;
         _formConfirmButton.Text = GameText.Get("multiplayer.save");
@@ -165,7 +156,7 @@ internal sealed class LocalWorldForm
     /// <summary>Forgets the edited world once the scene is back on the list.</summary>
     public void Close()
     {
-        _mode = SingleplayerWorldScene.WorldScreenMode.Create;
+        this.IsEdit = false;
         _editingWorld = null;
     }
 
@@ -181,7 +172,7 @@ internal sealed class LocalWorldForm
             return (updated, false);
         }
 
-        ulong seed = SingleplayerWorldScene.ResolveSeed(_seedField.Text);
+        ulong seed = WorldSeed.Resolve(_seedField.Text);
         LocalWorldEntry created = worlds.Create(worldName, seed, _allowCheatsCheckbox.IsChecked, this.SelectedGameMode);
         return (created, true);
     }
@@ -192,7 +183,7 @@ internal sealed class LocalWorldForm
         float fx = MathF.Floor((width - formW) * 0.5f);
         float fy = bandTop + 46f;
         _nameField.Bounds = new RectangleF(fx, fy, formW, 40f);
-        if (_mode == SingleplayerWorldScene.WorldScreenMode.Create)
+        if (!this.IsEdit)
         {
             _seedField.Bounds = new RectangleF(fx, fy + 86f, formW, 40f);
             _gameModePicker.Bounds = new RectangleF(fx, fy + 140f, formW, 38f);
@@ -212,51 +203,51 @@ internal sealed class LocalWorldForm
         return new RectangleF(fx, bandTop, formW, _formConfirmButton.Bounds.Bottom - bandTop);
     }
 
-    public FormAction Update(KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt, bool busy)
+    public MenuFormAction Update(KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
     {
-        if (kb.IsKeyPressed(Key.Escape) && !busy)
+        if (kb.IsKeyPressed(Key.Escape))
         {
-            return FormAction.Cancel;
+            return MenuFormAction.Cancel;
         }
 
-        if (!busy && kb.IsKeyPressed(Key.Tab))
+        if (kb.IsKeyPressed(Key.Tab))
         {
             this.MoveFocus(kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight) ? -1 : 1);
         }
 
-        if (!busy && leftPressed)
+        if (leftPressed)
         {
             if (_nameField.Bounds.Contains(mousePos))
             {
                 _formFieldFocus = NameFocus;
             }
-            else if (_mode == SingleplayerWorldScene.WorldScreenMode.Create && _seedField.Bounds.Contains(mousePos))
+            else if (!this.IsEdit && _seedField.Bounds.Contains(mousePos))
             {
                 _formFieldFocus = SeedFocus;
             }
         }
 
         bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
-        bool activate = !busy && (enter || kb.IsKeyPressed(Key.Space));
+        bool activate = enter || kb.IsKeyPressed(Key.Space);
         if (activate && _formFieldFocus == CheatsFocus)
         {
             _allowCheatsCheckbox.IsChecked = !_allowCheatsCheckbox.IsChecked;
         }
 
-        _nameField.IsFocused = !busy && _formFieldFocus == NameFocus;
-        _seedField.IsFocused = !busy && _mode == SingleplayerWorldScene.WorldScreenMode.Create && _formFieldFocus == SeedFocus;
-        _gameModePicker.IsFocused = !busy && _formFieldFocus == ModeFocus;
-        _allowCheatsCheckbox.IsFocused = !busy && _formFieldFocus == CheatsFocus;
+        _nameField.IsFocused = _formFieldFocus == NameFocus;
+        _seedField.IsFocused = !this.IsEdit && _formFieldFocus == SeedFocus;
+        _gameModePicker.IsFocused = _formFieldFocus == ModeFocus;
+        _allowCheatsCheckbox.IsFocused = _formFieldFocus == CheatsFocus;
         _formConfirmButton.IsFocused = _formFieldFocus == ConfirmFocus;
         _formCancelButton.IsFocused = _formFieldFocus == CancelFocus;
         _nameField.Update(dt, mousePos, leftPressed: false);
-        if (_mode == SingleplayerWorldScene.WorldScreenMode.Create)
+        if (!this.IsEdit)
         {
             _seedField.Update(dt, mousePos, leftPressed: false);
         }
 
-        _ = _allowCheatsCheckbox.Update(mousePos, !busy && leftPressed, dt);
-        if (_mode == SingleplayerWorldScene.WorldScreenMode.Edit)
+        _ = _allowCheatsCheckbox.Update(mousePos, leftPressed, dt);
+        if (this.IsEdit)
         {
             _gameModePicker.IsEnabled = _allowCheatsCheckbox.IsChecked;
             if (!_allowCheatsCheckbox.IsChecked && _editingWorld is { } editing)
@@ -269,7 +260,7 @@ internal sealed class LocalWorldForm
             _gameModePicker.IsEnabled = true;
         }
 
-        _ = _gameModePicker.Update(mousePos, leftDown, !busy && leftPressed, dt);
+        _ = _gameModePicker.Update(mousePos, leftDown, leftPressed, dt);
         if (_gameModePicker.IsFocused)
         {
             int step = kb.IsKeyPressed(Key.Left) ? -1 : kb.IsKeyPressed(Key.Right) || activate ? 1 : 0;
@@ -278,18 +269,14 @@ internal sealed class LocalWorldForm
 
         this.RefreshGameModePickerText();
 
-        _formConfirmButton.IsEnabled = !busy;
-        _formConfirmButton.IsBusy = busy;
-        _formCancelButton.IsEnabled = !busy;
-
         if (_formCancelButton.Update(mousePos, leftDown, leftPressed, dt) || (activate && _formFieldFocus == CancelFocus))
         {
-            return FormAction.Cancel;
+            return MenuFormAction.Cancel;
         }
 
         // Enter in a text field submits; on the mode and cheats rows it belongs to the row.
-        bool submit = (!busy && enter && _formFieldFocus is NameFocus or SeedFocus) || (activate && _formFieldFocus == ConfirmFocus);
-        return _formConfirmButton.Update(mousePos, leftDown, leftPressed, dt) || submit ? FormAction.Submit : FormAction.None;
+        bool submit = (enter && _formFieldFocus is NameFocus or SeedFocus) || (activate && _formFieldFocus == ConfirmFocus);
+        return _formConfirmButton.Update(mousePos, leftDown, leftPressed, dt) || submit ? MenuFormAction.Submit : MenuFormAction.None;
     }
 
     private void MoveFocus(int step)
@@ -304,7 +291,7 @@ internal sealed class LocalWorldForm
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         _nameField.DrawSkin(spriteBatch, skin);
-        if (_mode == SingleplayerWorldScene.WorldScreenMode.Create)
+        if (!this.IsEdit)
         {
             _seedField.DrawSkin(spriteBatch, skin);
         }
@@ -318,7 +305,7 @@ internal sealed class LocalWorldForm
     public void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
         _nameField.DrawCursorGeometry(geometry, font);
-        if (_mode == SingleplayerWorldScene.WorldScreenMode.Create)
+        if (!this.IsEdit)
         {
             _seedField.DrawCursorGeometry(geometry, font);
         }
@@ -332,7 +319,7 @@ internal sealed class LocalWorldForm
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
     {
         _nameField.DrawText(spriteBatch, font);
-        if (_mode == SingleplayerWorldScene.WorldScreenMode.Create)
+        if (!this.IsEdit)
         {
             _seedField.DrawText(spriteBatch, font);
         }
@@ -346,7 +333,7 @@ internal sealed class LocalWorldForm
     public void AppendChar(char ch)
     {
         _ = _nameField.AppendChar(ch);
-        if (_mode == SingleplayerWorldScene.WorldScreenMode.Create)
+        if (!this.IsEdit)
         {
             _ = _seedField.AppendChar(ch);
         }
@@ -355,7 +342,7 @@ internal sealed class LocalWorldForm
     public void Backspace()
     {
         _nameField.Backspace();
-        if (_mode == SingleplayerWorldScene.WorldScreenMode.Create)
+        if (!this.IsEdit)
         {
             _seedField.Backspace();
         }
