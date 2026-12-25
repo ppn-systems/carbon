@@ -12,7 +12,7 @@ namespace Carbon.Items.Catalog.Tools;
 /// <summary>
 /// The one wear rule every durable item follows (ADR-035): a step lowers durability, and the step that takes it to 0 or
 /// below destroys the item. Crossing the critical share of <c>repair.json → durabilityWarning</c> is reported once per
-/// descent, so the owner is warned before the break. Pure and allocation-free; the server applies the result.
+/// descent of a repairable item, so the owner can repair it before the break. Pure and allocation-free; the server applies the result.
 /// </summary>
 public static class DurabilityWear
 {
@@ -42,6 +42,7 @@ public static class DurabilityWear
 
         float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
         bool reachedCritical =
+            rules.Repair.TryGetFamily(slot.ItemId, out _) &&
             rules.Repair.GetDurabilityBand(slot.Durability, max) != DurabilityBand.Critical &&
             rules.Repair.GetDurabilityBand(next, max) == DurabilityBand.Critical;
         return new DurabilityWearOutcome(slot with { Durability = next }, Changed: true, Broke: false, reachedCritical);
