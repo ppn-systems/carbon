@@ -27,10 +27,12 @@ public sealed class CraftLiveTests
         await using (live.ConfigureAwait(true))
         {
             uint lantern = live.Item("iron_lantern");
+            (int x, int y) = live.SpawnTile(LiveWorld.Overworld);
+            live.Place(LiveWorld.Overworld, x + 1, y, StructureKind.AlchemyBench);
             LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed
             {
                 WorldId = LiveWorld.Overworld,
-                Tile = live.SpawnTile(LiveWorld.Overworld),
+                Tile = (x, y),
                 Bag = bag =>
                 {
                     bag.SetSlot(0, new ItemSlot(lantern, 1, Enchantments: new ItemEnchantments(0x0101UL, 1)));
