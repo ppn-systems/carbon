@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Interaction;
-using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Maps.Building;
 using Carbon.Maps.Props;
 
@@ -25,15 +23,21 @@ internal static class ShrineInteraction
         candidate = default;
         if (!session.ChunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) ||
             prop.Type != MapPropKind.AncientShrine ||
-            session.Shrines.IsSpent(tileX, tileY, ShrineView.DayOf(DateTimeOffset.UtcNow)) ||
-            !StationReach.CanReachTile(buildings, player, tileSize, tileX, tileY, StationReach.StructureTiles, allowTargetBarrier: false))
+            session.Shrines.IsSpent(tileX, tileY))
+        {
+            return false;
+        }
+
+        ThingReach reach = InteractionReach.Of(MapPropKind.AncientShrine, session.BuildReachTiles);
+        if (!reach.Covers(player, tileSize, tileX, tileY) ||
+            !StationReach.CanReachTile(buildings, player, tileSize, tileX, tileY, reach.WholeTiles, allowTargetBarrier: false))
         {
             return false;
         }
 
         Vector2 centre = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
         candidate = new InteractionCandidate(
-            new InteractionTarget(InteractionKind.Shrine, centre, 0UL, tileX, tileY), StationReach.NpcPx);
+            new InteractionTarget(InteractionKind.Shrine, centre, 0UL, tileX, tileY), reach.FarthestPx(tileSize));
         return true;
     }
 }

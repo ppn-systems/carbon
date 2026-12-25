@@ -307,5 +307,5 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
 
     private bool IsNear() => StationReach.IsNearStructure(
         _session.ChunkWorld.Buildings, _session.LocalPlayerInterpolatedPosition, _session.ChunkWorld.TileSize,
-        StructureKind.Mailbox, StructureKind.Mailbox, StationReach.MailboxTiles + CloseSlackTiles);
+        StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox).Widened(CloseSlackTiles).WholeTiles);
 }
