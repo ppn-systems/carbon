@@ -4,6 +4,7 @@
   "designHeight": 22.0,
   "worldHeight": 41.6,
   "impactMaterial": "flesh",
+  "arrival": "rise",
   "headTopOffset": 19.0,
   "accentColor": "#CA8A04",
   "bonePivots": {

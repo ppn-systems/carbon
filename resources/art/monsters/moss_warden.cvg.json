@@ -4,6 +4,7 @@
   "designHeight": 42.0,
   "worldHeight": 46.0,
   "impactMaterial": "wood",
+  "arrival": "rise",
   "deathStyle": "topple",
   "headTopOffset": 41.0,
   "accentColor": "#65A30D",

@@ -61,7 +61,8 @@ internal sealed class WorldBossSession(Func<ushort, string?> nameKey, TimeProvid
                 pkt.Qualified,
                 pkt.Gold,
                 pkt.Items,
-                pkt.NoBuildTiles);
+                pkt.NoBuildTiles,
+                pkt.Species);
             _staleAt = now.AddSeconds(StaleSeconds);
         }
     }

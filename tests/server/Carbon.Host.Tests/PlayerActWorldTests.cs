@@ -157,6 +157,7 @@ public sealed class PlayerActWorldTests
 
         (await first.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         (await second.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        sink.BuildRefusals.Should().ContainSingle("what does not fit the queue is said").Which.Status.Should().Be(OpStatus.Conflict);
         sink.PlayerActs.Should().ContainSingle();
         sink.PlayerActs[0].Act.Should().Be(PlayerAct.Hammer);
         sink.PlayerActs[0].AimX.Should().Be((tiles[0].X + 0.5f) * TileSize);

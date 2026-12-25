@@ -62,11 +62,31 @@ internal sealed class FightArena
     {
         ushort index = this.Catalog.GetIndex(id);
         ScaledMonsterStats stats = _scaling.Compute(0f, isNight: false, this.Catalog.GetDefinition(index));
-        Entity monster = MonsterFactory.Spawn(this.World, this.Catalog, index, position, in stats, _spawning.MonsterLayer,
-            _spawning.TargetLayerMask, rankOverride: rank);
+        Entity monster = MonsterFactory.Spawn(this.World, this.Catalog,
+            new MonsterBirth(index, position, stats, _spawning.MonsterLayer, _spawning.TargetLayerMask) { Rank = rank });
         _ = this.World.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(monster, static () => new ThreatTable());
         return monster;
     }
+
+    public uint MonsterLayer => _spawning.MonsterLayer;
+
+    /// <summary>A monster born in sight, which arrives before it acts (ADR-134).</summary>
+    public Entity SpawnArriving(string id, Vector2 position, MonsterRank? rank = null)
+    {
+        ushort index = this.Catalog.GetIndex(id);
+        ScaledMonsterStats stats = _scaling.Compute(0f, isNight: false, this.Catalog.GetDefinition(index));
+        MonsterBirth birth = new(index, position, stats, _spawning.MonsterLayer, _spawning.TargetLayerMask) { Rank = rank, IsSeen = true };
+        Entity monster = MonsterFactory.Spawn(this.World, this.Catalog, in birth);
+        _ = this.World.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(monster, static () => new ThreatTable());
+        return monster;
+    }
+
+    public Vector2 Position(Entity entity) => this.World.Entities.GetTransform(entity).Position;
+
+    public AiState State(Entity entity) => this.World.Entities.GetComponent<AiBrainComponent>(entity).State;
+
+    public void TakeNote(Entity monster, Entity target) => this.World.Entities.SetComponent(monster,
+        this.World.Entities.GetComponent<AiBrainComponent>(monster).Targeting(target));
 
     public Entity SpawnPlayer(Vector2 position, float health = 1e9f)
     {

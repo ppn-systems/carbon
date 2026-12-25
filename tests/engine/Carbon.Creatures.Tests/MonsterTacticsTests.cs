@@ -782,7 +782,8 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
         {
             ushort index = this.Catalog.GetIndex(id);
             ScaledMonsterStats stats = this.Systems.Spawner.Scaling.Compute(0f, isNight: false, this.Catalog.GetDefinition(index));
-            Entity monster = MonsterFactory.Spawn(this.World, this.Catalog, index, position, in stats, _config.MonsterLayer, _config.TargetLayerMask, rankOverride: rankOverride);
+            Entity monster = MonsterFactory.Spawn(this.World, this.Catalog,
+                new MonsterBirth(index, position, stats, _config.MonsterLayer, _config.TargetLayerMask) { Rank = rankOverride });
             _ = this.World.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(monster, static () => new ThreatTable());
             return monster;
         }

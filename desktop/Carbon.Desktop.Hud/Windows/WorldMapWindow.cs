@@ -25,6 +25,7 @@ public sealed class WorldMapWindow : HudWindow
         _widget = widget;
         _exploration = exploration;
         WorldMapUiState map = surface.State.WorldMap;
+        _exploration.Map.Pins.Rebound += map.ForgetChoice;
         map.PinName.Typed += () => WorldMapInputController.SyncDraftNameLive(map, _exploration.Map.Pins);
     }
 

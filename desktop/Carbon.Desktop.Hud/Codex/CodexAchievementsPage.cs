@@ -194,7 +194,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
         }
     }
 
-    public void Scroll(int rows, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
+    public void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
     {
         this.Read(layout, state, world);
         _ = state.AchievementScroll.Step(rows);

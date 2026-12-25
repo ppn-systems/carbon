@@ -859,7 +859,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
             _tables, _stamina, _clock, _flusher, _reserved, _saplings,
             new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, _changes, _chests, _bagLocks), this.TileSize, this.TickRate,
-            _traits.IsBuildingForbidden);
+            _traits.IsBuildingForbidden, _chunkWorld.Buildings);
         _harvest = new Props.PropHarvestCommandService(
             _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
             _tables, _clock, _vehicles, this.TickRate, _traits.IsBuildingForbidden);

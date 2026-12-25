@@ -54,6 +54,8 @@ internal sealed class SocialGuildBrowserTab : ISocialPage
         return this.Page(state).Click(in frame, layout.Body, mouse);
     }
 
+    public void Observe(in SocialFrame frame) => this.Page(frame.State).Observe(in frame);
+
     public void Drag(in SocialFrame frame, in RectangleF content, Vector2 mouse) =>
         this.Page(frame.State).Drag(in frame, BrowserLayout.For(in content).Body, mouse);
 

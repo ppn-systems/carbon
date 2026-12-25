@@ -155,6 +155,21 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
         Volatile.Write(ref _activeTrader, view);
     }
 
+    // What is done with the answer to a batch sent now. The shop may be closed before the answer comes; its refusal still
+    // names what it takes.
+    internal Action<TradeBatchReply> Answering()
+    {
+        bool usesDiamonds = this.ActiveTrader?.UsesDiamonds ?? false;
+        return answer =>
+        {
+            _replies.Enqueue(answer);
+            if (!answer.IsOk)
+            {
+                _notify(answer.Status == OpStatus.RateLimited ? GameText.Get(RequestRejections.TooFastKey) : TradeBasket.DescribeFailure(answer, usesDiamonds));
+            }
+        };
+    }
+
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
     private bool CanCommit(ulong traderNetworkId, ReadOnlySpan<TradeBasketLine> lines) =>
@@ -166,6 +181,7 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         TradeBatchReply answer;
+        Action<TradeBatchReply> conclude = this.Answering();
         try
         {
             RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled).WithFailOnDirective(true);
@@ -183,11 +199,7 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             answer = new TradeBatchReply(traderNetworkId, kind, OpStatus.Invalid, TradeBatchError.None, TraderBatchResult.NoLine);
         }
 
-        _replies.Enqueue(answer);
-        if (!answer.IsOk)
-        {
-            _notify(answer.Status == OpStatus.RateLimited ? GameText.Get(RequestRejections.TooFastKey) : TradeBasket.DescribeFailure(answer));
-        }
+        conclude(answer);
     }
 
     /// <inheritdoc/>

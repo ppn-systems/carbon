@@ -118,7 +118,7 @@ internal sealed class CodexModalWidget
         CodexModalLayout layout = CodexModalLayout.Compute(viewportWidth, viewportHeight);
         if (notches != 0 && layout.Window.Contains(point))
         {
-            this.Page(state).Scroll(Math.Sign(notches), in layout, state, world);
+            this.Page(state).Scroll(Math.Sign(notches), point, in layout, state, world);
         }
     }
 

@@ -60,4 +60,14 @@ public sealed class ActorVisualEffectsPacketTests
         Assert.Equal(-5, copy.TileY);
         Assert.Equal(damaged, copy.IsDamaged);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MapStructureChanged_RoundTrip_PreservesNoRoof(bool marked)
+    {
+        using MapStructureChanged pkt = new() { TileX = 3, TileY = 7, NoRoof = marked };
+        using MapStructureChanged copy = MapStructureChanged.Deserialize(pkt.Serialize());
+        Assert.Equal(marked, copy.NoRoof);
+    }
 }

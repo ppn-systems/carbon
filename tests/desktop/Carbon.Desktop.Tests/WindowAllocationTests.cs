@@ -612,7 +612,7 @@ public sealed class WindowAllocationTests : IDisposable
 
         this.Allocated(() =>
         {
-            widget.Update(social, "Me", 0.016f, null, 5_000L);
+            widget.Update(social, chat, "Me", 0.016f, null, 5_000L);
             _sprites.Begin(DepthSortMode.Immediate);
             widget.DrawSkin(_sprites, _skin, Width, Height, new Vector2(rowX, rowY), chat, 5_000L);
             _sprites.End();

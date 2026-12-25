@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.AI.Components;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
@@ -23,6 +24,7 @@ using Microsoft.Data.Sqlite;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Progression.Achievements;
+using Carbon.Simulation.ECS;
 
 namespace Carbon.Host.Tests;
 
@@ -30,9 +32,10 @@ namespace Carbon.Host.Tests;
 public sealed class KillLootWorldTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)] // the killer logs out and back in during the protection window
-    public async Task MonsterKill_GoldPilePickedUpByTheKiller_CreditsSyncsAndPersistsTheBalance(bool reconnect)
+    [InlineData(false, false)]
+    [InlineData(true, false)] // the killer logs out and back in during the protection window
+    [InlineData(false, true)] // ADR-134: the monster dies while it is still arriving
+    public async Task MonsterKill_GoldPilePickedUpByTheKiller_CreditsSyncsAndPersistsTheBalance(bool reconnect, bool arriving)
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-kill-gold-{Guid.NewGuid():N}.db");
         try
@@ -82,6 +85,13 @@ public sealed class KillLootWorldTests
             const ulong slayerConn = 800UL;
             EnterWorldOutcome entered = world.TryEnterWorld(slayerConn, slayer);
             entered.Status.Should().Be(OpStatus.Ok);
+            if (arriving)
+            {
+                world.Simulation.TryGetEntityByNetworkId(mob.Value.NetworkId, out Entity born).Should().BeTrue();
+                AiBrainComponent brain = world.Simulation.Entities.GetComponent<AiBrainComponent>(born);
+                world.Simulation.Entities.SetComponent(born, brain.Arriving(100_000U));
+            }
+
             int killSpawnIndex = -1;
             for (int tick = 0; tick < 900 && killSpawnIndex < 0; tick++)
             {
@@ -103,6 +113,11 @@ public sealed class KillLootWorldTests
                 .Select(x => x.Snapshot)
                 .First();
             goldPile.LootCount.Should().BePositive();
+            sink.CombatHits.Count(h => h.DefenderNetworkId == mob.Value.NetworkId && h.IsKilled).Should().Be(1);
+            sink.Spawns
+                .Skip(killSpawnIndex)
+                .Count(x => x.ConnectionId == slayerConn && x.Snapshot.Kind == EntityKind.LootDrop && x.Snapshot.LootCurrency == LootCurrency.Gold)
+                .Should().Be(1, "a kill pays once, also while the monster arrives");
             goldPile.LootOwnerNetworkId.Should().Be(entered.PlayerNetworkId, "the killer owns the pile");
             goldPile.LootProtectionMs.Should().BeInRange(59_000U, 60_000U);
             world.Wallets.TryGetWalletBalances(slayerConn, out long goldAfterKill, out _).Should().BeTrue();
