@@ -503,6 +503,54 @@ public sealed class ChestServiceTests
         f.Sink.LatestStats[OwnerConn].MaxHealth.Should().Be(armed);
     }
 
+    [Fact]
+    public async Task Chest_RightTakenBack_ClosesTheWindowAtTheNextPushAndFreesTheChestForTheOwner()
+    {
+        using Fixture f = await Fixture.CreateAsync(placeChest: false).ConfigureAwait(true);
+        await f.EnterPlayerAsync(OwnerConn, f.OwnerCharId, "ChestOwner", bag =>
+        {
+            bag.SetSlot(WoodLogBagSlot, new ItemSlot(f.WoodLog, 10));
+            bag.SetSlot(SwordBagSlot, new ItemSlot(f.WoodLog, 5));
+        }).ConfigureAwait(true);
+        await f.EnterPlayerAsync(GuestConn, f.GuestCharId, "Visitor", _ => { }).ConfigureAwait(true);
+        f.PlacePlayerChest(f.ChestX, f.ChestY, f.OwnerCharId);
+        f.World.TryUpdateBuildPermission(OwnerConn, "Visitor", allow: true).Should().Be(OpStatus.Ok);
+        (await f.OpenAsync(GuestConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.World.TryUpdateBuildPermission(OwnerConn, "Visitor", allow: false).Should().Be(OpStatus.Ok);
+        f.Sink.ChestStatuses.Clear();
+
+        (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 0, WoodLogBagSlot, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        ChestStatusSnapshot told = f.Sink.ChestStatuses.Should().ContainSingle(x => x.ConnectionId == GuestConn).Subject.Status;
+        told.Status.Should().Be(OpStatus.Forbidden);
+        told.Primary.Should().BeNull("no contents go to somebody who may not have them");
+
+        f.Sink.ChestStatuses.Clear();
+        (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 0, SwordBagSlot, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.Sink.ChestStatuses.Should().NotContain(x => x.ConnectionId == GuestConn, "the guest watches no more");
+    }
+
+    [Fact]
+    public async Task Chest_RightTakenBack_TheOwnersCraftingDrawsFromTheChestAtOnce()
+    {
+        using Fixture f = await Fixture.CreateAsync(placeChest: false).ConfigureAwait(true);
+        await f.EnterPlayerAsync(OwnerConn, f.OwnerCharId, "ChestOwner", bag =>
+        {
+            bag.SetSlot(PlayerInventoryLayout.HotbarCount, new ItemSlot(f.WoodLog, 7));
+            bag.SetSlot(PlayerInventoryLayout.HotbarCount + 1, new ItemSlot(f.WoodLog, 3));
+        }).ConfigureAwait(true);
+        await f.EnterPlayerAsync(GuestConn, f.GuestCharId, "Visitor", _ => { }).ConfigureAwait(true);
+        f.PlacePlayerChest(f.ChestX, f.ChestY, f.OwnerCharId);
+        (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 0, PlayerInventoryLayout.HotbarCount, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.World.TryUpdateBuildPermission(OwnerConn, "Visitor", allow: true).Should().Be(OpStatus.Ok);
+        (await f.OpenAsync(GuestConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.World.TryUpdateBuildPermission(OwnerConn, "Visitor", allow: false).Should().Be(OpStatus.Ok);
+
+        (await f.RunAsync(f.World.Storage.SubmitQuickStackAsync(OwnerConn, 0UL)).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        f.Chest(f.ChestX, f.ChestY)!.GetSlot(0).Quantity.Should().Be(10);
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;

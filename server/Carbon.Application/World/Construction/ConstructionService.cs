@@ -857,10 +857,15 @@ internal sealed class ConstructionService
     {
         int width = Math.Max(1, result.Width);
         int height = Math.Max(1, result.Height);
-        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(result.AnchorX), Chunk2D.ToChunkCoord(result.AnchorY)));
-        _ = _dirtyChunks.Add(Chunk2D.PackKey(
-            Chunk2D.ToChunkCoord(result.AnchorX + width - 1),
-            Chunk2D.ToChunkCoord(result.AnchorY + height - 1)));
+        int lastChunkX = Chunk2D.ToChunkCoord(result.AnchorX + width - 1);
+        int lastChunkY = Chunk2D.ToChunkCoord(result.AnchorY + height - 1);
+        for (int chunkY = Chunk2D.ToChunkCoord(result.AnchorY); chunkY <= lastChunkY; chunkY++)
+        {
+            for (int chunkX = Chunk2D.ToChunkCoord(result.AnchorX); chunkX <= lastChunkX; chunkX++)
+            {
+                _ = _dirtyChunks.Add(Chunk2D.PackKey(chunkX, chunkY));
+            }
+        }
 
         this.FootprintChanged?.Invoke(result.AnchorX, result.AnchorY, result.Width, result.Height);
     }
