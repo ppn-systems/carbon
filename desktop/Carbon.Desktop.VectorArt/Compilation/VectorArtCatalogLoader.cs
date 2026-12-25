@@ -133,13 +133,13 @@ internal static class VectorArtCatalogLoader
 
         if (catalog.TreeSapling is { File.Length: > 0 } sapling)
         {
-            target.SetTreeSapling(CvgBlueprintCompiler.CompileProp(Path.Combine(artDirectory, sapling.File)));
+            target.SetTreeSapling(PropArtCompiler.Compile(Path.Combine(artDirectory, sapling.File)));
         }
 
         for (int i = 0; i < catalog.Props.Count; i++)
         {
             CvgPropCatalogDto entry = catalog.Props[i];
-            target.SetPropArt(entry.PropType, CvgBlueprintCompiler.CompileProp(Path.Combine(artDirectory, entry.File)));
+            target.SetPropArt(entry.PropType, PropArtCompiler.Compile(Path.Combine(artDirectory, entry.File)));
         }
 
         for (int i = 0; i < catalog.Biomes.Count; i++)
