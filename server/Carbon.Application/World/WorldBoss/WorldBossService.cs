@@ -98,7 +98,7 @@ internal sealed class WorldBossService : IEventBoss
     private readonly ICharacterChanges _changes;
     private readonly IBagLocks _bags;
     private readonly IPlayerDeeds _deeds;
-    private readonly IPowerRewards _power;
+    private readonly PowerAwardService _power;
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly ISystemNotices _playerNotices;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
@@ -154,7 +154,7 @@ internal sealed class WorldBossService : IEventBoss
         ICharacterChanges changes,
         IBagLocks bags,
         IPlayerDeeds deeds,
-        IPowerRewards power,
+        PowerAwardService power,
         Func<ISystemNoticeService?> notices,
         ISystemNotices playerNotices,
         INearbyViewers viewers)

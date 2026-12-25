@@ -405,7 +405,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.DegradeActiveSlotDurabilityLocked,
             (state, xp) =>
             {
-                this.GrantPowerAndPotentialLocked(state, xp);
+                // Power awards are built further down, so this binds when it runs.
+                _power!.Grant(state, xp);
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             })
         {
@@ -559,7 +560,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _progressionService,
             _outbound,
             this.MarkCharacterDirtyLocked,
-            this.GrantPowerAndPotentialLocked,
+            _power.Grant,
             (pos, drop, owner) => this.SpawnOwnedRewardLocked(pos, in drop, owner),
             _logger,
             _commands,
@@ -624,7 +625,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, _tables, _entropy, _groundLoot, _outbound, _time, _logger,
             this.WorldKind, _traits.IsArena, _traits.IsWar, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, this, this,
-            this, this, () => this.Notices, this, this)
+            this, _power, () => this.Notices, this, this)
         {
             CountedAsKind = this.CountBossKindLocked,
         };
@@ -640,10 +641,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.Quests, _creatureCatalog, _tables.ItemRules.ItemCatalog, _npcs);
         _questService = new Quests.QuestService(
             _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, _tables,
-            _persistence, quests, _traits.IsRift, _clock, this, this, this, this, this);
+            _persistence, quests, _traits.IsRift, _clock, this, this, this, _power, _updates, this);
 
         _partyRewards = new Parties.PartyRewards(
-            _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, _clock, this, this);
+            _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, _clock, this, _power);
 
         _boats = new Boats.BoatService(_simulation, _chunkWorld, _outbound, _tables, this);
 
@@ -680,7 +681,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _admin = new Admin.WorldAdminService(
             _gate, this.WorldId, this.TileSize, _players, _simulation, _chunkWorld, _generator, _environment, _progressionService, _clock, adminTargets,
             new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, this, this, this),
-            new Admin.WorldAdminInventoryService(_simulation, _outbound, _tables, _groundLoot, adminTargets, _clock, this, this, this),
+            new Admin.WorldAdminInventoryService(_simulation, _outbound, _tables, _groundLoot, adminTargets, _clock, this, this, _power, _updates),
             new Admin.WorldAdminCombatService(
                 this.TileSize, WorldLayers.Monster, WorldLayers.Player, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
                 _statusEffects, adminTargets, selectors, this, this, this, this, _creative),

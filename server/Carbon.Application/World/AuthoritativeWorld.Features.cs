@@ -92,8 +92,8 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices, IPlayerVehicles, IPowerRewards, IGatedSaves,
-    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
+    IPlayerFates, ISystemNotices, IPlayerVehicles, IGatedSaves,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, IDuelStrikes, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
@@ -264,8 +264,6 @@ public sealed partial class AuthoritativeWorld :
     }
 
     bool IEventBoss.IsEventBoss(Entity monster) => this.IsEventBoss(monster);
-
-    void IPowerRewards.Grant(PlayerState state, ulong amount) => this.GrantPowerAndPotentialLocked(state, amount);
 
     bool IPlayerVehicles.IsAboard(PlayerState state) => this.IsAboardLocked(state);
 
@@ -706,8 +704,6 @@ public sealed partial class AuthoritativeWorld :
         bool weaponStrike,
         DamageKind kind) =>
         this.StrikeOpponentLocked(attacker, defender, attackerPos, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
-
-    private void GrantPowerAndPotentialLocked(PlayerState state, ulong amount) => _power.Grant(state, amount);
 
     private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp) => _updates.StageStats(state, leveledUp);
 
@@ -1458,12 +1454,6 @@ public sealed partial class AuthoritativeWorld :
 
     private void OnAchievementDeedLocked(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U) =>
         _achievementRecorder.OnAchievementDeedLocked(state, deed, subject, amount);
-
-    void IPlayerGrowth.GrantPowerAndPotential(PlayerState state, ulong amount) => this.GrantPowerAndPotentialLocked(state, amount);
-
-    void IPlayerGrowth.SyncStats(PlayerState state, bool leveledUp) => this.EnqueueStatsSyncLocked(state, leveledUp);
-
-    void IPlayerGrowth.StageLevelChange(PlayerState state) => _power.StageLevelChange(state);
 
     // Quests.
 

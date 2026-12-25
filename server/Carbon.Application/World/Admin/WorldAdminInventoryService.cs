@@ -17,6 +17,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
+using Carbon.Application.World.Progression;
 
 namespace Carbon.Application.World.Admin;
 
@@ -33,7 +34,8 @@ internal sealed class WorldAdminInventoryService
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
     private readonly IWornGear _gear;
-    private readonly IPlayerGrowth _growth;
+    private readonly PowerAwardService _power;
+    private readonly PlayerUpdateReplicator _updates;
 
     public WorldAdminInventoryService(
         WorldSimulation simulation,
@@ -44,7 +46,8 @@ internal sealed class WorldAdminInventoryService
         IWorldClock clock,
         ICharacterChanges characters,
         IWornGear gear,
-        IPlayerGrowth growth)
+        PowerAwardService power,
+        PlayerUpdateReplicator updates)
     {
         _simulation = simulation;
         _outbound = outbound;
@@ -54,7 +57,8 @@ internal sealed class WorldAdminInventoryService
         _clock = clock;
         _characters = characters;
         _gear = gear;
-        _growth = growth;
+        _power = power;
+        _updates = updates;
     }
 
     public WorldAdminOutcome GiveItemLocked(WorldAdminRequest req)
@@ -192,7 +196,7 @@ internal sealed class WorldAdminInventoryService
         {
             this.StageAdminSlotDiffsLocked(target, before);
             _gear.RecomputeDerivedStats(target);
-            _growth.SyncStats(target, leveledUp: false);
+            _updates.StageStats(target, leveledUp: false);
         }
 
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, repairedCount.ToString(CultureInfo.InvariantCulture));
@@ -257,7 +261,7 @@ internal sealed class WorldAdminInventoryService
 
         this.StageAdminSlotDiffsLocked(target, before);
         _gear.RecomputeDerivedStats(target);
-        _growth.SyncStats(target, leveledUp: false);
+        _updates.StageStats(target, leveledUp: false);
         _gear.BroadcastEquipment(target);
 
         return new WorldAdminOutcome(OpStatus.Ok, matched.Code, rank.ToString(CultureInfo.InvariantCulture));
@@ -272,7 +276,7 @@ internal sealed class WorldAdminInventoryService
         }
 
         ulong amount = (ulong)Math.Clamp(req.IntArg0, 1L, long.MaxValue);
-        _growth.GrantPowerAndPotential(target, amount);
+        _power.Grant(target, amount);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             amount.ToString(CultureInfo.InvariantCulture),
@@ -298,7 +302,7 @@ internal sealed class WorldAdminInventoryService
         _characters.MarkDirty(target, inventoryChanged: false);
         if (powerChanged)
         {
-            _growth.StageLevelChange(target);
+            _power.StageLevelChange(target);
         }
         _gear.BroadcastEquipment(target);
 

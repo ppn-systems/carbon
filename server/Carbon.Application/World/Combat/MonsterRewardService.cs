@@ -45,7 +45,7 @@ internal sealed class MonsterRewardService
     private readonly Func<bool> _isObserved;
     private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
     private readonly IWorldClock _clock;
-    private readonly IPowerRewards _power;
+    private readonly PowerAwardService _power;
     private readonly IPlayerDeeds _deeds;
     private readonly ICharacterChanges _changes;
     private readonly IKillClaims _claims;
@@ -73,7 +73,7 @@ internal sealed class MonsterRewardService
         Func<bool> isObserved,
         FrozenDictionary<ushort, string> monsterIdByArchetype,
         IWorldClock clock,
-        IPowerRewards power,
+        PowerAwardService power,
         IPlayerDeeds deeds,
         ICharacterChanges changes,
         IKillClaims claims,

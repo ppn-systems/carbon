@@ -52,7 +52,8 @@ internal sealed class QuestService
     private readonly IBagLocks _bags;
     private readonly ICharacterChanges _characters;
     private readonly ISystemNotices _notices;
-    private readonly IPlayerGrowth _growth;
+    private readonly PowerAwardService _power;
+    private readonly PlayerUpdateReplicator _updates;
 
     public QuestService(
         Lock gate,
@@ -71,7 +72,8 @@ internal sealed class QuestService
         IBagLocks bags,
         ICharacterChanges characters,
         ISystemNotices notices,
-        IPlayerGrowth growth,
+        PowerAwardService power,
+        PlayerUpdateReplicator updates,
         IStoredBests bests)
     {
         _gate = gate;
@@ -90,7 +92,8 @@ internal sealed class QuestService
         _bags = bags;
         _characters = characters;
         _notices = notices;
-        _growth = growth;
+        _power = power;
+        _updates = updates;
         this.Bests = bests;
     }
 
@@ -193,8 +196,8 @@ internal sealed class QuestService
                 _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
             }
 
-            _growth.GrantPowerAndPotential(state, (ulong)quest.Xp);
-            _growth.SyncStats(state, leveledUp: state.HasLeveledUpPending);
+            _power.Grant(state, (ulong)quest.Xp);
+            _updates.StageStats(state, leveledUp: state.HasLeveledUpPending);
             _notices.Queue(connectionId, SystemNoticeKind.QuestCompleted, _quests.NoticeArgs(index));
             this.QueueQuestStatusLocked(state);
             _characters.MarkDirty(state, inventoryChanged: true);

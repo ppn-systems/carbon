@@ -43,7 +43,7 @@ internal sealed class InventoryCommandService
     private readonly IWorldClock _clock;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldCodexCoordinator _codex;
-    private readonly IPowerRewards _power;
+    private readonly PowerAwardService _power;
     private readonly IPlayerDeeds _deeds;
     private readonly ICasts _fishing;
     private readonly float _tileSize;
@@ -66,7 +66,7 @@ internal sealed class InventoryCommandService
         IWorldClock clock,
         ChunkWorld2D chunkWorld,
         WorldCodexCoordinator codex,
-        IPowerRewards power,
+        PowerAwardService power,
         IPlayerDeeds deeds,
         ICasts fishing,
         float tileSize,

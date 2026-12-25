@@ -39,7 +39,7 @@ internal sealed class ForgeEnhancementService
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
     private readonly IWorldClock _clock;
-    private readonly IPowerRewards _power;
+    private readonly PowerAwardService _power;
     private readonly IPlayerDeeds _deeds;
 
     /// <summary>Initializes a new instance of the <see cref="ForgeEnhancementService"/> class.</summary>
@@ -56,7 +56,7 @@ internal sealed class ForgeEnhancementService
         CharacterProgressionService progression,
         ICharacterChanges changes,
         IWorldClock clock,
-        IPowerRewards power,
+        PowerAwardService power,
         IPlayerDeeds deeds)
     {
         _gate = gate;
