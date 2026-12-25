@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Hud.Bounties;
@@ -34,17 +35,18 @@ public sealed class BountyDayTests
     }
 
     [Theory]
-    [InlineData(false, true, true)]
     [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, false)]
     [InlineData(false, false, false)]
-    public void DayChange_AsksOnce_OnlyWhenTheOldBoardShows(bool boardOpen, bool holdsContract, bool asks)
+    public void DayChange_AsksOnce_OnlyWhenOffersOfTheOldDayShow(bool boardOpen, bool holdsContract, bool asks)
     {
         RecordingWorldSession session = NewSession();
         session.BountyBoard = new BountyBoardView(1, holdsContract ? [s_accepted] : []);
-        session.AuthoritativeDayNumber = 1;
+        session.BountyClockDay = 1;
         BountyDayWatch watch = new(session, static () => 5.0);
         watch.Update(boardOpen, (0, 0), 100.0);
-        session.AuthoritativeDayNumber = 2;
+        session.BountyClockDay = 2;
         watch.Update(boardOpen, (0, 0), 101.0);
         session.Commands.Should().BeEmpty("it waits first");
 
@@ -59,7 +61,18 @@ public sealed class BountyDayTests
     [InlineData(18.5f, 330)]
     [InlineData(23.99f, 1)]
     public void TimeLeft_CountsToHourZero(float hour, int minutes) =>
-        BountyExpiryText.MinutesLeft(hour).Should().Be(minutes);
+        BountyDayText.MinutesLeft(hour).Should().Be(minutes);
+
+    [Fact]
+    public void DayLine_CountsDownForOpenOffers_AndSaysThatAContractWaits()
+    {
+        BountyDayText text = new();
+
+        text.For(holdsContract: false, hour: 18.5f).Should().Contain("5:30");
+        text.For(holdsContract: true, hour: 18.5f).Should().Be(GameText.Get("bounty.waits")).And.NotContain("5:30");
+        text.For(holdsContract: true, hour: null).Should().Be(GameText.Get("bounty.waits"));
+        text.For(holdsContract: false, hour: null).Should().BeNull();
+    }
 
     private static RecordingWorldSession NewSession() => new() { BountyBoard = new BountyBoardView(1, [s_accepted]) };
 }

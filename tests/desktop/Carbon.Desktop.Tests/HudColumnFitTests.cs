@@ -26,7 +26,7 @@ public sealed class HudColumnFitTests
         fit.Pin(0).Should().Be(HudPinShape.Full);
         fit.Pin(1).Should().Be(HudPinShape.Full);
         fit.BountyRows.Should().Be(2);
-        fit.DeadlineShown.Should().BeTrue();
+        fit.WaitsShown.Should().BeTrue();
         fit.More.Should().Be(0);
     }
 
@@ -57,7 +57,7 @@ public sealed class HudColumnFitTests
             shown += fit.Pin(i) == HudPinShape.Hidden ? 0 : 1;
         }
 
-        int plate = fit.BountyRows == 3 && !fit.DeadlineShown ? 1 : 0;
+        int plate = fit.BountyRows == 3 && !fit.WaitsShown ? 1 : 0;
         fit.More.Should().Be(6 - shown - fit.BountyRows + plate);
         if (fit.BountyRows > 0)
         {
@@ -71,7 +71,7 @@ public sealed class HudColumnFitTests
         HudColumnFit fit = Arranged(top: s_floor - 130f, pins: 0, bounties: 2);
 
         fit.BountyRows.Should().Be(2);
-        fit.DeadlineShown.Should().BeFalse();
+        fit.WaitsShown.Should().BeFalse();
         fit.More.Should().Be(1);
     }
 
@@ -91,7 +91,7 @@ public sealed class HudColumnFitTests
         HudColumnFit fit = new();
         float[] heights = [Recipe, Recipe, Recipe];
         fit.SetPins(heights.AsSpan(0, pins));
-        fit.SetBounties(bounties, hasDeadline: true);
+        fit.SetBounties(bounties);
         fit.Arrange(top, s_floor, cardAboveTop: 300f);
         return fit;
     }

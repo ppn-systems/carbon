@@ -23,7 +23,7 @@ namespace Carbon.Host.Tests;
 
 /// <summary>
 /// One run over a field (prompt 262) that writes down what is sent, stored and carried after each step, compared with
-/// <c>FarmingRecordedRun.txt</c>. A change of the farming's shape leaves the text as it is. To write it again after a
+/// <c>Recordings/farming-field.txt</c>. A change of the farming's shape leaves the text as it is. To write it again after a
 /// change of behaviour, set <c>CARBON_FARM_RUN_OUT</c> to a file and copy the file over it.
 /// </summary>
 public sealed partial class FarmingWorldTests
@@ -38,7 +38,7 @@ public sealed partial class FarmingWorldTests
             await File.WriteAllTextAsync(path, text).ConfigureAwait(true);
         }
 
-        string[] expected = (await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "FarmingRecordedRun.txt")).ConfigureAwait(true))
+        string[] expected = (await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Recordings", "farming-field.txt")).ConfigureAwait(true))
             .ReplaceLineEndings("\n").Split('\n');
         string[] actual = text.Split('\n');
         for (int i = 0; i < Math.Min(expected.Length, actual.Length); i++)
@@ -263,7 +263,7 @@ public sealed partial class FarmingWorldTests
         async Task NoteAsync(string step, params string[] results)
         {
             await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-            IReadOnlyList<FarmPlotRecord> rows = await f.World.Farming.ReadFarmPlotsAsync(default).ConfigureAwait(true);
+            IReadOnlyList<FarmPlotRecord> rows = await f.FarmPlots.LoadAsync(f.World.WorldId).ConfigureAwait(true);
             run.Step(step, results, [Sync()], FarmingRecordedRun.Rows(rows, id => id == StructureOwners.OwnerIdOf(owner) ? "owner" : "?"));
         }
 
