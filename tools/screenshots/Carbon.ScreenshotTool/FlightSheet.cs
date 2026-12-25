@@ -66,7 +66,7 @@ internal static class FlightSheet
     {
         FlightSettings settings = new(ReduceMotion: false, ReduceFlashes: false, Low: false);
         FlightMoment moment = FlightTimeline.At(FlightTimeline.Duration - elapsed, ascending, in settings);
-        FlightView view = new(CellGrid.For(window.Width, window.Height), FlightPalette.For(hour, night, rain), MoonPhase.WaxingGibbous);
+        FlightView view = new(CellGrid.For(window.Width, window.Height), FlightPalette.For(hour, night, rain), MoonPhase.WaxingGibbous, LampRule.Lit(night));
         for (int pass = 0; pass < 8; pass++)
         {
             window.Device.Clear(ClearBufferMask.ColorBufferBit);

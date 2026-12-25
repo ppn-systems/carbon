@@ -15,16 +15,16 @@ internal sealed class AirshipFlight : IDisposable
     private readonly FlightScene _scene = new();
     private readonly FlightPassenger _passenger = new();
     private FlightStage? _stage;
+    private (FlightPalette Palette, MoonPhase Moon, bool LampsLit)? _light;
+    private float _remaining;
 
     /// <summary>Draws the frame with <paramref name="remainingSeconds"/> left; no batch may be open.</summary>
     public void Render(in FlightRequest request, float remainingSeconds, bool ascending)
     {
         FlightSettings settings = request.Settings;
         FlightMoment moment = FlightTimeline.At(remainingSeconds, ascending, in settings);
-        FlightView view = new(
-            CellGrid.For(request.Window.Width, request.Window.Height),
-            FlightPalette.For(request.Hour, request.Night, request.Rain),
-            request.World.AuthoritativeMoonPhase ?? MoonPhase.FullMoon);
+        (FlightPalette palette, MoonPhase moon, bool lampsLit) = this.Light(in request, remainingSeconds);
+        FlightView view = new(CellGrid.For(request.Window.Width, request.Window.Height), palette, moon, lampsLit);
         _passenger.Read(request.World, request.Art);
 
         FlightStage stage = _stage ??= new FlightStage(request.Device, _passenger);
@@ -35,7 +35,27 @@ internal sealed class AirshipFlight : IDisposable
     }
 
     /// <summary>Frees the still pictures; the flight is over.</summary>
-    public void Release() => _stage?.ReleasePictures();
+    public void Release()
+    {
+        _light = null;
+        _stage?.ReleasePictures();
+    }
+
+    // A film keeps the light it began with: a change of hour or weather would repaint every still with the bank open.
+    // More time left than the frame before is another flight.
+    private (FlightPalette Palette, MoonPhase Moon, bool LampsLit) Light(in FlightRequest request, float remainingSeconds)
+    {
+        if (remainingSeconds > _remaining)
+        {
+            _light = null;
+        }
+
+        _remaining = remainingSeconds;
+        return _light ??= (
+            FlightPalette.For(request.Hour, request.Night, request.Rain),
+            request.World.AuthoritativeMoonPhase ?? MoonPhase.FullMoon,
+            LampRule.Lit(request.Night));
+    }
 
     public void Dispose()
     {

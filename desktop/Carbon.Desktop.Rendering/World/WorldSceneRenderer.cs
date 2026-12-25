@@ -545,7 +545,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
 
-        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, _atmosphere, _lights, _roofs, _feedback, frameDt, _animTime, _petalDrift, this.Feel.ReduceMotion, minX, minY, maxX, maxY);
+        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, _atmosphere, _lights, _roofs, _feedback, frameDt, _animTime, _petalDrift, this.Feel.ReduceMotion, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
         this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _atmosphere.Gloom > 0.02f);
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no

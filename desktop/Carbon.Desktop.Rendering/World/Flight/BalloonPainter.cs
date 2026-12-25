@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 /// </summary>
 internal static class BalloonPainter
 {
-    private static readonly ColorRgba s_outline = new(0x14, 0x18, 0x24);
+    private static readonly ColorRgba s_outline = BalloonColors.Of(BalloonMaterial.Outline, 0, lit: false, night: false);
     private static readonly ColorRgba s_pennant = new(0xF0, 0xC0, 0x40);
     private static readonly ColorRgba s_pennantShade = new(0xC0, 0x6A, 0x3C);
 

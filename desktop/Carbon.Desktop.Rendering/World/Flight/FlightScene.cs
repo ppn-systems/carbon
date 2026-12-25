@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Cells;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
 
@@ -15,6 +16,7 @@ internal sealed class FlightScene
     private readonly IFlightPainting _river = new RiverForestPainting();
     private readonly IFlightPainting _village = new VillagePainting();
     private readonly IFlightPainting _island = new FloatingIslandPainting();
+    private readonly CellVeil _veil = new();
 
     public void Compose(IFlightStage stage, in FlightView view, in FlightMoment moment, bool ascending, in FlightSettings settings, float time)
     {
@@ -45,11 +47,25 @@ internal sealed class FlightScene
             RainSteps.Paint(stage.Cells, in view, clouds);
         }
 
-        CloudBank.Paint(stage.Cells, in view, moment.BankPart, moment.BankAlpha);
+        this.Bank(stage, in view, in moment);
 
         (int from, int to) = CloudSweep.Film(view.Rows, moment.Sweep, ascending);
         stage.Show(from, to, moment.FilmAlpha);
         CloudSweep.Paint(stage.Cover, in view, moment.Sweep, ascending);
+    }
+
+    // A fading bank is painted once a cell first: its overlapping halves and clusters would show through one another.
+    private void Bank(IFlightStage stage, in FlightView view, in FlightMoment moment)
+    {
+        if (moment.BankAlpha >= 1f)
+        {
+            CloudBank.Paint(stage.Cells, in view, moment.BankPart);
+            return;
+        }
+
+        _veil.Clear(view.Columns, view.Rows);
+        CloudBank.Paint(_veil, in view, moment.BankPart);
+        _veil.Lay(stage.Cells, moment.BankAlpha);
     }
 
     // The farther a layer lies, the less it moves; on the low preset all move as one.
@@ -63,7 +79,8 @@ internal sealed class FlightScene
 
     private void Island(IFlightStage stage, in FlightView view, in FlightMoment moment, bool ascending)
     {
-        if (ascending && moment.IslandDrop > 0f)
+        // Asked for from the first frame, while it still hangs above the window, so it is painted behind the bank.
+        if (ascending)
         {
             stage.Still(_island, -(int)MathF.Round((1f - moment.IslandDrop) * view.Rows * 0.66f));
         }
@@ -74,7 +91,7 @@ internal sealed class FlightScene
         int x = (view.Columns / 2) + moment.Sway;
         int foot = (int)MathF.Round(moment.BalloonHeight * view.Rows) + MiddleToFoot + moment.Dip;
         bool burning = BurnerRhythm.Burns(time, ascending, settings.ReduceFlashes);
-        BalloonPose pose = new(moment.Lean, burning, settings.ReduceMotion ? 0 : (int)(time * 9f) % 3, view.Palette == FlightPalette.Night);
+        BalloonPose pose = new(moment.Lean, burning, settings.ReduceMotion ? 0 : (int)(time * 9f) % 3, view.LampsLit);
 
         BalloonPainter.PaintBack(stage.Cells, x, foot, in pose);
         stage.Flame(x, foot + BalloonShape.BurnerRow, time, burning, settings.ReduceMotion);

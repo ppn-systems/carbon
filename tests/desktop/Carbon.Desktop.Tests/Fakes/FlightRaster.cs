@@ -69,6 +69,8 @@ internal sealed class FlightRaster(FlightView view) : IFlightStage
 
     public (int From, int To, float Opacity) Shown { get; private set; }
 
+    public int Painted => _stills.Count;
+
     public ICellCanvas Cells => this.Film;
 
     public ICellCanvas Cover { get; private set; } = new CellPicture(view.Columns, view.Rows);

@@ -13,24 +13,29 @@ namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// Draws the moored <see cref="Carbon.Maps.Building.Structures.StructureKind.AirshipBalloon"/> landmarks on the top
-/// foreground layer (ADR-050): the same cells the flight shows, at the size of the world's art pixel.
+/// foreground layer (ADR-050): the same cells the flight shows, on the world's art pixel grid and about as large in the world at every window size.
 /// </summary>
 internal sealed class AirshipBalloonRenderer
 {
     // The art pixel when the world is not drawn on a pixel grid.
     private const float FallbackCell = 1.5f;
 
-    // The moored balloon's cell is this many art pixels, whole so that it stays on the world's grid: the landmark stands
-    // as large as the world needs it, which one art pixel a cell would halve.
-    private const int ArtPixelsPerCell = 2;
+    // The world size a cell of the moored balloon aims for, which keeps the landmark as large as the world needs it.
+    private const float CellWorldSize = 1.55f;
 
     // How far above the ground the basket floats, in cells.
     private const int Hover = 3;
+
+    // Cells from the ground to the top of the pennant at the highest bob: how far below the view a balloon still shows.
+    private const int RowsAboveGround = Hover + DockedBalloonMotion.Travel + BalloonShape.PennantRows - BalloonShape.CrownRow;
 
     private static readonly ColorRgba s_burnerLight = new(255, 176, 86, 255);
 
     private GeometryCellCanvas? _canvas;
     private GeometryBatch? _batch;
+
+    /// <summary>Returns the side of a moored cell in world units: the whole number of art pixels nearest its aim.</summary>
+    internal static float CellFor(float art) => art * Math.Max(1, (int)MathF.Round(CellWorldSize / art));
 
     public void Draw(
         GeometryBatch batch,
@@ -44,7 +49,8 @@ internal sealed class AirshipBalloonRenderer
         float animTime,
         float night,
         float rain,
-        bool still)
+        bool still,
+        bool steady)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
@@ -56,18 +62,19 @@ internal sealed class AirshipBalloonRenderer
         int minTx = (int)MathF.Floor(minX / tileSize) - 2;
         int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 2;
         int minTy = (int)MathF.Floor(minY / tileSize) - 2;
-        int maxTy = (int)MathF.Ceiling(maxY / tileSize) + 5;
+        float art = batch.MinLineThickness > 0f ? batch.MinLineThickness : FallbackCell;
+        int maxTy = (int)MathF.Ceiling((maxY + (RowsAboveGround * CellFor(art))) / tileSize);
         for (int i = 0; i < balloons.Length; i++)
         {
             (int tx, int ty) = balloons[i];
             if (tx >= minTx && tx <= maxTx && ty >= minTy && ty <= maxTy)
             {
-                this.DrawMoored(batch, lights, new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), animTime, night, rain, still);
+                this.DrawMoored(batch, lights, new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), art, animTime, night, rain, still, steady);
             }
         }
     }
 
-    private void DrawMoored(GeometryBatch batch, List<PointLight> lights, Vector2 anchor, float time, float night, float rain, bool still)
+    private void DrawMoored(GeometryBatch batch, List<PointLight> lights, Vector2 anchor, float art, float time, float night, float rain, bool still, bool steady)
     {
         if (!ReferenceEquals(_batch, batch))
         {
@@ -75,8 +82,7 @@ internal sealed class AirshipBalloonRenderer
             _canvas = new GeometryCellCanvas(batch);
         }
 
-        float art = batch.MinLineThickness > 0f ? batch.MinLineThickness : FallbackCell;
-        float cell = art * ArtPixelsPerCell;
+        float cell = CellFor(art);
         Vector2 ground = WildPixels.Snap(anchor + new Vector2(0f, 9f), art);
         GeometryCellCanvas canvas = _canvas!;
         canvas.CellSize = cell;
@@ -84,8 +90,8 @@ internal sealed class AirshipBalloonRenderer
 
         DockedBalloonMotion motion = DockedBalloonMotion.At(time, anchor, rain, still);
         int foot = -Hover - motion.Bob;
-        bool burning = BurnerRhythm.Burns(time, rising: false, steady: false) && !still;
-        BalloonPose pose = new(motion.Lean, burning, still ? 0 : (int)(time * 7f) % 3, night > 0.35f);
+        bool burning = BurnerRhythm.Burns(time, rising: false, steady) && !still;
+        BalloonPose pose = new(motion.Lean, burning, still ? 0 : (int)(time * 7f) % 3, LampRule.Lit(night));
 
         BalloonMooring.PaintShadow(canvas, motion.Bob);
         BalloonMooring.PaintRear(canvas, foot);

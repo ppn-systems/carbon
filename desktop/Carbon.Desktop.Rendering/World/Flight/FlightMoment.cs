@@ -3,7 +3,6 @@
 namespace Carbon.Desktop.Rendering.World.Flight;
 
 /// <summary>Where everything of a flight stands at one moment (<see cref="FlightTimeline"/>).</summary>
-/// <param name="Elapsed">Seconds since the flight began.</param>
 /// <param name="BankPart">How far the bank of clouds has parted, 0 closed to 1 gone.</param>
 /// <param name="BankAlpha">Opacity of the bank.</param>
 /// <param name="BalloonHeight">The balloon's middle as a share of the window height from the top.</param>
@@ -18,7 +17,6 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 /// <param name="CaptionShown">Opacity of the caption.</param>
 /// <param name="CaptionRise">How far the caption stands from its place while it enters or leaves, 1 in place.</param>
 internal readonly record struct FlightMoment(
-    float Elapsed,
     float BankPart,
     float BankAlpha,
     float BalloonHeight,

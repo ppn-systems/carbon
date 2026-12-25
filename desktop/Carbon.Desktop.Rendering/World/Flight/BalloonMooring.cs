@@ -17,11 +17,11 @@ internal static class BalloonMooring
     private const int FrontStakeRow = 5;
 
     private static readonly ColorRgba s_shadow = new(0x12, 0x16, 0x28, 110);
-    private static readonly ColorRgba s_rope = new(0xB4, 0x98, 0x74);
-    private static readonly ColorRgba s_ropeShade = new(0x6E, 0x55, 0x52);
-    private static readonly ColorRgba s_outline = new(0x14, 0x18, 0x24);
-    private static readonly ColorRgba s_stake = new(0x9A, 0x66, 0x36);
-    private static readonly ColorRgba s_stakeLight = new(0xCE, 0x9A, 0x52);
+    private static readonly ColorRgba s_rope = BalloonColors.Of(BalloonMaterial.Rope, 1, lit: false, night: false);
+    private static readonly ColorRgba s_ropeShade = BalloonColors.Of(BalloonMaterial.Rope, 0, lit: false, night: false);
+    private static readonly ColorRgba s_outline = BalloonColors.Of(BalloonMaterial.Outline, 0, lit: false, night: false);
+    private static readonly ColorRgba s_stake = BalloonColors.Of(BalloonMaterial.Wicker, 1, lit: false, night: false);
+    private static readonly ColorRgba s_stakeLight = BalloonColors.Of(BalloonMaterial.Wicker, 2, lit: false, night: false);
 
     /// <summary>Paints the shadow of a balloon that stands <paramref name="bob"/> cells above its rest.</summary>
     public static void PaintShadow(ICellCanvas canvas, int bob) => canvas.Ellipse(1, 1, 17 - bob, 5 - (bob / 2), s_shadow);

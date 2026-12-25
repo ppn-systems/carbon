@@ -15,26 +15,25 @@ internal static class CloudBank
     // How far the right half reaches under the left one, so no gap shows between them while closed.
     private const int Overlap = 26;
 
-    /// <summary>Paints the bank <paramref name="part"/> of the way open at <paramref name="opacity"/>.</summary>
-    public static void Paint(ICellCanvas canvas, in FlightView view, float part, float opacity)
+    /// <summary>Paints the bank <paramref name="part"/> of the way open, in opaque cells.</summary>
+    public static void Paint(ICellCanvas canvas, in FlightView view, float part)
     {
         int shift = (int)MathF.Ceiling(part * ((view.Columns / 2) + 70));
-        byte alpha = (byte)(255f * Math.Clamp(opacity, 0f, 1f));
-        if (alpha == 0 || part >= 1f)
+        if (part >= 1f)
         {
             return;
         }
 
-        Half(canvas, in view, left: false, shift, alpha);
-        Half(canvas, in view, left: true, shift, alpha);
+        Half(canvas, in view, left: false, shift);
+        Half(canvas, in view, left: true, shift);
     }
 
-    private static void Half(ICellCanvas canvas, in FlightView view, bool left, int shift, byte alpha)
+    private static void Half(ICellCanvas canvas, in FlightView view, bool left, int shift)
     {
         FlightPalette palette = view.Palette;
-        ColorRgba body = palette.CloudBody.WithAlpha(alpha);
-        ColorRgba lit = palette.CloudLit.WithAlpha(alpha);
-        ColorRgba under = palette.CloudUnder.WithAlpha(alpha);
+        ColorRgba body = palette.CloudBody;
+        ColorRgba lit = palette.CloudLit;
+        ColorRgba under = palette.CloudUnder;
         int middle = view.Columns / 2;
         for (int y = 0; y < view.Rows; y++)
         {

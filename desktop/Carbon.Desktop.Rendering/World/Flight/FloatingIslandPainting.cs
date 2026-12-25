@@ -160,7 +160,7 @@ internal sealed class FloatingIslandPainting : IFlightPainting
         canvas.Fill(x + 1, top - 22, 7, 2, palette.Lit(RoofColors.Tile.Light));
         canvas.Fill(x + 1, top - 20, 4, 2, palette.Lit(RoofColors.Tile.Mid));
 
-        ColorRgba window = view.Palette == FlightPalette.Night ? s_window : palette.Lit(s_outline);
+        ColorRgba window = view.LampsLit ? s_window : palette.Lit(s_outline);
         canvas.Fill(x - 2, top + 8, 3, 5, window);
         canvas.Fill(x - 2, top + 22, 3, 5, window);
     }

@@ -24,10 +24,10 @@ internal sealed class WorldExplorationTracker
     private DeathLootTrail? _fallen;
     private string? _fallenCharacter;
 
-    public ExploredMapArchive Archive { get; } = new();
+    // A frame that builds a world takes long; the film must not jump over what it was to show meanwhile.
+    private const float LongestStep = 1f / 15f;
 
-    /// <summary>Gets the film drawn while <see cref="AirshipFlightRemaining"/> runs.</summary>
-    public AirshipFlight Flight { get; } = new();
+    public ExploredMapArchive Archive { get; } = new();
 
     public float AirshipFlightRemaining { get; private set; }
 
@@ -103,7 +103,6 @@ internal sealed class WorldExplorationTracker
             (_lastObservedWorldKind == WorldKind.TownHub || world.WorldKind == WorldKind.TownHub) &&
             !ArenaWorlds.Contains(_lastObservedWorldId) && !ArenaWorlds.Contains(world.WorldId))
         {
-            this.Flight.Release();
             this.AirshipFlightRemaining = FlightTimeline.Duration;
             this.AirshipFlightAscending = world.WorldKind == WorldKind.TownHub;
         }
@@ -112,12 +111,6 @@ internal sealed class WorldExplorationTracker
         _lastObservedWorldKind = world.WorldKind;
     }
 
-    public void StepCutscene(float frameDt)
-    {
-        this.AirshipFlightRemaining = Math.Max(0f, this.AirshipFlightRemaining - frameDt);
-        if (this.AirshipFlightRemaining <= 0f)
-        {
-            this.Flight.Release();
-        }
-    }
+    public void StepCutscene(float frameDt) =>
+        this.AirshipFlightRemaining = Math.Max(0f, this.AirshipFlightRemaining - MathF.Min(frameDt, LongestStep));
 }

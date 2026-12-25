@@ -12,9 +12,6 @@ internal static class CloudCluster
     // Where each lump stands along the base and how large it is, both in units of the cloud's size.
     private static readonly (float Along, float Radius)[] s_lumps = [(-2.5f, 0.8f), (-1.3f, 1.45f), (0.3f, 1.95f), (1.8f, 1.35f), (2.9f, 0.75f)];
 
-    /// <summary>Returns how far a cloud of this size reaches to each side of its middle.</summary>
-    public static int Reach(int size) => (int)(3.8f * size) + 1;
-
     /// <summary>Returns how far a cloud of this size reaches above its base.</summary>
     public static int Height(int size) => (int)(3f * size) + 1;
 

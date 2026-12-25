@@ -44,7 +44,7 @@ public sealed class AirshipFlightTests : IDisposable
     [InlineData(3440, 1440, false)]
     public void Film_UntilTheCloudsSweep_CoversEveryCellWholly(int width, int height, bool ascending)
     {
-        FlightView view = new(CellGrid.For(width, height), FlightPalette.Day, MoonPhase.FullMoon);
+        FlightView view = new(CellGrid.For(width, height), FlightPalette.Day, MoonPhase.FullMoon, LampsLit: false);
         FlightRaster stage = new(view);
         FlightScene scene = new();
 
@@ -148,7 +148,7 @@ public sealed class AirshipFlightTests : IDisposable
         (int, int)[] balloons = [(4, 4)];
 
         IReadOnlyList<VertexColor> moored = capture.Draw(batch =>
-            renderer.Draw(batch, balloons, lights, 32f, -1000f, 1000f, -1000f, 1000f, 0f, night: 0f, rain: 0f, still: true));
+            renderer.Draw(batch, balloons, lights, 32f, -1000f, 1000f, -1000f, 1000f, 0f, night: 0f, rain: 0f, still: true, steady: false));
 
         lights.Should().ContainSingle("the burner is the only light");
         CellPicture flight = new(120, 120);
@@ -169,6 +169,79 @@ public sealed class AirshipFlightTests : IDisposable
                 .Should().Be(flight.Color(x, y), "cell ({0}, {1}) of the envelope", x, y);
         }
     }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Balloon_Moored_IsAboutAsLargeAtEveryWindowSizeAndZoom(int pixelScale)
+    {
+        float[] zooms = [1.55f, 1.95f, 2.40f];
+        foreach (float zoom in zooms)
+        {
+            float art = pixelScale / zoom;
+            float cell = AirshipBalloonRenderer.CellFor(art);
+
+            (cell / art).Should().BeApproximately(MathF.Round(cell / art), 0.0001f, "it stays on the art pixel grid");
+            (cell * 46f).Should().BeInRange(55f, 100f, "its width in the world at pixel scale {0}, zoom {1}", pixelScale, zoom);
+        }
+    }
+
+    [Fact]
+    public void Balloon_MooredWithReducedFlashes_BurnsSteadily()
+    {
+        using GeometryCapture capture = new();
+        capture.Batch.MinLineThickness = 1.5f;
+        AirshipBalloonRenderer renderer = new();
+        List<PointLight> lights = [];
+        (int, int)[] balloons = [(4, 4)];
+        for (float time = 0f; time < 3f; time += 0.25f)
+        {
+            capture.Draw(batch => renderer.Draw(batch, balloons, lights, 32f, -1000f, 1000f, -1000f, 1000f, time, 0f, 0f, still: false, steady: true));
+        }
+
+        lights.Select(light => light.Intensity).Distinct().Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Film_AsItsBankFades_FillsNoCellOfTheBankTwice(bool ascending)
+    {
+        CellGrid grid = CellGrid.For(1280, 720);
+        CellVeil veil = new();
+        veil.Clear(grid.Columns, grid.Rows);
+        CloudBank.Paint(veil, new FlightView(grid, FlightPalette.Day, MoonPhase.FullMoon, LampsLit: false), 0f);
+        CellPicture once = new(grid.Columns, grid.Rows);
+        CountingCanvas counted = new(once, grid.Columns, grid.Rows);
+
+        veil.Lay(counted, ascending ? 0.5f : 0.2f);
+
+        counted.Most.Should().Be(1);
+        Painted(once).Should().HaveCount(grid.Columns * grid.Rows, "the closed bank still covers everything");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Stills_AreAllPaintedWhileTheBankIsClosed(bool ascending)
+    {
+        FlightView view = new(CellGrid.For(1280, 720), FlightPalette.Day, MoonPhase.FullMoon, LampsLit: false);
+        FlightRaster stage = new(view);
+        FlightScene scene = new();
+        FlightMoment first = FlightTimeline.At(FlightTimeline.Duration, ascending, in s_usual);
+        for (int frame = 0; frame < 6; frame++)
+        {
+            stage.BeginFrame();
+            scene.Compose(stage, in view, in first, ascending, in s_usual, 0f);
+        }
+
+        stage.Painted.Should().Be(ascending ? 5 : 4, "the island of an ascent is asked for before it shows");
+    }
+
+    [Theory]
+    [InlineData(0.34f, false)]
+    [InlineData(0.36f, true)]
+    public void Lamps_AreLitByOneRule(float night, bool lit) => LampRule.Lit(night).Should().Be(lit);
 
     [Fact]
     public void Stills_AreLetInOneAFrame()
@@ -234,13 +307,33 @@ public sealed class AirshipFlightTests : IDisposable
         AllocationResult result = AllocationProbe.Measure(64, 64, i =>
         {
             lights.Clear();
-            renderer.Draw(capture.Batch, balloons, lights, 32f, -1000f, 1000f, -1000f, 1000f, i * 0.1f, 1f, 0.5f, still: false);
+            renderer.Draw(capture.Batch, balloons, lights, 32f, -1000f, 1000f, -1000f, 1000f, i * 0.1f, 1f, 0.5f, still: false, steady: false);
             capture.Batch.End();
             capture.Batch.Begin();
         });
         capture.Batch.End();
 
         result.Bytes.Should().Be(0L, result.ToString());
+    }
+
+    private sealed class CountingCanvas(ICellCanvas inner, int columns, int rows) : ICellCanvas
+    {
+        private readonly int[] _fills = new int[columns * rows];
+
+        public int Most => _fills.Max();
+
+        public void Fill(int x, int y, int width, int height, ColorRgba color)
+        {
+            for (int row = y; row < y + height; row++)
+            {
+                for (int column = x; column < x + width; column++)
+                {
+                    _fills[(row * columns) + column]++;
+                }
+            }
+
+            inner.Fill(x, y, width, height, color);
+        }
     }
 
     private static (int X, int Y)? FirstGap(CellPicture film)
@@ -279,7 +372,7 @@ public sealed class AirshipFlightTests : IDisposable
     // What the batch holds, as balloon cells of two art pixels: the last colour wins, as it does on screen.
     private static Dictionary<(int X, int Y), uint> Cells(IReadOnlyList<VertexColor> vertices, int perQuad, float art)
     {
-        float cell = art * 2f;
+        float cell = AirshipBalloonRenderer.CellFor(art);
         float originX = vertices.Min(v => v.Position.X);
         float originY = vertices.Min(v => v.Position.Y);
         Dictionary<(int X, int Y), uint> cells = [];

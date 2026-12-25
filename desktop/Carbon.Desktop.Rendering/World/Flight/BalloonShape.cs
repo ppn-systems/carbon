@@ -14,6 +14,9 @@ internal static class BalloonShape
     /// <summary>The envelope's top row, above the basket's foot.</summary>
     public const int CrownRow = -76;
 
+    /// <summary>The rows the mast and its pennant take above the crown.</summary>
+    public const int PennantRows = 10;
+
     /// <summary>The first row of the lower third of the envelope, which the burner lights from inside.</summary>
     public const int LitRow = -50;
 

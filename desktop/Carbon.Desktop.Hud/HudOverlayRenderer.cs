@@ -55,6 +55,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HudElementRegistry _elements = new();
     private readonly HudColumn _column;
     private readonly WorldExplorationTracker _exploration = new();
+    private readonly AirshipFlight _flight = new();
     private readonly HudWindowRegistry _windows = new();
     private readonly ModalLayerRenderer _modalLayer;
     private IVectorArtLibrary? _art;
@@ -691,8 +692,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 Rain = rainIntensity,
                 Settings = new FlightSettings(this.Settings.ReduceMotion, this.Settings.ReduceFlashes, this.Settings.EffectiveGraphicsQuality == GraphicsQuality.Low),
             };
-            _exploration.Flight.Render(in flight, _exploration.AirshipFlightRemaining, _exploration.AirshipFlightAscending);
+            _flight.Render(in flight, _exploration.AirshipFlightRemaining, _exploration.AirshipFlightAscending);
             _exploration.StepCutscene(frameDt);
+            if (_exploration.AirshipFlightRemaining <= 0f)
+            {
+                _flight.Release();
+            }
         }
     }
 
@@ -755,6 +760,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _modIconCache.Dispose();
             _worldMap.Dispose();
             _minimap.Dispose();
+            _flight.Dispose();
             _resources.Dispose();
             _disposed = true;
             GC.SuppressFinalize(this);

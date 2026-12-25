@@ -25,7 +25,7 @@ A roof carries snow only when the ground in the middle of the house is frozen tu
 
 ## The balloon and the flight
 
-One painter (`BalloonPainter`) draws the airship balloon in cells, moored and in flight; only the size of a cell differs, and the moored cell is two art pixels so that the landmark stands as large as the world needs it. Its burner is the one light; while it burns, the lower third of the envelope is a value brighter.
+One painter (`BalloonPainter`) draws the airship balloon in cells, moored and in flight; only the size of a cell differs. A moored cell is the whole number of art pixels nearest 1.55 world units, so the landmark stands about as large at every window size. Its burner is the one light; while it burns, the lower third of the envelope is a value brighter.
 
 The flight between worlds (`desktop/Carbon.Desktop.Rendering/World/Flight/`) is a film in cells of the window's grid. `FlightTimeline` alone says when and how far; each picture is painted by a class named after what it shows; still pictures are painted once, one a frame, behind the closed bank of clouds. Look at `balloon.png` and the `flight_*.png` pages from `tools/screenshots/filmstrip.sh` before changing one. Pairs from the first pass, before above and after below: [hub dock](../screenshots/a-balloon-worth-boarding/dock_hub.jpg), [overworld dock](../screenshots/a-balloon-worth-boarding/dock_overworld.jpg), [flight](../screenshots/a-balloon-worth-boarding/flight_en.jpg), [flight, Vietnamese](../screenshots/a-balloon-worth-boarding/flight_vi.jpg).
 

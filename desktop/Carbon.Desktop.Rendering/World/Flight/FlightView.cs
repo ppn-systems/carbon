@@ -5,8 +5,8 @@ using Carbon.Desktop.Rendering.Cells;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
 
-/// <summary>What the still pictures of a flight are painted for: the window's grid, the hour's colours and the moon.</summary>
-internal readonly record struct FlightView(CellGrid Grid, FlightPalette Palette, MoonPhase Moon)
+/// <summary>What the still pictures of a flight are painted for: the window's grid, the hour's colours, the moon and the lamps.</summary>
+internal readonly record struct FlightView(CellGrid Grid, FlightPalette Palette, MoonPhase Moon, bool LampsLit)
 {
     public int Columns => this.Grid.Columns;
 

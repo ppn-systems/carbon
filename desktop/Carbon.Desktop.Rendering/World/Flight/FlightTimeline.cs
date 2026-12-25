@@ -36,7 +36,7 @@ internal static class FlightTimeline
         if (still)
         {
             return new FlightMoment(
-                t, 0f, 1f - parted, 0.48f, 0, 0, 0, ascending ? 0.45f : 1f, ascending ? 1f : 0f, 0f, 0f, 1f - end, shown, place);
+                0f, 1f - parted, 0.48f, 0, 0, 0, ascending ? 0.45f : 1f, ascending ? 1f : 0f, 0f, 0f, 1f - end, shown, place);
         }
 
         float sway = MathF.Sin(t * 2.7f);
@@ -49,7 +49,6 @@ internal static class FlightTimeline
         float rise = ascending ? 1f - EaseIn(Part(t, 0.30f, 1.90f)) : EaseOut(Part(t, 0.12f, 1.75f));
         float drop = ascending ? EaseOut(Part(t, 0.30f, 1.65f)) : 0f;
         return new FlightMoment(
-            t,
             EaseInOut(parted),
             parted < 1f ? 1f : 0f,
             height,

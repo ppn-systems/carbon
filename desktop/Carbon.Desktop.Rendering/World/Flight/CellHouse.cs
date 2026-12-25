@@ -49,7 +49,7 @@ internal static class CellHouse
 
         canvas.Span(x - 2, x + width + 2, top + 1, outline);
 
-        bool night = view.Palette == FlightPalette.Night;
+        bool night = view.LampsLit;
         ColorRgba window = night ? s_lit : palette.Lit(s_glass);
         int door = x + (width / 2) - 1;
         canvas.Fill(door, baseRow - 5, 3, 5, palette.Lit(s_door));
