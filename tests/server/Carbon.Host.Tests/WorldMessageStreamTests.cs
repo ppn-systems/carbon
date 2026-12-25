@@ -348,7 +348,7 @@ public sealed partial class WorldMessageStreamTests
             // Weather: several periods, with strikes, a burning player put out by rain.
             for (int i = 0; i < 6; i++)
             {
-                _ = world.StatusRules.TryApply(State(world, Hero).Entity, "burning", Carbon.Combat.Statuses.StatusSource.Monster);
+                _ = world.StatusRules.Apply(State(world, Hero).Entity, "burning", Carbon.Combat.Statuses.StatusSource.Monster);
                 SetHealth(world, State(world, Hero).Entity, world.Simulation.Entities.GetHealth(State(world, Hero).Entity).Max);
                 Step(12 * TickRate);
             }

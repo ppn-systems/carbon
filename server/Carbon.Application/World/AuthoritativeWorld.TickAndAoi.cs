@@ -4,6 +4,7 @@ using Carbon.Contracts.Entities;
 using System.Collections.Generic;
 using System.Numerics;
 using System;
+using Carbon.Combat.Statuses;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Players;
@@ -148,7 +149,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     // ADR-029 D5: a stunned player's attack input is dropped. One that came just before the swing cooldown
                     // ends stays for the tick it ends on.
-                    state.HasPendingAttack = !_statusEffects.IsStunned(state.Entity) && _actions.Attack(state);
+                    state.HasPendingAttack = !(_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held) && held.IsStunned) && _actions.Attack(state);
                 }
             }
 
@@ -274,7 +275,8 @@ public sealed partial class AuthoritativeWorld
         HealthComponent php = _simulation.Entities.GetHealth(observer.Entity);
         if (php.Current > 0f && php.Current < php.Max)
         {
-            float healAmount = MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * _statusEffects.GetHealthRegenMultiplier(observer.Entity, _needs.Config);
+            float healAmount = MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * (_statusEffects.TryGetBuffer(observer.Entity, out StatusEffectBuffer regen) ? regen.HealthRegenMultiplier : 1f)
+                * _needsStatuses.HealthRegenMultiplier(observer.Entity, _needs.Config);
             _simulation.Entities.SetHealth(observer.Entity, HealthMath.Heal(in php, healAmount));
             _simulation.MarkDirty(observer.Entity, EntityDirtyMask.Health);
             observer.IsPersistenceDirty = true;
@@ -341,7 +343,7 @@ public sealed partial class AuthoritativeWorld
     private void PreparePlayerForTickLocked(PlayerState state, float dt)
     {
         this.SyncGearLocked(state);
-        float statusMoveScale = _statusEffects.GetMoveScale(state.Entity);
+        float statusMoveScale = _statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer walking) ? walking.MoveSpeedScale : 1f;
         // ADR-097: a downed or waiting guild war fighter stands still.
         bool movementLocked = statusMoveScale <= 0f || state.Bout is { IsImmobile: true };
 
@@ -386,7 +388,7 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
+        float staminaRegenMult = (_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer statuses) ? statuses.StaminaRegenMultiplier : 1f)
             * state.Enchants.StaminaRegenScale;
         StaminaTickOutcome staminaStep = state.IsCreative
             ? new StaminaTickOutcome(wantsSprint, IsSwimStroking: false, IsDrained: false)
@@ -522,7 +524,7 @@ public sealed partial class AuthoritativeWorld
         float wardedDuration = effect.StatusDurationSeconds * ward.ScaleFor(effect.StatusEffectKey);
         if (wardedDuration > 0f)
         {
-            _ = _statusEffects.TryApply(
+            _ = _statusEffects.Apply(
                 state.Entity,
                 effect.StatusEffectKey,
                 Carbon.Combat.Statuses.StatusSource.Monster,

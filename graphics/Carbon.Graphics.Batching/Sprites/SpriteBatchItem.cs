@@ -36,7 +36,7 @@ internal struct SpriteBatchItem
     public ITexture Texture;
 
     /// <summary>
-    /// The calculated sort key for ordering.
+    /// The world Y of the sprite's base, the order of <see cref="DepthSortMode.YSorted"/>.
     /// </summary>
-    public float SortKey;
+    public float FootY;
 }

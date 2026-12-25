@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Players;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -82,6 +83,19 @@ internal readonly record struct StatusDurationWard(
         }
 
         return scale;
+    }
+
+    /// <summary>The duration of one application under this ward; <c>0</c> keeps the definition's duration.</summary>
+    public float DurationOf(StatusEffectDefinition definition, float durationSeconds)
+    {
+        float scale = this.ScaleFor(definition.Key);
+        if (scale >= 1f)
+        {
+            return durationSeconds;
+        }
+
+        float baseSeconds = durationSeconds > 0f ? durationSeconds : definition.DurationSeconds;
+        return MathF.Max(0.1f, baseSeconds * scale);
     }
 
     /// <summary>Resolves the maximum blindness ward reduction from the held hotbar slot and accessory slots.</summary>

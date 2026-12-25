@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.StatusEffects;
+using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.Bouts;
@@ -46,5 +46,5 @@ internal abstract class BoutFighter(PlayerState state)
     }
 
     /// <summary>Puts the values from before the bout over a record about to be saved.</summary>
-    public abstract CharacterRecord ApplyHeld(CharacterRecord record, StatusEffectService statusEffects);
+    public abstract CharacterRecord ApplyHeld(CharacterRecord record, StatusSaveCodec savedStatuses);
 }
