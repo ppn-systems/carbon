@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -17,6 +19,12 @@ internal sealed class InvitationElement(HudSurface surface) : HudElementView
         HudUiState state = surface.State;
         InvitationFeed.Offer(state, state.FrameTime, state.Invitations);
         state.Invitations.Arrange(frameDt);
+    }
+
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
+        return surface.State.Invitations.HitTest(point, width, out _) != InvitationHit.None ? PlateKind.Plate : PlateKind.None;
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)

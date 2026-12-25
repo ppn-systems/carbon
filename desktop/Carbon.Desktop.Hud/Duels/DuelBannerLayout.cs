@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
@@ -21,6 +22,10 @@ internal static class DuelBannerLayout
     private const float ButtonSize = 24f;
     private const float BarTop = 28f;
     private const float BarHeight = 14f;
+
+    /// <summary>Whether <paramref name="point"/> is on the banner as far as a press goes: only while the fight can be given up.</summary>
+    public static bool Covers(DuelBoard board, int viewportWidth, float top, Vector2 point) =>
+        board.CanGiveUp && Banner(viewportWidth, top).Contains(point);
 
     public static RectangleF Banner(int viewportWidth, float top)
     {
