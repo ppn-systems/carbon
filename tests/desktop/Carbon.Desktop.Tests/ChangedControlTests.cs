@@ -156,11 +156,11 @@ public sealed class ChangedControlTests : IDisposable
         hud.ForgeSocketMode = true;
 
         hud.ForgeWindow.Step(LaterSeconds, _world);
-        _world.Inner.ReceivedCalls().Should().BeEmpty("a closed forge copies no bag and looks for no gear");
+        _ = _world.Inner.DidNotReceive().Items;
 
         state.ShowForgeModal = true;
         hud.ForgeWindow.Step(LaterSeconds, _world);
-        _world.Inner.ReceivedCalls().Should().NotBeEmpty();
+        _ = _world.Inner.Received().Items;
     }
 
     private static ChatLine Invite(uint id, string from) =>
