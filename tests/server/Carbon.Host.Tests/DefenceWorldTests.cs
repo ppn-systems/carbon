@@ -87,16 +87,16 @@ public sealed class DefenceWorldTests
 
         f.StepKeepingThePost(88);
         f.World.Defence.Battles.Should().ContainSingle(string.Join(", ", f.Sink.DefenceStatuses.Select(s => $"{s.Status.Phase}/{s.Status.Seconds}").TakeLast(5)));
-        f.Battle.Wave.Should().Be(0, "the first wave lives for up to 90 s");
+        f.Battle.Clock.Wave.Should().Be(0, "the first wave lives for up to 90 s");
         f.StepKeepingThePost(4);
-        f.Battle.Wave.Should().Be(1);
+        f.Battle.Clock.Wave.Should().Be(1);
 
         int[] sizes = [6, 8, 10, 12, 14];
         for (int wave = 2; wave < sizes.Length; wave++)
         {
             f.World.SlayBattleMonsters(Conn);
             f.Step(TickRate);
-            f.Battle.Wave.Should().Be(wave);
+            f.Battle.Clock.Wave.Should().Be(wave);
             f.Battle.Monsters.Should().HaveCount(sizes[wave]);
         }
 
