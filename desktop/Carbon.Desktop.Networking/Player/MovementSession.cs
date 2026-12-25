@@ -279,7 +279,6 @@ internal sealed class MovementSession
             DerivedCharacterStats stats = CharacterStatCalculator.Compute(
                 _gameData.Items.Rules,
                 progression,
-                ushort.MaxValue,
                 _inventory.Container,
                 _inventory.SelectedSlot,
                 _local.Progression,

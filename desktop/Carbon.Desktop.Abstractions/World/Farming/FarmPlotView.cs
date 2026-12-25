@@ -15,6 +15,7 @@ namespace Carbon.Desktop.Abstractions.World.Farming;
 /// <param name="Rained">Whether rain is watering it now.</param>
 /// <param name="RoofKeepsRainOff">Whether it rains and a roof keeps the water off.</param>
 /// <param name="Sprinkled">Whether a sprinkler keeps it wet (ADR-125).</param>
+/// <param name="StageShare">How much of its growing stage has passed, 0 to below 1; 0 when ripe or empty.</param>
 public readonly record struct FarmPlotView(
     int TileX,
     int TileY,
@@ -25,4 +26,9 @@ public readonly record struct FarmPlotView(
     int WaterMinutes = 0,
     bool Rained = false,
     bool RoofKeepsRainOff = false,
-    bool Sprinkled = false);
+    bool Sprinkled = false,
+    float StageShare = 0f)
+{
+    /// <summary>Gets whether only the last minute of its water is left, with nothing that would refill it.</summary>
+    public bool RunsDry => this.Watered && !this.Rained && !this.Sprinkled && this.WaterMinutes <= 1;
+}

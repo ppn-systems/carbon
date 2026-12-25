@@ -200,7 +200,7 @@ internal sealed class PlayerActionService
 
         if (state.PendingAttackAbility < 9 && state.PendingAttackAbility != state.Session.SelectedHotbarSlot)
         {
-            byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility, ushort.MaxValue);
+            byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility);
             state.Session = state.Session with { SelectedHotbarSlot = state.PendingAttackAbility, SelectedHarvestTier = tier };
             _host.RecomputeDerivedStats(state);
             _host.BroadcastEquipment(state);
@@ -208,12 +208,9 @@ internal sealed class PlayerActionService
             _host.MarkDirty(state, inventoryChanged: false);
         }
 
-        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(
-            this.Rules,
-            state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-                ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-                : ItemSlot.Empty,
-            ushort.MaxValue);
+        ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+            ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+            : ItemSlot.Empty;
 
         // Checked after the slot switch above: attacking with another item leaves the boat or mount first.
         if (_host.IsAboard(state) || _host.IsRiding(state))
@@ -531,8 +528,17 @@ internal sealed class PlayerActionService
         return MathF.Max(5f, baseTicks / speed);
     }
 
-    private void StartConsumableWait(Entity entity, ConsumableUseKind use) =>
-        this.StartCooldown(entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * ConsumableCooldown.SecondsAfter(use))));
+    private void StartConsumableWait(Entity entity, ItemArchetype item)
+    {
+        if (this.Rules.ItemCatalog.TryGet(item.Id, out ItemCatalogEntry? entry))
+        {
+            float seconds = ConsumableCooldown.SecondsAfter(ConsumableRules.UseOf(item, entry));
+            if (seconds > 0f)
+            {
+                this.StartCooldown(entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * seconds)));
+            }
+        }
+    }
 
     private bool TryUseConsumable(PlayerState state, in ItemSlot activeSlot)
     {
@@ -559,14 +565,16 @@ internal sealed class PlayerActionService
             return true;
         }
 
-        if (_host.TryUseTamingTreat(state, def.Id))
+        // Nothing happens and no wait starts; the client says why before it sends.
+        if (_host.IsTreasureMapOutOfPlace(def.Id))
         {
-            this.StartConsumableWait(state.Entity, ConsumableUseKind.TamingTreat);
             return true;
         }
 
-        // Nothing happens and no wait starts; the client says why before it sends.
-        if (_host.IsTreasureMapOutOfPlace(def.Id))
+        // The client starts the wait when it sends, so it starts here whether the item is then used or refused.
+        this.StartConsumableWait(state.Entity, def);
+
+        if (_host.TryUseTamingTreat(state, def.Id))
         {
             return true;
         }
@@ -574,7 +582,6 @@ internal sealed class PlayerActionService
         if (_host.TryUseTreasureMap(state, def.Id))
         {
             // The map leaves the bag when a hiding place is found, not here (ADR-088).
-            this.StartConsumableWait(state.Entity, ConsumableUseKind.TreasureMap);
             return true;
         }
 
@@ -613,7 +620,6 @@ internal sealed class PlayerActionService
             }
         }
 
-        this.StartConsumableWait(state.Entity, ConsumableUseKind.Dose);
         state.IsStatsDirty = true;
 
         if (!state.IsCreative || !def.ResetsAttributes)
@@ -809,7 +815,6 @@ internal sealed class PlayerActionService
         _host.RecomputeDerivedStats(state);
         state.IsStatsDirty = true;
 
-        this.StartConsumableWait(state.Entity, ConsumableUseKind.SkillScroll);
         _host.RecordItemDiscovered(state, def.Id);
         _host.MarkDirty(state, inventoryChanged: !state.IsCreative);
 
@@ -928,12 +933,9 @@ internal sealed class PlayerActionService
             return;
         }
 
-        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(
-            this.Rules,
-            state.Session.SelectedHotbarSlot < state.Inventory.Capacity
-                ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
-                : ItemSlot.Empty,
-            ushort.MaxValue);
+        ItemSlot activeSlot = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
+            ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
+            : ItemSlot.Empty;
         float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus).Damage;
         float basePower = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell
             ? MathF.Max(weaponBase, (20f + (state.Stats.MaxMana * 0.22f)) * (1f + state.Stats.DamageBonus)) * state.Stats.SpellPowerMultiplier

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Maps.Props.Growth;
 
@@ -160,6 +161,36 @@ public readonly record struct MapProp(
                 FootprintAnchor.CollisionOrRadius or _ => this.WorldPositionY + (this.CollisionRadius > 0.001f ? this.CollisionRadius : this.Radius),
             };
         }
+    }
+
+    /// <summary>
+    /// Returns this prop with <paramref name="currentDurability"/> left of it at <paramref name="stage"/>. It keeps its
+    /// maximum and harvest tier, unless the stage is another one: each stage of a tree has its own (ADR-040 D1).
+    /// </summary>
+    /// <param name="currentDurability">Durability left.</param>
+    /// <param name="isDestroyed">Whether nothing is left standing.</param>
+    /// <param name="stage">The growth stage it is at now.</param>
+    public MapProp WithRemaining(float currentDurability, bool isDestroyed, TreeGrowthStage stage)
+    {
+        PropDestructibility basis = this.Destructibility;
+        if (stage != this.GrowthStage)
+        {
+            // Stumps and saplings need no tool; young and mature trees ask the tier of their kind.
+            byte stageTier = stage is TreeGrowthStage.Stump or TreeGrowthStage.Sapling
+                ? (byte)0
+                : BaselineDestructibility(this.Type).HarvestTier;
+            float stageMax = stage == TreeGrowthStage.Mature
+                ? MathF.Max(BaselineDestructibility(this.Type).MaxDurability, MathF.Max(1f, currentDurability))
+                : MathF.Max(1f, currentDurability);
+            basis = basis with { MaxDurability = stageMax, HarvestTier = stageTier };
+        }
+
+        float clamped = isDestroyed ? 0f : Math.Clamp(currentDurability, 0f, MathF.Max(1f, basis.MaxDurability));
+        return this with
+        {
+            Destructibility = basis with { CurrentDurability = clamped, IsDestroyed = isDestroyed || clamped <= 0f },
+            GrowthStage = stage,
+        };
     }
 
     /// <summary>Gets the durability and harvest tier a prop of <paramref name="type"/> is generated with (full health).</summary>

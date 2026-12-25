@@ -17,20 +17,19 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Maps.Settlements.Buildings;
-using Carbon.Progression.Actors;
 
 namespace Carbon.Host.Tests;
 
 public sealed class SettlementNpcSpawnerTests
 {
-    private const uint PlayerLayer = 1U;
-    private const uint MonsterLayer = 2U;
     private const uint NpcLayer = 4U;
 
     [Fact]
@@ -92,30 +91,10 @@ public sealed class SettlementNpcSpawnerTests
     }
 
     [Fact]
-    public void SpawnActor_Monster_GetsTheMonsterLayerAThreatTableAndAnAggressiveBrain()
-    {
-        Harness h = new();
-        NpcActorProfile meta = Meta(EntityKind.Monster, attackRange: 40f);
-
-        h.Spawner.SpawnActor(in meta);
-
-        (ulong netId, NpcActorProfile registered) = h.Actors.Single();
-        registered.Should().Be(meta);
-        h.Simulation.TryGetEntityByNetworkId(netId, out Entity entity).Should().BeTrue();
-        h.Simulation.Entities.GetCollider(entity).Layer.Should().Be(MonsterLayer);
-        h.Simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(entity, out _).Should().BeTrue();
-        AiBrainComponent brain = h.Simulation.Entities.GetComponent<AiBrainComponent>(entity);
-        brain.AggroRadius.Should().Be(192f);
-        brain.AttackRange.Should().Be(40f);
-        brain.TargetLayerMask.Should().Be(PlayerLayer);
-        h.Simulation.Entities.GetHealth(entity).Max.Should().Be(meta.MaxHealth);
-    }
-
-    [Fact]
     public void SpawnActor_Npc_IsPassiveOnTheNpcLayer()
     {
         Harness h = new();
-        NpcActorProfile meta = Meta(EntityKind.Npc, attackRange: 44f);
+        NpcActorProfile meta = Meta();
 
         h.Spawner.SpawnActor(in meta);
 
@@ -284,8 +263,7 @@ public sealed class SettlementNpcSpawnerTests
         throw new System.InvalidOperationException("No river village with all five trader buildings near the origin.");
     }
 
-    private static NpcActorProfile Meta(EntityKind kind, float attackRange) => new(
-        kind, 3, "Test", 2, new Vector2(64f, 64f), 120f, 50f, 9f, 5f, 0U, 10U, attackRange);
+    private static NpcActorProfile Meta() => new(EntityKind.Npc, 3, "Test", 2, new Vector2(64f, 64f), 120f, 50f, 9f, 5f, 10U);
 
     private sealed class Harness
     {
@@ -298,12 +276,9 @@ public sealed class SettlementNpcSpawnerTests
                 this.Actors,
                 () => ++_nextNetworkId,
                 32f,
-                30,
                 7f,
-                PlayerLayer,
-                MonsterLayer,
                 NpcLayer,
-                withVillages ? new VillageMaterializer(this.Chunks, VillageBuildingCatalog.Default, StructureCatalog.LoadEmbedded()) : null,
+                withVillages ? new VillageMaterializer(this.Chunks, TestStructures.Villages, StructureCatalog.LoadEmbedded()) : null,
                 this.Dirty);
 
         public HashSet<long> Dirty { get; } = [];

@@ -1,0 +1,10 @@
+# The scenes CI draws and measures (tools/screenshots/smoke.sh), in the format of scenarios.txt. Their draws, vertices
+# and bytes per frame are guarded by frame-budgets.json, so a scene names its graphics quality and stands as still as
+# it can. CARBON_FRAME_STATS=360 keeps the client running for two full 120-frame windows after the one that holds
+# the loading; the last is judged.
+lush_plains        | CARBON_DEBUG_SEASON=christmas CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=LushPlains CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_FRAME_STATS=360
+# A second client enters the same world and stands at the spawn; the capture fails without it.
+smoke_pair         | CARBON_DEBUG_SEASON=christmas CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=companion CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,0 CARBON_GRAPHICS_QUALITY=low CARBON_FRAME_STATS=360
+smoke_night        | CARBON_DEBUG_SEASON=christmas CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=high CARBON_FRAME_STATS=360
+# A duel: two people fight, so nothing wanders into the picture or dies and drops loot. Towns refuse duels.
+smoke_fight        | CARBON_DEBUG_SEASON=christmas CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_DUEL=accept CARBON_COMPANION_DUEL=invite CARBON_AUTO_ATTACK=0.55 CARBON_GRAPHICS_QUALITY=high CARBON_FRAME_STATS=360

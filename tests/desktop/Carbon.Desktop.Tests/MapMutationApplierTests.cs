@@ -556,7 +556,7 @@ public sealed class MapMutationApplierTests
     private VertexColor[] BakeBridge(int x, int y)
     {
         ChunkMeshBuilder builder = new();
-        SmartStructureBaker.BakeFloor(builder, x, y, x * 32f, y * 32f, StructureKind.WoodBridge, _world, 32f);
+        FloorBaker.Bake(builder, x, y, x * 32f, y * 32f, StructureKind.WoodBridge, _world, 32f);
         return builder.Vertices.ToArray();
     }
 

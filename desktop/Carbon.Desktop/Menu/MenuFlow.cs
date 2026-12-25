@@ -241,9 +241,35 @@ internal sealed class MenuFlow : IDisposable
             return false;
         }
 
+        return await this.SaveRememberedAsync(new RememberedAccount(username, server.Host, server.Port, grant.Token, grant.ExpiresAtUtc))
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Changes the password, or with an empty new one only signs out other devices, and replaces this server's remembered
+    /// sign-in, whose token the server revoked (ADR-127).
+    /// </summary>
+    /// <returns>The server's answer, or <see langword="null"/> when none came.</returns>
+    public async Task<PasswordChangeCode?> ChangePasswordAsync(string currentPassword, string newPassword)
+    {
+        GameServer server = this.SelectedServer;
+        RememberedAccount? remembered = this.Accounts.LoadForServer(server.Host, server.Port);
+        PasswordChangeOutcome outcome = await this.Session.ChangePasswordAsync(currentPassword, newPassword, remembered?.Username).ConfigureAwait(false);
+        if (remembered is not null && outcome.Grant is { } grant)
+        {
+            _ = await this.SaveRememberedAsync(remembered with { Token = grant.Token, ExpiresAtUtc = grant.ExpiresAtUtc }).ConfigureAwait(false);
+        }
+
+        return outcome.Code;
+    }
+
+    // A store that cannot be written costs the remembered sign-in, not the signed-in session.
+    private async Task<bool> SaveRememberedAsync(RememberedAccount account)
+    {
         try
         {
-            this.Accounts.Save(new RememberedAccount(username, server.Host, server.Port, grant.Token, grant.ExpiresAtUtc));
+            this.Accounts.Save(account);
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -251,8 +277,6 @@ internal sealed class MenuFlow : IDisposable
             this.Tell(GameText.Get("login.status.account_not_saved"));
             return false;
         }
-
-        return true;
     }
 
     /// <summary>Forgets a remembered account for its server: deletes the local copy now, then revokes its token on the server.</summary>

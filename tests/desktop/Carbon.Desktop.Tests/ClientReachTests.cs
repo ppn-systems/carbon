@@ -5,6 +5,7 @@ using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -41,7 +42,7 @@ public sealed class ClientReachTests
     [InlineData(6, false)]
     public void IsAnvilInReach_AnvilTilesAway_CountsWithinTheServersFiveTiles(int tilesAway, bool expected)
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(tilesAway, 0, StructureKind.ForgeAnvil);
 
         StationSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().Be(expected);
@@ -50,7 +51,7 @@ public sealed class ClientReachTests
     [Fact]
     public void IsAnvilInReach_Workbench_DoesNotCount()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(1, 0, StructureKind.Workbench);
 
         StationSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().BeFalse();

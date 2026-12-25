@@ -253,6 +253,7 @@ internal sealed class TowerWorldFixture : IDisposable
 
     private WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
     {
+        RiftStore = new InMemoryRiftStore(),
         WorldId = template.WorldId,
         WorldKind = template.WorldKind,
         GeneratorKind = template.GeneratorKind,

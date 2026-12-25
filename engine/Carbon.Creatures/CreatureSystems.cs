@@ -98,6 +98,8 @@ public sealed class CreatureSystems
             entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
             buf is not null &&
             (buf.ActiveControlMask & (Carbon.Combat.Statuses.CrowdControlMask.Stunned | Carbon.Combat.Statuses.CrowdControlMask.Rooted)) != 0;
+        aiSystem.IsWindingUp ??= static (entities, entity) =>
+            entities.TryGetComponent(entity, out AttackStateComponent attack) && attack.Phase == Carbon.Contracts.Entities.AttackPhase.Windup;
         aiSystem.GetMoveSpeedScale ??= (entities, entity) => MoveSpeedScale(catalog, entities, entity);
         Carbon.Combat.Statuses.Config.StatusEffectCatalog? defaultStatusCatalog = null;
         aiSystem.OnFleeStarted ??= new Action<WorldSimulation, Carbon.Simulation.ECS.Entity>((w, entity) =>

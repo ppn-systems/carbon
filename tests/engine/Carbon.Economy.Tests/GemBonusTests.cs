@@ -13,8 +13,6 @@ namespace Carbon.Economy.Tests;
 /// <summary>ADR-093 D5: each gem percentage adds to the same total as enchantments and set bonuses, under the existing caps.</summary>
 public sealed class GemBonusTests
 {
-    private const ushort Level = 60;
-
     [Fact]
     public void WeaponGems_AddToTheSameDamageCritAndAttackSpeedTotals()
     {
@@ -58,8 +56,8 @@ public sealed class GemBonusTests
             bare.SetSlot(PlayerInventoryLayout.HeadSlot + i, GemKit.Gear(armor[i]));
         }
 
-        EnchantProfile with = EnchantProfile.Sum(rules, bag, 0, Level);
-        EnchantProfile without = EnchantProfile.Sum(rules, bare, 0, Level);
+        EnchantProfile with = EnchantProfile.Sum(rules, bag, 0);
+        EnchantProfile without = EnchantProfile.Sum(rules, bare, 0);
 
         (with[EnchantEffect.StaminaRegenPercent] - without[EnchantEffect.StaminaRegenPercent]).Should().BeApproximately(12f, 1e-4f);
         (with[EnchantEffect.ThornsPercent] - without[EnchantEffect.ThornsPercent]).Should().BeApproximately(4f, 1e-4f);
@@ -72,5 +70,5 @@ public sealed class GemBonusTests
     private static ItemSlot Saber(GemKind kind) => GemKit.Gear("emberite_saber", Gem.Of(kind, 3), Gem.Of(kind, 3));
 
     private static GearStatBonus Gear(int armorSlot, ItemSlot armor, ItemSlot weapon) =>
-        CharacterStatCalculator.SumGear(GemKit.Economy.ItemRules, GemKit.Bag((0, weapon), (armorSlot, armor)), 0, Level);
+        CharacterStatCalculator.SumGear(GemKit.Economy.ItemRules, GemKit.Bag((0, weapon), (armorSlot, armor)), 0);
 }

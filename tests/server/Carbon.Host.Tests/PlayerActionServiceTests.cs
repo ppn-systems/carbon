@@ -36,6 +36,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Maps.Props.Growth;
@@ -76,7 +77,45 @@ public sealed class PlayerActionServiceTests
         h.Actions.Attack(h.Player);
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(2);
-        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeTrue();
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse("the client started the wait when it sent");
+    }
+
+    [Theory]
+    [InlineData("reset")]
+    [InlineData("recall")]
+    [InlineData("treat")]
+    [InlineData("scroll")]
+    public void Attack_RefusedUseOfAConsumable_KeepsItAndStartsTheWait(string use)
+    {
+        Harness h = new();
+        uint itemId = use switch
+        {
+            "reset" => h.Find(a => a.Category == ItemCategory.Consumable && a.ResetsAttributes).Id,
+            "recall" => h.Find(a => a.Category == ItemCategory.Consumable && a.TriggersHomeRecall).Id,
+            "treat" => h.Rules.ItemCatalog.ResolveId("taming_bait"),
+            _ => h.Rules.ItemCatalog.ResolveId("scroll_whirlwind"),
+        };
+        h.Player.Power = 10_000UL;
+        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, byte.MaxValue);
+        h.Hold(new ItemSlot(itemId, 1));
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
+    }
+
+    // The client starts the wait of a dose when it sends, so a refused horn starts it too.
+    [Fact]
+    public void Attack_WarHornThatIsRefused_StaysInTheBagAndStartsTheConsumableWait()
+    {
+        Harness h = new();
+        h.Hold(new ItemSlot(h.Rules.ItemCatalog.ResolveId("war_horn"), 1));
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
     }
 
     [Fact]
@@ -149,10 +188,10 @@ public sealed class PlayerActionServiceTests
     public void UseSkill_StartsPerSkillCastLock_BlockingSkillChainingAndNormalAttacks()
     {
         Harness h = new();
-        h.Player.Progression.SetSkillRank(SkillCatalog.ShadowDashId, 1);
-        h.Player.Progression.SetSkillRank(SkillCatalog.ThunderstrikeId, 1);
-        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.ShadowDashId);
-        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.ThunderstrikeId);
+        h.Player.Progression.SetSkillRank(TestSkillIds.ShadowDashId, 1);
+        h.Player.Progression.SetSkillRank(TestSkillIds.ThunderstrikeId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(TestSkillIds.ShadowDashId);
+        _ = h.Player.Progression.TryAutoAssignSkill(TestSkillIds.ThunderstrikeId);
         h.Host.RecomputeDerivedStats(h.Player);
         h.Player.RestoreMana(999f);
         h.Player.RestoreStamina(999f);
@@ -160,13 +199,13 @@ public sealed class PlayerActionServiceTests
         Entity mob = h.SpawnMonster(health: 500f);
         h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(20f, 0f)));
 
-        SkillCatalog.Skills.TryGet(SkillCatalog.ThunderstrikeId, out SkillDefinition? thunderDef).Should().BeTrue();
-        SkillCatalog.Skills.TryGet(SkillCatalog.ShadowDashId, out SkillDefinition? dashDef).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(TestSkillIds.ThunderstrikeId, out SkillDefinition? thunderDef).Should().BeTrue();
+        SkillCatalog.Skills.TryGet(TestSkillIds.ShadowDashId, out SkillDefinition? dashDef).Should().BeTrue();
         uint thunderLockTicks = (uint)MathF.Ceiling(thunderDef!.CastLockSeconds * 30f);
         uint dashLockTicks = (uint)MathF.Ceiling(dashDef!.CastLockSeconds * 30f);
 
         // Heavy skill (Thunderstrike, 1.00s cast lock = 30 ticks at 30 Hz) locks skill chaining and normal attacks.
-        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ThunderstrikeId);
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(TestSkillIds.ThunderstrikeId);
         h.Actions.Attack(h.Player);
         float manaAfterThunder = h.Player.CurrentMana;
 
@@ -174,10 +213,10 @@ public sealed class PlayerActionServiceTests
 
         // Advance 5 ticks (~0.17s) inside lock: ShadowDash must be blocked, and normal attack must be blocked.
         h.Tick += 5;
-        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ShadowDashId);
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(TestSkillIds.ShadowDashId);
         h.Actions.Attack(h.Player);
         h.Player.CurrentMana.Should().Be(manaAfterThunder, "chaining a second skill during cast lock must be rejected");
-        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + SkillCatalog.ShadowDashId).Should().BeTrue();
+        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + TestSkillIds.ShadowDashId).Should().BeTrue();
 
         h.Player.PendingAttackAbility = 0;
         h.Actions.Attack(h.Player);
@@ -187,7 +226,7 @@ public sealed class PlayerActionServiceTests
         h.Tick += thunderLockTicks - 4;
         h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeTrue();
 
-        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.ShadowDashId);
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(TestSkillIds.ShadowDashId);
         h.Actions.Attack(h.Player);
         h.Player.CurrentMana.Should().BeLessThan(manaAfterThunder, "second skill succeeds once cast lock expires");
         h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeFalse("ShadowDash starts its shorter 0.45s cast lock");
@@ -743,8 +782,8 @@ public sealed class PlayerActionServiceTests
             ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, () => this.Rules, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
             CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), (_, _, _) => { }, () => this.Tick);
             this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, () => ++_nextNetworkId, new NoProjectileHits());
-            NeedsService needs = new(this.Simulation, new BuildingGrid(), 32f, () => this.Rules, () => null, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
-            InventoryService inventory = new(this.Simulation, new BuildingGrid(), 32f, TestGameplayEntropy.Create(1UL), () => this.Rules, () => null, () => this.Tick, (_, _, _) => false, loot, this.Outbound, _ => { });
+            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, () => this.Rules, () => null, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
+            InventoryService inventory = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestGameplayEntropy.Create(1UL), () => this.Rules, () => null, () => this.Tick, (_, _, _) => false, loot, this.Outbound, _ => { });
             PropHarvestService props = new(
                 this.Simulation, chunks, 32f, (_, _, _) => 900UL, () => PropRegrowthRules.LoadEmbedded().Trees, PropHarvestTable.LoadEmbedded, 30, TestGameplayEntropy.Create(1UL), () => this.Rules, () => this.Tick, loot, construction, this.Outbound, dirty,
                 (_, _) => (0, 0), (_, _, _) => false, (_, in slot, _, out updated) =>
@@ -869,7 +908,7 @@ public sealed class PlayerActionServiceTests
         public void RecomputeDerivedStats(PlayerState state)
         {
             this.StatRecomputes++;
-            state.Stats = CharacterStatCalculator.Compute(s_rules, s_progression, this.EffectiveLevel, state.Inventory, state.Session.SelectedHotbarSlot, state.Progression);
+            state.Stats = CharacterStatCalculator.Compute(s_rules, s_progression, state.Inventory, state.Session.SelectedHotbarSlot, state.Progression);
         }
 
         public void BroadcastEquipment(PlayerState state) => this.EquipmentBroadcasts++;

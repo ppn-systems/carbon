@@ -11,6 +11,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
@@ -183,6 +184,7 @@ public sealed class WorldDebugOverridesTests
 
     private static WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
     {
+        RiftStore = new InMemoryRiftStore(),
         WorldId = template.WorldId,
         WorldKind = template.WorldKind,
         GeneratorKind = template.GeneratorKind,

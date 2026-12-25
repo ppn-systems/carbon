@@ -94,13 +94,16 @@ public interface IWorldInventoryService
         ValueTask.FromResult(LuckyWheelSpinReceipt.Refused(OpStatus.Invalid, Carbon.Contracts.Items.LuckyWheelError.InvalidRequest));
 
     /// <summary>
-    /// Queries, enters, leaves or claims from the challenge tower (ADR-095) next to <paramref name="npcNetworkId"/>.
-    /// Entering moves the player to the tower world; leaving moves them back on the next tick.
+    /// Queries, opens, answers or leaves a rift offer or run (ADR-106) next to the Rift Keeper
+    /// <paramref name="npcNetworkId"/>.
     /// </summary>
     ValueTask<Snapshots.RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, Carbon.Contracts.Items.RiftAction action, ulong npcNetworkId, byte tier) =>
         ValueTask.FromResult(Snapshots.RiftStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.RiftError.InvalidRequest));
 
-    /// <summary>Answers the Tower Keeper and the run display (ADR-095).</summary>
+    /// <summary>
+    /// Queries, enters, leaves or claims from the challenge tower (ADR-095) next to <paramref name="npcNetworkId"/>.
+    /// Entering moves the player to the tower world; leaving moves them back on the next tick.
+    /// </summary>
     ValueTask<Snapshots.TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, Carbon.Contracts.Items.TowerAction action, ulong npcNetworkId, byte floor) =>
         ValueTask.FromResult(Snapshots.TowerStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.TowerError.InvalidRequest));
 
@@ -119,7 +122,7 @@ public interface IWorldInventoryService
     /// <summary>Gets daily bounty board contracts (ADR-077).</summary>
     IWorldBountyService Bounties { get; }
 
-    /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    /// <summary>Queues trading season tokens for an item at the event keeper (ADR-109).</summary>
     ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
 
     /// <summary>Queues an administrator's event switch (ADR-109 D6); <see langword="null"/> follows the calendar again.</summary>

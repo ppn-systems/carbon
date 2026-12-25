@@ -145,7 +145,8 @@ public sealed class FarmPlotStore
             double toGrow = entry.Crop == CropKind.None ? 0 : Math.Max(0, rules.GrowSeconds(entry.Crop) - grown);
             view = new FarmPlotView(
                 tileX, tileY, entry.Crop, stage, waterLeft > 0 || rained || entry.Sprinkled,
-                Minutes(toGrow), Minutes(waterLeft), rained, _raining && entry.Roofed, entry.Sprinkled);
+                Minutes(toGrow), Minutes(waterLeft), rained, _raining && entry.Roofed, entry.Sprinkled,
+                ShareOfStage(rules, entry.Crop, grown, stage));
             return true;
         }
     }
@@ -157,6 +158,15 @@ public sealed class FarmPlotStore
         {
             _plots.Clear();
         }
+    }
+
+    // A stage is one of the RipeStage equal parts of the growing time; this is how far into its own the crop is.
+    private static float ShareOfStage(FarmingRules rules, CropKind crop, double grown, int stage)
+    {
+        int grow = crop == CropKind.None ? 0 : rules.GrowSeconds(crop);
+        return grow <= 0 || stage >= FarmingRules.RipeStage
+            ? 0f
+            : Math.Clamp((float)((grown * FarmingRules.RipeStage / grow) - stage), 0f, MathF.BitDecrement(1f));
     }
 
     private static int Minutes(double seconds) => (int)Math.Ceiling(seconds / 60.0);

@@ -12,6 +12,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -38,9 +39,9 @@ public sealed class ServerFeatureCostTests
         simulation.RegisterSystem(new AiBehaviorSystem());
         Dictionary<ulong, NpcActorProfile> actors = [];
         ulong nextId = 100UL;
-        SettlementNpcSpawner spawner = new(simulation, chunks, actors, () => ++nextId, 32f, 30, 7f, 1U, 2U, 4U);
+        SettlementNpcSpawner spawner = new(simulation, chunks, actors, () => ++nextId, 32f, 7f, 4U);
         Vector2 home = chunks.SpawnWorldPosition;
-        _ = spawner.SpawnActor(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, 0U, PatrolRadius: 64f));
+        _ = spawner.SpawnActor(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
         simulation.TryGetEntityByNetworkId(actors.Keys.Single(), out Entity villager).Should().BeTrue();
         generator.Samples = 0;
 
@@ -72,6 +73,7 @@ public sealed class ServerFeatureCostTests
         chunks.LoadAllAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ChunkDeltaRecord>>([]));
         WorldDirectory directory = new(Carbon.Maps.Worlds.WorldTemplateCatalog.LoadEmbedded(), _ => new AuthoritativeWorldDependencies
         {
+            RiftStore = new InMemoryRiftStore(),
             WorldSeed = 1337UL,
             TileSize = 32f,
             Frequency = 0.0008f,
