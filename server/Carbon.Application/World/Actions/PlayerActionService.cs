@@ -469,7 +469,17 @@ internal sealed class PlayerActionService
             hitCount = 1;
         }
 
-        return hitCount;
+        // What cannot be struck is left out before the swing decides what it strikes and what it costs.
+        int reachable = 0;
+        for (int i = 0; i < hitCount; i++)
+        {
+            if (_combat.CanReach(attackerPos, _hitScratch[i]))
+            {
+                _hitScratch[reachable++] = _hitScratch[i];
+            }
+        }
+
+        return reachable;
     }
 
     /// <summary>Gets how many players of the other side a fighter's swing reaches.</summary>
@@ -519,12 +529,12 @@ internal sealed class PlayerActionService
     // The arc test of a swing; the explicit click counts in reach, as on monsters.
     private bool IsReached(PlayerState state, PlayerState opponent, Vector2 origin, float radius, ReadOnlySpan<Entity> inArc)
     {
-        if (opponent.Bout is not { IsFighting: true })
+        Entity target = opponent.Entity;
+        if (opponent.Bout is not { IsFighting: true } || !_combat.CanReach(origin, target))
         {
             return false;
         }
 
-        Entity target = opponent.Entity;
         for (int i = 0; i < inArc.Length; i++)
         {
             if (inArc[i] == target)
@@ -905,7 +915,9 @@ internal sealed class PlayerActionService
 
         _ = state.TrySpendMana(manaCost);
         state.IsStatsDirty = true;
-        _host.EndProtection(state); // A press that casts nothing keeps it (ADR-124 D3).
+        // A skill that is cast stands the player up and gives up protection; a press that casts nothing does neither (ADR-124 D3).
+        _host.Wake(state);
+        _host.EndProtection(state);
         this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
         uint castLockTicks = (uint)Math.Max(1, MathF.Ceiling(spec.CastLockSeconds * _tickRate));
         this.StartCooldown(state.Entity, ActionLockAbilityId, castLockTicks);

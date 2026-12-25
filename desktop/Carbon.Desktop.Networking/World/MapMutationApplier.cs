@@ -181,19 +181,19 @@ internal sealed class MapMutationApplier
             int y = baseY + (index / Chunk2D.Size);
 
             bool had = world.Buildings.TryGetStructure(x, y, out StructureTile before) && before.IsOccupied;
-            bool has = delta.Structures.TryGetValue(index, out StructureTile after) && after.IsOccupied;
+            bool has = delta.Buildings.Structures.TryGetValue(index, out StructureTile after) && after.IsOccupied;
             _ = world.Construction.TryGetRecord(x, y, out StructureRecord recordBefore);
-            _ = delta.StructureRecords.TryGetValue(index, out StructureRecord recordAfter);
+            _ = delta.Buildings.StructureRecords.TryGetValue(index, out StructureRecord recordAfter);
 
             // A site the client only learns of here: the doors and walls beside it turn towards it.
-            bool siteAfter = delta.Sites.TryGetValue(index, out ConstructionSite? site) && IsWallLike(site.Type);
+            bool siteAfter = delta.Buildings.Sites.TryGetValue(index, out ConstructionSite? site) && IsWallLike(site.Type);
             if (HasWallLikeSiteAt(world, x, y) != siteAfter)
             {
                 this.QueueMeshesAround(x, y, 1);
             }
 
             if (Picture(had, in before, in recordBefore) == Picture(has, in after, in recordAfter) &&
-                world.Buildings.IsNoRoofAt(x, y) == delta.NoRoofTiles.Contains(index))
+                world.Buildings.IsNoRoofAt(x, y) == delta.Buildings.NoRoofTiles.Contains(index))
             {
                 continue;
             }

@@ -259,7 +259,7 @@ public sealed class HomeStructureTests
         {
             this.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.Furnace);
             ChunkDelta delta = this.Delta(x, y);
-            delta.SetStructureRecord(
+            delta.Buildings.SetStructureRecord(
                 Chunk2D.ToLocalCoord(x),
                 Chunk2D.ToLocalCoord(y),
                 new StructureRecord(owner, 0, 0, StructureRotation.North, StructureKind.WoodFloor));
@@ -275,7 +275,7 @@ public sealed class HomeStructureTests
                 FuelItemId = (ushort)this.Economy.Items.ResolveId("coal"),
                 FuelCount = 5,
             };
-            this.Delta(x, y).SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
+            this.Delta(x, y).Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
             this.World.Furnaces.RebuildLocked();
         }
 
@@ -291,7 +291,7 @@ public sealed class HomeStructureTests
 
         public FurnaceState Furnace(int x, int y)
         {
-            _ = this.Delta(x, y).TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState furnace);
+            _ = this.Delta(x, y).Contents.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState furnace);
             return furnace;
         }
 

@@ -126,8 +126,12 @@ public sealed class ModToggleAndReloadableScriptTests : IDisposable
 
         Action load = () => ScriptRuntime.LoadFromMods(ModDiscovery.Discover(_root));
 
-        load.Should().Throw<InvalidDataException>().WithMessage("*mod_alpha*mod_beta*")
-            .Which.Should().Match<Exception>(static refused => RefusedConfigFile.NameIn(refused) == "mod_beta/scripts/test.script.json");
+        InvalidDataException refused = load.Should().Throw<InvalidDataException>().WithMessage("*mod_alpha*mod_beta*").Which;
+        RefusedConfigFile.NameIn(refused).Should().Be("mod_beta/scripts/test.script.json");
+        SharedScriptCommand shared = SharedScriptCommand.In(refused)!;
+        shared.FirstModId.Should().Be("mod_alpha");
+        shared.SecondModId.Should().Be("mod_beta");
+        shared.Command.Should().BeEquivalentTo("feast");
     }
 
     [Fact]

@@ -29,7 +29,7 @@ Two owners are **linked** when each has made the other a building guest. The coo
 - Monsters appear 20 to 30 tiles from the post and walk to it. They do not turn back to where they appeared.
 - Their level is the highest level of the entitled players near the post at the start.
 - They break walls and doors of the plot in their way, and the post. They never break chests, or anything that is not part of the plot.
-- They drop nothing and count for no bounty or experience.
+- They drop nothing and count for no bounty or experience, whether a player or a spike trap kills them.
 
 **The plot** is the structures within `plotRadiusTiles` of the post that belong to the post's owner or a linked owner. Making somebody a guest, or being made one, never puts a house under attack by itself.
 

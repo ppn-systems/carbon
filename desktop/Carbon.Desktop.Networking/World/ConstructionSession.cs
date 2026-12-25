@@ -94,7 +94,7 @@ internal sealed class ConstructionSession
     {
         if (catalog is not null)
         {
-            _markers.ReplaceChunkSites(delta.ChunkX, delta.ChunkY, delta.Sites, catalog);
+            _markers.ReplaceChunkSites(delta.ChunkX, delta.ChunkY, delta.Buildings.Sites, catalog);
         }
     }
 

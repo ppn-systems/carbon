@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -98,7 +99,6 @@ public sealed class KickedReconnectTests
             WorldSeed = 1337UL,
             TileSize = 32f,
             Frequency = 0.0008f,
-            TickRate = 30,
             WebSocketPort = 0,
             TcpPort = tcpPort,
             UdpPort = FreeUdpPort(),
@@ -108,7 +108,7 @@ public sealed class KickedReconnectTests
             WorldSeed = options.WorldSeed,
             TileSize = options.TileSize,
             Frequency = options.Frequency,
-            TickRate = options.TickRate,
+            TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
         });
