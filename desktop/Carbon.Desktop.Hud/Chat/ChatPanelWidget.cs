@@ -124,6 +124,9 @@ internal sealed class ChatPanelWidget
     /// <param name="diamonds">The player's diamond balance.</param>
     internal void Submit(IChatSession session, long diamonds) => _submission.Submit(session, diamonds);
 
+    /// <summary>Whether <paramref name="mouse"/> is on the box, its name menu or the command suggestions.</summary>
+    internal bool Covers(Vector2 mouse, int viewportWidth, int viewportHeight) => _clicks.Covers(mouse, viewportWidth, viewportHeight);
+
     /// <summary>Handles a left click; returns whether the panel used it.</summary>
     internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight)
     {

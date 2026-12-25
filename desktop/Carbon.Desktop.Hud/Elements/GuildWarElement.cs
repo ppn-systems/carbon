@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Graphics.Batching.Sprites;
 
@@ -11,6 +13,14 @@ internal sealed class GuildWarElement(HudSurface surface) : HudElementView
     private readonly GuildWarWidget _widget = new();
 
     internal override HudElement Element => HudElement.GuildWar;
+
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
+        return !surface.State.IsSingleplayer && GuildWarWidget.Covers(surface.State.GuildWar, width, point)
+            ? PlateKind.Plate
+            : PlateKind.None;
+    }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {

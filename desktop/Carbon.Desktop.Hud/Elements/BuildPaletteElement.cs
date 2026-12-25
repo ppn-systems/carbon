@@ -46,6 +46,9 @@ public sealed class BuildPaletteElement : HudElementView
         }
     }
 
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOverBuildPalette(mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
+
     /// <summary>Returns whether <paramref name="mousePos"/> lies inside the open Architect Build Palette.</summary>
     public bool IsOverBuildPalette(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {

@@ -508,8 +508,8 @@ internal abstract class MenuScene : GameScene
         spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
     }
 
-    // A menu's text fields take Backspace only.
-    private void OnEditingKey(EditingKeyPress press)
+    /// <summary>Takes an editing key, in the order typed. A menu's text fields take Backspace only.</summary>
+    protected virtual void OnEditingKey(EditingKeyPress press)
     {
         if (press.Key == EditingKey.Backspace)
         {
