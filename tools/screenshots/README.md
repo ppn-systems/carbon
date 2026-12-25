@@ -81,8 +81,8 @@ menu scenario that entered the world instead. `filmstrip.sh` is not a scenario a
 | `CARBON_DEBUG_TREE_STAGES=1` | The trees nearest the spawn (out to 14 tiles) start at stump, sapling, young and mature in turn and do not grow on (ADR-040 stage art review). |
 | `CARBON_DEBUG_WORN_GEAR=1` or `=p1,p2,...` | Gear from the other Debug kits starts worn to 40 % durability (blacksmith repair review; new characters otherwise start with nothing, ADR-030). A list of percents wears the durable items in slot order to those shares of their maximum, the last one repeating (durability warning review, ADR-035). |
 
-These overrides are compiled into Debug builds of the host only (`HostRuntimeOptions.ReadDebugOverrides`);
-Release builds ignore the variables, and nothing is ever taken from a client. The host logs a warning when
+These overrides are compiled into Debug builds of the host only (`DebugVariables`);
+Release builds ignore the variables, a wrong value stops the start, and nothing is ever taken from a client. The host logs a warning when
 they are active.
 
 | Client variable | Meaning |

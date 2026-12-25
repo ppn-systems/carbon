@@ -7,7 +7,7 @@ namespace Carbon.Abstractions.Configuration;
 /// <summary>
 /// Developer-only world overrides used by the screenshot review tool (<c>tools/screenshots</c>). They are read
 /// from the host's own environment and only in Debug builds of the host (see
-/// <c>HostRuntimeOptions.FromEnvironment</c>); nothing here is ever taken from a client.
+/// <c>DebugVariables</c>); nothing here is ever taken from a client.
 /// </summary>
 public sealed record WorldDebugOverrides
 {

@@ -67,11 +67,11 @@ public static class Program
         _ = NetworkApplication.CreateBuilder();
         Startup.SeedDefaultNetworkOptions(ConfigurationManager.Instance);
 
-        HostRuntimeOptions options = ConfigurationManager.Instance.Get<HostRuntimeOptions>()
-                                                                  .WithOverrides(Environment
-                                                                  .GetEnvironmentVariable, args);
+        ServerLaunch launch = LaunchReader.Read(
+            ConfigurationManager.Instance.Get<HostRuntimeOptions>(), Environment.GetEnvironmentVariable, args);
+        SingleplayerSettings? singleplayer = launch.Singleplayer;
 
-        if (options.Singleplayer && (string.IsNullOrWhiteSpace(options.SingleplayerSecret) || options.SingleplayerSecret.Length < 16))
+        if (singleplayer is { Secret.Length: < 16 })
         {
             await Console.Error.WriteLineAsync("Singleplayer mode requires CARBON_SINGLEPLAYER_SECRET (at least 16 characters).").ConfigureAwait(false);
             return 2;
@@ -100,9 +100,9 @@ public static class Program
 
         // A local world is one SQLite file that the host holds in memory and writes whole, so only one host may have it.
         // Taken before the database is touched and declared before the stores, so it is freed after their last write.
-        bool isLocalWorld = options.Singleplayer && options.Provider == Carbon.Abstractions.Persistence.DatabaseProvider.Sqlite;
+        bool isLocalWorld = singleplayer is not null && launch.Database.Provider == Carbon.Abstractions.Persistence.DatabaseProvider.Sqlite;
         using System.IO.FileStream? worldLock = isLocalWorld
-            ? await WorldLock.TryAcquireAsync(options.ConnectionString, WorldLock.OldHostWait).ConfigureAwait(false)
+            ? await WorldLock.TryAcquireAsync(launch.Database.ConnectionString, WorldLock.OldHostWait).ConfigureAwait(false)
             : null;
         if (isLocalWorld && worldLock is null)
         {
@@ -110,7 +110,7 @@ public static class Program
             return WorldLock.AlreadyOpenExitCode;
         }
 
-        using PersistenceStores stores = PersistenceStoreFactory.Create(options.Provider, options.ConnectionString);
+        using PersistenceStores stores = PersistenceStoreFactory.Create(launch.Database.Provider, launch.Database.ConnectionString);
         try
         {
             await stores.Schema.EnsureAsync().ConfigureAwait(false);
@@ -123,7 +123,7 @@ public static class Program
         }
 
         // ADR-128: the stored chunks fit only the terrain they were made on. Checked before anything reads or writes the world.
-        Carbon.Abstractions.Persistence.WorldSettingsRecord terrain = new(options.WorldSeed, options.Frequency, options.TileSize);
+        Carbon.Abstractions.Persistence.WorldSettingsRecord terrain = new(launch.World.Seed, launch.World.Frequency, launch.World.TileSize);
         try
         {
             Carbon.Abstractions.Persistence.WorldSettingsMismatchException.ThrowIfDifferent(
@@ -139,10 +139,10 @@ public static class Program
         // never the public world seed. The secret is never logged.
         GameplayEntropy entropy = await GameplayEntropy.LoadAsync(
             stores.GameplaySecrets,
-            options.GameplaySecret,
-            options.GameplayBootSalt,
+            launch.Entropy.Secret,
+            launch.Entropy.BootSalt,
             FixedTickClock.WorldTickRate,
-            options.GameplayEpochSeconds).ConfigureAwait(false);
+            launch.Entropy.EpochSeconds).ConfigureAwait(false);
 
         Pbkdf2PasswordHasher hasher = new();
         SessionTransportRegistry transportRegistry = new();
@@ -150,8 +150,8 @@ public static class Program
 
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
         // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
-        string configDir = ResolveConfigDirectory(options.ConfigDirectory);
-        string? modsDir = ModDirectoryLocator.Resolve(options.ModsDirectory, configDir);
+        string configDir = ResolveConfigDirectory(launch.Content.ConfigDirectory);
+        string? modsDir = ModDirectoryLocator.Resolve(launch.Content.ModsDirectory, configDir);
         GameConfigStore config = GameConfigStore.Load(configDir, ServerOnlyDocuments, modsDir, operatorDocuments: OperatorDocuments);
         HostModdingComposition.LogLoadedConfigAndMods(config, logger);
 
@@ -169,9 +169,9 @@ public static class Program
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
             GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? options.WorldSeed : template.WorldSeed,
-            TileSize = options.TileSize,
-            Frequency = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? options.Frequency : template.Frequency,
+            WorldSeed = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? launch.World.Seed : template.WorldSeed,
+            TileSize = launch.World.TileSize,
+            Frequency = template.WorldKind != Carbon.Contracts.Common.WorldKind.TownHub ? launch.World.Frequency : template.Frequency,
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
@@ -189,7 +189,7 @@ public static class Program
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
             NameMask = nameMask,
-            ClosedArrivalGround = !options.Singleplayer,
+            ClosedArrivalGround = singleplayer is null,
             BountyStore = stores.Bounties,
             CodexStore = stores.Codex,
             TreasureStore = stores.TreasureHunts,
@@ -301,21 +301,22 @@ public static class Program
         HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat.Notices, outboundSink, entropy, logger);
 
         ServerGameConfig.BindHotReload(config, world);
-        SingleplayerAuthOptions singleplayerAuth = options.Singleplayer
-            ? new SingleplayerAuthOptions(true, options.SingleplayerSecret)
+        SingleplayerAuthOptions singleplayerAuth = singleplayer is not null
+            ? new SingleplayerAuthOptions(true, singleplayer.Secret)
             : SingleplayerAuthOptions.Disabled;
 
         RoleCatalog roleCatalog = RoleCatalogLoader.Load(config.Catalog);
         RoleCommandAuthorization commandAuthorization = new(roleCatalog);
         ConnectionRoleTracker roleTracker = new(
             commandAuthorization,
-            singleplayerAllowCheats: options.Singleplayer && options.SingleplayerAllowCheats,
-            ownerAccountsCsv: options.OwnerAccounts,
+            singleplayerAllowCheats: singleplayer?.AllowCheats == true,
+            ownerAccountsCsv: launch.Accounts.Owners,
             privilegeSink: new TransportPrivilegeSink(transportRegistry));
-        world.ConfigureAccessPolicy(options.Singleplayer, options.SingleplayerDefaultGameMode, roleTracker, roleTracker);
+        world.ConfigureAccessPolicy(
+            singleplayer is not null, singleplayer?.GameMode ?? Carbon.Contracts.Common.GameMode.Survival, roleTracker, roleTracker);
 
         // Sign-in and password change count wrong passwords together and hash behind one gate.
-        LoginAttemptGate signInAttempts = new(new LoginRateLimiter(options.MaxRegistrationsPerAddress), TimeProvider.System);
+        LoginAttemptGate signInAttempts = new(new LoginRateLimiter(launch.Accounts.MaxRegistrationsPerAddress), TimeProvider.System);
         using PasswordHashGate hashGate = new();
         using AuthService authService = new(
             stores.Accounts,
@@ -325,24 +326,24 @@ public static class Program
             () => world.DefaultWorld.Progression,
             stores.RememberTokens,
             () => world.DefaultWorld.Races, singleplayerAuth,
-            options.MaxRegistrationsPerAddress, signInAttempts, hashGate, logger)
+            launch.Accounts.MaxRegistrationsPerAddress, signInAttempts, hashGate, logger)
         {
             Doors = doors,
             DebugKit = new DebugStarterKit
             {
-                ForgeKit = options.DebugOverrides.UseForgeKit,
-                PetKit = options.DebugOverrides.UsePetKit,
-                StarterItems = options.DebugOverrides.StarterItems,
-                WornGear = options.DebugOverrides.UseWornGear,
-                WornGearPercents = options.DebugOverrides.WornGearPercents,
-                ArmorFxLevel = options.DebugOverrides.ArmorFxLevel,
-                ArmorFxLines = options.DebugOverrides.ArmorFxLines,
+                ForgeKit = launch.Debug.UseForgeKit,
+                PetKit = launch.Debug.UsePetKit,
+                StarterItems = launch.Debug.StarterItems,
+                WornGear = launch.Debug.UseWornGear,
+                WornGearPercents = launch.Debug.WornGearPercents,
+                ArmorFxLevel = launch.Debug.ArmorFxLevel,
+                ArmorFxLines = launch.Debug.ArmorFxLines,
             },
         };
 
-        if (options.DebugOverrides.IsActive)
+        if (launch.Debug.IsActive)
         {
-            string applied = world.ApplyDebugOverrides(options.DebugOverrides);
+            string applied = world.ApplyDebugOverrides(launch.Debug);
             if (logger.IsEnabled(LogLevel.Warning))
             {
                 logger.LogWarning("DEBUG world overrides active ({Overrides}); never use this host build in production.", applied);
@@ -352,13 +353,13 @@ public static class Program
         await world.InitializeAllFromStoreAsync().ConfigureAwait(false);
         HostModdingComposition.EmitWorldStarted(modding, world);
 
-        if (args.Length > 0 && string.Equals(args[0], "--verify-boot", StringComparison.Ordinal))
+        if (launch.VerifyBoot)
         {
             if (logger.IsEnabled(LogLevel.Information))
             {
                 logger.LogInformation(
                     "Boot verification succeeded (Provider={Provider}, Seed={Seed}, GeneratorVersion={Version}).",
-                    options.Provider,
+                    launch.Database.Provider,
                     world.WorldSeed,
                     AuthoritativeWorld.GeneratorVersion);
             }
@@ -367,11 +368,11 @@ public static class Program
         }
 
         // Before anybody can connect: until the account exists, any client could register an owner's name (ADR-137).
-        if (!options.Singleplayer)
+        if (singleplayer is null)
         {
             string settingsDirectory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(ConfigurationManager.Instance.ConfigFilePath))!;
             await new OwnerAccountProvisioner(stores.Accounts, hasher, new OwnerPasswordFile(settingsDirectory), TimeProvider.System, logger)
-                .ProvisionAsync(OwnerAccountList.Parse(options.OwnerAccounts))
+                .ProvisionAsync(OwnerAccountList.Parse(launch.Accounts.Owners))
                 .ConfigureAwait(false);
         }
 
@@ -391,7 +392,7 @@ public static class Program
 
         TickStatistics statistics = new(FixedTickClock.WorldTickRate, TimeProvider.System);
         world.FlushObserver = statistics;
-        HeartbeatFile? heartbeat = options.Singleplayer
+        HeartbeatFile? heartbeat = singleplayer is not null
             ? null
             : new HeartbeatFile(statistics, HeartbeatFile.DefaultPath, logger, TimeProvider.System);
         ServerStatusReporter status = new(
@@ -429,7 +430,8 @@ public static class Program
         chatEvidence.AccountOfConnection = connectionId =>
             roleTracker.TryGetCaller(connectionId, string.Empty, out Carbon.Abstractions.Permissions.CommandCaller? caller) ? caller!.AccountId : Guid.Empty;
         (CommandDispatcher commandDispatcher, ParentProcessWatchdog parentWatchdog) = HostCommandComposition.Create(
-            options,
+            singleplayer,
+            launch.ParentPid,
             world,
             chat,
             outboundSink,
@@ -451,7 +453,7 @@ public static class Program
         HostModdingComposition.BindHotReload(config, modding, world, chat.Roster, commandDispatcher, FixedTickClock.WorldTickRate, logger);
 
         // Hot reload swaps the served manifest and the running domains together; watched once every step is registered.
-        using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
+        using ConfigHotReloadWatcher? configWatcher = launch.Content.HotReload ? new(config, logger) : null;
 
         PasswordChangeService passwords = new(
             stores.Accounts,
@@ -465,7 +467,7 @@ public static class Program
             singleplayer: singleplayerAuth);
 
         NetworkApplication app = Startup.Build(
-            options,
+            launch.Listeners,
             authService,
             world,
             transportRegistry,
@@ -481,7 +483,8 @@ public static class Program
             party.Service,
             mail,
             passwords: passwords,
-            commandAnswers: outboundSink);
+            commandAnswers: outboundSink,
+            loopbackOnly: singleplayer is not null);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
@@ -490,30 +493,30 @@ public static class Program
             Statistics = statistics,
         };
 
-        ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
+        ushort activeTcpPort = launch.Listeners.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
         if (logger.IsEnabled(LogLevel.Information))
         {
             NetworkWebSocketOptions wsOptions = ConfigurationManager.Instance.Get<NetworkWebSocketOptions>();
 
             logger.LogInformation(
                 "Carbon.Host ready (Provider={Provider}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
-                options.Provider,
-                options.WorldSeed,
+                launch.Database.Provider,
+                launch.World.Seed,
                 FixedTickClock.WorldTickRate,
                 activeTcpPort,
-                options.UdpPort,
-                !options.EnableWebSocket || options.WebSocketPort == 0 ? (ushort)0 : options.WebSocketPort ?? wsOptions.Port,
-                options.WebSocketPath ?? wsOptions.Path,
+                launch.Listeners.UdpPort,
+                !launch.Listeners.ListensOnWebSocket ? (ushort)0 : launch.Listeners.WebSocketPort ?? wsOptions.Port,
+                launch.Listeners.WebSocketPath ?? wsOptions.Path,
                 Convert.ToHexString(Nalix.Runtime.Handlers.HandshakeHandlers.ServerPublicKey.AsSpan()));
         }
 
-        if (options.Singleplayer)
+        if (singleplayer is not null)
         {
-            await Console.Out.WriteLineAsync($"CARBON_HOST_READY tcp={activeTcpPort} udp={options.UdpPort}").ConfigureAwait(false);
+            await Console.Out.WriteLineAsync($"CARBON_HOST_READY tcp={activeTcpPort} udp={launch.Listeners.UdpPort}").ConfigureAwait(false);
             await Console.Out.FlushAsync().ConfigureAwait(false);
         }
 
-        if (!options.Singleplayer)
+        if (singleplayer is null)
         {
             _ = new ServerConsoleCommandLoop(commandDispatcher, commandAuthorization, logger).StartBackground(cts.Token);
         }
