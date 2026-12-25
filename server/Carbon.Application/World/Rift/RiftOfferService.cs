@@ -478,6 +478,7 @@ internal sealed class RiftOfferService
 
     private async Task StartRiftAsync(RiftOffer offer)
     {
+        List<(Guid Id, string Name)>? inRift = null;
         try
         {
             List<(Guid Id, string Name)> going = new(RiftRules.MaxMembers);
@@ -532,8 +533,16 @@ internal sealed class RiftOfferService
                 _rift.BeginRift(zone, offer.PartyId, arrived);
             }
 
+            inRift = going;
+
             // Those offered who did not go see the offer closed.
             this.SendRiftOfferEnd(offer, RiftEndReason.Cancelled, going);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Nobody awaits a start: whoever is not in the rift learns here that the offer is over.
+            _logger?.LogError(ex, "Starting a rift for party {PartyId} failed.", offer.PartyId);
+            this.SendRiftOfferEnd(offer, RiftEndReason.Cancelled, inRift);
         }
         finally
         {
