@@ -21,6 +21,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -124,14 +125,16 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
         GameText.Get("auth.locked").Should().Be(expected);
     }
 
-    private MenuFlow Flow(bool autoLogin) => new(
-        Substitute.For<IWorldSession>(),
-        new DesktopOptions { AutoLogin = autoLogin },
-        new Camera2D(1280f, 720f),
-        Substitute.For<IRememberedAccountStore>(),
-        ServerDirectory.FromIni(null, "127.0.0.1", 57207),
-        Substitute.For<IServerProbe>(),
-        loadProfileSettings: () => UiSettings.LoadOrDefault(_settingsPath));
+    private MenuFlow Flow(bool autoLogin) => new MenuFlowBuilder
+    {
+        Session = Substitute.For<IWorldSession>(),
+        Options = new DesktopOptions { AutoLogin = autoLogin },
+        Camera = new Camera2D(1280f, 720f),
+        Accounts = Substitute.For<IRememberedAccountStore>(),
+        Servers = ServerDirectory.FromIni(null, "127.0.0.1", 57207),
+        Probe = Substitute.For<IServerProbe>(),
+        LoadProfileSettings = () => UiSettings.LoadOrDefault(_settingsPath),
+    }.Build();
 
     private void Press(Key key)
     {

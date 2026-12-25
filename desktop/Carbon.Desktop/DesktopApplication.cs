@@ -13,9 +13,11 @@ using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Networking.Servers;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Director;
@@ -92,22 +94,9 @@ internal static class DesktopApplication
                     Path.Combine(AppContext.BaseDirectory, "resources", "audio"),
                     UiSettings.LoadOrDefault(),
                     modAudioDirectories: modAssets.Audio);
-                menuFlow = new(
-                    openSession(),
-                    options,
-                    camera,
-                    new FileRememberedAccountStore(options.AccountFile),
-                    ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile)),
-                    readUiScaleChoice: static () => UiSettings.LoadOrDefault().UiScaleChoice,
-                    worlds: new FileLocalWorldStore(options.WorldsDirectory),
-                    localWorld: localWorld,
-                    modAssets: modAssets)
-                {
-                    Audio = audio,
-                    Window = w,
-                    Capture = capture,
-                };
-                menuFlow.WarmVectorArt();
+                menuFlow = ComposeMenuFlow(openSession(), options, camera, localWorld, modAssets, audio);
+                menuFlow.Window = w;
+                menuFlow.Capture = capture;
                 sceneDirector.ChangeScene(
                     options.AutoLogin || capture?.SkipSplash == true
                         ? new StartScene(menuFlow)
@@ -162,6 +151,41 @@ internal static class DesktopApplication
             spriteBatch?.Dispose();
             audio?.Dispose();
         }
+    }
+
+    // The parts of the menu flow, each given only what it calls.
+    private static MenuFlow ComposeMenuFlow(
+        IWorldSession session,
+        DesktopOptions options,
+        Camera2D camera,
+        ILocalWorld localWorld,
+        ModAssetRoots modAssets,
+        GameAudio audio)
+    {
+        static UiSettings loadProfileSettings() => UiSettings.LoadOrDefault();
+        IRememberedAccountStore accounts = new FileRememberedAccountStore(options.AccountFile);
+        ServerDirectory servers = ServerDirectory.Load(options, new FileUserServerStore(options.UserServersFile));
+        UiScaleState ui = new(static () => UiSettings.LoadOrDefault().UiScaleChoice);
+        MenuNotice notice = new();
+        PlayTarget target = new(options, servers);
+        return new MenuFlow(
+            session,
+            options,
+            camera,
+            accounts,
+            servers,
+            new TcpServerProbe(),
+            new FileLocalWorldStore(options.WorldsDirectory),
+            localWorld,
+            ui,
+            audio,
+            loadProfileSettings,
+            notice,
+            new TitleSplash(Random.Shared.Next(TitleSplash.Keys.Count)),
+            target,
+            new EffectiveModAssets(session, options, modAssets, ui, audio, loadProfileSettings),
+            new RememberedSignIns(session, accounts, target, notice),
+            new HeroWorldEntry(session, loadProfileSettings));
     }
 
     private static void TryApplyWindowIcon(WindowSettings settings)
