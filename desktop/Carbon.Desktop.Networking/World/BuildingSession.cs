@@ -148,7 +148,7 @@ internal sealed class BuildingSession : SessionFeature
                     _cosinessWorld = world;
                 }
 
-                Vector2 pos = _world.Simulation.GetInterpolatedPosition(_avatar.Entity);
+                Vector2 pos = _world.Simulation.History.GetInterpolatedPosition(_avatar.Entity);
                 RoomCosiness room = _cosiness!.Get(
                     (int)MathF.Floor(pos.X / _avatar.TileSize), (int)MathF.Floor(pos.Y / _avatar.TileSize), catalog);
                 return room.OwnerId == 0 || room.OwnerId == StructureOwners.OwnerIdOf(_avatar.CharacterId) ? room.Level : (byte)0;

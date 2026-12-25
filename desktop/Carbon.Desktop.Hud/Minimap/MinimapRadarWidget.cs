@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -17,7 +17,6 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
-using Carbon.Primitives.Math;
 namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>
@@ -33,13 +32,9 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     /// <summary>Chunk bakes allowed per frame, so a teleport spreads its work over a few frames.</summary>
     internal const int MaxBakesPerFrame = 3;
 
-    private const float TwilightHours = 2f;
-    private const float NightDim = 0.3f;
-    private const float NightWashAlpha = 0.22f;
     private const int WashSegments = 48;
 
-    private static readonly ColorRgba s_mapBackground = new(14, 20, 30, 255);
-    private static readonly ColorRgba s_nightWash = new(34, 52, 110, 255);
+    private static readonly ColorRgba s_mapBackground = MapColors.Plate;
 
     private readonly MinimapTerrainCache _cache = new();
     private readonly MinimapOverlayPainter _overlay = new();
@@ -130,7 +125,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         float minTy = _view.MinTileY;
         float maxTx = minTx + (_view.RadiusTiles * 2f);
         float maxTy = minTy + (_view.RadiusTiles * 2f);
-        ColorRgba tint = GetDaylightTint(world.AuthoritativeTimeHour);
+        ColorRgba tint = MinimapDaylight.Tint(world.AuthoritativeTimeHour);
         for (int cy = range.MinY; cy <= range.MaxY; cy++)
         {
             for (int cx = range.MinX; cx <= range.MaxX; cx++)
@@ -195,55 +190,19 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         int viewportWidth,
         MapPins? pins = null,
         WayMarker? way = null,
-        float animTime = 0f)
+        MapLook look = default)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(npcs);
         RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
-        ColorRgba wash = GetNightWash(world.AuthoritativeTimeHour);
+        ColorRgba wash = MinimapDaylight.Wash(world.AuthoritativeTimeHour);
         if (wash.A > 0)
         {
             batch.FillCircle(map.Center, map.Width * 0.5f, wash, WashSegments);
         }
 
-        _overlay.Draw(batch, in _view, world, npcs, lockedTargetNetworkId, art, in map, this.Party, this.Pings, pins, way, animTime);
+        _overlay.Draw(batch, in _view, world, npcs, lockedTargetNetworkId, art, in map, this.Party, this.Pings, pins, way, in look);
         MinimapBezelPainter.DrawGeometry(batch, in map);
-    }
-
-    /// <summary>
-    /// Gets the terrain tint for the world hour: white through the day, a neutral dim at night, blended over the dawn
-    /// (<c>5..7</c>) and dusk (<c>17..19</c>) hours. The tint keeps hue (sand stays sand); the night colour comes from
-    /// <see cref="GetNightWash"/> laid over the map. Without an authoritative hour the map stays full bright.
-    /// </summary>
-    internal static ColorRgba GetDaylightTint(float? hour)
-    {
-        byte value = (byte)MathF.Round(255f * (1f - (NightDim * NightFactor(hour))));
-        return new ColorRgba(value, value, value, 255);
-    }
-
-    /// <summary>
-    /// Gets the translucent night-blue wash drawn over the map: the map colour moves about a fifth of the way toward
-    /// night blue at midnight instead of being multiplied by it, which turned warm sand grey.
-    /// </summary>
-    internal static ColorRgba GetNightWash(float? hour) =>
-        new(s_nightWash.R, s_nightWash.G, s_nightWash.B, (byte)MathF.Round(255f * NightWashAlpha * NightFactor(hour)));
-
-    private static float NightFactor(float? hour)
-    {
-        if (hour is not float h)
-        {
-            return 0f;
-        }
-
-        h = DeterministicMath.WrapHour(h);
-        float daylight = h switch
-        {
-            >= WorldClock.DayStartHour and <= WorldClock.DuskStartHour => 1f,
-            > WorldClock.DuskStartHour and < WorldClock.DuskStartHour + TwilightHours => 1f - ((h - WorldClock.DuskStartHour) / TwilightHours),
-            > WorldClock.DayStartHour - TwilightHours and < WorldClock.DayStartHour => (h - (WorldClock.DayStartHour - TwilightHours)) / TwilightHours,
-            _ => 0f,
-        };
-        return 1f - daylight;
     }
 
     /// <summary>Pass 3: the north letter on the top edge.</summary>
@@ -279,15 +238,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             _disposed = true;
         }
     }
-
-    /// <summary>Returns the three corners of the player arrow (tip first) for a facing direction; south when unknown.</summary>
-    internal static (Vector2 Tip, Vector2 Left, Vector2 Right) GetArrow(Vector2 center, Vector2 facing)
-    {
-        Vector2 d = facing.LengthSquared() > 1e-6f ? Vector2.Normalize(facing) : new Vector2(0f, 1f);
-        Vector2 side = new(-d.Y, d.X);
-        return (center + (d * 7f), center - (d * 4f) + (side * 4.6f), center - (d * 4f) - (side * 4.6f));
-    }
-
 
     private void EnsureAtlas()
     {

@@ -16,6 +16,7 @@
   <Project Path="../desktop/Carbon.Desktop/Carbon.Desktop.csproj" />
   <Project Path="../engine/Carbon.AI/Carbon.AI.csproj" />
   <Project Path="../engine/Carbon.Combat/Carbon.Combat.csproj" />
+  <Project Path="../engine/Carbon.Social/Carbon.Social.csproj" />
   <Project Path="../engine/Carbon.Configuration/Carbon.Configuration.csproj" />
   <Project Path="../engine/Carbon.Creatures/Carbon.Creatures.csproj" />
   <Project Path="../engine/Carbon.Data/Carbon.Data.csproj" />

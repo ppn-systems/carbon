@@ -28,6 +28,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Pets;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
 
@@ -108,7 +109,7 @@ internal static class WorldProbe
 
     /// <summary>The quest book's deed handler as a delegate, for a test that measures what calling it allocates.</summary>
     public static Action<PlayerState, PlayerDeed, uint, int> PlayerDeeds(AuthoritativeWorld world) =>
-        Field<QuestService>(world, "_questService").OnPlayerDeedLocked;
+        Field<QuestGoals>(world, "_questGoals").OnPlayerDeedLocked;
 
     public static void OnAchievementDeed(AuthoritativeWorld world, PlayerState state, AchievementDeed deed, uint subject, uint count) =>
         Field<AchievementRecorder>(world, "_achievementRecorder").OnAchievementDeedLocked(state, deed, subject, count);
@@ -132,6 +133,10 @@ internal static class WorldProbe
 
         return stacks;
     }
+
+    /// <summary>The network id of every stack on the ground.</summary>
+    public static List<ulong> GroundStackIds(AuthoritativeWorld world) =>
+        [.. Field<IDictionary>(world.GroundLoot, "_byNetworkId").Keys.Cast<ulong>()];
 
     /// <summary>The world's network ids, to take the next one.</summary>
     public static NetworkIds Ids(AuthoritativeWorld world) => Field<NetworkIds>(world, "_ids");

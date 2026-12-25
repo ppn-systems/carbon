@@ -42,7 +42,7 @@ internal sealed class SpriteVfxLayer
         {
             WorldVfxEvent ev = _drainScratch[i];
             this.SoundSink?.OnWorldVfx(in ev);
-            if (!library.TryGet(ev.ClipId, this.Presentation.ArtPixel > 0f, out SpriteVfxLibrary.LoadedClip clip))
+            if (ev.Unseen || !library.TryGet(ev.ClipId, this.Presentation.ArtPixel > 0f, out SpriteVfxLibrary.LoadedClip clip))
             {
                 continue;
             }

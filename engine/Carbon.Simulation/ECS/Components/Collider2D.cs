@@ -22,6 +22,15 @@ public readonly record struct Collider2D(
     uint Layer = 1,
     uint Mask = uint.MaxValue)
 {
+    /// <summary>Gets whether the body can push and give way: it has a shape and is no trigger.</summary>
+    public bool IsSolid => this.Kind != ColliderKind.None && !this.IsTrigger;
+
+    /// <summary>Gets whether nothing is solid to the body: its mask holds no layer and no terrain (ADR-078).</summary>
+    public bool IsNoClip => this.Mask == 0U;
+
+    /// <summary>Gets whether world geometry stops the body.</summary>
+    public bool BlocksOnWorld => this.IsSolid && !this.IsNoClip;
+
     /// <summary>
     /// Creates a circular collider component.
     /// </summary>

@@ -274,7 +274,7 @@ public sealed class VillagePopulationTests
             this.Sites = new VillageSiteBuilder(this.Chunks, villages, this.Dirty);
             this.Spawner = new VillagerSpawner(
                 this.Simulation, this.Actors, new NetworkIds(4000UL), NpcCatalog.Embedded,
-                new VillagerRest(this.Simulation, this.Chunks, 32f), 32f, new VillagerBody(7f, NpcLayer));
+                new VillagerRest(this.Simulation, this.Chunks, 32f), 32f, new VillagerBody(7f, NpcLayer, 30));
             this.Population = new VillagePopulation(
                 this.Chunks, this.Sites, new VillagerPlacer(this.Chunks, this.Actors, 32f), this.Spawner, 32f);
         }

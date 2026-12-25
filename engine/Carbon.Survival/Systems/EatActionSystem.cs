@@ -144,7 +144,7 @@ public sealed class EatActionSystem : ISimulationSystem
             int slot = slots[i];
             Entity entity = entities.GetEntity(slot);
             _ = pool.Remove(slot);
-            world.PublishEvent(new MealInterruptedEvent(entity, meal.FoodIndex, MealInterruptReason.Cancelled));
+            world.Events.Publish(new MealInterruptedEvent(entity, meal.FoodIndex, MealInterruptReason.Cancelled));
         }
 
         _catalog = catalog;
@@ -169,7 +169,7 @@ public sealed class EatActionSystem : ISimulationSystem
         }
 
         _ = world.Entities.RemoveComponent<EatingComponent>(eater);
-        world.PublishEvent(new MealInterruptedEvent(eater, meal.FoodIndex, reason));
+        world.Events.Publish(new MealInterruptedEvent(eater, meal.FoodIndex, reason));
         return OpStatus.Ok;
     }
 
@@ -195,14 +195,14 @@ public sealed class EatActionSystem : ISimulationSystem
             if (!entities.HasComponent<NeedsComponent>(entity) || (hasHealth && health <= 0f))
             {
                 _ = pool.Remove(slot);
-                world.PublishEvent(new MealInterruptedEvent(entity, meal.FoodIndex, MealInterruptReason.Died));
+                world.Events.Publish(new MealInterruptedEvent(entity, meal.FoodIndex, MealInterruptReason.Died));
                 continue;
             }
 
             if (hasHealth && health < meal.LastHealth)
             {
                 _ = pool.Remove(slot);
-                world.PublishEvent(new MealInterruptedEvent(entity, meal.FoodIndex, MealInterruptReason.Damaged));
+                world.Events.Publish(new MealInterruptedEvent(entity, meal.FoodIndex, MealInterruptReason.Damaged));
                 continue;
             }
 
@@ -248,6 +248,6 @@ public sealed class EatActionSystem : ISimulationSystem
             NeedsMemory.AddMemory(ref needs, new MoodMemory(ThoughtFor(food.Quality), food.MoodOffset, food.MoodDurationSeconds));
         }
 
-        world.PublishEvent(new MealCompletedEvent(entity, foodIndex, gained, poisoned));
+        world.Events.Publish(new MealCompletedEvent(entity, foodIndex, gained, poisoned));
     }
 }

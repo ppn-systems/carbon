@@ -55,8 +55,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
     private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
 
-    // The zoom a new camera rests at (CameraRig2D).
-    private const float RestingZoom = 1.95f;
     private const int MaxActorFeet = 64;
 
     private readonly IGraphicsDevice _device;
@@ -233,6 +231,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _feel = value;
             _sky.Feel = value;
             _effects.ReduceMotion = value.ReduceMotion;
+            _effects.ReduceFlashes = value.ReduceFlashes;
             _houses?.Renderer.ReduceMotion = value.ReduceMotion;
         }
     }
@@ -478,7 +477,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 this.Quality == GraphicsQuality.Low, this.Feel.ReduceMotion)
             {
                 // The island is shaped for the zoom the camera rests at, not the one it is easing through.
-                Unit = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, RestingZoom) : SkyView.DefaultCell,
+                Unit = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, CameraRig2D.RestingZoom) : SkyView.DefaultCell,
             });
         }
 
@@ -568,6 +567,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         this.DrawArenas(tileSize, frameDt); // on the ground, under everything that stands
+        _effects.DrawGround(_geometryBatch, world, this.Quality, _lights, frameDt);
         RiftView rift = world.Rift;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
@@ -596,7 +596,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawCanopies(playerPos);
 
         _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, in skyFrame, _lights, _houses?.InView, _feedback, frameDt, _animTime, _townSky, this.Feel.ReduceFlashes, minX, minY, maxX, maxY);
-        this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _sky.Scene.Gloom > 0.02f);
+        this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _sky.Scene.Gloom > 0.02f, this.IsNight(world));
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
@@ -732,7 +732,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Span<PropRenderPayload> props = CollectionsMarshal.AsSpan(_groundProps);
         Span<Entity> entities = CollectionsMarshal.AsSpan(_groundEntities);
         Span<RemoteEntityView> remotes = CollectionsMarshal.AsSpan(_groundRemotes);
-        bool isNight = world.AuthoritativeIsNight ?? (_sky.Scene.Light.Night > 0.4f);
+        bool isNight = this.IsNight(world);
         for (int i = 0; i < groundKeys.Length; i++)
         {
             ref readonly GroundSortKey key = ref groundKeys[i];
@@ -935,14 +935,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
+    private bool IsNight(IWorldReadModel world) => world.AuthoritativeIsNight ?? (_sky.Scene.Light.Night > 0.4f);
+
     // The diver's own light, other divers' and what glows on the creatures in view.
-    private void CollectDeepLights(IWorldReadModel world, in RectangleF view, Vector2 playerPos, float frameDt, bool lit)
+    private void CollectDeepLights(IWorldReadModel world, in RectangleF view, Vector2 playerPos, float frameDt, bool lit, bool isNight)
     {
         WaterView water = world.LocalWater;
         _diverLights.Collect(_lights, in water, playerPos, world, in view, frameDt, lit, this.Quality == GraphicsQuality.Low);
         if (lit)
         {
-            CreatureLights.Collect(_lights, _art, world.RemoteEntities, in view, _animTime, this.Feel.ReduceFlashes || this.Quality == GraphicsQuality.Low);
+            CreatureLights.Collect(_lights, _art, world.RemoteEntities, in view, _animTime, this.Feel.ReduceFlashes || this.Quality == GraphicsQuality.Low, isNight);
         }
     }
 

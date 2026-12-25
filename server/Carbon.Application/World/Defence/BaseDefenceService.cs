@@ -61,7 +61,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
     private readonly MonsterCatalog _creatureCatalog;
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
-    private readonly FurnaceService _furnaces;
+    private readonly FurnaceRebuild _furnaces;
     private readonly BuiltPlots? _plots;
     private readonly CharacterProgressionService _progressionService;
     private readonly WorldPersistenceFlusher _flusher;
@@ -95,7 +95,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         MonsterCatalog creatureCatalog,
         ConstructionService construction,
         DefenceGrounds defence,
-        FurnaceService furnaces,
+        FurnaceRebuild furnaces,
         BuiltPlots? plots,
         CharacterProgressionService progressionService,
         WorldPersistenceFlusher flusher,

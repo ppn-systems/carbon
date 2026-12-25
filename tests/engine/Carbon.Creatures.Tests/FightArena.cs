@@ -106,7 +106,7 @@ internal sealed class FightArena
 
     public void Step()
     {
-        this.World.ClearAllEvents();
+        this.World.Events.ClearAll();
         this.World.Tick(new FixedTickArgs(this.Tick, TickSeconds, this.Tick * (double)TickSeconds));
         this.Tick++;
     }

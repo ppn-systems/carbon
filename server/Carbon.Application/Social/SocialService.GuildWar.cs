@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
@@ -109,10 +110,9 @@ public sealed partial class SocialService : IGuildWarRoster
     {
         if (_registry.TryGetGuildOfLocked(online.CharacterId, out Guild guild))
         {
-            int index = guild.IndexOf(online.CharacterId);
-            if (index >= 0)
+            if (guild.TryGetMember(online.CharacterId, out GuildMember seat))
             {
-                member = new GuildWarMember(online.CharacterId, online.ConnectionId, guild.Id, guild.Members[index].Rank, guild.Members[index].JoinedUnixSeconds);
+                member = new GuildWarMember(online.CharacterId, online.ConnectionId, guild.Id, seat.Rank, seat.JoinedUnixSeconds);
                 return true;
             }
         }

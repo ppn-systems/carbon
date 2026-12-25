@@ -74,12 +74,12 @@ public sealed class StatusEffectLifeRecordedRunTests
         tick++;
         float health = tick % 50UL == 0UL ? 0.5f : 100f;
         rig.Simulation.Entities.SetHealth(rig.Player, new HealthComponent(health, 100f));
-        rig.Simulation.ClearEvents<StatusPulseEvent>();
-        rig.Simulation.ClearEvents<EntityKilledEvent>();
-        rig.Simulation.ClearEvents<DamageEvent>();
+        rig.Simulation.Events.Clear<StatusPulseEvent>();
+        rig.Simulation.Events.Clear<EntityKilledEvent>();
+        rig.Simulation.Events.Clear<DamageEvent>();
         rig.Simulation.Tick(new FixedTickArgs(tick, 1f / 30f, tick / 30d));
 
-        ReadOnlySpan<StatusPulseEvent> pulses = rig.Simulation.ReadEvents<StatusPulseEvent>();
+        ReadOnlySpan<StatusPulseEvent> pulses = rig.Simulation.Events.Read<StatusPulseEvent>();
         for (int i = 0; i < pulses.Length; i++)
         {
             StatusPulseEvent pulse = pulses[i];

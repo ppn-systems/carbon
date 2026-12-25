@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Physics.Shapes;
 using Carbon.Simulation.Spatial;
 using FluentAssertions;
 using Xunit;
@@ -33,19 +34,31 @@ public sealed class SpatialHashGrid2DTests
         SpatialHashGrid2D grid = new(32f);
         grid.EntityCount.Should().Be(0);
 
-        grid.Insert(1, new Vector2(10f, 10f));
+        _ = grid.Update(1, At(10f, 10f));
         grid.EntityCount.Should().Be(1);
-        grid.ActiveCellCount.Should().Be(1);
+        Occupants(grid, new CellCoord(0, 0)).Should().Equal(1);
 
-        bool migrated = grid.Update(1, new Vector2(20f, 20f));
+        // A second entity far away stays, so that a query of an emptied grid still reaches the cells.
+        _ = grid.Update(2, At(5000f, 5000f));
+
+        bool migrated = grid.Update(1, At(20f, 20f));
         migrated.Should().BeFalse();
 
-        migrated = grid.Update(1, new Vector2(40f, 10f));
+        migrated = grid.Update(1, At(40f, 10f));
         migrated.Should().BeTrue();
 
         bool removed = grid.Remove(1);
         removed.Should().BeTrue();
-        grid.EntityCount.Should().Be(0);
-        grid.ActiveCellCount.Should().Be(0);
+        grid.EntityCount.Should().Be(1);
+        Occupants(grid, new CellCoord(1, 0)).Should().BeEmpty();
+    }
+
+    private static Aabb2D At(float x, float y) => new(new Vector2(x, y), new Vector2(x, y));
+
+    private static int[] Occupants(SpatialHashGrid2D grid, CellCoord cell)
+    {
+        int[] found = new int[4];
+        grid.QueryRegion(in cell, in cell, found, out int count);
+        return found[..count];
     }
 }

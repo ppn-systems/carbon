@@ -61,6 +61,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Weather;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
 
@@ -178,7 +179,10 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly AchievementRecorder _achievementRecorder;
 
-    private readonly QuestService _questService;
+    private readonly QuestRequests _questRequests;
+    private readonly QuestGoals _questGoals;
+    private readonly QuestStoredBest _questBest;
+    private readonly QuestEntry _questEntry;
 
     private readonly WorldChatService _chat;
 
@@ -412,10 +416,21 @@ public sealed partial class AuthoritativeWorld :
     public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _fastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
 
     /// <inheritdoc/>
+    public bool IsHomeBed(ulong ownerId, int tileX, int tileY) => _fastTravel.IsHomeBed(ownerId, tileX, tileY);
+
+    /// <inheritdoc cref="FastTravelService.TryFindArrivalBeside"/>
+    internal bool TryFindArrivalBeside(int tileX, int tileY, out Vector2 position) =>
+        _fastTravel.TryFindArrivalBeside(tileX, tileY, out position);
+
+    /// <inheritdoc/>
     public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) => _fastTravel.CollectWaystones(ownerId, results);
 
     /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>
-    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) => _fastTravel.TryGetOwnerId(connectionId, out ownerId);
+    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) =>
+        _fastTravel.TryGetOwnerId(connectionId, out ownerId);
+
+    /// <inheritdoc cref="FastTravelService.HomeOf"/>
+    public CharacterHome HomeOf(ulong connectionId) => _fastTravel.HomeOf(connectionId);
 
     /// <inheritdoc cref="FastTravelService.TryValidateStructureAccess"/>
     public bool TryValidateStructureAccess(
@@ -1027,11 +1042,11 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
         _commands.SubmitAsync(WorldCommandKind.QuestSkip, connectionId, arg0: 0);
 
-    /// <inheritdoc cref="QuestService.TrySkipQuest"/>
-    public OpStatus TrySkipQuest(ulong connectionId) => _questService.TrySkipQuest(connectionId);
+    /// <inheritdoc cref="QuestRequests.TrySkip"/>
+    public OpStatus TrySkipQuest(ulong connectionId) => _questRequests.TrySkip(connectionId);
 
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
-    internal Task QuestBestRead => _questService.BestRead;
+    internal Task QuestBestRead => _questBest.LastRead;
 
     /// <summary>Gets the bests this world holds itself.</summary>
     internal IStoredBests OwnBests => _storedBests;
@@ -1039,7 +1054,7 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>Sets where quests read the best floor and tier; a world alone asks itself.</summary>
     internal IStoredBests StoredBests
     {
-        set => _questService.Bests = value;
+        set => _questBest.Source = value;
     }
 
     /// <inheritdoc cref="WorldBountyCoordinator.TryActLocked"/>
@@ -1051,14 +1066,14 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc cref="QuestService.TryAcceptQuest"/>
-    public OpStatus TryAcceptQuest(ulong connectionId) => _questService.TryAcceptQuest(connectionId);
+    /// <inheritdoc cref="QuestRequests.TryAccept"/>
+    public OpStatus TryAcceptQuest(ulong connectionId) => _questRequests.TryAccept(connectionId);
 
-    /// <inheritdoc cref="QuestService.TryTurnInQuest"/>
-    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _questService.TryTurnInQuest(connectionId, npcNetworkId);
+    /// <inheritdoc cref="QuestRequests.TryTurnIn"/>
+    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _questRequests.TryTurnIn(connectionId, npcNetworkId);
 
-    /// <inheritdoc cref="QuestService.TryTrackQuest"/>
-    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _questService.TryTrackQuest(connectionId, tracked);
+    /// <inheritdoc cref="QuestRequests.TryTrack"/>
+    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _questRequests.TryTrack(connectionId, tracked);
 
     // Construction reports no builder: the finished structure's owner is the player who did it.
     private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
@@ -1073,7 +1088,7 @@ public sealed partial class AuthoritativeWorld :
         {
             if (_construction.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
             {
-                _questService.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
+                _questGoals.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
                 return;
             }
         }
