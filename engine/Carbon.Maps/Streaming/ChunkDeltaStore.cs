@@ -8,7 +8,7 @@ using Carbon.Maps.Data;
 namespace Carbon.Maps.Streaming;
 
 /// <summary>
-/// Player-made changes per chunk (edited tiles, damaged props), kept for every edited chunk whether it is
+/// Player-made changes per chunk (damaged props, structures), kept for every edited chunk whether it is
 /// loaded or not, so edits survive eviction and can be saved or sent to clients. Reads are lock-free;
 /// writers synchronise through the owning world's lock.
 /// </summary>
