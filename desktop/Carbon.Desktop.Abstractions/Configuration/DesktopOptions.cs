@@ -46,6 +46,9 @@ public sealed class DesktopOptions
     /// <summary>Gets or sets the automated screenshot destination path.</summary>
     public string ScreenshotPath { get; init; } = Path.Combine(Environment.CurrentDirectory, "screenshots", "world_capture.bmp");
 
+    /// <summary>Gets or sets the folder the screenshot key keeps the player's pictures in.</summary>
+    public string PicturesFolder { get; init; } = PlayerDataFolder.Of("screenshots");
+
     /// <summary>Gets or sets the count of sequential animation frames to capture after frame 20.</summary>
     public int CaptureFrames { get; init; }
 

@@ -34,12 +34,12 @@ public sealed class ChatPanelStateTests
 
         state.AppendChar('\r').Should().BeFalse();
         state.AppendChar('\u0008').Should().BeFalse();
-        for (int i = 0; i < ChatPanelState.MaxInputLength + 10; i++)
+        for (int i = 0; i < ChatLimits.MaxTextLength + 10; i++)
         {
             _ = state.AppendChar('x');
         }
 
-        state.Input.Should().HaveLength(ChatPanelState.MaxInputLength);
+        state.Input.Should().HaveLength(ChatLimits.MaxTextLength);
     }
 
     [Fact]

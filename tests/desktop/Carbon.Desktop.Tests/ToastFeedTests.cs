@@ -5,6 +5,10 @@ using Carbon.Desktop.Ui.Skin;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -88,14 +92,19 @@ public sealed class ToastFeedTests
         toasts.Push("a much longer line that stays longer than the first one", NoticeTone.Info);
         toasts.Step(1f);
 
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]));
+        toasts.Arrange(font);
+        float second = toasts.ShownTop(1);
+
         toasts.Step(toasts.RemainingSeconds(0) + 0.001f);
+        toasts.Arrange(font);
 
         toasts.Count.Should().Be(1);
-        toasts.ShownRow(0).Should().Be(1f, "it has not moved yet");
+        toasts.ShownTop(0).Should().Be(second, "it has not moved yet");
         toasts.Step(ToastFeedWidget.EnterSeconds * 0.5f);
-        toasts.ShownRow(0).Should().BeInRange(0.01f, 0.99f);
+        toasts.ShownTop(0).Should().BeInRange(0.01f, second - 0.01f);
         toasts.Step(ToastFeedWidget.EnterSeconds);
-        toasts.ShownRow(0).Should().Be(0f);
+        toasts.ShownTop(0).Should().Be(0f);
     }
 
     [Fact]

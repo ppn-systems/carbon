@@ -27,8 +27,13 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
 {
     private const float Width = HudColumnLayout.ColumnWidth;
     private const float TextScale = 0.82f;
-    private const float Padding = 6f;
     private const float LineHeight = 17f;
+
+    /// <summary>Space above the first recipe and under the last one.</summary>
+    internal const float Padding = 6f;
+
+    /// <summary>Height of a recipe that shows its title line only.</summary>
+    internal const float TitleHeight = LineHeight + 4f;
 
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly Card[] _cards = CreateCards();
@@ -70,35 +75,45 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
         this.Rebuild(world, slots, synced, announce);
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, float top)
+    /// <summary>Gets the height of the recipe <paramref name="index"/> when it shows in full.</summary>
+    internal float FullHeight(int index) => HeightOf(_cards[index]);
+
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, HudColumnFit fit, int viewportWidth, float top)
     {
-        if (_count == 0)
+        if (_count == 0 || fit.PinnedHeight <= 0f)
         {
             return;
         }
 
-        RectangleF card = this.Rect(viewportWidth, top);
+        RectangleF card = HudColumnLayout.GetCardRect(viewportWidth, top, fit.PinnedHeight);
         HudPlate.Draw(spriteBatch, skin, in card);
         float y = top + Padding;
-        for (int i = 0; i < _count; i++)
+        for (int i = 0; i < _count && fit.Pin(i) != HudPinShape.Hidden; i++)
         {
-            float height = HeightOf(_cards[i]);
+            float height = fit.Pin(i) == HudPinShape.Full ? HeightOf(_cards[i]) : TitleHeight;
             skin.DrawFill(spriteBatch, new RectangleF(card.X, y, HudPlate.EdgeWidth, height - 4f), _cards[i].Ready ? HudCardColors.Good : HudCardColors.Brass);
             y += height;
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, float top)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, HudColumnFit fit, int viewportWidth, float top)
     {
-        float x = this.Rect(viewportWidth, top).X + 10f;
+        float x = HudColumnLayout.GetCardRect(viewportWidth, top, 0f).X + 10f;
         float width = Width - 20f;
         float column = MathF.Floor(width * 0.5f);
         float y = top + Padding;
         ColorRgba outline = UiPalette.TextOutline;
-        for (int i = 0; i < _count; i++)
+        for (int i = 0; i < _count && fit.Pin(i) != HudPinShape.Hidden; i++)
         {
             Card card = _cards[i];
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, card.Title, new Vector2(x, y), width, card.Ready ? HudCardColors.Good : HudCardColors.Brass, outline, TextScale);
+            float titleWidth = fit.More > 0 && fit.NotePin == i ? width - HudColumnMoreNote.Room : width;
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, card.Title, new Vector2(x, y), titleWidth, card.Ready ? HudCardColors.Good : HudCardColors.Brass, outline, TextScale);
+            if (fit.Pin(i) == HudPinShape.Title)
+            {
+                y += TitleHeight;
+                continue;
+            }
+
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, card.Meta, new Vector2(x, y + LineHeight), width, UiPalette.TextMuted, outline, TextScale);
             for (int k = 0; k < card.IngredientCount; k++)
             {
@@ -109,8 +124,6 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
             y += HeightOf(card);
         }
     }
-
-    private RectangleF Rect(int viewportWidth, float top) => HudColumnLayout.GetCardRect(viewportWidth, top, this.Height);
 
     private static float HeightOf(Card card) => ((2 + ((card.IngredientCount + 1) / 2)) * LineHeight) + 4f;
 

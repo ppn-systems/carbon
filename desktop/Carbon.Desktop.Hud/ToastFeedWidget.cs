@@ -1,15 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Desktop.Abstractions.Hud;
 
@@ -17,9 +14,9 @@ namespace Carbon.Desktop.Hud;
 
 /// <summary>
 /// Right-aligned notices on the HUD plate, all one width. A <see cref="NoticeTone"/> picks the left bar and the glyph; a
-/// repeat of a toast still on screen bumps its count (<c>×3</c>), restarts its time and pulses it once instead of stacking
-/// a copy. Longer lines and warnings stay longer. A new toast slides in from the right, a leaving one fades, and the
-/// others close the gap; with <see cref="ReduceMotion"/> they only fade.
+/// repeat of a toast still on screen bumps its count (<c>×3</c>), restarts its time and pulses it once. A new toast slides
+/// in from the right, a leaving one fades, and the others close the gap; with <see cref="ReduceMotion"/> they only fade.
+/// This draws them: <see cref="ToastQueue"/> decides which show, <see cref="ToastLayout"/> where.
 /// </summary>
 internal sealed class ToastFeedWidget
 {
@@ -37,38 +34,42 @@ internal sealed class ToastFeedWidget
     internal const float MinWidth = 260f;
     internal const float MaxWidth = 460f;
 
-    private const float BoxHeight = 26f;
-    private const float RowPitch = 30f;
+    /// <summary>Height of a toast of one line; each further line adds the font's.</summary>
+    internal const float BoxHeight = 26f;
+
+    internal const float BoxGap = 4f;
+
     private const float GlyphSize = 12f;
     private const float GlyphX = HudPlate.EdgeWidth + 8f;
-    private const float TextX = GlyphX + GlyphSize + 8f;
-    private const float TextRight = 10f;
+    private const float TextTop = 4f;
 
-    private const float BaseSeconds = 2.8f;
-    private const float SecondsPerChar = 0.03f;
-    private const float MaxLengthBonus = 2.2f;
-    private const float AttentionBonus = 1f;
+    /// <summary>Where the text starts in a toast's plate.</summary>
+    internal const float TextX = GlyphX + GlyphSize + 8f;
 
-    private readonly List<NotificationToast> _toasts = new(MaxToasts + 1);
-    private readonly float[] _cachedBoxWidths = new float[MaxToasts];
-    private readonly string?[] _cachedDisplays = new string?[MaxToasts];
-    private BitmapFont? _cachedFont;
+    /// <summary>Room kept right of the text.</summary>
+    internal const float TextRight = 10f;
+
+    private readonly ToastQueue _queue = new();
+    private readonly ToastLayout _layout = new();
 
     /// <summary>Gets or sets the ReduceMotion setting: toasts fade in place.</summary>
     internal bool ReduceMotion { get; set; }
 
     /// <summary>Gets the number of toasts on screen.</summary>
-    internal int Count => _toasts.Count;
+    internal int Count => _queue.Toasts.Count;
 
     /// <summary>Gets the line toast <paramref name="index"/> shows, with its repeat count.</summary>
-    internal string DisplayText(int index) => _toasts[index].Display;
+    internal string DisplayText(int index) => _queue.Toasts[index].Display;
+
+    /// <summary>Gets the lines of toast <paramref name="index"/> as arranged; the second is empty for one line.</summary>
+    internal (string First, string Second) Lines(int index) =>
+        (_queue.Toasts[index].Place.Lines.First, _queue.Toasts[index].Place.Lines.Second);
 
     /// <summary>Gets the seconds toast <paramref name="index"/> has left.</summary>
-    internal float RemainingSeconds(int index) => _toasts[index].RemainingSeconds;
+    internal float RemainingSeconds(int index) => _queue.Toasts[index].RemainingSeconds;
 
     /// <summary>Gets how long a toast with <paramref name="message"/> stays: longer lines and warnings stay longer.</summary>
-    internal static float LifetimeFor(string message, NoticeTone tone) =>
-        BaseSeconds + MathF.Min(message.Length * SecondsPerChar, MaxLengthBonus) + (tone is NoticeTone.Warning or NoticeTone.Error ? AttentionBonus : 0f);
+    internal static float LifetimeFor(string message, NoticeTone tone) => ToastQueue.LifetimeFor(message, tone);
 
     /// <summary>Gets the colour of the left bar and glyph of a toast of <paramref name="tone"/>.</summary>
     internal static ColorRgba EdgeFor(NoticeTone tone) => tone switch
@@ -90,155 +91,78 @@ internal sealed class ToastFeedWidget
         _ => UiPalette.TextPrimary,
     };
 
-    public void Push(string message, NoticeTone tone = NoticeTone.Info)
-    {
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            return;
-        }
+    public void Push(string message, NoticeTone tone = NoticeTone.Info) => _queue.Push(message, tone);
 
-        string text = message.Trim();
-        float life = LifetimeFor(text, tone);
-        for (int i = 0; i < _toasts.Count; i++)
-        {
-            NotificationToast toast = _toasts[i];
-            if (toast.Tone == tone && string.Equals(toast.Message, text, StringComparison.Ordinal))
-            {
-                int repeats = toast.Repeats + 1;
-                float shown = toast.ShownRow;
-                _toasts.RemoveAt(i);
-                _toasts.Add(toast with
-                {
-                    FromRow = shown,
-                    SlideAge = 0f,
-                    Row = _toasts.Count,
-                    PulseAge = 0f,
-                    Repeats = repeats,
-                    Display = string.Create(CultureInfo.InvariantCulture, $"{text} ×{repeats}"),
-                    RemainingSeconds = life,
-                });
-                return;
-            }
-        }
+    public void Step(float frameDt) => _queue.Step(frameDt);
 
-        _toasts.Add(new NotificationToast(text, text, tone, 1, life)
-        {
-            Row = _toasts.Count,
-            FromRow = _toasts.Count,
-            SlideAge = EnterSeconds,
-            PulseAge = EnterSeconds,
-        });
-        if (_toasts.Count > MaxToasts)
-        {
-            this.DropOne();
-        }
-    }
-
-    // A warning or error keeps its full time: the oldest other toast makes room, even when it is the new one.
-    private void DropOne()
-    {
-        for (int i = 0; i < _toasts.Count; i++)
-        {
-            if (_toasts[i].Tone is not (NoticeTone.Warning or NoticeTone.Error))
-            {
-                _toasts.RemoveAt(i);
-                return;
-            }
-        }
-
-        _toasts.RemoveAt(0);
-    }
-
-    /// <summary>Gets the box of toast <paramref name="index"/>, ending at <paramref name="rightEdge"/>.</summary>
-    internal static RectangleF BoxRect(float width, float rightEdge, float topY, int index) =>
-        new(rightEdge - width, topY + (index * RowPitch), width, BoxHeight);
-
-    public void Step(float frameDt)
-    {
-        for (int i = _toasts.Count - 1; i >= 0; i--)
-        {
-            NotificationToast toast = _toasts[i];
-            float rem = toast.RemainingSeconds - frameDt;
-            if (rem <= 0f)
-            {
-                _toasts.RemoveAt(i);
-            }
-            else
-            {
-                _toasts[i] = toast with
-                {
-                    RemainingSeconds = rem,
-                    Age = toast.Age + frameDt,
-                    SlideAge = toast.SlideAge + frameDt,
-                    PulseAge = toast.PulseAge + frameDt,
-                };
-            }
-        }
-
-        // A toast whose place changed starts moving from where it shows now.
-        for (int i = 0; i < _toasts.Count; i++)
-        {
-            NotificationToast toast = _toasts[i];
-            if (toast.Row != i)
-            {
-                _toasts[i] = toast with { FromRow = toast.ShownRow, Row = i, SlideAge = 0f };
-            }
-        }
-    }
+    /// <summary>Lays the toasts out in <paramref name="font"/>; drawing does this, and costs nothing when nothing changed.</summary>
+    internal void Arrange(BitmapFont font) => _layout.Arrange(_queue.Toasts, _queue.Revision, font);
 
     /// <summary>Gets how far right of its place toast <paramref name="index"/> still is, in whole pixels.</summary>
     internal float SlideX(int index) => this.ReduceMotion
         ? 0f
-        : MathF.Round(SlideInPixels * (1f - UiMotion.EaseOutBack(_toasts[index].Age / EnterSeconds)));
+        : MathF.Round(SlideInPixels * (1f - UiMotion.EaseOutBack(_queue.Toasts[index].Age / EnterSeconds)));
 
-    /// <summary>Gets the row, counted from the top, toast <paramref name="index"/> shows at; between rows while a gap closes.</summary>
-    internal float ShownRow(int index) => this.ReduceMotion ? index : _toasts[index].ShownRow;
+    /// <summary>Gets how far under the first place toast <paramref name="index"/> shows; between places while a gap closes.</summary>
+    internal float ShownTop(int index)
+    {
+        ToastPlace place = _queue.Toasts[index].Place;
+        return this.ReduceMotion ? place.Top : place.ShownTop;
+    }
 
     /// <summary>Gets how much larger than its size a repeated toast's plate is now; 1 at rest.</summary>
     internal float Pulse(int index)
     {
-        float t = _toasts[index].PulseAge / EnterSeconds;
+        float t = _queue.Toasts[index].PulseAge / EnterSeconds;
         return this.ReduceMotion || t >= 1f ? 1f : 1f + (PulseScale * MathF.Sin(MathF.PI * t));
     }
 
     /// <summary>Gets how opaque toast <paramref name="index"/> is: it fades in as it arrives and out at the end.</summary>
     internal float Opacity(int index)
     {
-        NotificationToast toast = _toasts[index];
+        Toast toast = _queue.Toasts[index];
         float arrived = Math.Clamp(toast.Age / (EnterSeconds * 0.6f), 0f, 1f);
         return toast.RemainingSeconds >= LeaveSeconds ? arrived : arrived * (1f - UiMotion.EaseInCubic(1f - (toast.RemainingSeconds / LeaveSeconds)));
     }
 
+    /// <summary>Gets the plate of toast <paramref name="index"/>, as arranged, in a stack that ends at <paramref name="rightEdge"/>.</summary>
+    internal RectangleF Box(int index, float rightEdge, float topY) =>
+        new(
+            rightEdge + this.SlideX(index) - _layout.Width,
+            topY + MathF.Round(this.ShownTop(index)),
+            _layout.Width,
+            _queue.Toasts[index].Place.Height);
+
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, float rightEdge, float topY)
     {
-        float width = this.Width(font);
-        for (int i = 0; i < _toasts.Count; i++)
+        this.Arrange(font);
+        for (int i = 0; i < this.Count; i++)
         {
-            RectangleF box = this.Box(width, rightEdge, topY, i);
+            RectangleF box = this.Box(i, rightEdge, topY);
             float grow = this.Pulse(i) - 1f;
             if (grow > 0f)
             {
                 float x = MathF.Round(box.Width * grow * 0.5f);
-                float y = MathF.Round(box.Height * grow * 0.5f);
+                float y = MathF.Round(BoxHeight * grow * 0.5f);
                 box = new RectangleF(box.X - x, box.Y - y, box.Width + (x * 2f), box.Height + (y * 2f));
             }
 
-            HudPlate.Draw(spriteBatch, skin, in box, edge: EdgeFor(_toasts[i].Tone), opacity: this.Opacity(i));
+            HudPlate.Draw(spriteBatch, skin, in box, edge: EdgeFor(_queue.Toasts[i].Tone), opacity: this.Opacity(i));
         }
     }
 
-    /// <summary>Draws each toast's glyph: a tick, a triangle, a cross or a dot.</summary>
+    /// <summary>Draws each toast's glyph beside its first line: a tick, a triangle, a cross or a dot.</summary>
     public void DrawGeometry(GeometryBatch batch, BitmapFont font, float rightEdge, float topY)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        float width = this.Width(font);
-        for (int i = 0; i < _toasts.Count; i++)
+        this.Arrange(font);
+        for (int i = 0; i < this.Count; i++)
         {
-            RectangleF box = this.Box(width, rightEdge, topY, i);
-            NoticeTone tone = _toasts[i].Tone;
+            RectangleF box = this.Box(i, rightEdge, topY);
+            NoticeTone tone = _queue.Toasts[i].Tone;
             ColorRgba color = EdgeFor(tone).WithAlphaFactor(this.Opacity(i));
             float x = box.X + GlyphX;
-            float y = box.Y + ((box.Height - GlyphSize) * 0.5f);
+            float y = box.Y + ((BoxHeight - GlyphSize) * 0.5f);
             switch (tone)
             {
                 case NoticeTone.Success:
@@ -260,66 +184,24 @@ internal sealed class ToastFeedWidget
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont boxFont, BitmapFont font, float rightEdge, float topY)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, float rightEdge, float topY)
     {
-        float width = this.Width(boxFont);
-        for (int i = 0; i < _toasts.Count; i++)
+        this.Arrange(font);
+        for (int i = 0; i < this.Count; i++)
         {
-            NotificationToast toast = _toasts[i];
+            Toast toast = _queue.Toasts[i];
             float opacity = this.Opacity(i);
-            RectangleF box = this.Box(width, rightEdge, topY, i);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
-                spriteBatch,
-                font,
-                toast.Display,
-                new Vector2(box.X + TextX, box.Y + 4f),
-                box.Width - TextX - TextRight,
-                TextFor(toast.Tone).WithAlphaFactor(opacity),
-                UiPalette.TextOutline.WithAlphaFactor(opacity),
-                1f);
-        }
-    }
-
-    private RectangleF Box(float width, float rightEdge, float topY, int index) =>
-        BoxRect(width, rightEdge + this.SlideX(index), topY + MathF.Round(this.ShownRow(index) * RowPitch), 0);
-
-    // One width for the whole stack: the widest line, within the limits.
-    private float Width(BitmapFont font)
-    {
-        if (!ReferenceEquals(_cachedFont, font))
-        {
-            _cachedFont = font;
-            Array.Clear(_cachedDisplays);
-        }
-
-        float widest = MinWidth;
-        for (int i = 0; i < _toasts.Count; i++)
-        {
-            string text = _toasts[i].Display;
-            if (!string.Equals(_cachedDisplays[i], text, StringComparison.Ordinal))
+            RectangleF box = this.Box(i, rightEdge, topY);
+            ColorRgba color = TextFor(toast.Tone).WithAlphaFactor(opacity);
+            ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
+            float width = box.Width - TextX - TextRight;
+            Vector2 at = new(box.X + TextX, box.Y + TextTop);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, toast.Place.Lines.First, at, width, color, outline, 1f);
+            if (toast.Place.Lines.Lines > 1)
             {
-                _cachedDisplays[i] = text;
-                _cachedBoxWidths[i] = MathF.Ceiling(font.MeasureString(text, TextLayoutOptions.Default, 1f).Width) + TextX + TextRight;
+                at.Y += _layout.LinePitch;
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, toast.Place.Lines.Second, at, width, color, outline, 1f);
             }
-
-            widest = MathF.Max(widest, _cachedBoxWidths[i]);
         }
-
-        return MathF.Min(widest, MaxWidth);
-    }
-
-    private readonly record struct NotificationToast(string Message, string Display, NoticeTone Tone, int Repeats, float RemainingSeconds)
-    {
-        public float Age { get; init; }
-
-        public int Row { get; init; }
-
-        public float FromRow { get; init; }
-
-        public float SlideAge { get; init; }
-
-        public float PulseAge { get; init; }
-
-        public float ShownRow => this.FromRow + ((this.Row - this.FromRow) * UiMotion.EaseOutCubic(this.SlideAge / EnterSeconds));
     }
 }

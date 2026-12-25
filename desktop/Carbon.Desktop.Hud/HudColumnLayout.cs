@@ -82,6 +82,10 @@ internal static class HudColumnLayout
     internal static float GetStackBottom(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
         statusRows > 0 ? GetStatusStripRect(viewportWidth, showMinimap, statusRows, columnInset).Bottom : GetColumnBottom(viewportWidth, showMinimap, columnInset);
 
+    /// <summary>Gets the line the column's cards end above: the top of the hotbar, less the gap.</summary>
+    internal static float GetColumnFloor(int viewportWidth, int viewportHeight) =>
+        HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight).Y - Gap;
+
     /// <summary>Gets a card of the column: <see cref="ColumnWidth"/> wide with its right edge at the margin.</summary>
     internal static RectangleF GetCardRect(int viewportWidth, float top, float height) =>
         new(viewportWidth - EdgeMargin - ColumnWidth, top, ColumnWidth, height);

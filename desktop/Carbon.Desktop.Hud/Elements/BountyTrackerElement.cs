@@ -9,12 +9,23 @@ namespace Carbon.Desktop.Hud.Elements;
 internal sealed class BountyTrackerElement(HudColumn column) : HudElementView
 {
     private readonly BountyTrackerWidget _widget = new();
+    private readonly HudColumnMoreNote _note = new();
 
     internal override HudElement Element => HudElement.BountyTracker;
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, column.BountyTrackerTop(f.World, f.ViewportWidth));
+    internal override void Step(in HudStep step) =>
+        column.Fit.SetBounties(BountyTrackerWidget.Rows(step.World), step.World.AuthoritativeTimeHour is not null);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, column.BountyTrackerTop(f.World, f.ViewportWidth));
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        HudColumnFit fit = column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight);
+        _widget.DrawSkin(spriteBatch, f.Skin, f.World, fit, f.ViewportWidth);
+    }
+
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        HudColumnFit fit = column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight);
+        _widget.DrawText(spriteBatch, f.Font, f.World, fit, f.ViewportWidth);
+        _note.Draw(spriteBatch, f.Font, f.ViewportWidth, fit.NoteTop, fit.More);
+    }
 }

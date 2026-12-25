@@ -1,0 +1,88 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Buffers.Binary;
+using System.IO;
+using System.IO.Compression;
+using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Rendering.Capture;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The screenshot key keeps every picture: a new PNG each time, and a word when none could be written.</summary>
+[Collection("GameText")]
+public sealed class ScreenshotTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("carbon-shots").FullName;
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    [Fact]
+    public async Task TwoPicturesOfOneSecond_AreTwoFiles_AndEachNoticeNamesItsOwn()
+    {
+        string folder = Path.Combine(_root, "screenshots");
+        ScreenshotKeeper keeper = new(new PictureFolder(folder), new Stopped());
+
+        keeper.Keep(Picture());
+        keeper.Keep(Picture());
+        await keeper.Writing.ConfigureAwait(true);
+
+        File.Exists(Path.Combine(folder, "2026-03-04_05-06-07.png")).Should().BeTrue();
+        File.Exists(Path.Combine(folder, "2026-03-04_05-06-07_2.png")).Should().BeTrue();
+        keeper.TryTakeNotice(out HudNotice first).Should().BeTrue();
+        first.Tone.Should().Be(NoticeTone.Success);
+        first.Text.Should().Contain("2026-03-04_05-06-07.png");
+        keeper.TryTakeNotice(out HudNotice second).Should().BeTrue();
+        second.Text.Should().Contain("2026-03-04_05-06-07_2.png");
+    }
+
+    [Fact]
+    public async Task FolderThatCannotBeWritten_IsSaidSo()
+    {
+        string file = Path.Combine(_root, "not-a-folder");
+        await File.WriteAllTextAsync(file, "taken").ConfigureAwait(true);
+        ScreenshotKeeper keeper = new(new PictureFolder(file), new Stopped());
+
+        keeper.Keep(Picture());
+        await keeper.Writing.ConfigureAwait(true);
+
+        keeper.TryTakeNotice(out HudNotice notice).Should().BeTrue();
+        notice.Tone.Should().Be(NoticeTone.Error);
+    }
+
+    [Fact]
+    public void Png_HoldsTheSizeAndEveryPixel()
+    {
+        byte[] png = PngEncoder.Encode(Picture());
+
+        BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)).Should().Be(2);
+        BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)).Should().Be(2);
+        int length = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(33));
+        using ZLibStream zlib = new(new MemoryStream(png, 41, length), CompressionMode.Decompress);
+        using MemoryStream raw = new();
+        zlib.CopyTo(raw);
+        raw.ToArray().Should().Equal(0, 1, 2, 3, 4, 5, 6, 0, 7, 8, 9, 10, 11, 12);
+    }
+
+    [Fact]
+    public void Pixels_ReadFromTheBottomUp_AreKeptTopRowFirst()
+    {
+        byte[] pixels = [1, 1, 2, 2, 3, 3];
+
+        FrameReader.FlipRows(pixels, stride: 2);
+
+        pixels.Should().Equal(3, 3, 2, 2, 1, 1);
+    }
+
+    private static FramePicture Picture() => new(2, 2, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+
+    private sealed class Stopped : TimeProvider
+    {
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
+        public override DateTimeOffset GetUtcNow() => new(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
+    }
+}

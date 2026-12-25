@@ -58,8 +58,8 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
     public float QuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
         this.WorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? WorldBossWidget.Height + HudColumnLayout.Gap : 0f);
 
-    /// <summary>Gets or sets the height of the pinned recipes' card; 0 while it does not show.</summary>
-    public float PinnedHeight { get; set; }
+    /// <summary>Gets which pinned recipes and bounty rows end above the hotbar.</summary>
+    public HudColumnFit Fit { get; } = new();
 
     /// <summary>Gets or sets the height of the quest card; 0 while it does not show.</summary>
     public float QuestHeight { get; set; }
@@ -68,7 +68,13 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
     public float PinnedTrackerTop(IWorldReadModel world, int viewportWidth) =>
         this.QuestTrackerTop(world, viewportWidth) + (this.QuestHeight > 0f ? this.QuestHeight + HudColumnLayout.Gap : 0f);
 
-    // The bounty rows start under the pinned recipes.
-    public float BountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
-        this.PinnedTrackerTop(world, viewportWidth) + (this.PinnedHeight > 0f ? this.PinnedHeight + HudColumnLayout.Gap : 0f);
+    /// <summary>Lays out the pinned recipes and the bounty rows for this viewport.</summary>
+    public HudColumnFit Arrange(IWorldReadModel world, int viewportWidth, int viewportHeight)
+    {
+        float cardAbove = this.QuestHeight > 0f ? this.QuestTrackerTop(world, viewportWidth)
+            : world.WorldBoss.IsShown ? this.WorldBossTop(world, viewportWidth)
+            : this.TreasureTrackerTop(viewportWidth);
+        this.Fit.Arrange(this.PinnedTrackerTop(world, viewportWidth), HudColumnLayout.GetColumnFloor(viewportWidth, viewportHeight), cardAbove);
+        return this.Fit;
+    }
 }
