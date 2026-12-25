@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
@@ -106,6 +107,25 @@ public sealed class MinimapTests
     }
 
     [Fact]
+    public void Prepare_OneChunk_UploadsItsBakedGroundAsAPictureWithNoFog()
+    {
+        ProceduralWorldGenerator generator = new(Seed);
+        ChunkWorld2D world = new(generator);
+        world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
+        RecordingSink sink = new();
+
+        new MinimapTerrainCache().Prepare(world, null, (0, 0, 0, 0), sink, 1).Should().Be(1);
+
+        world.TryGetChunk(0, 0, out Chunk2D? chunk).Should().BeTrue();
+        byte[] ground = new byte[ChunkPicture.PixelByteCount];
+        byte[] biomes = new byte[Chunk2D.Size * Chunk2D.Size];
+        ChunkBaker.Bake(chunk!, world, null, ground, biomes);
+        byte[] expected = new byte[ChunkPicture.PixelByteCount];
+        ChunkPicture.Compose(new ChunkGround(ground, biomes, 0, 0, ExploredNeighbours.All), expected);
+        sink.Last.Should().Equal(expected);
+    }
+
+    [Fact]
     public void Collect_ActorJustOutsideTheMapEdge_IsNotClampedOntoTheMap()
     {
         Vector2 player = new(0.5f * TileSize, 0.5f * TileSize);
@@ -183,12 +203,12 @@ public sealed class MinimapTests
     }
 
     [Fact]
-    public void Prepare_BakedPixels_InlandTilesUseThePaletteWithCliffContoursAcrossChunkEdges()
+    public void Prepare_BakedPixels_InlandTilesUseThePaletteWithLedgesAcrossChunkEdges()
     {
         ChunkWorld2D world = StreamedWorld(out (int X, int Y) centre);
-        RecordingSink sink = new();
-        new MinimapTerrainCache().Prepare(world, null, (centre.X, centre.Y, centre.X, centre.Y), sink, 1).Should().Be(1);
         world.TryGetChunk(centre.X, centre.Y, out Chunk2D? chunk).Should().BeTrue();
+        byte[] baked = new byte[Chunk2D.Size * Chunk2D.Size * 4];
+        ChunkBaker.Bake(chunk!, world, null, baked);
 
         int checkedTiles = 0;
         for (int ly = 0; ly < Chunk2D.Size; ly++)
@@ -203,9 +223,15 @@ public sealed class MinimapTests
                 }
 
                 MapTile tile = chunk!.GetTile(lx, ly);
-                ColorRgba expected = MinimapPalette.GetTileColor(
-                    in tile, world.PeekTileAtWorld(wx, wy - 1).HeightLevel, null, world.PeekTileAtWorld(wx - 1, wy).HeightLevel);
-                Pixel(sink.Last, lx, ly).Should().Be(expected, $"tile ({lx},{ly})");
+                LedgeHeights heights = new(
+                    world.PeekTileAtWorld(wx, wy - 1).HeightLevel,
+                    world.PeekTileAtWorld(wx, wy - 2).HeightLevel,
+                    world.PeekTileAtWorld(wx - 1, wy).HeightLevel,
+                    world.PeekTileAtWorld(wx - 2, wy).HeightLevel,
+                    world.PeekTileAtWorld(wx, wy + 1).HeightLevel,
+                    world.PeekTileAtWorld(wx + 1, wy).HeightLevel);
+                ColorRgba expected = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, wx, wy);
+                Pixel(baked, lx, ly).Should().Be(expected, $"tile ({lx},{ly})");
                 checkedTiles++;
             }
         }
@@ -241,7 +267,7 @@ public sealed class MinimapTests
             for (int cx = Chunk2D.ToChunkCoord(village.TileX) - 2; cx <= Chunk2D.ToChunkCoord(village.TileX) + 2; cx++)
             {
                 world.TryGetChunk(cx, cy, out Chunk2D? chunk).Should().BeTrue();
-                MinimapPalette.BakeChunk(chunk!, world, null, pixels);
+                ChunkBaker.Bake(chunk!, world, null, pixels);
                 for (int ly = 1; ly < Chunk2D.Size - 1; ly++)
                 {
                     for (int lx = 1; lx < Chunk2D.Size - 1; lx++)
@@ -261,7 +287,14 @@ public sealed class MinimapTests
                         if (!IsWater(tile) && (IsWater(chunk.GetTile(lx + 1, ly)) || IsWater(chunk.GetTile(lx - 1, ly)) ||
                             IsWater(chunk.GetTile(lx, ly + 1)) || IsWater(chunk.GetTile(lx, ly - 1))))
                         {
-                            ColorRgba plain = MinimapPalette.GetTileColor(in tile, chunk.GetTile(lx, ly - 1).HeightLevel, null, chunk.GetTile(lx - 1, ly).HeightLevel);
+                            LedgeHeights heights = new(
+                                chunk.GetTile(lx, ly - 1).HeightLevel,
+                                world.PeekTileAtWorld(wx, wy - 2).HeightLevel,
+                                chunk.GetTile(lx - 1, ly).HeightLevel,
+                                world.PeekTileAtWorld(wx - 2, wy).HeightLevel,
+                                chunk.GetTile(lx, ly + 1).HeightLevel,
+                                chunk.GetTile(lx + 1, ly).HeightLevel);
+                            ColorRgba plain = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, wx, wy);
                             (pixel.R + pixel.G + pixel.B).Should().BeLessThan(plain.R + plain.G + plain.B, $"shore tile ({wx},{wy}) is shaded");
                             shore++;
                         }
@@ -337,19 +370,6 @@ public sealed class MinimapTests
                 distance.Should().BeGreaterThan(36, $"{biomes[i]} and {biomes[j]} must read differently on the minimap");
             }
         }
-    }
-
-    [Fact]
-    public void GetArrow_Facing_PointsTheTipThatWay()
-    {
-        Vector2 c = new(50f, 50f);
-        (Vector2 east, _, _) = MinimapRadarWidget.GetArrow(c, new Vector2(3f, 0f));
-        (Vector2 north, _, _) = MinimapRadarWidget.GetArrow(c, new Vector2(0f, -1f));
-        (Vector2 unknown, _, _) = MinimapRadarWidget.GetArrow(c, Vector2.Zero);
-
-        east.Should().Be(new Vector2(57f, 50f));
-        north.Should().Be(new Vector2(50f, 43f));
-        unknown.Y.Should().BeGreaterThan(c.Y, "no facing yet: the arrow points south like the idle character");
     }
 
     [Fact]

@@ -32,7 +32,7 @@ How the windows of quests, knowledge and people use those parts. Every list is r
 3. **Rewards are cells** with the item card, then money and experience, as in the quest book, the tower and the rift.
 4. **Quest book**: the finished quests and the current one by chapter on the left, the letter of the chosen one on the right. Later quests are not listed.
 5. **Settings**: 36 u rows with a check box or the value at the right end; the controls page has a key cap in each row. A volume slider follows the pointer while the button is held, over a world as in the menu, and is written once, when the drag ends.
-6. **World map**: the legend is closed at first and the side panel shows only when it has something to say.
+6. **World map**: the legend is closed at first and the side panel shows only when it has something to say. The land is drawn in square cells with small signs; the unexplored is a dark plate with clouds and a ragged edge. Marks and names follow one rank order (hero, guided or chosen pin, quest and ping, boss, party, place, other pins, townsfolk, monsters), here and on the minimap; a name that would cover a mark or another name is left out. Reduce Motion, Reduce Flashes and Low quality hold the map still.
 
 ## Keyboard
 
