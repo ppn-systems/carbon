@@ -60,11 +60,11 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void FurnaceCloseCross_IsHitWhereItIsDrawn()
     {
-        (float ox, float oy) = FurnaceLayout.Origin(Width, Height);
-        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, FurnaceLayout.PanelW, FurnaceLayout.PanelH));
+        FurnaceLayout layout = FurnaceLayout.For(Width, Height);
+        RectangleF drawn = UiWindowFrame.CloseRect(layout.Window);
 
-        FurnaceLayout.HitTest(Center(drawn), Width, Height, out _).Should().Be(FurnaceTarget.Close);
-        FurnaceLayout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), Width, Height, out _).Should().Be(FurnaceTarget.Close);
+        layout.HitTest(Center(drawn), out _).Should().Be(FurnaceTarget.Close);
+        layout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), out _).Should().Be(FurnaceTarget.Close);
     }
 
     [Fact]
