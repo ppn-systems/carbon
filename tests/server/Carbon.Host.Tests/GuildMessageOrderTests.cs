@@ -11,6 +11,7 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Contracts.Social;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -270,7 +271,7 @@ public sealed class GuildMessageOrderTests
         public Script()
         {
             Recorder recorder = new(this);
-            TimeProvider time = new FixedTime();
+            TimeProvider time = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
             _chat = new ChatParts(new ChatRules(), recorder, null, () => 7UL, time);
             this.Social = new SocialService(
                 new SocialRules(), recorder, _chat.Notices, new ChatProfanityMask([]), recorder, () => 0L, _chat.BlockLists, Substitute.For<IGoldFeeCollector>(), time);
@@ -316,11 +317,6 @@ public sealed class GuildMessageOrderTests
         private static string List(ReadOnlySpan<ulong> ids) => string.Join(',', ids.ToArray());
 
         private static string Members(IEnumerable<GuildMemberRecord> members) => string.Join(',', members.Select(m => $"{m.Name}={m.Rank}"));
-
-        private sealed class FixedTime : TimeProvider
-        {
-            public override DateTimeOffset GetUtcNow() => new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
-        }
 
         private sealed class Recorder(Script script) : ISocialOutboundSink, IChatOutboundSink, ISocialStore
         {

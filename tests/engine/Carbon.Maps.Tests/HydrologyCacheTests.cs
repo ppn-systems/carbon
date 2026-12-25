@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Maps.Generators;
@@ -210,39 +212,97 @@ public sealed class HydrologyCacheTests
     [Fact]
     public void StopBackgroundBuilds_WithBuildsQueuedAndRunning_StopsThemAllAndLeavesNoUnobservedException()
     {
-        // ADR-045 D10.
-        List<Exception> unobserved = [];
+        // ADR-045 D10. A task that faulted and was never observed is raised when it is collected. Only the failures of
+        // this cache count, so a task of anything else in the process cannot fail the test.
+        ConcurrentQueue<Exception> unobserved = [];
         void OnUnobserved(object? sender, UnobservedTaskExceptionEventArgs e)
         {
-            lock (unobserved)
+            foreach (Exception failure in e.Exception.InnerExceptions.Where(IsOfThisCache))
             {
-                unobserved.Add(e.Exception);
+                unobserved.Enqueue(failure);
             }
         }
 
         TaskScheduler.UnobservedTaskException += OnUnobserved;
         try
         {
-            RiverNetwork network = Create(maxCachedRegions: 128);
-            network.Prewarm(RegionCentre(200), RegionCentre(200), RiverNetwork.RegionSize * 3, stream: 1UL);
-            network.Regions.PendingBuilds.Should().BeGreaterThan(0, "the prewarm queued background builds");
-
-            network.StopBackgroundBuilds(s_timeout).Should().BeTrue("every build finished or was skipped");
-            network.Regions.PendingBuilds.Should().Be(0);
-            network.Regions.RegionBuilds.Should().BeLessThan(49, "builds not started before the stop were skipped");
-
+            StopWithBuildsQueuedAndRunning();
             GC.Collect();
             GC.WaitForPendingFinalizers();
             GC.Collect();
-            lock (unobserved)
-            {
-                unobserved.Should().BeEmpty("every background build was observed");
-            }
+            unobserved.Should().BeEmpty("the network observes each of its builds itself");
         }
         finally
         {
             TaskScheduler.UnobservedTaskException -= OnUnobserved;
         }
+    }
+
+    private static bool IsOfThisCache(Exception failure) =>
+        failure.StackTrace?.Contains(typeof(RiverRegionCache).FullName!, StringComparison.Ordinal) == true;
+
+    // Kept out of the test so that nothing still holds the network's tasks when they are collected.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void StopWithBuildsQueuedAndRunning()
+    {
+        // Every build waits at the gate. The first set all start; the pool is then capped below what is already running,
+        // so the second set waits for a thread when the stop arrives. A worker busy elsewhere may still take one of the
+        // second set before that, so what had started is read at the stop.
+        int cap = Environment.ProcessorCount;
+        int rings = 1;
+        while (((2 * rings) + 1) * ((2 * rings) + 1) <= cap)
+        {
+            rings++;
+        }
+
+        int perSet = ((2 * rings) + 1) * ((2 * rings) + 1);
+        ThreadPool.GetMinThreads(out int minWorkers, out int minIo);
+        ThreadPool.GetMaxThreads(out int maxWorkers, out int maxIo);
+        using GatedTerrain terrain = new(new ElevationStage(Seed, Frequency));
+        try
+        {
+            ThreadPool.SetMinThreads(Math.Max(minWorkers, perSet * 4), minIo).Should().BeTrue();
+            RiverNetwork network = new(Seed, terrain, maxCachedRegions: 128);
+            network.Prewarm(RegionCentre(200), RegionCentre(200), RiverNetwork.RegionSize * rings, stream: 1UL);
+            SpinWait.SpinUntil(() => network.Regions.RegionBuilds == perSet, s_timeout).Should().BeTrue("every build of the first set starts");
+
+            ThreadPool.SetMinThreads(cap, minIo).Should().BeTrue();
+            ThreadPool.SetMaxThreads(cap, maxIo).Should().BeTrue();
+            network.Prewarm(RegionCentre(400), RegionCentre(400), RiverNetwork.RegionSize * rings, stream: 2UL);
+            network.Regions.PendingBuilds.Should().Be(perSet * 2);
+
+            network.StopBackgroundBuilds(TimeSpan.Zero).Should().BeFalse("the running builds are still at the gate");
+            int started = network.Regions.RegionBuilds;
+            started.Should().BeLessThan(perSet * 2, "builds of the second set still wait for a thread");
+            _ = ThreadPool.SetMaxThreads(maxWorkers, maxIo);
+            terrain.Open();
+
+            SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, s_timeout).Should().BeTrue("every build finishes or is skipped");
+            network.Regions.RegionBuilds.Should().Be(started, "no build that had not started is started after the stop");
+            network.StopBackgroundBuilds(s_timeout).Should().BeTrue();
+        }
+        finally
+        {
+            terrain.Open();
+            _ = ThreadPool.SetMaxThreads(maxWorkers, maxIo);
+            _ = ThreadPool.SetMinThreads(minWorkers, minIo);
+        }
+    }
+
+    // The relief the builds route over, held back until the test opens it.
+    private sealed class GatedTerrain(IRoutingTerrain relief) : IRoutingTerrain, IDisposable
+    {
+        private readonly ManualResetEventSlim _open = new();
+
+        public float SampleRoutingElevation(int worldX, int worldY)
+        {
+            _open.Wait(s_timeout);
+            return relief.SampleRoutingElevation(worldX, worldY);
+        }
+
+        public void Open() => _open.Set();
+
+        public void Dispose() => _open.Dispose();
     }
 
     private static RiverNetwork Create(int maxCachedRegions) =>

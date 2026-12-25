@@ -45,7 +45,8 @@ public sealed class AnsweredInvitationTests : IDisposable
     public AnsweredInvitationTests()
     {
         _session = _world.Inner;
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         _duels = new DuelInteraction(_world, _hud, new DesktopOptions());
         _trade = new PlayerTradeInteraction(_world, _hud, new DesktopOptions());
         _party = new PartyInteraction(_world, _hud, new DesktopOptions());

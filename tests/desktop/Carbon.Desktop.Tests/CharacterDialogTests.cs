@@ -50,7 +50,8 @@ public sealed class CharacterDialogTests : IDisposable
         _session.Inner.Progression.Returns(_progression);
         _session.Inner.LocalPlayerPower.Returns(1_000_000UL);
         _session.Inner.LocalPlayerPotential.Returns(10_000_000UL);
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         _hud.CharacterTab.Time = _clock;
     }
 
@@ -80,11 +81,11 @@ public sealed class CharacterDialogTests : IDisposable
     {
         UiDialogLayout dialog = Dialog(stepper: true);
         this.Press(Plus(Attack));
-        _clock.Advance(0.1);
+        _clock.Advance(TimeSpan.FromSeconds(0.1));
         this.Press(dialog.Confirm);
         _controller.ReceivedCalls().Should().BeEmpty();
 
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         this.Press(dialog.Plus);
         this.Press(dialog.Plus);
         this.Press(dialog.Minus);
@@ -102,7 +103,7 @@ public sealed class CharacterDialogTests : IDisposable
         _session.Inner.LocalPlayerPotential.Returns(cost.ComputeBatchCost(0U, 7) + 1UL);
         UiDialogLayout dialog = Dialog(stepper: true);
         this.Press(Plus(Attack));
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
 
         this.Press(dialog.Max);
         this.Press(dialog.Confirm);
@@ -135,7 +136,7 @@ public sealed class CharacterDialogTests : IDisposable
         UiDialogLayout dialog = Dialog(stepper: false);
         this.Press(CharacterSheetLayout.For(Width, Height).RespecButton);
         _hud.CharacterTab.IsCharacterRespecPopupOpen.Should().BeTrue();
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         this.Press(dialog.Confirm);
         _controller.ReceivedCalls().Should().BeEmpty("there is no elixir");
 

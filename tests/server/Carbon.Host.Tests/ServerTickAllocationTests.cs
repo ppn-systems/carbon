@@ -66,7 +66,7 @@ public sealed class ServerTickAllocationTests(ITestOutputHelper output)
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 8,
             weather: rules,
-            time: new FixedTime(DateTimeOffset.UnixEpoch.AddSeconds(period * 86400)));
+            time: new ManualClock(DateTimeOffset.UnixEpoch.AddSeconds(period * 86400)));
         for (int i = 0; i < WarmupTicks; i++)
         {
             harness.Step();
@@ -77,10 +77,5 @@ public sealed class ServerTickAllocationTests(ITestOutputHelper output)
         output.WriteLine($"storm: {window.BytesPerIteration:F1} B/tick ({window})");
 
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(MaxBytesPerTick, $"a storm is part of the hot path ({window})");
-    }
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 }

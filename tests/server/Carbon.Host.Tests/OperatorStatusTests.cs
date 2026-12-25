@@ -91,7 +91,7 @@ public sealed partial class OperatorStatusTests
     [Fact]
     public void RecordTick_AllocatesNothing()
     {
-        TickStatistics statistics = new(TickRate, TimeProvider.System);
+        TickStatistics statistics = new(TickRate, new ManualClock());
         for (int i = 0; i < 100; i++)
         {
             statistics.RecordTick(statistics.Timestamp());

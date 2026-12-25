@@ -9,7 +9,6 @@ using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -17,6 +16,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -38,13 +38,14 @@ public sealed class WorldMapWindowTests : IDisposable
 
     public WorldMapWindowTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
         _widget = new WorldMapModalWidget(Substitute.For<IGraphicsDevice>()) { Time = _clock };
         _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
         _hud.Input.OpenWorldMapModal(_world);
     }
 
-    private ExploredMapArchive Archive => _hud.Explored;
+    private ExploredMap Explored => _hud.Explored;
 
     private WorldMapUiState Map => _state.WorldMap;
 
@@ -74,9 +75,9 @@ public sealed class WorldMapWindowTests : IDisposable
     [Fact]
     public void TheWheelOverThePinList_ShowsLaterAndEarlierRowsAndStopsAtBothEnds()
     {
-        for (int i = 0; i < ExploredMapArchive.MaxPins; i++)
+        for (int i = 0; i < MapPinEntry.MaxPerMap; i++)
         {
-            _ = this.Archive.AddPin(i, i, MapPinIconKind.Target, $"Pin {i}");
+            _ = this.Explored.Pins.Add(i, i, MapPinIconKind.Target, $"Pin {i}");
         }
 
         Vector2 over = this.Panel().List.Bounds.Center;
@@ -100,7 +101,7 @@ public sealed class WorldMapWindowTests : IDisposable
         this.Map.ShowLegend.Should().BeFalse();
         this.Panel().Bounds.Height.Should().Be(0f, "there is no pin, no death and nothing chosen");
 
-        _ = this.Archive.AddPin(3f, 3f, MapPinIconKind.Home, "Camp");
+        _ = this.Explored.Pins.Add(3f, 3f, MapPinIconKind.Home, "Camp");
 
         this.Panel().Bounds.Height.Should().BeInRange(1f, 120f, "one saved pin needs one row, not a full column");
     }
@@ -108,47 +109,47 @@ public sealed class WorldMapWindowTests : IDisposable
     [Fact]
     public void DeletingAPin_AsksFirstFromTheInspectorAndFromTheRow()
     {
-        MapPinEntry first = this.Archive.AddPin(3f, 3f, MapPinIconKind.Home, "Camp")!;
-        MapPinEntry second = this.Archive.AddPin(5f, 5f, MapPinIconKind.Home, "Mine")!;
+        MapPinEntry first = this.Explored.Pins.Add(3f, 3f, MapPinIconKind.Home, "Camp")!;
+        MapPinEntry second = this.Explored.Pins.Add(5f, 5f, MapPinIconKind.Home, "Mine")!;
         this.Map.SelectPin(first);
         Vector2 button = this.Panel().DeleteButton.Center;
 
         this.Click(button);
         this.Click(button);
-        this.Archive.Pins.Should().HaveCount(2, "a double-click does not confirm");
-        _clock.Advance(1);
+        this.Explored.Pins.All.Should().HaveCount(2, "a double-click does not confirm");
+        _clock.Advance(TimeSpan.FromSeconds(1));
         this.Click(button);
-        this.Archive.FindPin(first.Id).Should().BeNull();
+        this.Explored.Pins.Find(first.Id).Should().BeNull();
 
         this.Panel().List.TryGetRect(0, out RectangleF row).Should().BeTrue();
         Vector2 cross = WorldMapSidePanel.RowDelete(in row).Center;
         this.Click(cross);
-        this.Archive.FindPin(second.Id).Should().NotBeNull();
-        _clock.Advance(1);
+        this.Explored.Pins.Find(second.Id).Should().NotBeNull();
+        _clock.Advance(TimeSpan.FromSeconds(1));
         this.Click(cross);
-        this.Archive.Pins.Should().BeEmpty();
+        this.Explored.Pins.All.Should().BeEmpty();
     }
 
     [Fact]
     public void ForgettingTheDeathMarker_AsksFirst()
     {
-        this.Archive.RecordDeathMarker(new Vector2(64f, 64f), 16f);
+        this.Explored.Way.RecordDeath(new Vector2(64f, 64f), 16f);
         this.Map.SelectedDeathMarker = true;
         Vector2 button = this.Panel().DeleteButton.Center;
 
         this.Click(button);
-        this.Archive.LastDeathTile.Should().NotBeNull();
-        _clock.Advance(1);
+        this.Explored.Way.LastDeathTile.Should().NotBeNull();
+        _clock.Advance(TimeSpan.FromSeconds(1));
         this.Click(button);
 
-        this.Archive.LastDeathTile.Should().BeNull();
+        this.Explored.Way.LastDeathTile.Should().BeNull();
     }
 
     // Telex: each replacement is backspaces then the new letters, as the input methods send it.
     [Fact]
     public void ThePinName_TakesVietnameseLettersAndShowsThemOnTheMap()
     {
-        MapPinEntry pin = this.Archive.AddPin(3f, 3f, MapPinIconKind.Home, "Camp")!;
+        MapPinEntry pin = this.Explored.Pins.Add(3f, 3f, MapPinIconKind.Home, "Camp")!;
         this.Map.SelectPin(pin, focusNameEditor: true, startBlankDraft: true);
         TextFieldBuffer field = _hud.Input.TextField!;
 
@@ -165,13 +166,13 @@ public sealed class WorldMapWindowTests : IDisposable
         }
 
         field.Text.Should().Be("đường");
-        this.Archive.FindPin(pin.Id)!.Name.Should().Be("đường");
+        this.Explored.Pins.Find(pin.Id)!.Name.Should().Be("đường");
     }
 
     private WorldMapSidePanel Panel()
     {
         WorldMapLayout layout = Layout;
-        return WorldMapSidePanel.For(in layout, this.Archive, this.Map);
+        return WorldMapSidePanel.For(in layout, this.Explored.Pins, this.Explored.Way, this.Map);
     }
 
     private bool Wheel(int notches, Vector2 mouse)
@@ -181,5 +182,5 @@ public sealed class WorldMapWindowTests : IDisposable
     }
 
     private void Click(Vector2 at) =>
-        _widget.HandleInput(at, leftClickPressed: true, leftMouseDown: false, rightClickPressed: false, this.Map, this.Archive, _world, Width, Height);
+        _widget.HandleInput(at, leftClickPressed: true, leftMouseDown: false, rightClickPressed: false, this.Map, this.Explored.Pins, this.Explored.Way, _world, Width, Height);
 }

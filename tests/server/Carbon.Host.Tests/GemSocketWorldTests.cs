@@ -19,10 +19,10 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Progression.Achievements;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -229,7 +229,7 @@ public sealed class GemSocketWorldTests
             }
 
             (await database.Accounts.TryCreateAsync(new AccountRecord(
-                fixture._accountId, $"gem-{fixture._accountId:N}"[..24], $"GEM-{fixture._accountId:N}"[..24], new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+                fixture._accountId, $"gem-{fixture._accountId:N}"[..24], $"GEM-{fixture._accountId:N}"[..24], new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }
@@ -259,7 +259,7 @@ public sealed class GemSocketWorldTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 Gold: gold);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             return record;

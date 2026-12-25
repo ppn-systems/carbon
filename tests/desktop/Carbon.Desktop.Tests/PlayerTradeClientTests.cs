@@ -15,6 +15,7 @@ using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -63,7 +64,7 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void Invites_ReplaceTheSameRequester_AndLeaveWhenTheRequestEnds()
     {
-        PlayerTradeSession session = new(() => null, new FixedClock(s_now));
+        PlayerTradeSession session = new(() => null, new ManualClock(s_now));
         using PlayerTradeInvite first = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
         using PlayerTradeInvite again = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
         using PlayerTradeInvite other = new() { RequesterNetworkId = 6, RequesterName = "Carol", ExpiresInSeconds = 20 };
@@ -84,7 +85,7 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void Status_OpensAndClosesTheTrade_ARefusalDoesNotCloseAnOpenTrade()
     {
-        PlayerTradeSession session = new(() => null, new FixedClock(s_now));
+        PlayerTradeSession session = new(() => null, new ManualClock(s_now));
         using PlayerTradeStatus open = new() { SessionId = 3, Phase = PlayerTradePhase.Open, PartnerNetworkId = 5, PartnerName = "Alice" };
         session.OnStatus(open);
         session.Active.Should().NotBeNull();
@@ -208,10 +209,5 @@ public sealed class PlayerTradeClientTests
         }
 
         return dir?.FullName ?? throw new InvalidOperationException("Carbon.slnx not found above the test output directory.");
-    }
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 }
