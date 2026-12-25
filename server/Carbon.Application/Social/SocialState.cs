@@ -35,8 +35,6 @@ internal sealed class SocialState : IDisposable
 
     public ISystemNoticeService Notices { get; }
 
-    public ISocialStore? Store => _store;
-
     public ILogger Logger => _logger;
 
     public Dictionary<ulong, SocialMember> ByConnection { get; } = [];
