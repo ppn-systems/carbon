@@ -59,7 +59,7 @@ internal sealed class WorldMapStatusPainter
         SpriteBatch spriteBatch,
         GameFontSet fonts,
         IWorldTerrainView world,
-        ExploredMapArchive archive,
+        ExploredChunks chunks,
         WorldMapUiState state,
         in WorldMapLayout layout,
         in WorldMapView view,
@@ -71,7 +71,7 @@ internal sealed class WorldMapStatusPainter
         bool under = plot.Contains(mouse, 2f);
         if (under)
         {
-            string readout = this.Readout(world, archive, view.ScreenToTile(mouse), out _);
+            string readout = this.Readout(world, chunks, view.ScreenToTile(mouse), out _);
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch, fonts.Ui, readout, at, room, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
@@ -94,11 +94,11 @@ internal sealed class WorldMapStatusPainter
     }
 
     /// <summary>Names the tile under the cursor: its place, the land there and, on a made world, how wild it is.</summary>
-    internal string Readout(IWorldTerrainView world, ExploredMapArchive archive, (float X, float Y) tile, out bool explored)
+    internal string Readout(IWorldTerrainView world, ExploredChunks chunks, (float X, float Y) tile, out bool explored)
     {
         int x = (int)MathF.Floor(tile.X);
         int y = (int)MathF.Floor(tile.Y);
-        explored = archive.TryGetExploredBiome(x, y, out BiomeKind biome);
+        explored = chunks.TryGetBiome(x, y, out BiomeKind biome);
         bool isProc = world.ChunkWorld.Generator is ProceduralWorldGenerator;
         byte zone = isProc ? Math.Min(world.GetZoneTier(x, y), (byte)(s_zoneKeys.Length - 1)) : (byte)0;
         return _readout.Get(

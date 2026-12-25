@@ -20,7 +20,6 @@ using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

@@ -92,4 +92,7 @@ public static class EntityOpCode
 
     /// <summary>The local player's stable and chosen pet (ADR-104).</summary>
     public const ushort PetStatus = 0x123E;
+
+    /// <summary>What another player does with their hands (ADR-135).</summary>
+    public const ushort PlayerActed = 0x123F;
 }

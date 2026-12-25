@@ -50,7 +50,8 @@ public sealed class PartyPingClientTests : IDisposable
         ChunkWorld2D world = new(new ProceduralWorldGenerator(11UL), tileSize: 32f);
         _session.ChunkWorld.Returns(world);
         _session.Parties.Returns(_sent);
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         _hud.Settings.ShowMinimap = true;
         _input = new WorldInteractionInput(
             _session,

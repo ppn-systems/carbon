@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -21,8 +22,8 @@ internal sealed class MistBands : IScenePart
             int drift = (int)(moment.Time * speed);
             for (int i = 0; i < 5; i++)
             {
-                int length = SceneHash.Range(seed, i, 50, 100);
-                int x = Mod((i * span / 5) + SceneHash.Range(seed, i + 8, 0, 40) + drift, span) - 90;
+                int length = CellHash.Range(seed, i, 50, 100);
+                int x = Mod((i * span / 5) + CellHash.Range(seed, i + 8, 0, 40) + drift, span) - 90;
                 int y = layout.Horizon - up;
                 canvas.Span(x + 12, x + length - 16, y - 1, s_mist);
                 canvas.Span(x, x + length, y, s_mist);

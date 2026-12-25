@@ -182,5 +182,6 @@ public sealed class ToastPlacementTests
     }
 
     private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap) =>
-        new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings { ShowMinimap = showMinimap });
+        new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings { ShowMinimap = showMinimap });
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -23,11 +24,11 @@ internal sealed class Fireflies : IScenePart
             for (int i = 0; i < PerGroup; i++)
             {
                 int seed = (g * 16) + i;
-                float t = moment.Time * (0.25f + (SceneHash.Value(seed, 121) * 0.3f));
-                float phase = SceneHash.Value(seed, 122) * MathF.Tau;
-                int x = layout.X(gx) + SceneHash.Range(seed, 123, -18, 18) + (int)MathF.Round(MathF.Sin(t + phase) * 6f);
-                int y = layout.Y(gy) + SceneHash.Range(seed, 124, -12, 12) + (int)MathF.Round(MathF.Cos((t * 1.4f) + phase) * 4f);
-                float lit = MathF.Max(0f, MathF.Sin((moment.Time * (0.9f + SceneHash.Value(seed, 125))) + phase));
+                float t = moment.Time * (0.25f + (CellHash.Value(seed, 121) * 0.3f));
+                float phase = CellHash.Value(seed, 122) * MathF.Tau;
+                int x = layout.X(gx) + CellHash.Range(seed, 123, -18, 18) + (int)MathF.Round(MathF.Sin(t + phase) * 6f);
+                int y = layout.Y(gy) + CellHash.Range(seed, 124, -12, 12) + (int)MathF.Round(MathF.Cos((t * 1.4f) + phase) * 4f);
+                float lit = MathF.Max(0f, MathF.Sin((moment.Time * (0.9f + CellHash.Value(seed, 125))) + phase));
                 if (lit <= 0.05f)
                 {
                     continue;

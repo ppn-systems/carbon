@@ -40,7 +40,8 @@ public sealed class QuickTradeClickTests : IDisposable
         _world.Inner.PlayerTrade.Returns(new Recorder(_sent));
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _world.Inventory[1] = new ItemSlot(StarterGameCatalog.IronSword, 1);
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
         _interaction = new PlayerTradeInteraction(_world, _hud, new DesktopOptions());
         _state.PlayerTrade = View();
     }

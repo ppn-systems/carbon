@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Cells;
 using System;
 using Carbon.Graphics.Batching.Common;
 
@@ -56,17 +57,17 @@ internal sealed class PineRow : IScenePainting
 
                 // Tallest in the middle of the grove, with a short tree at its edges.
                 float place = 1f - (MathF.Abs(i + 0.5f - (grove.Trees * 0.5f)) / grove.Trees);
-                float tall = grove.Tall * (0.35f + (0.75f * place)) * (0.7f + (0.55f * SceneHash.Value(seed, 1)));
+                float tall = grove.Tall * (0.35f + (0.75f * place)) * (0.7f + (0.55f * CellHash.Value(seed, 1)));
                 int height = Math.Max(7, (int)(layout.Rows * tall));
-                PineShape.Draw(canvas, x, foot + SceneHash.Range(seed, 2, 0, 2), height, SceneHash.Range(seed, 3, 0, PineShape.Shapes - 1), seed, _body, _lit);
-                x += SceneHash.Range(seed, 4, 5, 10) + (height / 10);
+                PineShape.Draw(canvas, x, foot + CellHash.Range(seed, 2, 0, 2), height, CellHash.Range(seed, 3, 0, PineShape.Shapes - 1), seed, _body, _lit);
+                x += CellHash.Range(seed, 4, 5, 10) + (height / 10);
             }
         }
 
         // Low brush hides the trunks' feet along the water.
         for (int bx = layout.Left; bx < layout.Right; bx++)
         {
-            int brush = 1 + (int)(SceneHash.Value(bx / 3, _seed + 5) * 3f) + (bx % 2);
+            int brush = 1 + (int)(CellHash.Value(bx / 3, _seed + 5) * 3f) + (bx % 2);
             canvas.Fill(bx, layout.Horizon - brush, 1, brush, _body);
         }
     }

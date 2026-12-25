@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Caverns;
 using System;
 using System.Collections.Generic;

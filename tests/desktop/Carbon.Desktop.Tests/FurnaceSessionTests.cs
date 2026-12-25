@@ -16,7 +16,7 @@ public sealed class FurnaceSessionTests
     [InlineData(OpStatus.Forbidden)]
     public void OnStatus_AFurnaceThatCannotBeUsed_ClosesTheWindow(OpStatus status)
     {
-        FurnaceSession session = new(static () => null);
+        FurnaceSession session = new(static () => null, static (_, _, _) => { });
         session.ExpectTileResponse(10, 20);
         using FurnaceStatus open = new() { Status = OpStatus.Ok, TileX = 10, TileY = 20 };
         session.OnStatus(open);
