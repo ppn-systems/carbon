@@ -264,24 +264,24 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         CharacterRecord member = await this.JoinAsync(directory, stores, stage, Member, "Member", "skyhaven", chest + new Vector2(32f, 0f), 500L)
             .ConfigureAwait(false);
         ScriptNotices notices = _notices!;
-        using SocialService social = new(
+        using SocialParts social = new(
             new SocialRules(), _services, notices, new ChatProfanityMask([]), stores.Social, () => 100L, time: clock,
             vault: stores.GuildVault, vaultWorld: directory, vaultConfig: () => economy.Config.Guild, gold: directory);
-        social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
+        social.Load(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         foreach ((ulong connection, CharacterRecord record) in new[] { (Leader, leader), (Member, member) })
         {
-            social.OnPlayerEntered(connection, record.Id, record.Name, connection);
+            social.Presence.OnPlayerEntered(connection, record.Id, record.Name, connection);
             _services.Flush();
         }
 
-        await stage.ServeAsync(social.GuildAsync(Leader, GuildAction.Create, null, "Iron Oath", "IO").AsTask()).ConfigureAwait(false);
-        await stage.ServeAsync(social.GuildAsync(Leader, GuildAction.Invite, "Member").AsTask()).ConfigureAwait(false);
+        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildAction.Create, null, "Iron Oath", "IO").AsTask()).ConfigureAwait(false);
+        await stage.ServeAsync(social.Requests.GuildAsync(Leader, GuildAction.Invite, "Member").AsTask()).ConfigureAwait(false);
         notices.Answer(Member, accept: true);
-        await social.FlushAsync().ConfigureAwait(false);
+        await social.Flushing.FlushAsync().ConfigureAwait(false);
         _services.Flush();
 
         async Task VaultAsync(ulong connection, GuildVaultAction action, byte vaultSlot, ushort bagSlot, ushort quantity, long gold, ushort item) =>
-            await stage.ServeAsync(social.GuildVaultAsync(connection, new GuildVaultRequest(action, vaultSlot, bagSlot, quantity, item, gold)).AsTask())
+            await stage.ServeAsync(social.Requests.GuildVaultAsync(connection, new GuildVaultRequest(action, vaultSlot, bagSlot, quantity, item, gold)).AsTask())
                 .ConfigureAwait(false);
 
         ushort log = (ushort)_cast.Id("wood_log");
@@ -294,7 +294,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         await VaultAsync(Leader, GuildVaultAction.Open, byte.MaxValue, ushort.MaxValue, 0, 0L, 0).ConfigureAwait(false);
         this.NoteBag(directory, Leader);
         this.NoteBag(directory, Member);
-        await social.FlushAsync().ConfigureAwait(false);
+        await social.Flushing.FlushAsync().ConfigureAwait(false);
         _services.Flush();
         text.Note("leave", directory.LeaveWorld(Leader), directory.LeaveWorld(Member));
         stage.Step(2);
