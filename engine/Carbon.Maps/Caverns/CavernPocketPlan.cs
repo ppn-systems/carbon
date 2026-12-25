@@ -229,7 +229,7 @@ internal sealed class CavernPocketPlan
                 bool isSolid = !floor.IsWalkable(x, y);
                 byte height = floor.HeightAt(x, y);
                 float detail = floorNoise.Evaluate(wx * 0.15f, wy * 0.15f, octaves: 2);
-                byte variant = (byte)(SpatialHash.Hash32(seed, wx, wy, 0xCA7E41UL) & 0xFFU);
+                byte variant = CavernTileVariant.Of(seed, wx, wy);
 
                 packedState[idx] = (byte)((isSolid ? SolidBit : 0) | (height & HeightMask));
                 variants[idx] = variant;

@@ -18,6 +18,7 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -255,7 +256,7 @@ public sealed class InventoryServiceTests
 
         public Harness()
         {
-            this.GroundLoot = new GroundLootService(this.Simulation, () => this.Rules, () => this.LastLootNetworkId = ++_nextNetworkId, () => this.Tick, (_, _) => { });
+            this.GroundLoot = new GroundLootService(this.Simulation, () => this.Rules, () => this.LastLootNetworkId = ++_nextNetworkId, () => this.Tick, _ => { });
             this.Inventory = new InventoryService(
                 this.Simulation,
                 this.Buildings,
@@ -288,7 +289,7 @@ public sealed class InventoryServiceTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public BuildingGrid Buildings { get; } = new();
+        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped);
 
         public OutboundTickBuffer Outbound { get; } = new();
 

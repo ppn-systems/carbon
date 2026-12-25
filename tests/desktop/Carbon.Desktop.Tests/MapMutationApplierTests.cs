@@ -396,6 +396,40 @@ public sealed class MapMutationApplierTests
         _meshChunks.Should().Contain((1, 0));
     }
 
+    [Theory]
+    [InlineData(StructureKind.StoneWall)]
+    [InlineData(StructureKind.WoodDoor)]
+    [InlineData(StructureKind.WoodFloor)]
+    public void ApplyStructureChanged_RepairFromOnePercentToFull_BakesNothing(StructureKind kind)
+    {
+        _applier.ApplyStructureChanged(_world, 31, 16, (byte)kind, doorState: 0);
+        _world.Buildings.TryGetStructure(31, 16, out StructureTile built).Should().BeTrue();
+        _ = _world.Buildings.ApplyDamage(31, 16, built.MaxDurability * 0.99f, byte.MaxValue, out _);
+        _meshChunks.Clear();
+
+        // Every step of a repair sends the structure again with its new health, which no mesh draws.
+        for (int step = 2; step <= 100; step += 2)
+        {
+            _applier.ApplyStructureChanged(_world, 31, 16, (byte)kind, doorState: 0);
+        }
+
+        _meshChunks.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ApplyStructureChanged_DoorOpensAndShuts_BakesItsChunkEachTime()
+    {
+        _applier.ApplyStructureChanged(_world, 16, 16, (byte)StructureKind.WoodDoor, doorState: 0);
+        _meshChunks.Clear();
+
+        _applier.ApplyStructureChanged(_world, 16, 16, (byte)StructureKind.WoodDoor, (byte)DoorState.HoldOpen);
+        _meshChunks.Should().Equal((0, 0));
+        _meshChunks.Clear();
+
+        _applier.ApplyStructureChanged(_world, 16, 16, (byte)StructureKind.WoodDoor, doorState: 0);
+        _meshChunks.Should().Equal((0, 0));
+    }
+
     // The delta as the server holds it: the client's own, with what the pushes did not say written over it.
     private ChunkDelta ServerDelta(Action<ChunkWorld2D> change)
     {

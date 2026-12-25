@@ -118,7 +118,7 @@ internal static class DesktopApplication
             };
 
             FrameStatsSampler? frameStats = options.FrameStatsFrames > 0
-                ? new FrameStatsSampler(() => window.Device?.DrawCallCount ?? 0L)
+                ? new FrameStatsSampler(() => window.Device?.DrawCallCount ?? 0L, () => window.Device?.VertexCount ?? 0L, Console.Out)
                 : null;
 
             window.Update += (_, dt) =>

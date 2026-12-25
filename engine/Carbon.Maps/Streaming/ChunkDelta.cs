@@ -290,21 +290,6 @@ public sealed class ChunkDelta
         this.Revision++;
     }
 
-    /// <summary>Records a prop state override (damage, destruction).</summary>
-    /// <param name="localX">Local tile X of the prop anchor.</param>
-    /// <param name="localY">Local tile Y of the prop anchor.</param>
-    /// <param name="state">The new prop state.</param>
-    internal void SetPropState(int localX, int localY, PropDestructibility state) =>
-        this.SetPropState(localX, localY, state, respawnAtTick: 0);
-
-    /// <summary>Records a prop state override with an optional simulation respawn tick.</summary>
-    /// <param name="localX">Local tile X of the prop anchor.</param>
-    /// <param name="localY">Local tile Y of the prop anchor.</param>
-    /// <param name="state">The new prop state.</param>
-    /// <param name="respawnAtTick">World tick after which the destroyed prop state expires (0 = permanent).</param>
-    public void SetPropState(int localX, int localY, PropDestructibility state, ulong respawnAtTick) =>
-        this.SetPropState(localX, localY, state, respawnAtTick, default);
-
     /// <summary>
     /// Records a prop state override with its tree growth stage (ADR-040 D1) and an optional tick: for a destroyed prop,
     /// when it comes back; for a growing tree (any stage but mature), when it grows into the next stage.

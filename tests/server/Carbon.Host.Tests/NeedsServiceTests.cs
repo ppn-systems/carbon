@@ -15,6 +15,7 @@ using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -164,7 +165,7 @@ public sealed class NeedsServiceTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public BuildingGrid Buildings { get; } = new();
+        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped);
 
         public NeedsService Needs { get; }
 
