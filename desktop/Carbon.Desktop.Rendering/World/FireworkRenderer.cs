@@ -2,20 +2,19 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World;
 
-/// <summary>A firework: a rising trail, then a burst of falling sparks. Drawn after the lighting. Allocation-free.</summary>
+/// <summary>
+/// Paints a firework (<see cref="FireworkShape"/>) in cells of the world grid: a trail that rises, then a burst of sparks
+/// with their tails. Drawn after the lighting. Allocation-free.
+/// </summary>
 internal static class FireworkRenderer
 {
-    private const float RiseSeconds = 0.7f;
-    private const float BurstSeconds = 1.7f;
-    private const float RiseHeight = 96f;
-    private const int Sparks = 28;
-
     private static readonly (ColorRgba Outer, ColorRgba Inner)[] s_colors =
     [
         (new(248, 81, 73, 255), new(255, 214, 102, 255)),
@@ -25,33 +24,48 @@ internal static class FireworkRenderer
         (new(80, 220, 130, 255), new(255, 96, 96, 255)),
     ];
 
+    /// <summary>Gets the colour the burst of a firework of <paramref name="kind"/> lights the ground in.</summary>
+    public static ColorRgba LightColour(byte kind) => Colours(kind).Outer;
+
     /// <summary>Draws one firework.</summary>
-    public static void Draw(GeometryBatch batch, in FireworkView shot)
+    public static void Draw(GeometryBatch batch, in FireworkView shot, bool reduceFlashes)
     {
-        (ColorRgba outer, ColorRgba inner) = s_colors[Math.Clamp(shot.Kind - 1, 0, s_colors.Length - 1)];
-        Vector2 top = shot.Position - new Vector2(0f, RiseHeight);
-        if (shot.AgeSeconds < RiseSeconds)
+        (ColorRgba outer, ColorRgba inner) = Colours(shot.Kind);
+        PixelSurface surface = new(batch);
+        if (shot.AgeSeconds < FireworkShape.RiseSeconds)
         {
-            float rise = shot.AgeSeconds / RiseSeconds;
-            Vector2 head = Vector2.Lerp(shot.Position, top, rise * (2f - rise));
-            batch.DrawLine(head + new Vector2(0f, 26f * (1f - rise)), head, outer with { A = 170 }, 3f);
-            batch.FillCircle(head, 3.5f, inner, 10);
+            for (int i = 0; i < FireworkShape.TrailCells; i++)
+            {
+                ColorRgba colour = i == 0 ? inner : outer.WithAlpha((byte)(210 - (i * 40)));
+                Cell(ref surface, FireworkShape.Trail(shot.Position, shot.AgeSeconds, i), i == 0 ? 2 : 1, colour);
+            }
+
             return;
         }
 
-        float t = Math.Clamp((shot.AgeSeconds - RiseSeconds) / BurstSeconds, 0f, 1f);
-        float spread = 1f - ((1f - t) * (1f - t) * (1f - t));
-        byte alpha = (byte)(255f * (1f - (t * t)));
-        Vector2 drop = new(0f, 30f * t * t);
-        for (int i = 0; i < Sparks; i++)
+        float t = FireworkShape.Burst(shot.AgeSeconds);
+        float strength = reduceFlashes ? 0.5f : 1f;
+        for (int i = 0; i < FireworkShape.Sparks; i++)
         {
-            float angle = (i * MathF.Tau / Sparks) + (shot.Kind * 0.37f);
-            float reach = i % 2 == 0 ? 62f : 40f;
-            Vector2 direction = new(MathF.Cos(angle), MathF.Sin(angle));
-            Vector2 at = top + (direction * reach * spread) + drop;
-            ColorRgba color = (i % 2 == 0 ? outer : inner) with { A = alpha };
-            batch.DrawLine(at - (direction * 12f * (1f - t)), at, color, 2f);
-            batch.FillCircle(at, 2.6f * (1f - (0.5f * t)), color, 8);
+            float opacity = FireworkShape.Opacity(i, t) * strength;
+            if (opacity <= 0f)
+            {
+                continue;
+            }
+
+            ColorRgba colour = (i & 1) == 0 ? outer : inner;
+            for (int tail = FireworkShape.TailCells; tail > 0; tail--)
+            {
+                Cell(ref surface, FireworkShape.Spark(shot.Position, shot.Kind, i, MathF.Max(0f, t - (tail * 0.035f))), 1,
+                    colour.WithAlpha((byte)(255f * opacity * (1f - (tail * 0.3f)))));
+            }
+
+            Cell(ref surface, FireworkShape.Spark(shot.Position, shot.Kind, i, t), t < 0.5f ? 2 : 1, colour.WithAlpha((byte)(255f * opacity)));
         }
     }
+
+    private static (ColorRgba Outer, ColorRgba Inner) Colours(byte kind) => s_colors[Math.Clamp(kind - 1, 0, s_colors.Length - 1)];
+
+    private static void Cell(ref PixelSurface surface, Vector2 at, int size, ColorRgba colour) =>
+        surface.Fill((int)MathF.Round((at.X / surface.Cell) - (size * 0.5f)), (int)MathF.Round((at.Y / surface.Cell) - (size * 0.5f)), size, size, colour);
 }

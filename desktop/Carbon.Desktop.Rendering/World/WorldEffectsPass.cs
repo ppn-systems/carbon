@@ -57,6 +57,7 @@ internal sealed class WorldEffectsPass
         if (!low && !this.ReduceFlashes)
         {
             CastLights.Collect(lights, world);
+            FireworkLights.Collect(lights, world);
         }
     }
 
