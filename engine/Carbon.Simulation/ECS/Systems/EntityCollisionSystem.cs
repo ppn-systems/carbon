@@ -13,7 +13,7 @@ using Carbon.Simulation.Spatial;
 namespace Carbon.Simulation.ECS.Systems;
 
 /// <summary>
-/// Resolves entity-to-entity physical collisions (Circle and AABB) using the spatial hash grid broadphase.
+/// Resolves entity-to-entity physical collisions (circles) using the spatial hash grid broadphase.
 /// Hot path zero heap allocation using stack scratch buffers.
 /// </summary>
 public static class EntityCollisionSystem
@@ -21,7 +21,7 @@ public static class EntityCollisionSystem
     private const int MaxQueryBuffer = 256;
 
     /// <summary>
-    /// Synchronizes entity positions into the spatial hash grid, resolves solid collisions (Circle and AABB),
+    /// Synchronizes entity positions into the spatial hash grid, resolves solid collisions (circles),
     /// and marks moved entities dirty. Trigger colliders push nobody.
     /// </summary>
     /// <param name="entities">The entity manager.</param>
