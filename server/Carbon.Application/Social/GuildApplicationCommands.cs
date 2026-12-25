@@ -21,6 +21,7 @@ internal sealed class GuildApplicationCommands
     private readonly ISocialOutboundSink _sink;
     private readonly GuildCommands _guilds;
     private readonly GuildDirectoryQueries _directory;
+    private readonly ApplicantLastSeen _lastSeen;
     private readonly TimeProvider _time;
 
     public GuildApplicationCommands(
@@ -29,6 +30,7 @@ internal sealed class GuildApplicationCommands
         ISocialOutboundSink sink,
         GuildCommands guilds,
         GuildDirectoryQueries directory,
+        ApplicantLastSeen lastSeen,
         TimeProvider time)
     {
         _state = state;
@@ -36,6 +38,7 @@ internal sealed class GuildApplicationCommands
         _sink = sink;
         _guilds = guilds;
         _directory = directory;
+        _lastSeen = lastSeen;
         _time = time;
     }
 
@@ -278,6 +281,10 @@ internal sealed class GuildApplicationCommands
         GuildApplicationsView officerView;
         List<(ulong[] Officers, GuildApplicationsView View)> extraUpdates = [];
 
+        // Read before the lock, which no store call runs under.
+        Guid? applicantId = this.FindApplicantId(connectionId, name);
+        long seen = applicantId is Guid id ? await _lastSeen.ReadUnixSecondsAsync(id).ConfigureAwait(false) : 0L;
+
         lock (_state.Gate)
         {
             if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? me))
@@ -326,15 +333,17 @@ internal sealed class GuildApplicationCommands
                 ulong appPower = app.Power;
                 byte appClassId = app.ClassId;
                 string resolvedName = app.CharacterName;
+                long lastOnline = app.CharacterId == applicantId && seen > 0L ? seen : app.CreatedUtc.ToUnixTimeSeconds();
                 if (_state.ById.TryGetValue(app.CharacterId, out SocialMember? onlineApplicant))
                 {
                     applicantConnection = onlineApplicant.ConnectionId;
                     appPower = onlineApplicant.Power;
                     appClassId = onlineApplicant.ClassId;
                     resolvedName = onlineApplicant.Name;
+                    lastOnline = 0L;
                 }
 
-                guild.Members.Add(new GuildMemberRecord(app.CharacterId, resolvedName, GuildRank.Member, appPower, appClassId, 0L, _time.GetUtcNow().ToUnixTimeSeconds()));
+                guild.Members.Add(new GuildMemberRecord(app.CharacterId, resolvedName, GuildRank.Member, appPower, appClassId, lastOnline, _time.GetUtcNow().ToUnixTimeSeconds()));
                 _state.GuildOf[app.CharacterId] = guild;
                 _state.Achievements?.Reach(app.CharacterId, AchievementCounter.GuildJoined, 1U);
                 HashSet<Guid> touchedGuildIds = [];
@@ -437,6 +446,17 @@ internal sealed class GuildApplicationCommands
             {
                 output.Add(online.ConnectionId);
             }
+        }
+    }
+
+    private Guid? FindApplicantId(ulong connectionId, string applicantName)
+    {
+        lock (_state.Gate)
+        {
+            return _state.ByConnection.TryGetValue(connectionId, out SocialMember? me) &&
+                   _state.GuildOf.TryGetValue(me.CharacterId, out Guild? guild)
+                ? this.FindApplicationLocked(guild.Id, applicantName)?.CharacterId
+                : null;
         }
     }
 

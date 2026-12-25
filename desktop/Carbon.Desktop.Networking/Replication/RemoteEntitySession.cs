@@ -186,6 +186,11 @@ internal sealed class RemoteEntitySession
                 rs.LootProtectionRemaining = MathF.Max(0f, rs.LootProtectionRemaining - fdt);
             }
 
+            if (rs.AttackStrikeSeconds is float sinceStrike)
+            {
+                rs.AttackStrikeSeconds = sinceStrike + fdt;
+            }
+
             if (rs.AttackPhase != AttackPhase.None)
             {
                 // Advance the announced phase locally; hold the last pose until the next phase packet arrives.

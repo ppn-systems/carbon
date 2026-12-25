@@ -111,6 +111,27 @@ public sealed partial class CiCoverageTests
     }
 
     [Fact]
+    public void CiWorkflow_PushesToMasterShareOneGroupAndCancelNoStartedRun()
+    {
+        string workflow = File.ReadAllText(WorkflowPath).ReplaceLineEndings("\n");
+
+        workflow.Should().Contain("\n  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && 'push' || ",
+            "a group of its own for every push lets master fill the queue");
+        workflow.Should().Contain("\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n",
+            "a started run of master ends, or no commit is ever proven while pushes keep coming");
+    }
+
+    [Fact]
+    public void CiWorkflow_ComparesAPushWithWhatMasterProved()
+    {
+        string plan = CiJobs()["changes"];
+
+        plan.Should().NotContain("github.event.before", "a waiting run is dropped, so its changes must stay in the next scope");
+        plan.Should().Contain("actions/workflows/ci.yml/runs?branch=master&event=push&status=success");
+        plan.Should().Contain("scope.py nothing-untested", "a verified tree must not skip what nothing has tested");
+    }
+
+    [Fact]
     public void ServerShards_SecondIsTheNegationOfTheFirst()
     {
         string job = CiJobs()["test-host"];

@@ -87,6 +87,8 @@ Every attack steps `Windup → Travel → Active → Recovery` (0-tick phases sk
 - **Spell**: Locked ground telegraph (`Circle` / `Cone`) → delayed detonation on first active tick.
 - **Leap**: Clamped landing target → airborne travel → landing AoE on first active tick.
 
+A danger zone is read the same way for every attack: the fill meets the dashed rim at the hit, the rim turns pale for the last 150 ms, and the zone flashes white as the strike lands ([graphics-quality.md](art/graphics-quality.md)).
+
 `AttackPhaseChangedEvent` broadcasts on phase transitions and interrupts (`Phase = None`); the client (`MonsterAttackAnimator`, `AttackTelegraphRenderer`) interpolates locally without per-tick packets ([ADR-013](adr/ADR-013-entity-attack-phase-packet.md)).
 
 ## 4. Unlimited Stage Scaling, Ranks & Lunar Events (`spawning.json`)

@@ -80,6 +80,9 @@ internal sealed class DyingMonsterPresenter
             RigRankLook.Lasting(monster.Rank, rig.IsElite, monster.CurrentHealth, monster.MaxHealth, fallen: true));
     }
 
+    /// <summary>The network id of collected monster <paramref name="index"/>.</summary>
+    internal ulong IdOf(int index) => this._scratch[index].Entity.NetworkId;
+
     private static float RadiusOf(in RemoteEntityView monster) => monster.Radius > 0f ? monster.Radius : 7f;
 
     /// <summary>

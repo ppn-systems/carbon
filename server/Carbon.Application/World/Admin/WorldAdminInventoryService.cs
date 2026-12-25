@@ -16,6 +16,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Application.World.Admin;
 
@@ -174,9 +175,15 @@ internal sealed class WorldAdminInventoryService
         for (int i = 0; i < inv.Capacity; i++)
         {
             ItemSlot slot = inv.GetSlot(i);
-            if (!slot.IsEmpty && _itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f && slot.Durability < def.MaxDurability)
+            if (slot.IsEmpty || !_itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def) || def.MaxDurability <= 0f)
             {
-                inv.SetSlot(i, slot with { Durability = def.MaxDurability });
+                continue;
+            }
+
+            float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_itemRules(), def, slot.UpgradeLevel);
+            if (slot.Durability < max)
+            {
+                inv.SetSlot(i, slot with { Durability = max });
                 repairedCount++;
             }
         }

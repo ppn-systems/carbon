@@ -167,8 +167,7 @@ public sealed class RoleCatalogTests
         dedicated.SingleplayerAllowCheats.Should().BeFalse("multiplayer hosts must never honor CARBON_SINGLEPLAYER_ALLOW_CHEATS");
         dedicated.OwnerAccounts.Should().Be("alice, bob");
 
-        HostRuntimeOptions dedicatedCli = HostRuntimeOptions.FromEnvironment(_ => null);
-        dedicatedCli.ApplyCommandLineArgs(["--allow-cheats"]);
+        HostRuntimeOptions dedicatedCli = HostRuntimeOptions.FromEnvironment(_ => null, ["--allow-cheats"]);
         dedicatedCli.SingleplayerAllowCheats.Should().BeFalse("--allow-cheats requires --singleplayer");
 
         HostRuntimeOptions singleplayer = HostRuntimeOptions.FromEnvironment(name => name switch
