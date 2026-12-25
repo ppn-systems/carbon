@@ -14,7 +14,8 @@ namespace Carbon.Maps.Tests;
 
 /// <summary>
 /// Stored blobs written by the codecs as they were before the readers of older formats went (ADR-119): each loads and
-/// writes back byte for byte. The chunk blob is format 4. A format change replaces these bytes and raises the schema version.
+/// writes back byte for byte. The chunk blobs are format 4; the one with every section pins each of them. A format change
+/// replaces these bytes and raises the schema version.
 /// </summary>
 public sealed class StoredFormatTests
 {
