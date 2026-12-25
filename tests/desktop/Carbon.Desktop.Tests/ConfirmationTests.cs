@@ -69,22 +69,22 @@ public sealed class ConfirmationTests : IDisposable
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
             [new AuctionEntry(9UL, 50L, 60, "Ann", false, ItemSlot.Empty)],
             [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []);
-        (float ox, float oy) = AuctionLayout.Origin(Width, Height);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
         void Click(RectangleF rect) => auction.HandleWindowInput(At(rect), Width, Height, 0.016f);
 
-        this.DoubleClick(() => Click(AuctionLayout.BuyRect(ox, oy, 0)));
+        this.DoubleClick(() => Click(layout.Buy(0)));
         _state.AuctionView.Tab = AuctionTab.Mine;
-        this.DoubleClick(() => Click(AuctionLayout.CancelRect(ox, oy, 0)));
+        this.DoubleClick(() => Click(layout.Cancel(0)));
         _state.AuctionView.SellSlot = 0;
         _state.AuctionView.Price.SetText("40");
-        this.DoubleClick(() => Click(AuctionLayout.SellRect(ox, oy)));
+        this.DoubleClick(() => Click(layout.Sell));
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
 
         _clock.Advance(1.0);
-        Click(AuctionLayout.SellRect(ox, oy));
+        Click(layout.Sell);
         _session.Inner.Auction.Received(1).TryCreate(0, 4, 3, 40L);
     }
 
@@ -96,13 +96,13 @@ public sealed class ConfirmationTests : IDisposable
         _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
         _state.AuctionView.Tab = AuctionTab.Mine;
         _state.AuctionView.SellSlot = 0;
-        (float ox, float oy) = AuctionLayout.Origin(Width, Height);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
         _state.AuctionView.Price.SetText("40");
 
-        auction.HandleWindowInput(At(AuctionLayout.SellRect(ox, oy)), Width, Height, 0.016f);
+        auction.HandleWindowInput(At(layout.Sell), Width, Height, 0.016f);
         _clock.Advance(1.0);
         _state.AuctionView.Price.SetText("400");
-        auction.HandleWindowInput(At(AuctionLayout.SellRect(ox, oy)), Width, Height, 0.016f);
+        auction.HandleWindowInput(At(layout.Sell), Width, Height, 0.016f);
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
         _state.AuctionView.ConfirmSell.Should().BeTrue();

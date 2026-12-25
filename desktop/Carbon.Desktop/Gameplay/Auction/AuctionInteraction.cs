@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Input;
@@ -117,9 +118,10 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
             return;
         }
 
-        Vector2 mouse = input.MouseScreenPosition;
-        AuctionTarget target = AuctionLayout.HitTest(mouse, width, height, this.View.Tab, out int index);
-        if (target == AuctionTarget.Close || !AuctionLayout.Contains(mouse, width, height))
+        CanvasPointer canvas = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        AuctionLayout layout = AuctionLayout.For(canvas.Width, canvas.Height);
+        AuctionTarget target = layout.HitTest(canvas.Mouse, this.View.Tab, out int index);
+        if (target == AuctionTarget.Close || !layout.Window.Contains(canvas.Mouse))
         {
             _hud.State.Auction = null;
             return;
@@ -234,17 +236,13 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     private void Sell(AuctionContents contents)
     {
         ItemSlot item = this.View.SellSlot < 0 ? ItemSlot.Empty : BagSlots.Read(_session, this.View.SellSlot);
-        long price = this.Price();
-        if (item.IsEmpty)
+        // The button is disabled, with the reason beside it, until the sale can be listed.
+        if (AuctionSale.Check(in item, this.View.Price.Text, contents.Terms) != AuctionSaleState.Ready)
         {
             return;
         }
 
-        if (price < contents.Terms.MinPrice || price > contents.Terms.MaxPrice)
-        {
-            _hud.PushNotification(AuctionText.Reply(new AuctionReply(AuctionRequestKind.Create, AuctionResultCode.PriceOutOfRange)), NoticeTone.Warning);
-            return;
-        }
+        long price = AuctionSale.Price(this.View.Price.Text);
 
         // The window shows fee, tax and proceeds; only the second click lists.
         if (!this.Confirmed((AuctionTarget.Sell, item.ItemId, price, this.View.SellSlot, item.Quantity)))
@@ -261,15 +259,13 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         }
     }
 
-    private long Price() => long.TryParse(this.View.Price.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long price) ? price : 0L;
-
     private void Reprice()
     {
         this.View.ConfirmSell = false;
         this.View.SellFee = 0L;
         this.View.SellTax = 0L;
         this.View.SellProceeds = 0L;
-        long price = this.Price();
+        long price = AuctionSale.Price(this.View.Price.Text);
         if (_hud.State.Auction is { } contents && price >= contents.Terms.MinPrice && price <= contents.Terms.MaxPrice)
         {
             // The server's arithmetic on the server's terms, so the window shows what will be charged.

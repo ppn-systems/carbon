@@ -238,9 +238,9 @@ public sealed class ItemCardTests
                     out item, out _, out slot);
                 break;
             case Window.Auction:
-                (float ax, float ay) = AuctionLayout.Origin(1280, 720);
+                AuctionLayout auctionLayout = AuctionLayout.For(1280, 720);
                 AuctionContents auction = new(default, 0, 1, [new AuctionEntry(9UL, 50L, 60, "Ann", false, hovered)], [], []);
-                found = AuctionTooltip.TryGetHovered(auction, AuctionTab.Search, 1280, 720, Center(AuctionLayout.FoundRow(ax, ay, 0)), out item, out _, out _);
+                found = AuctionTooltip.TryGetHovered(auction, AuctionTab.Search, world, 1280, 720, Center(auctionLayout.FoundRow(0)), out item, out _, out _);
                 break;
             case Window.Mail:
                 (float mx, float my) = MailLayout.Origin(1280, 720);

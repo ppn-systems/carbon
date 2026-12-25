@@ -2,9 +2,10 @@
 
 namespace Carbon.Desktop.Hud.Auction;
 
-/// <summary>One drawn row of the window.</summary>
-/// <param name="Item">Item name with forge level and quantity, or the gold of a gold claim.</param>
+/// <summary>The words and price of one listing row.</summary>
+/// <param name="Item">Item name with its forge level, or the gold of a gold claim.</param>
+/// <param name="Amount">Stack size above one, otherwise nothing.</param>
 /// <param name="Seller">Seller, in search results.</param>
 /// <param name="Time">Time left.</param>
-/// <param name="Price">Price.</param>
-public readonly record struct AuctionRow(string Item, string Seller, string Time, string Price);
+/// <param name="Gold">Price, or 0 for a gold claim.</param>
+internal readonly record struct AuctionRow(string Item, string Amount, string Seller, string Time, long Gold);

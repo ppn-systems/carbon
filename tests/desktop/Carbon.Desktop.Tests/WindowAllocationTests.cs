@@ -7,6 +7,8 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Storage;
@@ -328,6 +330,30 @@ public sealed class WindowAllocationTests : IDisposable
             HudWindowFrame frame = new(
                 _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, trade, DateTimeOffset.UnixEpoch, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(AuctionTab.Search)]
+    [InlineData(AuctionTab.Mine)]
+    [InlineData(AuctionTab.Claims)]
+    public void AuctionWindow_AllocatesNothing_WithAPointerOnARow(AuctionTab tab)
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        AuctionEntry entry = new(9UL, 500L, 3_600, "Ann", false, new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4));
+        AuctionContents contents = new(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 1, [entry], [entry], [entry]);
+        AuctionViewState view = new() { Tab = tab, SellSlot = 0, SellFee = 2L, SellTax = 5L, SellProceeds = 95L };
+        view.Price.SetText("100");
+        AuctionModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
+        Vector2 pointer = (tab == AuctionTab.Claims ? layout.ClaimRow(0) : tab == AuctionTab.Mine ? layout.MineRow(0) : layout.FoundRow(0)).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, contents, view, pointerDown: false);
         }).Should().Be(0L);
     }
 

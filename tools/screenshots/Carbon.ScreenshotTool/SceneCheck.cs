@@ -107,7 +107,7 @@ internal static class SceneCheck
         "skill_master" => state.ShowSkillMasterModal,
         "build" => state.BuildPalette.IsOpen,
         "festival" => state.ShowFestivalModal,
-        "chest" or "chest_double" or "auction" or "sale_warning" => true,
+        "chest" or "chest_double" or "auction" or "auction_search" or "sale_warning" => true,
         _ => null,
     };
 }

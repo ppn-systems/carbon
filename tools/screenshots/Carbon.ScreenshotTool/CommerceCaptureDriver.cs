@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -34,7 +35,8 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
 
     private readonly bool _chest = modal is "chest" or "chest_double";
     private readonly bool _double = modal == "chest_double";
-    private readonly bool _auction = modal == "auction";
+    private readonly bool _auction = modal is "auction" or "auction_search";
+    private readonly bool _search = modal == "auction_search";
     private readonly bool _sale = modal == "sale_warning";
     private readonly List<(int X, int Y)> _chests = [];
     private int _done;
@@ -45,7 +47,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
     private bool _ready;
 
     /// <summary>Gets whether <paramref name="knob"/> names a window this driver opens.</summary>
-    public static bool Opens(string knob) => knob is "chest" or "chest_double" or "auction" or "sale_warning";
+    public static bool Opens(string knob) => knob is "chest" or "chest_double" or "auction" or "auction_search" or "sale_warning";
 
     /// <summary>Once per frame: takes the next step when it is due.</summary>
     public void Update(int frame, IReadOnlyList<RemoteEntityView> remotes)
@@ -228,6 +230,12 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
             return;
         }
 
+        if (_search)
+        {
+            this.FrameSearch(contents);
+            return;
+        }
+
         hud.State.AuctionView.Tab = AuctionTab.Mine;
         if (contents.Mine.Count > 0)
         {
@@ -244,5 +252,22 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
 
         Console.WriteLine($"[Subject] auction framed: {contents.Mine.Count} listings, {session.LocalPlayerGold} gold");
         _ready = true;
+    }
+
+    // The browse tab after a search, so the listings just made are on it.
+    private void FrameSearch(AuctionContents contents)
+    {
+        if (_done == 2)
+        {
+            _ = session.Auction.TrySearch(new AuctionSearch(0, AuctionLimits.Any, AuctionLimits.Any, AuctionSort.EndingSoon, []));
+            _done = 3;
+            return;
+        }
+
+        if (contents.Found.Count > 0)
+        {
+            Console.WriteLine($"[Subject] auction search framed: {contents.Found.Count} listings");
+            _ready = true;
+        }
     }
 }

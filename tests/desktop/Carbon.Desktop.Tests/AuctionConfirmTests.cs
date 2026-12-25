@@ -15,6 +15,8 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;
 using NSubstitute;
+using FluentAssertions;
+using Carbon.Desktop.Abstractions.World;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -50,12 +52,12 @@ public sealed class AuctionConfirmTests : IDisposable
     {
         _state.Auction = Contents(mine: [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)]);
         _state.AuctionView.Tab = AuctionTab.Mine;
-        (float ox, float oy) = AuctionLayout.Origin(Width, Height);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Click(AuctionLayout.CancelRect(ox, oy, 0));
+        this.Click(layout.Cancel(0));
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
         _clock.Advance(1.0);
-        this.Click(AuctionLayout.CancelRect(ox, oy, 0));
+        this.Click(layout.Cancel(0));
 
         _session.Inner.Auction.Received(1).TryCancel(7UL);
     }
@@ -64,13 +66,46 @@ public sealed class AuctionConfirmTests : IDisposable
     public void Buy_MoreGoldThanThePlayerHas_AsksNothingAndSendsNothing()
     {
         _state.Auction = Contents(found: [new AuctionEntry(9UL, 101L, 60, "Ann", false, ItemSlot.Empty)]);
-        (float ox, float oy) = AuctionLayout.Origin(Width, Height);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Click(AuctionLayout.BuyRect(ox, oy, 0));
-        this.Click(AuctionLayout.BuyRect(ox, oy, 0));
+        this.Click(layout.Buy(0));
+        this.Click(layout.Buy(0));
 
         Assert.Equal(0UL, _state.AuctionView.ConfirmBuy);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
+    }
+
+    [Theory]
+    [InlineData(-1, "40")]
+    [InlineData(0, "")]
+    [InlineData(0, "999999999")]
+    public void Sell_WithoutAnItemOrAPriceTheHouseTakes_IsDisabled(int slot, string price)
+    {
+        _session.Inventory[0] = new ItemSlot(4U, 3);
+        _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
+        _state.AuctionView.Tab = AuctionTab.Mine;
+        _state.AuctionView.SellSlot = slot;
+        _state.AuctionView.Price.SetText(price);
+        RectangleF sell = AuctionLayout.For(Width, Height).Sell;
+
+        this.Click(sell);
+        _clock.Advance(1.0);
+        this.Click(sell);
+
+        _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
+        _state.AuctionView.ConfirmSell.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AGoldClaim_ReadsItsAmountAsEveryOtherWindowDoes()
+    {
+        AuctionViewState view = new();
+
+        view.Labels.Refresh(
+            new AuctionContents(default, 0, 0, [], [], [new AuctionEntry(1UL, 49_985L, 0, "", false, ItemSlot.Empty)]),
+            view, Substitute.For<IWorldInventoryView>(), ItemSlot.Empty, font: null);
+
+        view.Labels.Claims[0].Item.Should().Contain("49,985");
     }
 
     private static AuctionContents Contents(AuctionEntry[]? found = null, AuctionEntry[]? mine = null) =>
