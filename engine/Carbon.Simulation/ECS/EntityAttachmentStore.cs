@@ -16,18 +16,18 @@ namespace Carbon.Simulation.ECS;
 /// entity before calling its factory.
 /// </remarks>
 /// <typeparam name="T">Managed reference type stored per entity.</typeparam>
-public sealed class EntityAttachmentStore<T> : IAttachmentStore where T : class
+public sealed class EntityAttachmentStore<T> : ISlotStorage where T : class
 {
-    private readonly EntityRegistry _manager;
+    private readonly EntitySlots _slots;
 
     // Released instances, already reset. It never holds more than the peak number of instances attached at once, because
     // a new instance is created only when it is empty.
     private readonly Stack<T>? _released;
     private T?[] _items;
 
-    internal EntityAttachmentStore(EntityRegistry manager, int initialCapacity)
+    internal EntityAttachmentStore(EntitySlots slots, int initialCapacity)
     {
-        _manager = manager;
+        _slots = slots;
         _items = new T?[initialCapacity + 1];
         _released = typeof(IReusableAttachment).IsAssignableFrom(typeof(T)) ? new Stack<T>() : null;
     }
@@ -47,7 +47,7 @@ public sealed class EntityAttachmentStore<T> : IAttachmentStore where T : class
     public void Set(Entity entity, T value)
     {
         ArgumentNullException.ThrowIfNull(value);
-        if (!_manager.IsAlive(entity))
+        if (!_slots.IsAlive(entity))
         {
             throw new InvalidOperationException($"Entity {entity} is invalid or has been destroyed.");
         }
@@ -73,7 +73,7 @@ public sealed class EntityAttachmentStore<T> : IAttachmentStore where T : class
     /// <returns><see langword="true"/> if present; otherwise, <see langword="false"/>.</returns>
     public bool TryGet(Entity entity, [NotNullWhen(true)] out T? value)
     {
-        if (!_manager.IsAlive(entity) || entity.Id >= _items.Length)
+        if (!_slots.IsAlive(entity) || entity.Id >= _items.Length)
         {
             value = null;
             return false;
@@ -93,7 +93,7 @@ public sealed class EntityAttachmentStore<T> : IAttachmentStore where T : class
     public T GetOrAdd(Entity entity, Func<T> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
-        if (!_manager.IsAlive(entity))
+        if (!_slots.IsAlive(entity))
         {
             throw new InvalidOperationException($"Entity {entity} is invalid or has been destroyed.");
         }
@@ -114,22 +114,22 @@ public sealed class EntityAttachmentStore<T> : IAttachmentStore where T : class
     /// Determines whether <paramref name="entity"/> is alive and owns a <typeparamref name="T"/> attachment.
     /// </summary>
     internal bool Has(Entity entity) =>
-        _manager.IsAlive(entity) && entity.Id < _items.Length && _items[entity.Id] is not null;
+        _slots.IsAlive(entity) && entity.Id < _items.Length && _items[entity.Id] is not null;
 
-    void IAttachmentStore.RemoveBySlot(int entityId)
+    void ISlotStorage.RemoveSlot(int slot)
     {
-        if ((uint)entityId < (uint)_items.Length && _items[entityId] is T removed)
+        if ((uint)slot < (uint)_items.Length && _items[slot] is T removed)
         {
-            _items[entityId] = null;
+            _items[slot] = null;
             this.Release(removed);
         }
     }
 
-    void IAttachmentStore.GrowEntityCapacity(int newCapacity)
+    void ISlotStorage.GrowSlots(int capacity)
     {
-        if (newCapacity + 1 > _items.Length)
+        if (capacity + 1 > _items.Length)
         {
-            Array.Resize(ref _items, newCapacity + 1);
+            Array.Resize(ref _items, capacity + 1);
         }
     }
 

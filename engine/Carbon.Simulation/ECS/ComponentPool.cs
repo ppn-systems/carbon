@@ -9,7 +9,7 @@ namespace Carbon.Simulation.ECS;
 /// Guarantees O(1) lookup, insertion, and swap-back removal with zero heap allocations in steady-state ticks.
 /// </summary>
 /// <typeparam name="T">Unmanaged component struct type.</typeparam>
-public sealed class ComponentPool<T> : IComponentPool where T : unmanaged
+public sealed class ComponentPool<T> : ISlotStorage where T : unmanaged
 {
     private const int InitialDenseCapacity = 64;
 
@@ -147,12 +147,12 @@ public sealed class ComponentPool<T> : IComponentPool where T : unmanaged
     }
 
     /// <inheritdoc/>
-    void IComponentPool.RemoveBySlot(int slotId) => _ = this.Remove(slotId);
+    void ISlotStorage.RemoveSlot(int slot) => _ = this.Remove(slot);
 
     /// <inheritdoc/>
-    void IComponentPool.GrowEntityCapacity(int newEntityCapacity) => this.GrowEntityCapacity(newEntityCapacity);
+    void ISlotStorage.GrowSlots(int capacity) => this.GrowEntityCapacity(capacity);
 
-    /// <inheritdoc/>
+    /// <summary>Removes the component from every slot that holds it.</summary>
     public void Clear()
     {
         for (int i = 0; i < _count; i++)
