@@ -3,7 +3,7 @@
 - **Date**: 2026-12-25
 - **Status**: Accepted (on the owner's delegation)
 - **Scope**: `contracts`, `engine`, `server`
-- **Amends**: [ADR-001](ADR-001-map-chunk-delta-sync.md) (D2 and D6: no tile overrides)
+- **Amends**: [ADR-001](ADR-001-map-delta-sync.md) (D2 and D6: no tile overrides)
 
 ## Context
 
