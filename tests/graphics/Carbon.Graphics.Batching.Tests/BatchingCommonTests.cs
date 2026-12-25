@@ -3,7 +3,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;
 using Xunit;
@@ -38,29 +37,6 @@ public sealed class BatchingCommonTests
         result.G.Should().Be(0);
         result.B.Should().Be(0);
         result.A.Should().Be(255);
-    }
-
-    [Fact]
-    public void SpriteSortKey_Calculate_ForImmediate_ReturnsZeroWithoutThrowing()
-    {
-        // Act
-        float key = SpriteSortKey.Calculate(DepthSortMode.Immediate, footY: 150f, layer: 2, depth: 0.5f, textureHandle: 10);
-
-        // Assert
-        key.Should().Be(0f);
-    }
-
-    [Fact]
-    public void SpriteSortKey_Calculate_ForYSorted_OrdersByLayerThenFootY()
-    {
-        // Act
-        float lowerY = SpriteSortKey.Calculate(DepthSortMode.YSorted, footY: 100f, layer: 0, depth: 0f, textureHandle: 1);
-        float higherY = SpriteSortKey.Calculate(DepthSortMode.YSorted, footY: 200f, layer: 0, depth: 0f, textureHandle: 1);
-        float higherLayer = SpriteSortKey.Calculate(DepthSortMode.YSorted, footY: 100f, layer: 1, depth: 0f, textureHandle: 1);
-
-        // Assert
-        higherY.Should().BeGreaterThan(lowerY);
-        higherLayer.Should().BeGreaterThan(higherY);
     }
 
     [Fact]

@@ -411,10 +411,7 @@ public sealed class NineSliceUiSkin : IDisposable
                     0f,
                     Vector2.Zero,
                     new Vector2(destination.Width, destination.Height),
-                    SpriteEffects.None,
-                    0f,
-                    destination.Bottom,
-                    0);
+                    destination.Bottom);
             }
             else
             {
@@ -451,10 +448,7 @@ public sealed class NineSliceUiSkin : IDisposable
             0f,
             Vector2.Zero,
             new Vector2(destination.Width, destination.Height),
-            SpriteEffects.None,
-            0f,
-            destination.Bottom,
-            0);
+            destination.Bottom);
     }
 
     /// <summary>Draws a one-unit outline just inside <paramref name="bounds"/>.</summary>

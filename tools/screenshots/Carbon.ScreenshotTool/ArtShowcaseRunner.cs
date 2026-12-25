@@ -591,7 +591,7 @@ internal static class ArtShowcaseRunner
                 RectangleF src = clip.Frames[Math.Clamp((int)(life * clip.Frames.Length), 0, clip.Frames.Length - 1)];
                 float size = Math.Clamp(radius * 2.2f, 36f, 74f);
                 float scale = size / MathF.Max(1f, src.Width);
-                sprites.Draw(clip.Texture, at, src, ColorRgba.White, 0f, clip.Origin, new Vector2(scale, scale), SpriteEffects.None, 0f, 0f, 0);
+                sprites.Draw(clip.Texture, at, src, ColorRgba.White, 0f, clip.Origin, new Vector2(scale, scale), 0f);
             }
         }
 

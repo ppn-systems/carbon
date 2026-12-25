@@ -25,9 +25,7 @@ public static class NineSliceRenderer
     /// <param name="destination">The destination rectangle on screen.</param>
     /// <param name="color">The color tint applied to the panel.</param>
     /// <param name="cornerScale">Destination units per source texel for the corners and border strips.</param>
-    /// <param name="depth">Depth buffer value.</param>
-    /// <param name="footY">2.5D base feet Y coordinate for depth sorting.</param>
-    /// <param name="layer">Rendering layer index.</param>
+    /// <param name="footY">2.5D base feet Y coordinate for Y-sorting.</param>
     public static void DrawNineSliceAtScale(
         this SpriteBatch spriteBatch,
         ITexture texture,
@@ -36,9 +34,7 @@ public static class NineSliceRenderer
         in RectangleF destination,
         ColorRgba color,
         float cornerScale,
-        float depth = 0f,
-        float footY = 0f,
-        int layer = 0)
+        float footY = 0f)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch, nameof(spriteBatch));
         ArgumentNullException.ThrowIfNull(texture, nameof(texture));
@@ -52,17 +48,17 @@ public static class NineSliceRenderer
         float finalFootY = footY == 0f ? destination.Bottom : footY;
 
         // Render each valid slice
-        DrawSlice(spriteBatch, texture, grid.SourceTopLeft, grid.DestTopLeft, color, depth, finalFootY, layer);
-        DrawSlice(spriteBatch, texture, grid.SourceTopCenter, grid.DestTopCenter, color, depth, finalFootY, layer);
-        DrawSlice(spriteBatch, texture, grid.SourceTopRight, grid.DestTopRight, color, depth, finalFootY, layer);
+        DrawSlice(spriteBatch, texture, grid.SourceTopLeft, grid.DestTopLeft, color, finalFootY);
+        DrawSlice(spriteBatch, texture, grid.SourceTopCenter, grid.DestTopCenter, color, finalFootY);
+        DrawSlice(spriteBatch, texture, grid.SourceTopRight, grid.DestTopRight, color, finalFootY);
 
-        DrawSlice(spriteBatch, texture, grid.SourceCenterLeft, grid.DestCenterLeft, color, depth, finalFootY, layer);
-        DrawSlice(spriteBatch, texture, grid.SourceCenter, grid.DestCenter, color, depth, finalFootY, layer);
-        DrawSlice(spriteBatch, texture, grid.SourceCenterRight, grid.DestCenterRight, color, depth, finalFootY, layer);
+        DrawSlice(spriteBatch, texture, grid.SourceCenterLeft, grid.DestCenterLeft, color, finalFootY);
+        DrawSlice(spriteBatch, texture, grid.SourceCenter, grid.DestCenter, color, finalFootY);
+        DrawSlice(spriteBatch, texture, grid.SourceCenterRight, grid.DestCenterRight, color, finalFootY);
 
-        DrawSlice(spriteBatch, texture, grid.SourceBottomLeft, grid.DestBottomLeft, color, depth, finalFootY, layer);
-        DrawSlice(spriteBatch, texture, grid.SourceBottomCenter, grid.DestBottomCenter, color, depth, finalFootY, layer);
-        DrawSlice(spriteBatch, texture, grid.SourceBottomRight, grid.DestBottomRight, color, depth, finalFootY, layer);
+        DrawSlice(spriteBatch, texture, grid.SourceBottomLeft, grid.DestBottomLeft, color, finalFootY);
+        DrawSlice(spriteBatch, texture, grid.SourceBottomCenter, grid.DestBottomCenter, color, finalFootY);
+        DrawSlice(spriteBatch, texture, grid.SourceBottomRight, grid.DestBottomRight, color, finalFootY);
     }
 
     private static void DrawSlice(
@@ -71,9 +67,7 @@ public static class NineSliceRenderer
         in RectangleF source,
         in RectangleF dest,
         ColorRgba color,
-        float depth,
-        float footY,
-        int layer)
+        float footY)
     {
         if (dest.Width <= 0f || dest.Height <= 0f || source.Width <= 0f || source.Height <= 0f)
         {
@@ -91,9 +85,6 @@ public static class NineSliceRenderer
             rotation: 0f,
             origin: Vector2.Zero,
             scale: scale,
-            effects: SpriteEffects.None,
-            depth: depth,
-            footY: footY,
-            layer: layer);
+            footY: footY);
     }
 }
