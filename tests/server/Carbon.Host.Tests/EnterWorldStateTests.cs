@@ -9,9 +9,9 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -69,7 +69,7 @@ public sealed class EnterWorldStateTests
     [Fact]
     public void TryEnterWorld_NegativeSavedGold_EntersWithAnEmptyWalletAndSendsIt()
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         AuthoritativeWorld world = CreateWorld(sink);
         CharacterRecord hero = CreateHero(world) with { Gold = -50L, Diamonds = 4L, WalletSequence = 9UL };
 
@@ -80,15 +80,10 @@ public sealed class EnterWorldStateTests
     }
 
     private static AuthoritativeWorld CreateWorld(IWorldOutboundSink? sink = null) =>
-        new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink ?? new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1337UL));
+        TestWorld.Create(sink ?? new RecordingOutboundSink(), d => d with
+        {
+            Entropy = TestGameplayEntropy.Create(1337UL),
+        });
 
     private static CharacterRecord CreateHero(AuthoritativeWorld world)
     {

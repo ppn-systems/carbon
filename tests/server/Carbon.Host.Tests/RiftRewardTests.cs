@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -246,9 +245,7 @@ public sealed class RiftRewardTests
     private static int Count(RiftWorldFixture f, Hero hero, uint item) =>
         f.State(hero).Inventory.Slots.ToArray().Where(s => s.ItemId == item).Sum(s => s.Quantity);
 
-    private static void Save(AuthoritativeWorld world) =>
-        ((Task)typeof(AuthoritativeWorld).GetMethod("SaveRiftProgressAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(world, [CancellationToken.None])!).GetAwaiter().GetResult();
+    private static void Save(AuthoritativeWorld world) => WorldProbe.SaveRiftProgressAsync(world).GetAwaiter().GetResult();
 
     private sealed class Post : ISystemMail
     {

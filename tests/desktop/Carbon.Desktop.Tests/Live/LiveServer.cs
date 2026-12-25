@@ -27,6 +27,7 @@ using Carbon.Maps.Worlds;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests.Live;
 
@@ -130,18 +131,12 @@ internal sealed class LiveServer : IAsyncDisposable
         WorldTemplateCatalog templates = WorldTemplateCatalog.LoadFromFileOrEmbedded(Path.Combine(configDir, "worlds.json"));
         ChatRules chatRules = ChatRules.LoadFromFileOrDefault(Path.Combine(configDir, "chat.json"));
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
-        this.Worlds = new WorldDirectory(templates, template => new AuthoritativeWorldDependencies
+        this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sink) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
             TileSize = TileSize,
-            Frequency = template.Frequency,
             TickRate = options.TickRate,
             ChunkDeltaStore = _stores.ChunkDeltas,
             CharacterStore = _stores.Characters,
-            OutboundSink = sink,
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
             Economy = data.Economy,

@@ -2,11 +2,14 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
+using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -68,7 +71,7 @@ public sealed class BitmapFontAtlasTests
     }
 
     [Fact]
-    public void RasterizeAscii_WithRepositoryThaleahFont_ProducesAllPrintableAsciiGlyphs()
+    public void Bake_WithRepositoryThaleahFont_ProducesAllPrintableAsciiGlyphs()
     {
         // Arrange
         DirectoryInfo? dir = new(AppContext.BaseDirectory);
@@ -89,19 +92,22 @@ public sealed class BitmapFontAtlasTests
         byte[] ttfBytes = File.ReadAllBytes(interPath);
 
         // Act
-        TrueTypeRasterizedFont font = TrueTypeFontLoader.RasterizeAscii("InterMedium", ttfBytes, 16f);
+        using BitmapFont font = TestFonts.BakeWithPixels(
+            [new FontFaceSource("InterMedium", ttfBytes, 16f)],
+            out byte[] pixels,
+            ranges: UnicodeGlyphRanges.Ascii);
 
         // Assert
-        font.AtlasWidth.Should().BeGreaterThan(0);
-        font.AtlasHeight.Should().BeGreaterThan(0);
-        font.RgbaPixels.Length.Should().Be((int)(font.AtlasWidth * font.AtlasHeight * 4));
+        font.Texture.Width.Should().BeGreaterThan(0);
+        font.Texture.Height.Should().BeGreaterThan(0);
+        pixels.Length.Should().Be((int)(font.Texture.Width * font.Texture.Height * 4));
         font.Metrics.LineHeight.Should().BeGreaterThan(0f);
-        font.Glyphs.Should().HaveCount(95);
+        Enumerable.Range(0, char.MaxValue + 1).Count(code => TestFonts.TryGetOwnGlyph(font, code, out _)).Should().Be(95);
 
         char[] sampleChars = ['A', 'g', '9', '%', '+'];
         foreach (char ch in sampleChars)
         {
-            RasterizedGlyphInfo glyph = font.Glyphs.Should().ContainSingle(g => g.CodePoint == ch).Which;
+            FontGlyph glyph = TestFonts.Glyph(font, ch);
             glyph.Bounds.Width.Should().BeGreaterThan(0f);
             glyph.Bounds.Height.Should().BeGreaterThan(0f);
             glyph.XAdvance.Should().BeGreaterThan(0f);
@@ -115,7 +121,7 @@ public sealed class BitmapFontAtlasTests
             {
                 for (int x = startX; x < startX + width; x++)
                 {
-                    int alpha = font.RgbaPixels[(((y * (int)font.AtlasWidth) + x) * 4) + 3];
+                    int alpha = pixels[(((y * (int)font.Texture.Width) + x) * 4) + 3];
                     if (alpha > 0)
                     {
                         hasOpaquePixel = true;

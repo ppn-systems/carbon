@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using Carbon.Configuration.Files;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Configuration.Ini;
@@ -266,9 +267,9 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             $"default_game_mode = {(entry.DefaultGameMode == GameMode.Creative ? "creative" : "survival")}",
             string.Empty);
 
-        string temp = iniPath + ".tmp";
-        File.WriteAllText(temp, text, s_utf8NoBom);
-        File.Move(temp, iniPath, overwrite: true);
+        using FileReplacement replacement = FileReplacement.Open(iniPath);
+        replacement.Stream.Write(s_utf8NoBom.GetBytes(text));
+        replacement.Commit();
     }
 
     private static bool IsTruthyIniValue(string? value)

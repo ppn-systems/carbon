@@ -20,9 +20,8 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -121,21 +120,9 @@ public sealed class WaystoneTravelWorldTests
         private readonly Guid _character = Guid.NewGuid();
 
         public Fixture() =>
-            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                RiftStore = new InMemoryRiftStore(),
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
                 BountyStore = new InMemoryBountyStore(),
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
                 NameMask = new ChatProfanityMask(["bad"]),
                 Creatures = TestCreatures.WithoutWanderers(),
             });

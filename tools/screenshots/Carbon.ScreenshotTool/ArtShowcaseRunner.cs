@@ -207,7 +207,8 @@ internal static class ArtShowcaseRunner
 
         using GeometryBatch geom = new(window.Device);
         using SpriteBatch sprites = new(window.Device);
-        (BitmapFont font, Texture2D whitePixel) = GameFontLoader.Load(window.Device);
+        (GameFontSet fonts, Texture2D whitePixel) = GameFontLoader.LoadSet(window.Device);
+        BitmapFont font = fonts.Ui;
 
         try
         {
@@ -348,7 +349,7 @@ internal static class ArtShowcaseRunner
         }
         finally
         {
-            font.Dispose();
+            fonts.Dispose();
             whitePixel.Dispose();
         }
 

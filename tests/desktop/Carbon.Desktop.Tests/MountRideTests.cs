@@ -31,8 +31,8 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -52,9 +52,12 @@ public sealed class MountRideTests
     [Fact]
     public async Task ARideWithMountingDismountingAndAHit_IsPredicted_AndTheHitCorrectsItOnce()
     {
-        AuthoritativeWorld server = new(
-            Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
-            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink());
+        AuthoritativeWorld server = TestWorld.Create(new NullOutboundSink(), d => d with
+        {
+            WorldSeed = Seed,
+            TileSize = Tile,
+            Frequency = ProceduralWorldGenerator.DefaultFrequency,
+        });
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
@@ -175,9 +178,12 @@ public sealed class MountRideTests
     [InlineData("poisoned and mounted", 100f, 100f, true, true)]
     public async Task FiveSecondsSlowedByNeeds_ClientAndServerStayTogether(string name, float food, float rest, bool poisoned, bool mounted)
     {
-        AuthoritativeWorld server = new(
-            Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
-            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink());
+        AuthoritativeWorld server = TestWorld.Create(new NullOutboundSink(), d => d with
+        {
+            WorldSeed = Seed,
+            TileSize = Tile,
+            Frequency = ProceduralWorldGenerator.DefaultFrequency,
+        });
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
@@ -240,9 +246,12 @@ public sealed class MountRideTests
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
         Lay(map);
         Vector2 at = new(FieldX * Tile, FieldY * Tile);
-        AuthoritativeWorld rules = new(
-            Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
-            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink());
+        AuthoritativeWorld rules = TestWorld.Create(new NullOutboundSink(), d => d with
+        {
+            WorldSeed = Seed,
+            TileSize = Tile,
+            Frequency = ProceduralWorldGenerator.DefaultFrequency,
+        });
         rules.ItemRules.Items.TryGet(item, out ItemArchetype? held).Should().BeTrue();
 
         MountRiding.Resolve(map, WorldKind.Overworld, "overworld", held, ActorVisualEffectMask.None, at).Should().Be(item);
