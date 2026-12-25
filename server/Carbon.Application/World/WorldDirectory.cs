@@ -260,24 +260,22 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     }
 
     /// <summary>Starts guild wars (boot, after the guilds are loaded). Without a battlefield world there are none.</summary>
-    public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store)
+    public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore store)
     {
         ArgumentNullException.ThrowIfNull(roster);
+        ArgumentNullException.ThrowIfNull(store);
         for (int i = 0; i < _worldList.Count; i++)
         {
             if (_worldList[i].IsWarWorld)
             {
                 _warWorld = _worldList[i];
-                GuildWarMoves moves = new(
+                WarRecruits recruits = new(
                     _transfers,
-                    _warWorld.Warfield,
-                    this.ByWorldId(IsLasting, static world => world.Warfield),
-                    _warWorld.WorldId,
-                    _warWorld.TileSize,
+                    this.ByWorldId(IsLasting, static world => world.WarReadiness),
+                    connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId),
                     _shutdownDoors);
-                await _warWorld.AttachGuildWarAsync(roster, store, move => _ = moves.RunAsync(move)).ConfigureAwait(false);
-                _warWorld.War!.Unfit = connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId);
-                _warWorld.War!.IsReady = moves.CanGo;
+                GuildWarMover mover = new(_transfers, recruits, _warWorld.Warfield, _warWorld.WorldId, _warWorld.TileSize);
+                await _warWorld.AttachGuildWarAsync(roster, store, recruits, mover).ConfigureAwait(false);
             }
         }
     }
@@ -766,7 +764,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitGuildWarCommandAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
         _warWorld?.War is { } war
-            ? war.SubmitAsync(connectionId, action, targetTag)
+            ? war.Inbox.SubmitAsync(connectionId, action, targetTag)
             : ValueTask.FromResult(new WorldMutationOutcome(OpStatus.NotFound, 0));
 
     /// <inheritdoc/>

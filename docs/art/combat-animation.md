@@ -113,3 +113,29 @@ A boss is told first (0.6 s of a shadow growing on the ground, its rim dithered,
 - Clip switches cross-fade, hits add a hurt pose and capes and tails spring on top of the clip; the layer order and the rig fields are in [ADR-063](../adr/ADR-063-rig-animation-layering-model.md).
 - `cast_day`, `cast_night` and `cast_badge` scenarios learn a skill from a scroll and cast it on open ground (a town refuses both).
 - `combat_fists` / `combat_sword` scenarios with `CARBON_FRAME_STATS=1200` measure steady-state CPU/alloc/draws.
+
+## 5. Acts: hands at work (ADR-135)
+
+What a player does with their hands, drawn for themself and for others. The lengths are `PlayerActDurations`; the contact is when chips, drops, seeds and sound start.
+
+| Act | Length | What is read at a glance | Contact |
+| :--- | ---: | :--- | ---: |
+| `reach` | 0.30 s | a step of the arm forward, the hand on the leaf or lid | 0.12 s |
+| `hammer` | 0.42 s | up, down | 0.18 s |
+| `fell` | 0.48 s | both hands, from the side | 0.22 s |
+| `till` | 0.55 s | the hoe swings over the shoulder and pulls back | 0.25 s |
+| `sow` | 0.45 s | the hand goes to the belt and casts in a half circle | 0.20 s |
+| `pour` | 0.80 s | the can tilts, water falls for 0.45 s | 0.20 s |
+| `pluck` | 0.40 s | bend, take, the thing goes to the bag | 0.17 s |
+| `dig` | 0.70 s, repeats | spade down with the foot, throw aside | 0.24 s |
+| `kneel` | 1.2 s | down on one knee, head bowed, up again | 0.42 s |
+| `drink` | 0.60 s | head back | 0.21 s |
+| `eat` | 0.56 s | the hand at the mouth | 0.20 s |
+
+- Contacts are `ActPicture.ContactFraction`, and every clip marks the same point as `windupEnd`.
+- Cells come from a fixed pool (`ActCells`, at most 40 an act) and fly only above Low and without Reduce Motion. The hammer is heard at its contact, and another player's is placed in the world and quieter.
+- `reach`, `sow`, `pluck`, `eat` and `drink` keep the legs walking (on foot and wading only). Every other act ends once its actor walks away and does not come back (`ActRun`). A dig is four strokes, about the three seconds the server digs.
+- Mending is two quick strokes with the contact at 0.13 s, for oneself only: the wire tells others a hammer, and they see one stroke.
+- Cells are drawn over the figures and props, under the roofs; facing north they rise beside the figure.
+- In a boat, on a mount and in water only `eat`, `drink` and `reach` are drawn.
+- Film strips: `tools/screenshots/filmstrip.sh` writes `acts_*`; the `act_*` scenarios of `capture.sh` show the work in the world.

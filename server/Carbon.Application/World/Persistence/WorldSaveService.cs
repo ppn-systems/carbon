@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.World.Farming;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Codex;
@@ -34,7 +33,7 @@ internal sealed class WorldSaveService
     private readonly CodexSaver _codex;
     private readonly TowerBests _towerBests;
     private readonly RiftService _rift;
-    private readonly FarmingService _farming;
+    private readonly OwedCharacters _owed;
     private readonly IWorldClock _clock;
     private readonly TimeProvider _time;
     private readonly WarfieldService _warfield;
@@ -54,7 +53,7 @@ internal sealed class WorldSaveService
         CodexSaver codex,
         TowerBests towerBests,
         RiftService rift,
-        FarmingService farming,
+        OwedCharacters owedCharacters,
         IWorldClock clock,
         TimeProvider time,
         WarfieldService warfield,
@@ -70,7 +69,7 @@ internal sealed class WorldSaveService
         _codex = codex;
         _towerBests = towerBests;
         _rift = rift;
-        _farming = farming;
+        _owed = owedCharacters;
         _clock = clock;
         _time = time;
         _warfield = warfield;
@@ -98,7 +97,7 @@ internal sealed class WorldSaveService
             sales = _sales.TakeChangedLocked();
             hunts = _treasureLedger.CollectLocked();
             // A record left by a save that failed after its character moved on is older than the owed one.
-            foreach (Guid id in _farming.OwedCharacters)
+            foreach (Guid id in _owed.Ids)
             {
                 if (_players.FindByCharacter(id) is null)
                 {
@@ -107,7 +106,7 @@ internal sealed class WorldSaveService
             }
 
             batch = _flusher.CollectLocked(_persistence, _players.Values, _clock.CurrentTick, _time.GetUtcNow());
-            _farming.CoverOwedLocked(batch);
+            _owed.Cover(batch);
 
             // Leavers included: a hunt that is not saved holds back a whole exchange.
             foreach (CharacterRecord record in batch.Characters)
@@ -119,12 +118,12 @@ internal sealed class WorldSaveService
             }
 
             // An owed traveller is not collected yet, but its chest and partner rows are in this batch.
-            foreach (Guid id in _farming.OwedCharacters)
+            foreach (Guid id in _owed.Ids)
             {
                 owedTravellerHunts |= hunts.HasHuntOf(id);
             }
 
-            _farming.PlotsSaving = batch.Farm is not null;
+            _owed.PlotsSaving = batch.Farm is not null;
         }
 
         try
@@ -180,13 +179,13 @@ internal sealed class WorldSaveService
         List<CharacterRecord> owed;
         lock (_gate)
         {
-            owed = _farming.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0 || owedTravellerHunts);
+            owed = _owed.AddTo(batch, hunts, huntsFailed, traded.Count > 0 || owedTravellerHunts);
         }
 
         await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
         lock (_gate)
         {
-            _farming.SettleOwedLocked(batch);
+            _owed.Settle(batch);
 
             // The owed records stay owed if this failed; they were never marked in flight here.
             foreach (CharacterRecord record in owed)
@@ -194,7 +193,7 @@ internal sealed class WorldSaveService
                 _ = batch.Characters.Remove(record);
             }
 
-            _farming.PlotsSaving = false;
+            _owed.PlotsSaving = false;
 
             _flusher.CompleteLocked(_persistence, batch);
         }
@@ -205,6 +204,38 @@ internal sealed class WorldSaveService
         }
 
         return failures;
+    }
+
+    /// <summary>
+    /// Saves the record of a character that moved to another world: on its own, or, while it is owed, with everything it
+    /// is owed with.
+    /// </summary>
+    public async Task SaveTransferredAsync(CharacterRecord character, CancellationToken ct)
+    {
+        await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
+        try
+        {
+            bool owed;
+            lock (_gate)
+            {
+                owed = _owed.Owes(character.Id);
+            }
+
+            if (!owed)
+            {
+                await _flusher.SaveSingleCharacterAsync(character, ct).ConfigureAwait(false);
+                return;
+            }
+
+            if (await this.SaveRowsGatedAsync(ct).ConfigureAwait(false) is { } failures)
+            {
+                throw new AggregateException("The transferred character was not saved.", failures);
+            }
+        }
+        finally
+        {
+            _treasureLedger.Exit();
+        }
     }
 
     /// <summary>
@@ -298,7 +329,7 @@ internal sealed class WorldSaveService
         Task? pendingWarSaves;
         lock (_gate)
         {
-            pendingWarSaves = _warfield.War?.Saves;
+            pendingWarSaves = _warfield.War?.Results.Saves;
         }
 
         if (pendingWarSaves is { } warSaves)

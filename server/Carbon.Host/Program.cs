@@ -289,7 +289,7 @@ public static class Program
             stores.Mail,
             world,
             outboundSink,
-            stores.ChatModeration,
+            chat.Moderation,
             chatRules.MaskedWords,
             () => world.DefaultWorld.MailTerms,
             name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,

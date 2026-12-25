@@ -35,6 +35,15 @@ public readonly struct RigPoseLayers
     /// <summary>Gets the Tail bone's spring rotation offset in radians.</summary>
     public float TailRadians { get; init; }
 
+    /// <summary>Gets the clip the legs follow while the rest does the base clip (walking with busy hands), or <see langword="null"/>.</summary>
+    public CompiledVectorAnimation? LegsClip { get; init; }
+
+    /// <summary>Gets the seconds into <see cref="LegsClip"/>.</summary>
+    public float LegsTime { get; init; }
+
+    /// <summary>Gets whether the trunk and head stay upright over their place (Reduce Motion): the arms still move.</summary>
+    public bool Upright { get; init; }
+
     /// <summary>Gets whether a previous pose is still fading out.</summary>
     public bool HasCrossFade => this.FromClip is not null && this.FromWeight > 0f;
 }
