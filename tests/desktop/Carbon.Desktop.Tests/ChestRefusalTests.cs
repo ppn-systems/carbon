@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Gameplay.Storage;
@@ -43,7 +42,7 @@ public sealed class ChestRefusalTests : IDisposable
         GameText.Current = localizer;
         _world.Chests = _storage;
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
     }
 
     public void Dispose()

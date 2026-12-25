@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud;
@@ -152,7 +151,7 @@ public sealed class ChangedControlTests : IDisposable
         _world.Inventory[1] = new ItemSlot(new Gem(1).ItemId, 1);
         HudUiState state = new();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), state);
         hud.ForgeSocketMode = true;
 
         hud.ForgeWindow.Step(LaterSeconds, _world);
