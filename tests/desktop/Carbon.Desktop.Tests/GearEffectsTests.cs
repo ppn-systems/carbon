@@ -46,14 +46,9 @@ public sealed class GearEffectsTests
     public void RemoteArmorFxMapping_AllocatesNothing()
     {
         RemoteEntityView forged = new(1UL, EntityKind.Player, "A", Vector2.Zero, Vector2.Zero, 7f, 100f, 100f) { ArmorFx = new ArmorVfx(1, 0x12, 4, 0x23, 7, 0x31, 10, 0x44) };
-        _ = WorldActorRenderer.ArmorFxOf(in forged);
-        long before = System.GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++)
-        {
-            _ = WorldActorRenderer.ArmorFxOf(in forged).Strongest;
-        }
+        AllocationResult window = AllocationProbe.Measure(1000, warmupIterations: 1000, call => _ = WorldActorRenderer.ArmorFxOf(in forged).Strongest);
 
-        (System.GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     [Theory]

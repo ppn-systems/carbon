@@ -111,6 +111,18 @@ public sealed class RefusalNoticesTests
         RefusalNotices.KeyFor(opCode, OpStatus.Ok).Should().BeNull();
     }
 
+    // The server pushes a refused home recall as a portal's refusal (ADR-126).
+    [Theory]
+    [InlineData(OpStatus.Conflict, "refusal.conflict")]
+    [InlineData(OpStatus.Forbidden, "refusal.forbidden")]
+    [InlineData(OpStatus.NotFound, "refusal.portal.not_found")]
+    public void OnResult_ARefusedRecall_SaysWhy(OpStatus status, string key)
+    {
+        this.Refuse(this.Notices(), MapOpCode.PortalInteract, status);
+
+        _shown.Should().Equal(HudNotice.Warning(GameText.Get(key)));
+    }
+
     [Fact]
     public void OnResult_ARepeatedRefusal_IsHeldBack()
     {

@@ -123,6 +123,11 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
             SellPrices = stock.SellPrices.ToArray(),
         }));
 
+    public List<(ulong ConnectionId, ushort RequestOpCode, OpStatus Status)> ActionRefusals { get; } = [];
+
+    public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status) =>
+        this.ActionRefusals.Add((connectionId, requestOpCode, status));
+
     public List<(ulong ConnectionId, PlayerDeathSnapshot Death)> PlayerDeaths { get; } = [];
 
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>
