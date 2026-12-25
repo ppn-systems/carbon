@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.AI.Steering;
 using Carbon.AI.Systems;
 using Carbon.AI.Tactics;
 using Carbon.Combat.Attacks;
@@ -12,7 +13,6 @@ using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Shapes;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -318,7 +318,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         if (!probed)
         {
             probed = true;
-            canRetreat = AiSteering.TryFindOpenDirection(world, pos, -dir, RetreatProbeDistance, side, out Vector2 retreatDir);
+            canRetreat = OpenDirection.TryFind(world, pos, -dir, RetreatProbeDistance, side, default, out Vector2 retreatDir);
             retreatVelocity = canRetreat ? retreatDir * (speed * RetreatSpeedFactor) : Vector2.Zero;
         }
 
@@ -364,8 +364,8 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
         // Circle-strafe around the target; flip to the other side when a wall or invalid terrain blocks this one.
         Vector2 tangent = new Vector2(-dir.Y, dir.X) * side;
-        if (AiSteering.TryFindOpenDirection(world, pos, tangent, RetreatProbeDistance, -side, out Vector2 strafeDir) &&
-            (physics is null || terrainMask == uint.MaxValue || physics.GetMoveSpeedMultiplier(pos + (strafeDir * 16f), terrainMask) > 0f))
+        if (OpenDirection.TryFind(world, pos, tangent, RetreatProbeDistance, -side, default, out Vector2 strafeDir) &&
+            new PassableGround(physics, terrainMask).Allows(pos + (strafeDir * 16f)))
         {
             return strafeDir * (speed * behavior.StrafeSpeedFactor * MonsterRankSkill.Of(rank).Agility);
         }
@@ -417,64 +417,12 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
         Vector2 desiredDir = toSlot / MathF.Sqrt(lenSq);
         float side = ((entity.Id & 1) == 0) ? 1f : -1f;
-        if (TryFindTerrainOpenDirection(world, physics, terrainMask, pos, desiredDir, RetreatProbeDistance, side, out Vector2 openDir))
+        if (OpenDirection.TryFind(world, pos, desiredDir, RetreatProbeDistance, side, new PassableGround(physics, terrainMask), out Vector2 openDir))
         {
             return openDir * speed;
         }
 
         return fallback == Vector2.Zero ? Vector2.Zero : fallback * speed;
-    }
-
-    private static bool TryFindTerrainOpenDirection(
-        WorldSimulation world,
-        IWorldPhysics2D? physics,
-        uint terrainMask,
-        Vector2 pos,
-        Vector2 preferred,
-        float probeDistance,
-        float sideSign,
-        out Vector2 direction)
-    {
-        const float cos45 = 0.70710678f;
-        direction = Vector2.Zero;
-        if (preferred == Vector2.Zero)
-        {
-            return false;
-        }
-
-        float s = sideSign >= 0f ? 1f : -1f;
-        Vector2 perp = new(-preferred.Y * s, preferred.X * s);
-        Vector2 diag = (preferred * cos45) + (perp * cos45);
-        Vector2 diagOther = (preferred * cos45) - (perp * cos45);
-
-        return ProbeTerrainDirection(world, physics, terrainMask, pos, preferred, probeDistance, ref direction) ||
-            ProbeTerrainDirection(world, physics, terrainMask, pos, diag, probeDistance, ref direction) ||
-            ProbeTerrainDirection(world, physics, terrainMask, pos, diagOther, probeDistance, ref direction) ||
-            ProbeTerrainDirection(world, physics, terrainMask, pos, perp, probeDistance, ref direction) ||
-            ProbeTerrainDirection(world, physics, terrainMask, pos, -perp, probeDistance, ref direction);
-    }
-
-    private static bool ProbeTerrainDirection(
-        WorldSimulation world,
-        IWorldPhysics2D? physics,
-        uint terrainMask,
-        Vector2 pos,
-        Vector2 dir,
-        float distance,
-        ref Vector2 result)
-    {
-        if (world.Raycast(new Ray2D(pos, dir, distance), out _))
-        {
-            return false;
-        }
-
-        if (physics is not null && terrainMask != uint.MaxValue && physics.GetMoveSpeedMultiplier(pos + (dir * 12f), terrainMask) <= 0f)
-        {
-            return false;
-        }
-
-        result = dir;
-        return true;
     }
 
     private static bool IsTargetable(EntityRegistry entities, Entity target) =>
