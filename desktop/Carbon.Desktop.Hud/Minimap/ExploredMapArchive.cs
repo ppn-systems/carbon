@@ -6,8 +6,6 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Numerics;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -16,7 +14,6 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Hud.Minimap.Pins;
@@ -728,58 +725,9 @@ public sealed class ExploredMapArchive
         this.Revision++;
     }
 
-    private string? ResolveSavePath()
-    {
-        if (_directory is not { Length: > 0 } baseDir)
-        {
-            return null;
-        }
-
-        string safeWorld = SanitizeFileName(_boundWorldId);
-        string safeChar = SanitizeFileName(_boundCharacter);
-        // The generator version is part of the name: a new generator lays out a different world, so a map explored in the
-        // old one must not be drawn over it.
-        string fileName = $"{safeWorld}_{_boundSeed.ToString("x16", CultureInfo.InvariantCulture)}_g{ProceduralWorldGenerator.GeneratorVersion}_{safeChar}{(this.Place.Length == 0 ? string.Empty : "@" + EncodePlace(this.Place))}.cmap";
-        return Path.Combine(baseDir, fileName);
-    }
-
-    private static string SanitizeFileName(string value)
-    {
-        Span<char> buf = stackalloc char[Math.Min(value.Length, 32)];
-        int written = 0;
-        for (int i = 0; i < value.Length && written < buf.Length; i++)
-        {
-            char c = value[i];
-            buf[written++] = char.IsLetterOrDigit(c) || c == '_' || c == '-' ? c : '_';
-        }
-
-        return written == 0 ? "default" : new string(buf[..written]);
-    }
-
-    // Lower-case letters, digits and '-' stay; every other byte is written _xx. So two places never share a name, also
-    // where the file system ignores case. A name too long for a file keeps its start and a hash of the whole.
-    private static string EncodePlace(string place)
-    {
-        const int maxLength = 96;
-        byte[] bytes = Encoding.UTF8.GetBytes(place);
-        StringBuilder name = new(bytes.Length);
-        foreach (byte b in bytes)
-        {
-            char c = (char)b;
-            if (char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-')
-            {
-                _ = name.Append(c);
-            }
-            else
-            {
-                _ = name.Append(CultureInfo.InvariantCulture, $"_{b:x2}");
-            }
-        }
-
-        return name.Length <= maxLength
-            ? name.ToString()
-            : $"{name.ToString(0, 64)}_{Convert.ToHexStringLower(SHA256.HashData(bytes).AsSpan(0, 16))}";
-    }
+    private string? ResolveSavePath() => _directory is { Length: > 0 } folder
+        ? Path.Combine(folder, ExploredMapFileName.Of(_boundWorldId, _boundSeed, _boundCharacter, this.Place))
+        : null;
 
     internal static string SanitizePinName(string? name)
     {
