@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Items;
@@ -58,7 +57,8 @@ public sealed class InventoryTab : HudPlayerTab
         _widget.Question.Render(in f, _surface.State.PointerDown);
     }
 
-    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => _widget.TryHitTestCloseButton(mouse, width, height);
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) =>
+        _widget.TryHitTestButton(InventoryButton.Close, mouse, width, height);
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
@@ -74,7 +74,7 @@ public sealed class InventoryTab : HudPlayerTab
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
-            _widget.TryHitTestCharacterDetailsButton(mousePos, viewportWidth, viewportHeight);
+            _widget.TryHitTestButton(InventoryButton.Potentials, mousePos, viewportWidth, viewportHeight);
     }
 
     /// <summary>Hit-tests the inventory's quick stack button.</summary>
@@ -82,7 +82,7 @@ public sealed class InventoryTab : HudPlayerTab
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
-            _widget.TryHitTestQuickStackButton(mousePos, viewportWidth, viewportHeight);
+            _widget.TryHitTestButton(InventoryButton.QuickStack, mousePos, viewportWidth, viewportHeight);
     }
 
     /// <summary>Hit-tests the inventory's sort button.</summary>
@@ -90,7 +90,7 @@ public sealed class InventoryTab : HudPlayerTab
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
-            _widget.TryHitTestSortButton(mousePos, viewportWidth, viewportHeight);
+            _widget.TryHitTestButton(InventoryButton.Sort, mousePos, viewportWidth, viewportHeight);
     }
 
     /// <summary>Hit-tests the inventory's Skills popup button.</summary>
@@ -98,7 +98,7 @@ public sealed class InventoryTab : HudPlayerTab
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
-            _widget.TryHitTestSkillsButton(mousePos, viewportWidth, viewportHeight);
+            _widget.TryHitTestButton(InventoryButton.Skills, mousePos, viewportWidth, viewportHeight);
     }
 
     /// <summary>Hit-tests screen-space coordinates against any of the 42 slots in the Inventory tab.</summary>
@@ -222,7 +222,7 @@ public sealed class InventoryTab : HudPlayerTab
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        PlayerModalLayout layout = InventoryModalLayout.Compute(width, height, world.IsLocalPlayerCreative);
+        InventoryPage page = _widget.PageAt(width, height);
         if (_widget.Dialog.IsOpen)
         {
             targets.Add(_widget.Question.ButtonRect(InventoryDialogButton.Cancel, width, height));
@@ -234,9 +234,9 @@ public sealed class InventoryTab : HudPlayerTab
 
         // No item slot takes focus here or in a chest, furnace or vault: a click there picks up or moves
         // the stack, and Enter must never do that by itself.
-        targets.Add(InventoryModalLayout.GetCharacterDetailsButtonRect(in layout));
-        targets.Add(InventoryModalLayout.GetSkillsButtonRect(in layout));
-        targets.Add(InventoryModalLayout.GetSortButtonRect(in layout));
-        targets.Add(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH)));
+        targets.Add(InventoryButtons.Rect(in page, InventoryButton.Potentials));
+        targets.Add(InventoryButtons.Rect(in page, InventoryButton.Skills));
+        targets.Add(InventoryButtons.Rect(in page, InventoryButton.Sort));
+        targets.Add(InventoryButtons.Rect(in page, InventoryButton.Close));
     }
 }
