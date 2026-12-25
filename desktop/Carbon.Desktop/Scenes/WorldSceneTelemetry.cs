@@ -25,6 +25,14 @@ internal sealed class WorldSceneTelemetry
     private (int X, int Y) _lastChunk = (int.MinValue, int.MinValue);
     private WindowTitleKey _lastTitleKey;
 
+    /// <summary>Gives the window the game's name again: no hero is in a world.</summary>
+    public void Release(IGameWindow window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        _lastTitleKey = default;
+        window.Title = GameText.Get("hud.window.app_title");
+    }
+
     public void Update(
         IGameWindow window,
         IWorldTerrainView terrain,

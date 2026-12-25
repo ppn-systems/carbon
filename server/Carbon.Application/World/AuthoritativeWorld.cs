@@ -476,9 +476,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _commandExecutor = new WorldCommandExecutor(this, _acts);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, _clock, _tables, _outbound, this.OnPlayerTradedLocked, _logger,
-            state => _persistence.IsHeld(state.SourceCharacter.Id), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList);
+            state => _persistence.IsHeld(state.SourceCharacter.Id), () => this.BlockList);
         _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, !_traits.IsTown && !_traits.IsArena, _clock,
-            connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound)
+            connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.BlockList, this.OnDuelStartedLocked, _outbound)
         {
             Won = state => this.OnAchievementDeedLocked(state, AchievementDeed.DuelWon),
             Doors = _shutdownDoors,
@@ -757,8 +757,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             ChunkRequestReach);
 
         _damage = new Combat.PlayerDamageService(
-            _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _wear, _statusEffects, _monsterHits, _creatures,
-            _creatureCatalog, _projectiles, _chunkWorld, WorldLayers.Monster, _clock, this, this);
+            _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _wear, _monsterHits, _creatures,
+            _creatureCatalog, _projectiles, WorldLayers.Monster, _clock, this, this);
         _projectileImpacts = new Combat.ProjectileImpactService(
             _players, _simulation, _combat, _statusEffects, _entropy, _damage, _clock, _bouts, this, DefaultEntityRadius);
         _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, _clock);
@@ -1054,6 +1054,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Gets or sets the chat system-line API that mirrors trade requests in chat (ADR-058 D9, ADR-059 D10).</summary>
     public Carbon.Abstractions.Chat.ISystemNoticeService? Notices { get; set; }
+
+    /// <summary>Gets or sets the chat block lists; without them nobody blocks anybody.</summary>
+    public Carbon.Abstractions.Chat.IChatBlockList? BlockList { get; set; }
 
     /// <summary>Test seam: the players in this world.</summary>
     internal PlayerRegistry Players => _players;

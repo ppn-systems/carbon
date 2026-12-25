@@ -9,20 +9,20 @@ namespace Carbon.Application.World;
 /// <summary>Gives every world the party roster and steps the parties after the worlds (ADR-101).</summary>
 public sealed partial class WorldDirectory
 {
-    private PartyService? _parties;
+    private PartyHeartbeat? _partyHeartbeat;
     private PartyVitalsReader? _readPartyVitals;
     private int _partyPulseTicks;
 
     /// <summary>Starts parties (boot, before players connect).</summary>
-    public void AttachParties(PartyService parties)
+    public void AttachParties(PartyRoster roster, PartyHeartbeat heartbeat)
     {
-        _parties = parties ?? throw new ArgumentNullException(nameof(parties));
+        ArgumentNullException.ThrowIfNull(roster);
+        _partyHeartbeat = heartbeat ?? throw new ArgumentNullException(nameof(heartbeat));
         _readPartyVitals = this.TryReadPartyVitals;
-        _riftOffers?.Parties = parties;
-        parties.WorldOf = connectionId => this.ResolveForConnection(connectionId).WorldId;
+        _riftOffers?.Parties = roster;
         for (int i = 0; i < _worldList.Count; i++)
         {
-            _worldList[i].Parties = parties;
+            _worldList[i].Parties = roster;
         }
     }
 
@@ -33,10 +33,10 @@ public sealed partial class WorldDirectory
     private void StepParties()
     {
         // Every half second of ticks, rounded up, so vitals never go out more than twice a second.
-        if (_parties is not null && ++_partyPulseTicks >= (this.TickRate + 1) / 2)
+        if (_partyHeartbeat is not null && ++_partyPulseTicks >= (this.TickRate + 1) / 2)
         {
             _partyPulseTicks = 0;
-            _parties.Pulse(_readPartyVitals!);
+            _partyHeartbeat.Pulse(_readPartyVitals!);
         }
     }
 }
