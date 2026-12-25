@@ -34,6 +34,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Rift;
 
@@ -71,7 +72,7 @@ internal sealed class RiftService
     private readonly ICharacterChanges _characters;
     private readonly IBagLocks _bags;
     private readonly IPlayerFates _fates;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
 
     public RiftService(
         Lock gate,
@@ -95,7 +96,7 @@ internal sealed class RiftService
         ICharacterChanges characters,
         IBagLocks bags,
         IPlayerFates fates,
-        ISystemNotices notices,
+        WorldChatService notices,
         RiftPayouts payouts,
         RiftItemRewards rewards,
         IPlayerDeeds deeds)
@@ -830,7 +831,7 @@ internal sealed class RiftService
             RiftClear clear = ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards);
             if (!clear.Paid)
             {
-                _notices.Queue(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
+                _notices.QueueSystemNoticeLocked(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
             }
             else if (!WalletRoom.Fits(state, gold, 0L))
             {

@@ -17,6 +17,7 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Caverns;
 
@@ -34,7 +35,7 @@ internal sealed class CavernCryptCoordinator
     private readonly Func<int, int, long, uint> _rollTreasureMap;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly PlayerRegistry _players;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
     private readonly IReadOnlyDictionary<ushort, string> _monsterIds;
     private readonly WorldTables _tables;
     private readonly TimeProvider _time;
@@ -56,7 +57,7 @@ internal sealed class CavernCryptCoordinator
         Func<int, int, long, uint> rollTreasureMap,
         ChunkWorld2D chunkWorld,
         PlayerRegistry players,
-        ISystemNotices notices,
+        WorldChatService notices,
         IReadOnlyDictionary<ushort, string> monsterIds,
         WorldTables tables,
         TimeProvider time,
@@ -202,7 +203,7 @@ internal sealed class CavernCryptCoordinator
                 Vector2 chest = new((_refilled[i].X + 0.5f) * _tileSize, (_refilled[i].Y + 0.5f) * _tileSize);
                 if (Vector2.DistanceSquared(position, chest) <= reach * reach)
                 {
-                    _notices.Queue(pair.Key, SystemNoticeKind.CryptChestRefilled, []);
+                    _notices.QueueSystemNoticeLocked(pair.Key, SystemNoticeKind.CryptChestRefilled, []);
                     break;
                 }
             }

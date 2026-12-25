@@ -47,6 +47,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.WorldBoss;
 
@@ -100,7 +101,7 @@ internal sealed class WorldBossService : IEventBoss
     private readonly IPlayerDeeds _deeds;
     private readonly PowerAwardService _power;
     private readonly Func<ISystemNoticeService?> _notices;
-    private readonly ISystemNotices _playerNotices;
+    private readonly WorldChatService _playerNotices;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
@@ -156,7 +157,7 @@ internal sealed class WorldBossService : IEventBoss
         IPlayerDeeds deeds,
         PowerAwardService power,
         Func<ISystemNoticeService?> notices,
-        ISystemNotices playerNotices,
+        WorldChatService playerNotices,
         AreaOfInterest viewers)
     {
         _playerNotices = playerNotices;

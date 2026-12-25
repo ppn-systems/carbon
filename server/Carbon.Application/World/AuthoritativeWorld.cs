@@ -523,7 +523,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.RollCryptTreasureMapLocked,
             _chunkWorld,
             _players,
-            this,
+            _chat,
             _monsterIdByArchetype,
             _tables,
             _time,
@@ -564,7 +564,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             (pos, drop, owner) => this.SpawnOwnedRewardLocked(pos, in drop, owner),
             _logger,
             _commands,
-            this,
+            _chat,
             dependencies.SharedBountyService,
             dependencies.SharedBountyProgress)
         {
@@ -594,7 +594,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _riftPayouts = dependencies.SharedRiftPayouts;
         _rift = new Rift.RiftService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, _tables, _entropy, _outbound, _time, _logger,
-            dependencies.RiftStore, _partyShare, _traits.IsRift, this.TileSize, this.TickRate, _arenas, _clock, this, this, this, this, _riftPayouts,
+            dependencies.RiftStore, _partyShare, _traits.IsRift, this.TileSize, this.TickRate, _arenas, _clock, this, this, this, _chat, _riftPayouts,
             new Rift.RiftItemRewards(_tables, _outbound, this, this), this);
         _treasure = new Treasure.TreasureService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _tables, _entropy, _outbound,
@@ -607,7 +607,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _farming = new Farming.FarmingService(
             dependencies, _gate, _players, _simulation, _chunkWorld, _construction, farmBook, _commands, _tables, _codex, _entropy,
             _outbound, _time, _logger, _fishing, _defence, _weatherRules, _treasureLedger, _flusher, _persistence, this.WorldId,
-            this.WorldKind, this.TileSize, _clock, this.TickRate, this, this, this, this, this, this.AppendTileRecipientsLocked, this);
+            this.WorldKind, this.TileSize, _clock, this.TickRate, this, this, this, _chat, this, this.AppendTileRecipientsLocked, this);
         _baseDefence = new Defence.BaseDefenceService(
             _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaces,
             _farming, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
@@ -625,7 +625,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, _tables, _entropy, _groundLoot, _outbound, _time, _logger,
             this.WorldKind, _traits.IsArena, _traits.IsWar, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, this, this,
-            this, _power, () => this.Notices, this, _area)
+            this, _power, () => this.Notices, _chat, _area)
         {
             CountedAsKind = this.CountBossKindLocked,
         };
@@ -641,7 +641,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.Quests, _creatureCatalog, _tables.ItemRules.ItemCatalog, _npcs);
         _questService = new Quests.QuestService(
             _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, _tables,
-            _persistence, quests, _traits.IsRift, _clock, this, this, this, _power, _updates, this);
+            _persistence, quests, _traits.IsRift, _clock, this, this, _chat, _power, _updates, this);
 
         _partyRewards = new Parties.PartyRewards(
             _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, _clock, this, _power);
@@ -649,7 +649,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _boats = new Boats.BoatService(_simulation, _chunkWorld, _outbound, _tables, this);
 
         _mounts = new Mounts.MountService(
-            _simulation, _chunkWorld, _statusEffects, _outbound, _tables, this.WorldKind, this.GeneratorKind, this, this);
+            _simulation, _chunkWorld, _statusEffects, _outbound, _tables, this.WorldKind, this.GeneratorKind, this, _chat);
 
         _survival = new Needs.SurvivalService(
             _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, _actions,
@@ -690,7 +690,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _enchanting = new Enchanting.EnchantingService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, this, _clock);
         _sockets = new Sockets.SocketService(
-            _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, _clock, this, this);
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, _clock, this, _chat);
         _wallets = new Commerce.PlayerWalletService(
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, _clock);
         _bag = new Inventory.InventoryCommandService(

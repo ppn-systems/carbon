@@ -28,6 +28,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Bounties;
 
@@ -57,7 +58,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly Action<Vector2, ItemSlot, PlayerState> _spawnGroundLootLocked;
     private readonly ILogger _logger;
     private readonly WorldCommandQueue _commands;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
 
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modifiedSlotsScratch = new(PlayerInventoryLayout.TotalCapacity);
 
@@ -89,7 +90,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         Action<Vector2, ItemSlot, PlayerState> spawnGroundLootLocked,
         ILogger logger,
         WorldCommandQueue commands,
-        ISystemNotices notices,
+        WorldChatService notices,
         BountyService? bounties = null,
         BountyProgressBook? book = null)
     {

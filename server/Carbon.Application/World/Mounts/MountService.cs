@@ -12,6 +12,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Mounts;
 
@@ -32,7 +33,7 @@ internal sealed class MountService
     private readonly WorldKind _worldKind;
     private readonly string _generatorKind;
     private readonly IHeldItemWear _wear;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
 
     public MountService(
         WorldSimulation simulation,
@@ -43,7 +44,7 @@ internal sealed class MountService
         WorldKind worldKind,
         string generatorKind,
         IHeldItemWear wear,
-        ISystemNotices notices)
+        WorldChatService notices)
     {
         _simulation = simulation;
         _chunkWorld = chunkWorld;
@@ -114,7 +115,7 @@ internal sealed class MountService
         _ = _statusEffects.Apply(victim.Entity, MountRules.UnsaddledEffectKey, StatusSource.HeavyHit);
         if (thrown)
         {
-            _notices.Queue(victim.Session.ConnectionId, SystemNoticeKind.Unsaddled, []);
+            _notices.QueueSystemNoticeLocked(victim.Session.ConnectionId, SystemNoticeKind.Unsaddled, []);
         }
     }
 }

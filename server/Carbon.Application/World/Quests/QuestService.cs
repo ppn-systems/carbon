@@ -26,6 +26,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Quests;
 
@@ -51,7 +52,7 @@ internal sealed class QuestService
     private readonly IWorldClock _clock;
     private readonly IBagLocks _bags;
     private readonly ICharacterChanges _characters;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
     private readonly PowerAwardService _power;
     private readonly PlayerUpdateReplicator _updates;
 
@@ -71,7 +72,7 @@ internal sealed class QuestService
         IWorldClock clock,
         IBagLocks bags,
         ICharacterChanges characters,
-        ISystemNotices notices,
+        WorldChatService notices,
         PowerAwardService power,
         PlayerUpdateReplicator updates,
         IStoredBests bests)
@@ -198,7 +199,7 @@ internal sealed class QuestService
 
             _power.Grant(state, (ulong)quest.Xp);
             _updates.StageStats(state, leveledUp: state.HasLeveledUpPending);
-            _notices.Queue(connectionId, SystemNoticeKind.QuestCompleted, _quests.NoticeArgs(index));
+            _notices.QueueSystemNoticeLocked(connectionId, SystemNoticeKind.QuestCompleted, _quests.NoticeArgs(index));
             this.QueueQuestStatusLocked(state);
             _characters.MarkDirty(state, inventoryChanged: true);
             return OpStatus.Ok;
@@ -427,7 +428,7 @@ internal sealed class QuestService
         _persistence.MarkDirty(state, inventoryChanged: false);
         if (next == count)
         {
-            _notices.Queue(state.Session.ConnectionId, SystemNoticeKind.QuestReady, _quests.NoticeArgs(index));
+            _notices.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.QuestReady, _quests.NoticeArgs(index));
         }
     }
 

@@ -41,6 +41,7 @@ using Carbon.Maps.Weather;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Farming;
 
@@ -82,7 +83,7 @@ internal sealed class FarmingService
     private readonly ICharacterChanges _changes;
     private readonly IBagLocks _bags;
     private readonly IPlayerVehicles _vehicles;
-    private readonly ISystemNotices _systemNotices;
+    private readonly WorldChatService _systemNotices;
     private readonly IGatedSaves _saves;
     private readonly IPlayerDeeds _deeds;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
@@ -129,7 +130,7 @@ internal sealed class FarmingService
         ICharacterChanges changes,
         IBagLocks bags,
         IPlayerVehicles vehicles,
-        ISystemNotices systemNotices,
+        WorldChatService systemNotices,
         IGatedSaves saves,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
         IPlayerDeeds deeds)
@@ -548,7 +549,7 @@ internal sealed class FarmingService
             {
                 if (ConstructionService.OwnerIdOf(pair.Value.SourceCharacter.Id) == ownerId)
                 {
-                    _systemNotices.Queue(pair.Key, notice, args);
+                    _systemNotices.QueueSystemNoticeLocked(pair.Key, notice, args);
                 }
             }
         }

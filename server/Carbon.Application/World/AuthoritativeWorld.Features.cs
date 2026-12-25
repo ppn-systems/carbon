@@ -92,7 +92,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
     IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices, IPlayerVehicles, IGatedSaves,
+    IPlayerFates, IPlayerVehicles, IGatedSaves,
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, IDuelStrikes, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
@@ -343,8 +343,6 @@ public sealed partial class AuthoritativeWorld :
 
     void IPlayerFates.DropAggro(Entity victim, Vector2 deathPos) => _damage.DropAggro(victim, deathPos);
 
-    void ISystemNotices.Queue(ulong connectionId, SystemNoticeKind kind, string[] args) => this.QueueSystemNoticeLocked(connectionId, kind, args);
-
     // Rifts.
 
     /// <summary>Gets whether this world holds the party rifts.</summary>
@@ -392,7 +390,7 @@ public sealed partial class AuthoritativeWorld :
         // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
         if (!_traits.IsArena && !_traits.IsWar)
         {
-            _riftPayouts.PayLocked(_players, this, this, this, _outbound, _clock.CurrentTick);
+            _riftPayouts.PayLocked(_players, this, this, _chat, _outbound, _clock.CurrentTick);
         }
     }
 
@@ -1575,9 +1573,6 @@ public sealed partial class AuthoritativeWorld :
     private void FailNearbyLookups() => _chat.FailNearbyLookups();
 
     private void QueueBossSpawnNoticeLocked(Vector2 position, string monsterId) => _chat.QueueBossSpawnNoticeLocked(position, monsterId);
-
-    private void QueueSystemNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args) =>
-        _chat.QueueSystemNoticeLocked(connectionId, kind, args);
 
     // Parties.
 
