@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements;
@@ -40,6 +42,21 @@ internal sealed class HudElementRegistry
         {
             this[order[i]].Prepare(in step);
         }
+    }
+
+    /// <summary>Returns the plate of the first of <paramref name="elements"/> that <paramref name="mouse"/> is on.</summary>
+    public PlateKind HitPlate(ReadOnlySpan<HudElement> elements, IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        for (int i = 0; i < elements.Length; i++)
+        {
+            PlateKind hit = this[elements[i]].HitPlate(world, mouse, windowWidth, windowHeight);
+            if (hit != PlateKind.None)
+            {
+                return hit;
+            }
+        }
+
+        return PlateKind.None;
     }
 
     public void DrawSkins(ReadOnlySpan<HudElement> elements, SpriteBatch spriteBatch, in HudFrame frame)

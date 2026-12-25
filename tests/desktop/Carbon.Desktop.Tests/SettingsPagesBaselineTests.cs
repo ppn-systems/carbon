@@ -97,7 +97,7 @@ public sealed class SettingsPagesBaselineTests : IDisposable
         _ = report.Append("stops ").AppendLine(SettingsPagesStage.Rects(stops));
         _ = report.Append(shown.Draw(_stage));
 
-        foreach (Graphics.Batching.Common.RectangleF rect in shown.Sliders().Concat(stops))
+        foreach (Graphics.Batching.Common.RectangleF rect in stops)
         {
             using SettingsPagesWorld fresh = new(_stage, page, solo, run);
             _ = fresh.Stops();

@@ -89,7 +89,7 @@ public sealed class BagWindowRecordTests : BagRecordTestBase
     private static readonly Dictionary<string, string> s_frames = new(StringComparer.Ordinal)
     {
         ["survival 1280"] = "6 26E794B1349A5009",
-        ["survival over bag item 1280"] = "10 9F5BD3690B477DB3",
+        ["survival over bag item 1280"] = "10 DDFC4B61A96DD68C",
         ["survival over favourite 1280"] = "10 53A2B58CD9A539E0",
         ["survival over hotbar item 1280"] = "10 B003BF8EC9682E1B",
         ["survival over empty cell 1280"] = "6 5FB7062DA95F8DFE",
@@ -106,7 +106,7 @@ public sealed class BagWindowRecordTests : BagRecordTestBase
         ["carried 37 1280"] = "7 FF3A482B46A4A2FA",
         ["survival held sort 1280"] = "6 9D3C0B29632C2267",
         ["survival 1920"] = "6 A1C6E218A9302F9F",
-        ["survival over bag item 1920"] = "10 FFA6B71E4B1F5615",
+        ["survival over bag item 1920"] = "10 934D3D7318DB8095",
         ["survival over favourite 1920"] = "10 997EBB3798C6FFAF",
         ["survival over hotbar item 1920"] = "10 8A8200BC08D148D7",
         ["survival over empty cell 1920"] = "6 C912B95B499B6BAF",

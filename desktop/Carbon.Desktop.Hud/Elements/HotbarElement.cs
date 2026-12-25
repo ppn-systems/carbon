@@ -38,7 +38,7 @@ public sealed class HotbarElement : HudElementView
     internal override void DrawGeometry(in HudFrame f)
     {
         UiSettings settings = _surface.Settings;
-        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse), extras: _surface.QualityInUse != GraphicsQuality.Low, reduceMotion: settings.Display.ReduceMotion, reduceFlashes: settings.Display.ReduceFlashes);
+        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse), extras: _surface.QualityInUse != GraphicsQuality.Low, reduceMotion: settings.Display.ReduceMotion, reduceFlashes: settings.Display.ReduceFlashes, lowHealth: _surface.LowHealth.Alpha);
         if (!_surface.State.IsBuildPaletteShown)
         {
             DrawPotionCooldown(in f);
@@ -77,6 +77,9 @@ public sealed class HotbarElement : HudElementView
     /// <summary>Draws the hovered slot's item card over the whole HUD.</summary>
     internal void DrawCard(in HudWindowFrame frame) =>
         _hotbar.DrawCard(in frame, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
+
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOverHotbar(mouse, windowWidth, windowHeight) ? PlateKind.Slots : PlateKind.None;
 
     /// <summary>Gets whether <paramref name="mousePos"/> is on the drawn plate, on a slot or between slots.</summary>
     public bool IsOverHotbar(Vector2 mousePos, int viewportWidth, int viewportHeight)

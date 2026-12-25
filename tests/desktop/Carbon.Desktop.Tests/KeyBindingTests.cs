@@ -4,6 +4,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Tests.Fakes;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -119,6 +120,46 @@ public sealed class KeyBindingTests : IDisposable
 
         SettingsFiles.Load(_path).Keys.Bindings.SameAs(new KeyBindings()).Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData("keys.inventory = C\nkeys.craft = nonsense\n", GameAction.Inventory, GameAction.Craft)]
+    [InlineData("keys.inventory = nonsense\nkeys.craft = E\n", GameAction.Craft, GameAction.Inventory)]
+    public void Load_SwappedPairWithOneBadLine_LeavesTheOtherActionWithoutAKey(string lines, GameAction stored, GameAction bad)
+    {
+        File.WriteAllText(_path, lines);
+
+        KeyBindings keys = SettingsFiles.Load(_path).Keys.Bindings;
+
+        keys[stored].Should().Be(KeyBindings.Default(bad), "what the file holds wins over a default");
+        keys[bad].Should().Be(InputBinding.None, "its default is taken");
+        BoundOf(keys).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public void Load_TwoLinesWithOneKey_TheFirstCountsAndTheSecondActionKeepsItsDefault()
+    {
+        File.WriteAllText(_path, "keys.craft = ctrl_k\nkeys.forge = ctrl_k\n");
+
+        KeyBindings keys = SettingsFiles.Load(_path).Keys.Bindings;
+
+        keys[GameAction.Craft].Should().Be(InputBinding.Of(InputKey.K, ctrl: true));
+        keys[GameAction.Forge].Should().Be(KeyBindings.Default(GameAction.Forge));
+        BoundOf(keys).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public void Load_SwappedPair_IsReadBackAsItStands()
+    {
+        File.WriteAllText(_path, "keys.inventory = C\nkeys.craft = E\n");
+
+        KeyBindings keys = SettingsFiles.Load(_path).Keys.Bindings;
+
+        keys[GameAction.Inventory].Should().Be(InputBinding.Of(InputKey.C));
+        keys[GameAction.Craft].Should().Be(InputBinding.Of(InputKey.E));
+    }
+
+    private static IEnumerable<InputBinding> BoundOf(KeyBindings keys) =>
+        Enum.GetValues<GameAction>().Select(action => keys[action]).Where(static binding => binding != InputBinding.None);
 
     [Fact]
     public void UseKeys_HintsNameTheBoundKeyAndCachedTextIsFormattedAgain()

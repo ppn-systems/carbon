@@ -31,6 +31,7 @@ using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
@@ -95,6 +96,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private PlayerTradeInteraction? _playerTrade;
     private readonly TreasureInteraction _treasure = new();
     private DuelInteraction? _duels;
+    private readonly PressOwners _presses = new();
+    private PointerOverHud? _pointer;
     private ArenaGroundFeed? _arenaGround;
     private GuildWarInteraction? _guildWars;
     private PartyInteraction? _party;
@@ -122,6 +125,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
+    private Func<ulong, float>? _textTopOf;
     private readonly Action<int, int> _evictDistantMeshes;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
     private bool _signedOutMenuOpened;
@@ -232,6 +236,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _hudState, _flow);
         _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.Settings);
+        _pointer = new PointerOverHud(_session, _hudRenderer);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
@@ -314,7 +319,16 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.Keys.Bindings);
+        // Whose this frame's mouse buttons are is decided before anyone reads them.
+        KeyBindings keys = _hudRenderer.Settings.Keys.Bindings;
+        MouseSnapshot mouse = context.Input.Mouse;
+        PressShare share = _presses.Decide(mouse, keys, _pointer!.PlaceOf(mouse.Position, context.WindowWidth, context.WindowHeight));
+        if (share.DismissesMenus)
+        {
+            _hudRenderer.CloseMenus();
+        }
+
+        DesktopInputFrame input = DesktopInputController.Poll(context.Input, keys, share);
         _hudState.PointerDown = input.LeftMouseDown;
         if (_worldCapture is not null)
         {
@@ -565,7 +579,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer.QualityInUse = _worldRenderer.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
-        _hudState.InteractPrompt = _session.Death.View is null ? _interaction.BuildPrompt(_worldToScreen) : null;
+        _hudState.InteractPrompt = _session.Death.View is null ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _worldRenderer.VectorArt), _textTopOf ??= _worldRenderer.TextTopOf, _worldRenderer.HeroPlateBox) : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
         if (_hudRenderer.LinkState is SessionLinkState.SignedOut or SessionLinkState.PlayedElsewhere && !_signedOutMenuOpened)

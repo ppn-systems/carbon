@@ -15,6 +15,15 @@ internal sealed class ChatClickRouter(
     ChatNameMenuView menu,
     ChatAutocompleteController autocomplete)
 {
+    /// <summary>Whether <paramref name="mouse"/> is on the box, its name menu or the command suggestions.</summary>
+    public bool Covers(Vector2 mouse, int viewportWidth, int viewportHeight)
+    {
+        RectangleF panel = box.RestingRect(viewportWidth, viewportHeight);
+        return (state.HasBox && panel.Contains(mouse)) ||
+            (state.Menu.IsOpen && menu.Hit(mouse, viewportWidth, viewportHeight) is not null) ||
+            autocomplete.Covers(state, in panel, mouse);
+    }
+
     /// <returns><see langword="true"/> when the click hit the panel or its menu.</returns>
     public bool Click(IChatSession session, IChatActions actions, Vector2 mouse, int viewportWidth, int viewportHeight)
     {

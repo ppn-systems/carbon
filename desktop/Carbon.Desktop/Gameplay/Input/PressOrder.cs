@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 internal static class PressOrder
 {
     /// <summary>The left button: the HUD first, then what is in hand, then what is under the cursor, then the strike.</summary>
-    public static PressList Left(IWorldSession session, HudOverlayRenderer hud, TradeInteraction trade, IWindowOpener windows, SkillCasting skills, Striking striking)
+    public static PressList Left(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer, TradeInteraction trade, IWindowOpener windows, SkillCasting skills, Striking striking)
     {
         BuildPaletteState palette = hud.State.BuildPalette;
         return new PressList(
@@ -25,6 +25,7 @@ internal static class PressOrder
             new StatusStripPress(session, hud),        // open details take a click anywhere, to close
             new HotbarPress(session, hud),
             new SkillBarPress(session, hud, skills),
+            new HudTakesPress(pointer),                // the rest of a widget: between its buttons nothing is struck
             new PartyPingPress(session),               // a held ping key turns the click into a ping, whatever is in hand
             new BlueprintPress(session, palette),      // a tool in hand works on the ground, not on who stands there
             new OrderToolPress(session, palette),
@@ -36,7 +37,7 @@ internal static class PressOrder
             striking);
     }
 
-    /// <summary>The right button, when no action is bound to it.</summary>
+    /// <summary>The right button.</summary>
     public static PressList Right(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer, DemolishPress demolish)
     {
         BuildPaletteState palette = hud.State.BuildPalette;

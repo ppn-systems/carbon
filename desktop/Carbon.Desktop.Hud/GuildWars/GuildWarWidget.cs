@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Social;
@@ -32,8 +33,6 @@ internal sealed class GuildWarWidget
     private const float FlagSpacing = 76f;
     private const float RenownLineH = 20f;
 
-    private static readonly ColorRgba s_own = new(96, 165, 250, 255);
-    private static readonly ColorRgba s_enemy = new(248, 113, 113, 255);
     private static readonly ColorRgba s_neutral = new(203, 213, 225, 255);
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
 
@@ -52,6 +51,10 @@ internal sealed class GuildWarWidget
         float height = war.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting or GuildWarPhase.Ended ? FieldHeight : ShortHeight;
         return new RectangleF(MathF.Floor((viewportWidth - Width) * 0.5f), HudColumnLayout.TopMargin, Width, height);
     }
+
+    /// <summary>Whether <paramref name="point"/> is on the panel, which is drawn while there is a war.</summary>
+    public static bool Covers([NotNullWhen(true)] GuildWarView? war, int viewportWidth, Vector2 point) =>
+        war is not null && Rect(viewportWidth, war).Contains(point);
 
     /// <summary>Gets the panel's place in the top stack, the renown line under an ended war included.</summary>
     public static TopCard CardOf(GuildWarView war) => new(
@@ -94,7 +97,8 @@ internal sealed class GuildWarWidget
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, GuildWarView war, Vector2? mouse)
     {
         ArgumentNullException.ThrowIfNull(war);
-        skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, Rect(viewportWidth, war), UiPalette.WindowFill, UiPalette.BorderActive);
+        RectangleF panel = Rect(viewportWidth, war);
+        HudPlate.Draw(spriteBatch, skin, in panel, edge: GuildWarSides.Leading(war));
         GuildWarAction action = ButtonAction(war);
         if (action == GuildWarAction.None)
         {
@@ -171,10 +175,10 @@ internal sealed class GuildWarWidget
 
         if (war.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting or GuildWarPhase.Ended)
         {
-            DrawCentred(spriteBatch, font, GameText.Get("guild_war.ours"), r.X + 46f, r.Y + 26f, s_own, 0.85f);
-            DrawCentred(spriteBatch, font, Score(war.OwnScore), r.X + 46f, r.Y + 42f, s_own, 1.3f);
-            DrawCentred(spriteBatch, font, GameText.Get("guild_war.theirs"), r.Right - 46f, r.Y + 26f, s_enemy, 0.85f);
-            DrawCentred(spriteBatch, font, Score(war.EnemyScore), r.Right - 46f, r.Y + 42f, s_enemy, 1.3f);
+            DrawCentred(spriteBatch, font, GameText.Get("guild_war.ours"), r.X + 46f, r.Y + 26f, GuildWarSides.Own, 0.85f);
+            DrawCentred(spriteBatch, font, Score(war.OwnScore), r.X + 46f, r.Y + 42f, GuildWarSides.Own, 1.3f);
+            DrawCentred(spriteBatch, font, GameText.Get("guild_war.theirs"), r.Right - 46f, r.Y + 26f, GuildWarSides.Enemy, 0.85f);
+            DrawCentred(spriteBatch, font, Score(war.EnemyScore), r.Right - 46f, r.Y + 42f, GuildWarSides.Enemy, 1.3f);
             DrawFlagWord(spriteBatch, font, "guild_war.flag.north", war.NorthFlag, centre - FlagSpacing, r.Y + 46f);
             DrawFlagWord(spriteBatch, font, "guild_war.flag.centre", war.CentreFlag, centre, r.Y + 46f);
             DrawFlagWord(spriteBatch, font, "guild_war.flag.south", war.SouthFlag, centre + FlagSpacing, r.Y + 46f);
@@ -209,8 +213,8 @@ internal sealed class GuildWarWidget
         else if (war.RespawnAt is { } respawn && respawn > now)
         {
             float x = viewportWidth * 0.5f;
-            DrawCentred(spriteBatch, font, GameText.Get("guild_war.respawn"), x, viewportHeight * 0.3f, s_enemy, 1.4f);
-            DrawCentred(spriteBatch, font, MatchClock.Format(respawn - now), x, (viewportHeight * 0.3f) + 26f, s_enemy, 2.4f);
+            DrawCentred(spriteBatch, font, GameText.Get("guild_war.respawn"), x, viewportHeight * 0.3f, GuildWarSides.Enemy, 1.4f);
+            DrawCentred(spriteBatch, font, MatchClock.Format(respawn - now), x, (viewportHeight * 0.3f) + 26f, GuildWarSides.Enemy, 2.4f);
         }
     }
 
@@ -267,10 +271,10 @@ internal sealed class GuildWarWidget
         switch (owner)
         {
             case GuildWarFlagOwner.Own:
-                batch.FillRectangle(new RectangleF(at.X - 7f, at.Y - 7f, 14f, 14f), s_own);
+                batch.FillRectangle(new RectangleF(at.X - 7f, at.Y - 7f, 14f, 14f), GuildWarSides.Own);
                 break;
             case GuildWarFlagOwner.Enemy:
-                batch.FillTriangle(new Vector2(at.X, at.Y - 9f), new Vector2(at.X + 9f, at.Y + 7f), new Vector2(at.X - 9f, at.Y + 7f), s_enemy);
+                batch.FillTriangle(new Vector2(at.X, at.Y - 9f), new Vector2(at.X + 9f, at.Y + 7f), new Vector2(at.X - 9f, at.Y + 7f), GuildWarSides.Enemy);
                 break;
             case GuildWarFlagOwner.Neutral:
             default:
@@ -281,7 +285,7 @@ internal sealed class GuildWarWidget
 
     private static void DrawFlagWord(SpriteBatch spriteBatch, BitmapFont font, string key, GuildWarFlagOwner owner, float x, float y)
     {
-        ColorRgba color = owner == GuildWarFlagOwner.Own ? s_own : owner == GuildWarFlagOwner.Enemy ? s_enemy : s_neutral;
+        ColorRgba color = owner == GuildWarFlagOwner.Own ? GuildWarSides.Own : owner == GuildWarFlagOwner.Enemy ? GuildWarSides.Enemy : s_neutral;
         DrawCentred(spriteBatch, font, GameText.Get(key), x, y, color, 0.75f);
     }
 

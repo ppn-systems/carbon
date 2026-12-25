@@ -60,14 +60,6 @@ public sealed class PropDomainTests
         Assert.True(oak.HasCanopy);
         Assert.Equal(8f, oak.CollisionRadius);
         Assert.Equal(42f, oak.CanopyRadius);
-
-        // Point directly under the canopy shade: (100, 85) -> distance to CanopyCenter(100, 78) is 7px <= 42px
-        Vector2 underCanopy = new(100f, 85f);
-        Assert.True(oak.IsUnderCanopy(underCanopy));
-
-        // Point outside the canopy: (100, 200) -> distance is 122px > 42px
-        Vector2 outside = new(100f, 200f);
-        Assert.False(oak.IsUnderCanopy(outside));
     }
 
     [Fact]

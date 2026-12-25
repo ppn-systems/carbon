@@ -64,6 +64,17 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
     internal RectangleF HubButtonBounds(int index) => _hub.Bounds(index);
 
     /// <inheritdoc/>
+    protected override void OnEditingKey(EditingKeyPress press)
+    {
+        if (!this.OnHub)
+        {
+            _keys.Press(press.Key);
+        }
+
+        base.OnEditingKey(press);
+    }
+
+    /// <inheritdoc/>
     protected override bool UseFullWidthBandLayout => true;
 
     /// <inheritdoc/>

@@ -148,12 +148,6 @@ public static class UiPalette
     /// <summary>Floating experience gain.</summary>
     public static readonly ColorRgba CombatXp = new(192, 132, 252, 255);
 
-    /// <summary>Name of a plain item lying on the ground.</summary>
-    public static readonly ColorRgba LootName = new(253, 224, 71, 255);
-
-    /// <summary>Name of an enhanced item lying on the ground.</summary>
-    public static readonly ColorRgba LootEnhancedName = new(34, 211, 238, 255);
-
     /// <summary>Gold amounts and coin accents.</summary>
     public static readonly ColorRgba GoldText = new(250, 204, 21, 255);
 

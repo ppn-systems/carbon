@@ -192,4 +192,6 @@ for draws or vertices is the highest of the measured runs plus a fifth, rounded 
 scene, since a quiet frame allocates nothing.
 When the check fails, spend less,
 or raise the budget in the same pull request and say why. Milliseconds are printed and never judged. The scenes force the
-Christmas event, so the date does not change their figures.
+Christmas event, so the date does not change their figures. Nor
+does the hour: the world boss is announced by the wall clock, and `smoke.sh` gives the servers a copy of `resources/config`
+whose boss period never comes due, so its card is in no scene.
