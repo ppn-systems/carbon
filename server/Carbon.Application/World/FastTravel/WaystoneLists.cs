@@ -25,7 +25,7 @@ internal static class WaystoneLists
             return WaystoneListOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange);
         }
 
-        _ = source.TryGetOwnerId(connectionId, out _, out CharacterHome home);
+        CharacterHome home = source.HomeOf(connectionId);
         List<WaystoneDestination> destinations = [];
         WaystoneTravelService.CollectDestinations(worlds, ownerId, in home, hub.WorldId, hub.SpawnTile, destinations);
         WaystoneEntry[] entries = new WaystoneEntry[destinations.Count];

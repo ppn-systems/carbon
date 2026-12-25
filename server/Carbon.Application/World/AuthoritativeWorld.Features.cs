@@ -407,8 +407,11 @@ public sealed partial class AuthoritativeWorld :
     public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) => _fastTravel.CollectWaystones(ownerId, results);
 
     /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>
-    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId, out CharacterHome home) =>
-        _fastTravel.TryGetOwnerId(connectionId, out ownerId, out home);
+    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) =>
+        _fastTravel.TryGetOwnerId(connectionId, out ownerId);
+
+    /// <inheritdoc cref="FastTravelService.HomeOf"/>
+    public CharacterHome HomeOf(ulong connectionId) => _fastTravel.HomeOf(connectionId);
 
     /// <inheritdoc cref="FastTravelService.TryValidateStructureAccess"/>
     public bool TryValidateStructureAccess(

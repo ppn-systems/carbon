@@ -486,7 +486,7 @@ public sealed partial class WorldMessageStreamTests
             Step(2 * TickRate);
 
             // Fast travel: the endpoint queries, then a recall scroll used away from town.
-            this.Sink.Note("owner", town.TryGetOwnerId(Hero, out ulong owner, out _), owner);
+            this.Sink.Note("owner", town.TryGetOwnerId(Hero, out ulong owner), owner);
             this.Sink.Note("bed", town.TryFindOwnedBed(owner, out int bedX, out int bedY), bedX, bedY);
             List<(int TileX, int TileY)> stones = [];
             town.CollectWaystones(owner, stones);

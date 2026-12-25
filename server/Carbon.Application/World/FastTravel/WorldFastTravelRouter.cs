@@ -132,7 +132,7 @@ internal sealed class WorldFastTravelRouter
 
         AuthoritativeWorld hub = _getDefaultWorld();
         List<WaystoneDestination> destinations = [];
-        _ = source.TryGetOwnerId(connectionId, out _, out CharacterHome home);
+        CharacterHome home = source.HomeOf(connectionId);
         WaystoneTravelService.CollectDestinations(_worldList, ownerId, in home, hub.WorldId, hub.SpawnTile, destinations);
         for (int i = 0; i < destinations.Count; i++)
         {
@@ -150,11 +150,12 @@ internal sealed class WorldFastTravelRouter
     private async ValueTask<WorldTransferOutcome> ExecuteHomeRecallCoreAsync(ulong connectionId, WorldTransferPurpose purpose)
     {
         AuthoritativeWorld source = _resolveForConnection(connectionId);
-        if (!source.TryGetOwnerId(connectionId, out ulong ownerId, out CharacterHome home))
+        if (!source.TryGetOwnerId(connectionId, out ulong ownerId))
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
+        CharacterHome home = source.HomeOf(connectionId);
         AuthoritativeWorld hub = _getDefaultWorld();
         if (!WaystoneTravelService.TryResolveHomeRecall(
             _worldList,
@@ -180,8 +181,7 @@ internal sealed class WorldFastTravelRouter
             !target.TryFindArrivalBeside(destination.TileX, destination.TileY, out Vector2 position))
         {
             target = _getDefaultWorld();
-            (int tileX, int tileY) = target.SpawnTile;
-            position = new Vector2((tileX + 0.5f) * target.TileSize, (tileY + 0.5f) * target.TileSize);
+            position = target.DefaultSpawnWorldPosition;
         }
 
         return _journeys.TravelAsync(new WorldJourney(connectionId, target.WorldId, purpose) { Destination = position });

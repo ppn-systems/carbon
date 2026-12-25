@@ -206,23 +206,32 @@ internal sealed class FastTravelService
     }
 
     /// <summary>
-    /// Gets the structure owner id and the home of the player bound to <paramref name="connectionId"/>.
+    /// Gets the structure owner id of the player bound to <paramref name="connectionId"/>.
     /// </summary>
-    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId, out CharacterHome home)
+    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId)
     {
         lock (_gate)
         {
             if (_players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 ownerId = ConstructionService.OwnerIdOf(state.SourceCharacter.Id);
-                home = state.Home;
                 return true;
             }
         }
 
         ownerId = 0UL;
-        home = default;
         return false;
+    }
+
+    /// <summary>
+    /// Gets the home of the player bound to <paramref name="connectionId"/>; unset for nobody.
+    /// </summary>
+    public CharacterHome HomeOf(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) ? state.Home : default;
+        }
     }
 
     /// <summary>
