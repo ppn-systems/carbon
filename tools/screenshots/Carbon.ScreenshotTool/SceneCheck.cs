@@ -88,7 +88,7 @@ internal static class SceneCheck
     /// <summary>Gets whether <paramref name="modal"/> is a window this check can tell is open.</summary>
     public static bool KnowsModal(string modal) => IsModalOpen(modal, new HudUiState()) is not null;
 
-    // chest, auction and sale_warning are staged by the commerce driver, which reports its own failure.
+    // chest, chest_double, auction and sale_warning are staged by the commerce driver, which reports its own failure.
     private static bool? IsModalOpen(string modal, HudUiState state) => modal switch
     {
         "settings" or "options" or "controls" or "audio" or "mods" => state.ShowSettingsModal,
@@ -107,7 +107,7 @@ internal static class SceneCheck
         "skill_master" => state.ShowSkillMasterModal,
         "build" => state.BuildPalette.IsOpen,
         "festival" => state.ShowFestivalModal,
-        "chest" or "auction" or "sale_warning" => true,
+        "chest" or "chest_double" or "auction" or "sale_warning" => true,
         _ => null,
     };
 }
