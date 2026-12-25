@@ -7,7 +7,6 @@ using System.Threading;
 using System;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World.Admin;
@@ -1177,14 +1176,6 @@ public sealed partial class AuthoritativeWorld :
     }
 
     // Creative mode.
-
-    /// <inheritdoc cref="CreativeModes.Configure"/>
-    public void ConfigureAccessPolicy(
-        bool singleplayerMode,
-        GameMode singleplayerDefaultGameMode,
-        ISingleplayerCheatsOverride? cheatsOverride,
-        IConnectionRoleTracker? roleTracker) =>
-        _creativeModes.Configure(singleplayerMode, singleplayerDefaultGameMode, cheatsOverride, roleTracker);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(

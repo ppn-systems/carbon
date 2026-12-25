@@ -10,29 +10,21 @@ namespace Carbon.Application.World.Creative;
 /// The Creative Mode policy of one world (ADR-078): the singleplayer cheat lock, the world's mode and the roles, asked of
 /// <see cref="CreativeModeRule"/>. Called under the world lock.
 /// </summary>
-internal sealed class CreativeAccess
+internal sealed class CreativeAccess(
+    bool singleplayerMode,
+    GameMode worldMode,
+    ISingleplayerCheatsOverride? cheats,
+    IConnectionRoleTracker? roles)
 {
-    private bool _singleplayerMode;
-    private GameMode _worldMode = GameMode.Survival;
-    private ISingleplayerCheatsOverride? _cheats;
-    private IConnectionRoleTracker? _roles;
-
-    /// <summary>Binds the collaborators of the policy.</summary>
-    public void Configure(bool singleplayerMode, GameMode worldMode, ISingleplayerCheatsOverride? cheats, IConnectionRoleTracker? roles)
-    {
-        _singleplayerMode = singleplayerMode;
-        _worldMode = worldMode;
-        _cheats = cheats;
-        _roles = roles;
-    }
+    private GameMode _worldMode = worldMode;
 
     /// <summary>Decides how an entering player stands.</summary>
     public CreativeStanding OnEntry(ulong connectionId, CharacterTraits saved)
     {
-        bool roleAllows = _singleplayerMode || _roles is null ||
-            _roles.ResolveConnectionRole(connectionId).HasPermission(CommandPermissions.GameMode);
+        bool roleAllows = singleplayerMode || roles is null ||
+            roles.ResolveConnectionRole(connectionId).HasPermission(CommandPermissions.GameMode);
         return CreativeModeRule.OnEntry(
-            _singleplayerMode, _cheats?.IsSingleplayerAllowCheatsEnabled ?? false, _worldMode, roleAllows, saved);
+            singleplayerMode, cheats?.IsSingleplayerAllowCheatsEnabled ?? false, _worldMode, roleAllows, saved);
     }
 
     /// <summary>Takes the world's mode and decides what the move of the lock does to its players.</summary>

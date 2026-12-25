@@ -865,14 +865,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _boutExits = new Admin.BoutExits(_duels, _warfield);
         Creative.CreativeSwitch creativeSwitch = new(
             _simulation, _progressionService, _codexSender, _changes, _achievementRecorder, DefaultEntityRadius, WorldLayers.Player);
-        _creativeModes = new Creative.CreativeModes(_gate, _players, new Creative.CreativeAccess(), creativeSwitch);
-        _creativeFlight = new Creative.CreativeFlight(_gate, _players, creativeSwitch);
-        _creativeHand = new Creative.CreativeHand(_gate, _players, _tables, _outbound, _changes, _progressionService, _gear);
-        this.ConfigureAccessPolicy(
+        Creative.CreativeAccess creativeAccess = new(
             dependencies.SingleplayerMode,
             dependencies.SingleplayerDefaultGameMode,
             dependencies.SingleplayerCheatsOverride,
             dependencies.RoleTracker);
+        _creativeModes = new Creative.CreativeModes(_gate, _players, creativeAccess, creativeSwitch);
+        _creativeFlight = new Creative.CreativeFlight(_gate, _players, creativeSwitch);
+        _creativeHand = new Creative.CreativeHand(_gate, _players, _tables, _outbound, _changes, _progressionService, _gear);
 
         Admin.AdminTargets adminTargets = new(_players, _simulation);
         Admin.WorldSelectorEvaluator selectors = new(
