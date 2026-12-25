@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Storage;
 using Carbon.Maps.Building.Storage;
 using FluentAssertions;
 using Xunit;
@@ -36,7 +36,7 @@ public sealed class ChestSlotTableTests
             bag.SetSlot(0, Of(item, count, upgrade));
             ChestState chest = Chest(held, heldCount, 0);
 
-            ChestService.PutFrom(bag, chest, null, 1, chestSlot, 0, 0, 0, s_rules).Should().Be(expected, name);
+            ChestSlotRules.PutFrom(bag, chest, null, 1, chestSlot, 0, 0, 0, s_rules).Should().Be(expected, name);
 
             chest.GetSlot(0).Quantity.Should().Be((held == 0 ? 0 : heldCount) + moved, name);
             bag.GetSlot(0).Quantity.Should().Be(count - moved, name);
@@ -65,7 +65,7 @@ public sealed class ChestSlotTableTests
             bag.SetSlot(0, Of(held, heldCount));
             ChestState chest = Chest(item, count, upgrade);
 
-            ChestService.TakeInto(bag, chest, null, 1, 0, bagSlot, 0, 0, s_rules).Should().Be(expected, name);
+            ChestSlotRules.TakeInto(bag, chest, null, 1, 0, bagSlot, 0, 0, s_rules).Should().Be(expected, name);
 
             bag.GetSlot(0).Quantity.Should().Be((held == 0 ? 0 : heldCount) + moved, name);
             chest.GetSlot(0).Quantity.Should().Be(count - moved, name);

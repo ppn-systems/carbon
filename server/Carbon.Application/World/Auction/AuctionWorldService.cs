@@ -271,7 +271,7 @@ internal sealed class AuctionWorldService
             copy.SetSlot(i, slots[i]);
         }
 
-        return GuildVaultRules.PutInBag(copy, in stack, GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId)) == 0;
+        return StackTransfer.PutInBag(copy, in stack, GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId)) == 0;
     }
 
     private void CompleteLocked(AuctionTicket ticket, bool committed)

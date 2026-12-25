@@ -40,7 +40,7 @@ public sealed class FurnaceSlotTableTests
 
         FurnaceHand.PutFrom(bag, ref furnace, slot, 0, 0, 0, s_rules, s_table).Should().Be(expected, name);
 
-        FurnaceSlots.Held(in furnace, slot).Count.Should().Be((ushort)(heldCount + moved), name);
+        FurnaceSlotRules.Held(in furnace, slot).Count.Should().Be((ushort)(heldCount + moved), name);
         bag.GetSlot(0).Quantity.Should().Be(count - moved, name);
     }
 

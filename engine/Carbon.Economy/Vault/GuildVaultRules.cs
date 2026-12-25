@@ -113,7 +113,7 @@ public static class GuildVaultRules
         {
             if (vaultSlot < capacity)
             {
-                remaining -= Place(ref vault[vaultSlot], in source, remaining, maxStack);
+                remaining -= StackTransfer.PlaceWhole(ref vault[vaultSlot], in source, remaining, maxStack);
             }
         }
         else
@@ -122,7 +122,7 @@ public static class GuildVaultRules
             {
                 if (!vault[i].IsEmpty)
                 {
-                    remaining -= Place(ref vault[i], in source, remaining, maxStack);
+                    remaining -= StackTransfer.PlaceWhole(ref vault[i], in source, remaining, maxStack);
                 }
             }
 
@@ -130,7 +130,7 @@ public static class GuildVaultRules
             {
                 if (vault[i].IsEmpty)
                 {
-                    remaining -= Place(ref vault[i], in source, remaining, maxStack);
+                    remaining -= StackTransfer.PlaceWhole(ref vault[i], in source, remaining, maxStack);
                 }
             }
         }
@@ -156,56 +156,5 @@ public static class GuildVaultRules
         int moved = quantity <= 0 || !source.IsStackable ? source.Quantity : Math.Min(quantity, source.Quantity);
         vault[vaultSlot] = source.Quantity > moved ? source with { Quantity = source.Quantity - moved } : ItemSlot.Empty;
         return source with { Quantity = moved };
-    }
-
-    /// <summary>
-    /// Puts <paramref name="stack"/> into the bag, preferring <paramref name="bagSlot"/>.
-    /// </summary>
-    /// <param name="bag">The bag, changed in place.</param>
-    /// <param name="stack">The stack to place.</param>
-    /// <param name="bagSlot">Preferred slot or <see cref="AnySlot"/>.</param>
-    /// <param name="maxStack">Largest stack of the item.</param>
-    /// <returns>Units that did not fit.</returns>
-    public static int PutInBag(InventoryContainer bag, in ItemSlot stack, int bagSlot, int maxStack)
-    {
-        ArgumentNullException.ThrowIfNull(bag);
-        int remaining = stack.Quantity;
-        if (bagSlot >= 0 && bagSlot < Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity))
-        {
-            ItemSlot target = bag.GetSlot(bagSlot);
-            remaining -= Place(ref target, in stack, remaining, maxStack);
-            bag.SetSlot(bagSlot, target);
-        }
-
-        if (remaining <= 0)
-        {
-            return 0;
-        }
-
-        ItemSlot rest = stack with { Quantity = remaining };
-        return PlayerInventoryLayout.TryAddBagItem(bag, in rest, maxStack);
-    }
-
-    private static int Place(ref ItemSlot target, in ItemSlot source, int wanted, int maxStack)
-    {
-        if (target.IsEmpty)
-        {
-            int placed = source.IsStackable ? Math.Min(wanted, Math.Max(1, maxStack)) : wanted;
-            target = source with { Quantity = placed };
-            return placed;
-        }
-
-        if (target.ItemId != source.ItemId || !target.IsStackable || !source.IsStackable)
-        {
-            return 0;
-        }
-
-        int added = Math.Min(wanted, Math.Max(0, maxStack - target.Quantity));
-        if (added > 0)
-        {
-            target = target.MergeWith(in source, added);
-        }
-
-        return added;
     }
 }

@@ -248,7 +248,7 @@ internal sealed class MailWorldService
 
         for (int i = 0; i < stacks.Length; i++)
         {
-            if (GuildVaultRules.PutInBag(copy, in stacks[i], GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId)) != 0)
+            if (StackTransfer.PutInBag(copy, in stacks[i], GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId)) != 0)
             {
                 return false;
             }

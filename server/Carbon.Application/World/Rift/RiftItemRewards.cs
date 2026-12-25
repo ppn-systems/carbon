@@ -122,7 +122,7 @@ internal sealed class RiftItemRewards(
         for (int i = 0; i < stacks.Length; i++)
         {
             int max = items.GetMaxStack(stacks[i].ItemId);
-            if (GuildVaultRules.PutInBag(bag, in stacks[i], GuildVaultRules.AnySlot, max) != 0)
+            if (StackTransfer.PutInBag(bag, in stacks[i], GuildVaultRules.AnySlot, max) != 0)
             {
                 for (int slot = 0; slot < before.Length; slot++)
                 {

@@ -58,7 +58,7 @@ public sealed class StackRoomTableTests
         (offered.Quantity - whole.TryAdd(in offered, max)).Should().Be(container, name);
 
         InventoryContainer pocket = Bag(slot);
-        (offered.Quantity - GuildVaultRules.PutInBag(pocket, in offered, 0, max)).Should().Be(named, name);
+        (offered.Quantity - StackTransfer.PutInBag(pocket, in offered, 0, max)).Should().Be(named, name);
 
         foreach (int vaultSlot in (int[])[0, GuildVaultRules.AnySlot])
         {
