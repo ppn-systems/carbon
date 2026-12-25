@@ -25,8 +25,8 @@ public sealed class ChunkDeltaCutTests
 
                 // The defence section trails the others and is left out when nothing was broken (ADR-096 D8),
                 // so the chunk cut just before it is a whole chunk without one, and the only cut that loads.
-                delta.Ruins.Should().BeEmpty();
-                delta.DefenceMarks.Should().BeEmpty();
+                delta.Battle.Ruins.Should().BeEmpty();
+                delta.Battle.DefenceMarks.Should().BeEmpty();
                 delta.Serialize(100UL).Should().Equal(whole.AsSpan(0, length).ToArray());
                 loaded.Add(length);
             }

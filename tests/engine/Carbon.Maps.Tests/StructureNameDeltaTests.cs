@@ -15,17 +15,17 @@ public sealed class StructureNameDeltaTests
     public void NamesAndChestFillTimes_SurviveARoundTrip()
     {
         ChunkDelta delta = new(3, -4);
-        delta.SetStructureName(5, 6, "farm2");
+        delta.Contents.SetStructureName(5, 6, "farm2");
         ChestState chest = new() { FilledAtUnixMs = 1_772_366_400_000L };
         chest.SetSlot(0, new StoredItemSlot(362, 1));
-        delta.SetChest(4, 9, chest);
+        delta.Contents.SetChest(4, 9, chest);
 
         ChunkDelta loaded = ChunkDeltaCodec.Deserialize(
             ChunkDeltaCodec.Serialize(delta, currentTick: 0UL), currentTick: 0UL, TestStructures.Shipped);
 
-        loaded.StructureNameAt(5, 6).Should().Be("farm2");
-        loaded.StructureNameAt(6, 5).Should().BeEmpty();
-        loaded.TryGetChest(4, 9, out ChestState? read).Should().BeTrue();
+        loaded.Contents.StructureNameAt(5, 6).Should().Be("farm2");
+        loaded.Contents.StructureNameAt(6, 5).Should().BeEmpty();
+        loaded.Contents.TryGetChest(4, 9, out ChestState? read).Should().BeTrue();
         read!.FilledAtUnixMs.Should().Be(1_772_366_400_000L);
     }
 }

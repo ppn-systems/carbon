@@ -1257,11 +1257,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     continue;
                 }
 
-                if (domainDelta.LeftOutStructureCount > 0 && _logger.IsEnabled(LogLevel.Warning))
+                if (domainDelta.Buildings.LeftOutStructureCount > 0 && _logger.IsEnabled(LogLevel.Warning))
                 {
                     _logger.LogWarning(
                         "Left out {Count} stored structures of chunk ({ChunkX}, {ChunkY}): structures.json does not know their kind.",
-                        domainDelta.LeftOutStructureCount,
+                        domainDelta.Buildings.LeftOutStructureCount,
                         deltas[i].ChunkX,
                         deltas[i].ChunkY);
                 }
@@ -2553,7 +2553,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             OutputItemId = (ushort)ingot.Id,
             OutputCount = 2,
         };
-        delta.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
+        delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
         _furnaces.RebuildLocked();
     }
 

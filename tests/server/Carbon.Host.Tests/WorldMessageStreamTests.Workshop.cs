@@ -348,9 +348,9 @@ public sealed partial class WorldMessageStreamTests
             Step(5);
             int cx = (int)MathF.Floor(standX / 32f);
             int cy = (int)MathF.Floor(standY / 32f);
-            this.Sink.Note("chunk", world.ChunkDeltas.TryCreateChunkDeltaPacket(Smith, cx, cy, 0U, out MapChunkDelta? packet), packet?.Revision);
+            this.Sink.Note("chunk", ChunkAsk.Try(world, Smith, cx, cy, out MapChunkDelta? packet), packet?.Revision);
             packet?.Dispose();
-            this.Sink.Note("chunk far", world.ChunkDeltas.TryCreateChunkDeltaPacket(Smith, cx + 40, cy, 0U, out MapChunkDelta? far));
+            this.Sink.Note("chunk far", ChunkAsk.Try(world, Smith, cx + 40, cy, out MapChunkDelta? far));
             far?.Dispose();
         }
 

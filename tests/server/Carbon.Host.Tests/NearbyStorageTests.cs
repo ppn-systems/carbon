@@ -509,23 +509,23 @@ public sealed class NearbyStorageTests
             ChunkDelta delta = this.Delta(dx, dy);
             int localX = Chunk2D.ToLocalCoord(this.X + dx);
             int localY = Chunk2D.ToLocalCoord(this.Y + dy);
-            ChestState chest = delta.TryGetChest(localX, localY, out ChestState? existing) && existing is not null ? existing.Clone() : new ChestState();
+            ChestState chest = delta.Contents.TryGetChest(localX, localY, out ChestState? existing) && existing is not null ? existing.Clone() : new ChestState();
             chest.SetSlot(slot, in item);
-            delta.SetChest(localX, localY, chest);
+            delta.Contents.SetChest(localX, localY, chest);
 
             // Stocks the chest for the server, as a transfer would.
             this.World.Chests.RebuildLocked();
         }
 
         public int InChest(int dx, int dy, uint item) =>
-            this.Delta(dx, dy).TryGetChest(Chunk2D.ToLocalCoord(this.X + dx), Chunk2D.ToLocalCoord(this.Y + dy), out ChestState? chest) && chest is not null
+            this.Delta(dx, dy).Contents.TryGetChest(Chunk2D.ToLocalCoord(this.X + dx), Chunk2D.ToLocalCoord(this.Y + dy), out ChestState? chest) && chest is not null
                 ? chest.Slots.ToArray().Where(s => s.ItemId == item).Sum(s => s.Quantity)
                 : 0;
 
         public void SetOwner(int dx, int dy, ulong owner)
         {
             ChunkDelta delta = this.Delta(dx, dy);
-            delta.SetStructureRecord(
+            delta.Buildings.SetStructureRecord(
                 Chunk2D.ToLocalCoord(this.X + dx),
                 Chunk2D.ToLocalCoord(this.Y + dy),
                 new StructureRecord(owner, 0, 0, StructureRotation.North, StructureKind.WoodFloor));

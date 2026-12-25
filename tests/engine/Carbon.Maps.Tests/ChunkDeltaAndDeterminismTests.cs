@@ -43,7 +43,7 @@ public sealed class ChunkDeltaAndDeterminismTests
         _ = world.GetOrCreateChunk(0, 0);
         ChunkDelta delta = new(0, 0);
         StructureTile wall = TestStructures.Blueprint(StructureKind.WoodWall);
-        delta.SetStructure(3, 4, in wall);
+        delta.Buildings.SetStructure(3, 4, in wall);
 
         world.ImportDelta(delta);
 

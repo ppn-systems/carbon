@@ -164,12 +164,12 @@ public sealed class WaystoneTravelWorldTests
         public void Build(int x, int y, ulong ownerId)
         {
             this.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.Waystone);
-            this.Delta(x, y).SetStructureRecord(
+            this.Delta(x, y).Buildings.SetStructureRecord(
                 Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), new StructureRecord(ownerId, 0, 0, StructureRotation.North, StructureKind.None));
             this.World.Chunks.ImportDelta(this.Delta(x, y)).Should().BeTrue();
         }
 
-        public string NameAt(int x) => this.Delta(x, this.Y).StructureNameAt(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(this.Y));
+        public string NameAt(int x) => this.Delta(x, this.Y).Contents.StructureNameAt(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(this.Y));
 
         public async Task<WaystoneListOutcome> CommandAsync(WaystoneCommandKind kind, string name = "")
         {

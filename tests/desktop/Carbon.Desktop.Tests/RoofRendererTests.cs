@@ -13,7 +13,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Tests;
 
@@ -28,20 +28,20 @@ public sealed class RoofRendererTests
     [Fact]
     public void RoofAlphaAt_PlayerInOneRoom_CutsAwayTheRoofOfTheOtherRoomToo()
     {
-        (RoofRenderer roofs, float tile) = NewVillage();
+        (Houses houses, float tile) = NewVillage();
 
         Vector2 inWestRoom = Centre(12, 12, tile);
 
-        roofs.RoofAlphaAt(12, 12, inWestRoom).Should().Be(0f, "the player's own room is open");
-        roofs.RoofAlphaAt(16, 12, inWestRoom).Should().Be(0f, "the room behind the interior door belongs to the same building");
+        AlphaAt(houses, 12, 12, inWestRoom).Should().Be(0f, "the player's own room is open");
+        AlphaAt(houses, 16, 12, inWestRoom).Should().Be(0f, "the room behind the interior door belongs to the same building");
     }
 
     [Fact]
     public void RoofAlphaAt_PlayerInOneBuilding_KeepsTheNeighbourRoofed()
     {
-        (RoofRenderer roofs, float tile) = NewVillage();
+        (Houses houses, float tile) = NewVillage();
 
-        float neighbour = roofs.RoofAlphaAt(23, 12, Centre(12, 12, tile));
+        float neighbour = AlphaAt(houses, 23, 12, Centre(12, 12, tile));
 
         neighbour.Should().BeGreaterThan(0f, "only the player's own building is cut away");
     }
@@ -49,9 +49,9 @@ public sealed class RoofRendererTests
     [Fact]
     public void RoofAlphaAt_PlayerOnTheDoorstep_ShowsTheInteriorThroughAFadedRoof()
     {
-        (RoofRenderer roofs, float tile) = NewVillage();
+        (Houses houses, float tile) = NewVillage();
 
-        float doorstep = roofs.RoofAlphaAt(12, 12, Centre(12, 15, tile));
+        float doorstep = AlphaAt(houses, 12, 12, Centre(12, 15, tile));
 
         doorstep.Should().BeGreaterThan(0f).And.BeLessThan(0.5f, "right outside the door the roof is mostly see-through");
     }
@@ -59,12 +59,12 @@ public sealed class RoofRendererTests
     [Fact]
     public void RoofAlphaAt_WalkingAway_FadesInMonotonicallyAndIsOpaqueFarAway()
     {
-        (RoofRenderer roofs, float tile) = NewVillage();
+        (Houses houses, float tile) = NewVillage();
         float previous = 0f;
 
         for (float y = 14.6f; y <= 24f; y += 0.25f)
         {
-            float alpha = roofs.RoofAlphaAt(12, 12, new Vector2(12.5f * tile, y * tile));
+            float alpha = AlphaAt(houses, 12, 12, new Vector2(12.5f * tile, y * tile));
             alpha.Should().BeGreaterThanOrEqualTo(previous, $"walking away at row {y} never makes the roof more see-through");
             previous = alpha;
         }
@@ -75,10 +75,10 @@ public sealed class RoofRendererTests
     [Fact]
     public void FadeFor_IsZeroInsideAndRisesFromNearAlphaToOpaque()
     {
-        RoofRenderer.FadeFor(inside: true, 0f).Should().Be(0f);
-        RoofRenderer.FadeFor(inside: false, 0f).Should().Be(RoofRenderer.NearAlpha);
-        RoofRenderer.FadeFor(inside: false, RoofRenderer.FadeStartTiles).Should().Be(1f);
-        RoofRenderer.FadeFor(inside: false, RoofRenderer.FadeStartTiles * 0.5f).Should().BeInRange(RoofRenderer.NearAlpha, 1f);
+        RoofOpacity.FadeFor(inside: true, 0f).Should().Be(0f);
+        RoofOpacity.FadeFor(inside: false, 0f).Should().Be(RoofOpacity.NearAlpha);
+        RoofOpacity.FadeFor(inside: false, RoofOpacity.FadeStartTiles).Should().Be(1f);
+        RoofOpacity.FadeFor(inside: false, RoofOpacity.FadeStartTiles * 0.5f).Should().BeInRange(RoofOpacity.NearAlpha, 1f);
     }
 
     // Village lights at night (ADR-041): every room glows softly, light spills out of front doors, and a smithy's stove
@@ -86,10 +86,10 @@ public sealed class RoofRendererTests
     [Fact]
     public void CollectLights_RoomsInView_GlowAndSpillLightOutOfTheFrontDoor()
     {
-        (RoofRenderer roofs, float tile) = NewVillage();
+        (Houses houses, float tile) = NewVillage();
         List<PointLight> lights = new();
 
-        roofs.CollectLights(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f);
+        houses.Lights.Collect(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f);
 
         Vector2 eastRoom = Centre(23, 12, tile);
         lights.Should().Contain(l => Vector2.Distance(l.Position, eastRoom) < tile, "the east house's room glows from its centre");
@@ -102,10 +102,10 @@ public sealed class RoofRendererTests
     [Fact]
     public void CollectLights_RoomsOutOfView_AddNothing()
     {
-        (RoofRenderer roofs, float tile) = NewVillage();
+        (Houses houses, float tile) = NewVillage();
         List<PointLight> lights = new();
 
-        roofs.CollectLights(lights, 200f * tile, 200f * tile, 240f * tile, 230f * tile, 0f, night: 0f);
+        houses.Lights.Collect(lights, 200f * tile, 200f * tile, 240f * tile, 230f * tile, 0f, night: 0f);
 
         lights.Should().BeEmpty("rooms far outside the view light nothing on screen");
     }
@@ -113,10 +113,10 @@ public sealed class RoofRendererTests
     [Fact]
     public void CollectLights_SmithyWithStove_BurnsAForgeFire()
     {
-        (RoofRenderer roofs, float tile) = NewVillage(smithy: true);
+        (Houses houses, float tile) = NewVillage(smithy: true);
         List<PointLight> lights = new();
 
-        roofs.CollectLights(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f);
+        houses.Lights.Collect(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f);
 
         Vector2 stove = Centre(24, 11, tile);
         lights.Should().Contain(
@@ -127,39 +127,40 @@ public sealed class RoofRendererTests
     [Fact]
     public void TryGetRoomAt_SteppingIntoDoorwayOrOpenThreshold_TriggersImmediately_WhileClosedDoorwayOutsideDoesNot()
     {
-        (RoofRenderer roofs, BuildingGrid grid, float tile) = NewVillageWithGrid();
+        (Houses houses, BuildingGrid grid, float tile) = NewVillageWithGrid();
 
         // Standing directly on the doorway tile (12, 14) triggers the interior immediately.
-        roofs.TryGetRoomAt(grid, Centre(12, 14, tile), out _).Should().BeTrue();
-        roofs.RoofAlphaAt(12, 12, Centre(12, 14, tile)).Should().Be(0f);
+        houses.Place.TryGetBuildingBounds(grid, Centre(12, 14, tile), out _).Should().BeTrue();
+        AlphaAt(houses, 12, 12, Centre(12, 14, tile)).Should().Be(0f);
 
         // 4 px outside a closed door stays outside; once opened, stepping up to the threshold triggers immediately.
         Vector2 nearThreshold = new(12.5f * tile, (15f * tile) + 4f);
-        roofs.TryGetRoomAt(grid, nearThreshold, out _).Should().BeFalse();
+        houses.Place.TryGetBuildingBounds(grid, nearThreshold, out _).Should().BeFalse();
 
         grid.SetDoorState(12, 14, DoorState.Open, out _).Should().BeTrue();
-        roofs.TryGetRoomAt(grid, nearThreshold, out _).Should().BeTrue();
+        houses.Place.TryGetBuildingBounds(grid, nearThreshold, out _).Should().BeTrue();
 
         // Further out on the porch stays outside.
         Vector2 porch = new(12.5f * tile, (15f * tile) + 16f);
-        roofs.TryGetRoomAt(grid, porch, out _).Should().BeFalse();
+        houses.Place.TryGetBuildingBounds(grid, porch, out _).Should().BeFalse();
     }
 
     [Fact]
     public void IsTileInBuilding_IncludesWallsDoorsAndAllRooms_ExcludesExteriorTiles()
     {
-        (RoofRenderer roofs, BuildingGrid grid, float tile) = NewVillageWithGrid();
-        int building = roofs.ActiveOrFadingBuilding(grid, Centre(12, 12, tile), 1f);
+        (Houses houses, BuildingGrid grid, float tile) = NewVillageWithGrid();
+        houses.Place.Follow(grid, Centre(12, 12, tile), 1f);
+        int building = houses.Place.ActiveOrFading;
         building.Should().BeGreaterThanOrEqualTo(0);
 
-        roofs.IsTileInBuilding(grid, 10, 10, building).Should().BeTrue("corner wall belongs to building");
-        roofs.IsTileInBuilding(grid, 12, 14, building).Should().BeTrue("front door belongs to building");
-        roofs.IsTileInBuilding(grid, 14, 12, building).Should().BeTrue("interior door belongs to building");
-        roofs.IsTileInBuilding(grid, 12, 12, building).Should().BeTrue("west room belongs to building");
-        roofs.IsTileInBuilding(grid, 16, 12, building).Should().BeTrue("east room belongs to building");
+        houses.InView.IsTileInBuilding(grid, 10, 10, building).Should().BeTrue("corner wall belongs to building");
+        houses.InView.IsTileInBuilding(grid, 12, 14, building).Should().BeTrue("front door belongs to building");
+        houses.InView.IsTileInBuilding(grid, 14, 12, building).Should().BeTrue("interior door belongs to building");
+        houses.InView.IsTileInBuilding(grid, 12, 12, building).Should().BeTrue("west room belongs to building");
+        houses.InView.IsTileInBuilding(grid, 16, 12, building).Should().BeTrue("east room belongs to building");
 
-        roofs.IsTileInBuilding(grid, 12, 15, building).Should().BeFalse("porch outside front door is exterior");
-        roofs.IsTileInBuilding(grid, 9, 12, building).Should().BeFalse("yard outside west wall is exterior");
+        houses.InView.IsTileInBuilding(grid, 12, 15, building).Should().BeFalse("porch outside front door is exterior");
+        houses.InView.IsTileInBuilding(grid, 9, 12, building).Should().BeFalse("yard outside west wall is exterior");
     }
 
     [Fact]
@@ -170,18 +171,20 @@ public sealed class RoofRendererTests
         Box(grid, 10, 10, 14, 14);
         Box(grid, 40, 10, 44, 14);
         float tile = world.TileSize;
-        RoofRenderer roofs = new(tile, world.Generator);
+        Houses houses = new(tile, world.Generator);
 
         // Only the east house is in view while the hero stands in it.
-        roofs.Refresh(grid, 39f * tile, 9f * tile, 45f * tile, 15f * tile);
-        roofs.ActiveOrFadingBuilding(grid, Centre(42, 12, tile), 1f).Should().BeGreaterThanOrEqualTo(0);
+        houses.Survey.Refresh(grid, 39f * tile, 9f * tile, 45f * tile, 15f * tile);
+        houses.Place.Follow(grid, Centre(42, 12, tile), 1f);
+        houses.Place.ActiveOrFading.Should().BeGreaterThanOrEqualTo(0);
 
         // Both come into view as the hero steps out and the darkness around the house fades.
-        roofs.Refresh(grid, 9f * tile, 9f * tile, 45f * tile, 15f * tile);
-        int fading = roofs.ActiveOrFadingBuilding(grid, Centre(42, 17, tile), 0.9f);
+        houses.Survey.Refresh(grid, 9f * tile, 9f * tile, 45f * tile, 15f * tile);
+        houses.Place.Follow(grid, Centre(42, 17, tile), 0.9f);
+        int fading = houses.Place.ActiveOrFading;
 
-        roofs.IsTileInBuilding(grid, 42, 12, fading).Should().BeTrue("the house the hero left is the one that fades");
-        roofs.IsTileInBuilding(grid, 12, 12, fading).Should().BeFalse();
+        houses.InView.IsTileInBuilding(grid, 42, 12, fading).Should().BeTrue("the house the hero left is the one that fades");
+        houses.InView.IsTileInBuilding(grid, 12, 12, fading).Should().BeFalse();
     }
 
     // A room is what the engine calls a room: dry, indoors for rain, crops and fishing, and so roofed in the picture.
@@ -196,11 +199,11 @@ public sealed class RoofRendererTests
         BuildingGrid grid = world.Buildings;
         Box(grid, 10, 10, 11 + wide, 11 + high);
         float tile = world.TileSize;
-        RoofRenderer roofs = new(tile, world.Generator);
+        Houses houses = new(tile, world.Generator);
 
-        roofs.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
+        houses.Survey.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
 
-        roofs.IsRoofedTile(11, 11).Should().Be(RoomDetector.IsTileEnclosed(11, 11, grid.IsRoomBoundaryAt));
+        houses.InView.IsRoofedTile(11, 11).Should().Be(RoomDetector.IsTileEnclosed(11, 11, grid.IsRoomBoundaryAt));
     }
 
     // A wide house front costs many quads of its own; the roof above it still has its rows from the eave to the top.
@@ -222,13 +225,13 @@ public sealed class RoofRendererTests
         }
 
         float tile = world.TileSize;
-        RoofRenderer roofs = new(tile, world.Generator);
-        roofs.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
+        Houses houses = new(tile, world.Generator);
+        houses.Survey.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
         uint rowLine = new ColorRgba(86, 28, 40).PackedValue;
         using GeometryCapture capture = new();
 
         IReadOnlyList<VertexColor> vertices = capture.Draw(batch =>
-            roofs.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
+            houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
 
         float top = 10f * tile;
         float span = high * tile;
@@ -241,7 +244,7 @@ public sealed class RoofRendererTests
                 $"quarter {quarter} of the roof has a row line");
         }
 
-        vertices.Count.Should().BeLessThanOrEqualTo(RoofRenderer.MaxQuadsPerHouse * 4);
+        vertices.Count.Should().BeLessThanOrEqualTo(QuadBudget.PerHouse * 4);
     }
 
     // A hall with a corner taken is drawn row by row: its whole roof still has rows and joints, down to the eave.
@@ -253,13 +256,13 @@ public sealed class RoofRendererTests
         Box(grid, 10, 10, 28, 28);
         Box(grid, 10, 10, 14, 14);
         float tile = world.TileSize;
-        RoofRenderer roofs = new(tile, world.Generator);
-        roofs.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
+        Houses houses = new(tile, world.Generator);
+        houses.Survey.Refresh(grid, 0f, 0f, 60f * tile, 40f * tile);
         uint rowLine = new ColorRgba(86, 28, 40).PackedValue;
         using GeometryCapture capture = new();
 
         IReadOnlyList<VertexColor> vertices = capture.Draw(batch =>
-            roofs.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
+            houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 60f * tile, 40f * tile, 1f, 0f, SunShadow.At(10f, 0f)));
 
         for (int row = 16; row < 27; row += 2)
         {
@@ -268,16 +271,16 @@ public sealed class RoofRendererTests
                 $"the roof has rows at tile row {row}");
         }
 
-        vertices.Count.Should().BeLessThanOrEqualTo(RoofRenderer.MaxQuadsPerHouse * 4);
+        vertices.Count.Should().BeLessThanOrEqualTo(QuadBudget.PerHouse * 4);
     }
 
-    private static (RoofRenderer Roofs, float TileSize) NewVillage(bool smithy = false)
+    private static (Houses Houses, float TileSize) NewVillage(bool smithy = false)
     {
-        (RoofRenderer roofs, _, float tile) = NewVillageWithGrid(smithy);
-        return (roofs, tile);
+        (Houses houses, _, float tile) = NewVillageWithGrid(smithy);
+        return (houses, tile);
     }
 
-    private static (RoofRenderer Roofs, BuildingGrid Grid, float TileSize) NewVillageWithGrid(bool smithy = false)
+    private static (Houses Houses, BuildingGrid Grid, float TileSize) NewVillageWithGrid(bool smithy = false)
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         BuildingGrid grid = world.Buildings;
@@ -297,9 +300,16 @@ public sealed class RoofRendererTests
         }
 
         float tile = world.TileSize;
-        RoofRenderer roofs = new(tile, world.Generator);
-        roofs.Refresh(grid, 0f, 0f, 40f * tile, 30f * tile);
-        return (roofs, grid, tile);
+        Houses houses = new(tile, world.Generator);
+        houses.Survey.Refresh(grid, 0f, 0f, 40f * tile, 30f * tile);
+        return (houses, grid, tile);
+    }
+
+    // The roof over a tile for a hero standing at a position, as the next frame would draw it.
+    private static float AlphaAt(Houses houses, int tileX, int tileY, Vector2 player)
+    {
+        houses.Place.Follow(new BuildingGrid(s_structures), player, 0f);
+        return houses.Opacity.OfTile(tileX, tileY, player);
     }
 
     private static void Box(BuildingGrid grid, int x0, int y0, int x1, int y1)

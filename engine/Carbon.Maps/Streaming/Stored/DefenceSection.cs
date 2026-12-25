@@ -5,6 +5,7 @@ using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming.Stored;
 
@@ -18,15 +19,15 @@ internal static class DefenceSection
     private const int FloorSize = 1 + 8;
     private const int MarkSize = 2 + 8 + 16 + 1 + 4;
 
-    public static int SizeOf(ChunkDelta delta)
+    public static int SizeOf(BattleTraces battle)
     {
-        if (delta.RawRuins.Count == 0 && delta.RawMarks.Count == 0)
+        if (battle.RuinEntries.Count == 0 && battle.MarkEntries.Count == 0)
         {
             return 0;
         }
 
-        int size = 2 + 2 + (delta.RawMarks.Count * MarkSize);
-        foreach (DefenceRuin ruin in delta.RawRuins.Values)
+        int size = 2 + 2 + (battle.MarkEntries.Count * MarkSize);
+        foreach (DefenceRuin ruin in battle.RuinEntries.Values)
         {
             size += RuinSize + (ruin.Width * ruin.Height * FloorSize);
         }
@@ -34,30 +35,30 @@ internal static class DefenceSection
         return size;
     }
 
-    public static void Write(ref ChunkWriter writer, ChunkDelta delta, ulong currentTick)
+    public static void Write(ref ChunkWriter writer, BattleTraces battle, ulong currentTick)
     {
-        if (delta.RawRuins.Count == 0 && delta.RawMarks.Count == 0)
+        if (battle.RuinEntries.Count == 0 && battle.MarkEntries.Count == 0)
         {
             return;
         }
 
-        WriteRuins(ref writer, delta);
-        WriteMarks(ref writer, delta, currentTick);
+        WriteRuins(ref writer, battle);
+        WriteMarks(ref writer, battle, currentTick);
     }
 
-    public static void Read(ref ChunkReader reader, ChunkDelta delta, ulong currentTick)
+    public static void Read(ref ChunkReader reader, BattleTraces battle, ulong currentTick)
     {
-        ReadRuins(ref reader, delta);
-        ReadMarks(ref reader, delta, currentTick);
+        ReadRuins(ref reader, battle);
+        ReadMarks(ref reader, battle, currentTick);
     }
 
-    private static void WriteRuins(ref ChunkWriter writer, ChunkDelta delta)
+    private static void WriteRuins(ref ChunkWriter writer, BattleTraces battle)
     {
-        using RentedKeys<int> keys = SortedKeys.Of(delta.RawRuins);
+        using RentedKeys<int> keys = SortedKeys.Of(battle.RuinEntries);
         writer.UInt16((ushort)keys.Span.Length);
         foreach (int key in keys.Span)
         {
-            DefenceRuin ruin = delta.RawRuins[key];
+            DefenceRuin ruin = battle.RuinEntries[key];
             writer.UInt16((ushort)key);
             writer.Byte((byte)ruin.Type);
             writer.Byte((byte)ruin.Rotation);
@@ -73,13 +74,13 @@ internal static class DefenceSection
         }
     }
 
-    private static void WriteMarks(ref ChunkWriter writer, ChunkDelta delta, ulong currentTick)
+    private static void WriteMarks(ref ChunkWriter writer, BattleTraces battle, ulong currentTick)
     {
-        using RentedKeys<(int Index, ulong OwnerId)> keys = SortedKeys.Of(delta.RawMarks);
+        using RentedKeys<(int Index, ulong OwnerId)> keys = SortedKeys.Of(battle.MarkEntries);
         writer.UInt16((ushort)keys.Span.Length);
         foreach ((int Index, ulong OwnerId) key in keys.Span)
         {
-            DefenceMark mark = delta.RawMarks[key];
+            DefenceMark mark = battle.MarkEntries[key];
             writer.UInt16((ushort)key.Index);
             writer.UInt64(mark.OwnerId);
             writer.Guid(mark.CharacterId);
@@ -89,7 +90,7 @@ internal static class DefenceSection
         }
     }
 
-    private static void ReadRuins(ref ChunkReader reader, ChunkDelta delta)
+    private static void ReadRuins(ref ChunkReader reader, BattleTraces battle)
     {
         int count = reader.UInt16();
         for (int i = 0; i < count; i++)
@@ -112,11 +113,11 @@ internal static class DefenceSection
                 floors[f] = new CoveredFloor((StructureKind)reader.Byte(), reader.UInt64());
             }
 
-            delta.RawRuins[key] = new DefenceRuin(type, rotation, owner, width, height, floors, furnace);
+            battle.RestoreRuin(key, new DefenceRuin(type, rotation, owner, width, height, floors, furnace));
         }
     }
 
-    private static void ReadMarks(ref ChunkReader reader, ChunkDelta delta, ulong currentTick)
+    private static void ReadMarks(ref ChunkReader reader, BattleTraces battle, ulong currentTick)
     {
         int count = reader.UInt16();
         for (int i = 0; i < count; i++)
@@ -126,12 +127,12 @@ internal static class DefenceSection
             Guid character = reader.Guid();
             byte flags = reader.Byte();
             uint left = reader.UInt32();
-            delta.RawMarks[(key, owner)] = new DefenceMark(
+            battle.RestoreMark(key, new DefenceMark(
                 owner,
                 character,
                 (flags & 1) != 0,
                 (flags & 2) != 0,
-                left > 0U ? currentTick + left : 0UL);
+                left > 0U ? currentTick + left : 0UL));
         }
     }
 }

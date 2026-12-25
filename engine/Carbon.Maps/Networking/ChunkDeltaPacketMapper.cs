@@ -15,19 +15,6 @@ namespace Carbon.Maps.Networking;
 public static class ChunkDeltaPacketMapper
 {
     /// <summary>
-    /// Converts a domain <see cref="ChunkDelta"/> snapshot into a serializable <see cref="MapChunkDelta"/> packet.
-    /// </summary>
-    /// <param name="delta">Source chunk delta.</param>
-    /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
-    /// <returns>Populated <see cref="MapChunkDelta"/> wire DTO.</returns>
-    public static MapChunkDelta ToPacket(ChunkDelta delta, bool isEndOfStream = true)
-    {
-        MapChunkDelta packet = new();
-        PopulatePacket(delta, packet, isEndOfStream);
-        return packet;
-    }
-
-    /// <summary>
     /// Populates an existing (typically pooled) <see cref="MapChunkDelta"/> packet directly from a domain
     /// <see cref="ChunkDelta"/> snapshot without allocating an intermediate DTO wrapper.
     /// </summary>
@@ -69,14 +56,14 @@ public static class ChunkDeltaPacketMapper
         ChunkDelta delta = new(packet.ChunkX, packet.ChunkY);
 
         // Planted trees first, as a delta applies them: their prop states find them.
-        PlantedColumns.ReadFrom(packet, delta);
-        PropColumns.ReadFrom(packet, delta);
-        StructureColumns.ReadFrom(packet, delta, structures);
-        SiteColumns.ReadFrom(packet, delta);
-        RecordColumns.ReadFrom(packet, delta);
-        NoRoofColumns.ReadFrom(packet, delta);
+        PlantedColumns.ReadFrom(packet, delta.Props);
+        PropColumns.ReadFrom(packet, delta.Props);
+        StructureColumns.ReadFrom(packet, delta.Buildings, structures);
+        SiteColumns.ReadFrom(packet, delta.Buildings);
+        RecordColumns.ReadFrom(packet, delta.Buildings);
+        NoRoofColumns.ReadFrom(packet, delta.Buildings);
 
-        delta.DropLeftOutRecords();
+        delta.Buildings.DropLeftOutRecords();
         delta.RestoreRevision(packet.Revision);
         return delta;
     }

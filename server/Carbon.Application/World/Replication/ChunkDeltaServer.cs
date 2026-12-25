@@ -66,22 +66,6 @@ internal sealed class ChunkDeltaServer
     }
 
     /// <inheritdoc/>
-    internal bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet)
-    {
-        lock (_gate)
-        {
-            if (!this.IsChunkInRequestReachLocked(connectionId, chunkX, chunkY))
-            {
-                this.NoteRefusedChunkRequestLocked(connectionId, chunkX, chunkY);
-                packet = null;
-                return false;
-            }
-
-            return this.TryCreateChunkDeltaPacketLocked(chunkX, chunkY, knownRevision, out packet);
-        }
-    }
-
-    /// <inheritdoc/>
     public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null)
     {
         ArgumentNullException.ThrowIfNull(target);
@@ -109,15 +93,6 @@ internal sealed class ChunkDeltaServer
             }
 
             return false;
-        }
-    }
-
-    /// <summary>Reads a chunk's delta with no requester check, for tests that inspect the world from outside.</summary>
-    internal bool TryReadChunkDelta(int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet)
-    {
-        lock (_gate)
-        {
-            return this.TryCreateChunkDeltaPacketLocked(chunkX, chunkY, knownRevision, out packet);
         }
     }
 
@@ -171,18 +146,6 @@ internal sealed class ChunkDeltaServer
         }
 
         delta = null;
-        return false;
-    }
-
-    private bool TryCreateChunkDeltaPacketLocked(int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet)
-    {
-        if (this.TryGetReadyChunkDeltaLocked(chunkX, chunkY, knownRevision, out ChunkDelta? delta) && delta is not null)
-        {
-            packet = ChunkDeltaPacketMapper.ToPacket(delta, isEndOfStream: true);
-            return true;
-        }
-
-        packet = null;
         return false;
     }
 }
