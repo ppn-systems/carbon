@@ -27,6 +27,7 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Creatures.Components;
 using Carbon.Host.Composition;
+using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Security;
@@ -489,9 +490,10 @@ public sealed class OperatorCommandTests
             }
 
             this.Config = GameConfigStore.Load(_directory);
+            RoleCatalogLoader.BindHotReload(this.Config, this.Authorization, new ConnectionRoleTracker(this.Authorization));
             this.Config.AddReloadStep((changes, catalog) =>
             {
-                _ = Host.Configuration.ServerGameConfig.Load(catalog);
+                _ = ServerGameConfig.Load(catalog);
                 return static () => { };
             });
         }
@@ -513,8 +515,7 @@ public sealed class OperatorCommandTests
         public Task<CommandOutcome> ReloadAsync()
         {
             using System.Threading.CancellationTokenSource shutdown = new();
-            HostCommandComposition.ServerLifecyclePort port = new(
-                this.Authorization, this.Config, Path.Combine(_directory, "roles.json"), shutdown, NullLogger.Instance);
+            HostCommandComposition.ServerLifecyclePort port = new(new ConfigReloader(this.Config, NullLogger.Instance), shutdown);
             ConnectionRoleTracker tracker = new(this.Authorization);
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {

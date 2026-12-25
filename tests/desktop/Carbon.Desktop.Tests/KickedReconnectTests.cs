@@ -87,8 +87,8 @@ public sealed class KickedReconnectTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-kick-{Guid.NewGuid():N}.db");
         using SqliteConnectionFactory database = new($"Data Source={dbPath}");
         await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
-        SqliteCharacterStore characters = new(database);
-        SqliteAccountStore accounts = new(database);
+        SqlCharacterStore characters = new(new SqliteDatabase(database));
+        SqlAccountStore accounts = new(new SqliteDatabase(database));
         using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher());
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();

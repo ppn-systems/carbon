@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,6 +16,7 @@ using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Social;
 using Carbon.Host.Configuration;
+using Carbon.Infrastructure.Config;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -250,7 +250,7 @@ public sealed class ReportCommandTests
     [Fact]
     public void DefaultRoles_LetAPlayerReport()
     {
-        RoleCatalog shipped = RoleCatalogLoader.LoadFromFileOrDefault(Path.Combine(RepositoryPaths.ConfigDirectory, "roles.json"));
+        RoleCatalog shipped = RoleCatalogLoader.Load(GameConfigStore.Load(RepositoryPaths.ConfigDirectory).Catalog);
 
         shipped.ResolveRoleOrDefault(null).HasPermission(CommandPermissions.Report).Should().BeTrue();
         shipped.ResolveRoleOrDefault(null).HasPermission(CommandPermissions.Mute).Should().BeFalse();

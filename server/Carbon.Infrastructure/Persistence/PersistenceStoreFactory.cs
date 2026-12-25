@@ -32,30 +32,30 @@ public static class PersistenceStoreFactory
             {
                 NpgsqlDataSource postgresSource = PostgresDataSourceFactory.Create(connectionString);
                 PostgresDatabase database = new(postgresSource);
-                CachedCharacterStore characters = new(new PostgresCharacterStore(postgresSource), cache.Cache);
+                CachedCharacterStore characters = new(new SqlCharacterStore(database), cache.Cache);
                 return new PersistenceStores(
                     cache,
                     postgresSource,
                     sqliteFactory: null,
                     new PostgresSchema(postgresSource),
-                    new CachedAccountStore(new PostgresAccountStore(postgresSource), cache.Cache),
+                    new CachedAccountStore(new SqlAccountStore(database), cache.Cache),
                     characters,
                     new SqlChunkDeltaStore(database),
                     new SqlTraderStockStore(database),
                     new SqlBuildPermissionStore(database),
                     new SqlGameplaySecretStore(database),
-                    new CachedRememberTokenStore(new PostgresRememberTokenStore(postgresSource), cache.Cache),
+                    new CachedRememberTokenStore(new SqlRememberTokenStore(database), cache.Cache),
                     new SqlChatModerationStore(database),
                     new SqlSocialStore(database),
                     new SqlBountyStore(database),
                     new SqlCodexStore(database),
                     new SqlTreasureHuntStore(database),
-                    new CachedGuildVaultStore(new SqlGuildVaultStore(database), characters),
+                    new SqlGuildVaultStore(database, characters),
                     new SqlTowerStore(database),
-                    new CachedAuctionStore(new SqlAuctionStore(database), characters),
+                    new SqlAuctionStore(database, characters),
                     new SqlGuildWarStore(database),
-                    new CachedFarmPlotStore(new SqlFarmPlotStore(database), characters),
-                    new CachedMailStore(new SqlMailStore(database), characters),
+                    new SqlFarmPlotStore(database, characters),
+                    new SqlMailStore(database, characters),
                     new SqlAchievementStore(database),
                     new SqlRiftStore(database),
                     new SqlWorldSettingsStore(database));
@@ -65,30 +65,30 @@ public static class PersistenceStoreFactory
             {
                 SqliteConnectionFactory sqliteFactory = new(connectionString);
                 SqliteDatabase database = new(sqliteFactory);
-                CachedCharacterStore characters = new(new SqliteCharacterStore(sqliteFactory), cache.Cache);
+                CachedCharacterStore characters = new(new SqlCharacterStore(database), cache.Cache);
                 return new PersistenceStores(
                     cache,
                     postgresSource: null,
                     sqliteFactory,
                     new SqliteSchema(sqliteFactory),
-                    new CachedAccountStore(new SqliteAccountStore(sqliteFactory), cache.Cache),
+                    new CachedAccountStore(new SqlAccountStore(database), cache.Cache),
                     characters,
                     new SqlChunkDeltaStore(database),
                     new SqlTraderStockStore(database),
                     new SqlBuildPermissionStore(database),
                     new SqlGameplaySecretStore(database),
-                    new CachedRememberTokenStore(new SqliteRememberTokenStore(sqliteFactory), cache.Cache),
+                    new CachedRememberTokenStore(new SqlRememberTokenStore(database), cache.Cache),
                     new SqlChatModerationStore(database),
                     new SqlSocialStore(database),
                     new SqlBountyStore(database),
                     new SqlCodexStore(database),
                     new SqlTreasureHuntStore(database),
-                    new CachedGuildVaultStore(new SqlGuildVaultStore(database), characters),
+                    new SqlGuildVaultStore(database, characters),
                     new SqlTowerStore(database),
-                    new CachedAuctionStore(new SqlAuctionStore(database), characters),
+                    new SqlAuctionStore(database, characters),
                     new SqlGuildWarStore(database),
-                    new CachedFarmPlotStore(new SqlFarmPlotStore(database), characters),
-                    new CachedMailStore(new SqlMailStore(database), characters),
+                    new SqlFarmPlotStore(database, characters),
+                    new SqlMailStore(database, characters),
                     new SqlAchievementStore(database),
                     new SqlRiftStore(database),
                     new SqlWorldSettingsStore(database));

@@ -77,7 +77,7 @@ public sealed class ItemBreakWorldTests
         private readonly string _dbPath;
         private readonly SqliteConnectionFactory _factory;
 
-        private Fixture(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, RecordingOutboundSink sink, SqliteCharacterStore characters, Guid heroId, int propTileX, int propTileY)
+        private Fixture(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, RecordingOutboundSink sink, SqlCharacterStore characters, Guid heroId, int propTileX, int propTileY)
         {
             this.Characters = characters;
             _dbPath = dbPath;
@@ -93,7 +93,7 @@ public sealed class ItemBreakWorldTests
 
         public RecordingOutboundSink Sink { get; }
 
-        public SqliteCharacterStore Characters { get; }
+        public SqlCharacterStore Characters { get; }
 
         public Guid HeroId { get; }
 
@@ -107,8 +107,8 @@ public sealed class ItemBreakWorldTests
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(false);
 
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "breaker", "BREAKER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);

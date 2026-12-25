@@ -236,7 +236,7 @@ public sealed class RepairWorldTests
             _dbPath = dbPath;
             _factory = factory;
             this.Economy = economy;
-            this.Characters = new SqliteCharacterStore(factory);
+            this.Characters = new SqlCharacterStore(new SqliteDatabase(factory));
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
@@ -250,7 +250,7 @@ public sealed class RepairWorldTests
 
         public GameEconomy Economy { get; }
 
-        public SqliteCharacterStore Characters { get; }
+        public SqlCharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
@@ -266,7 +266,7 @@ public sealed class RepairWorldTests
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(dbPath, factory, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }

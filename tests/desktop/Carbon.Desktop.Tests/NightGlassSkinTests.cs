@@ -4,13 +4,12 @@ using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Reflection;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Testing;
 using FluentAssertions;
@@ -63,15 +62,13 @@ public sealed class NightGlassSkinTests : IDisposable
     public void GeometryDialog_CastsItsShadowOnlyWithSoftShadows(bool softShadows, int shadowStrips)
     {
         using GeometryBatch batch = new(_device);
-        FieldInfo vertices = typeof(GeometryBatch).GetField("_vertexCount", BindingFlags.Instance | BindingFlags.NonPublic)!;
-
         batch.Begin();
         UiWindowFrame.DrawDialog(batch, in s_window, softShadows: false);
-        int plain = (int)vertices.GetValue(batch)!;
+        int plain = BatchContents.VertexCount(batch);
         batch.End();
         batch.Begin();
         UiWindowFrame.DrawDialog(batch, in s_window, softShadows);
-        int drawn = (int)vertices.GetValue(batch)!;
+        int drawn = BatchContents.VertexCount(batch);
         batch.End();
 
         (drawn - plain).Should().Be(shadowStrips * 4);
@@ -144,22 +141,9 @@ public sealed class NightGlassSkinTests : IDisposable
         _sprites.Begin();
         draw();
 
-        // The batch keeps its quads to itself; read them before End hands them to the device.
-        const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-        int count = (int)typeof(SpriteBatch).GetField("_itemCount", Private)!.GetValue(_sprites)!;
-        Array items = (Array)typeof(SpriteBatch).GetField("_items", Private)!.GetValue(_sprites)!;
-        List<RectangleF> drawn = [];
-        for (int i = 0; i < count; i++)
-        {
-            object item = items.GetValue(i)!;
-            Vector3 topLeft = Corner(item, "VertexTL");
-            Vector3 bottomRight = Corner(item, "VertexBR");
-            drawn.Add(new RectangleF(topLeft.X, topLeft.Y, bottomRight.X - topLeft.X, bottomRight.Y - topLeft.Y));
-        }
-
+        // Read the quads before End hands them to the device.
+        List<RectangleF> drawn = BatchContents.SpriteBounds(_sprites);
         _sprites.End();
         return drawn;
     }
-
-    private static Vector3 Corner(object item, string name) => ((Vertex2D)item.GetType().GetField(name)!.GetValue(item)!).Position;
 }

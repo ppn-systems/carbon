@@ -7,6 +7,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
@@ -32,6 +33,7 @@ internal sealed class CharacterPersistenceService
 {
     private readonly WorldSimulation _simulation;
     private readonly StatusEffectService _statusEffects;
+    private readonly StatusSaveCodec _savedStatuses;
     private readonly NeedsService _needs;
     private readonly TimeProvider _time;
     private readonly Dictionary<Guid, CharacterRecord> _dirty = new();
@@ -61,11 +63,13 @@ internal sealed class CharacterPersistenceService
         WorldSimulation simulation,
         NeedsService needs,
         StatusEffectService statusEffects,
+        StatusSaveCodec savedStatuses,
         TimeProvider time,
         CharacterWriteLedger? writes = null)
     {
         _writes = writes ?? new CharacterWriteLedger();
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
+        _savedStatuses = savedStatuses ?? throw new ArgumentNullException(nameof(savedStatuses));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _time = time ?? throw new ArgumentNullException(nameof(time));
@@ -211,7 +215,7 @@ internal sealed class CharacterPersistenceService
             NeedsFood = needs.Food,
             NeedsMalnutrition = needs.Malnutrition,
             NeedsRest = needs.Rest,
-            StatusEffects = _statusEffects.Serialize(state.Entity),
+            StatusEffects = _statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held) ? _savedStatuses.Write(held.ActiveEffects) : string.Empty,
             LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),
             Quest = state.Quest,
             Shrines = state.Shrines,
@@ -219,7 +223,7 @@ internal sealed class CharacterPersistenceService
         };
 
         // ADR-084 D5, ADR-097 D5: a bout's state is never saved, only the values from before it.
-        return state.Bout is { } bout ? bout.ApplyHeld(record, _statusEffects) : record;
+        return state.Bout is { } bout ? bout.ApplyHeld(record, _savedStatuses) : record;
     }
 
     /// <summary>

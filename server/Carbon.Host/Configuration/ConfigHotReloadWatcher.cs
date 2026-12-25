@@ -10,14 +10,14 @@ namespace Carbon.Host.Configuration;
 
 /// <summary>
 /// Watches the config directory and reloads <see cref="GameConfigStore"/> shortly after the last change
-/// (debounced, so an editor's save burst causes one reload). An invalid edit is logged and the live config is kept.
+/// (debounced, so an editor's save burst causes one reload). The store refuses an invalid edit and keeps the live config;
+/// nothing is thrown on the timer thread, where it would end the process.
 /// </summary>
 internal sealed class ConfigHotReloadWatcher : IDisposable
 {
     private static readonly TimeSpan s_debounce = TimeSpan.FromMilliseconds(500);
 
-    private readonly GameConfigStore _config;
-    private readonly ILogger _logger;
+    private readonly ConfigReloader _reloader;
     private readonly FileSystemWatcher _watcher;
     private readonly Timer _timer;
     private readonly Lock _gate = new();
@@ -26,8 +26,8 @@ internal sealed class ConfigHotReloadWatcher : IDisposable
     /// <summary>Initializes a new instance of the <see cref="ConfigHotReloadWatcher"/> class and starts watching.</summary>
     public ConfigHotReloadWatcher(GameConfigStore config, ILogger logger)
     {
-        _config = config ?? throw new ArgumentNullException(nameof(config));
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        ArgumentNullException.ThrowIfNull(config);
+        _reloader = new ConfigReloader(config, logger);
         _timer = new Timer(_ => this.ReloadNow(), null, Timeout.Infinite, Timeout.Infinite);
         _watcher = new FileSystemWatcher(config.Directory, GameConfigStore.SearchPattern)
         {
@@ -78,13 +78,6 @@ internal sealed class ConfigHotReloadWatcher : IDisposable
             return;
         }
 
-        try
-        {
-            _ = _config.Reload();
-        }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
-        {
-            _logger.LogError(ex, "Config hot reload rejected; keeping manifest v{Version}.", _config.ManifestVersion);
-        }
+        _ = _reloader.Reload();
     }
 }

@@ -18,35 +18,8 @@ namespace Carbon.Graphics.Batching.Geometry;
 /// </summary>
 public sealed class GeometryBatch : IDisposable
 {
-    // Sized for a dense forest view (trees, canopies, shadows and weather in one world batch) so the batch does not
-    // split into extra draw calls. Flushes replace the buffers at the size in use, so capacity costs no upload time.
-    private const int MaxVertices = 32768;
-    private const int MaxIndices = 65536;
-
     /// <summary>Largest convex polygon accepted by <see cref="FillConvexPolygonBanded"/>.</summary>
     public const int MaxBandedVertices = ConvexBandClipper.MaxInputVertices;
-
-    private const int MaxLutSegments = 64;
-    private static readonly Vector2[][] s_unitCircleLut = BuildUnitCircleLut(MaxLutSegments);
-
-    private static Vector2[][] BuildUnitCircleLut(int maxSegments)
-    {
-        Vector2[][] table = new Vector2[maxSegments][];
-        for (int s = 3; s < maxSegments; s++)
-        {
-            Vector2[] points = new Vector2[s];
-            float step = MathF.PI * 2.0f / s;
-            for (int i = 0; i < s; i++)
-            {
-                float angle = i * step;
-                points[i] = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
-            }
-
-            table[s] = points;
-        }
-
-        return table;
-    }
 
     private readonly IGraphicsDevice _device;
     private readonly GlStateCache _stateCache;
@@ -55,10 +28,8 @@ public sealed class GeometryBatch : IDisposable
     private readonly VertexArray _vao;
     private readonly IShader _colorShader;
 
-    private readonly VertexColor[] _vertices = new VertexColor[MaxVertices];
-    private readonly ushort[] _indices = new ushort[MaxIndices];
-    private int _vertexCount;
-    private int _indexCount;
+    private readonly ShapeBuffer _shapes = new();
+    private readonly UnitCircle _circle = new();
 
     private bool _hasBegun;
     private BlendState _blendState;
@@ -69,11 +40,17 @@ public sealed class GeometryBatch : IDisposable
     private bool _disposed;
 
     /// <summary>
-    /// Gets or sets the minimum line thickness in world units (zero = no minimum). <see cref="DrawLine"/> widens thinner
-    /// strokes to it, so rectangles and circles drawn from lines keep their outlines too. Pixel-art mode sets it to one
-    /// low-resolution pixel (ADR-051).
+    /// Gets or sets the minimum line thickness in world units (zero = no minimum). <see cref="DrawLine"/>,
+    /// <see cref="DrawRectangle"/> and <see cref="DrawCircle"/> widen thinner strokes to it, so outlines do not vanish.
+    /// Pixel-art mode sets it to one low-resolution pixel (ADR-051).
     /// </summary>
     public float MinLineThickness { get; set; }
+
+    /// <summary>Gets the vertices queued and not yet flushed.</summary>
+    internal ReadOnlySpan<VertexColor> PendingVertices => _shapes.Vertices;
+
+    /// <summary>Gets the indices queued and not yet flushed.</summary>
+    internal ReadOnlySpan<ushort> PendingIndices => _shapes.Indices;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GeometryBatch"/> class.
@@ -87,8 +64,8 @@ public sealed class GeometryBatch : IDisposable
         _stateCache.BindVertexArray(0);
         _colorShader = BuiltinShaders.CreateColorShader(device.Gl, _stateCache);
         _uViewProjLocation = _colorShader.GetUniformLocation("uViewProjection");
-        _vbo = new VertexBuffer<VertexColor>(device.Gl, _stateCache, MaxVertices, BufferUsage.DynamicDraw);
-        _ebo = new IndexBuffer(device.Gl, _stateCache, MaxIndices, DrawElementsType.UnsignedShort, BufferUsage.DynamicDraw);
+        _vbo = new VertexBuffer<VertexColor>(device.Gl, _stateCache, ShapeBuffer.MaxVertices, BufferUsage.DynamicDraw);
+        _ebo = new IndexBuffer(device.Gl, _stateCache, ShapeBuffer.MaxIndices, DrawElementsType.UnsignedShort, BufferUsage.DynamicDraw);
         _vao = new VertexArray(device.Gl, _stateCache);
 
         _vao.AttachVertexBuffer(_vbo, VertexColor.Layout);
@@ -110,8 +87,7 @@ public sealed class GeometryBatch : IDisposable
             throw new InvalidOperationException("GeometryBatch.Begin cannot be called again before End is called.");
         }
 
-        _vertexCount = 0;
-        _indexCount = 0;
+        _shapes.Clear();
         _transformMatrix = transformMatrix ?? Matrix4x4.Identity;
         _blendState = blendState ?? BlendState.NonPremultiplied;
 
@@ -125,8 +101,7 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="end">End world coordinate.</param>
     /// <param name="color">Line color.</param>
     /// <param name="thickness">Line thickness in world units.</param>
-    /// <param name="depth">Depth Z coordinate.</param>
-    public void DrawLine(Vector2 start, Vector2 end, ColorRgba color, float thickness = 1f, float depth = 0f)
+    public void DrawLine(Vector2 start, Vector2 end, ColorRgba color, float thickness = 1f)
     {
         this.EnsureActive();
         thickness = MathF.Max(thickness, this.MinLineThickness);
@@ -147,29 +122,43 @@ public sealed class GeometryBatch : IDisposable
         Vector2 p2 = end - halfNormal;
         Vector2 p3 = start - halfNormal;
 
-        this.AddQuad(p0, p1, p2, p3, color, depth);
+        this.AddQuad(p0, p1, p2, p3, color);
     }
 
     /// <summary>
-    /// Draws an outlined rectangle.
+    /// Draws an outlined rectangle: one ring centred on the edge, with full corners.
     /// </summary>
     /// <param name="rect">The rectangle bounds.</param>
     /// <param name="color">Outline color.</param>
     /// <param name="thickness">Border thickness.</param>
-    /// <param name="depth">Depth coordinate.</param>
-    public void DrawRectangle(in RectangleF rect, ColorRgba color, float thickness = 1f, float depth = 0f)
+    public void DrawRectangle(in RectangleF rect, ColorRgba color, float thickness = 1f)
     {
         this.EnsureActive();
+        thickness = MathF.Max(thickness, this.MinLineThickness);
+        if (thickness <= 0.00001f)
+        {
+            return;
+        }
 
-        Vector2 tl = new(rect.Left, rect.Top);
-        Vector2 tr = new(rect.Right, rect.Top);
-        Vector2 br = new(rect.Right, rect.Bottom);
-        Vector2 bl = new(rect.Left, rect.Bottom);
+        this.EnsureCapacity(8, 24);
 
-        this.DrawLine(tl, tr, color, thickness, depth);
-        this.DrawLine(tr, br, color, thickness, depth);
-        this.DrawLine(br, bl, color, thickness, depth);
-        this.DrawLine(bl, tl, color, thickness, depth);
+        float half = thickness * 0.5f;
+        float centerX = rect.Left + (rect.Width * 0.5f);
+        float centerY = rect.Top + (rect.Height * 0.5f);
+
+        // A rectangle no wider than its outline closes the hole, so the ring never folds over itself.
+        float innerLeft = MathF.Min(rect.Left + half, centerX);
+        float innerTop = MathF.Min(rect.Top + half, centerY);
+        float innerRight = MathF.Max(rect.Right - half, centerX);
+        float innerBottom = MathF.Max(rect.Bottom - half, centerY);
+
+        int first = _shapes.NextVertex;
+        uint packedColor = color.PackedValue;
+        this.AddRingCorner(rect.Left - half, rect.Top - half, innerLeft, innerTop, packedColor);
+        this.AddRingCorner(rect.Right + half, rect.Top - half, innerRight, innerTop, packedColor);
+        this.AddRingCorner(rect.Right + half, rect.Bottom + half, innerRight, innerBottom, packedColor);
+        this.AddRingCorner(rect.Left - half, rect.Bottom + half, innerLeft, innerBottom, packedColor);
+        this.AddRingTriangles(first, 4);
     }
 
     /// <summary>
@@ -177,8 +166,7 @@ public sealed class GeometryBatch : IDisposable
     /// </summary>
     /// <param name="rect">The rectangle bounds.</param>
     /// <param name="color">Fill color.</param>
-    /// <param name="depth">Depth coordinate.</param>
-    public void FillRectangle(in RectangleF rect, ColorRgba color, float depth = 0f)
+    public void FillRectangle(in RectangleF rect, ColorRgba color)
     {
         this.EnsureActive();
 
@@ -187,7 +175,7 @@ public sealed class GeometryBatch : IDisposable
         Vector2 br = new(rect.Right, rect.Bottom);
         Vector2 bl = new(rect.Left, rect.Bottom);
 
-        this.AddQuad(tl, tr, br, bl, color, depth);
+        this.AddQuad(tl, tr, br, bl, color);
     }
 
     /// <summary>
@@ -197,22 +185,17 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="p1">Second vertex coordinate.</param>
     /// <param name="p2">Third vertex coordinate.</param>
     /// <param name="color">Fill color.</param>
-    /// <param name="depth">Depth coordinate.</param>
-    public void FillTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba color, float depth = 0f)
+    public void FillTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba color)
     {
         this.EnsureActive();
         this.EnsureCapacity(3, 3);
 
-        ushort baseIndex = (ushort)_vertexCount;
+        int first = _shapes.NextVertex;
         uint packedColor = color.PackedValue;
-
-        _vertices[_vertexCount++] = new VertexColor(p0.X, p0.Y, depth, packedColor);
-        _vertices[_vertexCount++] = new VertexColor(p1.X, p1.Y, depth, packedColor);
-        _vertices[_vertexCount++] = new VertexColor(p2.X, p2.Y, depth, packedColor);
-
-        _indices[_indexCount++] = baseIndex;
-        _indices[_indexCount++] = (ushort)(baseIndex + 1);
-        _indices[_indexCount++] = (ushort)(baseIndex + 2);
+        _shapes.AddVertex(p0.X, p0.Y, packedColor);
+        _shapes.AddVertex(p1.X, p1.Y, packedColor);
+        _shapes.AddVertex(p2.X, p2.Y, packedColor);
+        _shapes.AddTriangle(first, first + 1, first + 2);
     }
 
     /// <summary>
@@ -224,20 +207,16 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="c0">Color at <paramref name="p0"/>.</param>
     /// <param name="c1">Color at <paramref name="p1"/>.</param>
     /// <param name="c2">Color at <paramref name="p2"/>.</param>
-    /// <param name="depth">Depth coordinate.</param>
-    public void FillTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba c0, ColorRgba c1, ColorRgba c2, float depth = 0f)
+    public void FillTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba c0, ColorRgba c1, ColorRgba c2)
     {
         this.EnsureActive();
         this.EnsureCapacity(3, 3);
 
-        ushort baseIndex = (ushort)_vertexCount;
-        _vertices[_vertexCount++] = new VertexColor(p0.X, p0.Y, depth, c0.PackedValue);
-        _vertices[_vertexCount++] = new VertexColor(p1.X, p1.Y, depth, c1.PackedValue);
-        _vertices[_vertexCount++] = new VertexColor(p2.X, p2.Y, depth, c2.PackedValue);
-
-        _indices[_indexCount++] = baseIndex;
-        _indices[_indexCount++] = (ushort)(baseIndex + 1);
-        _indices[_indexCount++] = (ushort)(baseIndex + 2);
+        int first = _shapes.NextVertex;
+        _shapes.AddVertex(p0.X, p0.Y, c0.PackedValue);
+        _shapes.AddVertex(p1.X, p1.Y, c1.PackedValue);
+        _shapes.AddVertex(p2.X, p2.Y, c2.PackedValue);
+        _shapes.AddTriangle(first, first + 1, first + 2);
     }
 
     /// <summary>
@@ -248,8 +227,7 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="color">Outline color.</param>
     /// <param name="segments">Number of line segments.</param>
     /// <param name="thickness">Line thickness.</param>
-    /// <param name="depth">Depth coordinate.</param>
-    public void DrawCircle(Vector2 center, float radius, ColorRgba color, int segments = 32, float thickness = 1f, float depth = 0f)
+    public void DrawCircle(Vector2 center, float radius, ColorRgba color, int segments = 32, float thickness = 1f)
     {
         this.EnsureActive();
         ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
@@ -266,52 +244,17 @@ public sealed class GeometryBatch : IDisposable
         uint packedColor = color.PackedValue;
 
         this.EnsureCapacity(segments * 2, segments * 6);
-        ushort baseIndex = (ushort)_vertexCount;
+        int first = _shapes.NextVertex;
 
-        if ((uint)segments < (uint)s_unitCircleLut.Length)
+        ReadOnlySpan<Vector2> unit = _circle.Of(segments);
+        for (int i = 0; i < unit.Length; i++)
         {
-            Vector2[] unit = s_unitCircleLut[segments];
-            for (int i = 0; i < segments; i++)
-            {
-                float ux = unit[i].X;
-                float uy = unit[i].Y;
-                _vertices[_vertexCount++] = new VertexColor(center.X + (ux * outerR), center.Y + (uy * outerR), depth, packedColor);
-                _vertices[_vertexCount++] = new VertexColor(center.X + (ux * innerR), center.Y + (uy * innerR), depth, packedColor);
-            }
-        }
-        else
-        {
-            float angleStep = MathF.PI * 2.0f / segments;
-            float cosStep = MathF.Cos(angleStep);
-            float sinStep = MathF.Sin(angleStep);
-            float c = 1f;
-            float s = 0f;
-            for (int i = 0; i < segments; i++)
-            {
-                _vertices[_vertexCount++] = new VertexColor(center.X + (c * outerR), center.Y + (s * outerR), depth, packedColor);
-                _vertices[_vertexCount++] = new VertexColor(center.X + (c * innerR), center.Y + (s * innerR), depth, packedColor);
-                float nextC = (c * cosStep) - (s * sinStep);
-                float nextS = (s * cosStep) + (c * sinStep);
-                c = nextC;
-                s = nextS;
-            }
+            float ux = unit[i].X;
+            float uy = unit[i].Y;
+            this.AddRingCorner(center.X + (ux * outerR), center.Y + (uy * outerR), center.X + (ux * innerR), center.Y + (uy * innerR), packedColor);
         }
 
-        for (int i = 0; i < segments; i++)
-        {
-            int next = (i + 1) % segments;
-            ushort o0 = (ushort)(baseIndex + (i * 2));
-            ushort i0 = (ushort)(o0 + 1);
-            ushort o1 = (ushort)(baseIndex + (next * 2));
-            ushort i1 = (ushort)(o1 + 1);
-
-            _indices[_indexCount++] = o0;
-            _indices[_indexCount++] = o1;
-            _indices[_indexCount++] = i1;
-            _indices[_indexCount++] = i1;
-            _indices[_indexCount++] = i0;
-            _indices[_indexCount++] = o0;
-        }
+        this.AddRingTriangles(first, segments);
     }
 
     /// <summary>
@@ -321,9 +264,8 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="radius">Circle radius.</param>
     /// <param name="color">Fill color.</param>
     /// <param name="segments">Number of triangle segments.</param>
-    /// <param name="depth">Depth coordinate.</param>
-    public void FillCircle(Vector2 center, float radius, ColorRgba color, int segments = 32, float depth = 0f) =>
-        this.FillRadialGradient(center, radius, color, color, segments, scaleY: 1f, depth);
+    public void FillCircle(Vector2 center, float radius, ColorRgba color, int segments = 32) =>
+        this.FillRadialGradient(center, radius, color, color, segments, scaleY: 1f);
 
     /// <summary>
     /// Draws a filled circle whose colour blends from <paramref name="innerColor"/> at the centre to
@@ -335,8 +277,7 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="outerColor">Colour at the rim (usually the same colour with zero alpha).</param>
     /// <param name="segments">Number of triangle segments.</param>
     /// <param name="scaleY">Vertical scale of the circle (below 1 for ground ellipses seen at an angle).</param>
-    /// <param name="depth">Depth coordinate.</param>
-    public void FillRadialGradient(Vector2 center, float radius, ColorRgba innerColor, ColorRgba outerColor, int segments = 24, float scaleY = 1f, float depth = 0f)
+    public void FillRadialGradient(Vector2 center, float radius, ColorRgba innerColor, ColorRgba outerColor, int segments = 24, float scaleY = 1f)
     {
         this.EnsureActive();
         ArgumentOutOfRangeException.ThrowIfLessThan(segments, 3, nameof(segments));
@@ -344,50 +285,20 @@ public sealed class GeometryBatch : IDisposable
         this.EnsureCapacity(segments + 1, segments * 3);
 
         uint rimColor = outerColor.PackedValue;
-        ushort centerIndex = (ushort)_vertexCount;
-        _vertices[_vertexCount++] = new VertexColor(center.X, center.Y, depth, innerColor.PackedValue);
+        int centerIndex = _shapes.NextVertex;
+        _shapes.AddVertex(center.X, center.Y, innerColor.PackedValue);
 
-        ushort firstPerimeterIndex = (ushort)_vertexCount;
         float scaledRadiusY = radius * scaleY;
-        if ((uint)segments < (uint)s_unitCircleLut.Length)
+        ReadOnlySpan<Vector2> unit = _circle.Of(segments);
+        for (int i = 0; i < unit.Length; i++)
         {
-            Vector2[] unit = s_unitCircleLut[segments];
-            for (int i = 0; i < segments; i++)
-            {
-                _vertices[_vertexCount++] = new VertexColor(
-                    center.X + (unit[i].X * radius),
-                    center.Y + (unit[i].Y * scaledRadiusY),
-                    depth,
-                    rimColor);
-            }
-        }
-        else
-        {
-            float angleStep = MathF.PI * 2.0f / segments;
-            float cosStep = MathF.Cos(angleStep);
-            float sinStep = MathF.Sin(angleStep);
-            float c = 1f;
-            float s = 0f;
-            for (int i = 0; i < segments; i++)
-            {
-                _vertices[_vertexCount++] = new VertexColor(
-                    center.X + (c * radius),
-                    center.Y + (s * scaledRadiusY),
-                    depth,
-                    rimColor);
-                float nextC = (c * cosStep) - (s * sinStep);
-                float nextS = (s * cosStep) + (c * sinStep);
-                c = nextC;
-                s = nextS;
-            }
+            _shapes.AddVertex(center.X + (unit[i].X * radius), center.Y + (unit[i].Y * scaledRadiusY), rimColor);
         }
 
+        int firstRim = centerIndex + 1;
         for (int i = 0; i < segments; i++)
         {
-            int next = (i + 1) % segments;
-            _indices[_indexCount++] = centerIndex;
-            _indices[_indexCount++] = (ushort)(firstPerimeterIndex + i);
-            _indices[_indexCount++] = (ushort)(firstPerimeterIndex + next);
+            _shapes.AddTriangle(centerIndex, firstRim + i, firstRim + ((i + 1) % segments));
         }
     }
 
@@ -396,8 +307,7 @@ public sealed class GeometryBatch : IDisposable
     /// </summary>
     /// <param name="points">Span of 2D convex polygon vertices in clockwise or counter-clockwise order.</param>
     /// <param name="color">Fill color.</param>
-    /// <param name="depth">Depth coordinate.</param>
-    public void FillConvexPolygon(ReadOnlySpan<Vector2> points, ColorRgba color, float depth = 0f)
+    public void FillConvexPolygon(ReadOnlySpan<Vector2> points, ColorRgba color)
     {
         this.EnsureActive();
 
@@ -406,22 +316,19 @@ public sealed class GeometryBatch : IDisposable
             return;
         }
 
-        int triangleCount = points.Length - 2;
-        this.EnsureCapacity(points.Length, triangleCount * 3);
+        this.EnsureCapacity(points.Length, (points.Length - 2) * 3);
 
-        ushort baseIndex = (ushort)_vertexCount;
+        int first = _shapes.NextVertex;
         uint packedColor = color.PackedValue;
 
         for (int i = 0; i < points.Length; i++)
         {
-            _vertices[_vertexCount++] = new VertexColor(points[i].X, points[i].Y, depth, packedColor);
+            _shapes.AddVertex(points[i].X, points[i].Y, packedColor);
         }
 
-        for (ushort i = 1; i < (ushort)(points.Length - 1); i++)
+        for (int i = 1; i < points.Length - 1; i++)
         {
-            _indices[_indexCount++] = baseIndex;
-            _indices[_indexCount++] = (ushort)(baseIndex + i);
-            _indices[_indexCount++] = (ushort)(baseIndex + i + 1);
+            _shapes.AddTriangle(first, first + i, first + i + 1);
         }
     }
 
@@ -435,8 +342,7 @@ public sealed class GeometryBatch : IDisposable
     /// <param name="dark">Colour of the bottom band.</param>
     /// <param name="lightFrac">Fraction of the polygon height used by the top band.</param>
     /// <param name="darkFrac">Fraction of the polygon height used by the bottom band.</param>
-    /// <param name="depth">Depth coordinate.</param>
-    public void FillConvexPolygonBanded(ReadOnlySpan<Vector2> points, ColorRgba light, ColorRgba mid, ColorRgba dark, float lightFrac = 0.30f, float darkFrac = 0.25f, float depth = 0f)
+    public void FillConvexPolygonBanded(ReadOnlySpan<Vector2> points, ColorRgba light, ColorRgba mid, ColorRgba dark, float lightFrac = 0.30f, float darkFrac = 0.25f)
     {
         this.EnsureActive();
 
@@ -456,7 +362,7 @@ public sealed class GeometryBatch : IDisposable
         // Worst case: each of the three slices has at most n + 2 vertices and n triangles.
         this.EnsureCapacity(3 * (points.Length + 2), 9 * (points.Length + 2));
 
-        ConvexBandClipper.AppendBands(points, light, mid, dark, lightFrac, darkFrac, depth, _vertices, ref _vertexCount, _indices, ref _indexCount);
+        ConvexBandClipper.AppendBands(points, light, mid, dark, lightFrac, darkFrac, _shapes);
     }
 
     /// <summary>
@@ -466,7 +372,7 @@ public sealed class GeometryBatch : IDisposable
     {
         this.EnsureActive();
 
-        if (_vertexCount == 0 || _indexCount == 0)
+        if (_shapes.Indices.IsEmpty)
         {
             return;
         }
@@ -480,16 +386,14 @@ public sealed class GeometryBatch : IDisposable
         }
 
         _stateCache.SetBlendState(in _blendState);
-        _stateCache.SetDepthStencilState(DepthStencilState.None);
         _vao.Bind();
 
-        _vbo.ReplaceData(_vertices.AsSpan(0, _vertexCount));
-        _ebo.ReplaceData(_indices.AsSpan(0, _indexCount));
+        _vbo.ReplaceData(_shapes.Vertices);
+        _ebo.ReplaceData(_shapes.Indices);
 
-        _device.DrawElements(PrimitiveType.Triangles, (uint)_indexCount, DrawElementsType.UnsignedShort);
+        _device.DrawElements(PrimitiveType.Triangles, (uint)_shapes.Indices.Length, DrawElementsType.UnsignedShort);
 
-        _vertexCount = 0;
-        _indexCount = 0;
+        _shapes.Clear();
     }
 
     /// <summary>
@@ -518,29 +422,44 @@ public sealed class GeometryBatch : IDisposable
         }
     }
 
-    private void AddQuad(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, ColorRgba color, float depth)
+    private void AddQuad(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, ColorRgba color)
     {
         this.EnsureCapacity(4, 6);
 
-        ushort baseIndex = (ushort)_vertexCount;
+        int first = _shapes.NextVertex;
         uint packedColor = color.PackedValue;
 
-        _vertices[_vertexCount++] = new VertexColor(p0.X, p0.Y, depth, packedColor);
-        _vertices[_vertexCount++] = new VertexColor(p1.X, p1.Y, depth, packedColor);
-        _vertices[_vertexCount++] = new VertexColor(p2.X, p2.Y, depth, packedColor);
-        _vertices[_vertexCount++] = new VertexColor(p3.X, p3.Y, depth, packedColor);
+        _shapes.AddVertex(p0.X, p0.Y, packedColor);
+        _shapes.AddVertex(p1.X, p1.Y, packedColor);
+        _shapes.AddVertex(p2.X, p2.Y, packedColor);
+        _shapes.AddVertex(p3.X, p3.Y, packedColor);
 
-        _indices[_indexCount++] = baseIndex;
-        _indices[_indexCount++] = (ushort)(baseIndex + 1);
-        _indices[_indexCount++] = (ushort)(baseIndex + 2);
-        _indices[_indexCount++] = (ushort)(baseIndex + 2);
-        _indices[_indexCount++] = (ushort)(baseIndex + 3);
-        _indices[_indexCount++] = baseIndex;
+        _shapes.AddTriangle(first, first + 1, first + 2);
+        _shapes.AddTriangle(first + 2, first + 3, first);
+    }
+
+    // A ring is a pair of vertices per corner, the outer before the inner, and two triangles per side.
+    private void AddRingCorner(float outerX, float outerY, float innerX, float innerY, uint color)
+    {
+        _shapes.AddVertex(outerX, outerY, color);
+        _shapes.AddVertex(innerX, innerY, color);
+    }
+
+    private void AddRingTriangles(int first, int corners)
+    {
+        for (int i = 0; i < corners; i++)
+        {
+            int outer = first + (i * 2);
+            int nextOuter = first + ((i + 1) % corners * 2);
+
+            _shapes.AddTriangle(outer, nextOuter, nextOuter + 1);
+            _shapes.AddTriangle(nextOuter + 1, outer + 1, outer);
+        }
     }
 
     private void EnsureCapacity(int neededVertices, int neededIndices)
     {
-        if (_vertexCount + neededVertices > MaxVertices || _indexCount + neededIndices > MaxIndices)
+        if (!_shapes.Fits(neededVertices, neededIndices))
         {
             this.Flush();
         }
@@ -551,8 +470,7 @@ public sealed class GeometryBatch : IDisposable
     {
         if (!_disposed)
         {
-            _vertexCount = 0;
-            _indexCount = 0;
+            _shapes.Clear();
             _hasBegun = false;
             _vbo.Dispose();
             _ebo.Dispose();
