@@ -36,7 +36,7 @@ internal sealed class InventoryHeroCard
     public void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, in RectangleF card)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _ = _stats.Update(world, world, world.Progression?.Current, hovered: null);
+        _ = _stats.Update(world, world.Progression?.Current, hovered: null);
         UiSurface.DrawCard(spriteBatch, skin, in card);
         float left = card.X + UiMetrics.CardInset;
         MoneyText.DrawSign(spriteBatch, skin, new Vector2(left, card.Y + MoneyRow), diamond: false);
