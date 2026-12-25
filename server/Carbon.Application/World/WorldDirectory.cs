@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
 using System.Threading;
@@ -263,7 +262,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         {
             _towerEntry = new TowerEntryService(
                 _transfers,
-                _worlds.ToDictionary(pair => pair.Key, pair => pair.Value.Towers, StringComparer.OrdinalIgnoreCase),
+                this.ByWorldId(static world => true, static world => world.Towers),
                 tower.WorldId,
                 _shutdownDoors);
         }
@@ -281,7 +280,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
                 GuildWarMoves moves = new(
                     _transfers,
                     _warWorld.Warfield,
-                    _worldList.Where(IsLasting).ToDictionary(world => world.WorldId, world => world.Warfield, StringComparer.OrdinalIgnoreCase),
+                    this.ByWorldId(IsLasting, static world => world.Warfield),
                     _warWorld.WorldId,
                     _warWorld.TileSize,
                     _shutdownDoors,
@@ -297,6 +296,20 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         string.Equals(world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(world.GeneratorKind, "procedural", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(world.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
+
+    private Dictionary<string, TService> ByWorldId<TService>(Predicate<AuthoritativeWorld> takes, Func<AuthoritativeWorld, TService> service)
+    {
+        Dictionary<string, TService> services = new(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (takes(_worldList[i]))
+            {
+                services.Add(_worldList[i].WorldId, service(_worldList[i]));
+            }
+        }
+
+        return services;
+    }
 
     private void AttachWayBack(AuthoritativeWorld arena, WorldTransferPurpose purpose, Func<Guid, bool> hasPlace)
     {
