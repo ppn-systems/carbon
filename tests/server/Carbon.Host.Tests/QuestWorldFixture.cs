@@ -241,7 +241,7 @@ internal sealed class QuestWorldFixture
         NpcActorProfile profile = new(kind, archetypeId, "quest-target", 1, at, health, 0f, 8f, 0f, 1UL);
         if (kind == EntityKind.Npc)
         {
-            return WorldProbe.Settlements(this.World).SpawnActor(profile);
+            return WorldProbe.Villagers(this.World).Spawn(profile);
         }
 
         // A still monster to strike: the spawner of the village makes only people.

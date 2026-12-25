@@ -8,7 +8,7 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Commerce;
+using Carbon.Economy.Trading;
 using Carbon.Contracts.Entities;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
@@ -29,7 +29,7 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-public sealed class SettlementNpcSpawnerTests
+public sealed class VillagePopulationTests
 {
     private const uint NpcLayer = 4U;
 
@@ -40,13 +40,13 @@ public sealed class SettlementNpcSpawnerTests
         Vector2 spawn = h.Chunks.SpawnWorldPosition;
         h.Chunks.UpdateAroundPosition(spawn, chunkRadius: 2, evictionRadius: 8);
 
-        h.Spawner.PopulateAround(spawn, radius: 1);
+        h.Population.PopulateAround(spawn, radius: 1);
         int actorsAfterFirst = h.Actors.Count;
-        h.Spawner.PopulateAround(spawn, radius: 1);
+        h.Population.PopulateAround(spawn, radius: 1);
 
         h.Actors.Values.Count(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, spawn, 10f)).Should().Be(0);
         h.Actors.Count.Should().Be(actorsAfterFirst, "chunks are populated once");
-        h.Spawner.PopulatedChunkCount.Should().Be(9);
+        h.Population.PopulatedChunkCount.Should().Be(9);
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class SettlementNpcSpawnerTests
                 int c = leg == 0 ? i : 30 - i;
                 Vector2 at = start + new Vector2(c * chunkWorld, 0f);
                 h.Chunks.UpdateAroundPosition(at, chunkRadius: 2, evictionRadius: 8);
-                h.Spawner.PopulateAround(at, radius: 2);
+                h.Population.PopulateAround(at, radius: 2);
             }
 
             actorsOut = leg == 0 ? h.Actors.Count : actorsOut;
@@ -73,7 +73,7 @@ public sealed class SettlementNpcSpawnerTests
         h.Actors.Count.Should().Be(actorsOut, "the way back passes only sites already populated");
 
         // ALLOC-7: an evicted chunk leaves the set; the 35 columns of 5 passed are not all kept.
-        h.Spawner.PopulatedChunkCount.Should().BeLessThanOrEqualTo(h.Chunks.LoadedChunkCount);
+        h.Population.PopulatedChunkCount.Should().BeLessThanOrEqualTo(h.Chunks.LoadedChunkCount);
     }
 
     [Fact]
@@ -82,22 +82,22 @@ public sealed class SettlementNpcSpawnerTests
         Harness h = new();
         Vector2 far = new(100.5f * Chunk2D.Size * 32f, 0.5f * Chunk2D.Size * 32f);
 
-        h.Spawner.PopulateAround(far, radius: 2);
-        int before = h.Spawner.PopulatedChunkCount;
+        h.Population.PopulateAround(far, radius: 2);
+        int before = h.Population.PopulatedChunkCount;
         h.Chunks.UpdateAroundPosition(far, chunkRadius: 2, evictionRadius: 8);
-        h.Spawner.PopulateAround(far, radius: 2);
+        h.Population.PopulateAround(far, radius: 2);
 
         before.Should().Be(0, "a chunk not loaded is not recorded, so no eviction would ever remove it");
-        h.Spawner.PopulatedChunkCount.Should().Be(25);
+        h.Population.PopulatedChunkCount.Should().Be(25);
     }
 
     [Fact]
-    public void SpawnActor_Npc_IsPassiveOnTheNpcLayer()
+    public void Spawn_Npc_IsPassiveOnTheNpcLayer()
     {
         Harness h = new();
         NpcActorProfile meta = Meta();
 
-        h.Spawner.SpawnActor(in meta);
+        h.Spawner.Spawn(in meta);
 
         h.Simulation.TryGetEntityByNetworkId(h.Actors.Keys.Single(), out Entity entity).Should().BeTrue();
         h.Simulation.Entities.GetCollider(entity).Layer.Should().Be(NpcLayer);
@@ -115,11 +115,11 @@ public sealed class SettlementNpcSpawnerTests
         Vector2 centre = new((village.TileX + 0.5f) * 32f, (village.TileY + 0.5f) * 32f);
         h.Chunks.UpdateAroundPosition(centre, chunkRadius: 2, evictionRadius: 8);
 
-        h.Spawner.PopulateAround(centre, radius: 2);
+        h.Population.PopulateAround(centre, radius: 2);
         int structures = h.Chunks.Buildings.StructureCount;
         int actors = h.Actors.Count;
-        h.Spawner.PopulateAround(centre, radius: 2);
-        h.Spawner.EnsureVillageBuilt(Chunk2D.ToChunkCoord(village.TileX), Chunk2D.ToChunkCoord(village.TileY));
+        h.Population.PopulateAround(centre, radius: 2);
+        h.Sites.EnsureBuilt(Chunk2D.ToChunkCoord(village.TileX), Chunk2D.ToChunkCoord(village.TileY));
 
         structures.Should().BeGreaterThan(100, "the village is built from real structures");
         h.Chunks.Buildings.StructureCount.Should().Be(structures, "a village is built once");
@@ -127,7 +127,7 @@ public sealed class SettlementNpcSpawnerTests
         h.Dirty.Should().NotBeEmpty("built chunks are persisted");
         h.Actors.Values.Count(a => a.ArchetypeId == WorldActorCatalog.VillageGuard && Near(a.HomePos, centre, 3f)).Should().Be(1, "one guard per village, not one per chunk");
         NpcActorProfile smith = h.Actors.Values.Single(a => a.ArchetypeId == WorldActorCatalog.MasterBlacksmith && Near(a.HomePos, centre, village.Radius));
-        h.Spawner.TryFindNpcTile(village, VillageBuildingRole.Smithy, out int sx, out int sy).Should().BeTrue();
+        h.Sites.TryFindNpcTile(village, VillageBuildingRole.Smithy, out int sx, out int sy).Should().BeTrue();
         smith.HomePos.Should().Be(new Vector2((sx + 0.5f) * 32f, (sy + 0.5f) * 32f), "the blacksmith works at the smithy");
         bool anvilNear = false;
         for (int dy = -1; dy <= 1; dy++)
@@ -149,7 +149,7 @@ public sealed class SettlementNpcSpawnerTests
         Vector2 centre = new((village.TileX + 0.5f) * 32f, (village.TileY + 0.5f) * 32f);
         h.Chunks.UpdateAroundPosition(centre, chunkRadius: 2, evictionRadius: 8);
 
-        h.Spawner.PopulateAround(centre, radius: 2);
+        h.Population.PopulateAround(centre, radius: 2);
 
         List<NpcActorProfile> traders = [.. h.Actors.Values.Where(a => a.TraderProfileId is not null && Near(a.HomePos, centre, village.Radius))];
         traders.Should().HaveCount(6, "every village trader building plus the scroll merchant spawns its own trader");
@@ -164,12 +164,12 @@ public sealed class SettlementNpcSpawnerTests
             ]);
         traders.Select(t => t.TraderProfileId).Should().BeEquivalentTo(
             [
-                "merchant",
-                "general",
-                TradeService.BlacksmithProfile,
-                TradeService.OreBrokerProfile,
-                TradeService.ProvisionerProfile,
-                TradeService.ScrollMerchantProfile,
+                TraderProfiles.Merchant,
+                TraderProfiles.General,
+                TraderProfiles.Blacksmith,
+                TraderProfiles.OreBroker,
+                TraderProfiles.Provisioner,
+                TraderProfiles.ScrollMerchant,
             ]);
         traders.Select(t => t.TraderKey).Distinct().Should().HaveCount(6, "each trader role produces a distinct stable key");
         traders.Select(t => t.HomePos).Distinct().Should().HaveCount(6, "village traders do not collide on the same tile");
@@ -183,7 +183,7 @@ public sealed class SettlementNpcSpawnerTests
     {
         Harness h = new(withVillages: true);
         PointOfInterest village = FindVillage((ProceduralWorldGenerator)h.Chunks.Generator);
-        h.Spawner.EnsureVillageBuilt(Chunk2D.ToChunkCoord(village.TileX), Chunk2D.ToChunkCoord(village.TileY));
+        h.Sites.EnsureBuilt(Chunk2D.ToChunkCoord(village.TileX), Chunk2D.ToChunkCoord(village.TileY));
         ConstructionEngine service = ConstructionEngine.ForWorld(h.Chunks, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
         KeyValuePair<(int X, int Y), StructureTile> wall = h.Chunks.Buildings.PlacedStructures.First(kv => kv.Value.Category == StructureCategory.Wall);
         BuildActor player = new(StructureOwners.ToPlayerOwnerId(77UL), wall.Key.X, wall.Key.Y + 1, ToolTier: 9);
@@ -268,19 +268,16 @@ public sealed class SettlementNpcSpawnerTests
 
     private sealed class Harness
     {
-        private readonly NetworkIds _ids = new(4000UL);
-
-        public Harness(bool withVillages = false) =>
-            this.Spawner = new SettlementNpcSpawner(
-                this.Simulation,
-                this.Chunks,
-                this.Actors,
-                _ids,
-                32f,
-                7f,
-                NpcLayer,
-                withVillages ? new VillageMaterializer(this.Chunks, TestStructures.Villages, StructureCatalog.LoadEmbedded()) : null,
-                this.Dirty);
+        public Harness(bool withVillages = false)
+        {
+            VillageMaterializer? villages = withVillages ? new VillageMaterializer(this.Chunks, TestStructures.Villages, StructureCatalog.LoadEmbedded()) : null;
+            this.Sites = new VillageSiteBuilder(this.Chunks, villages, this.Dirty);
+            this.Spawner = new VillagerSpawner(
+                this.Simulation, this.Actors, new NetworkIds(4000UL), NpcCatalog.Embedded,
+                new VillagerRest(this.Simulation, this.Chunks, 32f), 32f, new VillagerBody(7f, NpcLayer));
+            this.Population = new VillagePopulation(
+                this.Chunks, this.Sites, new VillagerPlacer(this.Chunks, this.Actors, 32f), this.Spawner, 32f);
+        }
 
         public HashSet<long> Dirty { get; } = [];
 
@@ -290,7 +287,11 @@ public sealed class SettlementNpcSpawnerTests
 
         public Dictionary<ulong, NpcActorProfile> Actors { get; } = new();
 
-        public SettlementNpcSpawner Spawner { get; }
+        public VillageSiteBuilder Sites { get; }
+
+        public VillagerSpawner Spawner { get; }
+
+        public VillagePopulation Population { get; }
     }
 
     private sealed class NullSink : IMaterialSink
