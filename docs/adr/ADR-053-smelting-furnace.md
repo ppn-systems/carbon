@@ -27,8 +27,8 @@ made.
   fuel: no recipe takes it as an ingredient. Taking the input out stops the smelt and keeps the burned charge. A full or foreign output pauses the
   furnace and loses nothing. The rules are pure and allocation-free: `FurnaceSmelter.Advance` advances one tick,
   compiled from `SmeltingTable`.
-- **D3 — Server-authoritative ticking.** `FurnaceService` keeps the set of *active* furnaces: those that can make
-  progress. The world tick advances only those (`TickLocked`, zero allocation). A furnace leaves the set when it runs
+- **D3 — Server-authoritative ticking.** `BurningFurnaces` keeps the set of *active* furnaces: those that can make
+  progress. The world tick advances only those (`FurnaceRound`, zero allocation). A furnace leaves the set when it runs
   out of input, fuel or room, and rejoins when a transfer lets it progress again. Players open a furnace and move items
   through their own `WorldCommandQueue`, drained on the world tick under the world lock, as trading does (ADR-017).
 - **D4 — Offline behaviour.** The tick does not depend on a player being near, online, or on the chunk being loaded. A
