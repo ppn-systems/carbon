@@ -149,7 +149,13 @@ public sealed class WorldMapUiState
         this.PinDelete.Reset();
     }
 
-    /// <summary>Gets the view the map shows in <paramref name="layout"/>.</summary>
-    internal WorldMapView View(in WorldMapLayout layout) =>
-        new(this.CenterTileX, this.CenterTileY, this.RadiusTiles, layout.MapViewport);
+    /// <summary>
+    /// Gets the view the map shows in <paramref name="layout"/>, and holds the kept zoom at the farthest one that view may
+    /// have, so that the next step in answers at once.
+    /// </summary>
+    internal WorldMapView View(in WorldMapLayout layout)
+    {
+        this.RadiusTiles = Math.Min(this.RadiusTiles, WorldMapZoomLimit.MaxRadius(in layout.MapViewport));
+        return new(this.CenterTileX, this.CenterTileY, this.RadiusTiles, layout.MapViewport);
+    }
 }
