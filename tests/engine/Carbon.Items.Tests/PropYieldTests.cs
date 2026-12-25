@@ -60,6 +60,18 @@ public sealed class PropYieldTests
     }
 
     [Fact]
+    public void Resolve_Sapling_GivesTheSaplingAndNothingElse()
+    {
+        BrokenProp sapling = new(MapPropKind.OakTree, TreeGrowthStage.Sapling, TileX, TileY);
+
+        (List<HarvestDrop> drops, uint experience) = Resolve(sapling.Type, sapling.Stage, new Harvester(NetworkId, 1f, 1f, 2f));
+
+        PropYield.IsHarvest(in sapling).Should().BeFalse();
+        drops.Should().Equal(Stack(PropYield.SaplingCode, 1, new Vector2(6f, 4f)));
+        experience.Should().Be(0U);
+    }
+
+    [Fact]
     public void Resolve_Vein_DropsTheOreThenYieldLinesThenItsVeinBonus()
     {
         ulong tick = Tick;

@@ -54,7 +54,7 @@ internal sealed class PropHarvestService
     private readonly Action<PlayerState, uint> _grantHarvestExperience;
 
     /// <summary>Gets or sets who hears a prop broken by a player outside Creative Mode (ADR-108).</summary>
-    public Action<PlayerState>? Harvested { get; set; }
+    public Action<PlayerState, bool>? Harvested { get; set; }
 
     /// <summary>Gets or sets the harvest yield multiplier of a harvester (ADR-126 D11).</summary>
     public Func<PlayerState, float> YieldMultiplier { get; set; } = static _ => 1f;
@@ -174,18 +174,15 @@ internal sealed class PropHarvestService
         uint revision = this.ChunkRevision(tileX, tileY);
         if (updated.Destructibility.IsDestroyed)
         {
-            this.Harvested?.Invoke(state);
-        }
-
-        if (updated.Destructibility.IsDestroyed)
-        {
+            BrokenProp broken = new(existing.Type, existing.GrowthStage, tileX, tileY);
+            this.Harvested?.Invoke(state, PropYield.IsHarvest(in broken));
             if (isTree)
             {
                 updated = this.LeaveWhatStands(tileX, tileY, in existing, in updated, trees);
                 revision = this.ChunkRevision(tileX, tileY);
             }
 
-            this.DropYield(state, rules, trees, new BrokenProp(existing.Type, existing.GrowthStage, tileX, tileY));
+            this.DropYield(state, rules, trees, broken);
         }
 
         return new PropStrikeOutcome(true, updated, revision, eval);
@@ -297,7 +294,10 @@ internal sealed class PropHarvestService
             _groundLoot.Spawn(centre + drops[i].Offset, in item, fromProp: true);
         }
 
-        _grantHarvestExperience(state, yield.Experience);
+        if (yield.Experience > 0U)
+        {
+            _grantHarvestExperience(state, yield.Experience);
+        }
     }
 
     private bool IsStrikeableProp(Vector2 attackerPos, int tileX, int tileY) =>

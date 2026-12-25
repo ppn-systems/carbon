@@ -32,6 +32,12 @@ public static class PropYield
     private const uint GrowingTreeExperience = 3U;
 
     /// <summary>
+    /// Gets whether breaking <paramref name="prop"/> is a harvest, which pays experience and is counted. Cutting a sapling
+    /// before it has grown is not one: it only gives the sapling back.
+    /// </summary>
+    public static bool IsHarvest(in BrokenProp prop) => !(MapProp.IsTree(prop.Type) && prop.Stage == TreeGrowthStage.Sapling);
+
+    /// <summary>
     /// Writes to <paramref name="drops"/>, in the order they are dropped, the stacks <paramref name="prop"/> leaves.
     /// </summary>
     /// <param name="rules">Item tables the drop codes resolve against.</param>
@@ -94,13 +100,19 @@ public static class PropYield
         Span<HarvestDrop> drops)
     {
         int count = 0;
+        if (!IsHarvest(in prop))
+        {
+            // Uprooted: the sapling comes back, so a misplaced one can be moved.
+            Add(rules, SaplingCode, 1, new Vector2(6f, 4f), drops, ref count);
+            return new HarvestYield(count, 0U);
+        }
+
         DeterministicRandom random = roll.Key.CreateRandom(GameplayDomain.SaplingDrop, roll.Tick, roll.Tile);
         int saplings = prop.Stage switch
         {
             TreeGrowthStage.Mature => random.NextBool(trees.MatureSaplingChance) ? 1 : 0,
             TreeGrowthStage.Stump => random.NextBool(trees.StumpSaplingChance) ? 1 : 0,
-            TreeGrowthStage.Sapling => 1, // uprooted: the sapling comes back, so a misplaced one can be moved
-            TreeGrowthStage.Young => 0,
+            TreeGrowthStage.Young or TreeGrowthStage.Sapling => 0, // a sapling returned above
             _ => 0,
         };
         _ = harvest.TryGet(prop.Type, out PropHarvestRule rule);

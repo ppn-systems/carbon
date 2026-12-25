@@ -2308,11 +2308,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private int StageOf(ulong power) => _progressionService.Config.GetEquivalentStage(power);
 
     // What a felled prop drops reaches the bag, so the bag is saved together with the chunk that no longer holds the prop.
-    private void OnPropHarvestedLocked(PlayerState state)
+    private void OnPropHarvestedLocked(PlayerState state, bool isHarvest)
     {
         _persistence.MarkDirty(state, inventoryChanged: false);
         _persistence.MarkExchanged(state.SourceCharacter.Id);
-        _achievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
+        if (isHarvest)
+        {
+            _achievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
+        }
     }
 
     private void MarkBagExchangedLocked(PlayerState state) => _persistence.MarkExchanged(state.SourceCharacter.Id);

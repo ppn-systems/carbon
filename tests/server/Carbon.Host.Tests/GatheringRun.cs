@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Text.RegularExpressions;
+using Carbon.Progression.Achievements;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -98,6 +99,10 @@ internal sealed partial class GatheringRun
     public string Text => _text.ToString();
 
     public Vector2 Position => this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position;
+
+    /// <summary>Gets the harvests the hero's achievement counter stands at.</summary>
+    public uint Harvested =>
+        _achievements.CountAsync(this.Hero.SourceCharacter.Id, AchievementCounter.Harvested).GetAwaiter().GetResult();
 
     public static Vector2 Centre(int x, int y) => new((x + 0.5f) * Tile, (y + 0.5f) * Tile);
 
@@ -261,8 +266,7 @@ internal sealed partial class GatheringRun
             }
         }
 
-        uint harvested = _achievements.CountAsync(this.Hero.SourceCharacter.Id, Carbon.Progression.Achievements.AchievementCounter.Harvested)
-            .GetAwaiter().GetResult();
+        uint harvested = this.Harvested;
         string hero =
             $"hero power={this.Hero.Power} potential={this.Hero.Potential} gold={this.Hero.Wallet.Gold} harvested={harvested} bag={string.Join(' ', slots)}";
         if (hero != _hero)
