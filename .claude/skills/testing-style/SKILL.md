@@ -29,6 +29,7 @@ Tests mirror the source layers; put a test in the project that matches the code.
 ## Doubles
 
 - Hand-written doubles first, mocks for incidental collaborators. A new interface member needs every double updated.
+- The desktop and server suites run in several processes at once (`tools/ci/shards.py`): a test writes only under a folder of its own and takes a free port. A class that times real processes is named in the `QUIET` table of that script, with the reason, and runs alone.
 - Store tests run on PostgreSQL too when `CARBON_TEST_POSTGRES` holds a connection string whose user may create databases. CI sets it in the job "Test PostgreSQL stores", which runs only the cases whose argument named `provider` is `Postgres` (`tools/ci/postgres_tests.py`): a store test is a theory that takes its provider from `TestDatabase` as that argument, or the job misses it. A test of the schema itself opens its database with `Open()`, which starts empty; `OpenWithSchemaAsync()` copies a template. `tools/ci/verify.sh` does not start a server, so say in the PR when a store change was not run against one locally.
 
 ## Budgets and guards
