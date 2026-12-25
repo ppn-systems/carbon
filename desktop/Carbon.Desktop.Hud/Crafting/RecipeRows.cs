@@ -15,6 +15,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using static Carbon.Desktop.Hud.Crafting.CraftingModalLayout;
@@ -22,8 +23,7 @@ using static Carbon.Desktop.Hud.Crafting.CraftingModalLayout;
 namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
-/// The rows of the recipe list and its scroll bar: what a row says, which one is under the pointer, and the card of the
-/// hovered row or of the chosen recipe's items.
+/// The rows of the recipe list and its scroll bar: what a row says and which one is under the pointer.
 /// </summary>
 internal sealed class RecipeRows
 {
@@ -32,7 +32,6 @@ internal sealed class RecipeRows
     private readonly CraftPlanner _planner;
     private readonly CraftRowNotes _notes = new();
     private readonly CachedText[] _names = CachedText.CreateArray(VisibleRows);
-    private readonly ItemCardPopup _card = new();
     private readonly UiScrollBar _scrollBar = new();
     private readonly Func<uint, int> _stored;
     private IWorldReadModel? _world;
@@ -160,30 +159,23 @@ internal sealed class RecipeRows
         }
     }
 
-    /// <summary>Draws the card under <paramref name="mouse"/> on top of the window.</summary>
-    public void DrawCard(in HudWindowFrame frame, in PlayerModalLayout layout, Vector2 mouse)
+    /// <summary>Gets what the recipe of the row under <paramref name="mouse"/> makes, and where the row is.</summary>
+    public bool TryGetHovered(
+        Vector2 mouse, in PlayerModalLayout layout, ItemRules rules, out uint itemId, out int quantity, out RectangleF anchor)
     {
-        IWorldReadModel world = frame.World;
-        uint itemId;
-        int quantity;
+        itemId = 0;
+        quantity = 0;
         UiRowList rows = this.Rows(in layout);
-        if (rows.TryHit(mouse, out int row) && rows.TryGetRect(row, out RectangleF anchor))
+        if (!rows.TryHit(mouse, out int row) || !rows.TryGetRect(row, out anchor))
         {
-            CraftingRecipe recipe = world.Items.Rules.Recipes.All[_browser.List[row]];
-            (itemId, quantity) = (recipe.Output.ItemId, recipe.Output.Quantity);
-        }
-        else if (!_browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen) ||
-                 !_pane.TryGetHovered(mouse, in layout, chosen, out itemId, out quantity, out anchor))
-        {
-            _card.Hide();
-            return;
+            anchor = default;
+            return false;
         }
 
-        _card.RenderUnowned(in frame, itemId, quantity, in anchor);
+        CraftingRecipe recipe = rules.Recipes.All[_browser.List[row]];
+        (itemId, quantity) = (recipe.Output.ItemId, recipe.Output.Quantity);
+        return true;
     }
-
-    /// <summary>Forgets the card, when nothing is hovered.</summary>
-    public void HideCard() => _card.Hide();
 
     private UiRowList Rows(in PlayerModalLayout layout) => new(GetListBounds(in layout), ItemRow.Height, ItemRow.Pitch, _browser.List.Range);
 

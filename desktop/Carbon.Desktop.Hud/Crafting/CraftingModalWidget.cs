@@ -21,7 +21,8 @@ namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
 /// The crafting window (<c>[C]</c>): the frame, the filters (<see cref="RecipeFilterBar"/>), the recipe list
-/// (<see cref="RecipeRows"/>) and the chosen recipe (<see cref="CraftRecipePane"/>), in the order the passes draw them.
+/// (<see cref="RecipeRows"/>), the chosen recipe (<see cref="CraftRecipePane"/>) and the card at the pointer
+/// (<see cref="CraftingPointerCard"/>), in the order the passes draw them.
 /// </summary>
 internal sealed class CraftingModalWidget
 {
@@ -31,6 +32,7 @@ internal sealed class CraftingModalWidget
     private readonly UiGlyphQueue _signs = new();
     private readonly RecipeFilterBar _filters;
     private readonly RecipeRows _rows;
+    private readonly CraftingPointerCard _card;
 
     /// <summary>Creates the window over the search box and the marks it keeps; a test passes neither.</summary>
     public CraftingModalWidget(TextFieldBuffer? searchInput = null, CharacterMarks? marks = null)
@@ -39,6 +41,7 @@ internal sealed class CraftingModalWidget
         this.Browser = new RecipeBrowser(this.Pane, _planner, searchInput ?? new TextFieldBuffer(maxLength: 32));
         _filters = new RecipeFilterBar(this.Browser);
         _rows = new RecipeRows(this.Browser, this.Pane, _planner);
+        _card = new CraftingPointerCard(_rows, this.Browser, this.Pane);
     }
 
     /// <summary>Gets what the list holds and which recipe shows.</summary>
@@ -220,12 +223,12 @@ internal sealed class CraftingModalWidget
     {
         if (frame.Mouse is not { } mouse)
         {
-            _rows.HideCard();
+            _card.Hide();
             return;
         }
 
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(frame.ViewportWidth, frame.ViewportHeight);
         this.Browser.Refresh(frame.World);
-        _rows.DrawCard(in frame, in layout, mouse);
+        _card.Draw(in frame, in layout, mouse);
     }
 }

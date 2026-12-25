@@ -651,10 +651,13 @@ public sealed class WindowAllocationTests : IDisposable
         }).Should().Be(0L);
     }
 
-    [Fact]
-    public void CreativeCatalog_WithAnItemHovered_AllocatesNothing()
+    [Theory]
+    [InlineData("")]
+    [InlineData("iron ")]
+    public void CreativeCatalog_WithAnItemHovered_AllocatesNothing(string search)
     {
         HudUiState state = new() { IsCreativeMode = true };
+        state.CreativeCatalog.SearchInput.SetText(search);
         CreativeCatalogPanel panel = new(state.CreativeCatalog);
         CatalogPointerCard card = new(panel);
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
