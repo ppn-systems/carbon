@@ -223,14 +223,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 overlays: (localVfx & ActorVisualEffectMask.WarHaste) != 0 ? RigOverlay.Rage | WorldActorRenderer.StillOverlay(feel) : RigOverlay.None,
                 overlayTime: animTime,
                 jumpPose: jumpPose,
-                layers: animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with
+                layers: ActorMotion.WithHit(animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with
                 {
                     RunLean = runLean,
                     HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.LocalHitFlashTimer, 1f),
-                    HitRemaining = downed ? 0f : world.LocalHitFlashTimer,
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
-                },
+                }, world.LocalHitFlashTimer, downed),
                 reduceFlashes: feel.ReduceFlashes);
             if (!downed)
             {

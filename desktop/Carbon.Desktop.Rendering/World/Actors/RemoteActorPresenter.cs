@@ -282,14 +282,13 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     jumpPose: jumpPose,
                     opacity: spawnOpacity,
                     extraStretch: hurtSquash,
-                    layers: animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with
+                    layers: ActorMotion.WithHit(animStates.Update(remote.NetworkId, rig, clip, eval, norm, animTime) with
                     {
                         RunLean = remoteRunLean,
                         HurtWeight = hurtWeight,
-                        HitRemaining = remoteDead ? 0f : remote.HitFlashRemaining,
                         CapeRadians = remoteSecondary.CapeRadians,
                         TailRadians = remoteSecondary.TailRadians,
-                    },
+                    }, remote.HitFlashRemaining, remoteDead),
                     reduceFlashes: feel.ReduceFlashes);
                 if (remoteAction.IsActive)
                 {

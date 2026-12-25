@@ -314,16 +314,11 @@ public sealed class ActorsAndLootTests
         markers.VillagerShown(1).Should().Be(1f);
     }
 
-    // The hit face (prompt 144) reads the layer the presenters fill; a merge can drop the line without a conflict.
     [Theory]
-    [InlineData("LocalActorPresenter.cs", "HitRemaining = downed ? 0f : world.LocalHitFlashTimer,")]
-    [InlineData("RemoteActorPresenter.cs", "HitRemaining = remoteDead ? 0f : remote.HitFlashRemaining,")]
-    public void StruckCharacters_PassTheHitToTheRig(string presenter, string line)
-    {
-        string actors = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Rendering", "World", "Actors");
-
-        File.ReadAllText(Path.Combine(actors, presenter)).Should().Contain(line);
-    }
+    [InlineData(false, 0.1f)]
+    [InlineData(true, 0f)]
+    public void AStruckCharacter_WearsTheHit_UnlessItLiesOnTheGround(bool down, float expected) =>
+        ActorMotion.WithHit(default, 0.1f, down).HitRemaining.Should().Be(expected);
 
     // Zones lie on the ground: the ground pass draws them before the y-sorted bodies, and no body draws its own.
     [Fact]

@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Definitions;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -27,6 +28,10 @@ internal static class ActorMotion
             ActionVfxRenderer.DrawBehind(batch, position, action.Kind, progress);
         }
     }
+
+    /// <summary>The layers of a character with the hit its face answers; one that lies on the ground feels none.</summary>
+    internal static RigPoseLayers WithHit(in RigPoseLayers layers, float hitFlashRemaining, bool down) =>
+        layers with { HitRemaining = down ? 0f : hitFlashRemaining };
 
     internal static ItemArchetype? HeldDefinition(IWorldReadModel world, uint itemId) =>
         itemId != 0U && world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) ? def : null;
