@@ -126,6 +126,10 @@ internal sealed class GuildWarMuster(
                 {
                     departures.Add(new GuildWarMove(war.Id, characterId, member.ConnectionId, war.Arena, side, Home: null));
                 }
+                else
+                {
+                    _ = war.Travellers.GiveUp(characterId); // Left since the list was struck: nobody moves them.
+                }
             }
         }
 

@@ -46,7 +46,7 @@ public sealed class GuildWarLifeTests
         ["expire"] = (war => war.Expire(Late), [GuildWarPhase.Challenged]),
         ["cancel"] = (war => war.Cancel(Late), [GuildWarPhase.Challenged, GuildWarPhase.SignUp, GuildWarPhase.Deploying, GuildWarPhase.Fighting]),
         ["sign up"] = (war => war.SignUps.Add(0, Guid.NewGuid(), 0L, 10_000_000L, out _), [GuildWarPhase.SignUp]),
-        ["sign off"] = (war => war.SignUps.Withdraw(0, Fighter(0, 0)) || war.Phase == GuildWarPhase.SignUp, [GuildWarPhase.SignUp]),
+        ["sign off"] = (war => war.SignUps.Withdraw(0, Fighter(0, 0)), [GuildWarPhase.SignUp]),
         ["muster"] = (war => war.Muster(Late), [GuildWarPhase.SignUp]),
         ["deploy"] = (war => war.Muster(Late) && war.Deploy(Late, []), [GuildWarPhase.SignUp]),
         ["start"] = (war => war.Start(3, 3, Late, out _), [GuildWarPhase.Deploying]),
@@ -174,7 +174,20 @@ public sealed class GuildWarLifeTests
         war.Travellers.Arrive(dropped, out _).Should().BeTrue();
         war.Travellers.Rejoin(dropped, out GuildWarDrop drop).Should().BeTrue();
         drop.Should().Be(new GuildWarDrop(1, 500UL, 100UL));
-        war.Travellers.TryGetDrop(dropped, out _).Should().BeFalse();
+        war.Travellers.Rejoin(dropped, out _).Should().BeFalse("the drop is used up");
+    }
+
+    [Fact]
+    public void Travellers_WhoseWarEnded_AreNotCalledBackForgottenOrRejoined()
+    {
+        GuildWar war = InPhase(GuildWarPhase.Fighting);
+        Guid dropped = Fighter(1, 0);
+        war.Travellers.Drop(dropped, 1, 500UL, 100UL).Should().BeTrue();
+        war.Cancel(200UL).Should().BeTrue();
+
+        war.Travellers.CallBack(dropped, out _).Should().BeFalse();
+        war.Travellers.Forget(dropped).Should().BeFalse();
+        war.Travellers.Rejoin(dropped, out _).Should().BeFalse(); // Last: it takes the drop either way.
     }
 
     [Fact]

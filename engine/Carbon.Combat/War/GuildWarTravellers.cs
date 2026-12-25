@@ -32,9 +32,6 @@ public sealed class GuildWarTravellers
     /// <summary>Gets the dropped fighters, without allocating; they may be forgotten while being walked.</summary>
     public Dictionary<Guid, GuildWarDrop>.Enumerator Dropped() => _dropped.GetEnumerator();
 
-    /// <summary>Gets a dropped fighter.</summary>
-    public bool TryGetDrop(Guid characterId, out GuildWarDrop drop) => _dropped.TryGetValue(characterId, out drop);
-
     /// <summary>A character who was expected is here.</summary>
     public bool Arrive(Guid characterId, out int side) => _arriving.Remove(characterId, out side);
 

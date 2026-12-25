@@ -72,7 +72,7 @@ internal sealed class GuildWarFixture : IDisposable
 
     public AuthoritativeWorld Field => this.World("warfield");
 
-    private GuildWarService War => this.Field.War!;
+    public GuildWarService War => this.Field.War!;
 
     public static async Task<GuildWarFixture> CreateAsync(DatabaseProvider provider = DatabaseProvider.Sqlite, IWorldOutboundSink? sink = null)
     {
@@ -282,8 +282,22 @@ internal sealed class GuildWarFixture : IDisposable
 
         public bool TryGetMember(ulong connectionId, out GuildWarMember member) => this.Members.TryGetValue(connectionId, out member);
 
+        /// <summary>A character the roster still answers for this many more times, and then no longer.</summary>
+        public (Guid Character, int Answers)? Leaving { get; set; }
+
         public bool TryGetMemberByCharacter(Guid characterId, out GuildWarMember member)
         {
+            if (this.Leaving is { } leaving && leaving.Character == characterId)
+            {
+                if (leaving.Answers == 0)
+                {
+                    member = default;
+                    return false;
+                }
+
+                this.Leaving = (characterId, leaving.Answers - 1);
+            }
+
             foreach (GuildWarMember candidate in this.Members.Values)
             {
                 if (candidate.CharacterId == characterId)
