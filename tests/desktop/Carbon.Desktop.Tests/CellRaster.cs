@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Menu.Backdrop;
+using Carbon.Desktop.Rendering.Cells;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;

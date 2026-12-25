@@ -44,6 +44,9 @@ internal sealed class GuildVaultWorldService
     private readonly float _tileSize;
     private readonly bool _hasChest;
 
+    /// <summary>Gets what is told the connection whose opening of the chest succeeded (ADR-135).</summary>
+    public Action<ulong>? Opened { get; init; }
+
     public GuildVaultWorldService(
         string worldId,
         PlayerRegistry players,
@@ -149,6 +152,7 @@ internal sealed class GuildVaultWorldService
 
         if (ticket.Action == GuildVaultAction.Open)
         {
+            this.Opened?.Invoke(ticket.ConnectionId);
             return GuildVaultResult.Ok;
         }
 

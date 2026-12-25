@@ -3,7 +3,11 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Acts;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
+using Carbon.Simulation.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -18,11 +22,15 @@ public sealed class WorldCommandExecutorTests
 {
     private const ulong Connection = 42UL;
 
+    // No player is in the world, so no command is seen as anything.
+    private static PlayerActs NobodyActs() =>
+        new(new PlayerRegistry(), new WorldSimulation(), new OutboundTickBuffer(), TestClock.At(1UL), 32f, 30, static (_, _) => { });
+
     [Fact]
     public async Task Drain_TileAndSlotCommands_DecodeIntoTheirHandlerCallsAndCompleteWithTheOutcome()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> place = queue.SubmitAsync(WorldCommandKind.PlaceStructure, Connection, 3, -4, StructureKind.WoodWall, StructureRotation.East).AsTask();
@@ -57,7 +65,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_BountyCommands_DecodeTheSlotTileAndDay_AndAFrozenBagRefusesOnlyTheClaim()
     {
         RecordingHandlers handlers = new() { Frozen = true };
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> accept = queue.SubmitTileSlotAsync(WorldCommandKind.BountyAccept, Connection, 3, -4, 5, 9).AsTask();
@@ -75,7 +83,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_UpgradeCommand_PassesTheProtectionScrollAndReturnsThePackedReceipt()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> upgrade = queue.SubmitAsync(WorldCommandKind.UpgradeInventoryItem, Connection, (ushort)4, (ushort)206).AsTask();
@@ -89,7 +97,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_RepairCommand_DecodesSlotItemStepsAndVenueAndReturnsThePackedReceipt()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> repair = queue.SubmitAsync(WorldCommandKind.RepairItem, Connection, 37, 3, 4, (ushort)RepairVenue.Blacksmith).AsTask();
@@ -103,7 +111,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_EnchantCommand_DecodesSlotItemActionScrollAndLine()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommandQueue queue = new();
 
         // ADR-052: Arg2 packs the action (low byte) and the line (high byte); Arg3 is the scroll.
@@ -117,7 +125,7 @@ public sealed class WorldCommandExecutorTests
     [Fact]
     public void Drain_EveryTickWithNothingQueued_AllocatesNothing()
     {
-        WorldCommandExecutor executor = new(new RecordingHandlers());
+        WorldCommandExecutor executor = new(new RecordingHandlers(), NobodyActs());
         WorldCommandQueue queue = new();
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, tick => executor.Drain(queue));
 
@@ -128,7 +136,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_DeadPlayer_RefusesEveryCommandButRespawn()
     {
         RecordingHandlers handlers = new() { Dead = true };
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> sort = queue.SubmitAsync(WorldCommandKind.SortInventory, Connection, 0).AsTask();
@@ -148,7 +156,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_BagFrozenByATrade_RefusesBagCommandsOnly()
     {
         RecordingHandlers handlers = new() { Frozen = true };
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> move = queue.SubmitAsync(WorldCommandKind.MoveInventorySlot, Connection, 1, 2, 0, 17).AsTask();
@@ -170,7 +178,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_BagLockedByADuelOrVaultCommit_RefusesSocketing()
     {
         RecordingHandlers handlers = new() { Locked = true };
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> socket = queue.SubmitAsync(WorldCommandKind.SocketItem, Connection, (ushort)1, (ushort)2, 0).AsTask();
@@ -184,7 +192,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_SocketCommand_DecodesSlotGemActionAndSocket()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> socket = queue.SubmitAsync(WorldCommandKind.SocketItem, Connection, 4, 9, (byte)SocketAction.Remove | (1 << 8)).AsTask();
@@ -198,7 +206,7 @@ public sealed class WorldCommandExecutorTests
     public void Execute_UnknownKind_IsInvalidAndCallsNothing()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers);
+        WorldCommandExecutor executor = new(handlers, NobodyActs());
         WorldCommand unknown = new((WorldCommandKind)250, Connection, 0, 0, StructureKind.None, StructureRotation.North, 0, 0, 0, 0, null!);
 
         executor.Execute(unknown).Should().Be(new WorldMutationOutcome(OpStatus.Invalid, 0U));

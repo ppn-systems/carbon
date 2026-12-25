@@ -299,8 +299,8 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     private Task TradeCommandAsync(ulong connection, uint id, PlayerTradeAction action)
     {
-        this.TownWorld.PlayerTrades.TryGetSession(connection, out ActivePlayerTrade? session).Should().BeTrue();
-        return this.TradeStepAsync(this.World.PlayerTrade.SubmitTradeCommandAsync(connection, id, action, session!.Revision));
+        this.TownWorld.TradeTable.TryGet(connection, out ActivePlayerTrade? session).Should().BeTrue();
+        return this.TradeStepAsync(this.World.PlayerTrade.SubmitTradeCommandAsync(connection, id, action, session!.Agreement.Revision));
     }
 
     private async Task TradeStepAsync(ValueTask<WorldMutationOutcome> pending)

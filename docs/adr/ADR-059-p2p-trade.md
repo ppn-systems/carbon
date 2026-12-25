@@ -52,7 +52,7 @@ game to duplicate either: the design must make a dupe impossible, not unlikely.
 - **D6 — Revisions.** Every offer change raises the trade's revision. Lock and Confirm carry the revision the window
   showed; a press on an older revision is refused. A player can never lock or confirm an offer they did not see.
 - **D7 — Bound and quest items.** The item tables have no bound or quest-item flag today, so nothing is rejected on
-  that ground. The flag and its check belong to the ADR that adds such items; `PlayerTradeService.OfferLocked` carries a
+  that ground. The flag and its check belong to the ADR that adds such items; `PlayerTradeOfferCheck.Read` carries a
   TODO at the spot.
 - **D8 — Audit.** Every completed trade logs one information line: the trade id, both characters (name and id), the gold
   and the items each gave (`id x units`, `+level`, packed enchant lines).

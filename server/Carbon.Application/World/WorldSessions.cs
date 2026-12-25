@@ -7,6 +7,7 @@ using System.Threading;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Sessions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Maps.Generators;
@@ -35,6 +36,7 @@ internal sealed class WorldSessions
         IReadOnlyList<ArenaReturn> arenaReturns)
     {
         this.ArenaReturns = arenaReturns;
+        this.Announcer = new PresenceAnnouncer(_connectionWorld.ContainsKey);
         _worldList = worldList;
         _worlds = worlds;
         _defaultWorldId = defaultWorldId;
@@ -48,8 +50,8 @@ internal sealed class WorldSessions
     /// <summary>Gets the lock under which a player changes worlds.</summary>
     public Lock Gate { get; } = new();
 
-    /// <summary>Gets or sets who hears players entering and leaving (the chat roster, ADR-058).</summary>
-    public IPlayerPresenceObserver? Presence { get; set; }
+    /// <summary>Gets who tells the observers (the chat roster, ADR-058) about players entering and leaving.</summary>
+    public PresenceAnnouncer Announcer { get; }
 
     /// <summary>Gets or sets the world every character enters, for developers.</summary>
     public string? DebugEntryWorldId { get; set; }
@@ -78,30 +80,40 @@ internal sealed class WorldSessions
         }
 
         EnterWorldOutcome outcome;
+        List<ulong> ended = [];
         lock (this.Gate)
         {
-            outcome = this.EnterNewestLocked(connectionId, ref character, look, saveStamp);
+            outcome = this.EnterNewestLocked(connectionId, ref character, look, saveStamp, ended);
+
+            // The newest connection wins: the older ones leave before it arrives, also when it has to try once more.
+            foreach (ulong older in ended)
+            {
+                _ = _connectionWorld.TryRemove(older, out _);
+                this.Announcer.Left(older);
+            }
+
+            if (outcome.Status == OpStatus.Ok)
+            {
+                this.Announcer.Entered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Power, outcome.ClassId);
+            }
         }
 
-        if (outcome.Status == OpStatus.Ok)
-        {
-            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Power, outcome.ClassId);
-        }
-
-        return outcome;
+        this.Announcer.Tell();
+        return outcome with { EndedConnections = ended };
     }
 
     public bool Leave(ulong connectionId)
     {
-        this.Presence?.OnPlayerLeft(connectionId);
+        bool left;
 
         // Under the gate: a journey in progress finishes first, so the player is left in the world they arrived in.
         lock (this.Gate)
         {
-            return _connectionWorld.TryRemove(connectionId, out string? worldId)
-                && _worlds.TryGetValue(worldId, out AuthoritativeWorld? world)
-                && world.LeaveWorld(connectionId);
+            left = this.LeaveLocked(connectionId);
         }
+
+        this.Announcer.Tell();
+        return left;
     }
 
     /// <summary>Removes what a kicked or banned account left behind, in every world.</summary>
@@ -148,10 +160,18 @@ internal sealed class WorldSessions
         return false;
     }
 
+    private bool LeaveLocked(ulong connectionId)
+    {
+        this.Announcer.Left(connectionId);
+        return _connectionWorld.TryRemove(connectionId, out string? worldId)
+            && _worlds.TryGetValue(worldId, out AuthoritativeWorld? world)
+            && world.LeaveWorld(connectionId);
+    }
+
     // Ends every session of the character in any world, then enters with what the newest of them held. A conflict (a
     // commit holds the bag elsewhere, or a save finished after the row was read) asks the caller to read again.
     private EnterWorldOutcome EnterNewestLocked(
-        ulong connectionId, ref CharacterRecord character, CharacterLook? look, long? saveStamp)
+        ulong connectionId, ref CharacterRecord character, CharacterLook? look, long? saveStamp, List<ulong> endedConnections)
     {
         Guid characterId = character.Id;
 
@@ -160,7 +180,7 @@ internal sealed class WorldSessions
             && _worlds.TryGetValue(playingId, out AuthoritativeWorld? playing)
             && playing.WouldLingerOnSwitch(connectionId, characterId))
         {
-            _ = this.Leave(connectionId);
+            _ = this.LeaveLocked(connectionId);
         }
 
         if (AuthoritativeWorld.ResumeOrRefuse(_worldList, connectionId, character, look, out AuthoritativeWorld? resumedIn) is { } resumedOrRefused)
@@ -187,7 +207,16 @@ internal sealed class WorldSessions
         bool fromSession = false;
         for (int i = 0; i < _worldList.Count; i++)
         {
-            bool ended = _worldList[i].EndSessionsOf(characterId);
+            List<ulong> sessions = _worldList[i].EndSessionsOf(characterId);
+            bool ended = sessions.Count > 0;
+            foreach (ulong session in sessions)
+            {
+                if (session != connectionId)
+                {
+                    endedConnections.Add(session);
+                }
+            }
+
             if (_worldList[i].TryGetPendingCharacterSnapshot(characterId, out CharacterRecord? pending) && pending is not null &&
                 (ended || newest is null || (!fromSession && pending.UpdatedAtUtc > newest.UpdatedAtUtc)))
             {

@@ -25,7 +25,9 @@ internal sealed class WorldMapMarkerPainter
     public void Draw(
         GeometryBatch batch,
         IWorldReadModel world,
-        ExploredMapArchive archive,
+        ExploredChunks chunks,
+        MapPins pins,
+        WayMarker way,
         WorldMapUiState state,
         in WorldMapView view,
         in WorldMapPlot plot,
@@ -36,7 +38,7 @@ internal sealed class WorldMapMarkerPainter
         // Permanent discovered POIs
         if (state.ShowLandmarks)
         {
-            IReadOnlyList<MapLandmark> pois = archive.DiscoveredPois;
+            IReadOnlyList<MapLandmark> pois = chunks.Landmarks;
             for (int i = 0; i < pois.Count; i++)
             {
                 MapLandmark poi = pois[i];
@@ -144,12 +146,12 @@ internal sealed class WorldMapMarkerPainter
         // Death marker & Player pins
         if (state.ShowPins)
         {
-            if (archive.LastDeathTile is (float dtx, float dty))
+            if (way.LastDeathTile is (float dtx, float dty))
             {
                 Vector2 dp = view.Project(dtx, dty);
                 if (plot.Contains(dp, 8f))
                 {
-                    if (archive.IsTrackingDeath)
+                    if (way.IsTrackingDeath)
                     {
                         batch.DrawCircle(dp, 9f, new ColorRgba(248, 82, 82, 220), 14, 1.4f);
                     }
@@ -158,17 +160,17 @@ internal sealed class WorldMapMarkerPainter
                 }
             }
 
-            ReadOnlyCollection<MapPinEntry> pins = archive.Pins;
-            for (int i = 0; i < pins.Count; i++)
+            ReadOnlyCollection<MapPinEntry> all = pins.All;
+            for (int i = 0; i < all.Count; i++)
             {
-                MapPinEntry pin = pins[i];
+                MapPinEntry pin = all[i];
                 Vector2 pp = view.Project(pin.TileX, pin.TileY);
                 if (!plot.Contains(pp, 8f))
                 {
                     continue;
                 }
 
-                bool isRoute = pin.Id == archive.ActivePinId;
+                bool isRoute = pin.Id == way.ActivePinId;
                 bool isSel = pin.Id == state.SelectedPinId;
                 MapPinGlyphs.DrawPin(batch, pp, pin.Icon, 7.2f, isRoute, isSel);
             }

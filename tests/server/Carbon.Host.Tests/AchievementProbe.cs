@@ -11,7 +11,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Achievements;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;

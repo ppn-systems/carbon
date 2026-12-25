@@ -22,7 +22,7 @@ The panel at the top of the screen shows both scores, the three flags, the time 
 
 The duel rules ([duels.md](duels.md)) apply for the whole war.
 
-- Damage uses the normal stats times `DuelService.DamageFactor`. Only the other side can be hit, and only while both stand. A shot still in the air when the war ends or its owner is down hits nothing.
+- Damage uses the normal stats times `ActiveDuel.DamageFactor`. Only the other side can be hit, and only while both stand. A shot still in the air when the war ends or its owner is down hits nothing.
 - Nobody dies, gear does not wear, consumables and pickups do nothing, and there is no Power, Potential, mastery, gold, codex or bounty progress.
 - Whatever a fighter had put on the other side (burning, bleeding and the like) ends when they leave the field.
 - Fighters start with full health, mana and stamina and no status effects.

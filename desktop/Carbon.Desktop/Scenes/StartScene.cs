@@ -45,6 +45,7 @@ internal sealed class StartScene : MenuScene
     private bool _autoStarted;
     private bool _entrance;
     private RectangleF _card;
+    private UnsavedWorldDialog? _unsaved;
 
     public StartScene(MenuFlow flow)
         : base(nameof(StartScene), flow, "start")
@@ -58,6 +59,9 @@ internal sealed class StartScene : MenuScene
 
     /// <summary>Gets where <paramref name="action"/>'s button sits, in canvas units (tests click it).</summary>
     internal RectangleF ButtonBounds(StartMenuAction action) => _buttons[(int)action].Bounds;
+
+    /// <summary>Gets the notice of a world that was not saved, while it shows (tests).</summary>
+    internal UnsavedWorldDialog? UnsavedNotice => _unsaved;
 
     /// <summary>Gets the active localized splash subtitle for tests.</summary>
     internal string ActiveSplashText => this.Flow.ResolveTitleSplash();
@@ -93,6 +97,11 @@ internal sealed class StartScene : MenuScene
         ArgumentNullException.ThrowIfNull(context);
         base.Enter(context);
         this.RefreshButtonLabels();
+        if (this.Flow.TakeUnsavedWorld() is { } stop)
+        {
+            _unsaved = new UnsavedWorldDialog(stop);
+        }
+
         _entrance = !this.Flow.TitleShown && this.Flow.Options.MenuMotion && !this.ReducedMotion;
         this.Flow.TitleShown = true;
         if (_entrance)
@@ -131,6 +140,7 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override RectangleF Layout(int width, int height)
     {
+        _ = _unsaved?.Layout(width, height);
         const float buttonW = 440f;
         const float primaryH = 46f;
         const float utilityH = 44f;
@@ -175,6 +185,17 @@ internal sealed class StartScene : MenuScene
 
         KeyboardSnapshot kb = context.Input.Keyboard;
         MouseSnapshot mouse = context.Input.Mouse;
+        if (_unsaved is { } unsaved)
+        {
+            if (unsaved.Update(
+                in kb, this.PointerPosition(in mouse), mouse.IsButtonDown(MouseButton.Left), mouse.IsButtonPressed(MouseButton.Left), dt))
+            {
+                _unsaved = null;
+            }
+
+            return;
+        }
+
         if (kb.IsKeyPressed(Key.Escape))
         {
             context.Window.Close();
@@ -252,6 +273,12 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
+        if (_unsaved is { } unsaved)
+        {
+            unsaved.DrawSkins(spriteBatch, skin);
+            return;
+        }
+
         for (int i = 0; i < _buttons.Length; i++)
         {
             _buttons[i].DrawSkin(spriteBatch, skin);
@@ -261,6 +288,11 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
+        if (_unsaved is not null)
+        {
+            return;
+        }
+
         for (int i = 0; i < _buttons.Length; i++)
         {
             _buttons[i].DrawOverlay(geometry);
@@ -286,6 +318,12 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
     {
+        if (_unsaved is { } unsaved)
+        {
+            unsaved.DrawTexts(spriteBatch, font);
+            return;
+        }
+
         for (int i = 0; i < _buttons.Length; i++)
         {
             if (i != (int)StartMenuAction.Language && i != (int)StartMenuAction.Profile)
