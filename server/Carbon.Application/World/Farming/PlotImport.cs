@@ -62,11 +62,7 @@ internal sealed class PlotImport
                 record.TileX,
                 record.TileY,
                 record.OwnerId,
-                (CropKind)record.Crop,
-                record.PlantedAt,
-                record.GrownSeconds,
-                record.SettledAt,
-                record.WateredUntil,
+                new StoredCrop((CropKind)record.Crop, record.PlantedAt, record.GrownSeconds, record.SettledAt, record.WateredUntil),
                 _chunkWorld.Buildings.IsRoofedAt(record.TileX, record.TileY),
                 _sprinklers.Covers(record.TileX, record.TileY, record.OwnerId));
 

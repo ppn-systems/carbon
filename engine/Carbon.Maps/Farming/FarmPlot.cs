@@ -24,23 +24,13 @@ public sealed class FarmPlot
     }
 
     /// <summary>A plot as it was stored.</summary>
-    public FarmPlot(
-        int tileX,
-        int tileY,
-        ulong ownerId,
-        CropKind crop,
-        long plantedAt,
-        long grownSeconds,
-        long settledAt,
-        long wateredUntil,
-        bool roofed,
-        bool sprinkled)
-        : this(tileX, tileY, ownerId, settledAt, roofed, sprinkled)
+    public FarmPlot(int tileX, int tileY, ulong ownerId, in StoredCrop crop, bool roofed, bool sprinkled)
+        : this(tileX, tileY, ownerId, crop.SettledAt, roofed, sprinkled)
     {
-        this.Crop = crop;
-        this.PlantedAt = plantedAt;
-        this.GrownSeconds = grownSeconds;
-        this.WateredUntil = wateredUntil;
+        this.Crop = crop.Kind;
+        this.PlantedAt = crop.PlantedAt;
+        this.GrownSeconds = crop.GrownSeconds;
+        this.WateredUntil = crop.WateredUntil;
     }
 
     /// <summary>Gets the tile's X.</summary>
