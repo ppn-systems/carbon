@@ -4,12 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
 using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -36,11 +38,12 @@ internal sealed class ActionSession : SessionFeature
     private readonly SyncedSkillCatalog _skills;
     private readonly InventorySession _inventory;
     private readonly LocomotionSession _locomotion;
+    private readonly StatusEffectState _statusEffects;
     private readonly RemoteEntitySession _remotes;
     private readonly LocalActionState _action;
     private readonly OwnActs _acts;
     private readonly FishingSession _fishing;
-    private readonly SessionTransport _connection;
+    private readonly ServerConnection _connection;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
     private readonly Func<float> _buildReachTiles;
@@ -55,11 +58,12 @@ internal sealed class ActionSession : SessionFeature
         SyncedSkillCatalog skills,
         InventorySession inventory,
         LocomotionSession locomotion,
+        StatusEffectState statusEffects,
         RemoteEntitySession remotes,
         LocalActionState action,
         OwnActs acts,
         FishingSession fishing,
-        SessionTransport connection,
+        ServerConnection connection,
         GameplayCommandSender commands,
         SessionFeedback feedback,
         Func<float> buildReachTiles)
@@ -72,6 +76,7 @@ internal sealed class ActionSession : SessionFeature
         _skills = skills ?? throw new ArgumentNullException(nameof(skills));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
+        _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _remotes = remotes ?? throw new ArgumentNullException(nameof(remotes));
         _action = action ?? throw new ArgumentNullException(nameof(action));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
@@ -282,6 +287,12 @@ internal sealed class ActionSession : SessionFeature
         SkillSpec spec = skillDef.EvaluateRank(rank);
         if (skillCd > 0.05f || actionLock > 0.02f)
         {
+            return false;
+        }
+
+        if (StatusFold.ForbidsCast(skillDef.MovesCaster, _statusEffects.ControlMask()))
+        {
+            _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skills.no_cast_held")));
             return false;
         }
 

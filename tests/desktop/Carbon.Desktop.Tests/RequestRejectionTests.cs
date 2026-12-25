@@ -25,6 +25,7 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host;
 using Carbon.Host.Networking;
@@ -118,7 +119,7 @@ public sealed class RequestRejectionTests
     {
         LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        SessionTransport connection = Transport();
+        ServerConnection connection = Transport();
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "repair_tester").ConfigureAwait(true);
         string? notice = null;
@@ -145,7 +146,7 @@ public sealed class RequestRejectionTests
     {
         LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        SessionTransport connection = Transport();
+        ServerConnection connection = Transport();
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "forge_tester").ConfigureAwait(true);
         MultiplayerSession client = new(new DesktopOptions());
@@ -224,11 +225,11 @@ public sealed class RequestRejectionTests
             static _ => { });
     }
 
-    private static SessionTransport Transport() => new(null, (_, _) => { }, (_, _) => { }, () => true, () => false, CancellationToken.None);
+    private static ServerConnection Transport() => new(null, (_, _) => { }, (_, _) => { }, _ => { }, new ManualClock(), CancellationToken.None);
 
-    private static async Task<TcpSession> SignInAsync(SessionTransport connection, ushort port, string username)
+    private static async Task<TcpSession> SignInAsync(ServerConnection connection, ushort port, string username)
     {
-        TcpSession tcp = await connection.EnsureTcpConnectedAsync("127.0.0.1", port, static () => { }, CancellationToken.None).ConfigureAwait(false);
+        TcpSession tcp = await connection.OpenAsync("127.0.0.1", port, static () => { }, CancellationToken.None).ConfigureAwait(false);
         using PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire();
         lease.Value.Username = username;
         lease.Value.Password = "password123";

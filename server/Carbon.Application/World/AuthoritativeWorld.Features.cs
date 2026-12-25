@@ -62,6 +62,7 @@ using Carbon.Maps.Weather;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World;
 
@@ -254,6 +255,9 @@ public sealed partial class AuthoritativeWorld :
 
     internal GroundLootService GroundLoot => _groundLoot;
 
+    /// <summary>Gets what lies on the ground.</summary>
+    internal GroundLootBook LyingLoot => _lyingLoot;
+
     internal DefenceGrounds Defence => _defence;
 
     internal CreativeModes CreativeModes => _creativeModes;
@@ -327,7 +331,7 @@ public sealed partial class AuthoritativeWorld :
     {
         get
         {
-            foreach (GroundLootEntry entry in _groundLoot.Entries)
+            foreach (GroundDrop entry in _lyingLoot.Entries)
             {
                 yield return entry.Item.ItemId;
             }

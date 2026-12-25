@@ -42,7 +42,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
     {
         using TcpSession tcp = new(new TransportOptions(), new SessionState());
         using CompositeSubscription subscriptions = new();
-        _ = this.Subscriber("_subscribeTcp").DynamicInvoke(tcp, subscriptions);
+        _ = this.Subscriber("Tcp").DynamicInvoke(tcp, subscriptions);
 
         Takers(tcp).Should().BeEquivalentTo(s_tcp, static o => o.WithStrictOrdering());
     }
@@ -53,15 +53,21 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         using TcpSession tcp = new(new TransportOptions(), new SessionState());
         using DatagramSession udp = new(tcp);
         using CompositeSubscription subscriptions = new();
-        _ = this.Subscriber("_subscribeUdp").DynamicInvoke(udp, subscriptions);
+        _ = this.Subscriber("Udp").DynamicInvoke(udp, subscriptions);
 
         Takers(udp).Should().BeEquivalentTo(s_udp, static o => o.WithStrictOrdering());
     }
 
-    private Delegate Subscriber(string field)
+    // What the connection runs on a fresh session of the TCP or the UDP link.
+    private Delegate Subscriber(string link)
     {
-        object transport = typeof(MultiplayerSession).GetField("_connection", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_client)!;
-        return (Delegate)transport.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(transport)!;
+        object connection = typeof(MultiplayerSession).GetField("_connection", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_client)!;
+        object links = Field(connection, "_links");
+        object transport = links.GetType().GetProperty(link)!.GetValue(links)!;
+        return (Delegate)Field(transport, "_subscribe");
+
+        static object Field(object owner, string name) =>
+            owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(owner)!;
     }
 
     // Nalix keeps one wrapper per subscription on the message event, in the order they were added; each holds the handler.

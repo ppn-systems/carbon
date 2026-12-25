@@ -6,15 +6,13 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The active pet's frame at the top left (ADR-104), at the foot of the left column.</summary>
-internal sealed class PetFrameElement(HudSurface surface, ToastFeedWidget toasts) : HudElementView
+internal sealed class PetFrameElement(HudSurface surface) : HudElementView
 {
     private readonly PetFrameWidget _widget = new();
 
     internal override HudElement Element => HudElement.PetFrame;
 
     private float Top => surface.LeftColumn.PetTop;
-
-    internal override void Step(in HudStep step) => _widget.Step(step.World, toasts);
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => PetFrameWidget.DrawSkin(spriteBatch, f.Skin, f.World.Pets.View, this.Top);
 
