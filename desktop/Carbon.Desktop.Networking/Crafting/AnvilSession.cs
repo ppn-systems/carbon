@@ -1,14 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
@@ -16,7 +17,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Items.LuckyWheel;
-using Carbon.Desktop.Networking.Commerce;
 
 namespace Carbon.Desktop.Networking.Crafting;
 
@@ -24,7 +24,7 @@ namespace Carbon.Desktop.Networking.Crafting;
 /// Work on items: upgrading, enchanting and socketing at the anvil and spinning the lucky wheel. It checks only what
 /// would make a request pointless, sends it, and turns the server's result into a notice.
 /// </summary>
-internal sealed class AnvilSession
+internal sealed class AnvilSession : SessionFeature
 {
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
@@ -264,4 +264,19 @@ internal sealed class AnvilSession
 
     private void OnSocketRefused(OpStatus status) =>
         _feedback.Notify(HudNotice.Warning(GameText.Get(status == OpStatus.RateLimited ? RequestRejections.TooFastKey : "forge.socket.refused")));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Forget();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Forget();
+
+    private void Forget()
+    {
+        lock (_world.Gate)
+        {
+            this.Forge.ResetLocked();
+            this.LuckyWheel.ResetLocked();
+        }
+    }
 }

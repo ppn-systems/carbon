@@ -16,13 +16,14 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Economy.Seasons;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>The seasonal event (ADR-109): what the server says runs, its fireworks, and the keeper's exchange.</summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
 /// <param name="items">The synced items, which the festival goods refer to.</param>
-internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog items)
+internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog items) : SessionFeature
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
@@ -97,8 +98,8 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
         _fireworks.Clear();
     }
 
-    /// <summary>Takes the festival goods of a new catalog.</summary>
-    public void ApplyConfig(ConfigCatalog catalog)
+    /// <inheritdoc/>
+    public override void OnConfigApplied(ConfigCatalog catalog)
     {
         if (!catalog.TryGet(FestivalCatalog.DocumentName, out ConfigCatalogEntry? entry))
         {
@@ -139,4 +140,16 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
             }
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<SeasonStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.Reset();
 }

@@ -6,6 +6,7 @@ using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -18,7 +19,7 @@ public sealed class BountyClockTests
     public void ClockOffset_MovesTheWorldsDay_NotTheBoardsDayOrHour()
     {
         ServerClock clock = new() { Time = 900.0 };
-        EnvironmentSession sky = new(clock, new Lock(), new FarmingSession(() => null, new SessionFeedback(new Lock()), static (_, _, _) => { }), () => true);
+        EnvironmentSession sky = new(clock, new Lock(), new FarmingSession(Outbox.Offline, new SessionFeedback(new Lock()), static (_, _, _) => { }), () => true);
         BountyClock boards = new(clock, () => true);
         int? day = boards.Day;
         float? hour = boards.Hour;

@@ -9,19 +9,20 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Physics.Obstacles;
 using Carbon.Prediction.Reconciliation;
+using Carbon.Progression.Config;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Config;
-using Carbon.Contracts.Entities.S2C;
 
 namespace Carbon.Desktop.Tests;
 
@@ -36,19 +37,19 @@ public sealed class ClientPredictionParityTests
         MultiplayerSession session = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
-        session.ComputePredictedMovementAndMana(out float baselineMove, out float baselineMana);
+        Movement(session).ComputePredictedMovementAndMana(out float baselineMove, out float baselineMana);
         baselineMove.Should().Be(1f);
         baselineMana.Should().Be(0f, "before the server syncs progression there is no number to predict with");
 
         string json = await File.ReadAllTextAsync(RepositoryPaths.ConfigFile("progression.json")).ConfigureAwait(true);
         byte[] bytes = Encoding.UTF8.GetBytes(json);
-        session.ApplyConfigCatalog(new ConfigCatalog(1, [new ConfigCatalogEntry(ProgressionConfig.DocumentName, ConfigContentHash.Compute(bytes), 1, bytes)]));
+        session.Feature<GameConfigSession>().Apply(new ConfigCatalog(1, [new ConfigCatalogEntry(ProgressionConfig.DocumentName, ConfigContentHash.Compute(bytes), 1, bytes)]));
 
         LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession).GetField("_local", Private)!.GetValue(session)!;
         local.Progression.AddAttribute(PrimaryAttributeId.MaxHealth, 10);
         local.Progression.AddAttribute(PrimaryAttributeId.MaxMana, 10);
 
-        session.ComputePredictedMovementAndMana(out float scaledMove, out float scaledMana);
+        Movement(session).ComputePredictedMovementAndMana(out float scaledMove, out float scaledMana);
         scaledMove.Should().BeGreaterThanOrEqualTo(1f, "client move speed prediction matches server");
         scaledMana.Should().BeGreaterThan(6f, "client mana regen prediction matches server");
     }
@@ -61,13 +62,12 @@ public sealed class ClientPredictionParityTests
 
         string json = await File.ReadAllTextAsync(RepositoryPaths.ConfigFile("status_effects.json")).ConfigureAwait(true);
         byte[] bytes = Encoding.UTF8.GetBytes(json);
-        session.ApplyConfigCatalog(new ConfigCatalog(1, [new ConfigCatalogEntry(StatusEffectCatalog.DocumentName, ConfigContentHash.Compute(bytes), 1, bytes)]));
+        session.Feature<GameConfigSession>().Apply(new ConfigCatalog(1, [new ConfigCatalogEntry(StatusEffectCatalog.DocumentName, ConfigContentHash.Compute(bytes), 1, bytes)]));
 
         StatusEffectCatalog catalog = StatusEffectCatalog.LoadFromJson(json);
         catalog.TryGetByKey("slowed", out StatusEffectDefinition slow).Should().BeTrue();
         catalog.TryGetByKey("stunned", out StatusEffectDefinition stun).Should().BeTrue();
 
-        MethodInfo onSync = typeof(MultiplayerSession).GetMethod("OnStatusEffectSync", Private)!;
         using (StatusEffectSync slowedPkt = new()
         {
             EffectIds = new ushort[] { slow.Id },
@@ -80,10 +80,10 @@ public sealed class ClientPredictionParityTests
             Levels = new byte[] { 2 },
         })
         {
-            _ = onSync.Invoke(session, [slowedPkt]);
+            session.Feature<StatusEffectSession>().OnStatusEffectSync(slowedPkt);
         }
 
-        session.GetLocalStatusMoveScale().Should().BeApproximately(slow.MoveSpeedMultiplierAt(2), 1e-4f);
+        MoveScale(session).Should().BeApproximately(slow.MoveSpeedMultiplierAt(2), 1e-4f);
 
         using (StatusEffectSync stunnedPkt = new()
         {
@@ -97,10 +97,10 @@ public sealed class ClientPredictionParityTests
             Levels = new byte[] { 1 },
         })
         {
-            _ = onSync.Invoke(session, [stunnedPkt]);
+            session.Feature<StatusEffectSession>().OnStatusEffectSync(stunnedPkt);
         }
 
-        session.GetLocalStatusMoveScale().Should().Be(0f, "stun stops client predicted movement just like the server");
+        MoveScale(session).Should().Be(0f, "stun stops client predicted movement just like the server");
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class ClientPredictionParityTests
 
         // Frame 1 (60 Hz = 16.67ms): accumulator hasn't reached 33.3ms (0 ticks), so jump must stay latched.
         session.Update(1.0 / 60.0, System.Numerics.Vector2.UnitX, sprint: false, jump: true);
-        PredictionReconciler reconciler = ((MovementSession)typeof(MultiplayerSession).GetField("_movement", Private)!.GetValue(session)!).Reconciler;
+        PredictionReconciler reconciler = Movement(session).Reconciler;
         reconciler.BufferedTickCount.Should().Be(0);
         TerrainMask.IsJumping(sim.Entities.GetCollider(player).Mask).Should().BeFalse();
 
@@ -132,4 +132,10 @@ public sealed class ClientPredictionParityTests
         TerrainMask.IsJumping(sim.Entities.GetCollider(player).Mask).Should().BeTrue();
         sim.Entities.GetComponent<JumpComponent>(player).IsAirborne.Should().BeTrue();
     }
+
+    private static MovementSession Movement(MultiplayerSession session) =>
+        (MovementSession)typeof(MultiplayerSession).GetField("_movement", Private)!.GetValue(session)!;
+
+    private static float MoveScale(MultiplayerSession session) =>
+        ((StatusEffectState)typeof(MultiplayerSession).GetField("_statusEffects", Private)!.GetValue(session)!).MoveScale();
 }
