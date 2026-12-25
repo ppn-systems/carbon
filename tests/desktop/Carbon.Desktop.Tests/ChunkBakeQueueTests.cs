@@ -98,13 +98,13 @@ public sealed class ChunkBakeQueueTests
     public void Changed_InView_IsBakedInTheNextFrameAndItsNeighboursFollowWithinTheBudget()
     {
         this.Settle(s_view);
+        _queue.Outdated(0, 0);
         _queue.Outdated(1, 0);
-        _queue.Outdated(1, 1);
-        _queue.Changed(0, 0);
+        _queue.Changed(1, 1);
 
+        this.Frame(s_view, s_slow).Should().Equal([Stale(1, 1)], "the chunk whose tile changed goes first, though it sorts last");
         this.Frame(s_view, s_slow).Should().Equal(Stale(0, 0));
         this.Frame(s_view, s_slow).Should().Equal(Stale(1, 0));
-        this.Frame(s_view, s_slow).Should().Equal(Stale(1, 1));
     }
 
     [Fact]
