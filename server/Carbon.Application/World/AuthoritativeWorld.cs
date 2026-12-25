@@ -167,7 +167,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Tower.TowerBests _towerBests;
     private readonly Quests.StoredBests _storedBests;
     private readonly Deeds.PlayerDeeds _playerDeeds;
-    private readonly IWornGear _gear;
+    private readonly WornGear _gear;
 
     private readonly Duels.DuelService _duels;
     private readonly Duels.DuelTable _duelTable;
@@ -227,6 +227,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly HealthRegeneration _healthRegeneration;
     private readonly CavernHazardStep _cavernHazards;
     private readonly DespawnStep _despawns;
+    private readonly PlayerPreparationStep _preparation;
     private readonly Weather.LunarEventStep _lunarEvents;
     private readonly Weather.NightState _night;
     private readonly Monsters.MonsterWatch _monsterWatch;
@@ -958,6 +959,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _cavernHazards = new CavernHazardStep(
             _traits, _clock, this.TileSize, _chunkWorld, _simulation,
             new CavernHazardStrike(_duels, _simulation, _survival, _statusEffects, _combat, _death, _clock));
+        _preparation = new PlayerPreparationStep(
+            _players, _protection, _gear,
+            new PlayerMovementStep(_simulation, _statusEffects, _survival, _boats, _mounts, _stamina, _needs),
+            new PlayerRecovery(_enchanting, _simulation, _survival),
+            _cavernHazards, new QueuedPickupStep(_lootPickup, _acts, _simulation));
     }
 
     /// <summary>Gets the world zone identifier (ADR-050).</summary>
@@ -2290,22 +2296,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         _changes.MarkDirty(state, inventoryChanged: true);
         _persistence.MarkExchanged(state.SourceCharacter.Id);
-    }
-
-    // Chests, shops, letters, crafting and pickups move items without saying so: compare what is held and worn.
-    private void SyncGearLocked(PlayerState state)
-    {
-        GearSignature gear = GearSignature.Of(state);
-        if (gear != state.StatsGear)
-        {
-            _progressionService.RecomputeDerivedStats(state);
-            state.IsStatsDirty = true;
-        }
-
-        if (gear != state.LookGear && _simulation.Entities.HasTransform(state.Entity))
-        {
-            _updates.StageEquipment(state, _simulation.Entities.GetTransform(state.Entity).Position);
-        }
     }
 
     /// <summary>Gets the monster archetype of <paramref name="networkId"/> (0 when it is not a monster or NPC).</summary>

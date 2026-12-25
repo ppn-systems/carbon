@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Entities;
 using System.Collections.Generic;
 using System.Numerics;
 using System;
@@ -9,14 +8,8 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
-using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.Networking;
-using Carbon.Simulation.World;
-using Carbon.Survival.Components;
-using Carbon.Survival.Stamina;
 
 namespace Carbon.Application.World;
 
@@ -72,11 +65,7 @@ public sealed partial class AuthoritativeWorld
             _chat.DrainFeeChargesLocked();
             _admin.DrainLocked();
 
-            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-            {
-                _protection.ExpireLocked(kvp.Value);
-                this.PreparePlayerForTickLocked(kvp.Value, dt);
-            }
+            _preparation.StepLocked(dt);
 
             _lunarEvents.StepLocked();
 
@@ -194,7 +183,7 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 // Again, for what this tick's attacks and pickups changed.
-                this.SyncGearLocked(observer);
+                _gear.SyncLocked(observer);
                 if (observer.IsStatsDirty || (_clock.CurrentTick % 10UL) == 0UL)
                 {
                     _updates.StageStats(observer, observer.HasLeveledUpPending);
@@ -224,136 +213,5 @@ public sealed partial class AuthoritativeWorld
         _arenas.SwapLocked();
     }
 
-    /// <summary>
-    /// Readies one player for the simulation step, in this order: wake on input, stamina (sprint, regen, bedroom bonus),
-    /// the queued move at the resulting speed, mana regen, enchant mending, needs, and a queued loot pickup.
-    /// </summary>
-    private void PreparePlayerForTickLocked(PlayerState state, float dt)
-    {
-        this.SyncGearLocked(state);
-        float statusMoveScale = _statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer walking) ? walking.MoveSpeedScale : 1f;
-        // ADR-097: a downed or waiting guild war fighter stands still.
-        bool movementLocked = statusMoveScale <= 0f || state.Bout is { IsImmobile: true };
 
-        bool inputMoving = false;
-        bool wantsSprint = false;
-        bool pendingJump = false;
-        if (state.HasPendingInput)
-        {
-            inputMoving = state.PendingDirection.LengthSquared() > 1e-4f;
-            pendingJump = !movementLocked && state.IsPendingJump;
-            if (inputMoving || state.IsPendingJump)
-            {
-                _survival.WakeLocked(state);
-            }
-
-            wantsSprint = !movementLocked && inputMoving && state.IsPendingSprint;
-        }
-
-        bool isMoving = !movementLocked && (inputMoving || _survival.IsPlayerMovingLocked(state));
-
-        // ADR-094 D2/D3: on board there is no sprint, no jump and no swimming.
-        float hullSpeed = _boats.HullSpeedLocked(state);
-        bool aboard = _boats.IsAboardLocked(state);
-        if (aboard)
-        {
-            wantsSprint = false;
-            pendingJump = false;
-            if (isMoving)
-            {
-                _boats.StepBoatWearLocked(state, dt);
-            }
-        }
-
-        // ADR-105 D3: no sprint in the saddle, so no stamina is spent; jumping stays.
-        float mountSpeed = _mounts.MountSpeedLocked(state);
-        if (mountSpeed > 0f)
-        {
-            wantsSprint = false;
-            if (isMoving)
-            {
-                _mounts.StepMountWearLocked(state, dt);
-            }
-        }
-
-        float staminaRegenMult = (_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer statuses) ? statuses.StaminaRegenMultiplier : 1f)
-            * state.Enchants.StaminaRegenScale;
-        StaminaTickOutcome staminaStep = state.IsCreative
-            ? new StaminaTickOutcome(wantsSprint, IsSwimStroking: false, IsDrained: false)
-            : _stamina.StepTick(
-                state,
-                dt,
-                wantsSprint,
-                isSwimming: !aboard && state.SwimState >= SwimState.Swimming,
-                isMoving: isMoving,
-                staminaRegenMult);
-        if (state.IsCreative)
-        {
-            state.CurrentStamina = state.Stats.MaxStamina;
-        }
-
-        bool isSprinting = staminaStep.IsSprinting;
-
-        if (state.HasPendingInput)
-        {
-            // ADR-033: sprint drains stamina and is off while exhausted.
-            float baseMoveSpeed = state.IsCreativeFlying
-                ? MovementSystem.SprintSpeed * (isSprinting ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
-                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed * (mountSpeed > 0f ? mountSpeed : 1f));
-            float speed = movementLocked
-                ? 0f
-                : baseMoveSpeed
-                    * state.Stats.MoveSpeedMultiplier
-                    * (state.IsCreative ? 1f : _needs.GetMoveScale(state.Entity))
-                    * statusMoveScale;
-            _simulation.EnqueueCommand(SimulationCommand.MoveInput(
-                state.Entity,
-                state.PendingDirection,
-                speed,
-                state.LastClientTick,
-                pendingJump,
-                hullSpeed));
-            state.HasPendingInput = false;
-            state.IsPendingJump = false;
-        }
-
-        state.RegenerateMana(dt);
-        _enchanting.MendEnchantedGearLocked(state, dt);
-        if ((state.IsGodMode || state.IsCreative) && !state.IsDead)
-        {
-            if (_simulation.Entities.HasHealth(state.Entity))
-            {
-                HealthComponent maxHp = _simulation.Entities.GetHealth(state.Entity);
-                if (maxHp.Current < maxHp.Max)
-                {
-                    _simulation.Entities.SetHealth(state.Entity, new HealthComponent(maxHp.Max, maxHp.Max));
-                    _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                }
-            }
-
-            if (_simulation.Entities.HasComponent<NeedsComponent>(state.Entity))
-            {
-                ref NeedsComponent needs = ref _simulation.Entities.GetComponent<NeedsComponent>(state.Entity);
-                needs.Food = needs.FoodMax;
-                needs.Rest = needs.RestMax;
-            }
-        }
-
-        _survival.PrepareNeedsForTickLocked(state, isSprinting);
-        _cavernHazards.StepLocked(state);
-
-        if (state.PendingPickupLootId != 0UL)
-        {
-            if (state.Bout is null)
-            {
-                ushort held = _acts.HeldItem(state.Session.ConnectionId);
-                if (_lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f))
-                {
-                    _acts.Tell(state, PlayerAct.Pluck, _simulation.Entities.GetTransform(state.Entity).Position, held);
-                }
-            }
-
-            state.PendingPickupLootId = 0UL;
-        }
-    }
 }
