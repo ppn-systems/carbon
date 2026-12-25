@@ -16,6 +16,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Social;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
@@ -520,6 +521,26 @@ public sealed partial class FarmingWorldTests
     }
 
     [Fact]
+    public async Task AWorldWithoutFields_RefusesAPlotAndEveryHand()
+    {
+        RecordingOutboundSink sink = new();
+        Fixture f = new(sink: sink, fields: false);
+        (int x, int y) = (f.StandX, f.StandY + 2);
+
+        f.World.TryPlaceStructure(Owner, x, y, StructureKind.FarmPlot).Status.Should().NotBe(OpStatus.Ok);
+        f.World.StepFixedTick();
+
+        sink.SystemNotices.Should().Contain(n => n.Kind == SystemNoticeKind.FarmGroundUnsuitable);
+        f.Act(FarmActionKind.Plant, x, y, Fixture.SeedSlot).Should().Be(OpStatus.Forbidden);
+        f.World.StepFixedTick();
+        (await f.World.SubmitFarmActionAsync(Owner, FarmActionKind.None, x, y).ConfigureAwait(true)).Status.Should().Be(OpStatus.Invalid);
+        using FarmPlotSync packet = new();
+        f.World.TryPopulateFarmPlotSync(Owner, Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0, packet).Should().BeFalse();
+        await f.Flush().ConfigureAwait(true);
+        f.Store.Rows.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Harvest_FromTheSaddle_IsRefused()
     {
         Fixture f = new();
@@ -589,15 +610,22 @@ public sealed partial class FarmingWorldTests
         private readonly PersistenceStores? _stores;
         private readonly ITreasureHuntStore? _hunts;
         private readonly bool _weatherOn;
+        private readonly bool _fields;
         private readonly int _plotLimit;
         private readonly Carbon.Abstractions.World.Sinks.IWorldOutboundSink? _sink;
-        private readonly Dictionary<ulong, Guid> _ids = new() { [Owner] = Guid.NewGuid(), [Other] = Guid.NewGuid() };
+        private readonly Dictionary<ulong, Guid> _ids;
         private readonly RecordingOutboundSink _recording = new();
         private ulong _sequence;
 
-        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, Carbon.Abstractions.World.Sinks.IWorldOutboundSink? sink = null, ITreasureHuntStore? hunts = null)
+        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, Carbon.Abstractions.World.Sinks.IWorldOutboundSink? sink = null, ITreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
         {
+            _ids = new()
+            {
+                [Owner] = fixedIds ? new Guid("00000000-0000-0000-0000-000000000081") : Guid.NewGuid(),
+                [Other] = fixedIds ? new Guid("00000000-0000-0000-0000-000000000082") : Guid.NewGuid(),
+            };
             _hunts = hunts;
+            _fields = fields;
             _weatherOn = weather;
             _plotLimit = plotLimit;
             _stores = stores;
@@ -833,7 +861,7 @@ public sealed partial class FarmingWorldTests
                 ChunkDeltaStore = _stores?.ChunkDeltas ?? this.Chunks,
                 CharacterStore = _stores?.Characters ?? this.Characters,
                 FarmPlots = _stores?.FarmPlots ?? this.Store,
-                Farming = rules,
+                Farming = _fields ? rules : null,
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
                 Weather = _weatherOn ? this.Weather : null,
                 Time = this.Clock,

@@ -11,44 +11,42 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.Chat;
 
 /// <summary>
-/// Reads and writes the moderation of the characters in chat (ADR-058). A read that failed is tried again after a pause,
-/// also for a character who left with changes; nothing is written before a read succeeded.
+/// The moderation of the characters in chat (ADR-058): reads it, writes it and answers for what the store does not hold
+/// yet. A character's entry is kept until the store holds its newest state, so a later read never takes an older row.
+/// One write per character runs at a time. A read or a write that failed is tried again after a pause; nobody waits for
+/// that, and nothing is written before a read succeeded.
 /// </summary>
 /// <param name="store">Saved block lists and mutes, or <see langword="null"/> to keep them in memory only.</param>
-/// <param name="time">Clock of the pause between two reads.</param>
+/// <param name="time">Clock of the pause between two tries.</param>
 /// <param name="logger">Store failures.</param>
 /// <param name="loaded">Told when a character's saved row was applied.</param>
 internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvider time, ILogger logger, Action<ChatModeration> loaded)
 {
-    private static readonly TimeSpan s_retryPause = TimeSpan.FromSeconds(5);
-
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, Entry> _entries = [];
 
     /// <summary>Gets the moderation of a character who entered chat, reading it unless that runs or is done.</summary>
     public ChatModeration Open(Guid characterId)
     {
-        Entry? entry;
-        bool isNew;
+        Entry entry;
+        bool read = false;
         lock (_gate)
         {
-            isNew = !_entries.TryGetValue(characterId, out entry);
-            entry ??= new Entry(new ChatModeration(characterId));
+            entry = this.EntryLocked(characterId);
             entry.Members++;
-            if (isNew)
+            if (store is null)
             {
-                _entries[characterId] = entry;
-                entry.IsLoading = store is not null;
-                if (store is null)
-                {
-                    _ = entry.Moderation.Apply(null);
-                }
+                _ = entry.Moderation.Apply(null);
+            }
+            else if (!entry.IsLoading && !entry.Moderation.IsLoaded)
+            {
+                read = entry.IsLoading = true;
             }
         }
 
-        if (isNew && store is not null)
+        if (read)
         {
-            _ = this.LoadAsync(store, entry);
+            _ = this.LoadAsync(store!, entry);
         }
 
         return entry.Moderation;
@@ -67,21 +65,133 @@ internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvid
         }
     }
 
-    /// <summary>Writes a character's row, when the saved one was read.</summary>
-    public async Task SaveAsync(ChatModeration moderation)
+    /// <summary>
+    /// Gets what counts for a character, online or not: what is held here, on top of the saved row when that was not read.
+    /// </summary>
+    /// <exception cref="Exception">The row had to be read and the store failed.</exception>
+    public async Task<ChatModerationRecord> ReadAsync(Guid characterId)
     {
-        if (store is null || moderation.ToRecord() is not { } record)
+        Entry entry;
+        lock (_gate)
         {
-            return;
+            // Held across the read, so what changes meanwhile is not forgotten before it is looked at.
+            entry = this.EntryLocked(characterId);
+            entry.Readers++;
         }
 
         try
         {
-            await store.SaveAsync(record).ConfigureAwait(false);
+            ChatModerationRecord? saved = store is null || entry.Moderation.IsLoaded
+                ? null
+                : await store.LoadAsync(characterId).ConfigureAwait(false);
+            return entry.Moderation.Over(saved);
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        finally
         {
-            logger.StoreFailed(ex, "Chat moderation", moderation.CharacterId);
+            lock (_gate)
+            {
+                entry.Readers--;
+                this.ForgetLocked(entry);
+            }
+        }
+    }
+
+    /// <summary>Writes a character's changes, when the saved row was read.</summary>
+    /// <returns>A task that completes once a write of them was tried, or at once while a failed one waits.</returns>
+    public Task SaveAsync(ChatModeration moderation)
+    {
+        // Changes made before the row was read are written by the read.
+        if (store is null || !moderation.IsLoaded)
+        {
+            return Task.CompletedTask;
+        }
+
+        Entry? entry;
+        TaskCompletionSource attempt;
+        lock (_gate)
+        {
+            if (!moderation.HasUnsavedChanges)
+            {
+                return Task.CompletedTask;
+            }
+
+            if (!_entries.TryGetValue(moderation.CharacterId, out entry))
+            {
+                _entries[moderation.CharacterId] = entry = new Entry(moderation);
+            }
+
+            if (entry.Moderation != moderation || entry.IsPausing)
+            {
+                return Task.CompletedTask;
+            }
+
+            attempt = entry.NextAttempt ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (entry.IsWriting)
+            {
+                return attempt.Task;
+            }
+
+            entry.IsWriting = true;
+        }
+
+        _ = this.WriteAsync(store, entry);
+        return attempt.Task;
+    }
+
+    private async Task WriteAsync(IChatModerationStore to, Entry entry)
+    {
+        ChatModeration moderation = entry.Moderation;
+        bool done = false;
+        while (!done)
+        {
+            TaskCompletionSource? attempt;
+            lock (_gate)
+            {
+                attempt = entry.NextAttempt;
+                entry.NextAttempt = null;
+            }
+
+            bool written = false;
+            try
+            {
+                ChatModerationRecord record = moderation.ToRecord(out long revision)!;
+                await to.SaveAsync(record).ConfigureAwait(false);
+                moderation.MarkStored(revision);
+                written = true;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                logger.StoreFailed(ex, "Chat moderation", moderation.CharacterId);
+            }
+
+            TaskCompletionSource? later = null;
+            lock (_gate)
+            {
+                done = written && !moderation.HasUnsavedChanges;
+                entry.IsPausing = !written;
+                if (done || !written)
+                {
+                    later = entry.NextAttempt;
+                    entry.NextAttempt = null;
+                }
+
+                if (done)
+                {
+                    entry.IsWriting = false;
+                    this.ForgetLocked(entry);
+                }
+            }
+
+            _ = attempt?.TrySetResult();
+            _ = later?.TrySetResult();
+            if (!written)
+            {
+                await Task.Delay(StoreRetry.Pause, time).ConfigureAwait(false);
+                lock (_gate)
+                {
+                    entry.IsPausing = false;
+                }
+            }
         }
     }
 
@@ -112,7 +222,7 @@ internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvid
                 }
             }
 
-            await Task.Delay(s_retryPause, time).ConfigureAwait(false);
+            await Task.Delay(StoreRetry.Pause, time).ConfigureAwait(false);
         }
 
         loaded(moderation);
@@ -128,10 +238,21 @@ internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvid
         }
     }
 
-    // Kept while a member is in chat, and while a read still has changes to carry to the store.
+    private Entry EntryLocked(Guid characterId)
+    {
+        if (!_entries.TryGetValue(characterId, out Entry? entry))
+        {
+            _entries[characterId] = entry = new Entry(new ChatModeration(characterId));
+        }
+
+        return entry;
+    }
+
+    // Kept while somebody uses it, and while the store does not hold its changes.
     private void ForgetLocked(Entry entry)
     {
-        if (entry.Members == 0 && !entry.IsLoading)
+        if (entry.Members == 0 && entry.Readers == 0 && !entry.IsLoading && !entry.IsWriting &&
+            (store is null || !entry.Moderation.HasUnsavedChanges))
         {
             _ = _entries.Remove(entry.Moderation.CharacterId);
         }
@@ -143,6 +264,16 @@ internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvid
 
         public int Members { get; set; }
 
+        public int Readers { get; set; }
+
         public bool IsLoading { get; set; }
+
+        public bool IsWriting { get; set; }
+
+        /// <summary>Gets or sets whether a write failed and the next one waits for the pause.</summary>
+        public bool IsPausing { get; set; }
+
+        /// <summary>Gets or sets what completes when the next write was tried.</summary>
+        public TaskCompletionSource? NextAttempt { get; set; }
     }
 }
