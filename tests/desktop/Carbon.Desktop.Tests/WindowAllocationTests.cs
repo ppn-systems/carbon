@@ -387,11 +387,12 @@ public sealed class WindowAllocationTests : IDisposable
         long unchanged = this.Allocated(() => this.DrawCodex(state));
 
         this.Discover(101U);
-        long before = GC.GetAllocatedBytesForCurrentThread();
+        AllocationWindow window = AllocationProbe.Start();
         this.DrawCodex(state);
+        AllocationResult changed = window.Stop(1);
 
         unchanged.Should().Be(0L);
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BePositive("the row and the kill count are written again");
+        changed.Bytes.Should().BePositive("the row and the kill count are written again");
     }
 
     [Fact]
@@ -933,28 +934,8 @@ public sealed class WindowAllocationTests : IDisposable
         codex.OnStatus(status);
     }
 
-    // The smallest of several runs of frames: a runtime tier-up may allocate once on the measuring thread.
-    private long Allocated(Action frame)
-    {
-        for (int i = 0; i < 20; i++)
-        {
-            frame();
-        }
-
-        long smallest = long.MaxValue;
-        for (int round = 0; round < 5; round++)
-        {
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 10; i++)
-            {
-                frame();
-            }
-
-            smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
-        }
-
-        return smallest;
-    }
+    // What 50 frames allocate once the window is in steady state.
+    private long Allocated(Action frame) => AllocationProbe.Measure(50, warmupIterations: 50, _ => frame()).Bytes;
 
     private void DrawCodex(CodexModalState state) =>
         _codex.Render(_sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, _world, null, state, Width, Height, null, 0f);

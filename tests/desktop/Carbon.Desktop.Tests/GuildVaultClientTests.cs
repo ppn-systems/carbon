@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
@@ -9,6 +8,7 @@ using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using NSubstitute;
 using Xunit;
 
@@ -82,13 +82,9 @@ public sealed class GuildVaultClientTests
         labels.Refresh(vault, -1, inventory, null, 0f);
         Assert.Single(labels.Log.ToArray());
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 100; i++)
-        {
-            labels.Refresh(vault, -1, inventory, null, 0f);
-        }
+        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ => labels.Refresh(vault, -1, inventory, null, 0f));
 
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.True(window.Bytes == 0L, window.ToString());
     }
 
     [Fact]

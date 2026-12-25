@@ -17,6 +17,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Construction;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -76,13 +77,9 @@ public sealed class NearbyStorageDesktopTests
         ChestSession session = new(() => null, static (_, _, _) => { });
         session.WatchStorage(StorageWatchPurpose.None);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int frame = 0; frame < 100; frame++)
-        {
-            session.WatchStorage(StorageWatchPurpose.None);
-        }
+        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ => session.WatchStorage(StorageWatchPurpose.None));
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
     }
 
     [Fact]

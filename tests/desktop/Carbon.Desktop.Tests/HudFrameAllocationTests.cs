@@ -70,23 +70,24 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
         }
 
         // A countdown writes a new text when its second turns, so the quietest of three runs is what every frame costs.
-        long bytes = long.MaxValue;
+        AllocationResult? quietest = null;
         long draws = 0L;
         for (int run = 0; run < 3; run++)
         {
-            long before = GC.GetAllocatedBytesForCurrentThread();
             long drawsBefore = device.DrawCallCount;
+            AllocationWindow measured = AllocationProbe.Start();
             for (int frame = 0; frame < Frames; frame++)
             {
                 Frame();
             }
 
+            quietest = AllocationProbe.Quieter(quietest, measured.Stop(Frames));
             draws = (device.DrawCallCount - drawsBefore) / Frames;
-            bytes = Math.Min(bytes, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
-        output.WriteLine($"{window}: bytes per frame {bytes / (double)Frames}, draws per frame {draws}");
-        _ = bytes.Should().Be(0L);
+        AllocationResult result = quietest!.Value;
+        output.WriteLine($"{window}: bytes per frame {result.BytesPerIteration}, draws per frame {draws}");
+        _ = result.Bytes.Should().Be(0L, result.ToString());
         _ = draws.Should().BeLessThanOrEqualTo(drawCeiling);
     }
 
