@@ -120,6 +120,23 @@ public sealed class RoofRendererTests
             "a front lies under its roof");
     }
 
+    [Fact]
+    public void The_yard_seen_from_inside_is_dim_and_not_black()
+    {
+        (Houses houses, BuildingGrid grid, float tile) = NewVillageWithGrid();
+        houses.Place.Follow(grid, Centre(12, 12, tile), 1f);
+        using GeometryCapture capture = new();
+        RectangleF view = new(0f, 0f, 40f * tile, 30f * tile);
+
+        IReadOnlyList<VertexColor> drawn = capture.Draw(batch => houses.Mask.Draw(batch, grid, 1f, in view, stepped: true));
+        IReadOnlyList<VertexColor> low = capture.Draw(batch => houses.Mask.Draw(batch, grid, 1f, in view, stepped: false));
+
+        static uint Dusk(byte alpha) => new ColorRgba(0x0F, 0x17, 0x2A, alpha).PackedValue;
+        drawn.Select(v => v.Color).Distinct().Should().BeEquivalentTo([Dusk(50), Dusk(100), Dusk(150)]);
+        low.Select(v => v.Color).Distinct().Should().Equal(Dusk(150));
+        drawn.Count.Should().BeLessThanOrEqualTo(1200);
+    }
+
     // Village lights at night (ADR-041): every room glows softly, light spills out of front doors, and a smithy's stove
     // burns as a forge fire.
     [Fact]

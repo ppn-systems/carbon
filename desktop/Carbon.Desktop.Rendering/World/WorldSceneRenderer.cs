@@ -632,7 +632,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             float minLine = _geometryBatch.MinLineThickness;
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(viewProj);
-            _houses.Mask.Draw(_geometryBatch, chunkWorld.Buildings, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
+            _houses.Mask.Draw(_geometryBatch, chunkWorld.Buildings, cameraRig.InteriorBlend, new RectangleF(minX, minY, maxX - minX, maxY - minY), this.Quality != GraphicsQuality.Low);
             _geometryBatch.End();
             _geometryBatch.MinLineThickness = minLine;
         }
@@ -973,17 +973,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
+    // Clouds, rain, splashes and fireflies.
     private void DrawWeatherOverlay(CameraRig2D cameraRig, Contracts.Common.WorldKind kind, in SkyFrame sky, float minX, float minY, float maxX, float maxY)
     {
         if (kind != Contracts.Common.WorldKind.Dungeon && cameraRig.InteriorBlend < 0.5f)
         {
             _sky.Overhead.Draw(_geometryBatch, in sky, minX, minY, maxX, maxY, birds: kind != Contracts.Common.WorldKind.TownHub);
-        }
-
-        if (cameraRig.InteriorBlend > 0.01f)
-        {
-            DrawInteriorRoomMask(_geometryBatch, cameraRig.InteriorRoom, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
         }
     }
 

@@ -88,32 +88,32 @@ public sealed class RoofFingerprintTests
 
     private static readonly Dictionary<string, (int Vertices, ulong Picture, int Lights, ulong Glow)> s_expected = new()
     {
-        ["shingle"] = (27728, 0x5D2A3BC465B36FF5UL, 90, 0xFED7E8F717BD3EFDUL),
-        ["shingle_snow"] = (28256, 0x7F49441A6BFCAA85UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["shingle"] = (31808, 0xBB838E079EAF9D95UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["shingle_snow"] = (32336, 0x83295E67A93CF9C5UL, 90, 0xFED7E8F717BD3EFDUL),
         ["shingle_irregular"] = (35640, 0x33CCA767D2ABC3D9UL, 98, 0x62BB4CAD50B61265UL),
         ["shingle_irregular_snow"] = (35820, 0x23C7C0D43D6FFE65UL, 98, 0x11A464D4B5F03A95UL),
-        ["thatch"] = (28752, 0x75CF5C3B8E434FF5UL, 90, 0x4F84B0EAAC2AD031UL),
-        ["thatch_snow"] = (25056, 0x654124CAA15A02A5UL, 90, 0x1F3D0CC441254809UL),
+        ["thatch"] = (32832, 0x13DE64DA5DB372D5UL, 90, 0x4F84B0EAAC2AD031UL),
+        ["thatch_snow"] = (29136, 0xC74C08C564E772E5UL, 90, 0x1F3D0CC441254809UL),
         ["thatch_irregular"] = (34960, 0xEA4993DB5A3B93E5UL, 98, 0x69CC570D49BB1FD5UL),
         ["thatch_irregular_snow"] = (35400, 0xE9B09840A50A061DUL, 98, 0x69CC570D49BB1FD5UL),
-        ["slate"] = (28248, 0x6C027B2FC453C245UL, 90, 0xF8A0694626BA6FF1UL),
-        ["slate_snow"] = (24464, 0xCD9237A2A0F2BCD5UL, 84, 0x99D6726C2DF51365UL),
+        ["slate"] = (32328, 0x7FE84B13F1DA3685UL, 90, 0xF8A0694626BA6FF1UL),
+        ["slate_snow"] = (28544, 0x512A033D850135F5UL, 84, 0x99D6726C2DF51365UL),
         ["slate_irregular"] = (38220, 0x3030D6D43B119ED5UL, 98, 0x9011452F4327D2A5UL),
         ["slate_irregular_snow"] = (37880, 0xB9D13AF2E613A7A5UL, 92, 0x80FF4C39D95A83E5UL),
-        ["clay"] = (10304, 0x2759C0F77566E365UL, 90, 0xFED7E8F717BD3EFDUL),
-        ["clay_snow"] = (11304, 0x680E1F2123D5CF25UL, 90, 0xF8A0694626BA6FF1UL),
+        ["clay"] = (14384, 0xE86ACE032865F025UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["clay_snow"] = (15384, 0xD44B3AD4D1559A65UL, 90, 0xF8A0694626BA6FF1UL),
         ["clay_irregular"] = (35040, 0x9F0733CC8CBA34B1UL, 98, 0x62BB4CAD50B61265UL),
         ["clay_irregular_snow"] = (35300, 0xCFDC40B1D35BB7D9UL, 98, 0x69CC570D49BB1FD5UL),
-        ["metal"] = (29040, 0xB992AA582C0E4D95UL, 90, 0x1F3D0CC441254809UL),
-        ["metal_snow"] = (23552, 0x9A04035FFE263995UL, 90, 0xFED7E8F717BD3EFDUL),
+        ["metal"] = (33120, 0x9C5CA09B666D77F5UL, 90, 0x1F3D0CC441254809UL),
+        ["metal_snow"] = (27632, 0xF4F5329FE6E8D1B5UL, 90, 0xFED7E8F717BD3EFDUL),
         ["metal_irregular"] = (35800, 0x3D4899D60BA6F219UL, 98, 0x69CC570D49BB1FD5UL),
         ["metal_irregular_snow"] = (36000, 0xE298CA3170362A5DUL, 98, 0x62BB4CAD50B61265UL),
-        ["smithy"] = (28496, 0xFE79391E09673635UL, 90, 0x2240EFF7053C2465UL),
-        ["store_open_door"] = (22500, 0x0FFE272F25CE1B69UL, 78, 0x89FE13FBAA3FCEA5UL),
-        ["tall"] = (28000, 0x8E29BB5010E72AC5UL, 74, 0x26058DAF2C3084F5UL),
-        ["neighbours"] = (31584, 0x272BEC87C564E145UL, 126, 0xD52BAD1343E55205UL),
-        ["hall"] = (41904, 0x63979B2D7420C7A5UL, 126, 0x48D0B26C49364375UL),
-        ["hall_slate_irregular_snow"] = (39824, 0xC5E8C93CD6771055UL, 90, 0x1C95D45A4D7672EDUL),
+        ["smithy"] = (32576, 0x668BD3FB30836655UL, 90, 0x2240EFF7053C2465UL),
+        ["store_open_door"] = (26580, 0xA7241E053A03AC49UL, 78, 0x89FE13FBAA3FCEA5UL),
+        ["tall"] = (34000, 0xBEC66FDD3EC99465UL, 74, 0x26058DAF2C3084F5UL),
+        ["neighbours"] = (34944, 0xE248AC97D8726831UL, 126, 0xD52BAD1343E55205UL),
+        ["hall"] = (46704, 0xD7526BCAE3F8BBEDUL, 126, 0x48D0B26C49364375UL),
+        ["hall_slate_irregular_snow"] = (48944, 0x650D8C530513C2F5UL, 90, 0x1C95D45A4D7672EDUL),
     };
 
     public static TheoryData<int> Houses()
@@ -287,7 +287,7 @@ public sealed class RoofFingerprintTests
             _houses.Opacity.Follow(new RectangleF(player.X - 11f, player.Y - 29f, 22f, 36f), 0f, reduceMotion: true);
             _houses.Renderer.DrawShadows(batch, 0f, 0f, View, View, in sun);
             RoofDrawing.DrawAll(_houses, batch, grid, View, View, 1.3f, night, in sun);
-            _houses.Mask.Draw(batch, grid, blend, 0f, 0f, View, View);
+            _houses.Mask.Draw(batch, grid, blend, new RectangleF(0f, 0f, View, View), stepped: sun.Length > 0f);
         }
 
         public List<PointLight> Lights(float night)

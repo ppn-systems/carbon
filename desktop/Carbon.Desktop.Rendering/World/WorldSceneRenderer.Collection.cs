@@ -384,30 +384,6 @@ public sealed partial class WorldSceneRenderer
         }
     }
 
-    private static void DrawInteriorRoomMask(GeometryBatch batch, RectangleF room, float interiorBlend, float minX, float minY, float maxX, float maxY)
-    {
-        const float pad = 4f;
-        float left = room.X - pad;
-        float right = room.X + room.Width + pad;
-        float topY = room.Y - pad;
-        float bottom = room.Y + room.Height + pad;
-        ColorRgba dim = new(6, 8, 14, (byte)(225f * interiorBlend));
-        float bigL = minX - 64f;
-        float bigT = minY - 64f;
-        float bigR = maxX + 64f;
-        float bigB = maxY + 64f;
-        batch.FillRectangle(new RectangleF(bigL, bigT, bigR - bigL, topY - bigT), dim);
-        batch.FillRectangle(new RectangleF(bigL, bottom, bigR - bigL, bigB - bottom), dim);
-        batch.FillRectangle(new RectangleF(bigL, topY, left - bigL, bottom - topY), dim);
-        batch.FillRectangle(new RectangleF(right, topY, bigR - right, bottom - topY), dim);
-
-        ColorRgba edge = new(6, 8, 14, (byte)(90f * interiorBlend));
-        batch.FillRectangle(new RectangleF(left, topY, right - left, 6f), edge);
-        batch.FillRectangle(new RectangleF(left, bottom - 6f, right - left, 6f), edge);
-        batch.FillRectangle(new RectangleF(left, topY, 6f, bottom - topY), edge);
-        batch.FillRectangle(new RectangleF(right - 6f, topY, 6f, bottom - topY), edge);
-    }
-
     private readonly record struct DestroyedPropRenderItem(in MapProp Prop);
 
     private enum GroundItemKind : byte
