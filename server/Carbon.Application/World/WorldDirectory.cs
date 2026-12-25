@@ -984,6 +984,19 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
             }
         }
 
+        // Achievements are counted apart from the worlds: a world that fails does not lose them.
+        if (_achievements is { } achievements)
+        {
+            try
+            {
+                await achievements.FlushAsync(ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                (failures ??= []).Add(ex);
+            }
+        }
+
         if (failures is not null)
         {
             ct.ThrowIfCancellationRequested();
@@ -992,12 +1005,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
                 ExceptionDispatchInfo.Capture(failures[0]).Throw();
             }
 
-            throw new AggregateException("Several worlds were not saved.", failures);
-        }
-
-        if (_achievements is { } achievements)
-        {
-            await achievements.FlushAsync(ct).ConfigureAwait(false);
+            throw new AggregateException("Not everything was saved.", failures);
         }
     }
 
