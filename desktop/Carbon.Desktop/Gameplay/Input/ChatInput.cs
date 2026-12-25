@@ -14,15 +14,28 @@ using Carbon.Desktop.Input;
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>The chat panel's and the Social panel's per-frame input.</summary>
-internal sealed class ChatInput(
-    IWorldSession session,
-    ChatElement chatPanel,
-    SocialWindow socialWindow,
-    HudUiState hudState,
-    DuelInteraction duels,
-    GuildWarInteraction guildWars,
-    PartyInteraction party)
+internal sealed class ChatInput
 {
+    private readonly IWorldSession _session;
+    private readonly ChatElement _chatPanel;
+    private readonly SocialWindow _socialWindow;
+    private readonly HudUiState _hudState;
+
+    public ChatInput(
+        IWorldSession session,
+        ChatElement chatPanel,
+        SocialWindow socialWindow,
+        HudUiState hudState,
+        DuelInteraction duels,
+        GuildWarInteraction guildWars,
+        PartyInteraction party)
+    {
+        _session = session;
+        _chatPanel = chatPanel;
+        _socialWindow = socialWindow;
+        _hudState = hudState;
+        chatPanel.Connect(new ChatSessionActions(session, hudState, duels, guildWars, party));
+    }
 
     /// <summary>
     /// Chat input (ADR-058): drains pushed lines, Enter sends the input line (and opens it on the Whisper tab), a held Backspace repeats (<see cref="TextEntry"/> takes the press),
@@ -32,33 +45,33 @@ internal sealed class ChatInput(
     /// <returns><see langword="true"/> when the chat panel used this frame's left click.</returns>
     public bool Route(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
     {
-        ChatPanelState chat = hudState.Chat;
-        chatPanel.Update(session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, session, hudState.IsSingleplayer ? null : session.Social);
-        if (!hudState.IsSingleplayer)
+        ChatPanelState chat = _hudState.Chat;
+        _chatPanel.Update(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, _session, _hudState.IsSingleplayer ? null : _session.Social);
+        if (!_hudState.IsSingleplayer)
         {
-            socialWindow.Update(
-                session.Social,
-                session.ActiveCharacterName,
+            _socialWindow.Update(
+                _session.Social,
+                _session.ActiveCharacterName,
                 dt,
-                session.Chat,
-                session.LocalPlayerGold);
+                _session.Chat,
+                _session.LocalPlayerGold);
         }
 
-        bool usedClick = input.LeftClickPressed && hudState.IsVisible &&
-            chatPanel.HandleChatClick(session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer ? null : session.PlayerTrade, hudState.IsSingleplayer || party is null ? null : party.Send);
-        if (chat.IsTyping)
+        bool usedClick = input.LeftClickPressed && _hudState.IsVisible &&
+            _chatPanel.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight);
+        if (chat.InputLine.IsTyping)
         {
-            chatPanel.HandleTypingKeys(session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
-            if (input.ConfirmPressed && !TrySubmitTrust(chat, session))
+            _chatPanel.HandleTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
+            if (input.ConfirmPressed && !TrySubmitTrust(chat, _session))
             {
-                chatPanel.Submit(session.Chat, session.LocalPlayerDiamonds, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer || duels is null ? null : duels.InviteByName, hudState.IsSingleplayer || guildWars is null ? null : guildWars.Challenge, hudState.IsSingleplayer || party is null ? null : party.Send);
+                _chatPanel.Submit(_session.Chat, _session.LocalPlayerDiamonds);
             }
         }
-        else if (input.ConfirmPressed && this.OpensOnEnter(chat) && session.LocalDeath is null)
+        else if (input.ConfirmPressed && this.OpensOnEnter(chat) && _session.LocalDeath is null)
         {
             chat.BeginTypingOnTab();
         }
-        else if (input.ChatPressed && !hudState.HasActiveModal && !hudState.IsCapturingText && session.LocalDeath is null)
+        else if (input.ChatPressed && !_hudState.HasActiveModal && !_hudState.IsCapturingText && _session.LocalDeath is null)
         {
             chat.BeginCommandTyping();
         }
@@ -68,7 +81,7 @@ internal sealed class ChatInput(
 
     // Elsewhere only "/" opens the input line; the Whisper tab also takes Enter, to answer.
     private bool OpensOnEnter(ChatPanelState chat) =>
-        chat.ActiveTab == ChatTab.Whisper && !hudState.HasActiveModal && !hudState.IsCapturingText;
+        chat.View.Tab == ChatTab.Whisper && !_hudState.HasActiveModal && !_hudState.IsCapturingText;
 
     /// <summary>
     /// Sends the line when it is <c>/trust</c> or <c>/untrust</c>: a building request, which the chat panel cannot send.
@@ -76,13 +89,13 @@ internal sealed class ChatInput(
     /// <returns><see langword="true"/> when it was one of them.</returns>
     internal static bool TrySubmitTrust(ChatPanelState chat, IWorldSession session)
     {
-        if (!BuildTrustCommand.TryParse(chat.Input, out string name, out bool allow))
+        if (!BuildTrustCommand.TryParse(chat.Draft.Text, out string name, out bool allow))
         {
             return false;
         }
 
-        string typed = chat.TakeInput();
-        chat.ScrollRows = 0;
+        string typed = chat.InputLine.Take();
+        chat.View.ToNewest();
         chat.History.Record(typed);
         _ = session.TryUpdateBuildPermission(name, allow);
         return true;

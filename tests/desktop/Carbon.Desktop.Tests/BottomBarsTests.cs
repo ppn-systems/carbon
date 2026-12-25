@@ -254,7 +254,7 @@ public sealed class BottomBarsTests : IDisposable
 
         state.BeginTyping();
         state.Step(0.016f, hovered: false);
-        state.CancelTyping();
+        state.InputLine.Cancel();
         state.Step(1f, hovered: false);
 
         chip.Unread.Should().Be(0);
@@ -263,12 +263,13 @@ public sealed class BottomBarsTests : IDisposable
     [Fact]
     public void Step_TheBoxCloses_TheScrollGoesBackToTheNewestRow()
     {
-        ChatPanelState state = new() { ScrollRows = 4 };
+        ChatPanelState state = new();
+        state.View.Scroll(4);
 
         state.Step(0.016f, hovered: true);
-        state.ScrollRows.Should().Be(4);
+        state.View.ScrollRows.Should().Be(4);
         state.Step(0.016f, hovered: false);
-        state.ScrollRows.Should().Be(0);
+        state.View.ScrollRows.Should().Be(0);
     }
 
     [Fact]
@@ -279,7 +280,7 @@ public sealed class BottomBarsTests : IDisposable
         state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.TradeInvite, Args = ["Ann"], NoticeId = 7U });
         ChatLine later = new() { Channel = ChatChannel.World, SenderName = "Bao", Text = "hi" };
         state.Add(later);
-        state.Step(ChatPanelState.IdleFadeSeconds + ChatPanelState.FadeSeconds + 1f, hovered: false);
+        state.Step(ChatBox.IdleFadeSeconds + ChatBox.FadeSeconds + 1f, hovered: false);
         widget.EnsureRows(static text => text.Length * 7f, 340f);
         RectangleF panel = ChatPanelLayout.GetPanelRect(1280, 720);
 
@@ -288,7 +289,7 @@ public sealed class BottomBarsTests : IDisposable
         widget.Quiet.DistanceOf(0).Should().Be(1, "the faded line under the offer leaves its gap");
         RectangleF buttons = widget.Quiet.GetRowRect(in panel, 0);
         state.Step(0.016f, hovered: true);
-        RectangleF log = ChatPanelLayout.GetLogRect(widget.RestingBoxRect(1280, 720));
+        RectangleF log = ChatPanelLayout.GetLogRect(ChatPanelLayout.GetBoxRect(in panel, widget.Rows.Count * 14f));
         RectangleF accept = ChatLogPainter.GetOfferButtonRect(in log, buttons.Y, accept: true);
         RecordingAnswers session = new();
         widget.HandleClick(session, new Vector2(accept.X + 5f, accept.Y + 5f), 1280, 720).Should().BeTrue();

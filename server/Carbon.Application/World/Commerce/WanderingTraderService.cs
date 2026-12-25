@@ -167,19 +167,26 @@ internal sealed class WanderingTraderService
         village.ArrivesAt = arrivesAt;
     }
 
+    // One notice at a time (ADR-089 D3): whoever first comes in the last minutes hears only that the trader is leaving.
     private void Notify(Village village, PlayerState state, long now, ulong tick)
     {
         Guid character = state.SourceCharacter.Id;
-        if (village.Told.Add(character))
+        long left = village.DepartsAt - now;
+        if (left > WanderingSchedule.WarningSeconds)
         {
-            this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderArrived, village.Args, tick);
+            if (village.Told.Add(character))
+            {
+                this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderArrived, village.Args, tick);
+            }
         }
-
-        if (village.DepartsAt - now <= WanderingSchedule.WarningSeconds && village.Warned.Add(character))
+        else if (village.Warned.Add(character))
         {
-            this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderLeaving, village.Args, tick);
+            this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderLeaving, [.. village.Args, MinutesLeft(left)], tick);
         }
     }
+
+    // Whole minutes, rounded up as the world boss counts them; "0" stands for less than one.
+    private static string MinutesLeft(long seconds) => (seconds < 60L ? 0L : (seconds + 59L) / 60L).ToString(CultureInfo.InvariantCulture);
 
     private void Queue(ulong connectionId, SystemNoticeKind kind, string[] args, ulong tick)
     {
