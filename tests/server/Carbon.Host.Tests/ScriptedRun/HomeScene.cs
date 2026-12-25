@@ -46,7 +46,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
     public async Task PlayAsync(ICollection<string> marks)
     {
         ScriptNotices notices = new(_services);
-        PartyService parties = new(new PartyRules(), _services, notices, time: clock);
+        PartyParts parties = new(new PartyRules(), _services, notices, static _ => "skyhaven", time: clock);
         AchievementBook book = new(AchievementCatalog.Embedded);
         AchievementAnnouncer announcer = new(_services, notices);
         AchievementStorage storage = new(book, announcer, AchievementCatalog.Embedded, new InMemoryAchievementStore());
@@ -61,7 +61,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
             Time = clock,
         });
         world.Achievements = achievements;
-        world.Parties = parties;
+        world.Parties = parties.Roster;
         world.Notices = notices;
         ScriptStage stage = new(clock, world.StepFixedTick, answered: _services.Flush);
 
@@ -87,7 +87,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         {
             text.Note("enter", world.TryEnterWorld(connection, record));
             _services.Flush();
-            parties.OnPlayerEntered(connection, record.Id, record.Name, connection);
+            parties.Presence.OnPlayerEntered(connection, record.Id, record.Name, connection);
             _services.Flush();
             achievements.OnPlayerEntered(connection, record.Id, record.Name, ScriptStage.State(world, connection).Session.PlayerNetworkId);
             await storage.FlushAsync().ConfigureAwait(false);
@@ -97,7 +97,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         await world.WaitForCodexHydrationAsync().ConfigureAwait(false);
         await world.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(false);
         stage.Step(4);
-        parties.Command(Keeper, PartyAction.Invite, "Friend");
+        parties.Service.Command(Keeper, PartyAction.Invite, "Friend");
         _services.Flush();
         notices.Answer(Friend, accept: true);
         _services.Flush();

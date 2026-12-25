@@ -25,6 +25,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Host;
+using Carbon.Host.Composition;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
@@ -114,12 +115,12 @@ public sealed class KickedReconnectTests
 
         RoleCommandAuthorization authorization = new(RoleCatalog.CreateDefault());
         ConnectionRoleTracker roles = new(authorization);
-        ChatService chat = new(new ChatRules(), Substitute.For<IChatOutboundSink>(), world, null, () => world.CurrentTick);
+        ChatParts chat = new(new ChatRules(), Substitute.For<IChatOutboundSink>(), null, () => world.CurrentTick);
         CommandDispatcher commands = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
-            Roster = chat,
-            ChatModeration = chat,
+            Roster = chat.Roster,
+            ChatModeration = chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
             Authorization = authorization,
             RoleTracker = roles,
@@ -135,10 +136,10 @@ public sealed class KickedReconnectTests
             transports,
             NullLogger.Instance,
             GameConfigStore.Load(RepositoryPaths.ConfigDirectory),
-            chat: chat,
+            chat: new ChatRequestPorts(chat.Router(world), chat.BlockLists, chat.Answers),
             roleTracker: roles,
             commandDispatcher: commands,
-            commandRoster: chat,
+            commandRoster: chat.Roster,
             commandAnswers: new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance));
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });
@@ -176,7 +177,7 @@ public sealed class KickedReconnectTests
             client.IsAuthenticated.Should().BeTrue();
             // A lone world has no presence fan-out; the host's directory is what puts a player on the roster.
             PlayerState state = world.Players.Values.Single();
-            chat.OnPlayerEntered(state.Session.ConnectionId, id, "hero", state.Session.PlayerNetworkId);
+            chat.Presence.OnPlayerEntered(state.Session.ConnectionId, id, "hero", state.Session.PlayerNetworkId);
 
             await scenario(new LiveClient(client, RunAsync, RunUntilAsync, notices, commands, authorization, auth, transports, state.Session.ConnectionId)).ConfigureAwait(true);
         }

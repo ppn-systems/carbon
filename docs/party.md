@@ -71,4 +71,4 @@ the sender does not see them.
 
 `PartyCommand` (`0x500A`, client to server), `PartyStatus` (`0x5020`, the roster), `PartyVitals` (`0x5021`, one
 member's numbers), `PartyPing` (`0x500C`, client to server) and `PartyPingShown` (`0x5024`). The rules above live in
-`PartyRules`, `PartyRewardSplit` and `PartyService`; the limits of pings are in `SocialLimits`.
+`PartyRules`, `PartyRewardSplit`, `Party` and `PartyBook`, with `PartyService` taking the requests; the limits of pings are in `SocialLimits`.

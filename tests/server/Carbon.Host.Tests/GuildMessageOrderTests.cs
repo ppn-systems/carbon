@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
@@ -266,21 +265,21 @@ public sealed class GuildMessageOrderTests
     {
         private static readonly string[] s_names = ["Ann", "Bob", "Cid", "Dee"];
         private readonly Dictionary<Guid, string> _ids = [];
-        private readonly ChatService _chat;
+        private readonly ChatParts _chat;
         private uint _offer;
 
         public Script()
         {
             Recorder recorder = new(this);
             TimeProvider time = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
-            _chat = new ChatService(new ChatRules(), recorder, Substitute.For<INearbyPlayerQuery>(), null, () => 7UL, time);
+            _chat = new ChatParts(new ChatRules(), recorder, null, () => 7UL, time);
             this.Social = new SocialService(
-                new SocialRules(), recorder, _chat, new ChatProfanityMask([]), recorder, () => 0L, _chat, Substitute.For<IGoldFeeCollector>(), time);
+                new SocialRules(), recorder, _chat.Notices, new ChatProfanityMask([]), recorder, () => 0L, _chat.BlockLists, Substitute.For<IGoldFeeCollector>(), time);
             for (int i = 0; i < s_names.Length; i++)
             {
                 Guid id = new(i + 1, 0, 0, new byte[8]);
                 _ids[id] = s_names[i];
-                _chat.OnPlayerEntered((ulong)(i + 1), id, s_names[i], (ulong)(101 + i));
+                _chat.Presence.OnPlayerEntered((ulong)(i + 1), id, s_names[i], (ulong)(101 + i));
                 this.Social.OnPlayerEntered((ulong)(i + 1), id, s_names[i], (ulong)(101 + i));
             }
         }
@@ -298,7 +297,7 @@ public sealed class GuildMessageOrderTests
 
         public async Task AcceptOfferAsync(ulong who)
         {
-            _chat.Answer(who, _offer, accept: true);
+            _chat.Answers.Answer(who, _offer, accept: true);
             await this.Social.FlushAsync().ConfigureAwait(true);
         }
 

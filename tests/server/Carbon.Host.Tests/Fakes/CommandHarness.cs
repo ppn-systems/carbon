@@ -63,7 +63,7 @@ internal sealed class CommandHarness
             });
 
         AnnouncementSink chatSink = new(this.Effects);
-        ChatService chat = new(new ChatRules(), chatSink, Substitute.For<INearbyPlayerQuery>(), null, () => 100UL);
+        ChatParts chat = new(new ChatRules(), chatSink, null, () => 100UL);
         InMemoryAccountStore accounts = new();
 
         CommandCaller Join(ulong connection, string name, string role)
@@ -71,7 +71,7 @@ internal sealed class CommandHarness
             Guid account = Guid.NewGuid();
             _ = accounts.TryCreateAsync(new AccountRecord(account, name, name.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false, role))
                 .GetAwaiter().GetResult();
-            chat.OnPlayerEntered(connection, Guid.NewGuid(), name, 1000UL + connection);
+            chat.Presence.OnPlayerEntered(connection, Guid.NewGuid(), name, 1000UL + connection);
             return new CommandCaller(connection, account, name, tracker.RegisterSession(connection, account, name, role));
         }
 
@@ -92,8 +92,8 @@ internal sealed class CommandHarness
         {
             World = world,
             ZoneTransfer = transfer,
-            Roster = chat,
-            ChatModeration = chat,
+            Roster = chat.Roster,
+            ChatModeration = chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
             Authorization = authorization,
             RoleTracker = tracker,
