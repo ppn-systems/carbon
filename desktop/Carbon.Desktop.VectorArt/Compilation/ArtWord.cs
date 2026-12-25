@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.VectorArt.Compilation;
 
@@ -55,25 +55,9 @@ internal static class ArtWord<TEnum>
         (string Word, TEnum Value)[] words = new (string, TEnum)[values.Length];
         for (int i = 0; i < values.Length; i++)
         {
-            words[i] = (LowerSnake(values[i].ToString()), values[i]);
+            words[i] = (GameText.ToSnakeCase(values[i].ToString()), values[i]);
         }
 
         return words;
-    }
-
-    private static string LowerSnake(string pascal)
-    {
-        StringBuilder builder = new(pascal.Length + 4);
-        for (int i = 0; i < pascal.Length; i++)
-        {
-            if (char.IsUpper(pascal[i]) && i > 0)
-            {
-                _ = builder.Append('_');
-            }
-
-            _ = builder.Append(char.ToLowerInvariant(pascal[i]));
-        }
-
-        return builder.ToString();
     }
 }
