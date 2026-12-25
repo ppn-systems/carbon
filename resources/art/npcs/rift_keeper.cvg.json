@@ -31,16 +31,6 @@
     "gauntlet": "#5A3E8E",
     "boot": "#201A30"
   },
-  "look": {
-    "skin": "#F5C6A5",
-    "skinShadow": "#D49B78",
-    "hair": "#201A30",
-    "hairHighlight": "#3B3058",
-    "iris": "#B068E2",
-    "hairPart": 0,
-    "eyeStyle": 1,
-    "hairLine": -34.0
-  },
   "shapes": [
     {"kind": "rect", "bone": "legLeft", "facing": "south", "x": -4.2, "y": -10.8, "w": 3.2, "h": 8.6, "color": "$robeShade", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
     {"kind": "rect", "bone": "legLeft", "facing": "south", "x": -4.8, "y": -2.8, "w": 4.4, "h": 2.8, "color": "$boot", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
@@ -61,9 +51,9 @@
     {"kind": "polygon", "bone": "armBack", "facing": "side", "points": [[-3.4, -20.2], [0.4, -20.2], [-2.4, -12.0], [-5.6, -12.4]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
     {"kind": "polygon", "bone": "body", "facing": "south", "points": [[-11.6, -29.0], [-5.0, -23.0], [-2.0, -19.4], [-8.6, -19.0]], "color": "$collar", "outlineColor": "$outline", "outlineThickness": 1.0},
     {"kind": "polygon", "bone": "body", "facing": "south", "points": [[11.6, -29.0], [8.6, -19.0], [2.0, -19.4], [5.0, -23.0]], "color": "$collar", "outlineColor": "$outline", "outlineThickness": 1.0},
-    {"kind": "polygon", "bone": "body", "facing": "south", "points": [[-5.6, -21.4], [5.6, -21.4], [6.0, -12.0], [8.4, -1.8], [-8.4, -1.8], [-6.0, -12.0]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
-    {"kind": "polygon", "bone": "body", "facing": "north", "points": [[-5.6, -21.4], [5.6, -21.4], [6.0, -12.0], [8.4, -1.8], [-8.4, -1.8], [-6.0, -12.0]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
-    {"kind": "polygon", "bone": "body", "facing": "side", "points": [[-4.0, -21.4], [3.8, -21.4], [4.0, -12.0], [6.4, -1.8], [-6.8, -1.8], [-4.6, -12.0]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "south", "points": [[-5.6, -21.4], [5.6, -21.4], [8.4, -1.8], [-8.4, -1.8]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "north", "points": [[-5.6, -21.4], [5.6, -21.4], [8.4, -1.8], [-8.4, -1.8]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
+    {"kind": "polygon", "bone": "body", "facing": "side", "points": [[-4.0, -21.4], [3.8, -21.4], [6.4, -1.8], [-6.8, -1.8]], "color": "$robe", "outlineColor": "$outline", "outlineThickness": 1.0},
     {"kind": "polygon", "bone": "body", "facing": "south", "points": [[-2.0, -20.0], [2.0, -20.0], [0.0, -3.4]], "color": "$robeShade", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
     {"kind": "polygon", "bone": "body", "facing": "south", "points": [[0.0, -19.6], [1.8, -17.4], [0.0, -15.2], [-1.8, -17.4]], "color": "$shard", "outlineColor": "$outline", "outlineThickness": 1.0, "shade": 0},
     {"kind": "polygon", "bone": "body", "facing": "north", "points": [[-11.6, -29.0], [-5.0, -23.0], [-2.0, -19.4], [-8.6, -19.0]], "color": "$collar", "outlineColor": "$outline", "outlineThickness": 1.0},
