@@ -4,12 +4,22 @@ Two players fight by consent, and the loser loses nothing. The decision and its 
 
 ## Flow
 
-1. **Challenge** with the duel button on the player target frame, or `/duel <name>`. The other player accepts or declines from the notice above the minimap or from the chat line.
+1. **Challenge** with the duel button on the player target frame, or `/duel <name>`. The other player accepts or declines on the invitation card above the minimap or on the chat line. The challenger's card says it waits and takes the challenge back.
 2. **Countdown**, then **fight** inside a ring around the midpoint of the two players.
 3. **End**: the first to be brought to 1 HP loses. Running out of time is a draw. Staying outside the ring too long, disconnecting, changing zone or forfeiting is a loss.
 4. **Restore**: health, mana, stamina and status effects of both go back to their values from before the countdown.
 
 A duel is refused outside the overworld and caves, when the players are too far apart, when either is dead, in creative or god mode, trading, in combat or already in a duel, or has blocked the other, and after too many invitations in a minute.
+
+## On screen
+
+- **Invitation:** one card above the minimap, the same as for a trade request and a party invitation: who, what, the time left and the buttons. At most three stand at once, in the order they came.
+- **Banner:** from the countdown on, at the top centre: both names, both health bars running toward the middle and the clock between them. A flag button at the player's own end gives the duel up. Health is read from the players in view; an opponent out of view keeps the last value, dimmed.
+- **Calls:** three, two and one, then the word for the start with the notice sound. Past the ring, one line and the seconds left to come back.
+- **Ring:** a chalk line with eight low stakes. It draws itself from the fighters outward through the countdown, brightens where a fighter is within two tiles of it, burns where one is past it and breaks up from the loser's side at the end. After dark the stakes give a faint light (not on Low).
+- **Ending:** victory, defeat or draw on a plate under the banner for 1.6 s. Every other end and every refusal stays a notice.
+
+With ReduceMotion nothing slides or grows, only fades. With ReduceFlashes the burning part of the ring does not pulse.
 
 ## Rules while it runs
 
@@ -26,6 +36,8 @@ The character is saved with the values from before the duel for as long as it ru
 
 `DuelCommand` (`0x120B`) carries an intent: invite, accept, decline or forfeit. `DuelStatus` (`0x123D`) is pushed on every change and once a second. The server decides every hit, result and clock; the client counts down only to show them.
 
+The server tells only the two fighters. Bystanders see neither banner nor ring.
+
 ## Screenshots
 
-`CARBON_DUEL=invite|invited|accept|forfeit` makes the desktop client drive a duel with real requests, for captures with two clients.
+`CARBON_DUEL` makes the desktop client drive a duel with real requests, for captures with two clients; the modes are in [tools/screenshots/README.md](../tools/screenshots/README.md). Pictures of before and after are in [screenshots/two-who-agreed](screenshots/two-who-agreed/).

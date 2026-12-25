@@ -13,6 +13,7 @@ internal sealed class HudTopStack
     private const float Gap = 6f;
 
     internal const float ConnectionTop = 8f;
+    internal const float DuelTop = 14f;
     internal const float TargetTop = 14f;
     internal const float InstanceTop = 96f;
     internal const float DefenceTop = 96f;
@@ -40,6 +41,9 @@ internal sealed class HudTopStack
 
     public float Achievement { get; private set; } = AchievementTop;
 
+    /// <summary>Gets where the duel's banner starts.</summary>
+    public float Duel { get; private set; } = DuelTop;
+
     /// <summary>Gets the foot of the lowest card (0 when none shows).</summary>
     public float Bottom { get; private set; }
 
@@ -54,6 +58,7 @@ internal sealed class HudTopStack
         this.Bottom = 0f;
         _reach = sideReach;
         _ = this.Place(cards.War, HudColumnLayout.TopMargin);
+        this.Duel = this.Place(cards.Duel, DuelTop);
         this.Connection = this.Place(cards.Connection, ConnectionTop);
         this.ModSync = this.Place(cards.ModSync, ConnectionTop);
         this.Target = this.Place(cards.Target, TargetTop);

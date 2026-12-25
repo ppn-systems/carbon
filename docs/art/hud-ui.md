@@ -83,6 +83,15 @@ No text is cut in silence: the chat input stops at the message's limit and count
 
 `ReduceMotion` leaves fades only, `ReduceFlashes` weakens the phase flash and the hurt wash, and the Low preset draws no motes and no portrait motion.
 
+## Invitations and the duel banner
+
+The two things another player can put on the screen, on `HudPlate`:
+
+1. **Invitation card** (`InvitationStack`): trade, duel and party share one card, 232 x 44, above the minimap, which moves down for it. At most three, in the order they came. It holds the glyph of what is asked, who asks, a two-word line, a bar of the time left and round accept and decline buttons. One's own request has only the take-back button. A name that does not fit ends in dots and is whole on hover. The stack alone knows the places: drawing and clicking both ask it.
+2. **Duel banner**: 520 x 52 at the top centre, in the stack of the top cards. The own side is left. The two health bars fill from the outer ends, so a loss opens at the middle, between the fighters, with the pale remainder of the vitals following it. The clock stands between them, the flag that gives up at the own end. Countdown numbers and the start word strike in large type under it. The ending is one word and the other's name on a plate under the banner, gold motes for a victory only; the way back to the ring stands on its own plate, bone text with the number in ember. An achievement earned in a duel waits until the banner has gone.
+
+Pictures are in [docs/screenshots/two-who-agreed](../screenshots/two-who-agreed/).
+
 ## Making windows
 
 Crafting, the forge with its enchant and gem tabs, repair, the character sheet, the two skill windows and the build palette are put together from the shared parts. What they add to the rules above:

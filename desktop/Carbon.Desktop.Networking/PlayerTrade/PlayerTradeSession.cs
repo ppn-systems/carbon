@@ -158,13 +158,10 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
             lock (_gate)
             {
                 _lastEnd = (pkt.Result, now);
-                if (_active is null || pkt.SessionId == 0U || _active.SessionId == pkt.SessionId)
+                // A refusal (session 0) is about what was just asked, never about the trade or request already held.
+                if (_active is { } held && held.SessionId == pkt.SessionId)
                 {
-                    // A refusal (session 0) only ends a request that is still waiting for its first status.
-                    if (pkt.SessionId != 0U || _active is not { Phase: PlayerTradePhase.Open or PlayerTradePhase.Locked })
-                    {
-                        Volatile.Write(ref _active, null);
-                    }
+                    Volatile.Write(ref _active, null);
                 }
             }
 

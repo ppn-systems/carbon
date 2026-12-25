@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -13,23 +14,24 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Duels;
-using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Duels;
 
 /// <summary>
 /// The scene's side of duels (ADR-084): mirrors the server's duel into the HUD, says how it ended, and turns clicks on the
-/// notice and <c>/duel</c> into requests. The server decides every hit, result and clock.
+/// invitation card, the banner and <c>/duel</c> into requests. The server decides every hit, result and clock.
 /// </summary>
 /// <param name="session">World session.</param>
-/// <param name="hud">HUD that draws the duel notice.</param>
+/// <param name="hud">HUD that draws the duel.</param>
 /// <param name="options">Desktop options (the screenshot tool's <c>CARBON_DUEL</c>).</param>
 internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options)
 {
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
-    private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly DuelCaptureAutomation _automation = new(session, (options ?? throw new ArgumentNullException(nameof(options))).DuelAuto);
     private DateTimeOffset _lastEndSeen;
     private DuelView? _source;
     private DuelView? _named;
@@ -38,8 +40,9 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
     private ulong _invitedBy;
     private string _invitedByName = string.Empty;
     private DuelPhase _phase;
-    private int _fightFrame;
-    private int _nextAutoFrame;
+
+    /// <summary>Raised the moment the fight begins, for the sound the scene gives it.</summary>
+    public event Action? FightStarted;
 
     /// <summary>Mirrors the duel into the HUD once a frame.</summary>
     /// <param name="frame">Frame counter (the screenshot automation).</param>
@@ -50,7 +53,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         DuelView? current = duels.Current;
 
         // An invitation that ran out may never be followed by a word (the line dropped).
-        state.Duel = current is { Phase: DuelPhase.Invited } && current.EndsAt <= DateTimeOffset.UtcNow ? null : this.WithName(current);
+        state.Duel = current is { Phase: DuelPhase.Invited } && current.EndsAt <= state.FrameTime ? null : this.WithName(current);
         DuelPhase phase = state.Duel?.Phase ?? DuelPhase.None;
 
         // Answered, refused, run out or taken back: the invitation's chat line loses its buttons with it.
@@ -74,8 +77,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
 
         if (phase == DuelPhase.Fighting && _phase != DuelPhase.Fighting)
         {
-            _fightFrame = frame;
-            _hud.PushNotification(GameText.Get("duel.start"), NoticeTone.Warning);
+            this.FightStarted?.Invoke();
         }
 
         _phase = phase;
@@ -83,15 +85,17 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         if (at != _lastEndSeen && at != default)
         {
             _lastEndSeen = at;
-            if (result != DuelResult.None)
+            DuelEnding ending = new(result, at);
+            state.DuelEnding = ending;
+
+            // A fought duel says its end under the banner; only a refusal or a call-off is a notice.
+            if (result != DuelResult.None && !ending.IsFought)
             {
-                _hud.PushNotification(
-                    GameText.Format(ResultKey(result), new TextArg("name", this.NameOf(opponentId))),
-                    result == DuelResult.Victory ? NoticeTone.Success : NoticeTone.Warning);
+                _hud.PushNotification(GameText.Format(ResultKey(result), new TextArg("name", this.NameOf(opponentId))), NoticeTone.Warning);
             }
         }
 
-        this.Automate(frame);
+        _automation.Step(frame, state.Duel);
     }
 
     // The server names the opponent by id; the name comes from the player in view and is kept for after they leave.
@@ -122,33 +126,46 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         return networkId == _opponentId ? _opponentName : string.Empty;
     }
 
-    /// <summary>Handles a click on the duel notice.</summary>
+    /// <summary>Handles a click on the duel's invitation card or banner.</summary>
     /// <returns><see langword="true"/> when the click was used here.</returns>
     public bool HandleHudClick(in DesktopInputFrame input, int width, int height)
     {
-        if (!input.LeftClickPressed || _hud.State.Duel is not { } duel)
+        HudUiState state = _hud.State;
+        if (!input.LeftClickPressed || state.Duel is not { } duel)
         {
             return false;
         }
 
-        Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
-        ui.Resize(width, height);
-        Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
-        float top = _hud.State.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
-        if (DuelWidget.CanAccept(duel) && DuelWidget.AcceptRect(ui.CanvasWidth, top).Contains(mouse))
+        (Vector2 mouse, int canvasWidth, _) = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        InvitationHit hit = state.Invitations.HitTest(mouse, canvasWidth, out Invitation invitation);
+        if (hit != InvitationHit.None && invitation.Kind == InvitationKind.Duel && duel.Phase == DuelPhase.Invited)
         {
-            this.Answer(DuelAction.Accept, duel);
+            if (hit == InvitationHit.Accept)
+            {
+                this.Answer(DuelAction.Accept, duel);
+            }
+            else if (hit == InvitationHit.Dismiss)
+            {
+                // Forfeit also withdraws an invitation the local player sent.
+                this.Answer(invitation.IsOwn ? DuelAction.Forfeit : DuelAction.Decline, duel);
+            }
+
             return true;
         }
 
-        if (DuelWidget.CancelRect(ui.CanvasWidth, top).Contains(mouse))
+        if (!state.DuelBoard.CanGiveUp)
         {
-            // Forfeit also withdraws an invitation the local player sent.
-            this.Answer(DuelWidget.CanAccept(duel) ? DuelAction.Decline : DuelAction.Forfeit, duel);
+            return false;
+        }
+
+        RectangleF banner = DuelBannerLayout.Banner(canvasWidth, _hud.TopStack.Duel);
+        if (DuelBannerLayout.GiveUp(in banner).Contains(mouse))
+        {
+            this.Answer(DuelAction.Forfeit, duel);
             return true;
         }
 
-        return DuelWidget.Rect(ui.CanvasWidth, top).Contains(mouse);
+        return banner.Contains(mouse);
     }
 
     // The card stays until the server says so; the chat line of an answered invitation goes at once.
@@ -187,21 +204,12 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
 
     /// <summary>Gets whether a screenshot should wait for the duel the <c>CARBON_DUEL</c> mode drives.</summary>
     /// <param name="frame">Frame counter.</param>
-    /// <returns><see langword="true"/> while the capture should wait (up to frame 1800).</returns>
-    public bool IsCaptureWaiting(int frame) => frame < 1800 && _options.DuelAuto switch
-    {
-        "invited" => _hud.State.Duel is not { Phase: DuelPhase.Invited },
-        "accept" => _hud.State.Duel is not { Phase: DuelPhase.Fighting } || frame < _fightFrame + 45,
-        "forfeit" => _lastEndSeen == default,
-        _ => false,
-    };
+    /// <returns><see langword="true"/> while the capture should wait.</returns>
+    public bool IsCaptureWaiting(int frame) => _automation.IsCaptureWaiting(frame, _hud.State.Duel);
 
     /// <summary>Gets the localization key of a duel's end or refusal.</summary>
     internal static string ResultKey(DuelResult result) => result switch
     {
-        DuelResult.Victory => "duel.result.victory",
-        DuelResult.Defeat => "duel.result.defeat",
-        DuelResult.Draw => "duel.result.draw",
         DuelResult.Cancelled => "duel.result.cancelled",
         DuelResult.Declined => "duel.result.declined",
         DuelResult.Expired => "duel.result.expired",
@@ -212,40 +220,8 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         DuelResult.NotHere => "duel.result.not_here",
         DuelResult.Blocked => "duel.result.blocked",
         DuelResult.RateLimited => "duel.result.rate_limited",
-        DuelResult.None or DuelResult.NotFound or _ => "duel.result.not_found",
+        DuelResult.None or DuelResult.NotFound
+            // A fought end is said under the banner (DuelEnding.IsFought), never by a notice.
+            or DuelResult.Victory or DuelResult.Defeat or DuelResult.Draw or _ => "duel.result.not_found",
     };
-
-    // Screenshot automation (CARBON_DUEL): real requests only, at most one every 30 frames.
-    private void Automate(int frame)
-    {
-        string? mode = _options.DuelAuto;
-        if (mode is null || frame < 30 || frame < _nextAutoFrame || !_session.IsReady)
-        {
-            return;
-        }
-
-        _nextAutoFrame = frame + 30;
-        DuelView? duel = _hud.State.Duel;
-        if (mode == "invite" && duel is null)
-        {
-            IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
-            for (int i = 0; i < remotes.Count; i++)
-            {
-                if (remotes[i].Kind == EntityKind.Player)
-                {
-                    _ = _session.Duels.TrySend(DuelAction.Invite, remotes[i].NetworkId);
-                    _nextAutoFrame = frame + 450; // three a minute is the server's limit
-                    return;
-                }
-            }
-        }
-        else if (mode is "accept" or "forfeit" && duel is { Phase: DuelPhase.Invited, Incoming: true })
-        {
-            _ = _session.Duels.TrySend(DuelAction.Accept, duel.OpponentNetworkId);
-        }
-        else if (mode == "forfeit" && duel is { Phase: DuelPhase.Fighting } && frame > _fightFrame + 45)
-        {
-            _ = _session.Duels.TrySend(DuelAction.Forfeit, 0UL);
-        }
-    }
 }

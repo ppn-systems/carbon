@@ -19,7 +19,6 @@ using Carbon.Testing;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Hud.Text;
 
 namespace Carbon.Desktop.Tests;
 
@@ -102,29 +101,18 @@ public sealed class PlayerTradeClientTests
         session.LastEnd.Result.Should().Be(PlayerTradeResult.Completed);
     }
 
-    [Theory]
-    [InlineData("Bob", 10, 0f, 0, 3)]
-    [InlineData("Maximilian_the_Long", 8, 0f, 0, 8)]
-    [InlineData("Maximilian_the_Long", 8, 2.0f, 3, 8)]
-    public void Marquee_ShowsShortNamesWhole_AndSlidesLongOnes(string text, int fits, float time, int expectedStart, int expectedLength)
-    {
-        (int start, int length) = MarqueeText.Window(text, fits, time);
-        (start, length).Should().Be((expectedStart, expectedLength));
-    }
-
     [Fact]
-    public void Marquee_ReachesTheEndAndComesBack()
+    public void Status_ASecondRequestRefused_KeepsTheOneThatWaits()
     {
-        const string Name = "Maximilian_the_Long";
-        HashSet<int> starts = [];
-        for (float t = 0f; t < 30f; t += MarqueeText.StepSeconds)
-        {
-            (int start, int length) = MarqueeText.Window(Name, 8, t);
-            (start + length).Should().BeLessThanOrEqualTo(Name.Length);
-            starts.Add(start);
-        }
+        PlayerTradeSession session = new(Outbox.Offline, new ManualClock(s_now));
+        using PlayerTradeStatus waiting = new() { SessionId = 3, Phase = PlayerTradePhase.Requested, PartnerNetworkId = 5, PartnerName = "Alice" };
+        session.OnStatus(waiting);
 
-        starts.Should().Contain(0).And.Contain(Name.Length - 8, "every character scrolls into view");
+        using PlayerTradeStatus refused = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Busy };
+        session.OnStatus(refused);
+
+        session.Active.Should().NotBeNull("the server still holds the first request, so its card stays");
+        session.LastEnd.Result.Should().Be(PlayerTradeResult.Busy, "the refusal is still said");
     }
 
     [Fact]
@@ -173,23 +161,6 @@ public sealed class PlayerTradeClientTests
 
         layout.Gold(mine: true).Bottom.Should().BeLessThanOrEqualTo(layout.GoldChip(0).Y);
         Overlaps(layout.Gold(mine: true), layout.Offer(mine: true).SlotRect(8)).Should().BeFalse();
-    }
-
-    [Fact]
-    public void InviteNotice_SitsDirectlyAboveTheMinimap_WhichMovesDownForIt()
-    {
-        const float Inset = PlayerTradeInviteWidget.ColumnInset;
-        RectangleF notice = PlayerTradeInviteWidget.Rect(1280);
-        RectangleF minimap = HudColumnLayout.GetMinimapFrameRect(1280, Inset);
-        (notice.X, notice.Width).Should().Be((minimap.X, minimap.Width), "the notice spans the minimap column");
-        notice.Y.Should().Be(HudColumnLayout.GetMinimapFrameRect(1280).Y, "it takes the minimap's place at the top");
-        (minimap.Y - notice.Bottom).Should().Be(HudColumnLayout.Gap, "the minimap sits one gap below the notice");
-        Overlaps(notice, minimap).Should().BeFalse("the notice does not cover the map");
-        HudColumnLayout.GetClockRect(1280, showMinimap: true, Inset).Y.Should().Be(HudColumnLayout.GetClockRect(1280, showMinimap: true).Y + Inset, "the whole column moves down");
-        HudColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 1, Inset).Should().Be(HudColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 1) + Inset);
-        notice.Contains(new Vector2(PlayerTradeInviteWidget.AcceptRect(1280).X + 1f, PlayerTradeInviteWidget.AcceptRect(1280).Y + 1f)).Should().BeTrue();
-        PlayerTradeInviteWidget.DeclineRect(1280).Right.Should().BeLessThanOrEqualTo(notice.Right);
-        PlayerTradeInviteWidget.NameRect(1280).Right.Should().BeLessThan(PlayerTradeInviteWidget.AcceptRect(1280).X);
     }
 
     [Fact]
