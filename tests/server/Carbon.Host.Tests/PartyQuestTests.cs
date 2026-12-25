@@ -42,8 +42,7 @@ public sealed class PartyQuestTests
     {
         using PartyFixture game = await PartyFixture.CreateAsync();
         AchievementProbe probe = new();
-        game.Game.Field.Achievements = probe.Ledger;
-        game.Game.Town.Achievements = probe.Ledger;
+        game.Game.Field.Shared.Achievements.Set(probe.Ledger);
         ulong[] party = await game.PartyAsync("An", "Binh", "Chi");
         game.Game.Place(party[2], game.Game.Position(party[0]) + new Vector2(40f * 32f, 0f));
 

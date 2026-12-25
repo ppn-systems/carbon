@@ -72,6 +72,7 @@ Developer variables, read by Debug builds only ([screenshot tool](../tools/scree
 | `CARBON_DEBUG_PETS` | A switch. |
 | `CARBON_DEBUG_FURNACE` | A switch. |
 | `CARBON_DEBUG_FARM` | A switch. |
+| `CARBON_DEBUG_MEETING` | A switch. |
 | `CARBON_DEBUG_TREE_STAGES` | A switch. |
 | `CARBON_DEBUG_PLANTED_GROVE` | A switch. |
 

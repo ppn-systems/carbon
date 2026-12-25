@@ -47,6 +47,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="ImpactDistance">How far along the facing the running ground skill lands; 0 for any other swing.</param>
 /// <param name="ArrivalSeconds">Age of the arrival a monster is playing (ADR-134); infinity when it plays none.</param>
 /// <param name="ActItemId">The item another player's act was done with; 0 for none.</param>
+/// <param name="Posture">What a standing pet is doing.</param>
 public readonly record struct RemoteEntityView(
     ulong NetworkId,
     EntityKind Kind,
@@ -84,4 +85,5 @@ public readonly record struct RemoteEntityView(
     ulong Power = 100UL,
     float ImpactDistance = 0f,
     float ArrivalSeconds = float.PositiveInfinity,
-    ushort ActItemId = 0);
+    ushort ActItemId = 0,
+    PetPosture Posture = default);
