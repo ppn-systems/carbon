@@ -32,6 +32,7 @@ internal sealed class ForgeAnvilModalWidget
 
     private readonly ForgeGearList _gear = new();
     private readonly ForgeSelection _selection;
+    private readonly EnhanceView _enhanceView;
     private readonly EnchantingView _enchantingView;
     private readonly UiTabStrip _tabs = new();
     private readonly ItemCardPopup _card = new();
@@ -41,6 +42,7 @@ internal sealed class ForgeAnvilModalWidget
     public ForgeAnvilModalWidget()
     {
         this.Enhance = new EnhancePanel(this.Vfx);
+        _enhanceView = new EnhanceView(this.Enhance, this.Vfx);
         _enchantingView = new EnchantingView(this.Enchanting);
         _selection = new ForgeSelection(this.Enchanting.Show);
     }
@@ -109,6 +111,9 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     public void Scroll(int delta) => _ = _gear.Range.Step(delta);
+
+    /// <summary>A new press, wherever it lands, ends the drag of the gear list.</summary>
+    public void BeginPress() => _gear.ReleaseScrollBar();
 
     /// <summary>Follows a held scroll bar.</summary>
     public void Drag(Vector2 mouse, int viewportWidth, int viewportHeight)
@@ -275,7 +280,7 @@ internal sealed class ForgeAnvilModalWidget
         UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouseScreenPos, pointerDown));
         UiWindowFrame.DrawCloseCross(spriteBatch, skin, in window);
         _tabs.Draw(spriteBatch, skin, GetTabsRect(ox, oy), TabCount, (int)_tab, time, reduceMotion);
-        _gear.DrawSkin(spriteBatch, skin, inventory, _slots, slot, ox, oy, mouseScreenPos);
+        _gear.DrawSkin(spriteBatch, skin, inventory, _slots, slot, ox, oy, mouseScreenPos, pointerDown);
         UiSurface.DrawCard(spriteBatch, skin, GetDetailCardRect(ox, oy));
         switch (_tab)
         {
@@ -287,7 +292,7 @@ internal sealed class ForgeAnvilModalWidget
                 break;
             case ForgeTab.Enhance:
             default:
-                this.Enhance.DrawSkin(spriteBatch, skin, inventory, economy, _slots, in item, ox, oy, mouseScreenPos, pointerDown);
+                _enhanceView.DrawSkin(spriteBatch, skin, inventory, economy, _slots, in item, ox, oy, mouseScreenPos, pointerDown);
                 break;
         }
     }
@@ -316,7 +321,7 @@ internal sealed class ForgeAnvilModalWidget
                 break;
             case ForgeTab.Enhance:
             default:
-                this.Enhance.DrawGeometry(batch, world, art, in item, ox, oy, animTime, quality);
+                _enhanceView.DrawGeometry(batch, world, art, in item, ox, oy, animTime, quality);
                 break;
         }
     }
@@ -355,7 +360,7 @@ internal sealed class ForgeAnvilModalWidget
                 break;
             case ForgeTab.Enhance:
             default:
-                this.Enhance.DrawText(spriteBatch, skin, fonts, inventory, economy, _slots, in item, ox, oy, mouseScreenPos, pointerDown);
+                _enhanceView.DrawText(spriteBatch, skin, fonts, inventory, economy, _slots, in item, ox, oy, mouseScreenPos, pointerDown);
                 break;
         }
     }
@@ -411,7 +416,7 @@ internal sealed class ForgeAnvilModalWidget
     {
         ForgeTab.Enchant => EnchantingView.TryGetHovered(mouse, rules, ox, oy, out itemId, out anchor),
         ForgeTab.Gems => this.Sockets.TryGetHovered(mouse, ox, oy, out itemId, out anchor),
-        ForgeTab.Enhance or _ => this.Enhance.TryGetHovered(mouse, rules, in item, ox, oy, out itemId, out anchor),
+        ForgeTab.Enhance or _ => _enhanceView.TryGetHovered(mouse, rules, in item, ox, oy, out itemId, out anchor),
     };
 
     private ItemSlot Item(int slot) => slot >= 0 && slot < _slots.Length ? _slots[slot] : ItemSlot.Empty;

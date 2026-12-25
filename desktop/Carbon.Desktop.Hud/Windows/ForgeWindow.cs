@@ -78,6 +78,7 @@ public sealed class ForgeWindow : HudWindow
             return false;
         }
 
+        _widget.BeginPress();
         Vector2 mouse = p.Mouse;
         int width = p.ViewportWidth;
         int height = p.ViewportHeight;

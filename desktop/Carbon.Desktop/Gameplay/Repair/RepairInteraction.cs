@@ -69,10 +69,10 @@ internal sealed class RepairInteraction(IWorldSession session, HudUiState hud, D
         _hud.Repair.Update(dt, _session.Repair);
     }
 
-    /// <summary>Handles a click in the open window.</summary>
+    /// <summary>Handles a click or a held drag in the open window.</summary>
     public void HandleWindowInput(DesktopInputFrame input, int width, int height)
     {
-        if (!input.LeftClickPressed || !_hud.Repair.IsOpen)
+        if (!_hud.Repair.IsOpen || !(input.LeftClickPressed || input.LeftMouseDown))
         {
             return;
         }
@@ -82,6 +82,12 @@ internal sealed class RepairInteraction(IWorldSession session, HudUiState hud, D
         Vector2 mouse = _ui.ToCanvas(input.MouseScreenPosition);
         width = _ui.CanvasWidth;
         height = _ui.CanvasHeight;
+        if (!input.LeftClickPressed)
+        {
+            _hud.Repair.Drag(mouse, width, height);
+            return;
+        }
+
         if (!RepairModalWidget.ContainsPoint(mouse, width, height))
         {
             _hud.Repair.Close();

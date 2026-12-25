@@ -67,9 +67,6 @@ internal sealed class SocketPanel
         }
     }
 
-    /// <summary>Gets how many sockets the piece shown has.</summary>
-    public int SocketCount => _state.Sockets;
-
     /// <summary>Gets whether the action button is drawn enabled for the piece in <paramref name="targetSlot"/>.</summary>
     internal bool CanAct(IWorldInventoryView inventory, IWorldEconomyView economy, int targetSlot)
     {

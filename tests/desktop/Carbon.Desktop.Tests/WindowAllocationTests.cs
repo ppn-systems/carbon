@@ -62,6 +62,8 @@ namespace Carbon.Desktop.Tests;
 [Collection("GameText")]
 public sealed class WindowAllocationTests : IDisposable
 {
+    // Long after the card has faded in, so it is drawn.
+    private const float CardShown = 1f;
     private const int Width = 1280;
     private const int Height = 720;
 
@@ -204,16 +206,16 @@ public sealed class WindowAllocationTests : IDisposable
         _forge.Tab = (ForgeTab)tab;
         _ = _forge.ResolveTargetSlot(_world);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        RectangleF row = ForgeAnvilLayout.GetGearRowRect(ox, oy, 0);
+        RectangleF row = ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0);
         Vector2 mouse = ForgeAnvilLayout.Center(in row);
 
         this.Allocated(() =>
         {
             this.DrawForge(mouse);
-            HudWindowFrame frame = this.Frame(mouse);
-            _sprites.Begin(DepthSortMode.Immediate);
-            _forge.DrawCard(in frame);
-            _sprites.End();
+            HudWindowFrame first = this.Frame(mouse);
+            _forge.DrawCard(in first);
+            HudWindowFrame later = this.Frame(mouse, CardShown);
+            _forge.DrawCard(in later);
         }).Should().Be(0L);
     }
 
@@ -232,8 +234,10 @@ public sealed class WindowAllocationTests : IDisposable
 
         this.Allocated(() =>
         {
-            HudWindowFrame frame = this.Frame(mouse);
-            repair.Render(in frame, state, _world, pointerDown: false);
+            HudWindowFrame first = this.Frame(mouse);
+            repair.Render(in first, state, _world, pointerDown: false);
+            HudWindowFrame later = this.Frame(mouse, CardShown);
+            repair.Render(in later, state, _world, pointerDown: false);
         }).Should().Be(0L);
         state.SelectedSlot.Should().Be(0, "the damaged sword is shown");
     }
@@ -246,7 +250,7 @@ public sealed class WindowAllocationTests : IDisposable
         CraftingRecipe recipe = _world.Items.Rules.Recipes.All[0];
         _crafting.Select((ushort)recipe.Id);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
-        RectangleF target = overAnIngredient ? CraftingModalLayout.GetIngredientRect(in layout, 0) : CraftingModalLayout.GetRecipeRowRect(in layout, 1);
+        RectangleF target = overAnIngredient ? CraftingModalLayout.GetIngredientRect(in layout, 0) : ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 1);
         Vector2 mouse = CraftingModalLayout.Center(in target);
 
         this.Allocated(() => this.DrawCrafting(mouse)).Should().Be(0L);
@@ -585,10 +589,11 @@ public sealed class WindowAllocationTests : IDisposable
         _crafting.DrawText(_sprites, _skin, _fonts, _world, Width, Height, mouse);
         _sprites.End();
         _crafting.DrawCard(this.Frame(mouse));
+        _crafting.DrawCard(this.Frame(mouse, CardShown));
     }
 
-    private HudWindowFrame Frame(Vector2 mouse) =>
-        new(_world, null, _sprites, _geometry, _skin, _fonts!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f);
+    private HudWindowFrame Frame(Vector2 mouse, float time = 0f) =>
+        new(_world, null, _sprites, _geometry, _skin, _fonts!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, time, 1f);
 
     private T Private<T>(string field) =>
         (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;

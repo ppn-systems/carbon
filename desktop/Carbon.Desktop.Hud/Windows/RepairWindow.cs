@@ -42,8 +42,6 @@ public sealed class RepairWindow : HudWindow
         return true;
     }
 
-    internal override void HandleDrag(in HudPointer p) => _surface.State.Repair.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
-
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         (float ox, float oy) = RepairLayout.Origin(width, height);

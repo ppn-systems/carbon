@@ -3,7 +3,6 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -71,14 +70,11 @@ internal sealed class CraftingModalWidget
     /// <summary>Gets the recipe the right pane shows.</summary>
     internal ushort SelectedRecipeId => _pane.RecipeId;
 
-    /// <summary>Gets the fee the chosen quantity takes.</summary>
-    internal long BatchFee => _pane.BatchFee;
-
     /// <summary>Gets the recipes the list holds, in order.</summary>
     internal CraftList List => _list;
 
-    /// <summary>Gets the units of <paramref name="ingredient"/> the chosen quantity takes.</summary>
-    internal int BatchNeed(in RecipeIngredient ingredient) => _pane.BatchNeed(in ingredient);
+    /// <summary>Gets the pane of the chosen recipe.</summary>
+    internal CraftRecipePane Pane => _pane;
 
     /// <summary>Shows <paramref name="recipeId"/> in the right pane and scrolls the list to it.</summary>
     internal void Select(ushort recipeId)
@@ -88,9 +84,11 @@ internal sealed class CraftingModalWidget
     }
 
     /// <summary>Orders the recipes afresh: the window was opened.</summary>
-    internal void Open() => _list.Invalidate();
-
-    internal string MissingSource(SyncedItemCatalog items, int row, uint itemId) => _pane.MissingSource(items, row, itemId);
+    internal void Open()
+    {
+        _scrollBar.Release();
+        _list.Invalidate();
+    }
 
     public void Scroll(int delta) => _ = _list.Range.Step(delta);
 
@@ -116,6 +114,7 @@ internal sealed class CraftingModalWidget
         out ushort craftQuantity,
         bool shift = false)
     {
+        _scrollBar.Release();
         craftRecipeId = 0;
         craftQuantity = 0;
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
@@ -268,7 +267,7 @@ internal sealed class CraftingModalWidget
             }
         }
 
-        _scrollBar.Draw(spriteBatch, skin, GetScrollTrackRect(in layout), _list.Range, mouseScreenPos);
+        _scrollBar.Draw(spriteBatch, skin, GetScrollTrackRect(in layout), _list.Range, mouseScreenPos, pointerDown);
         if (this.TryGetSelected(world, out CraftingRecipe? selected))
         {
             _pane.Plan(_planner, world, _slots, selected);
@@ -415,6 +414,10 @@ internal sealed class CraftingModalWidget
 
     private UiRowList Rows(in PlayerModalLayout layout) => new(GetListBounds(in layout), ItemRow.Height, ItemRow.Pitch, _list.Range);
 
+    // The row of the chosen recipe, or -1 when a filter hides it.
+    private int ChosenRow(ItemRules rules) =>
+        rules.Recipes.TryGet(_pane.RecipeId, out CraftingRecipe? chosen) ? _list.RowOf(rules.Recipes.All.IndexOf(chosen)) : -1;
+
     private bool TryGetSelected(IWorldReadModel world, [NotNullWhen(true)] out CraftingRecipe? selected) => world.Items.Rules.Recipes.TryGet(_pane.RecipeId, out selected);
 
     private int CraftableTotal(IWorldReadModel world)
@@ -452,25 +455,19 @@ internal sealed class CraftingModalWidget
         if (_reveal)
         {
             _reveal = false;
-            for (int i = 0; i < _list.Count; i++)
+            int chosen = this.ChosenRow(rules);
+            if (chosen >= 0)
             {
-                if (rules.Recipes.All[_list[i]].Id == _pane.RecipeId)
-                {
-                    _ = _list.Range.Reveal(i);
-                    break;
-                }
+                _ = _list.Range.Reveal(chosen);
             }
         }
     }
 
     private void KeepSelectionListed(ItemRules rules)
     {
-        for (int i = 0; i < _list.Count; i++)
+        if (this.ChosenRow(rules) >= 0)
         {
-            if (rules.Recipes.All[_list[i]].Id == _pane.RecipeId)
-            {
-                return;
-            }
+            return;
         }
 
         // A filter hid the chosen recipe: the first one left stands in for it.

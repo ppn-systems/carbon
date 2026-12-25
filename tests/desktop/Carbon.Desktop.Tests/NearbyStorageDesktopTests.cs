@@ -66,8 +66,8 @@ public sealed class NearbyStorageDesktopTests
         slots[0] = new ItemSlot(log.Id, 2);
         MaterialCost[] cost = [new(log.Code, 5)];
 
-        BuildPaletteWidget.HasAllMaterials(new View(log.Id, 3), slots, cost).Should().BeTrue();
-        BuildPaletteWidget.HasAllMaterials(new View(log.Id, 2), slots, cost).Should().BeFalse();
+        BuildStock.Covers(new View(log.Id, 3), slots, cost).Should().BeTrue();
+        BuildStock.Covers(new View(log.Id, 2), slots, cost).Should().BeFalse();
     }
 
     [Fact]

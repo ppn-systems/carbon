@@ -78,6 +78,24 @@ internal sealed class RepairDetail
         }
     }
 
+    /// <summary>Gets the material under <paramref name="mouse"/>, for its card.</summary>
+    public static bool TryGetHovered(Vector2 mouse, ReadOnlySpan<RepairRequirement> rows, float ox, float oy, out uint itemId, out RectangleF anchor)
+    {
+        for (int i = 0; i < rows.Length; i++)
+        {
+            anchor = RepairLayout.Requirement(ox, oy, i);
+            if (rows[i].Kind == RepairRequirementKind.Material && anchor.Contains(mouse))
+            {
+                itemId = rows[i].ItemId;
+                return true;
+            }
+        }
+
+        itemId = 0U;
+        anchor = default;
+        return false;
+    }
+
     public static void DrawGeometry(
         GeometryBatch batch,
         IVectorArtLibrary? art,

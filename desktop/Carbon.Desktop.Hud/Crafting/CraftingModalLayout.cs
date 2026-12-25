@@ -72,12 +72,6 @@ internal static class CraftingModalLayout
         return new RectangleF(bounds.Right + UiMetrics.Space1, bounds.Y, UiScrollBar.Width, bounds.Height);
     }
 
-    internal static RectangleF GetRecipeRowRect(in PlayerModalLayout layout, int shownIndex)
-    {
-        RectangleF bounds = GetListBounds(in layout);
-        return new RectangleF(bounds.X, bounds.Y + (shownIndex * ItemRow.Pitch), bounds.Width, ItemRow.Height);
-    }
-
     internal static RectangleF GetRightPaneRect(in PlayerModalLayout layout)
     {
         float left = layout.ContentX + ListWidth + UiMetrics.WindowCardGap;

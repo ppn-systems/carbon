@@ -41,6 +41,7 @@ public sealed class RepairWindowState
     public void Open(RepairVenue venue)
     {
         this.Venue = venue;
+        _scrollBar.Release();
         _ = this.Range.MoveTo(0);
     }
 
@@ -75,6 +76,7 @@ public sealed class RepairWindowState
     public RepairTarget HandleClick(Vector2 mouse, IWorldInventoryView world, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(world);
+        _scrollBar.Release();
         (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
         if (RepairLayout.CloseRect(ox, oy).Contains(mouse))
         {
@@ -196,6 +198,9 @@ public sealed class RepairWindowState
 
     /// <summary>Gets how far the list is scrolled.</summary>
     internal ScrollRange Range { get; } = new();
+
+    /// <summary>Gets the list's scroll bar: the one that takes the pointer is the one that is drawn.</summary>
+    internal UiScrollBar ScrollBar => _scrollBar;
 
     /// <summary>Gets the slot of the item the window shows, or <c>-1</c>.</summary>
     internal int SelectedSlot => _selectedSlot;

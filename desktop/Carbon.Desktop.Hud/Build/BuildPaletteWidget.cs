@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
@@ -11,8 +10,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Containers;
-using Carbon.Maps.Building.Construction;
 
 namespace Carbon.Desktop.Hud.Build;
 
@@ -30,9 +27,6 @@ internal sealed class BuildPaletteWidget
 
     internal static RectangleF ComputePanelBounds(int viewportWidth, int viewportHeight) =>
         BuildPaletteLayout.ComputePanelBounds(viewportWidth, viewportHeight);
-
-    internal static bool HasAllMaterials(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> bagSlots, IReadOnlyList<MaterialCost> costs) =>
-        BuildStock.Covers(inventory, bagSlots, costs);
 
     public bool ContainsPoint(Vector2 mousePos, BuildPaletteState state, int viewportWidth, int viewportHeight) =>
         IsShown(state, viewportWidth, viewportHeight) && ComputePanelBounds(viewportWidth, viewportHeight).Contains(mousePos);

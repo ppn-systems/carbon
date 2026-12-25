@@ -71,7 +71,7 @@ internal sealed class RepairModalWidget
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
         UiWindowFrame.Draw(sprites, skin, RepairLayout.Window(ox, oy), UiButton.Resolve(in close, frame.Mouse, pointerDown));
         UiWindowFrame.DrawCloseCross(sprites, skin, RepairLayout.Window(ox, oy));
-        _list.DrawSkin(sprites, skin, frame.World, state, _slots, full.HasItem ? full.SlotIndex : -1, ox, oy, frame.Mouse);
+        _list.DrawSkin(sprites, skin, frame.World, state, _slots, full.HasItem ? full.SlotIndex : -1, ox, oy, frame.Mouse, pointerDown);
         RepairDetail.DrawSkin(sprites, skin, frame.World, state, in full, requirements.Length, ox, oy);
         UiButton.Draw(sprites, skin, in fullButton, UiButtonKind.Primary, fullState);
         if (partial.IsPartial)
@@ -111,7 +111,7 @@ internal sealed class RepairModalWidget
         }
 
         sprites.End();
-        this.DrawCard(in frame, state, in full, ox, oy);
+        this.DrawCard(in frame, state, in full, requirements, ox, oy);
     }
 
     // Which station or smith the window works at.
@@ -125,7 +125,8 @@ internal sealed class RepairModalWidget
             spriteBatch, font, GameText.Get(key), RepairLayout.Venue(ox, oy), tier > 0 ? UiPalette.SuccessText : UiPalette.DangerText, centered: true);
     }
 
-    private void DrawCard(in HudWindowFrame frame, RepairWindowState state, in RepairPlan plan, float ox, float oy)
+    private void DrawCard(
+        in HudWindowFrame frame, RepairWindowState state, in RepairPlan plan, ReadOnlySpan<RepairRequirement> requirements, float ox, float oy)
     {
         if (frame.Mouse is { } mouse)
         {
@@ -134,7 +135,7 @@ internal sealed class RepairModalWidget
                 RectangleF row = RepairLayout.ItemRowRect(ox, oy, i);
                 if (row.Contains(mouse))
                 {
-                    this.Show(in frame, state.Damaged[state.Range.First + i], in row);
+                    _card.Render(in frame, in _slots[state.Damaged[state.Range.First + i]], in row);
                     return;
                 }
             }
@@ -142,18 +143,18 @@ internal sealed class RepairModalWidget
             RectangleF stage = RepairLayout.StageRect(ox, oy);
             if (plan.HasItem && stage.Contains(mouse))
             {
-                this.Show(in frame, plan.SlotIndex, in stage);
+                _card.Render(in frame, in _slots[plan.SlotIndex], in stage);
+                return;
+            }
+
+            if (RepairDetail.TryGetHovered(mouse, requirements, ox, oy, out uint itemId, out RectangleF anchor))
+            {
+                ItemSlot material = new(itemId, 1);
+                _card.Render(in frame, in material, in anchor);
                 return;
             }
         }
 
         _card.Hide();
-    }
-
-    private void Show(in HudWindowFrame frame, int slot, in RectangleF anchor)
-    {
-        frame.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
-        _card.Render(in frame, in _slots[slot], in anchor);
-        frame.SpriteBatch.End();
     }
 }

@@ -27,7 +27,6 @@ internal sealed class RepairList
 
     private readonly CachedText[] _places = CachedText.CreateArray(RepairLayout.MaxRows);
     private readonly CachedLabel<(string Tag, long Durability, long Max)>[] _seconds = CachedLabel<(string Tag, long Durability, long Max)>.Rows(RepairLayout.MaxRows);
-    private readonly UiScrollBar _scrollBar = new();
     private readonly CachedText _count = new();
 
     public void DrawSkin(
@@ -39,7 +38,8 @@ internal sealed class RepairList
         int chosen,
         float ox,
         float oy,
-        Vector2? mouse)
+        Vector2? mouse,
+        bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(state);
@@ -54,7 +54,7 @@ internal sealed class RepairList
             }
         }
 
-        _scrollBar.Draw(spriteBatch, skin, RepairLayout.ScrollTrack(ox, oy), state.Range, mouse);
+        state.ScrollBar.Draw(spriteBatch, skin, RepairLayout.ScrollTrack(ox, oy), state.Range, mouse, pointerDown);
     }
 
     public static void DrawGeometry(

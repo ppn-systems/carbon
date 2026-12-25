@@ -42,7 +42,7 @@ public sealed class CraftingBatchCostTests : IDisposable
         _ = widget.TryHandleClick(click, _world, 1280, 720, out _, out _);
         _ = widget.TryHandleClick(click, _world, 1280, 720, out _, out _);
 
-        widget.BatchFee.Should().Be(fee * 3);
-        widget.BatchNeed(in ingredient).Should().Be(ingredient.Quantity * 3);
+        widget.Pane.BatchFee.Should().Be(fee * 3);
+        widget.Pane.BatchNeed(in ingredient).Should().Be(ingredient.Quantity * 3);
     }
 }

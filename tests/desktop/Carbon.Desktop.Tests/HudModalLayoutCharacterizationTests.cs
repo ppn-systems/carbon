@@ -160,7 +160,7 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(ForgeAnvilLayout.GetListCardRect(10f, 20f), 26f, 102f, 300f, 422f);
         Expect(ForgeAnvilLayout.GetDetailCardRect(10f, 20f), 334f, 102f, 380f, 422f);
         Expect(ForgeAnvilLayout.GetStageRect(10f, 20f), 346f, 110f, 160f, 140f);
-        Expect(ForgeAnvilLayout.GetGearRowRect(10f, 20f, 0), 30f, 110f, 282f, 44f);
+        Expect(ListRows.Of(ForgeAnvilLayout.GetListBounds(10f, 20f), 0), 30f, 110f, 282f, 44f);
         Expect(ForgeAnvilLayout.GetForgeButtonRect(10f, 20f), 502f, 484f, 200f, 32f);
         Expect(EnhanceLayout.GetOddsBarRect(10f, 20f), 346f, 262f, 356f, 8f);
     }

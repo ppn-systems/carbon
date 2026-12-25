@@ -166,7 +166,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         for (int row = 0; row < ForgeAnvilLayout.MaxVisibleGearRows && _forge.ResolveTargetSlot(_world) != slot; row++)
         {
-            this.Click(ForgeAnvilLayout.GetGearRowRect(ox, oy, row));
+            this.Click(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), row));
         }
 
         _forge.ResolveTargetSlot(_world).Should().Be(slot);

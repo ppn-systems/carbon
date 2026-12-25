@@ -44,8 +44,8 @@ public sealed class CraftingModalLayoutTests
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
         RectangleF card = CraftingModalLayout.GetListCardRect(in layout);
 
-        CraftingModalLayout.GetRecipeRowRect(in layout, 0).Y.Should().BeGreaterThanOrEqualTo(card.Y);
-        CraftingModalLayout.GetRecipeRowRect(in layout, CraftingModalLayout.VisibleRows - 1).Bottom.Should().BeLessThanOrEqualTo(card.Bottom);
+        ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 0).Y.Should().BeGreaterThanOrEqualTo(card.Y);
+        ListRows.Of(CraftingModalLayout.GetListBounds(in layout), CraftingModalLayout.VisibleRows - 1).Bottom.Should().BeLessThanOrEqualTo(card.Bottom);
     }
 
     [Fact]

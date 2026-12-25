@@ -71,12 +71,6 @@ internal static class ForgeAnvilLayout
         return new RectangleF(bounds.Right + UiMetrics.Space1, bounds.Y, UiScrollBar.Width, bounds.Height);
     }
 
-    internal static RectangleF GetGearRowRect(float ox, float oy, int shownIndex)
-    {
-        RectangleF bounds = GetListBounds(ox, oy);
-        return new RectangleF(bounds.X, bounds.Y + (shownIndex * ItemRow.Pitch), bounds.Width, ItemRow.Height);
-    }
-
     /// <summary>The line under the list that says how many items it holds.</summary>
     internal static RectangleF GetListCountRect(float ox, float oy)
     {

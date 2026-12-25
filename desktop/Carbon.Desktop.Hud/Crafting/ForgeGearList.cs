@@ -53,6 +53,9 @@ internal sealed class ForgeGearList
         return hit;
     }
 
+    /// <summary>Ends a drag of the scroll bar, for a new press.</summary>
+    public void ReleaseScrollBar() => _scrollBar.Release();
+
     public bool HandleScrollBar(Vector2 mouse, float ox, float oy, bool pressed) =>
         (pressed || _scrollBar.IsDragging) && _scrollBar.HandlePointer(GetScrollTrackRect(ox, oy), _range, mouse, pressed, down: true);
 
@@ -71,7 +74,7 @@ internal sealed class ForgeGearList
         ScrollBarFocus.AddPages(targets, GetScrollTrackRect(ox, oy), _range);
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, int chosen, float ox, float oy, Vector2? mouse)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, int chosen, float ox, float oy, Vector2? mouse, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(world);
         UiSurface.DrawCard(spriteBatch, skin, GetListCardRect(ox, oy));
@@ -85,7 +88,7 @@ internal sealed class ForgeGearList
             }
         }
 
-        _scrollBar.Draw(spriteBatch, skin, GetScrollTrackRect(ox, oy), _range, mouse);
+        _scrollBar.Draw(spriteBatch, skin, GetScrollTrackRect(ox, oy), _range, mouse, pointerDown);
     }
 
     public void DrawGeometry(GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, ReadOnlySpan<ItemSlot> slots, float ox, float oy, float time, GraphicsQuality quality)

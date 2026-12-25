@@ -69,7 +69,7 @@ public sealed class WindowFocusControlsTests : IDisposable
         List<RectangleF> always =
         [
             .. Tabs(ox, oy),
-            ForgeAnvilLayout.GetGearRowRect(ox, oy, 0),
+            ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0),
             EnchantingLayout.LineRect(ox, oy, 0),
             EnchantingLayout.LineRect(ox, oy, 1),
             .. Enumerable.Range(0, EnchantingLayout.ChoiceCount).Select(i => EnchantingLayout.ChoiceRect(ox, oy, i)),
@@ -96,7 +96,7 @@ public sealed class WindowFocusControlsTests : IDisposable
         List<RectangleF> expected =
         [
             .. Tabs(ox, oy),
-            ForgeAnvilLayout.GetGearRowRect(ox, oy, 0),
+            ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0),
             EnhanceLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
             EnhanceLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
@@ -118,8 +118,8 @@ public sealed class WindowFocusControlsTests : IDisposable
             _world.Inventory[i] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         }
 
-        this.ForgeControls().Should().Contain(ForgeAnvilLayout.GetGearRowRect(ox, oy, ForgeAnvilLayout.MaxVisibleGearRows - 1))
-            .And.NotContain(ForgeAnvilLayout.GetGearRowRect(ox, oy, ForgeAnvilLayout.MaxVisibleGearRows), "a hidden row cannot take the focus");
+        this.ForgeControls().Should().Contain(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), ForgeAnvilLayout.MaxVisibleGearRows - 1))
+            .And.NotContain(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), ForgeAnvilLayout.MaxVisibleGearRows), "a hidden row cannot take the focus");
     }
 
     [Fact]
