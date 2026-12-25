@@ -19,7 +19,8 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 /// </summary>
 internal static class HeldItemRenderer
 {
-    internal static void Draw(
+    /// <summary>Draws the held item and returns where its tip landed, or <see langword="null"/> when it is not shown.</summary>
+    internal static Vector2? Draw(
         GeometryBatch batch,
         CompiledVectorRig rig,
         CompiledItemVectorArt item,
@@ -37,14 +38,17 @@ internal static class HeldItemRenderer
         byte weaponEnchantLines = 0,
         float fxTime = 0f,
         ColorRgba fist = default,
-        bool reduceFlashes = false)
+        bool reduceFlashes = false,
+        float? tipAngle = null)
     {
         if (!item.IsHeldVisible && !action.IsActive)
         {
-            return;
+            return null;
         }
 
-        HeldItemPose held = EquippedItemPose.Compute(rig, item, footPos, dir8, uniformScale, mirrorX, in frontArmPose, in action, swingTimer, restWeight, stretchX, stretchY);
+        item = item.InHand;
+
+        HeldItemPose held = EquippedItemPose.Compute(rig, item, footPos, dir8, uniformScale, mirrorX, in frontArmPose, in action, swingTimer, restWeight, stretchX, stretchY, tipAngle);
         float totalRot = held.Rotation;
         float itemScale = held.Scale;
         Vector2 itemCenter = held.Center;
@@ -74,6 +78,8 @@ internal static class HeldItemRenderer
             batch.DrawCircle(staff.Focus, staff.RingRadius, new ColorRgba(item.AccentColor.R, item.AccentColor.G, item.AccentColor.B, staff.Alpha), 16, 1.4f * itemScale);
             batch.FillCircle(staff.Focus, staff.CoreRadius, new ColorRgba(224, 242, 254, staff.Alpha), 10);
         }
+
+        return held.ToWorld(item.TipPoint);
     }
 
     // Three art pixels of hand closed over the grip, inside one pixel of ink.

@@ -2,18 +2,17 @@
 
 using Carbon.Desktop.Ui.Controls;
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
@@ -35,19 +34,18 @@ internal sealed class SkillMasterModalWidget
         OpenTomeShop = 4,
     }
 
-    private readonly List<SkillDefinition> _allSkills = new(16);
-    private readonly List<SkillDefinition> _skills = new(ClassSkillsLayout.MaxRenderedCards);
-    private readonly CachedText _statusHeader = new();
-    private long _diamonds = -1L;
-    private string _diamondsText = string.Empty;
+    private readonly SkillTabs _tabs = new();
+    private readonly SkillTooltipBuilder _tooltip = new();
+    private readonly CachedLabel<(ulong Power, ulong Potential, long Diamonds, int Language)> _wallet = new();
     private readonly CachedText[] _rankLines = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
-    private readonly CachedText[] _details = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
-    private readonly CachedText[] _costLines = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
-    private readonly CachedText _bannerText = new();
-    private readonly CachedText _skipBtnText = new();
+    private readonly CachedLabel<(ulong Power, ulong Potential, int Seconds, int Language)>[] _costLines =
+        CachedLabel<(ulong Power, ulong Potential, int Seconds, int Language)>.Rows(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedLabel<int>[] _remaining = CachedLabel<int>.Rows(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedLabel<(string Name, byte Rank, int Seconds, int Language)> _bannerText = new();
+    private readonly CachedLabel<(int Diamonds, int Language)> _skipBtnText = new();
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
     private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
-    private bool _showPassives;
+    private readonly ushort[] _noSlots = new ushort[HudBarLayout.SkillBarSlotCount];
 
     public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -66,15 +64,8 @@ internal sealed class SkillMasterModalWidget
         skillId = 0;
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
 
-        if (ClassSkillsLayout.GetTabRect(in layout, 0).Contains(mousePos))
+        if (_tabs.TrySwitch(mousePos, in layout))
         {
-            _showPassives = false;
-            return ActionKind.None;
-        }
-
-        if (ClassSkillsLayout.GetTabRect(in layout, 1).Contains(mousePos))
-        {
-            _showPassives = true;
             return ActionKind.None;
         }
 
@@ -103,10 +94,10 @@ internal sealed class SkillMasterModalWidget
             }
         }
 
-        this.PopulateTabSkills(world);
+        _tabs.Populate(world);
         ProgressionConfig? cfg = world.Progression?.Current;
         bool isTrainingAny = world.LocalTrainingSkillId != 0;
-        for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
+        for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             if (!ClassSkillsLayout.GetTrainButtonRect(in layout, i).Contains(mousePos))
             {
@@ -118,7 +109,7 @@ internal sealed class SkillMasterModalWidget
                 return ActionKind.None;
             }
 
-            SkillDefinition skill = _skills[i];
+            SkillDefinition skill = _tabs.Shown[i];
             byte rank = world.GetSkillRank(skill.Id);
             if (rank >= skill.MaxRank || cfg is null)
             {
@@ -142,67 +133,75 @@ internal sealed class SkillMasterModalWidget
         return ActionKind.None;
     }
 
-    public void Render(
-        SpriteBatch spriteBatch,
-        GeometryBatch geometryBatch,
-        NineSliceUiSkin uiSkin,
-        BitmapFont uiFont,
-        in Matrix4x4 screenProj,
-        IWorldReadModel world,
-        int viewportWidth,
-        int viewportHeight,
-        Vector2? mouseScreenPos,
-        bool pointerDown = false)
-    {
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawSkin(spriteBatch, uiSkin, world, viewportWidth, viewportHeight, mouseScreenPos, pointerDown);
-        spriteBatch.End();
-
-        geometryBatch.Begin(screenProj);
-        this.DrawGeometry(geometryBatch, world, viewportWidth, viewportHeight);
-        geometryBatch.End();
-
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawText(spriteBatch, uiFont, world, viewportWidth, viewportHeight);
-        spriteBatch.End();
-    }
-
-    private void DrawSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        IWorldReadModel world,
-        int viewportWidth,
-        int viewportHeight,
-        Vector2? mouseScreenPos,
-        bool pointerDown)
+    /// <summary>Lists everything of the window that the keyboard reaches.</summary>
+    public static void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
+        targets.Add(ClassSkillsLayout.GetTabRect(in layout, 0));
+        targets.Add(ClassSkillsLayout.GetTabRect(in layout, 1));
+        for (int i = 0; i < ClassSkillsLayout.MaxRenderedCards; i++)
+        {
+            targets.Add(ClassSkillsLayout.GetTrainButtonRect(in layout, i));
+        }
+
+        targets.Add(GetShopButtonRect(in layout));
+        targets.Add(GetCancelButtonRect(in layout));
+        targets.Add(GetSkipButtonRect(in layout));
+        targets.Add(GetCloseRect(in layout));
+    }
+
+    public void Render(in HudWindowFrame f, bool pointerDown)
+    {
+        _tabs.Populate(f.World);
+
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        this.DrawSkin(in f, pointerDown);
+        f.SpriteBatch.End();
+
+        f.Geometry.Begin(f.ScreenProj);
+        this.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight);
+        f.Geometry.End();
+
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        this.DrawText(f.SpriteBatch, f.Fonts.Ui, f.World, f.ViewportWidth, f.ViewportHeight);
+        f.SpriteBatch.End();
+
+        _tooltip.Fonts = f.Fonts;
+        f.Geometry.Begin(f.ScreenProj);
+        _tooltip.DrawGeometry(f.Geometry, f.World, _tabs.All, _tabs.Shown, _noSlots, showPassives: true, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        f.Geometry.End();
+
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        _tooltip.DrawText(f.SpriteBatch, f.Fonts, f.World, _tabs.All, _tabs.Shown, _noSlots, showPassives: true, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        f.SpriteBatch.End();
+    }
+
+    private void DrawSkin(in HudWindowFrame f, bool pointerDown)
+    {
+        SpriteBatch spriteBatch = f.SpriteBatch;
+        NineSliceUiSkin skin = f.Skin;
+        IWorldReadModel world = f.World;
+        Vector2? mouseScreenPos = f.Mouse;
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(f.ViewportWidth, f.ViewportHeight);
         RectangleF window = PlayerModalTabs.WindowRect(in layout);
         RectangleF closeRect = GetCloseRect(in layout);
         UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in closeRect, mouseScreenPos, pointerDown), layout.Scale);
-        this.PopulateTabSkills(world);
+        _tabs.DrawSkin(spriteBatch, skin, in layout, f.AnimTime, f.ReduceMotion);
 
         RectangleF shopRect = GetShopButtonRect(in layout);
         UiButton.Draw(spriteBatch, skin, in shopRect, UiButtonKind.Secondary, UiButton.Resolve(in shopRect, mouseScreenPos, pointerDown));
 
-        for (int t = 0; t < 2; t++)
-        {
-            RectangleF tabRect = ClassSkillsLayout.GetTabRect(in layout, t);
-            bool activeTab = t == 1 == _showPassives;
-            bool tabHover = mouseScreenPos.HasValue && tabRect.Contains(mouseScreenPos.Value);
-            UiRow.Draw(spriteBatch, skin, in tabRect, tabHover, activeTab);
-        }
-
         ProgressionConfig? cfg = world.Progression?.Current;
         bool isTrainingAny = world.LocalTrainingSkillId != 0;
-        for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
+        for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
-            SkillDefinition skill = _skills[i];
+            SkillDefinition skill = _tabs.Shown[i];
             byte rank = world.GetSkillRank(skill.Id);
             bool isThisTraining = world.LocalTrainingSkillId == skill.Id;
             RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
 
-            UiRow.Draw(spriteBatch, skin, in cardRect, hover: false, chosen: isThisTraining);
+            bool hover = mouseScreenPos is { } at && cardRect.Contains(at);
+            UiRow.Draw(spriteBatch, skin, in cardRect, hover, chosen: isThisTraining);
 
             RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
             UiRow.Draw(spriteBatch, skin, in iconSocket, hover: false);
@@ -255,23 +254,14 @@ internal sealed class SkillMasterModalWidget
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
         RectangleF window = PlayerModalTabs.WindowRect(in layout);
         UiWindowFrame.DrawCloseGlyph(batch, in window, layout.Scale);
-        ProgressionConfig? cfg = world.Progression?.Current;
-
-        float s = layout.Scale;
-        for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
+        for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
-            SkillDefinition skill = _skills[i];
+            SkillDefinition skill = _tabs.Shown[i];
             byte rank = world.GetSkillRank(skill.Id);
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
-            RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
             RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
             Vector2 center = new(iconSocket.X + (iconSocket.Width * 0.5f), iconSocket.Y + (iconSocket.Height * 0.5f));
             SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0, tier);
-            if (cfg is not null && LacksRequirement(world, cfg, skill, rank))
-            {
-                float mark = MathF.Round(11f * s);
-                UiGlyphs.DrawLacking(batch, new RectangleF(cardRect.X + MathF.Round(52f * s), cardRect.Y + MathF.Round(46f * s), mark, mark));
-            }
         }
     }
 
@@ -289,42 +279,36 @@ internal sealed class SkillMasterModalWidget
         RectangleF shopRect = GetShopButtonRect(in layout);
         float titleLeft = layout.ContentX;
         UiWindowFrame.DrawTitle(spriteBatch, uiFont, GameText.Get("skill_master.title"), titleLeft, layout.Oy, MathF.Round(200f * s), s);
-        string statusText = _statusHeader.Format(
-            "skill_master.wallet",
-            new TextArg("power", PowerNumberFormatter.FormatCompact(world.LocalPlayerPower)),
-            new TextArg("tn", PowerNumberFormatter.FormatCompact(world.LocalPlayerPotential)),
-            new TextArg("diamonds", this.Diamonds(world.LocalPlayerDiamonds)));
-        float statusLeft = shopRect.X - MathF.Round(4f * s) - StatusWidth(in layout);
-        float statusWidth = uiFont.MeasureString(statusText, scale: UiMetrics.BodyScale).Width;
+        string statusText = _wallet.Get(
+            (world.LocalPlayerPower, world.LocalPlayerPotential, world.LocalPlayerDiamonds, GameText.Current.Version),
+            static k => GameText.Format(
+                "skill_master.wallet",
+                new TextArg("power", PowerNumberFormatter.FormatCompact(k.Power)),
+                new TextArg("tn", PowerNumberFormatter.FormatCompact(k.Potential)),
+                new TextArg("diamonds", PowerNumberFormatter.FormatCompact((ulong)Math.Max(0L, k.Diamonds)))));
+        float statusWidth = MathF.Min(uiFont.MeasureString(statusText, scale: UiMetrics.BodyScale).Width, StatusWidth(in layout));
+        RectangleF tabs = ClassSkillsLayout.GetTabBounds(in layout);
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch,
             uiFont,
             statusText,
-            new Vector2(MathF.Max(statusLeft, shopRect.X - MathF.Round(12f * s) - statusWidth), layout.Oy + MathF.Round(13f * s)),
+            new Vector2(layout.ContentX + layout.ContentW - statusWidth, tabs.Y + MathF.Round(6f * s)),
             StatusWidth(in layout),
             world.LocalPlayerPotential > 0UL ? UiPalette.TextWarm : UiPalette.TextMuted,
             black,
             UiMetrics.BodyScale);
         UiButton.DrawLabel(spriteBatch, uiFont, GameText.Get("skill_master.shop_btn"), in shopRect, UiButtonState.Normal);
 
-        for (int t = 0; t < 2; t++)
-        {
-            RectangleF tabRect = ClassSkillsLayout.GetTabRect(in layout, t);
-            bool activeTab = t == 1 == _showPassives;
-            string tabTxt = GameText.Get(t == 0 ? "hud.skills.tab_active" : "hud.skills.tab_passive");
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, uiFont, tabTxt, in tabRect, activeTab ? UiPalette.TextPrimary : UiPalette.TextMuted, black, UiMetrics.BodyScale);
-        }
+        _tabs.DrawText(spriteBatch, uiFont, in layout);
 
         ProgressionConfig? cfg = world.Progression?.Current;
         bool isTrainingAny = world.LocalTrainingSkillId != 0;
-        for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
+        for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
-            SkillDefinition skill = _skills[i];
+            SkillDefinition skill = _tabs.Shown[i];
             byte rank = world.GetSkillRank(skill.Id);
-            RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
             RectangleF btnRect = ClassSkillsLayout.GetTrainButtonRect(in layout, i);
-            float textX = cardRect.X + MathF.Round(52f * s);
-            float fullW = cardRect.Right - textX - MathF.Round(6f * s);
+            RectangleF text = ClassSkillsLayout.GetCardTextRect(in layout, i);
 
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
@@ -334,29 +318,29 @@ internal sealed class SkillMasterModalWidget
                     new TextArg("name", _skillNames.Text(skill.Code, skill.DisplayName)),
                     new TextArg("rank", rank),
                     new TextArg("max", skill.MaxRank)),
-                new Vector2(textX, cardRect.Y + MathF.Round(5f * s)),
-                fullW,
+                new Vector2(text.X, text.Y + 6f),
+                btnRect.X - text.X - UiMetrics.Space1,
                 rank > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary,
                 black,
                 UiMetrics.BodyScale);
 
-            string summary = _details[i].Format("skill_master.summary_line", new TextArg("summary", _skillSummaries.Text(skill.Code, skill.Summary)));
+            // The hover card says the whole of it.
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 uiFont,
-                summary,
-                new Vector2(textX, cardRect.Y + MathF.Round(24f * s)),
-                fullW,
+                _skillSummaries.Text(skill.Code, skill.Summary),
+                new Vector2(text.X, text.Y + 28f),
+                text.Width,
                 UiPalette.TextMuted,
                 black,
                 UiMetrics.CaptionScale);
 
-            string btnLabel;
+            string btnLabel = GameText.Get("skill_master.train_btn");
             bool actionable = false;
             if (world.LocalTrainingSkillId == skill.Id)
             {
                 int remSec = (int)Math.Max(0L, (world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 999L) / 1000L);
-                btnLabel = PowerNumberFormatter.FormatDuration(remSec);
+                btnLabel = _remaining[i].Get(remSec, static v => PowerNumberFormatter.FormatDuration(v));
             }
             else if (rank >= skill.MaxRank)
             {
@@ -364,29 +348,25 @@ internal sealed class SkillMasterModalWidget
             }
             else if (cfg is not null && cfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out ulong reqPower, out ulong tnCost, out int durSec, out _, out _))
             {
-                string reqLine = _costLines[i].Format(
-                    "skill_master.req_line",
-                    new TextArg("power", PowerNumberFormatter.FormatCompact(reqPower)),
-                    new TextArg("tn", PowerNumberFormatter.FormatCompact(tnCost)),
-                    new TextArg("time", PowerNumberFormatter.FormatDuration(durSec)));
+                string reqLine = _costLines[i].Get(
+                    (reqPower, tnCost, durSec, GameText.Current.Version),
+                    static k => GameText.Format(
+                        "skill_master.req_line",
+                        new TextArg("power", PowerNumberFormatter.FormatCompact(k.Power)),
+                        new TextArg("tn", PowerNumberFormatter.FormatCompact(k.Potential)),
+                        new TextArg("time", PowerNumberFormatter.FormatDuration(k.Seconds))));
                 bool lacks = LacksRequirement(world, cfg, skill, rank);
-                float reqX = textX + (lacks ? MathF.Round(14f * s) : 0f);
                 NineSliceUiSkin.DrawTruncatedOutlinedString(
                     spriteBatch,
                     uiFont,
                     reqLine,
-                    new Vector2(reqX, cardRect.Y + MathF.Round(45f * s)),
-                    btnRect.X - reqX - MathF.Round(4f * s),
+                    new Vector2(text.X, text.Y + 45f),
+                    text.Width,
                     lacks ? UiPalette.DangerText : UiPalette.TextPrimary,
                     black,
                     UiMetrics.CaptionScale);
 
                 actionable = !isTrainingAny && !lacks;
-                btnLabel = GameText.Get("skill_master.train_btn");
-            }
-            else
-            {
-                btnLabel = GameText.Get("skill_master.train_btn");
             }
 
             UiButton.DrawLabel(spriteBatch, uiFont, btnLabel, in btnRect, actionable ? UiButtonState.Normal : UiButtonState.Disabled, UiMetrics.CaptionScale);
@@ -398,71 +378,44 @@ internal sealed class SkillMasterModalWidget
             long remMs = Math.Max(0L, world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             int remSec = (int)((remMs + 999L) / 1000L);
             int diamonds = SkipCost(world);
-            string banner = _bannerText.Format(
-                "skill_master.training_banner",
-                new TextArg("name", _skillNames.Text(trDef.Code, trDef.DisplayName)),
-                new TextArg("rank", world.LocalTrainingTargetRank),
-                new TextArg("time", PowerNumberFormatter.FormatDuration(remSec)));
+            string banner = _bannerText.Get(
+                (_skillNames.Text(trDef.Code, trDef.DisplayName), world.LocalTrainingTargetRank, remSec, GameText.Current.Version),
+                static k => GameText.Format(
+                    "skill_master.training_banner",
+                    new TextArg("name", k.Name),
+                    new TextArg("rank", k.Rank),
+                    new TextArg("time", PowerNumberFormatter.FormatDuration(k.Seconds))));
             RectangleF skipRect = GetSkipButtonRect(in layout);
             float bannerW = skipRect.X - strip.X - MathF.Round(18f * s);
-            TextLayoutOptions wrap = new(bannerW, wordWrap: true);
-            _ = SkillTooltipBuilder.DrawWrappedLine(
+            _ = TwoLineText.Draw(
                 spriteBatch,
                 uiFont,
                 banner,
-                strip.X + MathF.Round(10f * s),
-                strip.Y + MathF.Round(14f * s),
-                bannerW,
-                in wrap,
-                UiMetrics.BodyScale,
+                new RectangleF(strip.X + UiMetrics.Space3, strip.Y + 11f, bannerW, 36f),
                 UiPalette.TextWarm,
-                black,
-                0f);
+                scale: UiMetrics.BodyScale);
 
-            string skipText = _skipBtnText.Format("skill_master.skip_btn", new TextArg("diamonds", diamonds.ToString(CultureInfo.InvariantCulture)));
+            string skipText = _skipBtnText.Get(
+                (diamonds, GameText.Current.Version),
+                static k => GameText.Format("skill_master.skip_btn", new TextArg("diamonds", k.Diamonds.ToString(CultureInfo.InvariantCulture))));
             UiButton.DrawLabel(spriteBatch, uiFont, skipText, in skipRect, CanPaySkip(world) ? UiButtonState.Normal : UiButtonState.Disabled);
             RectangleF cancelRect = GetCancelButtonRect(in layout);
             UiButton.DrawLabel(spriteBatch, uiFont, GameText.Get("skill_master.cancel_btn"), in cancelRect, UiButtonState.Normal);
         }
     }
 
-    private void PopulateTabSkills(IWorldReadModel world)
-    {
-        _skills.Clear();
-        _ = PlayerModalTabs.HasClassSkills(world, _allSkills);
-        foreach (SkillDefinition skill in _allSkills)
-        {
-            if (skill.IsPassive == _showPassives)
-            {
-                _skills.Add(skill);
-            }
-        }
-    }
-
     internal static RectangleF GetCloseRect(in PlayerModalLayout layout) =>
         UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale);
 
-    // Formatted when the balance changes, not on every frame.
-    private string Diamonds(long diamonds)
-    {
-        if (diamonds != _diamonds)
-        {
-            _diamonds = diamonds;
-            _diamondsText = PowerNumberFormatter.FormatCompact((ulong)Math.Max(0L, diamonds));
-        }
-
-        return _diamondsText;
-    }
-
-    /// <summary>Width of the balances line, between the window's title and the shop button.</summary>
+    /// <summary>Width of the balances line, right of the tabs on their row.</summary>
     internal static float StatusWidth(in PlayerModalLayout layout) =>
-        GetShopButtonRect(in layout).X - layout.ContentX - MathF.Round(212f * layout.Scale);
+        layout.ContentX + layout.ContentW - ClassSkillsLayout.GetTabBounds(in layout).Right - MathF.Round(UiMetrics.Space2 * layout.Scale);
 
     internal static RectangleF GetShopButtonRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
         RectangleF close = GetCloseRect(in layout);
-        float w = MathF.Round(132f * s);
+        float w = MathF.Round(188f * s);
         float h = MathF.Round(24f * s);
         return new RectangleF(close.X - w - MathF.Round(8f * s), layout.Oy + MathF.Round(7f * s), w, h);
     }

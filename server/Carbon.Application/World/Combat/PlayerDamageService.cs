@@ -10,6 +10,7 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Progression;
@@ -46,6 +47,7 @@ internal sealed class PlayerDamageService
     private readonly IWorldClock _clock;
     private readonly IPlayerFates _fates;
     private readonly IMonsterBlowReactions _reactions;
+    private readonly PetAttention _petAttention;
     private readonly Entity[] _thornsScratch = new Entity[1];
     private readonly Entity[] _nearbyScratch = new Entity[32];
 
@@ -65,8 +67,10 @@ internal sealed class PlayerDamageService
         uint monsterLayer,
         IWorldClock clock,
         IPlayerFates fates,
-        IMonsterBlowReactions reactions)
+        IMonsterBlowReactions reactions,
+        PetAttention petAttention)
     {
+        _petAttention = petAttention;
         _players = players;
         _simulation = simulation;
         _actorsByNetworkId = actorsByNetworkId;
@@ -95,7 +99,7 @@ internal sealed class PlayerDamageService
             return false;
         }
 
-        _reactions.NoteAttacker(victimState, attacker);
+        _petAttention.NoteAttackerLocked(victimState, attacker);
 
         AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
         AttackProfileDefinition? prof = attack.Phase != AttackPhase.None &&

@@ -67,9 +67,7 @@ public sealed class DebugStarterKit
             PetRoster roster = new();
             foreach ((ushort species, byte level) in (ReadOnlySpan<(ushort, byte)>)[(131, 22), (101, 3), (123, 12)])
             {
-                _ = roster.TryAdd(species);
-                roster[^1].Level = level;
-                roster[^1].Fullness = 90f - (roster.Count * 12f);
+                _ = roster.TryAdd(new PetRecord(species, level, fullness: 90f - ((roster.Count + 1) * 12f)));
             }
 
             _ = roster.TryChoose(0);
