@@ -297,23 +297,12 @@ internal sealed class InventorySession : SessionFeature
         if (!this.CanSend ||
             quantity == 0 ||
             quantity > CraftingLimits.MaxPerRequest ||
-            !_items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
+            !_items.Rules.Recipes.TryGet(recipeId, out _))
         {
             return false;
         }
 
-        lock (_world.Gate)
-        {
-            for (int rIdx = 0; rIdx < recipe.Ingredients.Count; rIdx++)
-            {
-                RecipeIngredient ing = recipe.Ingredients[rIdx];
-                if (PlayerInventoryLayout.CountItem(this.Container.Slots, ing.ItemId) < ing.Quantity * quantity)
-                {
-                    return false;
-                }
-            }
-        }
-
+        // The materials are the server's to count: it also takes from chests in reach (ADR-123) and says why it refuses.
         _ = _commands.SendCraftItemAsync(recipeId, quantity);
         return true;
     }

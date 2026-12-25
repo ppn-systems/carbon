@@ -64,11 +64,11 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop/Gameplay/Input/ForgeStation.cs"] = "environment variable and a log line",
         ["desktop/Carbon.Desktop/Gameplay/Mail/MailInteraction.cs"] = "reads a typed amount",
         ["desktop/Carbon.Desktop/Gameplay/Repair/RepairInteraction.cs"] = "environment variable and a log line",
+        ["desktop/Carbon.Desktop/Menu/Browsing/LocalWorldList.cs"] = "searches by world seed",
+        ["desktop/Carbon.Desktop/Menu/Browsing/ServerEntry.cs"] = "a port in an address",
+        ["desktop/Carbon.Desktop/Menu/Browsing/WorldDraft.cs"] = "a world seed",
         ["desktop/Carbon.Desktop/Menu/PlayTarget.cs"] = "id of a server",
-        ["desktop/Carbon.Desktop/Scenes/LocalWorldForm.cs"] = "a world seed",
-        ["desktop/Carbon.Desktop/Scenes/LocalWorldList.cs"] = "searches by world seed",
         ["desktop/Carbon.Desktop/Scenes/LocalWorldRowPainter.cs"] = "a date and a world seed",
-        ["desktop/Carbon.Desktop/Scenes/ServerEntryForm.cs"] = "a port in an address",
         ["desktop/Carbon.Desktop/Scenes/WorldSceneTelemetry.cs"] = "a log line",
     };
 
