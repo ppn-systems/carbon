@@ -41,7 +41,10 @@ internal sealed class SkillBarWidget
     private static readonly ColorRgba s_waitingDim = new(8, 10, 18, 166);
 
     // The sweep over that: light, since the dim already carries the wait.
-    private static readonly ColorRgba s_waitingSweep = new(6, 8, 14, 96);
+    private static readonly ColorRgba s_waitingSweep = new(6, 8, 14, 64);
+
+    // The hand of the sweep, quieter than the number it passes under.
+    private static readonly ColorRgba s_waitingHand = new(125, 211, 252, 120);
 
     private readonly SkillTooltipBuilder _tooltip = new();
     private readonly ushort[] _slots = new ushort[SlotCount];
@@ -194,7 +197,7 @@ internal sealed class SkillBarWidget
                 batch.FillRectangle(in veil, s_waitingDim);
                 if (spec.CooldownSeconds > 0.1f)
                 {
-                    CooldownSweep.Draw(batch, in veil, cd / spec.CooldownSeconds, s_waitingSweep, UiPalette.CooldownHand);
+                    CooldownSweep.Draw(batch, in veil, cd / spec.CooldownSeconds, s_waitingSweep, s_waitingHand);
                 }
             }
             else if (gcdRem > 0.02f)
