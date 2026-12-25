@@ -18,18 +18,35 @@ internal static class ActorFeedbackRenderer
     /// <summary>Peak alpha of an actor's sun shadow at full noon opacity.</summary>
     private const float SunShadowDarkness = 72f;
 
+    private const float ContactWidth = 1.15f;
+    private const float ContactInnerAlpha = 110f;
+    private const float ContactOuterAlpha = 55f;
+
+    private static readonly ColorRgba s_contact = new(10, 14, 23);
+
     /// <summary>
-    /// An actor's shadow: a soft contact shadow right under the feet (always, so actors stay grounded at night), plus a
-    /// sun shadow as long as its body is tall (<paramref name="bodyHeight"/>, the rig's world height).
+    /// An actor's shadow: a flat contact ellipse in two hard steps under the feet (always, so actors stay grounded at
+    /// night), plus a sun shadow as long as its body is tall (<paramref name="bodyHeight"/>, the rig's world height).
+    /// Both shrink and pale as the actor jumps.
     /// </summary>
     public static void DrawActorShadow(GeometryBatch batch, in SunShadow.State sun, Vector2 footPos, float radius, float bodyHeight, float jumpHeight = 0f)
     {
-        float heightRatio = Math.Clamp(jumpHeight / 26f, 0f, 1.25f);
-        float smoothRatio = MathF.Sqrt(Math.Clamp(heightRatio, 0f, 1f));
-        float scale = 1f - (0.38f * smoothRatio);
-        byte contactAlpha = (byte)MathF.Round(108f * (1f - (0.50f * smoothRatio)));
-        SunShadow.Draw(batch, in sun, footPos, radius * 0.82f * scale, bodyHeight, SunShadowDarkness * (1f - (0.30f * smoothRatio)));
-        batch.FillRadialGradient(new Vector2(footPos.X, footPos.Y + 1f), radius * 1.32f * scale, new ColorRgba(0, 0, 0, contactAlpha), new ColorRgba(0, 0, 0, 0), 12, 0.55f);
+        float smooth = MathF.Sqrt(Math.Clamp(jumpHeight / 26f, 0f, 1f));
+        SunShadow.Draw(batch, in sun, footPos, radius * 0.82f * (1f - (0.38f * smooth)), bodyHeight, SunShadowDarkness * (1f - (0.30f * smooth)));
+        DrawContactShadow(batch, footPos, radius, 1f - (0.38f * smooth), 1f - (0.50f * smooth));
+    }
+
+    /// <summary>The contact shadow alone, for anything that stands on the ground.</summary>
+    public static void DrawContactShadow(GeometryBatch batch, Vector2 footPos, float radius, float scale = 1f, float strength = 1f)
+    {
+        float rx = radius * ContactWidth * scale;
+        PixelGround.SteppedDisk(
+            batch,
+            footPos + new Vector2(0f, 1f),
+            rx,
+            rx * PixelGround.Flatten,
+            s_contact.WithAlpha((byte)MathF.Round(ContactInnerAlpha * strength)),
+            s_contact.WithAlpha((byte)MathF.Round(ContactOuterAlpha * strength)));
     }
 
     public static ColorRgba ResolveRestRingColor(RestMode mode, float animTime)
