@@ -104,7 +104,7 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void Status_ASecondRequestRefused_KeepsTheOneThatWaits()
     {
-        PlayerTradeSession session = new(() => null, new ManualClock(s_now));
+        PlayerTradeSession session = new(Outbox.Offline, new ManualClock(s_now));
         using PlayerTradeStatus waiting = new() { SessionId = 3, Phase = PlayerTradePhase.Requested, PartnerNetworkId = 5, PartnerName = "Alice" };
         session.OnStatus(waiting);
 
