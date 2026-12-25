@@ -25,7 +25,8 @@ SCENARIOS="${SCENARIOS:-$TOOL_DIR/scenarios.txt}"
 SEED="${CARBON_SEED:-1337}"
 WIDTH="${WIDTH:-1280}"
 HEIGHT="${HEIGHT:-720}"
-BASE_PORT="${BASE_PORT:-$((40000 + ($$ % 2000) * 4))}"
+# Below 32768, where Linux starts handing out ports to outgoing connections, so none can hold the server's port first.
+BASE_PORT="${BASE_PORT:-$((20000 + ($$ % 2000) * 4))}"
 CLIENT_TIMEOUT="${CLIENT_TIMEOUT:-150}"
 SERVER_BOOT_TIMEOUT="${SERVER_BOOT_TIMEOUT:-60}"
 
