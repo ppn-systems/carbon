@@ -89,7 +89,7 @@ public sealed class BountyCommandTests
         BountyContractTemplate contract = board.Service.GetCharacterContracts(board.HeroId, accepted.DayNumber, turnNumber: 1)[0];
         for (int i = 0; i < contract.RequiredCount; i++)
         {
-            board.Kill(contract.TargetId, accepted.DayNumber);
+            board.Kill(contract.TargetId);
         }
 
         return (board, contract);

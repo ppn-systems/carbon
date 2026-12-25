@@ -54,6 +54,7 @@ public sealed class GameplayEntropy : IGameplayEntropy
         this.WeatherKey = secret.Derive(GameplayDomain.Weather, 0UL);
         this.WanderingTraderKey = secret.Derive(GameplayDomain.WanderingTrader, 0UL);
         this.WorldBossKey = secret.Derive(GameplayDomain.WorldBoss, 0UL);
+        this.BountyKey = secret.Derive(GameplayDomain.Bounty, 0UL);
     }
 
     /// <summary>Gets the rotation period in ticks.</summary>
@@ -76,6 +77,9 @@ public sealed class GameplayEntropy : IGameplayEntropy
 
     /// <summary>Gets the world boss key: derived from the secret only, so a turn keeps its species and spot across a restart (ADR-102).</summary>
     public GameplayKey WorldBossKey { get; }
+
+    /// <summary>Gets the bounty key: derived from the secret only, so an accepted contract is the same after a restart (ADR-077).</summary>
+    public GameplayKey BountyKey { get; }
 
     /// <summary>Creates a fresh, random 128-bit secret from the CSPRNG.</summary>
     /// <returns>The secret.</returns>

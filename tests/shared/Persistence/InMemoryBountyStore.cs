@@ -15,17 +15,26 @@ public sealed class InMemoryBountyStore : IBountyStore
     private readonly Lock _gate = new();
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<BountyProgressRecord>> LoadByCharacterDayAsync(
+    public Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(
         Guid characterId,
-        int dayNumber,
+        int today,
         CancellationToken ct = default)
     {
         lock (_gate)
         {
-            List<BountyProgressRecord> result = [];
-            foreach (((Guid cId, int day, byte _), BountyProgressRecord row) in _rows)
+            int? held = null;
+            foreach (BountyProgressRecord row in _rows.Values)
             {
-                if (cId == characterId && day == dayNumber)
+                if (row.CharacterId == characterId && BountyProgressRecord.Holds(row.State) && !(row.DayNumber <= held))
+                {
+                    held = row.DayNumber;
+                }
+            }
+
+            List<BountyProgressRecord> result = [];
+            foreach (BountyProgressRecord row in _rows.Values)
+            {
+                if (row.CharacterId == characterId && row.DayNumber == (held ?? today))
                 {
                     result.Add(row);
                 }
@@ -53,10 +62,19 @@ public sealed class InMemoryBountyStore : IBountyStore
     {
         lock (_gate)
         {
-            List<(Guid, int, byte)> toRemove = [];
-            foreach ((Guid, int, byte) key in _rows.Keys)
+            HashSet<(Guid, int)> held = [];
+            foreach (BountyProgressRecord row in _rows.Values)
             {
-                if (key.Item2 < minDayNumber)
+                if (BountyProgressRecord.Holds(row.State))
+                {
+                    _ = held.Add((row.CharacterId, row.DayNumber));
+                }
+            }
+
+            List<(Guid, int, byte)> toRemove = [];
+            foreach ((Guid CharacterId, int DayNumber, byte SlotIndex) key in _rows.Keys)
+            {
+                if (key.DayNumber < minDayNumber && !held.Contains((key.CharacterId, key.DayNumber)))
                 {
                     toRemove.Add(key);
                 }
