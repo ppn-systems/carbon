@@ -330,7 +330,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         if (showSurvivalBody)
         {
             RectangleF heroCard = InventoryModalLayout.GetSummaryCardRect(in layout);
-            _hero.DrawText(spriteBatch, skin, fonts, world, in heroCard);
+            _hero.DrawWords(spriteBatch, fonts, world, in heroCard);
             this.DrawActionsText(spriteBatch, uiFont, world, in layout, mouseScreenPos);
         }
 
@@ -338,6 +338,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         {
             world.CopyInventorySlots(slots);
             InventoryModalLayout.GetBag(in layout).DrawCaption(spriteBatch, uiFont, CountUsed(slots));
+            RectangleF numbers = InventoryModalLayout.GetSummaryCardRect(in layout);
+            _hero.DrawNumbers(spriteBatch, skin, fonts, world, in numbers);
         }
 
         int slotLimit = showSurvivalBody ? PlayerInventoryLayout.TotalCapacity : PlayerInventoryLayout.HotbarCount;
