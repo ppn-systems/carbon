@@ -2,39 +2,15 @@
 
 using Carbon.Contracts.Identity;
 using System;
-using Carbon.Desktop.Ui.Menu.Widgets;
 
 namespace Carbon.Desktop.Ui.Menu.Forms;
 
 /// <summary>
-/// Pure form state and "reward early, punish late" validation rules for in-world multiplayer
-/// profile authentication (ADR-075): Register, Login, and Change Name.
+/// The step, focus and "reward early, punish late" validation rules of in-world multiplayer profile authentication
+/// (ADR-075): Register, Login, and Change Name. The typed values stay in their fields and are passed in.
 /// </summary>
 internal sealed class ServerJoinForm
 {
-    public static readonly ServerJoinFocus[] LoginTabOrder =
-    [
-        ServerJoinFocus.Password,
-        ServerJoinFocus.ShowPassword,
-        ServerJoinFocus.RememberMe,
-        ServerJoinFocus.Submit,
-    ];
-
-    public static readonly ServerJoinFocus[] RegisterTabOrder =
-    [
-        ServerJoinFocus.Password,
-        ServerJoinFocus.ShowPassword,
-        ServerJoinFocus.Confirm,
-        ServerJoinFocus.RememberMe,
-        ServerJoinFocus.Submit,
-    ];
-
-    public static readonly ServerJoinFocus[] ChangeNameTabOrder =
-    [
-        ServerJoinFocus.Name,
-        ServerJoinFocus.Submit,
-    ];
-
     private ServerJoinMode _mode = ServerJoinMode.Connecting;
     private ServerJoinFocus _focus = ServerJoinFocus.Password;
     private bool _nameTouched;
@@ -42,14 +18,6 @@ internal sealed class ServerJoinForm
     private bool _confirmTouched;
 
     public ServerJoinMode Mode => _mode;
-
-    public string ProfileName { get; set; } = string.Empty;
-
-    public string Password { get; set; } = string.Empty;
-
-    public string Confirm { get; set; } = string.Empty;
-
-    public bool RememberMe { get; set; } = true;
 
     public bool SubmitAttempted { get; private set; }
 
@@ -66,9 +34,9 @@ internal sealed class ServerJoinForm
         }
     }
 
-    public PasswordStrengthLevel Strength => PasswordStrength.Evaluate(this.Password, this.ProfileName);
-
-    public bool PasswordsMatch => this.Confirm.Length > 0 && string.Equals(this.Password, this.Confirm, StringComparison.Ordinal);
+    /// <summary>Gets whether a confirmation has been typed that is the password.</summary>
+    public static bool PasswordsMatch(string password, string confirm) =>
+        confirm.Length > 0 && string.Equals(password, confirm, StringComparison.Ordinal);
 
     /// <summary>Switches mode and resets transient field validation and focus cleanly.</summary>
     public void ResetForMode(ServerJoinMode mode)
@@ -78,27 +46,21 @@ internal sealed class ServerJoinForm
         _nameTouched = false;
         _passwordTouched = false;
         _confirmTouched = false;
-        _focus = mode == ServerJoinMode.ChangeName ? ServerJoinFocus.Name : ServerJoinFocus.Password;
-    }
-
-    /// <summary>Moves focus along the active mode's tab ring, wrapping around.</summary>
-    public void Tab(bool reverse)
-    {
-        ServerJoinFocus[] ring = _mode switch
+        _focus = mode switch
         {
-            ServerJoinMode.Register => RegisterTabOrder,
-            ServerJoinMode.Login => LoginTabOrder,
-            ServerJoinMode.Connecting or ServerJoinMode.ChangeName or ServerJoinMode.EnteringWorld or ServerJoinMode.Error or _ => ChangeNameTabOrder,
+            ServerJoinMode.ChangeName => ServerJoinFocus.Name,
+            // Enter on a failed connection retries, so Retry has the focus when the card appears.
+            ServerJoinMode.Error => ServerJoinFocus.Submit,
+            ServerJoinMode.Connecting or ServerJoinMode.Register or ServerJoinMode.Login or ServerJoinMode.EnteringWorld or _ => ServerJoinFocus.Password,
         };
-        this.Focus = FocusRing.Next(ring, this.Focus, reverse);
     }
 
     /// <summary>Moves to the confirm password box in Register mode when still empty; otherwise submits.</summary>
-    public FormEnterOutcome Enter()
+    public FormEnterOutcome Enter(string confirm)
     {
         if (_mode == ServerJoinMode.Register &&
             this.Focus is ServerJoinFocus.Password or ServerJoinFocus.ShowPassword &&
-            this.Confirm.Length == 0)
+            confirm.Length == 0)
         {
             this.Focus = ServerJoinFocus.Confirm;
             return FormEnterOutcome.MovedFocus;
@@ -109,14 +71,14 @@ internal sealed class ServerJoinForm
 
     public void MarkSubmitAttempted() => this.SubmitAttempted = true;
 
-    public string? VisibleNameError()
+    public string? VisibleNameError(string name)
     {
         if (_mode != ServerJoinMode.ChangeName)
         {
             return null;
         }
 
-        string trimmed = this.ProfileName.Trim();
+        string trimmed = name.Trim();
         if (trimmed.Length == 0 && !this.SubmitAttempted)
         {
             return null;
@@ -125,80 +87,87 @@ internal sealed class ServerJoinForm
         return _nameTouched || this.SubmitAttempted ? AccountRules.CharacterNameError(trimmed) : null;
     }
 
-    public string? VisiblePasswordError()
+    public string? VisiblePasswordError(string password)
     {
         if (_mode == ServerJoinMode.Login)
         {
-            if (this.Password.Length == 0)
+            if (password.Length == 0)
             {
                 return this.SubmitAttempted ? "login.error.password_required" : null;
             }
 
-            return this.Password.Length > PasswordRules.MaxLength && (_passwordTouched || this.SubmitAttempted)
+            return password.Length > PasswordRules.MaxLength && (_passwordTouched || this.SubmitAttempted)
                 ? "login.error.password_length"
                 : null;
         }
 
         if (_mode == ServerJoinMode.Register)
         {
-            if (this.Password.Length == 0 && !this.SubmitAttempted)
+            if (password.Length == 0 && !this.SubmitAttempted)
             {
                 return null;
             }
 
-            return _passwordTouched || this.SubmitAttempted ? RegisterPasswordError(this.Password) : null;
+            return _passwordTouched || this.SubmitAttempted ? RegisterPasswordError(password) : null;
         }
 
         return null;
     }
 
-    public string? VisibleConfirmError()
+    public string? VisibleConfirmError(string password, string confirm)
     {
         if (_mode != ServerJoinMode.Register)
         {
             return null;
         }
 
-        if (this.Confirm.Length == 0)
+        if (confirm.Length == 0)
         {
-            return this.SubmitAttempted && this.Password.Length > 0 ? "login.error.confirm_required" : null;
+            return this.SubmitAttempted && password.Length > 0 ? "login.error.confirm_required" : null;
         }
 
-        if (string.Equals(this.Password, this.Confirm, StringComparison.Ordinal))
+        if (string.Equals(password, confirm, StringComparison.Ordinal))
         {
             return null;
         }
 
-        bool stillTyping = this.Password.StartsWith(this.Confirm, StringComparison.Ordinal) && !_confirmTouched && !this.SubmitAttempted;
+        bool stillTyping = password.StartsWith(confirm, StringComparison.Ordinal) && !_confirmTouched && !this.SubmitAttempted;
         return stillTyping ? null : "login.error.password_mismatch";
     }
 
-    public string? Validate() => _mode switch
+    /// <summary>Returns what keeps <paramref name="entry"/> from being sent, or <see langword="null"/>.</summary>
+    public string? Validate(in ServerJoinEntry entry) => _mode switch
     {
-        ServerJoinMode.Login => this.ValidateLogin(),
-        ServerJoinMode.Register => this.ValidateRegister(),
-        ServerJoinMode.ChangeName => AccountRules.CharacterNameError(this.ProfileName.Trim()),
+        ServerJoinMode.Login => ValidateLogin(entry.Password),
+        ServerJoinMode.Register => ValidateRegister(entry.Password, entry.Confirm),
+        ServerJoinMode.ChangeName => AccountRules.CharacterNameError(entry.Name.Trim()),
         ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld or ServerJoinMode.Error or _ => null,
     };
 
-    private string? ValidateLogin()
+    /// <summary>Puts the focus on the field that keeps a refused <paramref name="entry"/> from being sent.</summary>
+    public void FocusRefused(in ServerJoinEntry entry) =>
+        this.Focus = _mode == ServerJoinMode.ChangeName ? ServerJoinFocus.Name
+            : this.VisiblePasswordError(entry.Password) is not null ? ServerJoinFocus.Password
+            : ServerJoinFocus.Confirm;
+
+    private static string? ValidateLogin(string password)
     {
-        if (this.Password.Length == 0)
+        if (password.Length == 0)
         {
             return "auth.credentials_required";
         }
 
-        return this.Password.Length > PasswordRules.MaxLength ? "login.error.password_length" : null;
+        return password.Length > PasswordRules.MaxLength ? "login.error.password_length" : null;
     }
 
-    private string? ValidateRegister()
+    private static string? ValidateRegister(string password, string confirm)
     {
-        if (RegisterPasswordError(this.Password) is { } pwdError)
+        if (RegisterPasswordError(password) is { } pwdError)
         {
             return pwdError;
         }
 
-        return string.Equals(this.Password, this.Confirm, StringComparison.Ordinal)
+        return string.Equals(password, confirm, StringComparison.Ordinal)
             ? null
             : "login.error.password_mismatch";
     }

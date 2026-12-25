@@ -35,7 +35,8 @@ internal static class CreatureLights
     /// <param name="view">The visible world rectangle.</param>
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="steady">Whether breathing is held still (reduced flashes, Low quality).</param>
-    public static void Collect(List<PointLight> lights, IVectorArtLibrary? art, IReadOnlyList<RemoteEntityView> others, in RectangleF view, float time, bool steady)
+    /// <param name="afterDark">Whether it is night, when a person wears the lights of its night dress.</param>
+    public static void Collect(List<PointLight> lights, IVectorArtLibrary? art, IReadOnlyList<RemoteEntityView> others, in RectangleF view, float time, bool steady, bool afterDark)
     {
         ArgumentNullException.ThrowIfNull(lights);
         ArgumentNullException.ThrowIfNull(others);
@@ -55,7 +56,8 @@ internal static class CreatureLights
                 EntityKind.Npc => art.TryGetNpc(creature.ArchetypeId, out rig),
                 EntityKind.Player or EntityKind.Pet or EntityKind.Projectile or EntityKind.LootDrop or _ => false,
             };
-            if (!found || rig is null || rig.Lights.Length == 0)
+            CompiledRigLight[] carried = rig is null ? [] : afterDark && rig.Night is { } night ? night.Lights : rig.Lights;
+            if (!found || rig is null || carried.Length == 0)
             {
                 continue;
             }
@@ -65,7 +67,6 @@ internal static class CreatureLights
             Direction8 drawn = DirectionExtensions.FromVector(ActorClipResolver.Facing(in creature), Direction8.South);
             float side = VectorRigRenderer.IsMirrored(drawn) ? -scale : scale;
             bool windingUp = creature.Attack.Phase == AttackPhase.Windup;
-            CompiledRigLight[] carried = rig.Lights;
             for (int k = 0; k < carried.Length && added < MaxLights; k++)
             {
                 ref readonly CompiledRigLight light = ref carried[k];

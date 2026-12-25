@@ -57,7 +57,7 @@ internal sealed class QuestSession(PacketOutbox outbox, SyncedQuestCatalog catal
         marker = default;
         QuestView view = this.View;
         QuestCatalog quests = this.Catalog;
-        if (!view.Accepted || view.Completed >= quests.Count || view.Progress >= quests[view.Completed].Count)
+        if (!view.Accepted || QuestChainRules.IsOver(quests, view.Completed) || QuestGoalRules.IsReached(quests[view.Completed], view.Progress))
         {
             _guide.Reset();
             return false;
@@ -114,7 +114,7 @@ internal sealed class QuestSession(PacketOutbox outbox, SyncedQuestCatalog catal
         npc = default;
         QuestView view = this.View;
         QuestCatalog quests = this.Catalog;
-        return view.Accepted && view.Completed < quests.Count &&
+        return view.Accepted && !QuestChainRules.IsOver(quests, view.Completed) &&
             quests[view.Completed] is { Kind: QuestGoalKind.Talk } quest &&
             _npcs.Current.TryGetByCode(quest.Target, out npc);
     }

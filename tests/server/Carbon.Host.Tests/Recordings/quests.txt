@@ -1,0 +1,278 @@
+== enter new
+SendCodexStatus
+SendQuestStatus 9100 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
+SendPlayerStatsSync
+SendWalletSync 9100 0 0 0
+saved done=0 id=first_wood accepted=True progress=0 hidden=False gold=0 bag=0:189x1 1:219x1 2:371x1
+live done=0 id=first_wood accepted=True progress=0 hidden=False gold=0 power=3000 bag=0:189x1 1:219x1 2:371x1
+== gather: Ok
+SendInventorySlotChanged 9100 3 0 0 0 0 0 0 0 0
+SendInventorySlotChanged 9100 20 4 8 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=0;Accepted=True;Progress=8;Hidden=False;QuestId="first_wood";}
+SendSystemNotice [9100,] QuestReady ["first_wood",] 0 2
+SendCodexProgress 9100 ItemDiscovered 4 1 []
+saved done=0 id=first_wood accepted=True progress=8 hidden=False gold=0 bag=0:189x1 1:219x1 2:371x1 20:4x8
+live done=0 id=first_wood accepted=True progress=8 hidden=False gold=0 power=3000 bag=0:189x1 1:219x1 2:371x1 20:4x8
+== turn in with a full bag: InventoryFull
+live done=0 id=first_wood accepted=True progress=8 hidden=False gold=0 power=3000 bag=0:189x1 1:219x1 2:371x1 3:5x99 4:5x99 5:5x99 6:5x99 7:5x99 8:5x99 9:5x99 10:5x99 11:5x99 12:5x99 13:5x99 14:5x99 15:5x99 16:5x99 17:5x99 18:5x99 19:5x99 20:5x99 21:5x99 22:5x99 23:5x99 24:5x99 25:5x99 26:5x99 27:5x99 28:5x99 29:5x99 30:5x99 31:5x99 32:5x99 33:5x99 34:5x99 35:5x99
+== turn in with a full wallet: Conflict
+SendSystemNotice [9100,] WalletFull ["gold","15",] 0 4
+live done=0 id=first_wood accepted=True progress=8 hidden=False gold=2000000000 power=3000 bag=0:189x1 1:219x1 2:371x1
+== turn in: Ok
+SendInventorySlotChanged 9100 3 120 5 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=1;Accepted=False;Progress=0;Hidden=False;QuestId="first_blade";}
+SendPlayerStatsSync
+SendWalletSync 9100 15 0 3
+SendSystemNotice [9100,] QuestCompleted ["first_wood",] 0 5
+SendCodexProgress 9100 ItemDiscovered 120 1 []
+saved done=1 id=first_blade accepted=False progress=0 hidden=False gold=15 bag=0:189x1 1:219x1 2:371x1 3:120x5
+live done=1 id=first_blade accepted=False progress=0 hidden=False gold=15 power=3400 bag=0:189x1 1:219x1 2:371x1 3:120x5
+== turn in again: NotFound
+live done=1 id=first_blade accepted=False progress=0 hidden=False gold=15 power=3400 bag=0:189x1 1:219x1 2:371x1 3:120x5
+== skip what cannot be skipped: Invalid
+live done=1 id=first_blade accepted=False progress=0 hidden=False gold=15 power=3400 bag=0:189x1 1:219x1 2:371x1 3:120x5
+== hide: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=1;Accepted=False;Progress=0;Hidden=True;QuestId="first_blade";}
+saved done=1 id=first_blade accepted=False progress=0 hidden=True gold=15 bag=0:189x1 1:219x1 2:371x1 3:120x5
+live done=1 id=first_blade accepted=False progress=0 hidden=True gold=15 power=3400 bag=0:189x1 1:219x1 2:371x1 3:120x5
+== show: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=1;Accepted=False;Progress=0;Hidden=False;QuestId="first_blade";}
+SendPlayerStatsSync
+saved done=1 id=first_blade accepted=False progress=0 hidden=False gold=15 bag=0:189x1 1:219x1 2:371x1 3:120x5
+live done=1 id=first_blade accepted=False progress=0 hidden=False gold=15 power=3400 bag=0:189x1 1:219x1 2:371x1 3:120x5
+# now at first_hunt
+== accept a kill quest: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=2;Accepted=True;Progress=0;Hidden=False;QuestId="first_hunt";}
+saved done=2 id=first_hunt accepted=True progress=0 hidden=False gold=15 bag=0:189x1 1:219x1 2:371x1 3:120x5
+live done=2 id=first_hunt accepted=True progress=0 hidden=False gold=15 power=3400 bag=0:189x1 1:219x1 2:371x1 3:120x5
+== accept it twice: Conflict
+live done=2 id=first_hunt accepted=True progress=0 hidden=False gold=15 power=3400 bag=0:189x1 1:219x1 2:371x1 3:120x5
+== turn in too early: Conflict
+live done=2 id=first_hunt accepted=True progress=0 hidden=False gold=15 power=3400 bag=0:189x1 1:219x1 2:371x1 3:120x5
+== kill
+SendInventorySlotChanged 9100 0 189 1 69.7 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=2;Accepted=True;Progress=1;Hidden=False;QuestId="first_hunt";}
+SendPlayerStatsSync
+SendCodexProgress 9100 MonsterKill 101 1 []
+saved done=2 id=first_hunt accepted=True progress=1 hidden=False gold=15 bag=0:189x1 1:219x1 2:371x1 3:120x5
+live done=2 id=first_hunt accepted=True progress=1 hidden=False gold=15 power=3401 bag=0:189x1 1:219x1 2:371x1 3:120x5
+== kill
+SendPlayerStatsSync
+SendInventorySlotChanged 9100 0 189 1 69.399994 0 0 0 0 0
+SendInventorySlotChanged 9100 4 140 3 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=2;Accepted=True;Progress=2;Hidden=False;QuestId="first_hunt";}
+SendPlayerStatsSync
+SendCodexProgress 9100 MonsterKill 101 2 []
+SendCodexProgress 9100 ItemDiscovered 140 1 []
+saved done=2 id=first_hunt accepted=True progress=2 hidden=False gold=15 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x3
+live done=2 id=first_hunt accepted=True progress=2 hidden=False gold=15 power=3402 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x3
+== kill
+SendPlayerStatsSync
+SendInventorySlotChanged 9100 0 189 1 69.09999 0 0 0 0 0
+SendInventorySlotChanged 9100 4 140 4 0 0 0 0 0 0
+SendInventorySlotChanged 9100 5 100 1 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=2;Accepted=True;Progress=3;Hidden=False;QuestId="first_hunt";}
+SendPlayerStatsSync
+SendWalletSync 9100 16 0 4
+SendCodexProgress 9100 MonsterKill 101 3 []
+SendCodexProgress 9100 ItemDiscovered 100 1 []
+saved done=2 id=first_hunt accepted=True progress=3 hidden=False gold=16 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x4 5:100x1
+live done=2 id=first_hunt accepted=True progress=3 hidden=False gold=16 power=3403 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x4 5:100x1
+== kill
+SendPlayerStatsSync
+SendInventorySlotChanged 9100 0 189 1 68.79999 0 0 0 0 0
+SendInventorySlotChanged 9100 4 140 6 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=2;Accepted=True;Progress=4;Hidden=False;QuestId="first_hunt";}
+SendPlayerStatsSync
+SendWalletSync 9100 17 0 5
+SendCodexProgress 9100 MonsterKill 101 4 []
+saved done=2 id=first_hunt accepted=True progress=4 hidden=False gold=17 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x6 5:100x1
+live done=2 id=first_hunt accepted=True progress=4 hidden=False gold=17 power=3404 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x6 5:100x1
+== kill
+SendPlayerStatsSync
+SendInventorySlotChanged 9100 0 189 1 68.499985 0 0 0 0 0
+SendInventorySlotChanged 9100 4 140 10 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=2;Accepted=True;Progress=5;Hidden=False;QuestId="first_hunt";}
+SendPlayerStatsSync
+SendWalletSync 9100 18 0 6
+SendSystemNotice [9100,] QuestReady ["first_hunt",] 0 62
+SendCodexProgress 9100 MonsterKill 101 5 []
+saved done=2 id=first_hunt accepted=True progress=5 hidden=False gold=18 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x10 5:100x1
+live done=2 id=first_hunt accepted=True progress=5 hidden=False gold=18 power=3405 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x10 5:100x1
+== turn in: Ok
+SendInventorySlotChanged 9100 6 160 2 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=3;Accepted=False;Progress=0;Hidden=False;QuestId="first_fire";}
+SendPlayerStatsSync
+SendWalletSync 9100 43 0 7
+SendSystemNotice [9100,] QuestCompleted ["first_hunt",] 0 63
+SendCodexProgress 9100 ItemDiscovered 160 1 []
+saved done=3 id=first_fire accepted=False progress=0 hidden=False gold=43 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x10 5:100x1 6:160x2
+live done=3 id=first_fire accepted=False progress=0 hidden=False gold=43 power=4005 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x10 5:100x1 6:160x2
+== build before the quest
+SendInventorySlotChanged 9100 7 0 0 0 0 0 0 0 0
+SendPlayerStatsSync
+SendInventorySlotChanged 9100 4 140 11 0 0 0 0 0 0
+SendPlayerStatsSync
+SendWalletSync 9100 44 0 8
+SendPlayerStatsSync
+saved done=3 id=first_fire accepted=False progress=0 hidden=False gold=44 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2
+live done=3 id=first_fire accepted=False progress=0 hidden=False gold=44 power=4005 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2
+# now at first_fire
+== accept with the structure there: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=3;Accepted=True;Progress=0;Hidden=False;QuestId="first_fire";}
+SendQuestStatus 9100 CharacterQuest{Completed=3;Accepted=True;Progress=1;Hidden=False;QuestId="first_fire";}
+SendSystemNotice [9100,] QuestReady ["first_fire",] 0 465
+saved done=3 id=first_fire accepted=True progress=1 hidden=False gold=44 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2
+live done=3 id=first_fire accepted=True progress=1 hidden=False gold=44 power=4005 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2
+== turn in: Ok
+SendInventorySlotChanged 9100 7 121 3 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=4;Accepted=False;Progress=0;Hidden=False;QuestId="first_bed";}
+SendPlayerStatsSync
+SendWalletSync 9100 69 0 9
+SendSystemNotice [9100,] QuestCompleted ["first_fire",] 0 466
+SendCodexProgress 9100 ItemDiscovered 121 1 []
+saved done=4 id=first_bed accepted=False progress=0 hidden=False gold=69 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2 7:121x3
+live done=4 id=first_bed accepted=False progress=0 hidden=False gold=69 power=4705 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2 7:121x3
+== walk before the quest
+SendCodexProgress 9100 BiomeDiscovered 4 1 []
+SendPlayerStatsSync
+live done=4 id=first_bed accepted=False progress=0 hidden=False gold=69 power=4705 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2 7:121x3
+# now at deep_forest
+== accept with the biome known: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=13;Accepted=True;Progress=0;Hidden=False;QuestId="deep_forest";}
+SendQuestStatus 9100 CharacterQuest{Completed=13;Accepted=True;Progress=1;Hidden=False;QuestId="deep_forest";}
+SendSystemNotice [9100,] QuestReady ["deep_forest",] 0 472
+saved done=13 id=deep_forest accepted=True progress=1 hidden=False gold=69 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2 7:121x3
+live done=13 id=deep_forest accepted=True progress=1 hidden=False gold=69 power=4705 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2 7:121x3
+== turn in: Ok
+SendInventorySlotChanged 9100 8 353 1 0 0 0 0 0 0
+SendInventorySlotChanged 9100 9 353 1 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=14;Accepted=False;Progress=0;Hidden=False;QuestId="boar_trouble";}
+SendPlayerStatsSync
+SendWalletSync 9100 134 0 10
+SendSystemNotice [9100,] QuestCompleted ["deep_forest",] 0 473
+SendCodexProgress 9100 ItemDiscovered 353 1 []
+saved done=14 id=boar_trouble accepted=False progress=0 hidden=False gold=134 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2 7:121x3 8:353x1 9:353x1
+live done=14 id=boar_trouble accepted=False progress=0 hidden=False gold=134 power=6205 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2 7:121x3 8:353x1 9:353x1
+# now at stronger
+== accept at the level: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=20;Accepted=True;Progress=0;Hidden=False;QuestId="stronger";}
+SendQuestStatus 9100 CharacterQuest{Completed=20;Accepted=True;Progress=15;Hidden=False;QuestId="stronger";}
+SendSystemNotice [9100,] QuestReady ["stronger",] 0 474
+saved done=20 id=stronger accepted=True progress=15 hidden=False gold=134 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2 7:121x3 8:353x1 9:353x1
+live done=20 id=stronger accepted=True progress=15 hidden=False gold=134 power=200000 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x2 7:121x3 8:353x1 9:353x1
+== turn in: Ok
+SendInventorySlotChanged 9100 6 160 7 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=21;Accepted=False;Progress=0;Hidden=False;QuestId="forged_blade";}
+SendPlayerStatsSync
+SendWalletSync 9100 204 0 11
+SendSystemNotice [9100,] QuestCompleted ["stronger",] 0 475
+saved done=21 id=forged_blade accepted=False progress=0 hidden=False gold=204 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1
+live done=21 id=forged_blade accepted=False progress=0 hidden=False gold=204 power=202200 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1
+# now at tower_five
+== accept with a stored best: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=32;Accepted=True;Progress=0;Hidden=False;QuestId="tower_five";}
+SendQuestStatus 9100 CharacterQuest{Completed=32;Accepted=True;Progress=5;Hidden=False;QuestId="tower_five";}
+SendSystemNotice [9100,] QuestReady ["tower_five",] 0 476
+saved done=32 id=tower_five accepted=True progress=5 hidden=False gold=204 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1
+live done=32 id=tower_five accepted=True progress=5 hidden=False gold=204 power=202200 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1
+== turn in: Ok
+SendInventorySlotChanged 9100 10 23 3 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=33;Accepted=False;Progress=0;Hidden=False;QuestId="tower_forge";}
+SendPlayerStatsSync
+SendWalletSync 9100 394 0 12
+SendSystemNotice [9100,] QuestCompleted ["tower_five",] 0 477
+SendCodexProgress 9100 ItemDiscovered 23 1 []
+saved done=33 id=tower_forge accepted=False progress=0 hidden=False gold=394 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1 10:23x3
+live done=33 id=tower_forge accepted=False progress=0 hidden=False gold=394 power=244200 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1 10:23x3
+# now at meet_elder
+== accept a talk quest: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=10;Accepted=True;Progress=0;Hidden=False;QuestId="meet_elder";}
+saved done=10 id=meet_elder accepted=True progress=0 hidden=False gold=394 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1 10:23x3
+live done=10 id=meet_elder accepted=True progress=0 hidden=False gold=394 power=244200 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1 10:23x3
+== turn in alone: OutOfRange
+SendPlayerStatsSync
+live done=10 id=meet_elder accepted=True progress=0 hidden=False gold=394 power=244200 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1 10:23x3
+== turn in beside the smith: OutOfRange
+live done=10 id=meet_elder accepted=True progress=0 hidden=False gold=394 power=244200 bag=0:189x1 1:219x1 2:371x1 3:120x5 4:140x11 5:100x1 6:160x7 7:121x3 8:353x1 9:353x1 10:23x3
+== turn in beside the elder: Ok
+SendInventorySlotChanged 9100 3 123 4 0 0 0 0 0 0
+SendQuestStatus 9100 CharacterQuest{Completed=11;Accepted=False;Progress=0;Hidden=False;QuestId="meet_smith";}
+SendPlayerStatsSync
+SendWalletSync 9100 444 0 13
+SendSystemNotice [9100,] QuestCompleted ["meet_elder",] 0 481
+SendCodexProgress 9100 ItemDiscovered 123 1 []
+saved done=11 id=meet_smith accepted=False progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=11 id=meet_smith accepted=False progress=0 hidden=False gold=444 power=245300 bag=0:189x1 1:219x1 2:371x1 3:123x4
+# now at together_rift_one
+== skip: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=39;Accepted=False;Progress=0;Hidden=False;QuestId="together_horn";}
+saved done=39 id=together_horn accepted=False progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=39 id=together_horn accepted=False progress=0 hidden=False gold=444 power=245300 bag=0:189x1 1:219x1 2:371x1 3:123x4
+# now at first_hunt
+== creative mode
+SendPlayerStatsSync
+SendCodexStatus
+saved done=2 id=first_hunt accepted=True progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=2 id=first_hunt accepted=True progress=0 hidden=False gold=444 power=245300 bag=0:189x1 1:219x1 2:371x1 3:123x4
+== creative kill
+SendPlayerStatsSync
+SendCodexProgress 9100 MonsterKill 101 6 []
+saved done=2 id=first_hunt accepted=True progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=2 id=first_hunt accepted=True progress=0 hidden=False gold=444 power=245301 bag=0:189x1 1:219x1 2:371x1 3:123x4
+== creative turn in: Forbidden
+saved done=2 id=first_hunt accepted=True progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=2 id=first_hunt accepted=True progress=0 hidden=False gold=444 power=245301 bag=0:189x1 1:219x1 2:371x1 3:123x4
+== creative skip: Forbidden
+saved done=2 id=first_hunt accepted=True progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=2 id=first_hunt accepted=True progress=0 hidden=False gold=444 power=245301 bag=0:189x1 1:219x1 2:371x1 3:123x4
+== creative track: Ok
+SendQuestStatus 9100 CharacterQuest{Completed=2;Accepted=True;Progress=0;Hidden=True;QuestId="first_hunt";}
+saved done=2 id=first_hunt accepted=True progress=0 hidden=True gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=2 id=first_hunt accepted=True progress=0 hidden=True gold=444 power=245301 bag=0:189x1 1:219x1 2:371x1 3:123x4
+# now at first_hunt
+== creative accept: Forbidden
+SendPlayerStatsSync
+saved done=2 id=first_hunt accepted=False progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=2 id=first_hunt accepted=False progress=0 hidden=False gold=444 power=245301 bag=0:189x1 1:219x1 2:371x1 3:123x4
+== accept after the last: NotFound
+SendPlayerStatsSync
+SendCodexStatus
+saved done=55 id=- accepted=False progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=55 id=- accepted=False progress=0 hidden=False gold=444 power=245301 bag=0:189x1 1:219x1 2:371x1 3:123x4
+== skip after the last: NotFound
+saved done=55 id=- accepted=False progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=55 id=- accepted=False progress=0 hidden=False gold=444 power=245301 bag=0:189x1 1:219x1 2:371x1 3:123x4
+== turn in after the last: NotFound
+saved done=55 id=- accepted=False progress=0 hidden=False gold=444 bag=0:189x1 1:219x1 2:371x1 3:123x4
+live done=55 id=- accepted=False progress=0 hidden=False gold=444 power=245301 bag=0:189x1 1:219x1 2:371x1 3:123x4
+== re-entry of 0 a
+SendCodexStatus
+SendQuestStatus 9100 CharacterQuest{Completed=1;Accepted=True;Progress=3;Hidden=False;QuestId="a";}
+SendPlayerStatsSync
+SendWalletSync 9100 0 0 0
+saved done=1 id=a accepted=True progress=3 hidden=False gold=0 bag=0:189x1 1:219x1 2:371x1
+live done=1 id=a accepted=True progress=3 hidden=False gold=0 power=3000 bag=0:189x1 1:219x1 2:371x1
+== re-entry of 1 gone
+SendCodexStatus
+SendQuestStatus 9100 CharacterQuest{Completed=1;Accepted=False;Progress=0;Hidden=True;QuestId="a";}
+SendPlayerStatsSync
+SendWalletSync 9100 0 0 0
+saved done=1 id=a accepted=False progress=0 hidden=True gold=0 bag=0:189x1 1:219x1 2:371x1
+live done=1 id=a accepted=False progress=0 hidden=True gold=0 power=3000 bag=0:189x1 1:219x1 2:371x1
+== re-entry of 9 
+SendCodexStatus
+SendQuestStatus 9100 CharacterQuest{Completed=3;Accepted=False;Progress=0;Hidden=False;QuestId=null;}
+SendPlayerStatsSync
+SendWalletSync 9100 0 0 0
+saved done=3 id=- accepted=False progress=0 hidden=False gold=0 bag=0:189x1 1:219x1 2:371x1
+live done=3 id=- accepted=False progress=0 hidden=False gold=0 power=3000 bag=0:189x1 1:219x1 2:371x1
+== re-entry of 0 b
+SendCodexStatus
+SendQuestStatus 9100 CharacterQuest{Completed=0;Accepted=True;Progress=2;Hidden=False;QuestId="b";}
+SendPlayerStatsSync
+SendWalletSync 9100 0 0 0
+live done=0 id=b accepted=True progress=2 hidden=False gold=0 power=3000 bag=0:189x1 1:219x1 2:371x1
+rift SendQuestStatus Binh done=40 id=together_rift_five accepted=True progress=1 hidden=False
+rift SendQuestStatus An done=5 id=first_night accepted=True progress=0 hidden=False
+rift SendQuestStatus Binh done=40 id=together_rift_five accepted=True progress=1 hidden=False

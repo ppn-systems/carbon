@@ -10,6 +10,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Infrastructure.Persistence;
+using Carbon.Progression.Quests;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Security.Hashing;

@@ -57,7 +57,7 @@ internal sealed class QuestTrackerWidget
     {
         ArgumentNullException.ThrowIfNull(world);
         QuestView view = world.Quest;
-        return view.Received && view.Tracked && view.Completed < world.Quests.Count;
+        return view.Received && view.Tracked && !QuestChainRules.IsOver(world.Quests, view.Completed);
     }
 
     /// <summary>Formats and lays out this frame's card.</summary>
@@ -74,7 +74,7 @@ internal sealed class QuestTrackerWidget
         (string title, string goal) = this.Refresh(world);
         QuestView view = world.Quest;
         QuestDefinition quest = world.Quests[view.Completed];
-        _ready = IsReady(world);
+        _ready = QuestOffer.IsReady(world);
         _progress = view.Accepted && quest.Kind != QuestGoalKind.Talk && quest.Count > 0
             ? Math.Clamp((float)view.Progress / quest.Count, 0f, 1f)
             : -1f;
@@ -178,11 +178,4 @@ internal sealed class QuestTrackerWidget
     }
 
     private RectangleF CapRect(in RectangleF card) => new(card.Right - Padding - _capWidth, card.Y + TitleTop - 1f, _capWidth, CapHeight);
-
-    private static bool IsReady(IWorldQuestView world)
-    {
-        QuestView view = world.Quest;
-        return view.Accepted && view.Completed < world.Quests.Count &&
-            world.Quests[view.Completed] is { Kind: not QuestGoalKind.Talk } quest && view.Progress >= quest.Count;
-    }
 }

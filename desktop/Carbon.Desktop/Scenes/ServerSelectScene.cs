@@ -6,6 +6,7 @@ using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.Joining;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Menu.Server;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -118,13 +119,6 @@ internal sealed class ServerSelectScene : MenuScene
 
     /// <inheritdoc/>
     protected override string? FooterHint => null;
-
-    /// <summary>Returns the name the player sees for <paramref name="server"/>.</summary>
-    public static string DisplayName(GameServer server)
-    {
-        ArgumentNullException.ThrowIfNull(server);
-        return server.IsCustom ? GameText.Get("login.server.custom") : server.Name;
-    }
 
     /// <inheritdoc/>
     public override void Enter(SceneContext context)
@@ -302,7 +296,7 @@ internal sealed class ServerSelectScene : MenuScene
             this.SetStatus(string.Empty, isError: false);
             _question.Open(
                 GameText.Get("multiplayer.delete"),
-                GameText.Format("multiplayer.status.confirm_delete", new TextArg("name", DisplayName(activeServer))),
+                GameText.Format("multiplayer.status.confirm_delete", new TextArg("name", ServerNameWording.Of(activeServer))),
                 GameText.Get("multiplayer.confirm_delete"),
                 GameText.Get("singleplayer.cancel"));
             return;
@@ -539,7 +533,7 @@ internal sealed class ServerSelectScene : MenuScene
             _ = _list.TryGetRect(i, out RectangleF b);
             bool selected = this.Servers[i] == this.Flow.Target.SelectedServer;
             float textW = b.Width - 68f - 64f;
-            UiText.DrawTruncatedOutlinedString(spriteBatch, font, DisplayName(this.Servers[i]), new Vector2(b.X + 64f, b.Y + 10f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, ServerNameWording.Of(this.Servers[i]), new Vector2(b.X + 64f, b.Y + 10f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
             ServerStatus status = _checks[i];
             string line = status.QualityKey is { } qualityKey

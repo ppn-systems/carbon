@@ -78,5 +78,5 @@ Gold ingots go into jewellery and accessories (the blood amulet), and they sell 
 - Fuels: `resources/config/recipes.json → fuels`.
 - Veins and their harvest tiers: `engine/Carbon.Maps/Props/MapProp.cs`, `BiomePropTables.cs` and `BiomePropResolver.cs` (starfall band).
 - Drops: `engine/Carbon.Items/Catalog/Tools/PropHarvestDropResolver.cs` and `engine/Carbon.Maps/Props/PropHarvestTable.cs`.
-- Rules: `engine/Carbon.Items/Smelting/` (`SmeltingTable`, `FurnaceSmelter`). Server: `server/Carbon.Application/World/Smelting/FurnaceService.cs`.
+- Rules: `engine/Carbon.Items/Smelting/` (`SmeltingTable`, `FurnaceSmelter`). Server: `server/Carbon.Application/World/Smelting/` (`FurnaceService` is the port).
 - Prices: no smelting arbitrage, and an ingot always sells for at least its ore. See [economy.md § 6.1](economy.md#61-smelting-value-base-prices-itemsjson).

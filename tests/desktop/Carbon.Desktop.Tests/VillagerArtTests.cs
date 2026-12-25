@@ -13,6 +13,7 @@ using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
@@ -23,14 +24,16 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>The villagers of prompt 186: one look per trade, told apart by the outline, working while they stand.</summary>
+/// <summary>The villagers: one look per trade, told apart by the outline, working while they stand, with a lamp each.</summary>
 public sealed class VillagerArtTests
 {
     private const float ArtPixel = 1.5f;
 
-    private static readonly int[] s_archetypes = [205, 206, 207, 208, 209, 212, 203, 213, 214, 216];
+    private const ushort Guard = 201;
 
-    /// <summary>The villagers whose files prompt 186 drew, with their archetype ids.</summary>
+    private static readonly int[] s_archetypes = [201, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216];
+
+    /// <summary>Every villager, with its archetype id.</summary>
     public static TheoryData<string, int> Drawn => new()
     {
         { "village_merchant", 205 },
@@ -43,6 +46,11 @@ public sealed class VillagerArtTests
         { "tower_keeper", 213 },
         { "rift_keeper", 214 },
         { "festival_keeper", 216 },
+        { "village_guard", 201 },
+        { "master_blacksmith", 204 },
+        { "fortune_teller", 210 },
+        { "auctioneer", 211 },
+        { "elder", 215 },
     };
 
     [Fact]
@@ -160,25 +168,74 @@ public sealed class VillagerArtTests
         whole.Take(under.Length).Should().Equal(under, "everything but the hat, face and hair included, comes before the hat");
     }
 
-    // Vertices of the five villagers prompt 186 did not touch, south, east and north.
-    [Theory]
-    [InlineData("elder", 726, 657, 649)]
-    [InlineData("master_blacksmith", 419, 419, 378)] // 12 fewer: sparks on bones scaled to zero are no longer queued
-    [InlineData("village_guard", 655, 528, 555)]
-    [InlineData("fortune_teller", 389, 368, 274)]
-    [InlineData("auctioneer", 569, 490, 486)]
-    public void Rig_WithoutALook_DrawsAsBefore(string id, int south, int east, int north)
+    [Fact]
+    public void Every_villager_has_a_lamp_and_a_loop_with_rests()
     {
-        CompiledVectorRig rig = Compile(Path.Combine(ArtRoot(), "npcs", $"{id}.cvg.json"));
+        foreach (int archetype in s_archetypes)
+        {
+            CompiledVectorRig rig = Rig(archetype);
+            rig.TryGetAnimation("idle", out CompiledVectorAnimation? idle).Should().BeTrue();
 
-        rig.Look.Should().BeNull();
-        int[] vertices =
-        [
-            VertexCount(rig, Direction8.South),
-            VertexCount(rig, Direction8.East),
-            VertexCount(rig, Direction8.North),
-        ];
-        vertices.Should().Equal(south, east, north);
+            rig.Lights.Should().NotBeEmpty($"villager {archetype} carries a lamp");
+            idle!.Duration.Should().BeInRange(9f, 14f, $"villager {archetype}");
+            LongestRestSeconds(rig, idle.Duration).Should().BeLessThanOrEqualTo(8f, $"villager {archetype} does not rest for long");
+        }
+
+        // The five that learned to work with their own hands rest between two pieces of work.
+        foreach (int archetype in (int[])[Guard, 204, 210, 211, 215])
+        {
+            CompiledVectorRig rig = Rig(archetype);
+            rig.TryGetAnimation("idle", out CompiledVectorAnimation? idle).Should().BeTrue();
+            LongestRestSeconds(rig, idle!.Duration).Should().BeInRange(3f, 8f, $"villager {archetype} rests");
+        }
+    }
+
+    [Fact]
+    public void The_guard_carries_the_lantern_only_after_dark()
+    {
+        CompiledVectorRig guard = Rig(Guard);
+
+        guard.Night.Should().NotBeNull();
+        foreach (string clip in (string[])["idle", "walk"])
+        {
+            using HeadlessGeometry day = Draw(guard, Direction8.South, clip, 0f);
+            using HeadlessGeometry night = Draw(guard, Direction8.South, clip, 0f, RigOverlay.AfterDark);
+            night.Vertices.SequenceEqual(day.Vertices).Should().BeFalse($"the lantern is in the hand while it does {clip}");
+        }
+
+        Vector2 worn = LightOf(afterDark: false);
+        Vector2 held = LightOf(afterDark: true);
+        held.X.Should().BeGreaterThan(worn.X, "the light goes from the belt to the lantern held out");
+        foreach (int other in s_archetypes.Where(a => a != Guard))
+        {
+            Rig(other).Night.Should().BeNull($"nobody else changes by night, villager {other} included");
+        }
+    }
+
+    [Fact]
+    public void The_smiths_sparks_are_left_out_on_Low_and_with_Reduce_Motion()
+    {
+        CompiledVectorRig smith = Rig(204);
+        smith.LowShapes.Length.Should().BeLessThan(smith.Shapes.Length, "the Low preset draws no sparks");
+
+        // Reduce Motion holds the first pose, where the sparks are scaled to nothing and queue no vertex.
+        using HeadlessGeometry full = Draw(smith, Direction8.South, "idle", 0f);
+        using HeadlessGeometry without = Draw(smith.Without(VectorBoneId.Cape), Direction8.South, "idle", 0f);
+        full.VertexCount.Should().Be(without.VertexCount);
+    }
+
+    [Fact]
+    public void The_smiths_bust_leaves_the_anvil_out()
+    {
+        CompiledVectorRig smith = Rig(204);
+
+        CompiledVectorRig bust = smith.Bust();
+
+        bust.Shapes.Should().NotContain(s => s.Bone == VectorBoneId.Tail || s.Bone == VectorBoneId.Cape, "no anvil, no sparks");
+        float wide = bust.SouthPortraitBounds.Z - bust.SouthPortraitBounds.X;
+        float middle = (bust.SouthPortraitBounds.Z + bust.SouthPortraitBounds.X) / 2f;
+        wide.Should().BeLessThan(smith.SouthPortraitBounds.Z - smith.SouthPortraitBounds.X);
+        MathF.Abs(middle).Should().BeLessThan(4f, "the smith sits in the middle of the frame");
     }
 
     [Fact]
@@ -202,11 +259,11 @@ public sealed class VillagerArtTests
                 geometry.Clear();
                 VectorRigRenderer.DrawEntityRig(
                     geometry.Batch, rigs[i % rigs.Length], crowd[i].Position, Direction8.South, "idle", frame / 60f,
-                    isNormalized: false, art: art, overlayTime: frame / 60f);
+                    isNormalized: false, art: art, overlays: RigOverlay.AfterDark, overlayTime: frame / 60f);
             }
 
             lights.Clear();
-            CreatureLights.Collect(lights, art, crowd, in view, frame / 60f, steady: false);
+            CreatureLights.Collect(lights, art, crowd, in view, frame / 60f, steady: false, afterDark: true);
         });
 
         window.Bytes.Should().Be(0, window.ToString());
@@ -235,6 +292,32 @@ public sealed class VillagerArtTests
         public void Dispose() => _directory.Delete(recursive: true);
     }
 
+    // The longest stretch in which nothing but the breath moves: no bone goes sideways, turns or changes size.
+    private static float LongestRestSeconds(CompiledVectorRig rig, float duration)
+    {
+        const float step = 0.05f;
+        Span<BonePose> pose = stackalloc BonePose[(int)VectorBoneId.Count];
+        Span<BonePose> last = stackalloc BonePose[(int)VectorBoneId.Count];
+        rig.EvaluatePose("idle", "idle", 0f, isNormalized: false, last);
+        float longest = 0f;
+        float rest = 0f;
+        for (float t = step; t < duration * 2f; t += step)
+        {
+            rig.EvaluatePose("idle", "idle", t % duration, isNormalized: false, pose);
+            bool moved = false;
+            for (int bone = 0; bone < pose.Length; bone++)
+            {
+                moved |= !(pose[bone] with { Dy = 0f }).Equals(last[bone] with { Dy = 0f });
+            }
+
+            rest = moved ? 0f : rest + step;
+            longest = MathF.Max(longest, MathF.Min(rest, duration));
+            pose.CopyTo(last);
+        }
+
+        return longest;
+    }
+
     private static float LongestStillSeconds(CompiledVectorRig rig, float duration)
     {
         const float step = 0.25f;
@@ -261,11 +344,21 @@ public sealed class VillagerArtTests
         return longest;
     }
 
-    private static HeadlessGeometry Draw(CompiledVectorRig rig, Direction8 direction, string clip, float time)
+    // Where the guard's light falls for a guard standing at the origin.
+    private static Vector2 LightOf(bool afterDark)
+    {
+        RemoteEntityView[] guard = [new(1, EntityKind.Npc, "guard", Vector2.Zero, default, 8f, 100f, 100f, Guard, default)];
+        List<PointLight> lights = new(4);
+        RectangleF view = new(-500f, -500f, 1000f, 1000f);
+        CreatureLights.Collect(lights, HeroArt.Library, guard, in view, 0f, steady: true, afterDark);
+        return lights.Should().ContainSingle().Which.Position;
+    }
+
+    private static HeadlessGeometry Draw(CompiledVectorRig rig, Direction8 direction, string clip, float time, RigOverlay overlays = RigOverlay.None)
     {
         HeadlessGeometry geometry = new(ArtPixel);
         VectorRigRenderer.DrawEntityRig(
-            geometry.Batch, rig, new Vector2(100f, 100f), direction, clip, time, isNormalized: false, art: HeroArt.Library, overlayTime: time);
+            geometry.Batch, rig, new Vector2(100f, 100f), direction, clip, time, isNormalized: false, art: HeroArt.Library, overlays: overlays, overlayTime: time);
         return geometry;
     }
 
