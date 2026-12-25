@@ -32,6 +32,7 @@ public sealed class MakingWindowRuleTests : IDisposable
     [InlineData(true, false, false)]
     [InlineData(false, true, false)]
     [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
     [InlineData(true, true, true)]
     public void ForgeButton_IsOffExactlyWhenAReasonIsGiven(bool atForge, bool rich, bool stocked)
     {
