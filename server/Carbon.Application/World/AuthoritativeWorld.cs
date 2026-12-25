@@ -863,9 +863,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _oxygen, _needs, _outbound, _changes, _death, _combat, _bouts, _pulses);
 
         _boutExits = new Admin.BoutExits(_duels, _warfield);
-        _creative = new Creative.CreativeModeService(
-            _gate, _players, _simulation, _tables, _tradeTable, _outbound, _codexSender, _progressionService,
-            DefaultEntityRadius, WorldLayers.Player, _changes, _achievementRecorder, _gear);
+        Creative.CreativeSwitch creativeSwitch = new(
+            _simulation, _progressionService, _codexSender, _changes, _achievementRecorder, DefaultEntityRadius, WorldLayers.Player);
+        _creativeModes = new Creative.CreativeModes(_gate, _players, new Creative.CreativeAccess(), creativeSwitch);
+        _creativeFlight = new Creative.CreativeFlight(_gate, _players, creativeSwitch);
+        _creativeHand = new Creative.CreativeHand(_gate, _players, _tables, _outbound, _changes, _progressionService, _gear);
         this.ConfigureAccessPolicy(
             dependencies.SingleplayerMode,
             dependencies.SingleplayerDefaultGameMode,
@@ -881,7 +883,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Admin.WorldAdminInventoryService(_simulation, _outbound, _tables, _groundLoot, adminTargets, _clock, _changes, _gear, _power, _updates),
             new Admin.WorldAdminCombatService(
                 this.TileSize, WorldLayers.Monster, WorldLayers.Player, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
-                _statusEffects, adminTargets, selectors, _combat, _boutExits, _death, _revival, _changes, _creative),
+                _statusEffects, adminTargets, selectors, _combat, _boutExits, _death, _revival, _changes, _creativeModes),
             new Admin.WorldAdminEnvironmentService(this.TickRate, _environment, _players, _outbound, _clock));
 
         _enchanting = new Enchanting.EnchantingService(
@@ -1615,7 +1617,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 out bool refunded,
                 out _);
             bool completedTraining = _progressionService.TickSkillTraining(playerState, _time.GetUtcNow().ToUnixTimeMilliseconds());
-            _creative.EnforceEntryGameModeLocked(connectionId, playerState);
+            _creativeModes.EnterLocked(connectionId, playerState);
             character = playerState.SourceCharacter;
             _cooldowns.Restore(_cooldownLedger, character.Id, entity, this.TickRate, _time.GetUtcNow());
             playerState.IsStatsDirty = true;
@@ -1630,7 +1632,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Pets.PetStable.AdmitLocked(playerState, character.Pets);
             _players.Add(playerState);
             _settlement.RestoreGoldRoom(playerState);
-            this.Achievements?.SetCreative(character.Id, playerState.IsCreative);
             _warfield.AttachWarFighterLocked(playerState);
             _replication.Track(connectionId);
             _worldBounties.OnPlayerEntered(character.Id);

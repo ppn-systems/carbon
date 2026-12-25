@@ -17,7 +17,5 @@ A feature that needs what one class owns takes that class. A narrow interface in
 | `IRain` | Says whether it rains | `WeatherService` |
 | `IBaseDefenders` | Says whether a player is holding a base against a battle | `BaseDefenceService` |
 | `IWornGear` | Recomputes stats and shows changed gear | `WornGear` |
-| `IGameModes` | Switches survival and creative mode | `CreativeModeService` |
-| `ICreativeMarks` | Remembers who plays in creative mode | `AchievementRecorder` |
 
 Items reach the ground through `GroundLootService` and staged slot changes through `OutboundTickBuffer`, which features take directly.

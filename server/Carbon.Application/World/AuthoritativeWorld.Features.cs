@@ -201,7 +201,11 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly BoutService _bouts;
 
-    private readonly CreativeModeService _creative;
+    private readonly CreativeModes _creativeModes;
+
+    private readonly CreativeHand _creativeHand;
+
+    private readonly CreativeFlight _creativeFlight;
 
     private readonly WorldAdminService _admin;
 
@@ -251,7 +255,7 @@ public sealed partial class AuthoritativeWorld :
 
     internal DefenceGrounds Defence => _defence;
 
-    internal CreativeModeService Creative => _creative;
+    internal CreativeModes CreativeModes => _creativeModes;
 
     internal WorldBountyCoordinator BountyCoordinator => _worldBounties;
 
@@ -1174,13 +1178,13 @@ public sealed partial class AuthoritativeWorld :
 
     // Creative mode.
 
-    /// <inheritdoc cref="CreativeModeService.ConfigureAccessPolicy"/>
+    /// <inheritdoc cref="CreativeModes.Configure"/>
     public void ConfigureAccessPolicy(
         bool singleplayerMode,
         GameMode singleplayerDefaultGameMode,
         ISingleplayerCheatsOverride? cheatsOverride,
         IConnectionRoleTracker? roleTracker) =>
-        _creative.ConfigureAccessPolicy(singleplayerMode, singleplayerDefaultGameMode, cheatsOverride, roleTracker);
+        _creativeModes.Configure(singleplayerMode, singleplayerDefaultGameMode, cheatsOverride, roleTracker);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(
@@ -1209,19 +1213,19 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null) =>
-        _creative.EnforceSingleplayerGameModePolicy(allowCheats, defaultMode, requestedMode);
+        _creativeModes.EnforceSingleplayerPolicy(allowCheats, defaultMode, requestedMode);
 
-    /// <inheritdoc cref="CreativeModeService.TryCreativeSpawnItem"/>
+    /// <inheritdoc cref="CreativeHand.TryDo"/>
     public OpStatus TryCreativeSpawnItem(
         ulong connectionId,
         ushort itemId,
         ushort quantity,
         ushort targetSlot,
         CreativeInventoryOp operation) =>
-        _creative.TryCreativeSpawnItem(connectionId, itemId, quantity, targetSlot, operation);
+        _creativeHand.TryDo(connectionId, itemId, quantity, targetSlot, operation);
 
-    /// <inheritdoc cref="CreativeModeService.TrySetCreativeFlight"/>
-    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _creative.TrySetCreativeFlight(connectionId, isFlying);
+    /// <inheritdoc cref="CreativeFlight.TrySet"/>
+    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _creativeFlight.TrySet(connectionId, isFlying);
 
     internal bool IsInCreativeOrGodMode(ulong connectionId)
     {
