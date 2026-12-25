@@ -4,12 +4,13 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
@@ -65,7 +66,7 @@ public sealed class QuestBookScrollBarTests : IDisposable
 
         _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
         _fonts = new GameFontSet(_font);
-        _world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "monsters", "progression", "quests"));
+        _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "monsters", "progression", "quests"));
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
     }

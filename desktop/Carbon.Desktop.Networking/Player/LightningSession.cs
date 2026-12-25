@@ -5,6 +5,10 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Session;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -13,7 +17,8 @@ namespace Carbon.Desktop.Networking.Player;
 /// after. The client decides nothing about who is hit. Allocation-free after construction.
 /// </summary>
 /// <param name="time">Clock of the countdown.</param>
-internal sealed class LightningSession(TimeProvider time)
+/// <param name="clock">The server time a warning is counted from.</param>
+internal sealed class LightningSession(TimeProvider time, ServerClock clock) : SessionFeature
 {
     /// <summary>How long a landed strike stays on screen, in seconds.</summary>
     public const float BoltSeconds = 0.35f;
@@ -22,6 +27,7 @@ internal sealed class LightningSession(TimeProvider time)
     public const int Capacity = 16;
 
     private readonly TimeProvider _time = time ?? throw new ArgumentNullException(nameof(time));
+    private readonly ServerClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     private readonly Lock _gate = new();
     private readonly Strike[] _strikes = new Strike[Capacity];
     private int _next;
@@ -118,4 +124,17 @@ internal sealed class LightningSession(TimeProvider time)
         strike.Active = left > -BoltSeconds;
         return strike.Active;
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
+        subscriptions.Add(tcp.On<LightningWarning>(packet => this.OnWarning(packet, _clock.Time, _clock.TickRate)));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.Reset();
 }

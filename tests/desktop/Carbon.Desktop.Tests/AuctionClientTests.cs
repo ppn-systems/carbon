@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
@@ -19,7 +20,7 @@ public sealed class AuctionClientTests
     [Fact]
     public void Pushes_WhileTheWindowIsNotWanted_AreIgnored()
     {
-        AuctionSession auction = new(() => null);
+        AuctionSession auction = new(Outbox.Offline);
         using AuctionPage page = Page();
         using AuctionOwnStatus own = Own();
 
@@ -40,7 +41,7 @@ public sealed class AuctionClientTests
     [Fact]
     public void Pushes_SplitListingsFromClaimsAndKeepThePage()
     {
-        AuctionSession auction = new(() => null);
+        AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();
         using AuctionPage page = Page();
         using AuctionOwnStatus own = Own();
@@ -59,7 +60,7 @@ public sealed class AuctionClientTests
     [Fact]
     public void Result_ThatRefusesTheOpen_LeavesNoWindowAndIsReadOnce()
     {
-        AuctionSession auction = new(() => null);
+        AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();
         using AuctionResult refused = new() { Request = AuctionRequestKind.Query, Result = AuctionResultCode.OutOfReach };
         auction.OnResult(refused);
