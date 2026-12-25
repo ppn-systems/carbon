@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Actions;
+using Carbon.Combat.Attacks;
 using FluentAssertions;
 using Xunit;
 
-namespace Carbon.Host.Tests;
+namespace Carbon.Combat.Tests;
 
-public sealed class SwingIntervalRecordTests
+public sealed class SwingIntervalTests
 {
     [Theory]
     [InlineData(30, 1f, 15f)]
@@ -25,6 +25,6 @@ public sealed class SwingIntervalRecordTests
     [InlineData(60, 1f, 30f)]
     [InlineData(60, 1.3f, 23.076923f)]
     [InlineData(128, 2f, 32f)]
-    public void GetAttackCooldownTicks_AtSpeedAndTickRate_IsAsRecorded(int tickRate, float speed, float expected) =>
-        PlayerActionService.GetAttackCooldownTicks(tickRate, speed).Should().Be(expected);
+    public void Ticks_AtSpeedAndTickRate_IsAsRecorded(int tickRate, float speed, float expected) =>
+        SwingInterval.Ticks(tickRate, speed).Should().Be(expected);
 }
