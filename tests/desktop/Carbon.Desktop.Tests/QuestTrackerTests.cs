@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
+using Carbon.Progression.Quests;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Testing;
@@ -12,16 +14,28 @@ namespace Carbon.Desktop.Tests;
 public sealed class QuestTrackerTests
 {
     // A hand-written view: a substitute would allocate on every read.
-    private sealed class View : IWorldQuestView
+    private sealed class Quest : IQuestSession
     {
-        public QuestView Quest { get; set; } = new(true, 0, true, 3L, true);
+        public QuestView View => new(true, 0, true, 3L, true);
+
+        public QuestCatalog Catalog => QuestCatalog.Embedded;
+
+        public bool IsGoalNpc(ushort archetypeId) => false;
+
+        public bool TryGetMarker(out QuestMarker marker)
+        {
+            marker = default;
+            return false;
+        }
+
+        public bool TrySend(QuestAction action, ulong npcNetworkId, bool tracked) => false;
     }
 
     [Fact]
     public void Lines_OfAnUnchangedQuest_AllocateNothing()
     {
         QuestTrackerWidget tracker = new();
-        View view = new();
+        Quest view = new();
         (_, string goal) = tracker.Refresh(view);
 
         AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ => tracker.Refresh(view));

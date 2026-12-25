@@ -28,10 +28,10 @@ public sealed partial class WorldSceneRenderer
     // Decorations exist only here: they are never part of the map, so nothing is left when the event ends.
     private void DrawFestivalDecorations(IWorldReadModel world, float tileSize)
     {
-        SeasonKind season = world.Season.Season;
+        SeasonKind season = world.Season.View.Season;
         IVectorArtLibrary? library = _art;
         if (season == SeasonKind.None || world.WorldKind != WorldKind.TownHub || library is null ||
-            world.Festivals.Get(season) is not { } festival)
+            world.Season.Festivals.Get(season) is not { } festival)
         {
             return;
         }
@@ -58,10 +58,10 @@ public sealed partial class WorldSceneRenderer
 
     private void DrawFestivalCostume(IWorldReadModel world, in RemoteEntityView remote)
     {
-        SeasonKind season = world.Season.Season;
+        SeasonKind season = world.Season.View.Season;
         IVectorArtLibrary? library = _art;
         if (season == SeasonKind.None || remote.Kind != EntityKind.Monster ||
-            remote.ArchetypeId != world.Festivals.Get(season)?.CostumeMonster ||
+            remote.ArchetypeId != world.Season.Festivals.Get(season)?.CostumeMonster ||
             ArrivalBeats.IsArriving(remote.Rank, remote.ArrivalSeconds) ||
             library is null || !library.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? rig))
         {
@@ -113,7 +113,7 @@ public sealed partial class WorldSceneRenderer
     private void DrawFireworks(IWorldReadModel world, in Matrix4x4 viewProj)
     {
         Span<FireworkView> shots = stackalloc FireworkView[FireworkLights.Shots];
-        int count = world.CopyFireworks(shots);
+        int count = world.Season.CopyFireworks(shots);
         if (count == 0)
         {
             return;

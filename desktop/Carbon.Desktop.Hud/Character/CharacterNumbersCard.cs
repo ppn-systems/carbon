@@ -101,7 +101,7 @@ internal sealed class CharacterNumbersCard
 
         // ADR-108 D4: a chosen title takes the realm's place.
         string title = _identity.Get(
-            (world.Achievements.TitleId, realm?.Code ?? "forsaken_stray", GameText.Current.Version),
+            (world.Achievements.View.TitleId, realm?.Code ?? "forsaken_stray", GameText.Current.Version),
             static k => k.TitleId.Length > 0 ? AchievementText.Title(k.TitleId) : GameText.PowerRealmName(k.RealmCode));
         string levelText = this.LevelText(level);
         float levelWidth = font.MeasureString(levelText, scale: UiMetrics.BodyScale).Width;

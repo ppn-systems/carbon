@@ -35,7 +35,7 @@ public sealed class PartyPingClientTests : IDisposable
 
     private readonly ManualClock _clock = new();
     private readonly PartySession _party;
-    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly IPartySession _sent = Substitute.For<IPartySession>();
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;

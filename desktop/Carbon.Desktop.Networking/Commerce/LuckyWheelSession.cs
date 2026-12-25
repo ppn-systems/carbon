@@ -1,6 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.World.Crafting;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Items.LuckyWheel;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
@@ -20,29 +24,60 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// Client-side request coordinator for the Fortune Teller's Lucky Wheel (ADR-082).
 /// Prevents overlapping spin submissions while awaiting the server's authoritative <see cref="LuckyWheelSpinResult"/>.
 /// </summary>
-internal sealed class LuckyWheelSession(Func<TcpSession?> tcp, Lock worldGate)
+internal sealed class LuckyWheelSession(
+    Func<TcpSession?> tcp, ReplicatedWorld world, LocalAvatar avatar, SyncedItemCatalog items, InventorySession inventory)
+    : SessionFeature, ILuckyWheelSession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
-    private readonly Lock _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
+    private readonly ReplicatedWorld _world = world ?? throw new ArgumentNullException(nameof(world));
+    private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
+    private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
+    private readonly InventorySession _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
     private int _pendingFlag;
     private uint _resultSerial;
     private LuckyWheelOutcomeView _lastResult;
 
-    /// <summary>Gets whether a spin request is currently awaiting a reply.</summary>
+    /// <inheritdoc/>
     public bool IsPending => Volatile.Read(ref _pendingFlag) != 0;
 
-    /// <summary>Gets a monotonically increasing counter incremented on every server reply.</summary>
+    /// <inheritdoc/>
     public uint ResultSerial => Volatile.Read(ref _resultSerial);
 
-    /// <summary>Gets the most recent server spin outcome (caller holds <c>_worldGate</c>).</summary>
-    public LuckyWheelOutcomeView LastResultLocked => _lastResult;
+    /// <inheritdoc/>
+    public LuckyWheelOutcomeView LastResult
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _lastResult;
+            }
+        }
+    }
 
     /// <summary>Clears any pending flag on disconnect or zone transfer.</summary>
     public void ResetLocked() => _ = Interlocked.Exchange(ref _pendingFlag, 0);
 
-    /// <summary>Sends a <see cref="LuckyWheelSpinRequest"/> when no spin is already in flight.</summary>
-    public bool TrySendSpin(ulong npcNetworkId, byte spinCount, ushort seq)
+    /// <inheritdoc/>
+    public bool TrySpin(ulong npcNetworkId, byte spinCount)
     {
+        if (!_avatar.IsReady || _tcp() is not { IsConnected: true } ||
+            npcNetworkId == 0UL ||
+            this.IsPending)
+        {
+            return false;
+        }
+
+        lock (_world.Gate)
+        {
+            LuckyWheelTable table = _items.Rules.LuckyWheel;
+            if (!table.IsConfigured || !table.TryGetTicketCost(spinCount, out _))
+            {
+                return false;
+            }
+        }
+
+        ushort seq = _inventory.NextSequence();
         if (Interlocked.CompareExchange(ref _pendingFlag, 1, 0) != 0)
         {
             return false;
@@ -52,9 +87,23 @@ internal sealed class LuckyWheelSession(Func<TcpSession?> tcp, Lock worldGate)
         return true;
     }
 
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Forget();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Forget();
+
+    private void Forget()
+    {
+        lock (_world.Gate)
+        {
+            this.ResetLocked();
+        }
+    }
+
     internal void ApplyReply(LuckyWheelOutcomeView outcome)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _lastResult = outcome;
             _ = Interlocked.Increment(ref _resultSerial);
