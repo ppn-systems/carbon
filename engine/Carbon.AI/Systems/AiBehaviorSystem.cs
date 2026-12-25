@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
-using Carbon.AI.Navigation;
+using Carbon.AI.States;
 using Carbon.AI.Threat;
 using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
@@ -11,7 +11,6 @@ using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
-using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 
 namespace Carbon.AI.Systems;
@@ -20,7 +19,7 @@ namespace Carbon.AI.Systems;
 /// Deterministic finite-state machine behavior system driving <see cref="AiBrainComponent"/> entities through
 /// <c>Idle / Patrol -> Chase -> Attack -> ReturnHome (Leash)</c> plus <c>Flee</c>. Integrates <see cref="ThreatTable"/> aggro
 /// with switch hysteresis and taunts, line-of-sight <see cref="WorldSimulation.Raycast"/> checks, and budgeted
-/// <see cref="PathWaypointBuffer"/> navigation (at most <see cref="MaxPathSearchesPerTick"/> A* searches per tick).
+/// <see cref="Navigation.PathWaypointBuffer"/> navigation (at most <see cref="MaxPathSearchesPerTick"/> A* searches per tick).
 /// Optional <see cref="AiTacticsComponent"/> data adds pack assist, fleeing, give-up timers, surround slots, and night
 /// aggression. Executes during <see cref="SimulationPhase.PreUpdate"/>. Zero-allocation in steady state.
 /// </summary>
@@ -36,7 +35,6 @@ public sealed class AiBehaviorSystem : ISimulationSystem
 
     private readonly ITileWalkabilityGrid? _walkabilityGrid;
     private readonly AiNavigationSteerer _steerer;
-    private readonly AiTargetSelector _targetSelector;
     private readonly AiStateMachine _stateMachine;
     private readonly AiWatchers _watchers = new();
 
@@ -60,8 +58,22 @@ public sealed class AiBehaviorSystem : ISimulationSystem
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tileSize);
         _walkabilityGrid = walkabilityGrid;
         _steerer = new AiNavigationSteerer(tileSize, separationLayerMask);
-        _targetSelector = new AiTargetSelector(_steerer);
-        _stateMachine = new AiStateMachine(_targetSelector, _steerer);
+        _stateMachine = Compose(_steerer);
+    }
+
+    private static AiStateMachine Compose(AiNavigationSteerer steerer)
+    {
+        AiTargetSelector targets = new(steerer);
+        AiLocomotion locomotion = new(steerer);
+        Lookout lookout = new(targets, locomotion);
+        FleeOnset flee = new();
+        return new AiStateMachine(
+            new IdleState(lookout),
+            new PatrolState(lookout, locomotion, steerer),
+            new ChaseState(targets, steerer, locomotion, flee),
+            new AttackState(targets, steerer, flee),
+            new FleeState(locomotion),
+            new ReturnHomeState(steerer, locomotion));
     }
 
     /// <inheritdoc/>
@@ -147,7 +159,6 @@ public sealed class AiBehaviorSystem : ISimulationSystem
         Span<AiBrainComponent> brains = pool.AsSpan();
         IWorldPhysics2D? physics = world.WorldPhysics;
         EntityAttachmentStore<ThreatTable> threatStore = entities.GetAttachmentStore<ThreatTable>();
-        EntityAttachmentStore<PathWaypointBuffer> pathStore = entities.GetAttachmentStore<PathWaypointBuffer>();
         Span<Entity> aggroScratch = stackalloc Entity[MaxAggroCandidates];
         Span<Entity> neighborScratch = stackalloc Entity[MaxSeparationNeighbors];
         ComponentPool<Dormant> resting = entities.GetPool<Dormant>();
@@ -163,16 +174,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
             ref AiBrainComponent brain = ref brains[i];
             if (this.IsMovementBlocked is { } blocked && blocked(entities, aiEntity))
             {
-                if (entities.HasVelocity(aiEntity))
-                {
-                    ref Velocity2D vel = ref entities.GetVelocity(aiEntity);
-                    if (vel.Linear != Vector2.Zero)
-                    {
-                        vel.Linear = Vector2.Zero;
-                        world.MarkDirty(aiEntity, EntityDirtyMask.Velocity);
-                    }
-                }
-
+                AiLocomotion.Stop(world, aiEntity);
                 continue;
             }
 
@@ -191,28 +193,34 @@ public sealed class AiBehaviorSystem : ISimulationSystem
             AiActorTerrain terrain = AiActorTerrain.Resolve(entities, aiEntity, _walkabilityGrid);
             AiTacticsComponent tactics = entities.TryGetComponent(aiEntity, out AiTacticsComponent t) ? t : s_noTactics;
 
-            _stateMachine.StepEntity(
-                world,
-                entities,
-                physics,
-                threatStore,
-                pathStore,
-                aiEntity,
-                ref brain,
-                in terrain,
-                in tactics,
-                tick.TickIndex,
-                tick.DeltaTime * elapsedTicks,
-                this.IsNight,
-                aggroScratch,
-                neighborScratch,
-                ref budget,
-                this.GetMoveSpeedScale,
-                this.OnFleeStarted,
-                this.NightAggroBonusMultiplier,
-                this.GetDetectionScale is { } detection ? detection(entities.GetTransform(aiEntity).Position) : 1f,
-                elapsedTicks,
-                this.IsWindingUp is { } windingUp && windingUp(entities, aiEntity));
+            Vector2 position = entities.GetTransform(aiEntity).Position;
+            float nightBonus = this.IsNight && this.NightAggroBonusMultiplier > 1f ? this.NightAggroBonusMultiplier : 1f;
+            float leashRadius = brain.LeashRadius *
+                ((this.IsNight && tactics.NightLeashMultiplier > 0f ? tactics.NightLeashMultiplier : 1f) * nightBonus);
+            AiStepContext context = new()
+            {
+                World = world,
+                Entities = entities,
+                Physics = physics,
+                Entity = aiEntity,
+                Position = position,
+                EntityRadius = entities.HasCollider(aiEntity) ? entities.GetCollider(aiEntity).Radius : 7f,
+                Terrain = ref terrain,
+                Tactics = ref tactics,
+                AggroMultiplier = (this.IsNight && tactics.NightAggroMultiplier > 0f ? tactics.NightAggroMultiplier : 1f) * nightBonus,
+                DetectionScale = this.GetDetectionScale is { } detection ? detection(position) : 1f,
+                LeashRadiusSquared = leashRadius * leashRadius,
+                StatusSpeedScale = this.GetMoveSpeedScale is { } speedScale ? MathF.Max(0f, speedScale(entities, aiEntity)) : 1f,
+                TickIndex = tick.TickIndex,
+                DeltaTime = tick.DeltaTime * elapsedTicks,
+                ElapsedTicks = elapsedTicks,
+                AggroScratch = aggroScratch,
+                NeighborScratch = neighborScratch,
+                Budget = ref budget,
+                OnFleeStarted = this.OnFleeStarted,
+                IsWindingUp = this.IsWindingUp is { } windingUp && windingUp(entities, aiEntity),
+            };
+            _stateMachine.Step(in context, ref brain);
         }
 
         this.PathSearchesLastTick = budget.SearchesUsed;
