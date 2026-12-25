@@ -78,6 +78,14 @@ public sealed class HotbarElement : HudElementView
     internal void DrawCard(in HudWindowFrame frame) =>
         _hotbar.DrawCard(in frame, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
 
+    /// <summary>Gets whether <paramref name="mousePos"/> is on the drawn plate, on a slot or between slots.</summary>
+    public bool IsOverHotbar(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _surface.State.IsVisible && !_surface.State.IsBuildPaletteShown && viewportWidth > 0 && viewportHeight > 0 &&
+            HotbarWidget.PlateRect(viewportWidth, viewportHeight).Contains(mousePos);
+    }
+
     /// <summary>Hit-tests screen-space pointer coordinates against the 9 _hotbar slots.</summary>
     public bool TryHitTestHotbar(Vector2 mousePos, int viewportWidth, int viewportHeight, out byte slotIndex)
     {

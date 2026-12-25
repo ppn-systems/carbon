@@ -25,7 +25,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>Praying at an ancient shrine (ADR-126).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class ShrineWorldTests
 {
     private const ulong Conn = 127UL;

@@ -62,7 +62,7 @@ public sealed class MonsterRecordedFightTests(ITestOutputHelper output)
         private readonly Vector2[][] _routes;
         private readonly int[] _legs = new int[2];
         private readonly Dictionary<Entity, AttackPhase> _phases = [];
-        private readonly StatusEffectCatalog _statuses = StatusEffectCatalog.LoadShippedDefaults();
+        private readonly StatusEffectCatalog _statuses = StatusEffectLoader.ShippedDefaults();
         private readonly MemoryStream _record = new();
         private readonly BinaryWriter _writer;
 
@@ -198,7 +198,7 @@ public sealed class MonsterRecordedFightTests(ITestOutputHelper output)
             _statuses.TryGetByKey(key, out StatusEffectDefinition effect).Should().BeTrue();
             _ = _arena.World.Entities.GetAttachmentStore<StatusEffectBuffer>()
                 .GetOrAdd(monster, static () => new StatusEffectBuffer())
-                .ApplyOrRefresh(StatusEffectCatalog.CreateActive(effect, 30, Entity.Null, StatusSource.Monster, 101, level: 1));
+                .ApplyOrRefresh(new StatusApplication(effect, Entity.Null, StatusSource.Monster, 101, Level: 1).ToEffect(30, 0f));
         }
 
         private void Script(int tick)

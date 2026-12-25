@@ -30,7 +30,6 @@ internal sealed class PetSlow
         if (rules.TryGetTrait(pet.Species, out PetTrait trait) && trait == PetTrait.Slow && _monsters.Includes(bitten) && !_boss.IsEventBoss(bitten) &&
             _statusEffects.Catalog.TryGetByKey("slowed", out StatusEffectDefinition slow))
         {
-            _ = _statusEffects.Attach(bitten);
             _ = _statusEffects.Apply(bitten, slow, owner.Entity, StatusSource.Skill, 0);
         }
     }
