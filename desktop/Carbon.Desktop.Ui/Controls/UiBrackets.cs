@@ -25,7 +25,7 @@ internal static class UiBrackets
             bool south = (corner & 2) != 0;
             RectangleF arm = new(east ? outer.Right - length : outer.X, south ? outer.Bottom - length : outer.Y, length, length);
             skin.DrawEdge(spriteBatch, in arm, south ? UiSide.Bottom : UiSide.Top, Thickness, color);
-            float thickness = NineSliceUiSkin.EdgePixels(Thickness, skin.PixelScale) / skin.PixelScale;
+            float thickness = UiPixelGrid.EdgePixels(Thickness, skin.PixelScale) / skin.PixelScale;
             RectangleF side = new(arm.X, south ? arm.Y : arm.Y + thickness, arm.Width, arm.Height - thickness);
             skin.DrawEdge(spriteBatch, in side, east ? UiSide.Right : UiSide.Left, Thickness, color);
         }

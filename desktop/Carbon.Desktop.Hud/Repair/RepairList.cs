@@ -126,7 +126,7 @@ internal sealed class RepairList
         }
 
         RectangleF count = RepairLayout.ListCount(ox, oy);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch,
             fonts.Ui,
             state.Damaged.Count == 0 ? GameText.Get("repair.none_damaged") : _count.Format("repair.list_count", new TextArg("count", state.Damaged.Count)),

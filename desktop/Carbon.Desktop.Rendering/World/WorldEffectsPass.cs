@@ -9,6 +9,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
@@ -47,7 +48,7 @@ internal sealed class WorldEffectsPass
         CombatFeedbackTracker feedback,
         float frameDt,
         float animTime,
-        float petalDrift,
+        TownSky townSky,
         bool steadyFlames,
         float minX,
         float minY,
@@ -61,7 +62,7 @@ internal sealed class WorldEffectsPass
 
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
-            SkyCloudRenderer.DrawSkyForegroundAtmosphere(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, sky.Night, sky.Rain, petalDrift);
+            townSky.DrawAbove(batch, chunkWorld, lights);
         }
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.

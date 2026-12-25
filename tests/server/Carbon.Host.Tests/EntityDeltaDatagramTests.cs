@@ -71,17 +71,17 @@ public sealed class EntityDeltaDatagramTests
             using AuthService auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher());
 
             SessionTransportRegistry registry = new();
-            HostRuntimeOptions options = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
-            NetworkApplication app = Startup.Build(options, auth, Substitute.For<IAuthoritativeWorld>(), registry, NullLogger.Instance);
+            ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
+            NetworkApplication app = Startup.Build(listeners, auth, Substitute.For<IAuthoritativeWorld>(), registry, NullLogger.Instance);
             await using (app.ConfigureAwait(true))
             {
                 await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
                 TcpSession tcp = new(
-                    new TransportOptions { Address = "127.0.0.1", Port = options.TcpPort!.Value, AllowTofu = true, PersistTofuKey = false, EncryptRequestsByDefault = true },
+                    new TransportOptions { Address = "127.0.0.1", Port = listeners.TcpPort!.Value, AllowTofu = true, PersistTofuKey = false, EncryptRequestsByDefault = true },
                     null);
                 await using (tcp.ConfigureAwait(true))
                 {
-                    await SignInAsync(tcp, options.TcpPort!.Value).ConfigureAwait(true);
+                    await SignInAsync(tcp, listeners.TcpPort!.Value).ConfigureAwait(true);
                     DatagramSession udp = new(tcp);
                     await using (udp.ConfigureAwait(true))
                     {

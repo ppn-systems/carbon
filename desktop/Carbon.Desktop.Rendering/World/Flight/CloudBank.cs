@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
@@ -30,7 +31,7 @@ internal static class CloudBank
 
     private static void Half(ICellCanvas canvas, in FlightView view, bool left, int shift)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         ColorRgba body = palette.CloudBody;
         ColorRgba lit = palette.CloudLit;
         ColorRgba under = palette.CloudUnder;

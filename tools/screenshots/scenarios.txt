@@ -41,15 +41,28 @@ dock_hub_night     | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=0
 dock_over_day      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-25,19 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 dock_over_dusk     | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-25,19 CARBON_DEBUG_START_HOUR=18.6 | CARBON_WEATHER=clear
 dock_over_night    | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-25,19 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
-# film strips of the whole flight, one capture a frame of 1/15 s: down (by day with a hero in iron, by night, in rain, with
-# reduced motion, on the low preset) and up (from the balloon beside the first path of the Overworld, by day and night)
+# film strips of the whole flight, one capture a frame of 1/15 s: down (by day with a hero in iron, in rain, with reduced
+# motion, on the low preset) and up (from the balloon beside the first path of the Overworld, by day). No night flight here:
+# CARBON_DEBUG_START_HOUR winds the clock of the world one starts in only, and the flight takes the hour of the world it
+# lands in; filmstrip.sh films the night flights (flight_night_down_*, flight_night_up_*).
 flight_down_day    | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=0,39 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=17,18,19,20 | CARBON_WEATHER=clear CARBON_EQUIP_ARMOR=1 CARBON_CAPTURE_TRAVEL=overworld CARBON_CAPTURE_FLIGHT_FRAME=0 CARBON_CAPTURE_FRAMES=32
-flight_down_night  | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=0,39 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear CARBON_CAPTURE_TRAVEL=overworld CARBON_CAPTURE_FLIGHT_FRAME=0 CARBON_CAPTURE_FRAMES=32
 flight_down_rain   | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=0,39 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=rain CARBON_CAPTURE_TRAVEL=overworld CARBON_CAPTURE_FLIGHT_FRAME=0 CARBON_CAPTURE_FRAMES=32
 flight_down_still  | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=0,39 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_REDUCE_MOTION=1 CARBON_CAPTURE_TRAVEL=overworld CARBON_CAPTURE_FLIGHT_FRAME=0 CARBON_CAPTURE_FRAMES=32
 flight_down_low    | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=0,39 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_GRAPHICS_QUALITY=low CARBON_CAPTURE_TRAVEL=overworld CARBON_CAPTURE_FLIGHT_FRAME=0 CARBON_CAPTURE_FRAMES=32
 flight_up_day      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-25,19 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_TRAVEL=skyhaven CARBON_CAPTURE_FLIGHT_FRAME=0 CARBON_CAPTURE_FRAMES=32
-flight_up_night    | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-25,19 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear CARBON_CAPTURE_TRAVEL=skyhaven CARBON_CAPTURE_FLIGHT_FRAME=0 CARBON_CAPTURE_FRAMES=32
+
+# --- the sky under Skyhaven (prompt 249): the south edge by hour, a fall, snow, a corner, the bridge, and the small life over meadows
+sky_edge_day       | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=4,43 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+sky_edge_dusk      | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=4,43 CARBON_DEBUG_START_HOUR=18.2 | CARBON_WEATHER=clear
+sky_edge_night     | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=4,43 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
+sky_falls_day      | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=-13,35 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+sky_snow_edge      | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=-37,31 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+sky_corner         | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=-30,23 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+sky_bridge         | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=30,-24 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+sky_meadow_day     | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=-12,7 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+sky_meadow_night   | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=-12,7 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
+low_meadow_day     | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+low_meadow_night   | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
 
 # --- wading: standing and walking through shallow water, day and night ---
 wading_walk        | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11 | CARBON_AUTO_WALK=1,0.3 CARBON_WEATHER=clear
@@ -335,7 +348,7 @@ quest_elder        | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=3
 achievements_tab   | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=100 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=achievements
 achievement_banner | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=achievement-banner
 # --- the other book windows (prompt 178), with sample contents where only a place or a character opens them ---
-codex_compendium   | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=17+1,18+1,3+20 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_compendium
+codex_compendium   | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=17+1,18+1 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_compendium
 codex_bestiary     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_bestiary
 bounty_board       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=bounty
 tower_window       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=tower

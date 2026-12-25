@@ -52,7 +52,7 @@ internal static class MaterialRow
         }
 
         float left = row.X + NameLeft;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(left, textY), nameRight - left, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(left, textY), nameRight - left, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         if (enough || note.Length == 0)
         {
             return;
@@ -61,7 +61,7 @@ internal static class MaterialRow
         float noteLeft = left + MathF.Min(nameRight - left, font.MeasureString(name, TextLayoutOptions.Default, UiMetrics.BodyScale).Width) + NoteLead;
         if (nameRight - noteLeft > NoteMin)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, font, note, new Vector2(noteLeft, textY + 1f), nameRight - noteLeft, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }

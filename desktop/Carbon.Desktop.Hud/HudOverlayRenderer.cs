@@ -632,7 +632,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         Matrix4x4 screenProj = ScreenProjection.TopLeft(windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale);
         _resources.UiSkin.PixelScale = _resources.UiScale.Scale;
-        _resources.UiSkin.SoftShadows = this.Settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
+        _resources.UiSkin.Requests.SoftShadows = this.Settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
         GameFontSet hudFonts = _resources.ActiveHudFontSet;
         BitmapFont hudFont = hudFonts.Ui;
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;

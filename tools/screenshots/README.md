@@ -64,7 +64,7 @@ menu scenario that entered the world instead. `filmstrip.sh` is not a scenario a
 | `CARBON_DEBUG_SPAWN_BIOME=<BiomeType>` | Every character enters at the nearest representative tile of the biome (`BiomeLocator`: ±10-tile interior; `ShallowWater` is framed wading by a shore). |
 | `CARBON_DEBUG_SPAWN_TILE=x,y` | Every character enters at this world tile (wins over the biome). Also works in the hand-crafted Skyhaven hub (ADR-050), where biome and POI searches do not apply. |
 | `CARBON_DEBUG_SPAWN_POI=<PointOfInterestType>` | Every character enters just south of the well of the nearest point of interest of that type (e.g. `DesertVillage`; searched 12 sites out). A village type may name a building after a colon (`RiverVillage:Smithy`, `:Store`, `:Stall`, `:House`) to stand in front of it, and add `:inside` to stand one step through its front door (`RiverVillage:House:inside`). Villages default to the market stall. Combine with `CARBON_WORLD_SEED` in the server env for a seed that has one. |
-| `CARBON_DEBUG_STATUS_EFFECTS=key:ms:stacks;...` | Every character enters the world with these status effects (ADR-029), e.g. `poisoned:110000:2;slowed:90000:1`. Prefix `v2;` to give each entry a level (ADR-036): `v2;poisoned:110000:2:3`. Durations are not clamped, so short effects last long enough to capture. |
+| `CARBON_DEBUG_STATUS_EFFECTS=key:ms:stacks;...` | Every character enters the world with these status effects (ADR-029), e.g. `poisoned:110000:2;slowed:90000:1`. Prefix `v1;` to give each entry a level (ADR-036): `v1;poisoned:110000:2:3`. Durations are not clamped, so short effects last long enough to capture. |
 | `CARBON_DEBUG_SPAWN_WORLD=<worldId>` | The world the spawn overrides apply to and every character enters (`skyhaven` or `overworld`). New characters start in the Skyhaven hub (ADR-050), so `SPAWN_BIOME`, `SPAWN_POI` and `SPAWN_OFFSET` imply `overworld`; give it with `SPAWN_TILE` for an overworld tile (a tile alone stays in the hub). |
 | `CARBON_DEBUG_SPAWN_OFFSET=dx,dy` | Offset in tiles added to the resolved spawn (e.g. far from the starter area). |
 | `CARBON_DEBUG_START_HOUR=h` | The world clock starts at hour `h` (0..24); clients follow the server clock. |
@@ -81,8 +81,8 @@ menu scenario that entered the world instead. `filmstrip.sh` is not a scenario a
 | `CARBON_DEBUG_TREE_STAGES=1` | The trees nearest the spawn (out to 14 tiles) start at stump, sapling, young and mature in turn and do not grow on (ADR-040 stage art review). |
 | `CARBON_DEBUG_WORN_GEAR=1` or `=p1,p2,...` | Gear from the other Debug kits starts worn to 40 % durability (blacksmith repair review; new characters otherwise start with nothing, ADR-030). A list of percents wears the durable items in slot order to those shares of their maximum, the last one repeating (durability warning review, ADR-035). |
 
-These overrides are compiled into Debug builds of the host only (`HostRuntimeOptions.ReadDebugOverrides`);
-Release builds ignore the variables, and nothing is ever taken from a client. The host logs a warning when
+These overrides are compiled into Debug builds of the host only (`DebugVariables`);
+Release builds ignore the variables, a wrong value stops the start, and nothing is ever taken from a client. The host logs a warning when
 they are active.
 
 | Client variable | Meaning |

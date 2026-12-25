@@ -94,20 +94,18 @@ public sealed class KickedReconnectTests
         using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher());
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();
-        HostRuntimeOptions options = new()
+        HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+        ListenerSettings listeners = new()
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
             WebSocketPort = 0,
             TcpPort = tcpPort,
             UdpPort = FreeUdpPort(),
         };
         AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
         {
-            WorldSeed = options.WorldSeed,
-            TileSize = options.TileSize,
-            Frequency = options.Frequency,
+            WorldSeed = file.WorldSeed,
+            TileSize = file.TileSize,
+            Frequency = file.Frequency,
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
@@ -131,7 +129,7 @@ public sealed class KickedReconnectTests
             Kicked = auth.Kicked,
         });
         NetworkApplication app = Startup.Build(
-            options,
+            listeners,
             auth,
             world,
             transports,
