@@ -11,6 +11,7 @@ using Carbon.Contracts.Social;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Resolution;
 using Carbon.Application.Commands.Binding;
+using Carbon.Application.Commands.Moderation;
 using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
@@ -24,6 +25,7 @@ public sealed class RoleCommands
     private readonly IConnectionRoleTracker _roleTracker;
     private readonly IOnlinePlayerRoster _roster;
     private readonly IWorldAdminService _world;
+    private readonly LostPrivileges _lostPrivileges;
     private readonly IAccountStore _accounts;
     private readonly ICommandTreeSynchronizer? _treeSynchronizer;
 
@@ -41,6 +43,7 @@ public sealed class RoleCommands
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
+        _lostPrivileges = new LostPrivileges(roleTracker, world);
         _treeSynchronizer = treeSynchronizer;
     }
 
@@ -83,12 +86,12 @@ public sealed class RoleCommands
             return CommandOutcome.Fail(CommandFeedbackCode.RoleNotFound, rawRoleId);
         }
 
-        if (!caller.CanAssign(newRole))
+        if (!caller.Outranks(newRole))
         {
             return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, newRole.Id);
         }
 
-        AccountRecord? account = await AccountTargetResolver.ResolveAsync(
+        AccountTargetResolver.Outcome target = await AccountTargetResolver.ResolveAsync(
             caller,
             targetQuery,
             _roster,
@@ -97,13 +100,12 @@ public sealed class RoleCommands
             _accounts,
             arguments.ConsoleUsage,
             ct).ConfigureAwait(false);
-        if (account is null)
+        if (target.Account is not { } account)
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, targetQuery);
+            return target.Refusal;
         }
 
-        CompiledRole currentRole = _roleTracker.ResolveEffectiveRole(account.Username, account.RoleId);
-        if (account.Id != caller.AccountId && !caller.CanActOn(currentRole))
+        if (!caller.Outranks(_roleTracker.ResolveEffectiveRole(account.Username, account.RoleId)))
         {
             return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, account.Username);
         }
@@ -116,12 +118,7 @@ public sealed class RoleCommands
             ulong connId = updatedConnections[i];
             string charName = _roster.TryGetCharacterName(connId, out string foundName) ? foundName : account.Username;
             _treeSynchronizer?.SyncCommandTreeToConnection(connId, charName);
-            if (!newRole.HasPermission(CommandPermissions.GameMode))
-            {
-                _ = await _world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(WorldAdminActionKind.SetGameMode, caller.ConnectionId, TargetConnectionId: connId, IntArg0: 0L, BoolArg: false),
-                    ct: ct).ConfigureAwait(false);
-            }
+            await _lostPrivileges.EndAsync(caller.ConnectionId, connId, ct).ConfigureAwait(false);
         }
 
         return CommandOutcome.Ok(CommandFeedbackCode.RoleUpdated, account.Username, newRole.Id);

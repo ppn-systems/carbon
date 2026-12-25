@@ -50,31 +50,31 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void ChestCloseCross_IsHitWhereItIsDrawn()
     {
-        (float ox, float oy) = ChestLayout.Origin(Width, Height, ChestLayout.SingleChestSlots);
-        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, ChestLayout.PanelW, 0f));
+        ChestLayout layout = ChestLayout.For(Width, Height);
+        RectangleF drawn = UiWindowFrame.CloseRect(layout.Window);
 
-        ChestLayout.HitTest(Center(drawn), Width, Height, out _).Should().Be(ChestTarget.Close);
-        ChestLayout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), Width, Height, out _).Should().Be(ChestTarget.Close);
+        layout.HitTest(Center(drawn), out _).Should().Be(ChestTarget.Close);
+        layout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), out _).Should().Be(ChestTarget.Close);
     }
 
     [Fact]
     public void FurnaceCloseCross_IsHitWhereItIsDrawn()
     {
-        (float ox, float oy) = FurnaceLayout.Origin(Width, Height);
-        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, FurnaceLayout.PanelW, FurnaceLayout.PanelH));
+        FurnaceLayout layout = FurnaceLayout.For(Width, Height);
+        RectangleF drawn = UiWindowFrame.CloseRect(layout.Window);
 
-        FurnaceLayout.HitTest(Center(drawn), Width, Height, out _).Should().Be(FurnaceTarget.Close);
-        FurnaceLayout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), Width, Height, out _).Should().Be(FurnaceTarget.Close);
+        layout.HitTest(Center(drawn), out _).Should().Be(FurnaceTarget.Close);
+        layout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), out _).Should().Be(FurnaceTarget.Close);
     }
 
     [Fact]
     public void PlayerTradeCloseCross_IsHitWhereItIsDrawn()
     {
-        (float ox, float oy) = PlayerTradeLayout.Origin(Width, Height);
-        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, PlayerTradeLayout.PanelW, PlayerTradeLayout.PanelH));
+        PlayerTradeLayout layout = PlayerTradeLayout.For(Width, Height);
+        RectangleF drawn = UiWindowFrame.CloseRect(layout.Window);
 
-        PlayerTradeLayout.HitTest(Center(drawn), Width, Height, out _).Should().Be(PlayerTradeTarget.Cancel);
-        PlayerTradeLayout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), Width, Height, out _).Should().Be(PlayerTradeTarget.Cancel);
+        layout.HitTest(Center(drawn), out _).Should().Be(PlayerTradeTarget.Cancel);
+        layout.HitTest(new Vector2(drawn.Right - 1f, drawn.Y + 1f), out _).Should().Be(PlayerTradeTarget.Cancel);
     }
 
     [Fact]
@@ -146,18 +146,18 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [InlineData(1024, 600)]
     public void PlayerTradeTooltip_NeverCoversThePartnersOfferOrItsAnchor(int width, int height)
     {
-        (float ox, float oy) = PlayerTradeLayout.Origin(width, height);
-        RectangleF partner = PlayerTradeLayout.OfferCard(ox, oy, mine: false);
+        PlayerTradeLayout layout = PlayerTradeLayout.For(width, height);
+        RectangleF partner = layout.OfferCard(mine: false);
         List<RectangleF> anchors = [];
         for (int i = 0; i < 9; i++)
         {
-            anchors.Add(PlayerTradeLayout.OfferRect(ox, oy, mine: true, i));
-            anchors.Add(PlayerTradeLayout.OfferRect(ox, oy, mine: false, i));
+            anchors.Add(layout.Offer(mine: true).SlotRect(i));
+            anchors.Add(layout.Offer(mine: false).SlotRect(i));
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            anchors.Add(PlayerTradeLayout.BagRect(ox, oy, i));
+            anchors.Add(layout.Bag.SlotRect(i));
         }
 
         foreach (RectangleF anchor in anchors)
@@ -189,9 +189,12 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void TradeWindow_DrawsStringsWithAWidthAndPaletteColoursOnly()
     {
-        string source = File.ReadAllText(Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud", "Trade", "TradeModalWidget.cs"));
+        string folder = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud", "Trade");
 
-        source.Should().NotContain("DrawOutlinedString(").And.NotContain("new ColorRgba(").And.NotContain("ColorRgba s_");
+        foreach (string file in Directory.GetFiles(folder, "*.cs"))
+        {
+            File.ReadAllText(file).Should().NotContain("DrawOutlinedString(").And.NotContain("new ColorRgba(").And.NotContain("ColorRgba s_", Path.GetFileName(file));
+        }
     }
 
     private static Vector2 Center(RectangleF r) => new(r.X + (r.Width * 0.5f), r.Y + (r.Height * 0.5f));

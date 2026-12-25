@@ -72,8 +72,7 @@ public sealed partial class WorldGameplaySceneInputTests
         slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 9);
         _session.Storage.Active.Returns(new ChestView((int)(_player.X / _world.TileSize), (int)(_player.Y / _world.TileSize), 27, slots));
         this.Frame();
-        (float ox, float oy) = ChestLayout.Origin(1280, 720, 27);
-        RectangleF cell = ChestLayout.ChestSlotRect(ox, oy, 0, 27);
+        RectangleF cell = ChestLayout.For(1280, 720, 27).SlotRect(0);
         Vector2 at = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
         this.Move(at);
         if (shift)
@@ -215,7 +214,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private void TabToBagCell(int bagSlot)
     {
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 0, 0);
+        TradeModalLayout layout = TradeModalLayout.For(1280, 720, 0, 0);
         RectangleF cell = layout.BagCell(bagSlot);
         Vector2 centre = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
         for (int i = 0; i < MaxControls; i++)

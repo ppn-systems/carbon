@@ -10,7 +10,7 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Gameplay.Trade;
 
 /// <summary>
-/// What the mouse does in the trader window (ADR-025 D18), apart from hit-testing: a click on stock adds a unit to the cart
+/// What the mouse does in the trader window (ADR-025 D18), apart from hit-testing: a click on a good adds a unit to the cart
 /// (Shift: 5); a click on a bag item moves a unit to the basket (Shift: the whole stack); dragging a bag item onto the
 /// "To sell" card moves the whole stack; −/+ adjust a line (Shift: by 10); Clear returns a side; only Buy and Sell send
 /// anything. Kept apart from <see cref="TradeInteraction"/> so it can be driven without a window.
@@ -135,7 +135,9 @@ internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? ti
                 _ = _basket.AdjustSell(hit.Index, hit.Target == TradeWindowTarget.SellPlus ? step : -step, (uint)bagSlot < (uint)bag.Length ? bag[bagSlot] : ItemSlot.Empty);
                 return null;
             case TradeWindowTarget.BuyMinus or TradeWindowTarget.BuyPlus:
-                _ = _basket.AdjustBuy(hit.Index, hit.Target == TradeWindowTarget.BuyPlus ? step : -step, trader);
+                _ = hit.Target == TradeWindowTarget.BuyPlus
+                    ? _basket.AddFromStock(hit.Index, trader, step)
+                    : _basket.AdjustBuy(hit.Index, -step, trader);
                 return null;
             case TradeWindowTarget.ClearSell:
                 _basket.ClearSell();
@@ -143,19 +145,13 @@ internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? ti
             case TradeWindowTarget.ClearBuy:
                 _basket.ClearBuy();
                 return null;
-            case TradeWindowTarget.SellScrollUp or TradeWindowTarget.SellScrollDown:
-                _basket.ScrollSell(hit.Target == TradeWindowTarget.SellScrollDown ? 1 : -1, TradeModalWidget.VisibleLines);
-                return null;
-            case TradeWindowTarget.BuyScrollUp or TradeWindowTarget.BuyScrollDown:
-                _basket.ScrollBuy(hit.Target == TradeWindowTarget.BuyScrollDown ? 1 : -1, TradeModalWidget.VisibleLines);
-                return null;
             case TradeWindowTarget.SellButton:
                 return Describe(_basket.PressSell(session, trader.TraderNetworkId, _time.GetElapsedTime(0).TotalSeconds));
             case TradeWindowTarget.BuyButton:
                 return Describe(_basket.PressBuy(session, trader, gold, _time.GetElapsedTime(0).TotalSeconds));
             case TradeWindowTarget.None or TradeWindowTarget.SellArea or TradeWindowTarget.BuyArea or TradeWindowTarget.SellMinus or
                 TradeWindowTarget.SellPlus or TradeWindowTarget.Repair or TradeWindowTarget.Enhance or
-                TradeWindowTarget.StockScrollUp or TradeWindowTarget.StockScrollDown or TradeWindowTarget.SellMaterials:
+                TradeWindowTarget.SellMaterials:
                 return null;
             default:
                 return null;

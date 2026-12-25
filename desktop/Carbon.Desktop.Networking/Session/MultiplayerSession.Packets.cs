@@ -189,6 +189,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     // What a feature shows of the world just left, dropped on a zone transfer.
     private void ResetZoneFeatures()
     {
+        _death.Reset(); // whoever changes world arrives standing
         _fishing.Reset();
         _farming.Reset();
         _treasure.Reset();

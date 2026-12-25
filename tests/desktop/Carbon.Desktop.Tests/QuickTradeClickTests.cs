@@ -85,8 +85,8 @@ public sealed class QuickTradeClickTests : IDisposable
 
     private void ClickBag(int slot)
     {
-        (float ox, float oy) = PlayerTradeLayout.Origin(Width, Height);
-        RectangleF cell = PlayerTradeLayout.BagRect(ox, oy, slot);
+        PlayerTradeLayout layout = PlayerTradeLayout.For(Width, Height);
+        RectangleF cell = layout.Bag.SlotRect(slot);
         DesktopInputFrame input = default(DesktopInputFrame) with
         {
             LeftClickPressed = true,

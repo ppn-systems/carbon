@@ -26,6 +26,34 @@ public sealed class GuildVaultRulesTests
         Assert.Equal(((byte)level, (byte)slots, next), (progress.Level, progress.Slots, progress.NextLevelGold));
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(17, 1)]
+    [InlineData(18, 2)]
+    [InlineData(26, 2)]
+    [InlineData(27, 3)]
+    [InlineData(53, 5)]
+    public void OpeningLevel_IsTheFirstLevelWhoseRoomsHoldIt(int room, int level)
+    {
+        Assert.Equal(level, GuildVaultRules.OpeningLevel(room));
+        Assert.True(room < GuildVaultRules.Rooms(level));
+        Assert.True(level == 1 || room >= GuildVaultRules.Rooms(level - 1));
+    }
+
+    [Theory]
+    [InlineData(18, 27, true)]
+    [InlineData(18, 36, false)]
+    [InlineData(27, 36, false)]
+    public void VaultTable_ThatOpensOtherRoomsThanTheRule_IsRefused(int first, int second, bool valid)
+    {
+        EconomyConfig config = new();
+        config.Guild.VaultLevels = [new() { Gold = 0, Slots = first }, new() { Gold = 100, Slots = second }];
+
+        Exception? refused = Record.Exception(config.Validate);
+
+        Assert.Equal(valid, refused is null);
+    }
+
     [Fact]
     public void Progress_AfterThresholdsAreRaised_NeverTakesALevelAway()
     {
