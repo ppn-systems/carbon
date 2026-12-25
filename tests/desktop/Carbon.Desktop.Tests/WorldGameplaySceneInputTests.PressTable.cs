@@ -166,6 +166,16 @@ public sealed partial class WorldGameplaySceneInputTests
         PlayerThenMonster,
         /// <summary>A monster before an auctioneer in the list.</summary>
         MonsterThenAuction,
+        /// <summary>A hotbar slot while status details are open.</summary>
+        StatusOpenOverHotbar,
+        /// <summary>A palette order while status details are open.</summary>
+        StatusOpenOverPalette,
+        /// <summary>A skill slot with the ping key held.</summary>
+        PingHeldOverSkillBar,
+        /// <summary>The demolish order, a trading talk goal under the cursor.</summary>
+        ToolOnTalkGoal,
+        /// <summary>Creative mode, a wall under the cursor, the ping bound to the middle button.</summary>
+        PingButtonOnWall,
     }
 
     /// <summary>How the button acts.</summary>
@@ -257,6 +267,11 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.KitOnAuction, "TryOpen()", "", Demolish, "", Strike, Demolish },
         { PressOn.PingButtonOnRadar, "map=True", "", "", "TryPing(otherX,otherY,Go)", Strike, "" },
         { PressOn.CreativeOnRadar, "map=True", "", "", "TryPing(otherX,otherY,Go)", Strike, "" },
+        { PressOn.StatusOpenOverHotbar, "", "", "TryQuickMoveInventorySlot(0)", "", Strike, "TryQuickMoveInventorySlot(0)" },
+        { PressOn.StatusOpenOverPalette, "tool=Demolish", "", "", "", Strike, "" },
+        { PressOn.PingHeldOverSkillBar, "TryCastSkill(1,elsewhere)", "", "", "", Strike, "" },
+        { PressOn.ToolOnTalkGoal, Demolish, "", "tool=None", "", "", "tool=None" },
+        { PressOn.PingButtonOnWall, Strike, Strike, Demolish, "TryPing(x,y,Go)", Strike, StrikeAndDemolish },
     };
 
     [Theory]
@@ -296,7 +311,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Auction.ClearReceivedCalls();
         _session.Parties.ClearReceivedCalls();
         Dictionary<string, string> before = this.ReadHud();
-        this.Act(by, at, state is PressOn.PingHeld or PressOn.PingHeldPlacing or PressOn.PingHeldOverHotbar);
+        this.Act(by, at, state is PressOn.PingHeld or PressOn.PingHeldPlacing or PressOn.PingHeldOverHotbar or PressOn.PingHeldOverSkillBar);
         return this.Read(at, before);
     }
 
@@ -542,6 +557,26 @@ public sealed partial class WorldGameplaySceneInputTests
                 Vector2 radar = this.FindPoint(p => hud.MinimapPanel.TryHitTestMinimap(p, 1280));
                 this.Wall(_camera.ScreenToWorld(in radar));
                 return radar;
+            case PressOn.StatusOpenOverHotbar:
+                this.OpenStatusDetails();
+                return this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+            case PressOn.StatusOpenOverPalette:
+                this.OpenStatusDetails();
+                palette.IsOpen = true;
+                return this.FindPoint(this.DemolishOrderAt);
+            case PressOn.PingHeldOverSkillBar:
+                _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
+                _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+                return this.FindPoint(p => hud.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
+            case PressOn.ToolOnTalkGoal:
+                palette.SelectOrderTool(BuildToolMode.Demolish);
+                _fake.TalkGoals.Add(NpcArchetype);
+                return this.Stand(NpcCapabilities.Trader, far: false);
+            case PressOn.PingButtonOnWall:
+                _ = _scene.Settings.Keys.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
+                _session.IsLocalPlayerCreative.Returns(true);
+                this.Wall(aim);
+                return s_ground;
             case PressOn.HiddenHud:
                 Vector2 slot = this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
                 this.Hud.IsVisible = false;
@@ -639,6 +674,25 @@ public sealed partial class WorldGameplaySceneInputTests
             hud.Explored.Way.TrackDeath(true);
         }
 
+        return hit;
+    }
+
+    private void OpenStatusDetails()
+    {
+        HudOverlayRenderer hud = _scene.HudRenderer!;
+        _session.LocalStatusEffects.Returns(new List<LocalStatusEffect> { new(1, 1, 30f, 60f, 1f, 0, 0) });
+        Vector2 icon = this.FindPoint(p => hud.StatusStrip.IsOverStatusStrip(_fake, p, 1280));
+        hud.StatusStrip.TryHandleStatusStripClick(_fake, icon, 1280).Should().BeTrue();
+    }
+
+    // The palette's demolish button, found by clicking; the palette is left open with no order armed.
+    private bool DemolishOrderAt(Vector2 point)
+    {
+        BuildPaletteState palette = this.Hud.BuildPalette;
+        _ = _scene.HudRenderer!.BuildPalette.TryHandleBuildPaletteClick(_fake, point, 1280, 720);
+        bool hit = palette.ToolMode == BuildToolMode.Demolish;
+        palette.SelectOrderTool(BuildToolMode.None);
+        palette.IsOpen = true;
         return hit;
     }
 
