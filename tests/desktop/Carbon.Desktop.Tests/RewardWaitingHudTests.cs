@@ -14,19 +14,18 @@ namespace Carbon.Desktop.Tests;
 public sealed class RewardWaitingHudTests
 {
     [Fact]
-    public void RiftResult_WithGold_NamesIt() =>
-        new RiftModalWidget().GoldLine(new RiftView { Gold = 500, Shards = 2 }, 0)
-            .Should().Be(GameText.Format("rift.reward", new TextArg("gold", 500)));
+    public void RiftResult_WithGold_DrawsNoSpentLine() =>
+        RiftModalWidget.SpentLine(new RiftView { Gold = 500, Shards = 2 }).Should().BeNull();
 
     [Fact]
     public void RiftResult_WithNothingAtAll_SaysTheDaysRewardsAreUsedUp() =>
-        new RiftModalWidget().GoldLine(default, 0).Should().Be(GameText.Get("rift.reward_spent"));
+        RiftModalWidget.SpentLine(default).Should().Be(GameText.Get("rift.reward_spent"));
 
     [Theory]
     [InlineData(2, 0)]
     [InlineData(0, 1)]
-    public void RiftResult_WithItemsButNoGold_DrawsNoGoldLine(int shards, int scrolls) =>
-        new RiftModalWidget().GoldLine(new RiftView { Shards = (byte)shards, Scrolls = (byte)scrolls }, 0).Should().BeNull();
+    public void RiftResult_WithItemsButNoGold_DrawsNoSpentLine(int shards, int scrolls) =>
+        RiftModalWidget.SpentLine(new RiftView { Shards = (byte)shards, Scrolls = (byte)scrolls }).Should().BeNull();
 
     [Fact]
     public void WalletFullLine_IsAnAnswer_SoEveryChatTabShowsIt() =>

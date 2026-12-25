@@ -136,7 +136,7 @@ internal static class ItemCardDetails
     }
 
     /// <summary>Appends what the item is for and where it is found.</summary>
-    public static void UseAndSource(ItemCatalogEntry? entry, ItemArchetype? def, ItemCardContent content)
+    public static void UseAndSource(ItemCatalogEntry? entry, ItemArchetype? def, ItemCardContent content, bool namesSources = true)
     {
         ArgumentNullException.ThrowIfNull(content);
         content.Group();
@@ -151,7 +151,7 @@ internal static class ItemCardDetails
             }
         }
 
-        string found = entry is null ? string.Empty : ItemSources.Line(entry.Code);
+        string found = entry is null || !namesSources ? string.Empty : ItemSources.Line(entry.Code);
         if (found.Length > 0)
         {
             content.Note(found, UiPalette.TextWarm);
