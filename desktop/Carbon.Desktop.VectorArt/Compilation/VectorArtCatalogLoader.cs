@@ -121,14 +121,14 @@ internal static class VectorArtCatalogLoader
         for (int i = 0; i < catalog.Items.Count; i++)
         {
             CvgItemCatalogDto entry = catalog.Items[i];
-            CompiledItemVectorArt compiled = CvgBlueprintCompiler.CompileItem(Path.Combine(artDirectory, entry.File));
+            CompiledItemVectorArt compiled = ItemArtCompiler.Compile(Path.Combine(artDirectory, entry.File));
             target.SetItemArt(entry.ItemId, compiled);
         }
 
         for (int i = 0; i < catalog.UiIcons.Count; i++)
         {
             CvgUiIconCatalogDto entry = catalog.UiIcons[i];
-            target.SetUiIcon(entry.Id, CvgBlueprintCompiler.CompileItem(Path.Combine(artDirectory, entry.File)));
+            target.SetUiIcon(entry.Id, ItemArtCompiler.Compile(Path.Combine(artDirectory, entry.File)));
         }
 
         if (catalog.TreeSapling is { File.Length: > 0 } sapling)

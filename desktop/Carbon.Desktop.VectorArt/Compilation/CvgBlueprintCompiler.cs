@@ -10,7 +10,6 @@ using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.VectorArt.Compilation;
 
@@ -143,58 +142,6 @@ internal static class CvgBlueprintCompiler
 
     private static SecondaryMotionConfig CompileSpring(CvgSpringDto? dto) =>
         dto is null ? default : new SecondaryMotionConfig(MathF.Max(0f, dto.Stiffness), MathF.Max(0f, dto.Damping), dto.VelocityGain);
-
-    public static CompiledItemVectorArt CompileItem(string filePath)
-    {
-        CvgItemBlueprintDto dto = ArtDocument.Read(filePath, "Item", CvgJsonContext.Default.CvgItemBlueprintDto);
-
-        if (dto.Shapes.Count == 0)
-        {
-            throw new InvalidDataException($"Item '{dto.Id}' has no shapes in {filePath}");
-        }
-
-        CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
-        CelBandSelection.FlattenSmallShapes(shapes);
-        ColorRgba primaryArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.PrimaryColor, dto.Palette) : default;
-        ColorRgba secondaryArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.SecondaryColor, dto.Palette) : default;
-        ColorRgba trimArmor = dto.ArmorVisual is not null ? CvgGeometryParser.ParseColor(dto.ArmorVisual.TrimColor, dto.Palette) : default;
-
-        CompiledItemVectorArt Item(CompiledVectorShape[] drawn, CompiledItemVectorArt? inHand = null) => new(
-            dto.ItemId,
-            dto.Id,
-            dto.DisplayName,
-            dto.Tier,
-            dto.CategoryLabel,
-            CvgGeometryParser.ParseColor(dto.AccentColor, dto.Palette),
-            new Vector2(dto.GripX, dto.GripY),
-            dto.RestAngleDeg * (MathF.PI / 180f),
-            dto.WorldScale > 0f ? dto.WorldScale : 1f,
-            drawn,
-            dto.HeldVisible,
-            primaryArmor,
-            secondaryArmor,
-            trimArmor)
-        {
-            InHand = inHand,
-            HeldRest = dto.HeldRest is null
-                ? HeldRestStyle.Free
-                : ArtWord<HeldRestStyle>.Read(dto.HeldRest, $"Item '{dto.Id}' heldRest", filePath, HeldRestStyle.Free),
-            ArmorStyle = dto.ArmorVisual is null
-                ? ArmourStyle.None
-                : ArtWord<ArmourStyle>.Read(dto.ArmorVisual.Style, $"Item '{dto.Id}' armorVisual style", filePath, ArmourStyle.None),
-            ArmorCapeColor = dto.ArmorVisual?.CapeColor is { } cape ? CvgGeometryParser.ParseColor(cape, dto.Palette) : default,
-        };
-
-        if (dto.IconShapes.Count == 0)
-        {
-            return Item(shapes);
-        }
-
-        CompiledVectorShape[] extra = CvgGeometryParser.CompileShapes(dto.IconShapes, dto.Palette, filePath);
-        CelBandSelection.FlattenSmallShapes(extra);
-        CompiledItemVectorArt held = Item(shapes);
-        return Item([.. shapes, .. extra], held);
-    }
 
     /// <summary>
     /// Returns the rig's clips: those of the rig its <c>animationsFrom</c> names (ADR-042 D11), with its own on top. The
