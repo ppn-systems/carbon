@@ -146,6 +146,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly BagLocks _bagLocks;
     private readonly PlayerVehicles _vehicles;
+    private readonly WorldPopulation _population;
+    private readonly Admin.BoutExits _boutExits;
+    private readonly Construction.ReservedGround _reserved;
+    private readonly SaplingPlanting _saplings;
     private readonly Tower.TowerBests _towerBests;
     private readonly Quests.StoredBests _storedBests;
     private readonly Deeds.PlayerDeeds _playerDeeds;
@@ -581,6 +585,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, _traits.IsTown && !_traits.IsWar, _tables, _outbound, _time, dependencies.SharedSeasonSwitch,
             _gate, _entropy, _groundLoot, _codex, this.TickRate, _clock, _changes);
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
+        _population = new WorldPopulation(_settlements, _cavePortals, _flusher, this.TileSize);
         _worldBounties = new WorldBountyCoordinator(
             _gate,
             _players,
@@ -691,6 +696,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _statusPulses = new StatusEffects.StatusPulseService(
             _players, _simulation, _statusEffects, _oxygen, _needs, _outbound, _actorsByNetworkId, _changes, this, _combat, _bouts, this);
 
+        _boutExits = new Admin.BoutExits(_duels, _warfield);
         _creative = new Creative.CreativeModeService(
             _gate, _players, _simulation, _tables, _playerTrade, _outbound, _outboundSink, _statsSnapshots, _codex, _progressionService,
             DefaultEntityRadius, WorldLayers.Player, _clock, _changes, _achievementRecorder, _gear, _updates, _area);
@@ -705,11 +711,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, adminTargets);
         _admin = new Admin.WorldAdminService(
             _gate, this.WorldId, this.TileSize, _players, _simulation, _chunkWorld, _generator, _environment, _progressionService, _clock, adminTargets,
-            new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, this, _changes, this),
+            new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, _population, _changes, _duels),
             new Admin.WorldAdminInventoryService(_simulation, _outbound, _tables, _groundLoot, adminTargets, _clock, _changes, _gear, _power, _updates),
             new Admin.WorldAdminCombatService(
                 this.TileSize, WorldLayers.Monster, WorldLayers.Player, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
-                _statusEffects, adminTargets, selectors, _combat, this, this, _changes, _creative),
+                _statusEffects, adminTargets, selectors, _combat, _boutExits, this, _changes, _creative),
             new Admin.WorldAdminEnvironmentService(this.TickRate, _environment, _players, _outbound, _clock));
 
         _enchanting = new Enchanting.EnchantingService(
@@ -734,9 +740,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.WorldKind == WorldKind.Overworld ? this.SpawnTile : null, this.CaveResolver, _construction.Catalog);
         }
 
+        _reserved = new Construction.ReservedGround(_worldBoss, _arrivalGround);
+        _saplings = new SaplingPlanting(_propRegrowth, _arrivalGround, _traits.IsBuildingForbidden);
         _building = new Construction.BuildingService(
             _gate, _players, _simulation, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
-            _tables, _stamina, _clock, _flusher, this, this,
+            _tables, _stamina, _clock, _flusher, _reserved, _saplings,
             new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, _changes, _chests, _bagLocks), this.TileSize, this.TickRate,
             _traits.IsBuildingForbidden);
         _harvest = new Props.PropHarvestCommandService(
@@ -1150,7 +1158,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             Vector2 originSpawn = _chunkWorld.SpawnWorldPosition;
             _chunkWorld.UpdateAroundPosition(originSpawn, chunkRadius: StreamChunkRadius, evictionRadius: 8);
-            this.PopulateWorldContentAroundLocked(originSpawn);
+            _population.PopulateAround(originSpawn);
 
             // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
             _farming.ImportFarmPlotsLocked(plots, _baseDefence.CancelSavedDefenceLocked());
@@ -1455,7 +1463,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Vector2 spawnPos = _debugSpawnPosition
                 ?? (diedBeforeLogout || invalidHubPos ? _chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
             _chunkWorld.UpdateAroundPosition(spawnPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: connectionId);
-            this.PopulateWorldContentAroundLocked(spawnPos);
+            _population.PopulateAround(spawnPos);
 
             ulong networkId = _ids.Next();
             Entity entity = _simulation.SpawnNetworkEntity(networkId, spawnPos, DefaultEntityRadius);
@@ -2128,14 +2136,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         site = default;
         return false;
-    }
-
-    private void PopulateWorldContentAroundLocked(Vector2 worldPos)
-    {
-        _settlements.PopulateAround(worldPos, radius: 2);
-        int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.X / this.TileSize));
-        int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(worldPos.Y / this.TileSize));
-        _ = _cavePortals.EnsureAroundChunkRadius(centerChunkX, centerChunkY, StreamChunkRadius, _flusher.DirtyChunks);
     }
 
     /// <summary>Checks whether the player bound to <paramref name="connectionId"/> stands within reach of a cave mouth at <paramref name="tileX"/>, <paramref name="tileY"/>.</summary>

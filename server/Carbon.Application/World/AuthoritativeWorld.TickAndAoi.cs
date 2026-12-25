@@ -192,7 +192,7 @@ public sealed partial class AuthoritativeWorld
                     observer.LastStreamedChunkX = obsChunkX;
                     observer.LastStreamedChunkY = obsChunkY;
                     _chunkWorld.UpdateAroundPosition(obsPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: kvp.Key);
-                    this.PopulateWorldContentAroundLocked(obsPos);
+                    _population.PopulateAround(obsPos);
                 }
 
                 // ADR-124 D5: nobody is there to be told anything, or to pick anything up.

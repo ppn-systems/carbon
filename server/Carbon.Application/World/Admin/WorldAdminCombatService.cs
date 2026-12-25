@@ -51,7 +51,7 @@ internal sealed class WorldAdminCombatService
     private readonly IAdminTargets _targets;
     private readonly WorldSelectorEvaluator _selectors;
     private readonly CombatService _hits;
-    private readonly IBoutExits _bouts;
+    private readonly BoutExits _bouts;
     private readonly IPlayerFates _fates;
     private readonly ICharacterChanges _characters;
     private readonly IGameModes _gameModes;
@@ -70,7 +70,7 @@ internal sealed class WorldAdminCombatService
         IAdminTargets targets,
         WorldSelectorEvaluator selectors,
         CombatService hits,
-        IBoutExits bouts,
+        BoutExits bouts,
         IPlayerFates fates,
         ICharacterChanges characters,
         IGameModes gameModes)

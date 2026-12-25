@@ -88,8 +88,8 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint,
     IPlayerHitReactions, IMonsterBinding,
     IPlayerFates, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses, IBoutExits, IWorldPopulation,
-    ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses,
+    IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils
 {
     private readonly FastTravelService _fastTravel;
@@ -870,20 +870,12 @@ public sealed partial class AuthoritativeWorld :
     private void ProcessPlaceablePrimaryActionLocked(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
         _building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
 
-    OpStatus ISaplingPlanting.PlantSapling(PlayerState state, int tileX, int tileY) => this.PlantSaplingLocked(state, tileX, tileY);
-
     // Codex (its boss achievements with it) and the contracts that name the event boss's kind (ADR-102).
     private void CountBossKindLocked(PlayerState state, ushort archetype)
     {
         _codex.RecordMonsterKillLocked(state, archetype);
         _worldBounties.OnMonsterKilledLocked(state, archetype, Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, this.TickRate)));
     }
-
-    bool IReservedGround.IsReserved(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>
-        _worldBoss.IsGroundHeldLocked(tileX, tileY, type, rotation) || this.IsArrivalGround(tileX, tileY, type, rotation);
-
-    private bool IsArrivalGround(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>
-        _arrivalGround?.IsClosed(tileX, tileY, type, rotation) == true;
 
     // The auction house (ADR-086): the rules live in AuctionWorldService.
 
@@ -1134,20 +1126,8 @@ public sealed partial class AuthoritativeWorld :
 
     // Prop regrowth.
 
-    /// <summary>
-    /// Plants the sapling in the player's active hotbar slot on a tile within build reach (ADR-040 D1). Synchronous form
-    /// for tests; players plant with the primary action while holding a sapling.
-    /// </summary>
-    /// <inheritdoc cref="PropRegrowthService.TryPlantSapling"/>
-    internal OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) =>
-        _traits.IsBuildingForbidden || this.IsArrivalGround(tileX, tileY, StructureKind.None, StructureRotation.North)
-            ? OpStatus.Forbidden
-            : _propRegrowth.TryPlantSapling(connectionId, tileX, tileY);
-
-    private OpStatus PlantSaplingLocked(PlayerState state, int tileX, int tileY) =>
-        this.IsArrivalGround(tileX, tileY, StructureKind.None, StructureRotation.North)
-            ? OpStatus.Forbidden
-            : _propRegrowth.PlantSaplingLocked(state, tileX, tileY);
+    /// <inheritdoc cref="Props.SaplingPlanting.TryPlantSapling"/>
+    internal OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) => _saplings.TryPlantSapling(connectionId, tileX, tileY);
 
     private void StepPropRegrowthLocked() => _propRegrowth.StepLocked();
 
@@ -1650,19 +1630,6 @@ public sealed partial class AuthoritativeWorld :
 
     private void EnforceEntryGameModeLocked(ulong connectionId, PlayerState state) => _creative.EnforceEntryGameModeLocked(connectionId, state);
 
-    void IBoutExits.LeaveBout(PlayerState state)
-    {
-        _duels.CancelLocked(state);
-
-        // ADR-097: an admin act on a fighter sends them home first.
-        if (state.Bout is War.WarFighter fighter)
-        {
-            this.War!.LeaveLocked(fighter);
-        }
-    }
-
-    void IBoutExits.CancelDuel(PlayerState state) => _duels.CancelLocked(state);
-
     internal bool IsInCreativeOrGodMode(ulong connectionId)
     {
         lock (_gate)
@@ -1670,8 +1637,6 @@ public sealed partial class AuthoritativeWorld :
             return _players.TryGetByConnection(connectionId, out PlayerState? state) && (state.IsCreative || state.IsGodMode);
         }
     }
-
-    void IWorldPopulation.PopulateAround(Vector2 worldPos) => this.PopulateWorldContentAroundLocked(worldPos);
 
     // Admin commands.
 
