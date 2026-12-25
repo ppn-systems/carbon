@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -25,7 +26,7 @@ public sealed class LocalWorldStoreTests : IDisposable
     [Fact]
     public void CreateAndList_OrdersMostRecentlyPlayedFirstAndDeduplicatesSlugs()
     {
-        MutableClock clock = new(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero));
+        ManualClock clock = new(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero));
         FileLocalWorldStore store = new(_root, clock);
 
         LocalWorldEntry first = store.Create("My Realm", 101UL);
@@ -134,14 +135,5 @@ public sealed class LocalWorldStoreTests : IDisposable
         toggledOffAgain.AllowCheats.Should().BeFalse();
         toggledOffAgain.CheatsUsed.Should().BeTrue("cheats_used remains sticky once activated");
         store.List().Should().Contain(w => w.Id == defaultWorld.Id && !w.AllowCheats && w.CheatsUsed);
-    }
-
-    private sealed class MutableClock(DateTimeOffset start) : TimeProvider
-    {
-        private DateTimeOffset _now = start;
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan delta) => _now += delta;
     }
 }

@@ -50,7 +50,7 @@ internal sealed class InventoryQuestion
             UiDialogPart.Minus => InventoryDialogButton.Minus,
             UiDialogPart.Plus => InventoryDialogButton.Plus,
             UiDialogPart.Body => InventoryDialogButton.Body,
-            UiDialogPart.Outside or _ => InventoryDialogButton.None,
+            UiDialogPart.Max or UiDialogPart.Outside or _ => InventoryDialogButton.None,
         };
 
     /// <summary>Gets where <paramref name="button"/> is, for hit tests and keyboard focus.</summary>

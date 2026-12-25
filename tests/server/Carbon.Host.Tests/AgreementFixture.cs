@@ -102,7 +102,7 @@ internal sealed class AgreementFixture
             100f,
             0,
             [],
-            DateTimeOffset.UtcNow);
+            ManualClock.DefaultStart);
         this.World.TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);
         this.Step(2);
     }

@@ -10,6 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Commerce;
@@ -137,7 +138,7 @@ public sealed class ChatServiceTests
         h.Sink.Notices.Should().ContainSingle().Which.Should().BeEquivalentTo(new SentNotice([Bob], SystemNoticeKind.Blocked, ["Ann"], 0U));
 
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "hello all").ConfigureAwait(true);
-        h.Time.Advance(10);
+        h.Time.Advance(TimeSpan.FromSeconds(10));
         await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "hello near").ConfigureAwait(true);
         await h.Router.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "hello bob").ConfigureAwait(true);
 
@@ -161,13 +162,13 @@ public sealed class ChatServiceTests
         // Bob logs out and back in on a new connection: the block comes back from the store.
         h.Chat.Presence.OnPlayerLeft(Bob);
         h.Chat.Presence.OnPlayerEntered(20UL, s_bobId, "Bob", 202UL);
-        await WaitForAsync(() => h.Chat.Roster.Count == 3).ConfigureAwait(true);
+        await Eventually.UntilAsync(() => h.Chat.Roster.Count == 3, "all three are online").ConfigureAwait(true);
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "after relog").ConfigureAwait(true);
         h.Sink.Lines[^1].Recipients.Should().NotContain(20UL);
 
         await h.Chat.BlockLists.SetBlockedAsync(20UL, "Ann", block: false).ConfigureAwait(true);
         (await h.Store.LoadAsync(s_bobId).ConfigureAwait(true))!.BlockedNames.Should().BeEmpty();
-        h.Time.Advance(10);
+        h.Time.Advance(TimeSpan.FromSeconds(10));
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "unblocked").ConfigureAwait(true);
         h.Sink.Lines[^1].Recipients.Should().Contain(20UL);
     }
@@ -219,7 +220,7 @@ public sealed class ChatServiceTests
         uint id = h.Chat.Notices.Offer(Bob, SystemNoticeKind.FriendInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
 
         h.Chat.Answers.Answer(Cid, id, accept: true);
-        h.Time.Advance(31);
+        h.Time.Advance(TimeSpan.FromSeconds(31));
         h.Chat.Answers.Answer(Bob, id, accept: true);
 
         answers.Should().BeEmpty();
@@ -233,7 +234,7 @@ public sealed class ChatServiceTests
         List<bool> answers = [];
         uint id = h.Chat.Notices.Offer(Bob, SystemNoticeKind.FriendInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
 
-        h.Time.Advance(31);
+        h.Time.Advance(TimeSpan.FromSeconds(31));
         h.Chat.Answers.Answer(Bob, id, accept: true);
 
         answers.Should().BeEmpty();
@@ -307,7 +308,7 @@ public sealed class ChatServiceTests
 
         for (int i = 0; i < 4; i++)
         {
-            h.Time.Advance(6);
+            h.Time.Advance(TimeSpan.FromSeconds(6));
             await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "can't pay").ConfigureAwait(true);
         }
 
@@ -329,7 +330,7 @@ public sealed class ChatServiceTests
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "too fast").ConfigureAwait(true);
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "too fast").ConfigureAwait(true);
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "muted now").ConfigureAwait(true);
-        h.Time.Advance(10);
+        h.Time.Advance(TimeSpan.FromSeconds(10));
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "still muted").ConfigureAwait(true);
 
         h.Wallet.Charges.Should().Equal((Ann, 1L));
@@ -386,14 +387,6 @@ public sealed class ChatServiceTests
         }
 
         h.Sink.BlockedLists.Should().ContainSingle(b => b.ConnectionId == Ann).Which.Names.Should().Equal("Cid");
-    }
-
-    private static async Task WaitForAsync(Func<bool> condition)
-    {
-        for (int i = 0; i < 100 && !condition(); i++)
-        {
-            await Task.Delay(5).ConfigureAwait(true);
-        }
     }
 
     private sealed record SentLine(ulong[] Recipients, ChatChannel Channel, ulong SenderId, string SenderName, string Text, ulong ServerTick, bool IsOutgoing);
@@ -460,15 +453,6 @@ public sealed class ChatServiceTests
         }
     }
 
-    private sealed class ManualTime : TimeProvider
-    {
-        public DateTimeOffset Now { get; private set; } = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-
-        public void Advance(double seconds) => this.Now = this.Now.AddSeconds(seconds);
-    }
-
     private sealed class Harness
     {
         private Harness(ChatRules rules, bool withFees)
@@ -486,7 +470,7 @@ public sealed class ChatServiceTests
 
         public InMemoryChatModerationStore Store { get; } = new();
 
-        public ManualTime Time { get; } = new();
+        public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
 
         public FakeWallet Wallet { get; } = new();
 

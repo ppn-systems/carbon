@@ -91,7 +91,7 @@ internal static class ActorsLootFilmstrip
             {
                 ActorVisualEffectMask effects = s_statuses[col].Effects;
                 Vector2 foot = new((LabelWidth + (col * StatusColumn) + 40f) / Zoom, (StatusY + (frame * StatusRow) + 112f) / Zoom);
-                ActorFooting footing = new(foot, 7f, 7f, hero.WorldHeight, 0f, default, default, default, default);
+                ActorFooting footing = new(foot, 7f, 7f, hero.WorldHeight, 0f, false, null, default, null, default);
                 ActorFeedbackRenderer.DrawContactShadow(geom, foot, footing.Radius);
                 GroundMarkerRenderer.DrawStatusRings(geom, in footing, effects, time, reduceFlashes: false);
                 ActorStatusPainter.DrawBehind(geom, foot, footing.Radius, footing.Height, effects, time, 3UL);

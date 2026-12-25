@@ -14,9 +14,10 @@ internal static class TerminationSignal
 {
     /// <summary>
     /// Cancels <paramref name="stop"/> on every SIGTERM and keeps the runtime from ending the process, which then exits
-    /// when <c>Main</c> returns, after the final flush. Keep the registration until then: once it is disposed, the next
-    /// SIGTERM ends the process at once. <paramref name="beginNotice"/> may answer that it will cancel
-    /// <paramref name="stop"/> itself, after warning the players.
+    /// when <c>Main</c> returns, after the final flush. Register before the stores are opened and dispose after they are
+    /// closed: once the registration is disposed, the next SIGTERM ends the process at once.
+    /// <paramref name="beginNotice"/> may answer that it will cancel <paramref name="stop"/> itself, after warning the
+    /// players.
     /// </summary>
     public static IDisposable Register(CancellationTokenSource stop, ILogger logger, Func<bool>? beginNotice = null)
     {

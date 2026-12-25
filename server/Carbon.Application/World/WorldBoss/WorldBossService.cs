@@ -730,7 +730,7 @@ internal sealed class WorldBossService
         fighter.Damage += damage;
 
         // A pet's bite is its owner's damage, but no blow of the owner's own (ADR-104 D3).
-        fighter.Hits += attacker.Companion.IsBiting ? 0 : 1;
+        fighter.Hits += attacker.Companion.Aim.IsBiting ? 0 : 1;
         return true;
     }
 

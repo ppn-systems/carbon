@@ -25,8 +25,8 @@ using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using FluentAssertions;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
@@ -60,7 +60,7 @@ internal sealed class TowerWorldFixture : IDisposable
 
     public ITowerStore Store { get; }
 
-    public FixedTime Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
+    public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
     public RecordingOutboundSink Sink { get; }
 
@@ -97,7 +97,7 @@ internal sealed class TowerWorldFixture : IDisposable
             MaxHealth: 100f,
             SelectedHotbarSlot: 2,
             InventoryBlob: InventoryBinaryCodec.Serialize(bag),
-            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            UpdatedAtUtc: ManualClock.DefaultStart,
             WorldId: "skyhaven",
             Quest: quest);
         ulong connection = ++_nextConnection;
@@ -260,11 +260,4 @@ internal sealed class TowerWorldFixture : IDisposable
     });
 
     internal sealed record Climber(ulong Connection, CharacterRecord Record);
-
-    internal sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-    }
 }

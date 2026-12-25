@@ -7,9 +7,6 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Batching;
-using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -18,6 +15,8 @@ public sealed class CharacterTab : HudPlayerTab
 {
     private readonly HudSurface _surface;
     private readonly CharacterSheetModalWidget _widget;
+    private readonly RespecQuestion _respec = new();
+    private readonly AttributeQuestion _attribute = new();
 
     internal CharacterTab(HudSurface surface)
     {
@@ -25,51 +24,45 @@ public sealed class CharacterTab : HudPlayerTab
         _widget = new CharacterSheetModalWidget();
     }
 
-    internal override int FocusPage => (_widget.IsRespecPopupOpen ? 1 : 0) | (_widget.UpgradePopupAttribute is not null ? 2 : 0);
+    /// <summary>The clock of the double-click guard.</summary>
+    internal TimeProvider Time { get; set; } = TimeProvider.System;
+
+    private double Now => this.Time.GetElapsedTime(0).TotalSeconds;
+
+    internal override int FocusPage => (_respec.IsOpen ? 1 : 0) | (_attribute.Attribute is not null ? 2 : 0);
 
     internal override void Render(in HudWindowFrame f)
     {
         bool pointerDown = _surface.State.PointerDown;
-        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
-        f.SpriteBatch.End();
-
-        f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight);
-        f.Geometry.End();
-
-        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight);
-        f.SpriteBatch.End();
-
-        Matrix4x4 screenProj = f.ScreenProj;
-        _widget.DrawTopOverlay(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, in screenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
+        bool asking = _respec.IsOpen || _attribute.Attribute is not null;
+        HudWindowFrame behind = asking ? f with { Mouse = null } : f;
+        _widget.Render(in behind, pointerDown);
+        _attribute.Draw(in f, pointerDown);
+        _respec.Draw(in f, pointerDown);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => CharacterSheetModalWidget.TryHitTestCloseButton(mouse, width, height);
 
-    internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
+    internal override bool Contains(Vector2 mouse, int width, int height) => CharacterSheetModalWidget.ContainsPoint(mouse, width, height);
 
-    /// <summary>Opens the question of how many steps to buy (screenshot previews).</summary>
-    public void OpenCharacterUpgradePopup(PrimaryAttributeId attribute) => _widget.OpenUpgradePopup(attribute);
-
-    /// <summary>Closes the NRO 3-choice attribute upgrade popup.</summary>
-    public void CloseCharacterUpgradePopup() => _widget.CloseUpgradePopup();
-
-    /// <summary>Gets whether the NRO 3-choice attribute upgrade popup is currently open.</summary>
-    public bool IsCharacterUpgradePopupOpen => _widget.UpgradePopupAttribute.HasValue;
-
-    /// <summary>Closes the Potential attribute respec confirmation dialog.</summary>
-    public void CloseCharacterRespecPopup() => _widget.CloseRespecPopup();
-
-    /// <summary>Gets whether the Potential attribute respec confirmation dialog is currently open.</summary>
-    public bool IsCharacterRespecPopupOpen => _widget.IsRespecPopupOpen;
-
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    /// <summary>Opens the question of how many steps to buy.</summary>
+    public void OpenCharacterUpgradePopup(PrimaryAttributeId attribute)
     {
-        _widget.Scroll(notches);
-        return true;
+        _respec.Close();
+        _attribute.Open(attribute, this.Now);
     }
+
+    /// <summary>Closes the question of how many steps to buy.</summary>
+    public void CloseCharacterUpgradePopup() => _attribute.Close();
+
+    /// <summary>Gets whether the question of how many steps to buy is open.</summary>
+    public bool IsCharacterUpgradePopupOpen => _attribute.Attribute.HasValue;
+
+    /// <summary>Closes the question about a reset of the attributes.</summary>
+    public void CloseCharacterRespecPopup() => _respec.Close();
+
+    /// <summary>Gets whether the question about a reset of the attributes is open.</summary>
+    public bool IsCharacterRespecPopupOpen => _respec.IsOpen;
 
     internal override bool HandlePointer(in HudPointer p)
     {
@@ -78,59 +71,49 @@ public sealed class CharacterTab : HudPlayerTab
             return false;
         }
 
-        if (_widget.IsRespecPopupOpen &&
-            _widget.TryHitTestRespecPopup(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out bool confirmed))
+        if (_respec.IsOpen)
         {
-            if (confirmed)
+            if (_respec.Click(p.World, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
                 _ = p.Controller.TryRespecAttributes();
             }
         }
-        else if (_widget.UpgradePopupAttribute is not null &&
-                 _widget.TryHitTestUpgradePopup(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out PrimaryAttributeId chosen, out ushort amount))
+        else if (_attribute.Attribute is { } asked)
         {
-            if (amount > 0)
+            ushort steps = _attribute.Click(p.World, p.Mouse, p.ViewportWidth, p.ViewportHeight, p.Shift, this.Now);
+            if (steps > 0)
             {
-                _ = p.Controller.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)chosen, amount);
+                _ = p.Controller.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)asked, steps);
             }
         }
         else if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            this.ClosePopups();
             _surface.State.CloseOrReturnFromPopupTab();
         }
         else if (CharacterSheetModalWidget.TryHitTestCloseButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            this.ClosePopups();
             _surface.State.ReturnToInventoryOnClose = false;
             _surface.State.ShowPlayerModal = false;
         }
-        else if (_widget.TryHitTestBackToInventoryButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        else if (CharacterSheetModalWidget.TryHitTestBackToInventoryButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            this.ClosePopups();
             _surface.State.ReturnToInventoryOnClose = false;
             _surface.State.ActivePlayerTab = PlayerModalTab.Inventory;
         }
-        else if (_widget.TryHitTestRespecButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        else if (CharacterSheetModalWidget.TryHitTestRespecButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            if (RespecConfirmPopupWidget.HasAllocatedSteps(p.World))
+            if (AttributeRespec.HasAllocatedSteps(p.World))
             {
-                _widget.OpenRespecPopup();
+                _attribute.Close();
+                _respec.Open(this.Now);
             }
         }
-        else if (!_widget.TryHandleScrollbarClick(p.Mouse, p.ViewportWidth, p.ViewportHeight) &&
-                 _widget.TryHitTestStatPlusButton(p.Mouse, p.ViewportWidth, p.ViewportHeight, out PrimaryAttributeId attribute))
+        else if (CharacterSheetModalWidget.TryHitTestStatPlusButton(p.Mouse, p.ViewportWidth, p.ViewportHeight, out PrimaryAttributeId attribute))
         {
             this.RaiseAttribute(in p, attribute);
         }
 
         return true;
-    }
-
-    private void ClosePopups()
-    {
-        _widget.CloseRespecPopup();
-        _widget.CloseUpgradePopup();
     }
 
     // More than one affordable step asks how many; exactly one is bought at once.
@@ -143,18 +126,12 @@ public sealed class CharacterTab : HudPlayerTab
 
         AttributeCostConfig cost = progression.GetAttributeCost(attribute);
         uint steps = p.World.GetAttributePoints(attribute);
-        Span<ushort> choices = stackalloc ushort[3];
-        int count = AttributeUpgradePopupWidget.ResolveChoices(progression, attribute, steps, p.World.LocalPlayerPower, choices);
-        if (count <= 0)
+        uint remaining = progression.GetRemainingSteps(attribute, steps, p.World.LocalPlayerPower);
+        if (remaining >= 2U && p.World.LocalPlayerPotential >= cost.ComputeBatchCost(steps, 2))
         {
-            return;
+            this.OpenCharacterUpgradePopup(attribute);
         }
-
-        if (count >= 2 && p.World.LocalPlayerPotential >= cost.ComputeBatchCost(steps, choices[1]))
-        {
-            _widget.OpenUpgradePopup(attribute);
-        }
-        else if (p.World.LocalPlayerPotential >= cost.ComputeStepCost(steps))
+        else if (remaining >= 1U && p.World.LocalPlayerPotential >= cost.ComputeStepCost(steps))
         {
             _ = p.Controller.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)attribute, 1);
         }
@@ -162,34 +139,17 @@ public sealed class CharacterTab : HudPlayerTab
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(width, height);
-        if (_widget.IsRespecPopupOpen)
+        if (_respec.IsOpen)
         {
-            RectangleF popup = RespecConfirmPopupWidget.GetPopupRect(in layout);
-            targets.Add(RespecConfirmPopupWidget.GetCancelButtonRect(in popup, layout.Scale));
-            targets.Add(RespecConfirmPopupWidget.GetConfirmButtonRect(in popup, layout.Scale));
-            return;
+            _respec.CollectFocus(targets, width, height);
         }
-
-        if (_widget.UpgradePopupAttribute is not null)
+        else if (_attribute.Attribute is not null)
         {
-            RectangleF card = CharacterSheetModalWidget.GetRightCardRect(in layout);
-            RectangleF popup = AttributeUpgradePopupWidget.GetPopupRect(in card, layout.Scale);
-            for (int i = 0; i < AttributeUpgradePopupWidget.MaxChoices; i++)
-            {
-                targets.Add(AttributeUpgradePopupWidget.GetChoiceRect(in popup, i, layout.Scale));
-            }
-
-            return;
+            _attribute.CollectFocus(targets, width, height);
         }
-
-        for (int i = 0; i < CharacterSheetModalWidget.VisibleAttributeRows; i++)
+        else
         {
-            targets.Add(CharacterSheetModalWidget.GetStatPlusRect(in layout, i));
+            CharacterSheetModalWidget.CollectFocus(targets, width, height);
         }
-
-        targets.Add(CharacterSheetModalWidget.GetRespecButtonRect(in layout));
-        targets.Add(PlayerModalTabs.GetBackToInventoryButtonRect(in layout));
-        targets.Add(UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale));
     }
 }

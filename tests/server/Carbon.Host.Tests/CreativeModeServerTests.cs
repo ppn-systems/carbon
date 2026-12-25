@@ -21,6 +21,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -34,15 +35,6 @@ namespace Carbon.Host.Tests;
 /// </summary>
 public sealed class CreativeModeServerTests
 {
-    private sealed class FakeClock : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 13, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan delta) => _now += delta;
-    }
-
     private static ISingleplayerCheatsOverride CreateCheatsOverride(bool allowCheats)
     {
         ISingleplayerCheatsOverride cheats = Substitute.For<ISingleplayerCheatsOverride>();
@@ -91,7 +83,7 @@ public sealed class CreativeModeServerTests
         (await spawnDeniedTask.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
         (await flightDeniedTask.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
 
-        FakeClock clock = new();
+        ManualClock clock = new(new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero));
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);

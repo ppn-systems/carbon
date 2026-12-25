@@ -28,8 +28,8 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using FluentAssertions;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
@@ -66,7 +66,7 @@ internal sealed class DefenceWorldFixture : IDisposable
     public GameEconomy Economy { get; }
 
     /// <summary>Gets the clock the farm plots grow by.</summary>
-    public FarmClock Clock { get; } = new();
+    public ManualClock Clock { get; } = new(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
 
     public int SpawnX => (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / TileSize);
 
@@ -94,7 +94,7 @@ internal sealed class DefenceWorldFixture : IDisposable
     {
         Guid accountId = Guid.NewGuid();
         IAccountStore accounts = _database.Accounts;
-        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, $"d{connectionId}", $"D{connectionId}", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(false);
+        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, $"d{connectionId}", $"D{connectionId}", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(false);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         if (horns > 0)
         {
@@ -114,7 +114,7 @@ internal sealed class DefenceWorldFixture : IDisposable
             MaxHealth: 100_000f,
             SelectedHotbarSlot: 0,
             InventoryBlob: InventoryBinaryCodec.Serialize(bag),
-            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            UpdatedAtUtc: ManualClock.DefaultStart,
             Flags: CharacterTraits.StarterLoadoutGranted);
         (await _database.Characters.TryCreateAsync(hero).ConfigureAwait(false)).Should().BeTrue();
         _records[connectionId] = hero;
@@ -339,11 +339,4 @@ internal sealed class DefenceWorldFixture : IDisposable
         Farming = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "farming.json"))),
         FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
     });
-
-    public sealed class FarmClock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-    }
 }
