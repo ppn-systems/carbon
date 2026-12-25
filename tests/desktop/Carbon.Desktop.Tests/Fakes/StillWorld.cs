@@ -237,7 +237,7 @@ internal sealed class StillWorld : IWorldReadModel
         this.Add(7UL, EntityKind.Pet, "Pet", hero + new Vector2(-Tile, -Tile), 1);
     }
 
-    private void Add(
+    public void Add(
         ulong id, EntityKind kind, string name, Vector2 position, ushort archetype, ushort weapon = 0, float flash = 0f, int loot = 0) =>
         _entities.Add(new RemoteEntityView(
             id, kind, name, position, Vector2.Zero, 12f, 40f, 80f, archetype, Vector2.UnitX,

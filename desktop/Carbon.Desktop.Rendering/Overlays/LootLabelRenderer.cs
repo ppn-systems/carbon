@@ -36,6 +36,10 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
 
     private readonly LootLabelStack _stack = new();
 
+    // The drops named this frame, as Layout saw them: the draw calls do not read the world's list again, which may
+    // have lost or reordered entries since.
+    private readonly RemoteEntityView[] _named = new RemoteEntityView[LootLabelStack.Capacity];
+
     /// <summary>Gets the lines of this frame.</summary>
     public ReadOnlySpan<LootLine> Lines => _stack.Lines;
 
@@ -52,9 +56,10 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
         bool reduceMotion)
     {
         _stack.Clear();
+        int named = 0;
         Span<char> buffer = stackalloc char[128];
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
-        for (int i = 0; i < remotes.Count; i++)
+        for (int i = 0; i < remotes.Count && named < _named.Length; i++)
         {
             RemoteEntityView r = remotes[i];
             if (!IsLabelled(in r, world, buildings, interiorHouses, activeBuilding) || loot.IsHeld(r.NetworkId))
@@ -66,7 +71,8 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
             Vector2 top = new(r.Position.X + pose.Offset.X, LootDropRenderer.IconTop(in r, in pose));
             float width = FontOf(in r, font, fontSet).MeasureString(FormatLootLabel(in r, buffer), TextLayoutOptions.Default, 1f).Width + 8f;
             int rank = (int)LootDropRenderer.RarityOf(world.Items.Rules, in r);
-            _stack.Add(i, r.Position, cameraRig.Camera.WorldToScreen(in top), width, rank);
+            _named[named] = r;
+            _stack.Add(named++, r.Position, cameraRig.Camera.WorldToScreen(in top), width, rank);
         }
 
         _stack.Solve();
@@ -130,7 +136,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
             return s_more[Math.Min(line.More, s_more.Length - 1)];
         }
 
-        RemoteEntityView r = world.RemoteEntities[line.Source];
+        ref readonly RemoteEntityView r = ref _named[line.Source];
         labelFont = FontOf(in r, font, fontSet);
         color = ColorOf(LootDropRenderer.RarityOf(world.Items.Rules, in r));
         if (r.IsLootLocked)

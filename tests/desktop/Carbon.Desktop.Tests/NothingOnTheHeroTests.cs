@@ -14,6 +14,9 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -29,6 +32,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Testing;
 using FluentAssertions;
+using Silk.NET.OpenGL;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -223,6 +227,31 @@ public sealed class NothingOnTheHeroTests
         LootLabelRenderer.ColorOf(ItemRarity.Rare).Should().Be(new ColorRgba(76, 146, 230));
         LootLabelRenderer.ColorOf(ItemRarity.Epic).Should().Be(new ColorRgba(176, 104, 226));
         LootLabelRenderer.ColorOf(ItemRarity.Legendary).Should().Be(new ColorRgba(238, 160, 52));
+    }
+
+    [Fact]
+    public void Loot_names_placed_this_frame_draw_after_the_drops_have_gone()
+    {
+        StillWorld world = new();
+        world.Entities.Clear();
+        world.Add(6UL, EntityKind.LootDrop, "Loot", world.LocalPlayerInterpolatedPosition + new Vector2(32f, 32f), 2, loot: 3);
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using GeometryBatch geometry = new(device);
+        using SpriteBatch sprites = new(device);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        LootLabelRenderer renderer = new(new LootDropTracker());
+        renderer.Layout(font, null, new CameraRig2D(new Camera2D(1280, 720), false), world, null, null, -1, 0f, reduceMotion: false);
+        renderer.Lines.Length.Should().Be(1);
+
+        world.Entities.Clear(); // picked up between the layout and the draw calls
+
+        geometry.Begin();
+        sprites.Begin();
+        renderer.DrawGeometry(geometry, font, null, world);
+        renderer.DrawText(sprites, font, null, world);
+        sprites.End();
+        geometry.End();
     }
 
     [Fact]
