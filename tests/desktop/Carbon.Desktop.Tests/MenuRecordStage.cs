@@ -99,6 +99,9 @@ internal sealed class MenuRecordStage : IDisposable
             LocalWorld = this.Host = Substitute.For<ILocalWorld>(),
             Files = SettingsFiles.With(files => files.Settings.Settings.General.Language = GameText.Current.Language),
         }.Build();
+        // Compiled here: a worker compiles the backdrop's art otherwise, and what a frame holds would depend on whether it
+        // had finished.
+        _ = this.Flow.Mods.VectorArt.Value;
         this.Flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => TestFonts.Bake(
             new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), scale)));
     }
