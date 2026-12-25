@@ -158,6 +158,33 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
     }
 
+    [Fact]
+    public void MiddleClickOnAWallInCreative_PutsThePaletteOnThatWall()
+    {
+        StructureCatalog catalog = StructureCatalog.LoadEmbedded();
+        catalog.TryGet(StructureKind.StoneWall, out StructureDefinition wall).Should().BeTrue();
+        _session.StructureDefinitions.Returns(catalog);
+        _session.Items.Returns(new SyncedItemCatalog());
+        _session.IsLocalPlayerCreative.Returns(true);
+        StructureTile tile = wall.CreateTile();
+        int x = (int)MathF.Floor(_player.X / _world.TileSize);
+        int y = (int)MathF.Floor(_player.Y / _world.TileSize);
+        _world.Buildings.PlaceStructure(x, y, in tile);
+        this.Hud.BuildPalette.SelectCategory(StructureCategory.Furniture);
+        this.Hud.BuildPalette.Toggle();
+        this.Hud.BuildPalette.SelectOrderTool(Abstractions.World.Construction.BuildToolMode.Demolish);
+
+        this.Click(MouseButton.Middle, new Vector2(640f, 360f));
+
+        Abstractions.World.Construction.BuildPaletteState palette = this.Hud.BuildPalette;
+        palette.IsOpen.Should().BeTrue();
+        palette.SelectedStructure.Should().Be(StructureKind.StoneWall);
+        palette.ToolMode.Should().Be(Abstractions.World.Construction.BuildToolMode.Place);
+        palette.IsOrdersTabSelected.Should().BeFalse();
+        palette.ActiveCategory.Should().Be(StructureCategory.Wall);
+        palette.DrawMode.Should().Be(Abstractions.World.Construction.BuildDragPlanner.DefaultDrawModeFor(StructureCategory.Wall));
+    }
+
     private void Drag(Vector2 from, Vector2 to)
     {
         bool[] down = new bool[8];

@@ -47,7 +47,7 @@ public sealed class BlueprintInHandTests : IDisposable
         StructureKind kit = this.HoldKit();
         BuildPaletteState palette = new();
         palette.SelectStructure(StructureKind.StoneWall, StructureCategory.Wall);
-        palette.ToolMode = BuildToolMode.None;
+        palette.ClearTool();
 
         BlueprintInHand.TryResolve(_world, palette, out StructureKind type).Should().BeTrue();
 

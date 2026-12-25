@@ -13,6 +13,7 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Biomes;
 
@@ -35,8 +36,6 @@ internal sealed class WaystoneModalWidget
 
     private readonly CachedLabel<(int FromX, int FromY, int ToX, int ToY, bool SameWorld, bool Here, int Version)>[] _ways =
         CachedLabel<(int FromX, int FromY, int ToX, int ToY, bool SameWorld, bool Here, int Version)>.Rows(WaystoneWindowLayout.Rows);
-
-    private readonly CachedLabel<(int Page, int Pages, int Version)> _page = new();
 
     public void Render(
         SpriteBatch spriteBatch,
@@ -75,39 +74,35 @@ internal sealed class WaystoneModalWidget
             if (entry >= 0)
             {
                 RectangleF rect = WaystoneWindowLayout.Row(in panel, row);
-                UiButton.Draw(spriteBatch, skin, in rect, UiButtonKind.Primary, UiButton.Resolve(in rect, mouse, pointerDown, entry != here));
+
+                // The stone the player stands at is the active one: it has the bar and takes no press.
+                UiRow.Draw(spriteBatch, skin, in rect, hover: entry != here && mouse is { } over && rect.Contains(over), chosen: entry == here);
             }
         }
 
         if (pages > 1)
         {
-            RectangleF previous = WaystoneWindowLayout.Previous(in panel);
-            UiButton.Draw(spriteBatch, skin, in previous, UiButtonKind.Primary, UiButton.Resolve(in previous, mouse, pointerDown, page > 0));
-            RectangleF next = WaystoneWindowLayout.Next(in panel);
-            UiButton.Draw(spriteBatch, skin, in next, UiButtonKind.Primary, UiButton.Resolve(in next, mouse, pointerDown, page < pages - 1));
+            RectangleF pager = WaystoneWindowLayout.Pager(in panel);
+            UiPager.Draw(spriteBatch, skin, in pager, page, pages, mouse, pointerDown);
         }
 
         if (here >= 0)
         {
             UiTextField.Draw(spriteBatch, skin, in field, state.WaystoneName, mouse is { } m && field.Contains(m));
             RectangleF rename = WaystoneWindowLayout.Rename(in panel);
-            UiButton.Draw(spriteBatch, skin, in rename, UiButtonKind.Primary, UiButton.Resolve(in rename, mouse, pointerDown));
+            UiButton.Draw(spriteBatch, skin, in rename, UiButtonKind.Secondary, UiButton.Resolve(in rename, mouse, pointerDown));
         }
 
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
         UiWindowFrame.DrawCloseGlyph(geometryBatch, in panel);
-        if (here >= 0)
-        {
-        }
-
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
-        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("waystone.title"), panel.X + 16f, panel.Y, panel.Width - 80f);
+        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("waystone.title"), panel.X + UiMetrics.WindowInset, panel.Y, panel.Width - 80f);
         if (!ready)
         {
             RectangleF waiting = WaystoneWindowLayout.Row(in panel, 3);
@@ -127,22 +122,15 @@ internal sealed class WaystoneModalWidget
 
         if (pages > 1)
         {
-            string label = _page.Get(
-                (page, pages, version),
-                static k => GameText.Format("waystone.page", new TextArg("page", k.Page + 1), new TextArg("pages", k.Pages)));
-            RectangleF text = WaystoneWindowLayout.PageText(in panel);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in text, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
-            RectangleF previous = WaystoneWindowLayout.Previous(in panel);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, "<", in previous, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-            RectangleF next = WaystoneWindowLayout.Next(in panel);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, ">", in next, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+            RectangleF pager = WaystoneWindowLayout.Pager(in panel);
+            UiPager.DrawText(spriteBatch, font, in pager, page, pages);
         }
 
         if (here >= 0)
         {
             UiTextField.DrawText(spriteBatch, skin, font, in field, state.WaystoneName, GameText.Get("waystone.name_hint"));
             RectangleF rename = WaystoneWindowLayout.Rename(in panel);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("waystone.rename"), in rename, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+            UiButton.DrawLabel(spriteBatch, font, GameText.Get("waystone.rename"), in rename, UiButton.Resolve(in rename, mouse, pointerDown));
         }
 
         if (view.Status != OpStatus.Ok && view.TileX == state.WaystoneTile.TileX && view.TileY == state.WaystoneTile.TileY)
@@ -171,7 +159,7 @@ internal sealed class WaystoneModalWidget
         ColorRgba outline = UiPalette.TextOutline;
         string name = _names[row].Get((entry.Kind, entry.Name, version), static k => NameOf(k.Kind, k.Name));
         NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch, font, name, new Vector2(rect.X + 10f, rect.Y + 2f), 260f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+            spriteBatch, font, name, new Vector2(rect.X + UiMetrics.CardInset, rect.Y + 2f), 310f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         string place = _places[row].Get(
             (entry.WorldId, entry.Biome, version),
             static k => GameText.Format(
@@ -179,15 +167,23 @@ internal sealed class WaystoneModalWidget
                 new TextArg("world", GameText.Get(WorldKeyOf(k.WorldId))),
                 new TextArg("biome", GameText.Get(GameText.BiomeKey(k.Biome)))));
         NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch, font, place, new Vector2(rect.X + 10f, rect.Y + 18f), 300f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+            spriteBatch, font, place, new Vector2(rect.X + UiMetrics.CardInset, rect.Y + 19f), 310f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
 
         // A distance between two worlds means nothing, so only the traveller's own world shows one.
         bool sameWorld = string.Equals(entry.WorldId, currentWorldId, StringComparison.OrdinalIgnoreCase);
         string way = _ways[row].Get(
             (view.TileX, view.TileY, entry.TileX, entry.TileY, sameWorld, isHere, version),
             static k => WayOf(k.FromX, k.FromY, k.ToX, k.ToY, k.SameWorld, k.Here));
+        float width = MathF.Min(180f, font.MeasureString(way, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width);
         NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch, font, way, new Vector2(rect.X + 340f, rect.Y + 10f), 170f, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+            spriteBatch,
+            font,
+            way,
+            new Vector2(MathF.Floor(rect.Right - UiMetrics.CardInset - width), rect.Y + 10f),
+            180f,
+            isHere ? UiPalette.TextWarm : UiPalette.TextMuted,
+            outline,
+            UiMetrics.CaptionScale);
     }
 
     private static string NameOf(WaystoneDestinationKind kind, string name) => kind switch

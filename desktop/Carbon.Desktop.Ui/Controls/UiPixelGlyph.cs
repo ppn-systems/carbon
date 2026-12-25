@@ -17,4 +17,16 @@ internal enum UiPixelGlyph : byte
     Coin = 9,
     Diamond = 10,
     Star = 11,
+
+    /// <summary>A crown: the leader of a guild.</summary>
+    Crown = 12,
+
+    /// <summary>Two chevrons: an officer of a guild.</summary>
+    Chevron = 13,
+
+    /// <summary>A banner on a pole: a guild or a war.</summary>
+    Flag = 14,
+
+    /// <summary>Head and shoulders: a person.</summary>
+    Person = 15,
 }

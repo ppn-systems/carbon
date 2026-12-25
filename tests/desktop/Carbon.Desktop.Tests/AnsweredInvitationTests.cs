@@ -1,0 +1,178 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Duels;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Gameplay.Duels;
+using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Duels;
+using Carbon.Desktop.Input;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>An invitation that is no longer open takes the buttons of its chat line with it.</summary>
+public sealed class AnsweredInvitationTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    private readonly SubstituteWorldSession _world = new();
+    private readonly IWorldSession _session;
+    private readonly HudUiState _state = new();
+    private readonly HudOverlayRenderer _hud;
+    private readonly DuelInteraction _duels;
+    private readonly PlayerTradeInteraction _trade;
+    private uint _notices;
+
+    public AnsweredInvitationTests()
+    {
+        _session = _world.Inner;
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _duels = new DuelInteraction(_world, _hud, new DesktopOptions());
+        _trade = new PlayerTradeInteraction(_world, _hud, new DesktopOptions());
+        _session.RemoteEntities.Returns([]);
+        _session.Duels.Current.Returns((DuelView?)null);
+        _session.PlayerTrade.Invites.Returns([]);
+        _session.PlayerTrade.Active.Returns((PlayerTradeView?)null);
+    }
+
+    public void Dispose()
+    {
+        _hud.Dispose();
+        ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DuelInvitation_AnsweredOnTheCard_ClosesTheChatLine(bool accept)
+    {
+        this.DuelIs(Invitation());
+        ChatLine line = this.Offered(SystemNoticeKind.DuelInvite, "Ann");
+        _duels.Sync(1);
+        _session.Duels.TrySend(Arg.Any<DuelAction>(), Arg.Any<ulong>()).Returns(true);
+
+        float canvas = this.CanvasWidth();
+        RectangleF button = accept ? DuelWidget.AcceptRect((int)canvas, 0f) : DuelWidget.CancelRect((int)canvas, 0f);
+        _duels.HandleHudClick(this.Click(button), Width, Height).Should().BeTrue();
+        _duels.Sync(2);
+
+        line.HasOpenOffer.Should().BeFalse();
+    }
+
+    [Fact]
+    public void DuelInvitation_ThatIsOverOnTheServer_ClosesTheChatLine()
+    {
+        this.DuelIs(Invitation());
+        ChatLine line = this.Offered(SystemNoticeKind.DuelInvite, "Ann");
+        _duels.Sync(1);
+        _duels.Sync(2);
+        line.HasOpenOffer.Should().BeTrue("the invitation still waits");
+
+        this.DuelIs(null);
+        _duels.Sync(3);
+
+        line.HasOpenOffer.Should().BeFalse();
+    }
+
+    [Fact]
+    public void DuelInvitation_ThatGivesWayToAnother_ClosesTheLineOfTheFirstSenderOnly()
+    {
+        _session.RemoteEntities.Returns([Player(7UL, "Ann"), Player(8UL, "Bo")]);
+        this.DuelIs(Invitation());
+        ChatLine fromAnn = this.Offered(SystemNoticeKind.DuelInvite, "Ann");
+        _duels.Sync(1);
+
+        // Between two frames Ann's invitation is over and Bo's has arrived, with its line.
+        this.DuelIs(Invitation() with { OpponentNetworkId = 8UL });
+        ChatLine fromBo = this.Offered(SystemNoticeKind.DuelInvite, "Bo");
+        _duels.Sync(2);
+
+        fromAnn.HasOpenOffer.Should().BeFalse();
+        fromBo.HasOpenOffer.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TradeRequest_AnsweredOnTheCard_ClosesTheChatLineOfThatSenderOnly()
+    {
+        PlayerTradeInviteView ann = Request(5UL, "Ann");
+        PlayerTradeInviteView bo = Request(6UL, "Bo");
+        _session.PlayerTrade.Invites.Returns([ann, bo]);
+        ChatLine fromAnn = this.Offered(SystemNoticeKind.TradeInvite, "Ann");
+        ChatLine fromBo = this.Offered(SystemNoticeKind.TradeInvite, "Bo");
+        _trade.Sync(1);
+        _trade.Sync(2);
+        fromAnn.HasOpenOffer.Should().BeTrue();
+
+        // The session drops the answered request at once.
+        _session.PlayerTrade.Invites.Returns([bo]);
+        _trade.Sync(3);
+
+        fromAnn.HasOpenOffer.Should().BeFalse();
+        fromBo.HasOpenOffer.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TradeRequest_AnsweredBeforeItsLineWasRead_GivesTheLineNoButtons()
+    {
+        _session.PlayerTrade.Invites.Returns([Request(5UL, "Ann")]);
+        _trade.Sync(1);
+        DateTimeOffset arrived = DateTimeOffset.UtcNow;
+        _session.PlayerTrade.Invites.Returns([]);
+        _trade.Sync(2);
+
+        ChatLine late = this.Offered(SystemNoticeKind.TradeInvite, "Ann", arrived);
+        ChatLine other = this.Offered(SystemNoticeKind.TradeInvite, "Bo", arrived);
+
+        late.HasOpenOffer.Should().BeFalse();
+        other.HasOpenOffer.Should().BeTrue("only that sender's request is settled");
+    }
+
+    private static DuelView Invitation() =>
+        new(DuelPhase.Invited, true, 7UL, string.Empty, Vector2.Zero, 0f, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddSeconds(20), null);
+
+    private static RemoteEntityView Player(ulong id, string name) =>
+        new(id, EntityKind.Player, name, Vector2.Zero, Vector2.Zero, 8f, 50f, 50f);
+
+    private static PlayerTradeInviteView Request(ulong id, string name) =>
+        new(id, name, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddSeconds(20));
+
+    private void DuelIs(DuelView? duel) => _session.Duels.Current.Returns(duel);
+
+    private ChatLine Offered(SystemNoticeKind kind, string sender, DateTimeOffset? received = null)
+    {
+        ChatLine line = new() { Channel = ChatChannel.System, NoticeKind = kind, Args = [sender], NoticeId = ++_notices, ReceivedAt = received };
+        _state.Chat.Add(line);
+        return line;
+    }
+
+    private float CanvasWidth()
+    {
+        _hud.UiScale.Resize(Width, Height);
+        return _hud.UiScale.CanvasWidth;
+    }
+
+    // The rects are on the UI-scale canvas; the click is in window pixels.
+    private DesktopInputFrame Click(RectangleF button)
+    {
+        _hud.UiScale.Resize(Width, Height);
+        float perPixel = _hud.UiScale.ToCanvas(new Vector2(Width, 0f)).X / Width;
+        Vector2 centre = new(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f));
+        return default(DesktopInputFrame) with { LeftClickPressed = true, MouseScreenPosition = centre / perPixel };
+    }
+}

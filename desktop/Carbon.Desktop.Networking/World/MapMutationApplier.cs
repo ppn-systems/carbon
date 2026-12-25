@@ -368,12 +368,13 @@ internal sealed class MapMutationApplier
             this.QueueMeshesAround(tileX, tileY, 1);
         }
 
-        bool unchanged = structureType != 0 &&
-            world.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) &&
-            existing.IsOccupied &&
-            !existing.IsDestroyed &&
-            existing.Type == (StructureKind)structureType &&
-            (byte)existing.DoorState == doorState;
+        bool stood = world.Buildings.TryGetStructure(tileX, tileY, out StructureTile before);
+        bool unchanged = stood &&
+            structureType != 0 &&
+            before.IsOccupied &&
+            !before.IsDestroyed &&
+            before.Type == (StructureKind)structureType &&
+            (byte)before.DoorState == doorState;
         unchanged &= !marked;
         if (unchanged && !isDamaged && answersBlowAt is double now && _refusedBlows.TryTake(now, out HudNotice refused))
         {
@@ -395,7 +396,7 @@ internal sealed class MapMutationApplier
                 HarvestTier: 0,
                 IsDestroyed: false,
                 WasTierBlocked: false,
-                Structure: (StructureKind)structureType));
+                Structure: before.Type));
             return;
         }
 
@@ -427,7 +428,6 @@ internal sealed class MapMutationApplier
 
         // The rooms around are only known before the change that opens them, so they are read first.
         _roomTiles.Clear();
-        bool stood = world.Buildings.TryGetStructure(tileX, tileY, out StructureTile before);
         _ = world.Construction.TryGetRecord(tileX, tileY, out StructureRecord recordBefore);
         (StructureKind, DoorState, bool, StructureKind, StructureRotation, byte, byte) pictureBefore = Picture(stood && before.IsOccupied, in before, in recordBefore);
         if (!stood || before.Type != (StructureKind)structureType)

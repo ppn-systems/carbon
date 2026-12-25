@@ -87,10 +87,13 @@ internal sealed class ChaseState : IAiState
 
         float ground = AiLocomotion.GroundSpeed(in context);
         Vector2 direction = _steering.Direction(in context, targetPosition, hasClearance, ref brain);
-        if (brain.StuckTicks >= UnstuckTicks && direction != Vector2.Zero &&
-            OpenDirection.TryFind(context.World, position, direction, OpenDirection.ProbeDistance, brain.UnstuckStrafeSign, default, out Vector2 open))
+        if (brain.StuckTicks >= UnstuckTicks && direction != Vector2.Zero)
         {
-            direction = open;
+            SteeredBody body = SteeredBody.Of(context.Entities, context.Entity, position);
+            if (OpenDirection.TryFind(context.World, in body, direction, OpenDirection.ProbeDistance, brain.UnstuckStrafeSign, out Vector2 open))
+            {
+                direction = open;
+            }
         }
 
         _locomotion.Walk(in context, direction * (brain.MoveSpeed * ground * context.StatusSpeedScale));
