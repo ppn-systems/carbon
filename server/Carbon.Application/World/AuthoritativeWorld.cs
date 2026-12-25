@@ -673,7 +673,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _travel = new FastTravel.TravelRules(_persistence, _clock, this.TickRate, _traits.IsWar);
         _fastTravel = new FastTravel.FastTravelService(
             _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _travel,
-            recall => _settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), _logger);
+            recall => _settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), _outbound, _logger);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, _tables, _npcReach.IsNearAuctioneer,
             this.IsPerishableFoodLocked, s => _changes.MarkDirty(s, inventoryChanged: true), _bagLocks.IsBagLocked, _clock);

@@ -8,6 +8,8 @@ using Carbon.Application.Chat;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
@@ -41,6 +43,7 @@ internal sealed class FastTravelService
     private readonly Action<int, int> _markChunkDirty;
     private readonly TravelRules _travel;
     private readonly Action<PendingRecall> _returnScrollLocked;
+    private readonly OutboundTickBuffer _outbound;
     private readonly ILogger _logger;
 
     public FastTravelService(
@@ -54,6 +57,7 @@ internal sealed class FastTravelService
         Action<int, int> markChunkDirty,
         TravelRules travel,
         Action<PendingRecall> returnScrollLocked,
+        OutboundTickBuffer outbound,
         ILogger logger)
     {
         _frequency = frequency;
@@ -61,6 +65,7 @@ internal sealed class FastTravelService
         _markChunkDirty = markChunkDirty;
         _travel = travel;
         _returnScrollLocked = returnScrollLocked;
+        _outbound = outbound;
         _gate = gate;
         _players = players;
         _simulation = simulation;
@@ -243,13 +248,15 @@ internal sealed class FastTravelService
 
     /// <summary>
     /// Queues a recall by the scroll in the player's hand, asking first what the journey will ask: a false answer leaves
-    /// the scroll in the bag. Call under the world lock.
+    /// the scroll in the bag and tells why. Call under the world lock.
     /// </summary>
     public bool QueueHomeRecallLocked(PlayerState state)
     {
         // A lone world has no routes, so no destination.
-        if (_onHomeRecallRequested is null || _travel.Check(state, WorldTransferPurpose.Recall) != OpStatus.Ok)
+        OpStatus status = _onHomeRecallRequested is null ? OpStatus.NotFound : _travel.Check(state, WorldTransferPurpose.Recall);
+        if (status != OpStatus.Ok)
         {
+            this.TellRefusedLocked(state.Session.ConnectionId, status);
             return false;
         }
 
@@ -293,6 +300,7 @@ internal sealed class FastTravelService
         Func<ulong, System.Threading.Tasks.Task<WorldTransferOutcome>> handler,
         PendingRecall recall)
     {
+        OpStatus status = OpStatus.Conflict;
         try
         {
             WorldTransferOutcome outcome = await handler(recall.ConnectionId).ConfigureAwait(false);
@@ -300,6 +308,8 @@ internal sealed class FastTravelService
             {
                 return;
             }
+
+            status = outcome.Status;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -309,6 +319,11 @@ internal sealed class FastTravelService
         lock (_gate)
         {
             _returnScrollLocked(recall);
+            this.TellRefusedLocked(recall.ConnectionId, status);
         }
     }
+
+    // A recall is a journey, so the client words its refusal as a portal's.
+    private void TellRefusedLocked(ulong connectionId, OpStatus status) =>
+        _outbound.Pending.ActionRefusals.Add(new OutboundActionRefusal(connectionId, MapOpCode.PortalInteract, status));
 }

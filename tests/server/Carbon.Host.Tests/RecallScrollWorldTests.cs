@@ -11,6 +11,7 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -30,40 +31,55 @@ public sealed class RecallScrollWorldTests
     [Fact]
     public async Task ReadWhileTheRecordIsHeld_TheScrollStaysInTheBag()
     {
-        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero) = await EnterAsync().ConfigureAwait(true);
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
         ((CharacterPersistenceService)Field(world, "_persistence")).Hold(hero.SourceCharacter.Id);
 
-        Read(directory);
+        Read(directory, sink);
 
         hero.Inventory.GetSlot(0).Should().Be(new ItemSlot(Scroll, 1));
+        sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
+    }
+
+    [Fact]
+    public async Task JourneyThatSucceeds_SpendsTheScrollAndTellsNothing()
+    {
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
+        world.SetHomeRecallCallback(static _ => Task.FromResult(new WorldTransferOutcome(OpStatus.Ok)));
+
+        Read(directory, sink);
+
+        hero.Inventory.CountItem(Scroll).Should().Be(0);
+        sink.ActionRefusals.Should().BeEmpty();
     }
 
     [Fact]
     public async Task JourneyRefusedAfterTheTick_GivesTheScrollBack()
     {
-        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero) = await EnterAsync().ConfigureAwait(true);
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
         world.SetHomeRecallCallback(static _ => Task.FromResult(WorldTransferOutcome.Failed(OpStatus.Conflict)));
 
-        Read(directory);
+        Read(directory, sink);
 
         hero.Inventory.CountItem(Scroll).Should().Be(1);
+        sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
     }
 
     [Fact]
     public async Task JourneyThatThrows_GivesTheScrollBack()
     {
-        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero) = await EnterAsync().ConfigureAwait(true);
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
         world.SetHomeRecallCallback(static _ => Task.FromException<WorldTransferOutcome>(new InvalidOperationException("no road")));
 
-        Read(directory);
+        Read(directory, sink);
 
         hero.Inventory.CountItem(Scroll).Should().Be(1);
+        sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
     }
 
     [Fact]
     public async Task JourneyRefusedWithAFullBag_LeavesTheScrollAtTheFeetAsTheirs()
     {
-        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero) = await EnterAsync().ConfigureAwait(true);
+        (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
         uint sword = ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("iron_sword");
         world.SetHomeRecallCallback(_ =>
         {
@@ -75,24 +91,29 @@ public sealed class RecallScrollWorldTests
             return Task.FromResult(WorldTransferOutcome.Failed(OpStatus.Conflict));
         });
 
-        Read(directory);
+        Read(directory, sink);
 
         GroundLootEntry dropped = world.GroundLoot.Entries.Should().ContainSingle(e => e.Item.ItemId == Scroll).Subject;
         dropped.OwnerCharacterId.Should().Be(hero.SourceCharacter.Id);
+        sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
     }
 
-    private static void Read(WorldDirectory directory)
+    // The second tick sends what the journey's end staged after the first.
+    private static void Read(WorldDirectory directory, RecordingOutboundSink sink)
     {
+        sink.ActionRefusals.Clear();
         directory.EnqueueAttackInput(Conn, 0UL, Vector2.Zero, 0);
+        directory.StepFixedTick();
         directory.StepFixedTick();
     }
 
     private static object Field(AuthoritativeWorld world, string name) =>
         typeof(AuthoritativeWorld).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
 
-    private static async Task<(WorldDirectory Directory, AuthoritativeWorld World, PlayerState Hero)> EnterAsync()
+    private static async Task<(WorldDirectory Directory, AuthoritativeWorld World, PlayerState Hero, RecordingOutboundSink Sink)> EnterAsync()
     {
-        WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()));
+        RecordingOutboundSink sink = new();
+        WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, sink));
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(Scroll, 1));
@@ -102,6 +123,6 @@ public sealed class RecallScrollWorldTests
         directory.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);
         AuthoritativeWorld world = directory.ResolveForConnection(Conn);
         world.Players.TryGetByConnection(Conn, out PlayerState? hero).Should().BeTrue();
-        return (directory, world, hero!);
+        return (directory, world, hero!, sink);
     }
 }
