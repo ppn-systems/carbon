@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Party;
-using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.Loading;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -98,10 +98,10 @@ public sealed class LongNameTests
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        RectangleF line = new(100f, 200f, WorldLoadingScene.MessageWidth, WorldLoadingScene.MessageLineHeight);
+        RectangleF line = new(100f, 200f, LoadingMessage.Width, LoadingMessage.LineHeight);
 
         sprites.Begin();
-        WorldLoadingScene.DrawMessage(sprites, spoken.Font, lines, message, line, UiPalette.TextOutline);
+        LoadingMessage.Draw(sprites, spoken.Font, lines, message, line, UiPalette.TextOutline);
         List<(RectangleF Bounds, uint Color)> drawn = BatchContents.TintedSprites(sprites);
         sprites.End();
         (string first, string second) = (lines.First, lines.Second);
@@ -110,7 +110,7 @@ public sealed class LongNameTests
 
         second.Should().NotBeEmpty();
         $"{first} {second}".Should().Be(message, "nothing is cut");
-        Width(spoken.Font, second, 1f).Should().BeLessThanOrEqualTo(WorldLoadingScene.MessageWidth);
+        Width(spoken.Font, second, 1f).Should().BeLessThanOrEqualTo(LoadingMessage.Width);
     }
 
     private static float Width(BitmapFont font, string text, float scale) => font.MeasureString(text, TextLayoutOptions.Default, scale).Width;

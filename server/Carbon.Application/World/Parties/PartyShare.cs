@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Social;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Progression.Rewards;
 
@@ -9,11 +10,11 @@ namespace Carbon.Application.World.Parties;
 /// <summary>
 /// The members who share one hit, kill or pickup, in join order. One instance per world, refilled under its lock.
 /// </summary>
-internal sealed class PartyShare
+internal sealed class PartyShare(Late<IPartyRoster> roster)
 {
     private readonly PlayerState[] _members = new PlayerState[PartyRewardSplit.MaxMembers];
 
-    public IPartyRoster? Roster { get; set; }
+    public IPartyRoster? Roster => roster.OrNull;
 
     public int Count { get; private set; }
 

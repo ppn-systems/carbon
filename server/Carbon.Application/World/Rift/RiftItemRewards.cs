@@ -21,13 +21,10 @@ namespace Carbon.Application.World.Rift;
 /// progress which earned it is stored.
 /// </summary>
 internal sealed class RiftItemRewards(
-    WorldTables tables, OutboundTickBuffer outbound, ICharacterChanges characters, BagLocks bags)
+    WorldTables tables, OutboundTickBuffer outbound, ICharacterChanges characters, BagLocks bags, Late<ISystemMail> post)
 {
     private readonly Lock _lettersGate = new();
     private List<RiftLetter> _letters = [];
-
-    /// <summary>Gets or sets who carries letters; the host connects it once mail exists.</summary>
-    public ISystemMail? Mail { get; set; }
 
     /// <summary>Puts the items in the player's bag, or queues them as a letter. Call under the world lock.</summary>
     /// <returns><see langword="true"/> when they go by mail.</returns>
@@ -54,7 +51,7 @@ internal sealed class RiftItemRewards(
     /// <summary>Sends the queued letters whose progress is stored; a letter that fails waits for the next call.</summary>
     public async Task SendAsync(RiftLedger ledger, Action<Exception> onFailure, CancellationToken ct)
     {
-        if (this.Mail is not { } mail)
+        if (post.OrNull is not { } mail)
         {
             return;
         }

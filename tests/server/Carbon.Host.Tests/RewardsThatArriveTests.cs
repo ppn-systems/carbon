@@ -122,7 +122,7 @@ public sealed class RewardsThatArriveTests
 
         f.Step(5 * WorldBossFixture.TickRate);
 
-        f.World.BossClaims.Claims.Should().ContainSingle();
+        f.World.Shared.BossClaims.Claims.Should().ContainSingle();
         wallet.Gold.Should().Be(full);
         f.Player(1UL).Inventory.Slots.ToArray().Should().Equal(bag, "nothing is rolled yet");
         WalletFullNotices(f.Sink).Should().ContainSingle("told once, not every tick").Which[0].Should().Be("gold");
@@ -132,13 +132,13 @@ public sealed class RewardsThatArriveTests
         Wallet back = f.Player(1UL).Wallet;
         OneShortOfTheCap(back, CurrencyKind.Gold);
         f.Step(3 * WorldBossFixture.TickRate);
-        f.World.BossClaims.Claims.Should().ContainSingle();
+        f.World.Shared.BossClaims.Claims.Should().ContainSingle();
         WalletFullNotices(f.Sink).Should().ContainSingle("also after coming back");
 
         back.Restore(0L, 0L, back.Sequence);
         f.Step(3 * WorldBossFixture.TickRate);
 
-        f.World.BossClaims.Claims.Should().BeEmpty();
+        f.World.Shared.BossClaims.Claims.Should().BeEmpty();
         long paid = back.Gold;
         paid.Should().BePositive();
         ItemSlot[] rolled = f.Player(1UL).Inventory.Slots.ToArray();

@@ -118,12 +118,11 @@ public sealed class WaystoneTravelWorldTests
         private readonly Guid _character = Guid.NewGuid();
 
         public Fixture() =>
-            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                BountyStore = new InMemoryBountyStore(),
                 NameMask = new ChatProfanityMask(["bad"]),
                 Creatures = TestCreatures.WithoutWanderers(),
-            });
+            }).WithBounties(new InMemoryBountyStore()));
 
         public AuthoritativeWorld World { get; private set; } = null!;
 

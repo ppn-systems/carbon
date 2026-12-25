@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
@@ -12,13 +13,11 @@ namespace Carbon.Application.World.Sessions;
 /// the sessions is held and told after it, so no observer runs under the gate.
 /// </summary>
 /// <param name="isBound">Whether a connection plays in a world now: an arrival of one that does not is not told.</param>
-internal sealed class PresenceAnnouncer(Func<ulong, bool> isBound)
+/// <param name="observer">Who is told.</param>
+internal sealed class PresenceAnnouncer(Func<ulong, bool> isBound, Late<IPlayerPresenceObserver> observer)
 {
     private readonly ConcurrentQueue<Change> _changes = new();
     private readonly Lock _telling = new();
-
-    /// <summary>Gets or sets who is told.</summary>
-    public IPlayerPresenceObserver? Observer { get; set; }
 
     /// <summary>Writes down an arrival. Call under the gate of the sessions.</summary>
     public void Entered(ulong connectionId, Guid characterId, string characterName, ulong networkId, ulong power, byte classId) =>
@@ -44,11 +43,11 @@ internal sealed class PresenceAnnouncer(Func<ulong, bool> isBound)
             {
                 if (change.Arrival is not { } arrival)
                 {
-                    this.Observer?.OnPlayerLeft(change.ConnectionId);
+                    observer.OrNull?.OnPlayerLeft(change.ConnectionId);
                 }
                 else if (isBound(change.ConnectionId))
                 {
-                    this.Observer?.OnPlayerEntered(
+                    observer.OrNull?.OnPlayerEntered(
                         change.ConnectionId, arrival.CharacterId, arrival.Name, arrival.NetworkId, arrival.Power, arrival.ClassId);
                 }
             }

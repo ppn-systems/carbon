@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -17,7 +18,7 @@ namespace Carbon.Desktop.Scenes.Browsing;
 /// <summary>The Create New World and Edit World page of the world screen.</summary>
 internal sealed class WorldFormPage : IMenuPage
 {
-    private readonly MenuFlow _flow;
+    private readonly LocalWorldList _worlds;
     private readonly WorldDraft _draft;
     private readonly WorldListPage _list;
     private readonly Action<MenuStatus> _status;
@@ -26,9 +27,10 @@ internal sealed class WorldFormPage : IMenuPage
     private readonly MenuButton _cancel = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
     private readonly MenuButtonRing<WorldFormStop> _ring;
 
-    public WorldFormPage(MenuFlow flow, WorldDraft draft, WorldListPage list, Action<MenuStatus> status)
+    public WorldFormPage(MenuFlow flow, LocalWorldList worlds, WorldDraft draft, WorldListPage list, Action<MenuStatus> status)
     {
-        _flow = flow;
+        ArgumentNullException.ThrowIfNull(flow);
+        _worlds = worlds;
         _draft = draft;
         _list = list;
         _status = status;
@@ -166,23 +168,24 @@ internal sealed class WorldFormPage : IMenuPage
         _controls.Follow();
     }
 
+    private MenuStep Submit()
+    {
+        (WorldSubmit result, MenuStatus status, LocalWorldEntry? world) = _worlds.Submit(_draft, _controls.Name.Text, _controls.Seed.Text);
+        _status(status);
+        // A refused form stays, so nothing typed is lost; a new world is opened at once.
+        return result switch
+        {
+            WorldSubmit.Created => _list.OpenCreated(world!),
+            WorldSubmit.Saved => MenuStep.List,
+            WorldSubmit.Refused => default,
+            _ => default,
+        };
+    }
+
     private MenuStep Cancel()
     {
         _list.Return();
         _status(MenuStatus.None);
         return MenuStep.List;
-    }
-
-    private MenuStep Submit()
-    {
-        bool created = !_draft.IsEdit;
-        if (_draft.Save(_flow.Worlds, _controls.Name.Text, _controls.Seed.Text) is not { } world)
-        {
-            // The form stays, so nothing typed is lost.
-            _status(MenuStatus.Failed("singleplayer.status.save_failed"));
-            return default;
-        }
-
-        return _list.Saved(world, created);
     }
 }

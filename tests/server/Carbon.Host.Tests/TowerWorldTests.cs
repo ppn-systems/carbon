@@ -61,7 +61,7 @@ public sealed class TowerWorldTests
     {
         using TowerWorldFixture f = new();
         AchievementProbe achievements = new();
-        f.Tower.Achievements = achievements.Ledger;
+        f.Tower.Shared.Achievements.Set(achievements.Ledger);
         TowerWorldFixture.Climber hero = f.Join();
         await f.Store.SaveHighestFloorAsync(hero.Record.Id, 25);
         await f.EnterAsync(hero, 21);

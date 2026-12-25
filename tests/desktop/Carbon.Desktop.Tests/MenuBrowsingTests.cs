@@ -29,7 +29,7 @@ public sealed class MenuBrowsingTests
         store.List().Returns([s_alpha, s_beta]);
         LocalWorldList worlds = new(store);
 
-        worlds.Reload().Should().BeTrue();
+        worlds.Reload().Should().BeNull();
         worlds.Selected.Should().Be(s_alpha);
         worlds.MoveSelection(-1);
         worlds.Selected.Should().Be(s_beta, "the selection goes round");
@@ -62,6 +62,37 @@ public sealed class MenuBrowsingTests
         store.List().Throws(new IOException("gone"));
 
         worlds.DeleteSelected().Should().Be(MenuStatus.Failed("singleplayer.status.read_failed"));
+        worlds.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void World_Submitted_IsRefusedSavedOrCreatedAndSelected()
+    {
+        ILocalWorldStore store = Substitute.For<ILocalWorldStore>();
+        LocalWorldEntry made = new("made", "Made", 7UL, default, default, "made", "made.db");
+        Exception? fault = new IOException("full");
+        _ = store.Create(default!, default, default, default).ReturnsForAnyArgs(_ => fault is { } thrown ? throw thrown : made);
+        _ = store.Update(default!, default!, default, default).ReturnsForAnyArgs(s_beta);
+        store.List().Returns([made, s_alpha, s_beta]);
+        LocalWorldList worlds = new(store);
+        WorldDraft draft = new();
+        _ = worlds.Reload();
+
+        draft.OpenCreate();
+        worlds.Submit(draft, "Made", "7").Should().Be((WorldSubmit.Refused, MenuStatus.Failed("singleplayer.status.save_failed"), null));
+        fault = null;
+        worlds.Filter("cav");
+        worlds.Submit(draft, "Made", "7").Should().Be((WorldSubmit.Created, MenuStatus.None, made));
+        worlds.Items.Should().HaveCount(3, "a new world is listed with the filter cleared");
+        worlds.Selected.Should().Be(made);
+
+        draft.OpenEdit(s_beta);
+        worlds.Submit(draft, "Beta Cavern", string.Empty).Should().Be((WorldSubmit.Saved, MenuStatus.None, s_beta));
+        worlds.Selected.Should().Be(s_beta);
+        store.List().Throws(new IOException("gone"));
+
+        worlds.Submit(draft, "Beta Cavern", string.Empty)
+            .Should().Be((WorldSubmit.Saved, MenuStatus.Failed("singleplayer.status.read_failed"), s_beta));
         worlds.Items.Should().BeEmpty();
     }
 
