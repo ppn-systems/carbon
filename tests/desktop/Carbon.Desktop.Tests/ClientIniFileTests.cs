@@ -61,7 +61,7 @@ public sealed class ClientIniFileTests
     }
 
     [Fact]
-    public void UiSettings_LoadOrDefault_MalformedFileFallsBackToDefaults()
+    public void UiSettings_LoadOrDefault_AFileOfBrokenLinesGivesDefaults()
     {
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
