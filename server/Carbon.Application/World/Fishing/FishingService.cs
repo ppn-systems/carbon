@@ -31,9 +31,6 @@ namespace Carbon.Application.World.Fishing;
 /// <summary>Fishing (ADR-083): cast, wait, bite, reel. The server rolls the wait and the fish with the secret key.</summary>
 internal sealed class FishingService
 {
-    /// <summary>World units a fisher may be nudged before it counts as moving.</summary>
-    private const float FishingDriftTolerance = 2f;
-
     private ulong _fishingNonce;
 
     private readonly Lock _gate;
@@ -136,8 +133,7 @@ internal sealed class FishingService
 
             Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
             Vector2 target = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-            float reach = table.CastRangeTiles * _tileSize;
-            if (Vector2.DistanceSquared(position, target) > reach * reach)
+            if (!table.IsInReach(position, target, _tileSize))
             {
                 return OpStatus.OutOfRange;
             }
@@ -153,24 +149,20 @@ internal sealed class FishingService
             }
 
             DeterministicRandom random = CreateFishingRandom(_entropy.KeyAt(_clock.CurrentTick), _clock.CurrentTick, state.Session.PlayerNetworkId, ++_fishingNonce);
-            float waitSeconds = FishingTable.RollWaitSeconds(in rod, ref random);
             int standX = (int)MathF.Floor(position.X / _tileSize);
             int standY = (int)MathF.Floor(position.Y / _tileSize);
-            if (_rain.IsRaining && !_chunkWorld.Buildings.IsRoofedAt(standX, standY))
-            {
-                waitSeconds *= _rainWaitMultiplier; // ADR-091 D3.
-            }
+            bool inRain = _rain.IsRaining && !_chunkWorld.Buildings.IsRoofedAt(standX, standY);
+            ulong wait = FishingTable.RollWaitTicks(in rod, inRain, _rainWaitMultiplier, _tickRate, ref random);
 
             state.Fishing = new FishingLine
             {
                 Phase = FishingPhase.Waiting,
                 TileX = tileX,
                 TileY = tileY,
-                BiteTick = _clock.CurrentTick + (ulong)MathF.Ceiling(waitSeconds * _tickRate),
+                BiteTick = _clock.CurrentTick + wait,
                 RodItemId = held.ItemId,
                 Slot = slotIndex,
-                Origin = position,
-                Health = _simulation.Entities.GetHealth(state.Entity).Current,
+                Still = new StandingStill(position, _simulation.Entities.GetHealth(state.Entity).Current),
                 Biome = _chunkWorld.GetTileAtWorld(standX, standY).Biome,
             };
             this.QueueFishingStatusLocked(connectionId, FishingPhase.Waiting, tileX, tileY, 0U);
@@ -203,7 +195,8 @@ internal sealed class FishingService
                 return OpStatus.NotFound;
             }
 
-            if (state.Fishing.Phase != FishingPhase.Bite || _clock.CurrentTick - state.Fishing.BiteTick > this.FishingWindowTicksLocked())
+            // A cast that is not broken has a table.
+            if (state.Fishing.Phase != FishingPhase.Bite || _tables.Economy!.Fishing!.IsTooLateToReel(_clock.CurrentTick - state.Fishing.BiteTick, _tickRate))
             {
                 this.EndLocked(state, FishingPhase.Missed);
                 return OpStatus.Ok;
@@ -232,14 +225,14 @@ internal sealed class FishingService
             }
 
             ref FishingLine line = ref state.Fishing;
-            line.Health = _simulation.Entities.GetHealth(state.Entity).Current;
+            line.Still.See(_simulation.Entities.GetHealth(state.Entity).Current);
             if (line.Phase == FishingPhase.Waiting && _clock.CurrentTick >= line.BiteTick)
             {
                 line.Phase = FishingPhase.Bite;
                 line.BiteTick = _clock.CurrentTick;
                 this.QueueFishingStatusLocked(pair.Key, FishingPhase.Bite, line.TileX, line.TileY, 0U);
             }
-            else if (line.Phase == FishingPhase.Bite && _clock.CurrentTick - line.BiteTick >= this.FishingWindowTicksLocked())
+            else if (line.Phase == FishingPhase.Bite && _tables.Economy!.Fishing!.EndsBite(_clock.CurrentTick - line.BiteTick, _tickRate))
             {
                 this.EndLocked(state, FishingPhase.Missed);
             }
@@ -260,9 +253,7 @@ internal sealed class FishingService
 
         ItemSlot held = state.Inventory.GetSlot(line.Slot);
         return held.ItemId != line.RodItemId ||
-            _simulation.Entities.GetHealth(state.Entity).Current < line.Health ||
-            Vector2.DistanceSquared(_simulation.Entities.GetTransform(state.Entity).Position, line.Origin) >
-                FishingDriftTolerance * FishingDriftTolerance;
+            line.Still.IsBroken(_simulation.Entities.GetTransform(state.Entity).Position, _simulation.Entities.GetHealth(state.Entity).Current);
     }
 
     /// <summary>Ends a cast that something broke. Call under the world lock.</summary>
@@ -320,12 +311,12 @@ internal sealed class FishingService
                 state.Session.PlayerNetworkId,
                 _clock.CurrentTick,
                 _tickRate);
-            _groundLoot.SpawnClaimed(line.Origin, in fish, in claim);
+            _groundLoot.SpawnClaimed(line.Still.Origin, in fish, in claim);
         }
 
         _deeds.RecordDeed(state, AchievementDeed.FishCaught, fishId);
         _deeds.RecordQuestDeed(state, PlayerDeed.Fish, fishId);
-        _fishedMaps.TryFishUpMap(state, line.Origin);
+        _fishedMaps.TryFishUpMap(state, line.Still.Origin);
 
         ItemSlot held = state.Inventory.GetSlot(line.Slot);
         if (!state.IsCreative)
@@ -339,8 +330,6 @@ internal sealed class FishingService
         _characters.MarkDirty(state, inventoryChanged: _changedSlots.Count > 0);
         this.QueueFishingStatusLocked(connectionId, FishingPhase.Caught, line.TileX, line.TileY, fishId);
     }
-
-    private ulong FishingWindowTicksLocked() => (ulong)MathF.Round((_tables.Economy?.Fishing?.ReelWindowSeconds ?? 0f) * _tickRate);
 
     private static DeterministicRandom CreateFishingRandom(GameplayKey key, ulong tick, ulong ownerId, ulong nonce) =>
         key.CreateRandom(GameplayDomain.Fishing, tick, ownerId, nonce);

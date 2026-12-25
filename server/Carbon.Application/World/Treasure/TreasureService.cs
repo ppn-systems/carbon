@@ -8,6 +8,7 @@ using Carbon.Application.World.Parties;
 using Carbon.Application.World.Replication;
 using Carbon.Creatures;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Treasure;
 using Carbon.Simulation.World;
 using System;
 using System.Collections.Generic;
@@ -37,9 +38,6 @@ namespace Carbon.Application.World.Treasure;
 /// <summary>Treasure maps (ADR-088): use a map, search the circle, dig, beat the guards. The tile never leaves the server.</summary>
 internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
 {
-    /// <summary>World units a digger may be nudged before it counts as moving.</summary>
-    private const float DigDriftTolerance = 2f;
-
     /// <summary>Seconds between using a map and the circle, long enough to hide how long the search took.</summary>
     private const float TreasureStudySeconds = 2f;
 
@@ -182,8 +180,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
             }
 
             hunt.DigEndTick = _clock.CurrentTick + (ulong)MathF.Ceiling(table.Settings.DigSeconds * _tickRate);
-            hunt.DigOrigin = _simulation.Entities.GetTransform(state.Entity).Position;
-            hunt.DigHealth = _simulation.Entities.GetHealth(state.Entity).Current;
+            hunt.Still = new StandingStill(_simulation.Entities.GetTransform(state.Entity).Position, _simulation.Entities.GetHealth(state.Entity).Current);
             this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Digging, hunt);
             return OpStatus.Ok;
         }
@@ -424,16 +421,8 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
 
             // Rolled once and stored, so asking again cannot average the offset away (ADR-088 D5).
             DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, state.Session.PlayerNetworkId);
-            float angle = random.NextFloat() * MathF.Tau;
-            float reach = MathF.Sqrt(random.NextFloat()) * (table.Settings.CircleRadiusTiles - 2);
-            TreasureHuntRecord record = new(
-                id,
-                search.Tier,
-                _worldId,
-                tile.X,
-                tile.Y,
-                tile.X + (int)MathF.Round(MathF.Cos(angle) * reach),
-                tile.Y + (int)MathF.Round(MathF.Sin(angle) * reach));
+            (int centreX, int centreY) = table.RollCircleCentre(tile.X, tile.Y, ref random);
+            TreasureHuntRecord record = new(id, search.Tier, _worldId, tile.X, tile.Y, centreX, centreY);
             TreasureHunt hunt = new(record);
             _hunts[id] = hunt;
             _treasureLedger.UpsertLocked(record);
@@ -494,33 +483,34 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
 
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         float health = _simulation.Entities.GetHealth(state.Entity).Current;
-        if (state.IsDead || health < hunt.DigHealth || _bags.IsBagLocked(connectionId) ||
-            Vector2.DistanceSquared(position, hunt.DigOrigin) > DigDriftTolerance * DigDriftTolerance)
+        if (state.IsDead || _bags.IsBagLocked(connectionId) || hunt.Still.IsBroken(position, health))
         {
             hunt.DigEndTick = 0UL;
             this.QueueTreasureStatusLocked(connectionId, TreasureEvent.DigCancelled, hunt);
             return true;
         }
 
-        hunt.DigHealth = health;
+        hunt.Still.See(health);
         if (_clock.CurrentTick < hunt.DigEndTick)
         {
             return true;
         }
 
         hunt.DigEndTick = 0UL;
-        TreasureDocument settings = table.Settings;
-        float tiles = Vector2.Distance(position, this.TileCentre(hunt.Record.TileX, hunt.Record.TileY)) / _tileSize;
-        if (tiles <= settings.FindRadiusTiles)
+        DigFinding finding = table.JudgeDig(Vector2.Distance(position, this.TileCentre(hunt.Record.TileX, hunt.Record.TileY)) / _tileSize);
+        if (finding == DigFinding.Found)
         {
             TreasureEvent raised = this.TryRaiseGuardsLocked(table, state, hunt) ? TreasureEvent.Guarded : TreasureEvent.DigCancelled;
             this.QueueTreasureStatusLocked(connectionId, raised, hunt);
             return true;
         }
 
-        TreasureEvent answer = tiles <= settings.VeryNearTiles
-            ? TreasureEvent.VeryNear
-            : tiles <= settings.NearTiles ? TreasureEvent.Near : TreasureEvent.Far;
+        TreasureEvent answer = finding switch
+        {
+            DigFinding.VeryNear => TreasureEvent.VeryNear,
+            DigFinding.Near => TreasureEvent.Near,
+            DigFinding.Far or DigFinding.Found or _ => TreasureEvent.Far,
+        };
         this.QueueTreasureStatusLocked(connectionId, answer, hunt);
         return true;
     }
@@ -697,14 +687,14 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
 
     public void TryDropTreasureMapLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position)
     {
-        if (_tables.Economy?.Treasure is not { } table || meta.Rank < MonsterRank.Elite)
+        if (_tables.Economy?.Treasure is not { } table || !TreasureTable.CanCarryMap(meta.Rank))
         {
             return;
         }
 
         DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, monsterNetworkId);
         bool isBoss = meta.Rank == MonsterRank.Boss;
-        if (random.NextFloat() >= (isBoss ? table.Settings.BossMapChance : table.Settings.EliteMapChance) ||
+        if (!table.RollKillMap(meta.Rank, ref random) ||
             !_commerce.ShouldDropFallbackLoot(attackerStage, meta.Level, isBoss, ref random))
         {
             return;
@@ -724,7 +714,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         }
 
         DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, state.Session.PlayerNetworkId);
-        if (random.NextFloat() < table.Settings.FishingMapChance)
+        if (table.RollFishingMap(ref random))
         {
             LootClaim claim = LootClaim.FromRules(
                 _tables.Economy.Config.GroundLoot, state.SourceCharacter.Id, state.Session.PlayerNetworkId, _clock.CurrentTick, _tickRate);
@@ -742,7 +732,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         // ADR-126 D4: the fill time is in the key, so two fills of one chest roll apart.
         DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(
             GameplayDomain.Treasure, (ulong)filledAtUnixMs, (ulong)Carbon.Maps.Data.Chunk2D.PackKey(tileX, tileY));
-        return random.NextFloat() < table.Settings.CryptChestMapChance
+        return table.RollCryptChestMap(ref random)
             ? table.MapForLevel(_creatures.Spawner.GetAreaLevel(this.TileCentre(tileX, tileY))).ItemId
             : 0U;
     }

@@ -2,17 +2,16 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Treasure;
-using Carbon.Maps;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Treasure;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Carbon.Host.Tests;
+namespace Carbon.Maps.Tests;
 
 /// <summary>Where a treasure may lie (ADR-088 D5): dry land the player can walk to, away from villages.</summary>
 public sealed class TreasureSiteSearchTests(ITestOutputHelper output)

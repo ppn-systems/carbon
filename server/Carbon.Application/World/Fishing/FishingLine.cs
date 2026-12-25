@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Maps.Biomes;
+using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Fishing;
 
@@ -27,11 +27,8 @@ internal struct FishingLine
     /// <summary>Hotbar slot of the rod.</summary>
     public byte Slot;
 
-    /// <summary>Where the fisher stood.</summary>
-    public Vector2 Origin;
-
-    /// <summary>The fisher's health at the last check: any drop breaks the cast.</summary>
-    public float Health;
+    /// <summary>Where the fisher stood, and their health at the last check: moving or losing it breaks the cast.</summary>
+    public StandingStill Still;
 
     /// <summary>Biome under the fisher's feet at the cast.</summary>
     public BiomeKind Biome;

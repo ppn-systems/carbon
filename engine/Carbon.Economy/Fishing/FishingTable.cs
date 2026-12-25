@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Numerics;
 using System.Text.Json;
 using Carbon.Economy.Serialization;
 using Carbon.Items.Catalog;
@@ -61,9 +62,36 @@ public sealed class FishingTable
         return false;
     }
 
-    /// <summary>Rolls the wait for a bite, in seconds, uniformly within the rod's range.</summary>
-    public static float RollWaitSeconds(in FishingRod rod, ref DeterministicRandom random) =>
-        rod.MinWaitSeconds + (random.NextFloat() * (rod.MaxWaitSeconds - rod.MinWaitSeconds));
+    /// <summary>Whether a float at <paramref name="target"/> is within cast range of a fisher at <paramref name="fisher"/>.</summary>
+    public bool IsInReach(Vector2 fisher, Vector2 target, float tileSize)
+    {
+        float reach = this.CastRangeTiles * tileSize;
+        return Vector2.DistanceSquared(fisher, target) <= reach * reach;
+    }
+
+    /// <summary>
+    /// Rolls how many ticks a cast waits for its bite: uniformly within the rod's range, and scaled by
+    /// <paramref name="rainWaitMultiplier"/> for a fisher the rain falls on (ADR-091 D3).
+    /// </summary>
+    public static ulong RollWaitTicks(in FishingRod rod, bool inRain, float rainWaitMultiplier, ushort tickRate, ref DeterministicRandom random)
+    {
+        float seconds = rod.MinWaitSeconds + (random.NextFloat() * (rod.MaxWaitSeconds - rod.MinWaitSeconds));
+        if (inRain)
+        {
+            seconds *= rainWaitMultiplier;
+        }
+
+        return (ulong)MathF.Ceiling(seconds * tickRate);
+    }
+
+    /// <summary>Whether a reel comes too late, this many ticks after the bite. A reel on the window's last tick still lands.</summary>
+    public bool IsTooLateToReel(ulong ticksSinceBite, ushort tickRate) => ticksSinceBite > this.ReelWindowTicks(tickRate);
+
+    /// <summary>
+    /// Whether the tick ends a bite, this many ticks after it. Commands run before the step, so the tick that closes the
+    /// window still takes the reel that arrived for it.
+    /// </summary>
+    public bool EndsBite(ulong ticksSinceBite, ushort tickRate) => ticksSinceBite >= this.ReelWindowTicks(tickRate);
 
     /// <summary>Rolls the fish that bit, weighted over those that can, without allocating.</summary>
     /// <returns>The fish item id, or <c>0</c> when nothing lives there.</returns>
@@ -98,6 +126,8 @@ public sealed class FishingTable
 
         return 0U;
     }
+
+    private ulong ReelWindowTicks(ushort tickRate) => (ulong)MathF.Round(this.ReelWindowSeconds * tickRate);
 
     /// <summary>Parses, validates and compiles a <c>fishing.json</c> document against <paramref name="items"/>.</summary>
     /// <exception cref="InvalidDataException">Thrown when the document is malformed or inconsistent.</exception>

@@ -4,16 +4,17 @@ using System;
 using System.Collections.Generic;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Primitives.Math;
 using Carbon.Primitives.Random;
 
-namespace Carbon.Application.World.Treasure;
+namespace Carbon.Maps.Treasure;
 
 /// <summary>
 /// Chooses where a treasure lies (ADR-088 D5). Runs on the thread pool over the generator's pure tile samples, so it
 /// neither stalls the tick nor loads chunks. A tile counts as reachable when a path leads from it back to the player over
 /// dry land or wadeable water, climbing one level at a time: never by swimming, never through solid ground.
 /// </summary>
-internal static class TreasureSiteSearch
+public static class TreasureSiteSearch
 {
     /// <summary>Tiles sampled before giving up; most fail at once on water or rock.</summary>
     private const int MaxCandidates = 256;
@@ -27,6 +28,14 @@ internal static class TreasureSiteSearch
     /// <summary>A path this close to the player counts: the player may stand on a bridge or a boat landing.</summary>
     private const int GoalTiles = 8;
 
+    /// <summary>Finds a reachable dry tile at the given distance from the player, or none.</summary>
+    /// <param name="sample">The generator's tile at a position.</param>
+    /// <param name="isExcluded">Ground a treasure may not lie on.</param>
+    /// <param name="playerX">Tile the player stands on.</param>
+    /// <param name="playerY">Tile the player stands on.</param>
+    /// <param name="minDistance">Least distance from the player, in tiles.</param>
+    /// <param name="maxDistance">Greatest distance from the player, in tiles.</param>
+    /// <param name="seed">What makes the choice: the same seed over the same ground chooses the same tile.</param>
     public static (int X, int Y)? Find(
         Func<int, int, MapTile> sample,
         Func<int, int, bool> isExcluded,
@@ -36,6 +45,8 @@ internal static class TreasureSiteSearch
         int maxDistance,
         ulong seed)
     {
+        ArgumentNullException.ThrowIfNull(sample);
+        ArgumentNullException.ThrowIfNull(isExcluded);
         DeterministicRandom random = new(seed);
         PriorityQueue<(int X, int Y), long> open = new();
         HashSet<(int X, int Y)> visited = [];
@@ -44,8 +55,8 @@ internal static class TreasureSiteSearch
         {
             float angle = random.NextFloat() * MathF.Tau;
             float distance = minDistance + 1 + (random.NextFloat() * (maxDistance - minDistance - 2));
-            int x = playerX + (int)MathF.Round(MathF.Cos(angle) * distance);
-            int y = playerY + (int)MathF.Round(MathF.Sin(angle) * distance);
+            int x = playerX + (int)MathF.Round(DeterministicMath.Cos(angle) * distance);
+            int y = playerY + (int)MathF.Round(DeterministicMath.Sin(angle) * distance);
             MapTile tile = sample(x, y);
             if (tile.IsSolid || WaterDepth.TierOf(tile) != WaterDepthTier.Dry || isExcluded(x, y))
             {
