@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace Carbon.Physics.Separation;
 
@@ -15,6 +16,7 @@ public static class CirclePush
     /// <param name="position">The circle's centre.</param>
     /// <param name="radius">The circle's radius.</param>
     /// <param name="nearest">The point of the shape nearest to the centre.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsCentred(Vector2 position, float radius, Vector2 nearest)
     {
         float distSq = (position - nearest).LengthSquared();
@@ -28,6 +30,7 @@ public static class CirclePush
     /// <param name="centred">The direction for a centre on or in the shape.</param>
     /// <param name="pushNormal">The sum of the directions pushed, added to.</param>
     /// <returns><see langword="true"/> if the circle overlapped and was moved.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Away(ref Vector2 position, float radius, Vector2 nearest, Vector2 centred, ref Vector2 pushNormal)
     {
         Vector2 diff = position - nearest;

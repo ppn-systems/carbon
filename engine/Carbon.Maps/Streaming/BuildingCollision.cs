@@ -46,12 +46,14 @@ internal sealed class BuildingCollision
                     continue;
                 }
 
-                Vector2 min = new(tx * _tileSize, ty * _tileSize);
-                Vector2 max = min + new Vector2(_tileSize);
-                Vector2 nearest = new(Math.Clamp(position.X, min.X, max.X), Math.Clamp(position.Y, min.Y, max.Y));
+                float minX = tx * _tileSize;
+                float minY = ty * _tileSize;
+                float maxX = minX + _tileSize;
+                float maxY = minY + _tileSize;
+                Vector2 nearest = new(Math.Clamp(position.X, minX, maxX), Math.Clamp(position.Y, minY, maxY));
                 if (CirclePush.IsCentred(position, radius, nearest))
                 {
-                    LeaveByNearestFace(ref position, radius, min, max, ref pushNormal);
+                    LeaveByNearestFace(ref position, radius, new Vector2(minX, minY), new Vector2(maxX, maxY), ref pushNormal);
                     collided = true;
                 }
                 else

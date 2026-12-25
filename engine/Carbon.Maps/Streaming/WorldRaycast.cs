@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Carbon.Maps.Data;
 using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
@@ -46,6 +47,7 @@ internal sealed class WorldRaycast
     }
 
     // A walk over the tiles the ray crosses, up to the first that blocks.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool CastTiles(in Ray2D ray, ref RaycastHit2D bestHit, ref float bestDist)
     {
         int tx = (int)MathF.Floor(ray.Origin.X / _tileSize);
@@ -112,21 +114,23 @@ internal sealed class WorldRaycast
         return false;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool CastTrunks(in Ray2D ray, ref RaycastHit2D bestHit, ref float bestDist)
     {
         bool found = false;
         Vector2 end = ray.GetPoint(bestDist);
-        Vector2 margin = new(NearbyTrunks.Margin);
-        Vector2 min = Vector2.Min(ray.Origin, end) - margin;
-        Vector2 max = Vector2.Max(ray.Origin, end) + margin;
-        NearbyTrunks near = new(_world, min, max);
+        float minX = MathF.Min(ray.Origin.X, end.X) - NearbyTrunks.Margin;
+        float maxX = MathF.Max(ray.Origin.X, end.X) + NearbyTrunks.Margin;
+        float minY = MathF.Min(ray.Origin.Y, end.Y) - NearbyTrunks.Margin;
+        float maxY = MathF.Max(ray.Origin.Y, end.Y) + NearbyTrunks.Margin;
+        NearbyTrunks near = new(_world, new Vector2(minX, minY), new Vector2(maxX, maxY));
         while (near.TryNext(out ReadOnlySpan<PropCircle> trunks))
         {
             for (int i = 0; i < trunks.Length; i++)
             {
                 (Vector2 centre, float radius) = trunks[i];
-                if (centre.X + radius < min.X || centre.X - radius > max.X ||
-                    centre.Y + radius < min.Y || centre.Y - radius > max.Y)
+                if (centre.X + radius < minX || centre.X - radius > maxX ||
+                    centre.Y + radius < minY || centre.Y - radius > maxY)
                 {
                     continue;
                 }
