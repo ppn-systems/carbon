@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
+using Carbon.Graphics.Animation.Directions;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -23,6 +25,7 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -127,7 +130,48 @@ public sealed class ActorPlacementTests : IAsyncDisposable
 
         footing.IsGrounded.Should().BeTrue("a rider has the contact and sun shadow of any figure");
         footing.Radius.Should().Be(wolf!.ShadowRadius);
+        footing.BodyRadius.Should().Be(7f, "status effects wrap the figure, not the animal");
         footing.Height.Should().Be(wolf.Behind.WorldHeight);
+    }
+
+    [Fact]
+    public void RiderWhoWadesIn_StartsNoChange_AndIsNotDrawnInTheSaddle()
+    {
+        this._session.ApplyConfigCatalog(ShippedConfig.Catalog("items"));
+        ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
+        for (int x = 7; x <= 14; x++)
+        {
+            for (int y = 8; y <= 12; y++)
+            {
+                bool wet = x >= 11;
+                map.SetTileAtWorld(x, y, new MapTile(wet ? BiomeKind.ShallowWater : BiomeKind.LushPlains, wet ? WaterDepth.ToElevation(0.02f) : 0.5f, 0.5f, 0.5f, false, 0));
+            }
+        }
+
+        ReplicatedWorld world = this._session.ReplicatedWorld;
+        world.ChunkWorld = map;
+        world.Kind = WorldKind.Overworld;
+        MountChoreography mounts = new(s_art, new ActorAnimationTracker());
+        float time = 10f;
+        bool waded = false;
+        for (float x = 9.5f * Tile; x < 13f * Tile; x += 4f)
+        {
+            RemoteEntityView rider = new(1UL, EntityKind.Player, "Rider", new Vector2(x, 10.5f * Tile), new Vector2(120f, 0f), 7f, 100f, 100f) { EquippedWeaponId = 440 };
+            ActorFooting footing = ActorFooting.Remote(this._session, in rider, s_art);
+            RiderMoment moment = new(1UL, footing.Mount, footing.Foot, Direction8.East, rider.Velocity, false, default, footing.CanGetOnOrOff);
+
+            MountScene scene = mounts.Prepare(in moment, ImpactFeelOptions.Default, detailed: true, time += 1f / 30f);
+
+            if (footing.Mount is null)
+            {
+                waded = true;
+                scene.Mount.Should().BeNull("nobody gets off in the water, at {0}", x);
+                scene.RiderClip.Should().BeNull();
+            }
+        }
+
+        waded.Should().BeTrue("the walk crosses the shore");
+        mounts.Changes.Count.Should().Be(0);
     }
 
     [Fact]

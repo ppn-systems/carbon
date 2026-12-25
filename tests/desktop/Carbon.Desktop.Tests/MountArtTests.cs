@@ -3,6 +3,9 @@
 using System;
 using System.IO;
 using System.Linq;
+using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.Rendering.World.Actors;
+using System.Numerics;
 using System.Text.Json.Nodes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Items.Catalog;
@@ -68,6 +71,9 @@ public sealed class MountArtTests : IDisposable
     [InlineData("seat")]
     [InlineData("missingFile")]
     [InlineData("ownClips")]
+    [InlineData("idle")]
+    [InlineData("walk")]
+    [InlineData("run")]
     public void BrokenEntry_IsRefused(string fault)
     {
         this.WriteMod(entries =>
@@ -81,6 +87,9 @@ public sealed class MountArtTests : IDisposable
                 case "missingFile":
                     entry["file"] = "mounts/absent.cvg.json";
                     break;
+                case "idle" or "walk" or "run":
+                    Edit(entry["file"]!.GetValue<string>(), rig => rig["animations"]!.AsObject().Remove(fault), _root);
+                    break;
                 default:
                     entry["frontFile"] = entry["file"]!.GetValue<string>();
                     break;
@@ -92,7 +101,44 @@ public sealed class MountArtTests : IDisposable
 
         Action load = () => VectorArtLibrary.LoadFromDirectory(ArtRoot, [_root]);
 
-        load.Should().Throw<Exception>().Which.Message.Should().ContainAny("mod_beast", "absent.cvg.json");
+        string message = load.Should().Throw<Exception>().Which.Message;
+        message.Should().ContainAny("mod_beast", "absent.cvg.json");
+        if (fault is "idle" or "walk" or "run")
+        {
+            message.Should().Contain($"'{fault}'");
+        }
+    }
+
+    [Fact]
+    public void Seat_IsInWorldUnits_HoweverTallTheRigIsDrawn()
+    {
+        this.WriteMod(entries =>
+        {
+            JsonObject entry = this.Copy(entries, "brown_horse", "mod_beast", 999U);
+            foreach (string file in (ReadOnlySpan<string>)["file", "frontFile"])
+            {
+                Edit(entry[file]!.GetValue<string>(), rig => rig["worldHeight"] = rig["worldHeight"]!.GetValue<float>() * 2f, _root);
+            }
+
+            entries.Clear();
+            entries.Add(entry);
+        });
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(ArtRoot, [_root]);
+        art.TryGetMount(999U, out CompiledMountArt? tall).Should().BeTrue();
+        tall!.Behind.WorldHeight.Should().NotBe(tall.Behind.DesignHeight);
+
+        RiderPlace place = RiderPlace.Of(new RiderPlaceInput(tall, RigView.Front, false, Vector2.Zero, 0f, 0f, true, false, null));
+
+        place.Foot.Should().Be(tall.SeatSouth + new Vector2(0f, RiderSeat.HipHeight));
+        (-place.Foot.Y).Should().BeApproximately(RiderSeat.Lift(tall), 0.001f, "the name plate rises by the same");
+    }
+
+    private static void Edit(string relative, Action<JsonNode> change, string root)
+    {
+        string path = Path.Combine(root, relative);
+        JsonNode rig = JsonNode.Parse(File.ReadAllText(path))!;
+        change(rig);
+        File.WriteAllText(path, rig.ToJsonString());
     }
 
     // A mod folder holding a copy of the shipped catalogue as the test rewrites it.

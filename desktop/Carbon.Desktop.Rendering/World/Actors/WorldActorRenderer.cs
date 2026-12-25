@@ -34,10 +34,10 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private readonly ActorAnimationTracker _animStates = new();
     private readonly JumpMotionTracker _jumpMotion = new();
     private LocalActorPresenter? _local;
-    private MountPresenter? _mounts;
+    private MountChoreography? _mounts;
     private RemoteActorPresenter? _remote;
 
-    private MountPresenter Mounts => _mounts ??= new MountPresenter(art, _animStates);
+    private MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
 
     private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts);
 

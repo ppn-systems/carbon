@@ -142,7 +142,7 @@ internal static class MountsFilmstrip
     private static void Draw(GeometryBatch geom, VectorArtLibrary art, CompiledVectorRig? hero, CompiledMountArt mount, float stride, Pose pose, float at, Direction8 direction, Vector2 foot, bool reduced, bool detailed)
     {
         ActorAnimationTracker tracker = new();
-        MountPresenter presenter = new(art, tracker);
+        MountChoreography presenter = new(art, tracker);
         ImpactFeelOptions feel = new(ReduceMotion: reduced);
         Vector2 heading = direction switch
         {
@@ -166,7 +166,7 @@ internal static class MountsFilmstrip
             case Pose.Walk:
             case Pose.Gallop:
                 // Run until the stride phase comes round to the one wanted.
-                ulong key = MountPresenter.MountKey(Rider);
+                ulong key = MountChoreography.MountKey(Rider);
                 float phase = key % 7 * 0.13f % 1f;
                 _ = Frame(mount, now);
                 float cycle = pose == Pose.Walk ? 70f : stride;
@@ -204,14 +204,14 @@ internal static class MountsFilmstrip
         }
 
         ActorFeedbackRenderer.DrawContactShadow(geom, foot, mount.ShadowRadius);
-        presenter.DrawBehind(geom, in scene);
+        MountPresenter.DrawBehind(geom, in scene);
         if (hero is not null)
         {
             string clip = scene.RiderClip ?? "idle";
             VectorRigRenderer.DrawEntityRig(geom, hero, scene.RiderFoot, direction, clip, 0.2f, isNormalized: false, tilt: scene.RiderTilt, art: art);
         }
 
-        presenter.DrawFront(geom, in scene);
+        MountPresenter.DrawFront(geom, in scene);
     }
 
     // The same mounts with every colour black, loaded the way a mod would replace them.

@@ -220,6 +220,90 @@ public sealed class MountMotionTests
     }
 
     [Fact]
+    public void GettingOff_RaisesDustThatPlaysOut()
+    {
+        MountStage stage = new();
+        _ = stage.Frame(MountStage.Mount(440U), 10f);
+        _ = stage.Frame(null, 10.01f);
+
+        MountScene late = stage.Frame(null, 10.01f + 0.3f);
+        _ = stage.Frame(null, 10.5f);
+
+        late.ChangeDust.Should().BeInRange(0.5f, 1f, "the puff of the feet is still settling");
+        late.Alpha.Should().Be(0, "the animal is gone by now");
+        stage.Presenter.Changes.Count.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData((int)Direction8.East, 1, 0)]
+    [InlineData((int)Direction8.West, -1, 0)]
+    [InlineData((int)Direction8.North, 0, -1)]
+    [InlineData((int)Direction8.South, 0, 1)]
+    public void ThrownAnimal_RunsTheWayItFaces(int heading, int x, int y)
+    {
+        Direction8 direction = (Direction8)heading;
+        MountStage stage = new();
+        _ = stage.Frame(MountStage.Mount(440U), 10f, direction);
+        _ = stage.Frame(null, 10.01f, direction, effects: ActorVisualEffectMask.Unsaddled);
+
+        MountScene fleeing = stage.Frame(null, 10.55f, direction, effects: ActorVisualEffectMask.Unsaddled);
+
+        Vector2 gone = fleeing.Origin - MountStage.Foot;
+        Vector2.Dot(gone, new Vector2(x, y)).Should().BeGreaterThan(20f);
+        MathF.Abs((gone.X * y) - (gone.Y * x)).Should().BeLessThan(1f, "it does not slide sideways");
+    }
+
+    [Theory]
+    [InlineData(1.85f)]
+    [InlineData(3f)]
+    public void Legs_AdvanceByTheDistanceMoved_OverTheStride(float mountSpeed)
+    {
+        CompiledMountArt mount = MountStage.Mount(440U);
+        mount.Behind.TryGetAnimation("run", out CompiledVectorAnimation? run).Should().BeTrue();
+        float speed = MountStage.GallopSpeed(mountSpeed);
+        MountStage stage = new();
+        float time = 10f;
+        float before = 0f;
+        for (int frame = 0; frame < 20; frame++)
+        {
+            _ = stage.Frame(mount, time += Frame, velocity: new Vector2(speed, 0f));
+            float phase = PhaseOf(run!, stage.Presenter.Bones);
+            if (frame > 0)
+            {
+                float step = (phase - before + 1f) % 1f;
+                step.Should().BeApproximately(speed * Frame / run!.StrideLength, 0.002f, $"frame {frame}");
+            }
+
+            before = phase;
+        }
+    }
+
+    // The point of the cycle whose leg pose is nearest to the one shown.
+    private static float PhaseOf(CompiledVectorAnimation run, ReadOnlySpan<BonePose> shown)
+    {
+        Span<BonePose> then = stackalloc BonePose[(int)VectorBoneId.Count];
+        float best = float.MaxValue;
+        float phase = 0f;
+        for (int i = 0; i < 2000; i++)
+        {
+            CompiledVectorRig.SampleClip(run, run.Duration * i / 2000f, isNormalized: false, then);
+            float off = 0f;
+            foreach (VectorBoneId leg in (ReadOnlySpan<VectorBoneId>)[VectorBoneId.LegLeft, VectorBoneId.LegRight, VectorBoneId.ArmFront, VectorBoneId.ArmBack])
+            {
+                float turn = then[(int)leg].RotRad - shown[(int)leg].RotRad;
+                off += turn * turn;
+            }
+
+            if (off < best)
+            {
+                (best, phase) = (off, i / 2000f);
+            }
+        }
+
+        return phase;
+    }
+
+    [Fact]
     public void ThrownRider_SitsOnlyUntilTheFirstStep()
     {
         CompiledMountArt mount = MountStage.Mount(440U);

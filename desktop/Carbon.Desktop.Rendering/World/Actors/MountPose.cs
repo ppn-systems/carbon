@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal static class MountPose
 {
     /// <summary>World units a start presses the body down: two cells.</summary>
-    private const float SinkDepth = 3f;
+    internal const float SinkDepth = 3f;
 
     private const float BraceRadians = 0.3f;
     private const float EarRadians = 0.35f;

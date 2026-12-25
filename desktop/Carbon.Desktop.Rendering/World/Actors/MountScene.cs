@@ -2,12 +2,14 @@
 
 using System.Numerics;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>The animal and the rider's place on it, resolved for one frame.</summary>
 /// <param name="Mount">The animal to draw, or <see langword="null"/> when there is none.</param>
+/// <param name="Bones">The pose both rigs take, valid until the next frame is prepared.</param>
 /// <param name="View">The side both show.</param>
 /// <param name="Mirrored">Whether they face west.</param>
 /// <param name="Origin">The animal's feet.</param>
@@ -23,6 +25,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <param name="ChangeDust">Age of the dust of getting on or off, or negative.</param>
 internal readonly record struct MountScene(
     CompiledMountArt? Mount,
+    BonePose[] Bones,
     RigView View,
     bool Mirrored,
     Vector2 Origin,

@@ -22,7 +22,7 @@ using Carbon.Desktop.Rendering.World.Terrain;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
-internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountPresenter mounts)
+internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -51,7 +51,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         }
 
         ActorFooting footing = ActorFooting.Remote(world, in remote, art);
-        float r = footing.Radius;
+        float r = footing.BodyRadius;
         float jumpHeight = footing.Jump;
         Vector2 footPos = footing.Foot;
         Vector2 jumpOffset = new(0f, -jumpHeight);
@@ -73,13 +73,13 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         MountScene mounted = default;
         if (remote.Kind == EntityKind.Player)
         {
-            RiderMoment rider = new(remote.NetworkId, footing.Mount, footPos + jumpOffset, dir8, remote.Velocity, attacking, remote.VisualEffects, remote.MaxHealth <= 0f || remote.CurrentHealth > 0f);
+            RiderMoment rider = new(remote.NetworkId, footing.Mount, footPos + jumpOffset, dir8, remote.Velocity, attacking, remote.VisualEffects, (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f) && footing.CanGetOnOrOff);
             mounted = mounts.Prepare(in rider, feel, batch.MinLineThickness > 0f, animTime);
         }
 
         if (mounted.Mount is not null)
         {
-            mounts.DrawBehind(batch, in mounted);
+            MountPresenter.DrawBehind(batch, in mounted);
         }
         else if (hull.IsAboard)
         {
@@ -307,7 +307,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 }
 
                 BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
-                mounts.DrawFront(batch, in mounted);
+                MountPresenter.DrawFront(batch, in mounted);
 
                 if (!remoteDead)
                 {

@@ -126,7 +126,7 @@ A mount is an item and a picture of an animal; no code changes.
 
 3. Draw two rigs. `file` is painted before the rider, `frontFile` after them (from the side the neck, mane and head; from the front the chest, neck and head; from the back the rump and tail).
    - `frontFile` names `file` in `animationsFrom`, and both have the same `bonePivots`.
-   - `file` has the clips `idle`, `walk`, `run` and `rest` (grazing or panting). `walk` and `run` carry a `strideLength`; give `run` the landings at 0, 0.12, 0.30 and 0.42 of its cycle (hind pair, then front pair).
+   - `file` has the clips `idle`, `walk`, `run` and `rest` (grazing or panting); a mount without `idle`, `walk` or `run` is refused. `walk` and `run` carry a `strideLength`; give `run` the landings at 0, 0.12, 0.30 and 0.42 of its cycle (hind pair, then front pair).
    - `seat` is where the rider's hips rest, per view, above the animal's feet (`y` below zero).
    - Bones: `legLeft`, `legRight` (hind), `armBack`, `armFront` (front legs), `body`, `head`, `tail`, `headgear` (ears), `aura` (eyes), `cape` (tongue).
    - Keep every polygon convex. The shipped animals use at most 26 shapes from the side for both rigs together.

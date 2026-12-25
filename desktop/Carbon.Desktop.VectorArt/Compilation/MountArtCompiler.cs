@@ -29,6 +29,7 @@ internal static class MountArtCompiler
         string frontPath = Path.GetFullPath(Path.Combine(artDirectory, entry.FrontFile));
         CompiledVectorRig behind = CvgBlueprintCompiler.CompileRig(behindPath, entry.Title, 1, entry.AccentColor);
         CompiledVectorRig front = CvgBlueprintCompiler.CompileRig(frontPath, entry.Title, 1, entry.AccentColor);
+        RequireMotions(entry, behind);
         RequireSharedClips(entry, behindPath, frontPath);
         RequireSameSkeleton(entry, behind, front);
         return new CompiledMountArt(
@@ -48,6 +49,17 @@ internal static class MountArtCompiler
         entry.Seat is not null && entry.Seat.TryGetValue(view, out CvgPointDto? point) && point is not null && point.Y < 0f
             ? new Vector2(point.X, point.Y)
             : throw new InvalidDataException($"Mount '{entry.Id}' needs a seat.{view} above the ground");
+
+    private static void RequireMotions(CvgMountEntryDto entry, CompiledVectorRig behind)
+    {
+        foreach (string clip in (ReadOnlySpan<string>)["idle", "walk", "run"])
+        {
+            if (!behind.TryGetAnimation(clip, out _))
+            {
+                throw new InvalidDataException($"Mount '{entry.Id}' needs the clip '{clip}'");
+            }
+        }
+    }
 
     // Both rigs are posed once, so the front one has to play the clips of the one behind.
     private static void RequireSharedClips(CvgMountEntryDto entry, string behindPath, string frontPath)

@@ -32,6 +32,9 @@ internal sealed class MountChange
     private const float FleeDistance = 60f;
     private const float DustSeconds = 0.25f;
 
+    // Getting off raises its dust as the feet touch down; the change lasts until that dust has settled.
+    private const float DismountDustAt = DismountSeconds * 0.7f;
+
     private struct Entry
     {
         public bool Used;
@@ -114,8 +117,8 @@ internal sealed class MountChange
                 ? ReducedSeconds
                 : entry.Kind switch
                 {
-                    MountChangeKind.Mount => MountSeconds,
-                    MountChangeKind.Dismount => DismountSeconds,
+                    MountChangeKind.Mount => DustSeconds,
+                    MountChangeKind.Dismount => DismountDustAt + DustSeconds,
                     MountChangeKind.Thrown or _ => MathF.Max(FlightSeconds + DownSeconds, RearSeconds + FleeSeconds),
                 };
             entry.Stood |= entry.Kind == MountChangeKind.Thrown && acted && age >= FlightSeconds;
@@ -145,8 +148,8 @@ internal sealed class MountChange
 
     private static MountChangeSample Moved(in Entry entry, float age) => entry.Kind switch
     {
-        MountChangeKind.Mount => Saddled(in entry, age / MountSeconds, age),
-        MountChangeKind.Dismount => Dismounted(in entry, age / DismountSeconds, age),
+        MountChangeKind.Mount => Saddled(in entry, MathF.Min(1f, age / MountSeconds), age),
+        MountChangeKind.Dismount => Dismounted(in entry, MathF.Min(1f, age / DismountSeconds), age),
         MountChangeKind.Thrown or _ => Thrown(in entry, age),
     };
 
@@ -173,7 +176,7 @@ internal sealed class MountChange
         Sitting: false,
         Rear: 0f,
         Run: 0f,
-        Dust: (age - (DismountSeconds * 0.7f)) / DustSeconds);
+        Dust: (age - DismountDustAt) / DustSeconds);
 
     private static MountChangeSample Thrown(in Entry entry, float age)
     {

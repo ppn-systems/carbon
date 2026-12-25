@@ -48,7 +48,7 @@ public sealed class MountLookTests
         MountStage stage = new();
         MountScene scene = stage.Frame(MountStage.Mount(item), 10f);
         HeadlessGeometry front = new(MountStage.ArtPixel);
-        stage.Presenter.DrawFront(front.Batch, in scene);
+        MountPresenter.DrawFront(front.Batch, in scene);
 
         HashSet<(int X, int Y)> leg = MountStage.Cells(MountStage.Figure(Hero, in scene, VectorBoneId.LegRight), MountStage.Foot);
         int lowest = leg.Max(c => c.Y);
@@ -65,7 +65,7 @@ public sealed class MountLookTests
             MountStage stage = new();
             MountScene scene = stage.Frame(MountStage.Mount(442U), 10f, direction);
             HeadlessGeometry front = new(MountStage.ArtPixel);
-            stage.Presenter.DrawFront(front.Batch, in scene);
+            MountPresenter.DrawFront(front.Batch, in scene);
             HashSet<(int X, int Y)> head = MountStage.Cells(MountStage.Figure(Hero, in scene, VectorBoneId.Head), MountStage.Foot);
 
             int covered = head.Count(MountStage.Cells(front, MountStage.Foot).Contains);
@@ -155,8 +155,8 @@ public sealed class MountLookTests
         for (ulong rider = 1UL; rider <= 20UL; rider++)
         {
             MountScene scene = stage.Frame(MountStage.Mount(440U + (uint)(rider % 3UL)), 10f, rider: rider);
-            stage.Presenter.DrawBehind(geometry.Batch, in scene);
-            stage.Presenter.DrawFront(geometry.Batch, in scene);
+            MountPresenter.DrawBehind(geometry.Batch, in scene);
+            MountPresenter.DrawFront(geometry.Batch, in scene);
         }
 
         geometry.VertexCount.Should().BeLessThanOrEqualTo(18000);
@@ -169,8 +169,8 @@ public sealed class MountLookTests
         {
             Vector2 velocity = frame / 120 % 2 == 0 ? Vector2.Zero : new Vector2(360f, 0f);
             MountScene scene = stage.Frame(mounts[(int)(rider % 3UL)], time, s_views[(int)(rider % 3UL)], velocity, rider: rider);
-            stage.Presenter.DrawBehind(geometry.Batch, in scene);
-            stage.Presenter.DrawFront(geometry.Batch, in scene);
+            MountPresenter.DrawBehind(geometry.Batch, in scene);
+            MountPresenter.DrawFront(geometry.Batch, in scene);
         }
     }
 

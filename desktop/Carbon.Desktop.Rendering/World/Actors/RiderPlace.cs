@@ -43,8 +43,7 @@ internal readonly record struct RiderPlace(Vector2 Foot, string? Clip, float Til
         // The rider follows the back a moment late, but never comes further than a unit off the seat.
         float back = Math.Clamp(input.BackLate, input.BackNow - BounceSlack, input.BackNow + BounceSlack);
         float lean = input.Carries && input.Galloping && side ? sign * RiderSeat.GallopLean : 0f;
-        float scale = input.Mount.Behind.WorldHeight / input.Mount.Behind.DesignHeight;
-        Vector2 seat = input.Ground + (RiderSeat.Of(input.Mount, input.View, input.Mirrored) * scale) + new Vector2(0f, back + dip);
+        Vector2 seat = input.Ground + RiderSeat.Of(input.Mount, input.View, input.Mirrored) + new Vector2(0f, back + dip);
         Vector2 foot = Vector2.Lerp(input.Ground, RiderSeat.FootUnder(seat, lean), seated) - new Vector2(0f, input.Change?.Hop ?? 0f);
 
         bool thrown = input.Change is { Kind: MountChangeKind.Thrown };

@@ -26,7 +26,7 @@ using Carbon.Desktop.Rendering.World.Terrain;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws the local player: the figure, what it rides or wades in, and what surrounds it (SRP).</summary>
-internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountPresenter mounts)
+internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -102,7 +102,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         }
 
         bool suppressWade = isFlying || footing.ClearOfWater;
-        RiderMoment rider = new(LocalActorTrackKey, footing.Mount, footPos + jumpOffset, dir8, velocity, action.IsActive || world.AttackSwingTimer > 0f, localVfx, !downed && !isFlying && !hull.IsAboard);
+        RiderMoment rider = new(LocalActorTrackKey, footing.Mount, footPos + jumpOffset, dir8, velocity, action.IsActive || world.AttackSwingTimer > 0f, localVfx, !downed && !isFlying && footing.CanGetOnOrOff);
         MountScene mounted = mounts.Prepare(in rider, feel, batch.MinLineThickness > 0f, animTime);
         if (!isNorm && mounted.RiderClip is { } riderClip)
         {
@@ -111,7 +111,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
         if (mounted.Mount is not null)
         {
-            mounts.DrawBehind(batch, in mounted);
+            MountPresenter.DrawBehind(batch, in mounted);
         }
         else if (hull.IsAboard)
         {
@@ -270,7 +270,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         }
 
         BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
-        mounts.DrawFront(batch, in mounted);
+        MountPresenter.DrawFront(batch, in mounted);
     }
 
     // Prompt #19: the local player's worn armour shows its forge sheen and enchant aura on the rig.

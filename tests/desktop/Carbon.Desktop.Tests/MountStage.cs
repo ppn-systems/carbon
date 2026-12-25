@@ -28,9 +28,9 @@ internal sealed class MountStage
     public static readonly ImpactFeelOptions Full = ImpactFeelOptions.Default;
     public static readonly ImpactFeelOptions Reduced = new(ReduceMotion: true);
 
-    public MountStage() => this.Presenter = new MountPresenter(Art, new ActorAnimationTracker());
+    public MountStage() => this.Presenter = new MountChoreography(Art, new ActorAnimationTracker());
 
-    public MountPresenter Presenter { get; }
+    public MountChoreography Presenter { get; }
 
     public static Vector2 Foot => new(200f, 200f);
 
@@ -58,8 +58,8 @@ internal sealed class MountStage
     public HeadlessGeometry Draw(in MountScene scene)
     {
         HeadlessGeometry geometry = new(ArtPixel);
-        this.Presenter.DrawBehind(geometry.Batch, in scene);
-        this.Presenter.DrawFront(geometry.Batch, in scene);
+        MountPresenter.DrawBehind(geometry.Batch, in scene);
+        MountPresenter.DrawFront(geometry.Batch, in scene);
         return geometry;
     }
 

@@ -9,6 +9,7 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Items.Catalog;
+using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -19,7 +20,8 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// the markers, the presenters for the figure, so both agree.
 /// </summary>
 /// <param name="Foot">The point of the ground under the figure.</param>
-/// <param name="Radius">The collider radius, or the animal's when riding.</param>
+/// <param name="Radius">The radius on the ground: the collider's, or the animal's when riding.</param>
+/// <param name="BodyRadius">The figure's own radius, riding or not.</param>
 /// <param name="Height">The height for the sun shadow: the rig's, or the animal's when riding.</param>
 /// <param name="Jump">Height above the ground.</param>
 /// <param name="Hull">The boat aboard, if any.</param>
@@ -29,6 +31,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal readonly record struct ActorFooting(
     Vector2 Foot,
     float Radius,
+    float BodyRadius,
     float Height,
     float Jump,
     BoatRenderer.Hull Hull,
@@ -46,6 +49,12 @@ internal readonly record struct ActorFooting(
 
     /// <summary>Whether the actor stands on the ground itself, or rides something that does, so a shadow falls there.</summary>
     public bool IsGrounded => !this.Hull.IsAboard && !(this.Wade.IsWading && !this.ClearOfWater);
+
+    /// <summary>Whether the tile under the actor holds water, from the first one on, before any depth shows.</summary>
+    public bool OnWaterTile { get; init; }
+
+    /// <summary>Whether an actor here can get on or off an animal: nobody does in a boat or in water.</summary>
+    public bool CanGetOnOrOff => !this.Hull.IsAboard && !this.Wade.IsWading && !this.OnWaterTile;
 
     /// <summary>The footing of the local player; <see langword="false"/> when the entity is not the local player.</summary>
     public static bool TryLocal(IWorldReadModel world, Entity entity, IVectorArtLibrary? art, bool previewDowned, float animTime, out ActorFooting footing)
@@ -84,7 +93,7 @@ internal readonly record struct ActorFooting(
             ? RestMode.None
             : world.LocalPlayerRestMode;
         Vector2 foot = new(position.X, position.Y + radius);
-        footing = new ActorFooting(foot, mount?.ShadowRadius ?? radius, mount?.Behind.WorldHeight ?? height, jump, hull, wade, mount, rest);
+        footing = new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, hull, wade, mount, rest) { OnWaterTile = world.ChunkWorld.GetWaterTierAt(position) != WaterDepthTier.Dry };
         return true;
     }
 
@@ -106,7 +115,7 @@ internal readonly record struct ActorFooting(
             ? MountRiding.ArtUnder(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : null;
         Vector2 foot = new(remote.Position.X, remote.Position.Y + radius);
-        return new ActorFooting(foot, mount?.ShadowRadius ?? radius, mount?.Behind.WorldHeight ?? height, jump, hull, wade, mount, RestMode.None);
+        return new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, hull, wade, mount, RestMode.None) { OnWaterTile = world.ChunkWorld.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry };
     }
 
     /// <summary>The rig a replicated actor is drawn with, and the colours of a player's look.</summary>

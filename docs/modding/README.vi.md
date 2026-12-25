@@ -126,7 +126,7 @@ Thú cưỡi gồm một vật phẩm và hình một con vật; không phải s
 
 3. Vẽ hai rig. `file` được vẽ trước người cưỡi, `frontFile` vẽ sau (nhìn ngang là cổ, bờm và đầu; nhìn trước là ngực, cổ và đầu; nhìn sau là mông và đuôi).
    - `frontFile` ghi `file` vào `animationsFrom`, và cả hai có cùng `bonePivots`.
-   - `file` có các clip `idle`, `walk`, `run` và `rest` (gặm cỏ hoặc thở dốc). `walk` và `run` có `strideLength`; `run` cho chân chạm đất ở 0, 0.12, 0.30 và 0.42 của chu kỳ (cặp sau rồi cặp trước).
+   - `file` có các clip `idle`, `walk`, `run` và `rest` (gặm cỏ hoặc thở dốc); thú thiếu `idle`, `walk` hoặc `run` bị từ chối. `walk` và `run` có `strideLength`; `run` cho chân chạm đất ở 0, 0.12, 0.30 và 0.42 của chu kỳ (cặp sau rồi cặp trước).
    - `seat` là điểm hông người cưỡi tựa vào, theo từng góc nhìn, ở phía trên chân con vật (`y` nhỏ hơn 0).
    - Bone: `legLeft`, `legRight` (chân sau), `armBack`, `armFront` (chân trước), `body`, `head`, `tail`, `headgear` (tai), `aura` (mắt), `cape` (lưỡi).
    - Mọi đa giác phải lồi. Con vật có sẵn dùng tối đa 26 hình khi nhìn ngang, tính cả hai rig.
