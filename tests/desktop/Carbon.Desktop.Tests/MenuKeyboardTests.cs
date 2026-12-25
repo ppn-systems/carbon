@@ -10,6 +10,9 @@ using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Scenes;
 using FluentAssertions;
 using Silk.NET.Input;
+using NSubstitute;
+using Carbon.Graphics.Windowing.Input;
+using System;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -230,7 +233,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         scene.SelectHubView(SettingsPage.Audio);
 
         this.PressOn(scene, Key.Tab);
-        this.PressOn(scene, Key.Left);
+        _input.EditingKeyTyped += Raise.Event<Action<EditingKeyPress>>(new EditingKeyPress(EditingKey.Left));
 
         scene.PageFocus.Should().Be(0);
         settings.Audio.MasterVolume.Should().Be(45);

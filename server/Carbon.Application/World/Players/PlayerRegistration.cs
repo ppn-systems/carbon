@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.Achievements;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Replication;
@@ -14,7 +12,6 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerRegistration(
     PlayerRegistry players,
     HeldCharacterSettlement settlement,
-    Func<AchievementLedger?> achievements,
     WarfieldService warfield,
     AoiReplicator replication)
 {
@@ -24,7 +21,6 @@ internal sealed class PlayerRegistration(
         PetStable.AdmitLocked(state, character.Pets);
         players.Add(state);
         settlement.RestoreGoldRoom(state);
-        achievements()?.SetCreative(character.Id, state.IsCreative);
         warfield.AttachWarFighterLocked(state);
         replication.Track(connectionId);
     }

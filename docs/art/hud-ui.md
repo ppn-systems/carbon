@@ -44,7 +44,7 @@ One contract for every in-world window (`HudModalKind`), held by `WindowKeyboard
 4. **Enter** presses the focused control with one whole click at its centre, through the same handler as the mouse. The focus drops when the window, page or dialog changes, or another control takes its place. Tab skips an item slot whose single click picks up or moves the stack (inventory, chest, furnace, guild vault); trade cells only stage, so they take focus. Without focus it confirms a dialog, except one that destroys or spends (dropping an item, removing a friend or guild member, leaving or disbanding a guild, spending points): that one needs the button focused. On the death screen it takes the free respawn, once the screen listens (HUD frames rule 6).
 5. **A text field** keeps its keys: Tab, Enter and the drop key do nothing else while you type.
 
-A window adds its controls in its `CollectFocus`, from the same rectangles it draws and hit-tests. While a control has the focus, windows take the pointer to be at its centre, so hover looks and item cards follow the keyboard until the pointer moves. The audio sliders take their value from where they are clicked, so Tab skips them. The Mods page of the pause menu is a picker of two lists and moves its own focus, as the menu lists do ([menu-ui.md](menu-ui.md), rule 6).
+A window adds its controls in its `CollectFocus`, from the same rectangles it draws and hit-tests. While a control has the focus, windows take the pointer to be at its centre, so hover looks and item cards follow the keyboard until the pointer moves. An audio slider is a Tab stop too: Left and Right move the focused one by one step and Enter does nothing on it. The Mods page of the pause menu is a picker of two lists and moves its own focus, as the menu lists do ([menu-ui.md](menu-ui.md), rule 6).
 
 ### The chat line
 
@@ -65,6 +65,23 @@ Every key is one table, `KeyBindings`: the input controller polls it, the Contro
 3. **Defaults**: the nine skill slots are Ctrl+1 to Ctrl+9, and plain 1 to 9 pick the hotbar slot. Shift changes no binding, so sprinting and picking a slot work together. A Ctrl binding never stops the walk: the four movement keys keep working with Ctrl held.
 4. **Controls page**: click a row and press a key; Esc keeps the old one, Delete clears it. A key already in use swaps places, and both rows are marked. "Reset to defaults" restores all.
 5. **Locale text** never spells a key. It writes `{key_<id>}`, such as `{key_interact}`, and `LocaleFileStructureTests` refuses a fixed key in brackets.
+
+### Whose a mouse press is
+
+For each button the first of these has it, decided once a frame in `PressOwners`, when the button goes down, and kept until it is let go:
+
+1. An open window or menu under the pointer. A press beside an open window goes to that window too (it may close, or drop what is carried), never to the world.
+2. A plate drawn over the world under the pointer, on the left, right and middle buttons. Each plate answers for the rectangles it draws; one with nothing to press (player frame, trackers of quests, bounties and recipes, clock) takes nothing.
+3. The action bound to the button, other than Attack on the left one.
+4. The button's own meaning in the world.
+
+Exceptions:
+
+- Over a window the middle button keeps its action, unless the window uses the button itself (the world map).
+- A ping bound to a mouse button still pings on the minimap and the world map.
+- The two side buttons are never the pointer's, and keys do not depend on it.
+- With no action on the right button, a right press puts an armed build tool away anywhere but on the hotbar.
+- A left press beside the open effect details or the chat's name menu closes them.
 
 The Controls page at 1280x720, [English above Vietnamese](hud-ui/controls-page.jpg).
 

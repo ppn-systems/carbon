@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
@@ -49,6 +50,10 @@ internal sealed class GuildWarWidget
         float height = war.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting or GuildWarPhase.Ended ? FieldHeight : ShortHeight;
         return new RectangleF(MathF.Floor((viewportWidth - Width) * 0.5f), HudColumnLayout.TopMargin, Width, height);
     }
+
+    /// <summary>Whether <paramref name="point"/> is on the panel, which is drawn while there is a war.</summary>
+    public static bool Covers([NotNullWhen(true)] GuildWarView? war, int viewportWidth, Vector2 point) =>
+        war is not null && Rect(viewportWidth, war).Contains(point);
 
     /// <summary>Gets the panel's place in the top stack, the renown line under an ended war included.</summary>
     public static TopCard CardOf(GuildWarView war) => new(

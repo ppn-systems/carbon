@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using System;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Social;
@@ -23,6 +25,18 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     public int Count => _count;
 
     internal override void Prepare(in HudStep step) => _count = PlayerTargetWidget.Resolve(step.World, surface.State.PlayerTargets, _targets);
+
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        (Vector2 point, _) = surface.ToCanvas(mouse, windowWidth);
+        if (surface.State.IsSingleplayer || _count == 0)
+        {
+            return PlateKind.None;
+        }
+
+        RectangleF card = PlayerTargetWidget.CardRect(surface.LeftColumn.TargetTop);
+        return new RectangleF(card.X, card.Y, card.Width, PlayerTargetWidget.HeightOf(_count)).Contains(point) ? PlateKind.Plate : PlateKind.None;
+    }
 
     /// <summary>Enables the icons the latest friends, guild and party allow on the focused player.</summary>
     public void UpdateActions(ISocialSession social)

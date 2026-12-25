@@ -58,6 +58,22 @@ public sealed class MinimapElement : HudElementView
         _banner.DrawText(spriteBatch, f.Fonts, f.World, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, _surface.TopStack.SideTop);
     }
 
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        if (this.TryHitTestMinimap(mouse, windowWidth))
+        {
+            return PlateKind.Radar;
+        }
+
+        (Vector2 point, int width) = _surface.ToCanvas(mouse, windowWidth);
+        bool shown = _surface.Settings.Display.ShowMinimap;
+        return _exploration.Map.Way.TryGetTarget(out _) &&
+            (MinimapNavigationBanner.GetRect(width, shown, _surface.TopStack.SideTop).Contains(point) ||
+             MinimapNavigationBanner.GetCloseRect(width, shown, _surface.TopStack.SideTop).Contains(point))
+            ? PlateKind.Plate
+            : PlateKind.None;
+    }
+
     /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
     public bool TryHandleMinimapNavigationBannerClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
     {

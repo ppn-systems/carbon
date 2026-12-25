@@ -18,16 +18,12 @@ internal sealed class BuildGesture(IWorldSession session, HudOverlayRenderer hud
     private BuildPaletteState Palette => hud.State.BuildPalette;
 
     /// <summary>Turns the blueprint in hand, when the rotate key was pressed with one.</summary>
-    /// <returns>Whether it turned, and so took this frame's key.</returns>
-    public bool TryRotate(bool pressed)
+    public void Rotate(bool pressed)
     {
-        if (!pressed || !(this.IsPlacing || session.TryGetHeldKit(out _)))
+        if (pressed && (this.IsPlacing || session.TryGetHeldKit(out _)))
         {
-            return false;
+            this.Palette.RotateClockwise();
         }
-
-        this.Palette.RotateClockwise();
-        return true;
     }
 
     /// <summary>Builds what a drag let go of now covers.</summary>
