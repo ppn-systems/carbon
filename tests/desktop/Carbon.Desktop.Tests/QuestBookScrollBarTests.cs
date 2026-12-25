@@ -66,7 +66,8 @@ public sealed class QuestBookScrollBarTests : IDisposable
         _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
         _fonts = new GameFontSet(_font);
         _world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "monsters", "progression", "quests"));
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
     }
 
     public void Dispose()
