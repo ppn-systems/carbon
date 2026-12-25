@@ -136,7 +136,7 @@ public sealed class CompiledItemVectorArt
             }
 
             Consider(shape.P0);
-            if (shape.Kind == VectorShapeKind.Capsule)
+            if (shape.Kind is VectorShapeKind.Capsule or VectorShapeKind.Line)
             {
                 Consider(shape.P1);
             }

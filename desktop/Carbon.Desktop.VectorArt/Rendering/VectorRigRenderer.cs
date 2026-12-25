@@ -158,7 +158,9 @@ public static class VectorRigRenderer
         ArmLayer under = ArmLayer.Under(raisedFront, raisedBack);
 
         // A shoulder weapon or a sword on the back lies under the head; from behind, anything else is hidden by the body.
-        bool underHead = isModularHuman && restWeight > 0.5f && HeldRest.GoesBehindHead(rest, view);
+        // A rod stays under the head with a line out too, so that no part of it ever crosses a face.
+        bool underHead = isModularHuman && ((rest == HeldRestStyle.Rod && view != RigView.Back)
+            || (restWeight > 0.5f && HeldRest.GoesBehindHead(rest, view)));
         bool behindBody = isNorth && !underHead;
         bool onBack = underHead && rest == HeldRestStyle.Sword;
         ColorRgba fist = isModularHuman && !onBack ? HitFlash.Apply(look.Skin, hitFlash) : default;
@@ -234,6 +236,17 @@ public static class VectorRigRenderer
             if (underHead && equippedItem is not null)
             {
                 tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle);
+                if (rest == HeldRestStyle.Rod)
+                {
+                    // The long rod reaches past the shoulder: the head goes back over it.
+                    for (int i = ground; i < shapes.Length; i++)
+                    {
+                        if (shapes[i].Bone is VectorBoneId.Head or VectorBoneId.Headgear)
+                        {
+                            RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(i, 1), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays);
+                        }
+                    }
+                }
             }
 
             if (showsHead && person is null)
