@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Progression.Quests;
@@ -14,6 +15,14 @@ internal static class QuestOffer
     {
         ArgumentNullException.ThrowIfNull(world);
         return TurnIn(world, npcNetworkId) == QuestVerdict.Allowed;
+    }
+
+    /// <summary>Whether the current quest can be handed in wherever the player stands, so never one that is told to its character.</summary>
+    public static bool IsReady(IWorldQuestView world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        CharacterQuest quest = Place(world.Quest);
+        return QuestChainRules.MayTurnIn(world.Quests, in quest, besideNpc: false) == QuestVerdict.Allowed;
     }
 
     public static bool CanAccept(IWorldReadModel world)
@@ -45,10 +54,33 @@ internal static class QuestOffer
         return verdict == QuestVerdict.NotBesideNpc ? "quest.talk_hint" : verdict == QuestVerdict.GoalNotMet ? "quest.need_goal" : null;
     }
 
+    /// <summary>The archetype of the character the player talks to, or 0 when the book was opened with its key.</summary>
+    public static int SpeakerOf(IWorldReadModel world, ulong npcNetworkId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (npcNetworkId == 0UL)
+        {
+            return 0;
+        }
+
+        // Indexed: enumerating the interface would allocate an enumerator on every frame.
+        IReadOnlyList<RemoteEntityView> entities = world.RemoteEntities;
+        for (int i = 0; i < entities.Count; i++)
+        {
+            RemoteEntityView entity = entities[i];
+            if (entity.NetworkId == npcNetworkId)
+            {
+                return entity.ArchetypeId;
+            }
+        }
+
+        return 0;
+    }
+
     private static QuestVerdict TurnIn(IWorldReadModel world, ulong npcNetworkId)
     {
         CharacterQuest quest = Place(world.Quest);
-        int speaker = QuestLetter.SpeakerOf(world, npcNetworkId);
+        int speaker = SpeakerOf(world, npcNetworkId);
         bool besideNpc = speaker != 0 && world.IsQuestGoalNpc((ushort)speaker);
         return QuestChainRules.MayTurnIn(world.Quests, in quest, besideNpc);
     }

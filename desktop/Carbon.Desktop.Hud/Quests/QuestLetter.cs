@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -50,7 +49,7 @@ internal sealed class QuestLetter
         RectangleF line = QuestWindowLayout.RewardCells(in panel);
         _reward.Fill(in f, quest, in line);
         _reward.DrawSkin(in f, quest, in line);
-        if (SpeakerOf(f.World, npcNetworkId) != 0)
+        if (QuestOffer.SpeakerOf(f.World, npcNetworkId) != 0)
         {
             RectangleF portrait = QuestWindowLayout.Portrait(in panel);
             f.Skin.DrawFill(f.SpriteBatch, in portrait, UiPalette.GlassCell);
@@ -78,7 +77,7 @@ internal sealed class QuestLetter
     public void DrawGeometry(in HudWindowFrame f, ulong npcNetworkId, in RectangleF panel)
     {
         _reward.Cells.DrawGeometry(in f);
-        int speaker = SpeakerOf(f.World, npcNetworkId);
+        int speaker = QuestOffer.SpeakerOf(f.World, npcNetworkId);
         if (speaker == 0 || f.Art is not { } art || !art.TryGetNpc((ushort)speaker, out CompiledVectorRig? rig))
         {
             return;
@@ -94,7 +93,7 @@ internal sealed class QuestLetter
         BitmapFont font = f.Font;
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
-        RectangleF words = QuestWindowLayout.Words(in panel, SpeakerOf(f.World, npcNetworkId) != 0);
+        RectangleF words = QuestWindowLayout.Words(in panel, QuestOffer.SpeakerOf(f.World, npcNetworkId) != 0);
         string title = GameText.Get(_titleKey.Get(quest.Id, static id => "quest." + id + ".title"));
         UiText.DrawTruncatedOutlinedString(f.SpriteBatch, font, title, new Vector2(words.X, words.Y), words.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
         string text = _text.Get((quest.Id, version), static k => BodyText(k.Id));
@@ -130,29 +129,6 @@ internal sealed class QuestLetter
         {
             _reward.Cells.HideCard();
         }
-    }
-
-    /// <summary>The archetype of the character the player talks to, or 0 when the book was opened with its key.</summary>
-    public static int SpeakerOf(IWorldReadModel world, ulong npcNetworkId)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        if (npcNetworkId == 0UL)
-        {
-            return 0;
-        }
-
-        // Indexed: enumerating the interface would allocate an enumerator on every frame.
-        IReadOnlyList<RemoteEntityView> entities = world.RemoteEntities;
-        for (int i = 0; i < entities.Count; i++)
-        {
-            RemoteEntityView entity = entities[i];
-            if (entity.NetworkId == npcNetworkId)
-            {
-                return entity.ArchetypeId;
-            }
-        }
-
-        return 0;
     }
 
     // A finished quest is full; a talk quest counts only when it is handed in.
