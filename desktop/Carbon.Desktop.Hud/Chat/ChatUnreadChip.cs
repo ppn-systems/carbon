@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -115,7 +114,7 @@ internal sealed class ChatUnreadChip
     internal int Format(Span<char> digits)
     {
         int unread = this.Unread;
-        return unread > 0 && unread.TryFormat(digits, out int written, provider: CultureInfo.InvariantCulture) ? written : 0;
+        return unread > 0 ? GameText.Numbers.Quantity(unread, digits) : 0;
     }
 
     private void Layout(BitmapFont font, ReadOnlySpan<char> digits, in RectangleF panel, out RectangleF chip, out RectangleF cap)

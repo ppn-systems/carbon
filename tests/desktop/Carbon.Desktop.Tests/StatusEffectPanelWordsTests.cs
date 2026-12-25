@@ -89,7 +89,7 @@ public sealed class StatusEffectPanelWordsTests
             : found;
     }
 
-    private static string Text(float value) => value.ToString("F2", CultureInfo.InvariantCulture);
+    private static string Text(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private static string PanelLines(StatusEffectDefinition definition, byte level, float number)
     {

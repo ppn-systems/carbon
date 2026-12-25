@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.ItemCells;
@@ -105,9 +104,9 @@ internal sealed class LuckyWheelShowcase
         LuckyWheelWords.Center(
             in f, LuckyWheelPrize.Name(f.World, wedge), in card, under + 20f,
             ItemRarityColors.GetTitle(LuckyWheelPrize.Rarity(f.World.Items.Rules, wedge)), UiMetrics.TitleScale);
-        Span<char> amount = stackalloc char[24];
+        Span<char> amount = stackalloc char[NumberText.MaxLength + 1];
         amount[0] = 'x';
-        _ = wedge.Amount.TryFormat(amount[1..], out int digits, "N0", CultureInfo.InvariantCulture);
+        int digits = GameText.Numbers.Quantity(wedge.Amount, amount[1..]);
         LuckyWheelWords.Center(in f, amount[..(digits + 1)], in card, under + 50f, UiPalette.TextWarm);
         LuckyWheelWords.Center(
             in f, ItemRarityColors.GetName(LuckyWheelPrize.Rarity(f.World.Items.Rules, wedge)), in card, under + 76f, UiPalette.TextMuted);

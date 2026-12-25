@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -135,8 +134,9 @@ internal sealed class ConstructionSiteRenderer
         if (idx >= 0)
         {
             int tailLen = template.Length - idx - Placeholder.Length;
+            int digits;
             if (idx + 11 + tailLen <= buffer.Length &&
-                percent.TryFormat(buffer[idx..], out int digits, provider: CultureInfo.InvariantCulture))
+                (digits = GameText.Numbers.Quantity(percent, buffer[idx..])) > 0)
             {
                 template.AsSpan(0, idx).CopyTo(buffer);
                 template.AsSpan(idx + Placeholder.Length).CopyTo(buffer[(idx + digits)..]);

@@ -162,7 +162,7 @@ public sealed class SyncedItemCatalog
 
         return this.TryGet(itemId, out ItemCatalogEntry? item) && item.Name.Length > 0
             ? (item.Code.Length > 0 ? GameText.ItemName(item.Code, item.Name) : item.Name)
-            : GameText.Format("item.unknown", new TextArg("id", itemId));
+            : GameText.Format("item.unknown", TextArg.Ungrouped("id", itemId));
     }
 
     /// <summary>Returns the maximum stack size of an item (1 when unknown).</summary>

@@ -4,7 +4,6 @@ using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
@@ -283,10 +282,10 @@ internal sealed class SkillTooltipBuilder
         }
 
         _lines.Add(new UiTextLine(
-            GameText.Format("hud.skills.tip_need", new TextArg("power", PowerNumberFormatter.FormatCompact(power)), new TextArg("tn", PowerNumberFormatter.FormatCompact(potential))),
+            GameText.Format("hud.skills.tip_need", TextArg.Compact("power", power), TextArg.Compact("tn", potential)),
             UiPalette.TextMuted));
         _lines.Add(new UiTextLine(
-            GameText.Plural("hud.skills.tip_train_time", scrolls, new TextArg("time", PowerNumberFormatter.FormatDuration(seconds)), new TextArg("scrolls", scrolls)),
+            GameText.Plural("hud.skills.tip_train_time", scrolls, new TextArg("time", DurationTextFormatter.Format(seconds)), new TextArg("scrolls", scrolls)),
             UiPalette.TextMuted));
     }
 

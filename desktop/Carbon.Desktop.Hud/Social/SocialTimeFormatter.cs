@@ -26,7 +26,7 @@ internal static class SocialTimeFormatter
 
     public static string LevelAndClass(ulong power, byte classId)
     {
-        string pw = GameText.Format("hud.power_short", new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(power)));
+        string pw = GameText.Format("hud.power_short", TextArg.Compact("power", power));
         HeroArchetypeClass archetype = (HeroArchetypeClass)classId;
         return archetype is HeroArchetypeClass.Vanguard or HeroArchetypeClass.Ranger or HeroArchetypeClass.Arcanist
             ? $"{pw} · {ClassName(classId)}"

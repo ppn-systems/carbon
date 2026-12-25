@@ -104,7 +104,7 @@ public sealed class SyncedFoodCatalog
         return GameText.Format("food.tooltip_perishable", new TextArg("nutrition", nutrition), new TextArg("time", FormatDuration(seconds)));
     }
 
-    /// <summary>Formats a duration as <c>"1h 05m"</c>, <c>"12m"</c> or <c>"45s"</c>.</summary>
+    /// <summary>Formats a duration in up to two units, as <c>"1h 5m"</c>, <c>"11m 30s"</c> or <c>"45s"</c> in English.</summary>
     /// <param name="seconds">Duration in seconds.</param>
     /// <returns>The formatted duration.</returns>
     public static string FormatDuration(float seconds) => DurationTextFormatter.Format(seconds);

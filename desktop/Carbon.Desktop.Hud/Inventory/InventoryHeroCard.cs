@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
@@ -94,10 +92,10 @@ internal sealed class InventoryHeroCard
             new TextArg("hp", (long)MathF.Ceiling(world.LocalPlayerHealth)),
             new TextArg("max_hp", (long)MathF.Ceiling(world.LocalPlayerMaxHealth)));
         string attack = _attack.Get(((int)MathF.Round(now.AttackMultiplier * 100f), GameText.Current.Version), static k =>
-            string.Create(CultureInfo.InvariantCulture, $"{k.Attack}%"));
-        string defense = _defense.Get(((int)MathF.Round(now.Defense), GameText.Current.Version), static k => k.Defense.ToString(CultureInfo.InvariantCulture));
+            GameText.Numbers.Percent(k.Attack, 0));
+        string defense = _defense.Get(((int)MathF.Round(now.Defense), GameText.Current.Version), static k => GameText.Numbers.Quantity(k.Defense));
         string crit = _crit.Get((now.CritChance, GameText.Current.Version), static k =>
-            string.Create(CultureInfo.InvariantCulture, $"{k.Crit * 100f:0.#}%"));
+            GameText.Numbers.Percent(k.Crit * 100f, 1));
 
         DrawValue(spriteBatch, fonts, health, in card, 0);
         DrawValue(spriteBatch, fonts, attack, in card, 1);
@@ -106,7 +104,7 @@ internal sealed class InventoryHeroCard
     }
 
     private string Power(IWorldReadModel world) => _power.Get((world.LocalPlayerPower, GameText.Current.Version), static k =>
-        GameText.Format("hud.power_short", new TextArg("power", PowerNumberFormatter.FormatExact(k.Power))));
+        GameText.Format("hud.power_short", new TextArg("power", k.Power)));
 
     private static float DiamondLeft(in RectangleF card) => card.X + MathF.Floor(card.Width * 0.5f);
 
