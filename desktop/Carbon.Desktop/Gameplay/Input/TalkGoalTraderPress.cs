@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
@@ -32,7 +31,7 @@ internal sealed class TalkGoalTraderPress(IWorldSession session, TradeInteractio
             if (npc.NetworkId == trader)
             {
                 return session.IsQuestGoalNpc(npc.ArchetypeId) &&
-                    Vector2.DistanceSquared(player, npc.Position) <= StationReach.NpcPx * StationReach.NpcPx &&
+                    NpcServices.IsInClickReach(player, npc.Position) &&
                     windows.TryOpen(new InteractionTarget(InteractionKind.Quest, npc.Position, npc.NetworkId, 0, 0));
             }
         }

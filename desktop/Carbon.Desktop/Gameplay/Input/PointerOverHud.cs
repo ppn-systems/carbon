@@ -13,7 +13,7 @@ internal sealed class PointerOverHud(IWorldSession session, HudOverlayRenderer h
         press.HudShown &&
         (hud.BuildPalette.IsOverBuildPalette(press.Input.MouseScreenPosition, press.Width, press.Height) ||
          hud.StatusStrip.IsOverStatusStrip(session, press.Input.MouseScreenPosition, press.Width) ||
-         hud.Hotbar.TryHitTestHotbar(press.Input.MouseScreenPosition, press.Width, press.Height, out _) ||
-         hud.SkillBar.TryHitTestSkill(session, press.Input.MouseScreenPosition, press.Width, press.Height, out _) ||
+         hud.Hotbar.IsOverHotbar(press.Input.MouseScreenPosition, press.Width, press.Height) ||
+         hud.SkillBar.IsOverSkillBar(session, press.Input.MouseScreenPosition, press.Width, press.Height) ||
          hud.MinimapPanel.TryHitTestMinimap(press.Input.MouseScreenPosition, press.Width));
 }

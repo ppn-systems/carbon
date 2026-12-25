@@ -176,6 +176,10 @@ public sealed partial class WorldGameplaySceneInputTests
         ToolOnTalkGoal,
         /// <summary>Creative mode, a wall under the cursor, the ping bound to the middle button.</summary>
         PingButtonOnWall,
+        /// <summary>Creative mode, a wall under the hotbar's plate between two slots.</summary>
+        HotbarGap,
+        /// <summary>Creative mode, a wall under the border of the skill bar's plate.</summary>
+        SkillBarBorder,
     }
 
     /// <summary>How the button acts.</summary>
@@ -272,6 +276,8 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.PingHeldOverSkillBar, "TryCastSkill(1,elsewhere)", "", "", "", Strike, "" },
         { PressOn.ToolOnTalkGoal, Demolish, "", "tool=None", "", "", "tool=None" },
         { PressOn.PingButtonOnWall, Strike, Strike, Demolish, "TryPing(x,y,Go)", Strike, StrikeAndDemolish },
+        { PressOn.HotbarGap, Strike, "", "", "", Strike, "" },
+        { PressOn.SkillBarBorder, Strike, "", "", "", Strike, "" },
     };
 
     [Theory]
@@ -577,6 +583,18 @@ public sealed partial class WorldGameplaySceneInputTests
                 _session.IsLocalPlayerCreative.Returns(true);
                 this.Wall(aim);
                 return s_ground;
+            case PressOn.HotbarGap:
+                _session.IsLocalPlayerCreative.Returns(true);
+                Vector2 gap = this.FindPoint(p => this.IsBetweenSlots(p + new Vector2(2f, 2f)));
+                this.Wall(_camera.ScreenToWorld(in gap));
+                return gap;
+            case PressOn.SkillBarBorder:
+                _session.IsLocalPlayerCreative.Returns(true);
+                _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
+                _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+                Vector2 border = this.FindPoint(p => this.IsOnSkillBarBorder(p + new Vector2(2f, 2f)));
+                this.Wall(_camera.ScreenToWorld(in border));
+                return border;
             case PressOn.HiddenHud:
                 Vector2 slot = this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
                 this.Hud.IsVisible = false;
@@ -675,6 +693,20 @@ public sealed partial class WorldGameplaySceneInputTests
         }
 
         return hit;
+    }
+
+    private bool IsBetweenSlots(Vector2 point)
+    {
+        HudOverlayRenderer hud = _scene.HudRenderer!;
+        Vector2 aside = new(8f, 0f);
+        return !hud.Hotbar.TryHitTestHotbar(point, 1280, 720, out _) &&
+            hud.Hotbar.TryHitTestHotbar(point - aside, 1280, 720, out _) && hud.Hotbar.TryHitTestHotbar(point + aside, 1280, 720, out _);
+    }
+
+    private bool IsOnSkillBarBorder(Vector2 point)
+    {
+        HudOverlayRenderer hud = _scene.HudRenderer!;
+        return hud.SkillBar.IsOverSkillBar(_fake, point, 1280, 720) && !hud.SkillBar.TryHitTestSkill(_fake, point, 1280, 720, out _);
     }
 
     private void OpenStatusDetails()

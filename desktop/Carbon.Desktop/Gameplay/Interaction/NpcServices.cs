@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Maps.Building;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
@@ -22,4 +24,8 @@ internal static class NpcServices
         : (capabilities & NpcCapabilities.Rift) != 0 ? InteractionKind.Rift
         : (capabilities & NpcCapabilities.LuckyWheel) != 0 ? InteractionKind.LuckyWheel
         : InteractionKind.None;
+
+    /// <summary>Gets whether a player at <paramref name="player"/> is near enough to click the NPC at <paramref name="npc"/>.</summary>
+    public static bool IsInClickReach(Vector2 player, Vector2 npc) =>
+        Vector2.DistanceSquared(player, npc) <= StationReach.NpcPx * StationReach.NpcPx;
 }
