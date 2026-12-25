@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Graphics.Batching.Sprites;
@@ -35,7 +34,7 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
         if (!this.Waits)
         {
             _widget.ReduceMotion = surface.Settings.Display.ReduceMotion;
-            _widget.Step(step.FrameDt, step.World as IAchievementSession, step.Covered || this.IsHeld);
+            _widget.Step(step.FrameDt, step.World.Achievements, step.Covered || this.IsHeld);
             if (surface.TopStack.IsEvicted(TopBanner.Achievement))
             {
                 _widget.Dismiss();

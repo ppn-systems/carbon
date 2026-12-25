@@ -22,9 +22,6 @@ internal sealed class VitalsClusterWidget
     /// <summary>Height of the vitals row.</summary>
     internal const float RowHeight = 30f;
 
-    /// <summary>Under this share of health the rim of the bar turns red and beats.</summary>
-    internal const float LowRimShare = 0.3f;
-
     private static readonly ColorRgba s_hitFlash = new(255, 240, 232);
     private static readonly ColorRgba s_lowRim = new(255, 59, 48);
     private static readonly ColorRgba s_lowFill = new(255, 214, 206);
@@ -48,7 +45,7 @@ internal sealed class VitalsClusterWidget
         CombatFeedbackTracker? feedback,
         float startX,
         float barsY,
-        float time,
+        float lowHealth,
         bool reduceMotion,
         bool reduceFlashes)
     {
@@ -64,8 +61,8 @@ internal sealed class VitalsClusterWidget
         RectangleF health = r.Hp;
         health = new RectangleF(health.X + _shake, health.Y, health.Width, health.Height);
         ColorRgba ghost = !reduceFlashes && hitAge < MeterSmoothing.HitFlashSeconds ? s_hitFlash : UiPalette.BorderActive;
-        bool low = raw.Hp < LowRimShare && world.LocalPlayerHealth > 0f;
-        float rise = low ? LowHealthBeat.Rise(LowHealthBeat.Alpha(time, reduceFlashes || reduceMotion)) : 0f;
+        bool low = lowHealth > 0f;
+        float rise = LowHealthBeat.Rise(lowHealth);
         ColorRgba rim = !low ? MeterPainter.Rim : s_lowRim with { A = (byte)(RimRest + ((255f - RimRest) * rise)) };
         MeterPainter.Draw(batch, in health, hp, display is null ? hp : Math.Max(display.HpGhost, hp), ghost, in MeterColors.Health, MeterPainter.NotchShare(world.LocalPlayerMaxHealth), rim);
         if (low)

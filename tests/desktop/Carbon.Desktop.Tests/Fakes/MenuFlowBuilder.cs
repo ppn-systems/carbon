@@ -21,7 +21,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// </summary>
 internal sealed class MenuFlowBuilder
 {
-    public IWorldSession Session { get; init; } = Substitute.For<IWorldSession>();
+    public IWorldSession Session { get; init; } = QuietWorld.For<IWorldSession>();
 
     public DesktopOptions Options { get; init; } = new();
 

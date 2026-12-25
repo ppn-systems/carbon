@@ -49,11 +49,11 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
 
     // The boss card sits under a hunt's card.
     public float WorldBossTop(IWorldReadModel world, int viewportWidth) =>
-        this.TreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudColumnLayout.Gap : 0f);
+        this.TreasureTrackerTop(viewportWidth) + (world.Treasure.View.IsShown ? TreasureTrackerWidget.Height + HudColumnLayout.Gap : 0f);
 
     // The quest card moves down while a hunt's or the boss's card shows above it.
     public float QuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
-        this.WorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? WorldBossWidget.HeightOf(world.WorldBoss.Phase) + HudColumnLayout.Gap : 0f);
+        this.WorldBossTop(world, viewportWidth) + (world.WorldBoss.View.IsShown ? WorldBossWidget.HeightOf(world.WorldBoss.View.Phase) + HudColumnLayout.Gap : 0f);
 
     /// <summary>Gets which pinned recipes and bounty rows end above the hotbar.</summary>
     public HudColumnFit Fit { get; } = new();
@@ -75,7 +75,7 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
     public HudColumnFit Arrange(IWorldReadModel world, int viewportWidth, int viewportHeight)
     {
         float cardAbove = this.QuestHeight > 0f ? this.QuestTrackerTop(world, viewportWidth)
-            : world.WorldBoss.IsShown ? this.WorldBossTop(world, viewportWidth)
+            : world.WorldBoss.View.IsShown ? this.WorldBossTop(world, viewportWidth)
             : this.TreasureTrackerTop(viewportWidth);
         this.Fit.Arrange(this.PinnedTrackerTop(world, viewportWidth), HudColumnLayout.GetColumnFloor(viewportWidth, viewportHeight), cardAbove);
         return this.Fit;

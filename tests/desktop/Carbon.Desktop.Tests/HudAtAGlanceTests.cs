@@ -163,11 +163,13 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
             {
                 // Met, so that a quest that is handed in also shows the word for it, which must not take the title's room.
                 QuestDefinition quest = quests[i];
-                QuestViewOf world = new(new QuestView(true, i, true, 1_000_000L, true));
-                tracker.Prepare(world, font);
+                IQuestSession session = Substitute.For<IQuestSession>();
+                session.Catalog.Returns(quests);
+                session.View.Returns(new QuestView(true, i, true, 1_000_000L, true));
+                tracker.Prepare(session, font);
 
                 _sprites.Begin();
-                tracker.DrawText(_sprites, font, world, Width, 100f);
+                tracker.DrawText(_sprites, font, session, Width, 100f);
                 List<(RectangleF Bounds, uint Color)> drawn = BatchContents.TintedSprites(_sprites);
                 _sprites.End();
 
@@ -384,11 +386,6 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 200, Frame);
 
         window.Bytes.Should().Be(0L);
-    }
-
-    private sealed class QuestViewOf(QuestView quest) : IWorldQuestView
-    {
-        public QuestView Quest { get; } = quest;
     }
 
     private static BitmapFont Bake(string language) =>

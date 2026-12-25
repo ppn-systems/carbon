@@ -125,7 +125,7 @@ internal sealed class WorldMapMarkCollector
             }
         }
 
-        if (from.World is IWorldQuestView quests && quests.TryGetQuestMarker(out QuestMarker quest))
+        if (from.World.Quests.TryGetMarker(out QuestMarker quest))
         {
             Vector2 at = view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
             if (plot.Contains(at, 8f))
@@ -139,7 +139,7 @@ internal sealed class WorldMapMarkCollector
             }
         }
 
-        if (from.World.LocalTreasure is { IsHunting: true } hunt)
+        if (from.World.Treasure.View is { IsHunting: true } hunt)
         {
             Vector2 top = view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f - hunt.RadiusTiles);
             if (plot.Contains(top, 4f))
@@ -156,7 +156,7 @@ internal sealed class WorldMapMarkCollector
 
     private static void AddBoss(MapMarkList list, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
     {
-        if (world.WorldBoss is { IsOnMap: true } boss)
+        if (world.WorldBoss.View is { IsOnMap: true } boss)
         {
             Vector2 at = view.ProjectWorld(boss.Position, MathF.Max(1f, world.ChunkWorld.TileSize));
             if (plot.Contains(at, 8f))

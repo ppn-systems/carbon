@@ -299,7 +299,7 @@ public sealed class BottomBarsTests : IDisposable
     [InlineData(0.05f, 2)]
     public void Hotbar_WearBar_TakesTheColourOfTheRepairRules(float share, int band)
     {
-        IWorldSession world = Substitute.For<IWorldSession>();
+        IWorldSession world = QuietWorld.For<IWorldSession>();
         SyncedItemCatalog catalog = new();
         ItemArchetype tool = catalog.Rules.Items.All.ToArray().First(a => a.MaxDurability > 0f);
         world.Items.Returns(catalog);

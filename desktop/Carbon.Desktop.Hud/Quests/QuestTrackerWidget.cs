@@ -53,28 +53,28 @@ internal sealed class QuestTrackerWidget
     public static RectangleF Rect(int viewportWidth, float top, float height = MaxHeight) => HudColumnLayout.GetCardRect(viewportWidth, top, height);
 
     /// <summary>Gets whether the tracker takes its place in the right-hand column.</summary>
-    public static bool IsShown(IWorldQuestView world)
+    public static bool IsShown(IQuestSession quests)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        QuestView view = world.Quest;
-        return view.Received && view.Tracked && !QuestChainRules.IsOver(world.Quests, view.Completed);
+        ArgumentNullException.ThrowIfNull(quests);
+        QuestView view = quests.View;
+        return view.Received && view.Tracked && !QuestChainRules.IsOver(quests.Catalog, view.Completed);
     }
 
     /// <summary>Formats and lays out this frame's card.</summary>
-    public void Prepare(IWorldQuestView world, BitmapFont font)
+    public void Prepare(IQuestSession quests, BitmapFont font)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(quests);
         ArgumentNullException.ThrowIfNull(font);
-        if (!IsShown(world))
+        if (!IsShown(quests))
         {
             this.Height = 0f;
             return;
         }
 
-        (string title, string goal) = this.Refresh(world);
-        QuestView view = world.Quest;
-        QuestDefinition quest = world.Quests[view.Completed];
-        _ready = QuestOffer.IsReady(world);
+        (string title, string goal) = this.Refresh(quests);
+        QuestView view = quests.View;
+        QuestDefinition quest = quests.Catalog[view.Completed];
+        _ready = QuestOffer.IsReady(quests);
         _progress = view.Accepted && quest.Kind != QuestGoalKind.Talk && quest.Count > 0
             ? Math.Clamp((float)view.Progress / quest.Count, 0f, 1f)
             : -1f;
@@ -89,11 +89,11 @@ internal sealed class QuestTrackerWidget
         this.Height = _goalTop + ((_goalLines.Lines + (_wordOnItsOwnLine ? 1 : 0)) * LineHeight) + (_progress >= 0f ? BarHeight + 9f : 5f);
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldQuestView world, int viewportWidth, float top)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IQuestSession quests, int viewportWidth, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        if (!IsShown(world) || this.Height <= 0f)
+        if (!IsShown(quests) || this.Height <= 0f)
         {
             return;
         }
@@ -112,11 +112,11 @@ internal sealed class QuestTrackerWidget
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldQuestView world, int viewportWidth, float top)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IQuestSession quests, int viewportWidth, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
-        if (!IsShown(world) || this.Height <= 0f)
+        if (!IsShown(quests) || this.Height <= 0f)
         {
             return;
         }
@@ -158,10 +158,10 @@ internal sealed class QuestTrackerWidget
         font.MeasureString(goalLine, scale: UiMetrics.BodyScale).Width + WordGap + wordWidth <= TextWidth;
 
     /// <summary>Gets the two texts of the accepted or offered quest, formatted again only when they change.</summary>
-    internal (string Title, string Goal) Refresh(IWorldQuestView world)
+    internal (string Title, string Goal) Refresh(IQuestSession quests)
     {
-        QuestView view = world.Quest;
-        QuestDefinition quest = world.Quests[view.Completed];
+        QuestView view = quests.View;
+        QuestDefinition quest = quests.Catalog[view.Completed];
         int version = GameText.Current.Version;
 
         // Static lambdas: a capturing one allocates on every frame, also when the label is unchanged.

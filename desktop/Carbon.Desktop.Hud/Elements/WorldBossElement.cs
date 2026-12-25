@@ -15,15 +15,15 @@ internal sealed class WorldBossElement(HudColumn column) : HudElementView
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (f.World.WorldBoss.IsShown)
+        if (f.World.WorldBoss.View.IsShown)
         {
-            WorldBossWidget.DrawSkin(spriteBatch, f.Skin, f.World.WorldBoss.Phase, f.ViewportWidth, column.WorldBossTop(f.World, f.ViewportWidth));
+            WorldBossWidget.DrawSkin(spriteBatch, f.Skin, f.World.WorldBoss.View.Phase, f.ViewportWidth, column.WorldBossTop(f.World, f.ViewportWidth));
         }
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (f.World.WorldBoss is { IsShown: true } boss)
+        if (f.World.WorldBoss.View is { IsShown: true } boss)
         {
             _widget.DrawText(spriteBatch, f.Font, in boss, DateTimeOffset.UtcNow, f.World.ChunkWorld.TileSize, f.ViewportWidth, column.WorldBossTop(f.World, f.ViewportWidth));
         }

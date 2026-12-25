@@ -1,0 +1,45 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Deeds;
+using Carbon.Application.World.Players;
+
+namespace Carbon.Application.World.Defence;
+
+/// <summary>
+/// Pays a won raid (ADR-096 D6) to who blew the horn, or to a defender still there when they are gone. Call under the
+/// world lock.
+/// </summary>
+internal sealed class RaidReward(
+    PlayerRegistry players, RaidDefenders defenders, PlayerDeeds deeds, EconomyService commerce, float tileSize)
+{
+    /// <summary>Drops the reward of the battle at its post, if anyone is there to claim it.</summary>
+    public void Pay(DefenceBattle battle)
+    {
+        PlayerState? claimant = null;
+        foreach (KeyValuePair<ulong, PlayerState> entry in players)
+        {
+            if (entry.Value.SourceCharacter.Id == battle.CharacterId)
+            {
+                claimant = entry.Value;
+                break;
+            }
+
+            if (claimant is null && defenders.IsNear(entry.Value, battle.OwnerId, battle.PostX, battle.PostY))
+            {
+                claimant = entry.Value;
+            }
+        }
+
+        if (claimant is null)
+        {
+            return;
+        }
+
+        Vector2 post = new((battle.PostX + 0.5f) * tileSize, (battle.PostY + 0.5f) * tileSize);
+        deeds.RecordDeed(claimant, AchievementDeed.DefenceWon);
+        commerce.DropDefenceReward(claimant, battle.Level, ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY, post);
+    }
+}

@@ -67,7 +67,7 @@ internal sealed class BountyTrackerWidget
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(font);
-        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        IReadOnlyList<BountyContractView> contracts = world.Bounties.Board.Contracts;
         int langVersion = GameText.Current.Version;
         int row = 0;
         for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
@@ -100,7 +100,7 @@ internal sealed class BountyTrackerWidget
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
 
-        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        IReadOnlyList<BountyContractView> contracts = world.Bounties.Board.Contracts;
         int row = 0;
         for (int i = 0; i < contracts.Count && row < fit.BountyRows; i++)
         {
@@ -140,7 +140,7 @@ internal sealed class BountyTrackerWidget
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(world);
 
-        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
+        IReadOnlyList<BountyContractView> contracts = world.Bounties.Board.Contracts;
         float x = Rect(viewportWidth, fit.BountyTop).X;
         int row = 0;
 

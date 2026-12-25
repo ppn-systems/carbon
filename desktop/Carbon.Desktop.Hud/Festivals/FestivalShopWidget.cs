@@ -57,8 +57,8 @@ internal sealed class FestivalShopWidget
 
     public void Render(in HudWindowFrame f, bool pointerDown, int visit)
     {
-        SeasonView season = f.World.Season;
-        Festival? festival = f.World.Festivals.Get(season.Season);
+        SeasonView season = f.World.Season.View;
+        Festival? festival = f.World.Season.Festivals.Get(season.Season);
         int held = festival is null ? 0 : CountHeld(f.World, festival.TokenItemId);
         int rows = festival is null ? 0 : Math.Min(festival.Offers.Length, FestivalWindowLayout.MaxRows);
         RectangleF panel = FestivalWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight, rows);
