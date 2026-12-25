@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
@@ -26,11 +27,22 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
     private readonly FireworkShow _fireworks = new(TimeProvider.System);
+    private readonly Lock _gate = new();
     private SeasonView _season;
+    private int _generation; // moves when the season is replaced or forgotten, so that a late answer finds it
     private FestivalCatalog? _festivals;
 
     /// <summary>Gets the running season.</summary>
-    public SeasonView View => _season;
+    public SeasonView View
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _season;
+            }
+        }
+    }
 
     /// <summary>Gets the festival goods.</summary>
     public FestivalCatalog Festivals => _festivals ?? FestivalCatalog.Embedded;
@@ -44,23 +56,44 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
     /// <summary>Asks the keeper for <paramref name="quantity"/> of an item; the answer shows in <see cref="View"/>.</summary>
     public bool TryExchange(ulong keeperNetworkId, ushort itemId, ushort quantity = 1)
     {
-        if (_season.Season == SeasonKind.None || keeperNetworkId == 0UL)
+        int asked;
+        lock (_gate)
         {
-            return false;
+            if (_season.Season == SeasonKind.None || keeperNetworkId == 0UL)
+            {
+                return false;
+            }
+
+            asked = _generation;
         }
 
-        _ = this.SendExchangeAsync(keeperNetworkId, itemId, quantity);
+        _ = this.SendExchangeAsync(asked, keeperNetworkId, itemId, quantity);
         return true;
     }
 
     /// <summary>Follows the server's season.</summary>
-    public void OnStatus(SeasonStatus packet) =>
-        _season = new SeasonView(packet.Season, packet.EndsAtUnixSeconds, null, _season.Answer);
+    public void OnStatus(SeasonStatus packet)
+    {
+        lock (_gate)
+        {
+            if (packet.Season != _season.Season || packet.EndsAtUnixSeconds != _season.EndsAtUnixSeconds)
+            {
+                _generation++;
+            }
+
+            _season = new SeasonView(packet.Season, packet.EndsAtUnixSeconds, null, _season.Answer);
+        }
+    }
 
     /// <summary>Forgets the season and its fireworks.</summary>
     public void Reset()
     {
-        _season = default;
+        lock (_gate)
+        {
+            _generation++;
+            _season = default;
+        }
+
         _fireworks.Clear();
     }
 
@@ -82,7 +115,7 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
         }
     }
 
-    private async Task SendExchangeAsync(ulong keeperNetworkId, ushort itemId, ushort quantity)
+    private async Task SendExchangeAsync(int asked, ulong keeperNetworkId, ushort itemId, ushort quantity)
     {
         using PacketScope<SeasonExchange> lease = PacketFactory<SeasonExchange>.Acquire();
         lease.Value.KeeperNetworkId = keeperNetworkId;
@@ -98,6 +131,12 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
             OpStatus.NotFound => "season.shop.closed",
             OpStatus.Forbidden or OpStatus.Invalid or OpStatus.EnhancementFailed or _ => "season.shop.failed",
         };
-        _season = _season with { MessageKey = key, Answer = _season.Answer + 1 };
+        lock (_gate)
+        {
+            if (asked == _generation)
+            {
+                _season = _season with { MessageKey = key, Answer = _season.Answer + 1 };
+            }
+        }
     }
 }

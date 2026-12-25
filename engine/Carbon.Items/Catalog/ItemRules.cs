@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using Carbon.Maps.Building.Structures;
 using Carbon.Data.Registry;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -188,6 +189,20 @@ public sealed class ItemRules
     /// <summary>Returns whether <paramref name="slots"/> carries a Builder's Hammer meeting <see cref="RequiredBuildToolTier(byte)"/>.</summary>
     public bool HasBuildToolForTier(ReadOnlySpan<ItemSlot> slots, byte structureToolTier) =>
         this.GetBestBuildToolTier(slots) >= RequiredBuildToolTier(structureToolTier);
+
+    /// <summary>Returns whether the selected slot holds the kit that builds <paramref name="kind"/>.</summary>
+    public bool IsKitInHand(ReadOnlySpan<ItemSlot> slots, int selectedSlot, StructureKind kind) =>
+        selectedSlot >= 0 && selectedSlot < slots.Length && !slots[selectedSlot].IsEmpty &&
+        this.Items.TryGet(slots[selectedSlot].ItemId, out ItemArchetype? held) &&
+        held.Category == ItemCategory.Placeable &&
+        held.PlaceableStructureType == (byte)kind;
+
+    /// <summary>
+    /// Returns whether a player may place a structure: a creative player always, the kit in the hand is its own tool, and
+    /// otherwise a carried build tool of <paramref name="structureToolTier"/> is needed.
+    /// </summary>
+    public bool CanPlaceStructure(ReadOnlySpan<ItemSlot> slots, int selectedSlot, StructureKind kind, byte structureToolTier, bool isCreative) =>
+        isCreative || this.IsKitInHand(slots, selectedSlot, kind) || this.HasBuildToolForTier(slots, structureToolTier);
 
     /// <summary>Returns an item's max stack size (99 when unknown).</summary>
     /// <param name="itemId">Item id.</param>

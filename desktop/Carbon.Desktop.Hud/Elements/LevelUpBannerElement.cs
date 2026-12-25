@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Graphics.Batching.Sprites;
@@ -37,14 +38,20 @@ internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView,
             _lastSeenRealmTier = realm.Tier;
         }
 
+        _widget.ReduceMotion = surface.Settings.ReduceMotion;
+        _widget.ShowMotes = surface.Settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
         _widget.Step(step.FrameDt, step.Covered);
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    internal override void DrawGeometry(in HudFrame f)
     {
-        _widget.Top = surface.TopStack.LevelUp;
-        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth, 0, 0);
+        if (_widget.IsVisible)
+        {
+            _widget.Top = surface.TopStack.LevelUp;
+            _widget.DrawGeometry(f.Geometry, f.Font, f.Fonts.Display, f.ViewportWidth);
+        }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
+        _widget.DrawText(spriteBatch, f.Font, f.Fonts.Display, f.ViewportWidth, 0, 0);
 }

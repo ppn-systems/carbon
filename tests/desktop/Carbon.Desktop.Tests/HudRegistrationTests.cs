@@ -119,7 +119,7 @@ public sealed class HudRegistrationTests : IDisposable
 
         _hud.Elements[HudElement.LevelUpBanner].DrawGeometry(in frame);
 
-        world.ReceivedCalls().Should().BeEmpty("the banner has no geometry of its own, and the tracker's is drawn by the tracker");
+        world.ReceivedCalls().Should().BeEmpty("a hidden banner draws nothing, and the tracker's geometry is drawn by the tracker");
     }
 
     private sealed class RecordingElement(HudElement element, List<(HudElement Element, string Pass)> calls) : HudElementView
