@@ -710,7 +710,7 @@ public sealed class PlayerTradeWorldTests
             this.World.PlayerTrades.TryGetSession(conn, out ActivePlayerTrade? session) ? session.Id : 0U;
 
         public uint Revision(ulong conn) =>
-            this.World.PlayerTrades.TryGetSession(conn, out ActivePlayerTrade? session) ? session.Revision : 0U;
+            this.World.PlayerTrades.TryGetSession(conn, out ActivePlayerTrade? session) ? session.Agreement.Revision : 0U;
 
         public ItemSlot[] Bag(ulong conn) => this.Player(conn).Inventory.Slots[..PlayerInventoryLayout.BagLimit].ToArray();
 

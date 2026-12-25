@@ -615,11 +615,11 @@ public sealed class GuildVaultTests
         }
 
         _ = await TickedAsync(f, trade.SubmitTradeOfferAsync(Ann, session.Id, 1L, [0], [(ushort)f.Sword], [1])).ConfigureAwait(true);
-        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Ann, session.Id, PlayerTradeAction.Lock, session.Revision)).ConfigureAwait(true);
-        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Bob, session.Id, PlayerTradeAction.Lock, session.Revision)).ConfigureAwait(true);
+        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Ann, session.Id, PlayerTradeAction.Lock, session.Agreement.Revision)).ConfigureAwait(true);
+        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Bob, session.Id, PlayerTradeAction.Lock, session.Agreement.Revision)).ConfigureAwait(true);
         f.Step(120);
-        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Ann, session.Id, PlayerTradeAction.Confirm, session.Revision)).ConfigureAwait(true);
-        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Bob, session.Id, PlayerTradeAction.Confirm, session.Revision)).ConfigureAwait(true);
+        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Ann, session.Id, PlayerTradeAction.Confirm, session.Agreement.Revision)).ConfigureAwait(true);
+        _ = await TickedAsync(f, trade.SubmitTradeCommandAsync(Bob, session.Id, PlayerTradeAction.Confirm, session.Agreement.Revision)).ConfigureAwait(true);
     }
 
     private static (int X, int Y) PlaceStorageChest(GuildVaultFixture f)

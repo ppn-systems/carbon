@@ -1,0 +1,48 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Items;
+
+namespace Carbon.Application.World.PlayerTrade;
+
+/// <summary>Who may ask whom to trade (ADR-059): the order of the refusals, the limit of requests and the wait after a decline.</summary>
+/// <param name="trades">The requests and running trades.</param>
+/// <param name="blocks">Who blocks whom.</param>
+/// <param name="pair">Whether the two may trade.</param>
+/// <param name="tickRate">World ticks per second.</param>
+internal sealed class PlayerTradeRequestRule(PlayerTradeTable trades, PlayerBlocks blocks, TradePairCheck pair, ushort tickRate)
+{
+    private readonly RequestLimit _limit = new(RequestLimit.PerWindow, (ulong)RequestLimit.WindowSeconds * tickRate);
+    private readonly DeclineCooldowns _cooldowns = new((ulong)DeclineCooldowns.Seconds * tickRate);
+
+    /// <summary>Gets the number of characters whose requests are still counted against the limit.</summary>
+    public int RequesterCount => _limit.Count;
+
+    /// <summary>Gets the number of declines that still hold someone off.</summary>
+    public int CooldownCount => _cooldowns.Count;
+
+    /// <summary>Gets why <paramref name="requester"/> may not ask <paramref name="target"/> now. Asking costs nothing.</summary>
+    public PlayerTradeResult Check(PlayerState requester, PlayerState? target, ulong now) =>
+        _limit.IsReached(requester.Session.CharacterId, now) ? PlayerTradeResult.RateLimited
+        : target is null ? PlayerTradeResult.NotFound
+        : ReferenceEquals(target, requester) ? PlayerTradeResult.Invalid
+        : trades.IsTaken(requester.Session.ConnectionId) || trades.IsTaken(target.Session.ConnectionId) ? PlayerTradeResult.Busy
+        // Neutral, as for parties: a blocked player is not told.
+        : blocks.IsBetween(requester, target) ? PlayerTradeResult.Busy
+        : _cooldowns.Holds(requester.Session.CharacterId, target.Session.CharacterId, now) ? PlayerTradeResult.Cooldown
+        : pair.Check(requester, target, now);
+
+    /// <summary>A request was sent: it counts against the limit.</summary>
+    public void Sent(PlayerState requester, ulong now) => _limit.Record(requester.Session.CharacterId, now);
+
+    /// <summary><paramref name="target"/> declined <paramref name="requester"/>, who now waits.</summary>
+    public void Declined(PlayerState requester, PlayerState target, ulong now) =>
+        _cooldowns.Start(requester.Session.CharacterId, target.Session.CharacterId, now);
+
+    /// <summary>Forgets the limits and waits that ran out. Allocation-free.</summary>
+    public void Forget(ulong now)
+    {
+        _cooldowns.Forget(now);
+        _limit.Forget(now);
+    }
+}

@@ -313,7 +313,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
 
         ulong IdOf(ulong connection) => ScriptStage.State(wild, connection).Session.PlayerNetworkId;
         uint Session() => wild.PlayerTrades.TryGetSession(Ann, out ActivePlayerTrade? session) ? session.Id : 0U;
-        uint Revision() => wild.PlayerTrades.TryGetSession(Ann, out ActivePlayerTrade? session) ? session.Revision : 0U;
+        uint Revision() => wild.PlayerTrades.TryGetSession(Ann, out ActivePlayerTrade? session) ? session.Agreement.Revision : 0U;
 
         async Task<PlayerTradeResult> RunAsync(ValueTask<WorldMutationOutcome> pending)
         {

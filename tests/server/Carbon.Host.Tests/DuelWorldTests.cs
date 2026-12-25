@@ -14,6 +14,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.PlayerTrade;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -133,13 +134,13 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 (resultA, resultB) = (DuelResult.Defeat, DuelResult.Victory);
                 break;
             case Ending.Time:
-                f.Step((DuelService.FightSeconds * TickRate) + 1);
+                f.Step((ActiveDuel.FightSeconds * TickRate) + 1);
                 (resultA, resultB) = (DuelResult.Draw, DuelResult.Draw);
                 break;
             case Ending.Ring:
                 f.ClearMonsters(); // one out there would call the duel off by hitting
-                f.Place(ConnB, DuelService.RingTiles + 2f);
-                f.Step((DuelService.ReturnSeconds * TickRate) - 5);
+                f.Place(ConnB, ActiveDuel.RingTiles + 2f);
+                f.Step((ActiveDuel.ReturnSeconds * TickRate) - 5);
                 f.World.DuelRules.Count.Should().Be(1, "five seconds are given to come back");
                 f.Step(10);
                 (resultA, resultB) = (DuelResult.Victory, DuelResult.Defeat);
@@ -215,7 +216,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         (await f.CommandAsync(ConnA, DuelAction.Invite, ConnA).ConfigureAwait(true)).Should().Be(DuelResult.NotFound);
         (await f.CommandAsync(ConnB, DuelAction.Accept, ConnA).ConfigureAwait(true)).Should().Be(DuelResult.NotFound);
 
-        f.Place(ConnB, DuelService.ReachTiles + 1f);
+        f.Place(ConnB, PairProximity.ReachTiles + 1f);
         (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.TooFar);
         f.Place(ConnB, 1f);
 
@@ -260,7 +261,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
 
         (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
         (await f.CommandAsync(ConnC, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Busy);
-        f.Step((DuelService.InviteSeconds * TickRate) - 5);
+        f.Step((ActiveDuel.InviteSeconds * TickRate) - 5);
         f.World.DuelRules.Count.Should().Be(1);
         f.Step(10);
         f.World.DuelRules.Count.Should().Be(0);
@@ -755,7 +756,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         {
             (await this.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
             (await this.CommandAsync(ConnB, DuelAction.Accept, ConnA).ConfigureAwait(true)).Should().Be(DuelResult.None);
-            this.Step((DuelService.CountdownSeconds * TickRate) + 1);
+            this.Step((ActiveDuel.CountdownSeconds * TickRate) + 1);
             this.Sink.DuelStatuses[^1].Status.Phase.Should().Be(DuelPhase.Fighting);
         }
 

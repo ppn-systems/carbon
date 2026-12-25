@@ -148,6 +148,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly CodexSaver _codexSaver;
 
     private readonly PlayerTradeService _playerTrade;
+    private readonly ChatInvitations _invitations = new();
 
     private readonly Duels.DuelService _duels;
 
@@ -463,10 +464,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _commandExecutor = new WorldCommandExecutor(this);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
-        _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, _clock, _tables, _outbound, this.OnPlayerTradedLocked, _logger,
-            state => _persistence.IsHeld(state.SourceCharacter.Id), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList);
-        _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, !_traits.IsTown && !_traits.IsArena, _clock,
-            connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound)
+        PairProximity proximity = new(_simulation, this.TileSize, this.TickRate);
+        PlayerBlocks blocks = new(() => this.Notices as Carbon.Abstractions.Chat.IChatBlockList);
+        _playerTrade = new PlayerTradeService(_players, _clock, this.TickRate, new TradePairCheck(proximity, _persistence, _players), blocks, _invitations,
+            new PlayerTradeAnnouncer(_players, _outbound, _clock, this.TickRate), new PlayerTradeSwap(_tables, _outbound, this.OnPlayerTradedLocked, _logger));
+        Duels.DuelPairCheck duelPair = new(proximity, !_traits.IsTown && !_traits.IsArena,
+            connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), blocks);
+        _duels = new Duels.DuelService(_players, _clock, this.TickRate, duelPair, _invitations,
+            new Duels.DuelAnnouncer(_players, _outbound, _clock, this.TileSize, this.TickRate),
+            new Duels.DuelHold(_simulation, _statusEffects, this.OnDuelStartedLocked), new Duels.DuelRing(_simulation, proximity, this.TileSize))
         {
             Won = state => this.OnAchievementDeedLocked(state, AchievementDeed.DuelWon),
             Doors = _shutdownDoors,
@@ -670,7 +676,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _commerce, _progressionService, _duels, this.WorldKind, _traits.IsTower, _traits.IsRift, _clock, _changes, _survival, this, _warfield, this, _protection);
 
         _bouts = new Bouts.BoutService(
-            _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, _clock, _combat, _warfield, _survival, _mounts);
+            _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, _clock, _combat, _warfield, _survival, _mounts);
 
         bouts.Set(_bouts);
 

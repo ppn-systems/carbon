@@ -983,8 +983,7 @@ public sealed partial class AuthoritativeWorld :
     private void DispatchPendingTickOutputs()
     {
         _outbound.Dispatch(_outboundSink);
-        _playerTrade.MirrorRequestsInChat(this.Notices);
-        this.MirrorDuelInvitesInChat();
+        _invitations.Send(this.Notices);
         this.DispatchGuildWar();
         _worldBoss.Dispatch();
         _power.DispatchLevelChanges(this.Presence);
@@ -1608,8 +1607,6 @@ public sealed partial class AuthoritativeWorld :
     public bool IsDueling(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
 
     private void OnDuelStartedLocked(PlayerState state) => _bouts.OnDuelStartedLocked(state);
-
-    private void MirrorDuelInvitesInChat() => _bouts.MirrorDuelInvitesInChat();
 
     // Water (ADR-032 D10–D12): the read side for tests and tools. The rules live in OxygenService.
 
