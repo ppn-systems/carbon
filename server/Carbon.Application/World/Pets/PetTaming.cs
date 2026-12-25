@@ -6,10 +6,10 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Pets;
 using Carbon.Primitives.Random;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Pets;

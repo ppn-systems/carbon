@@ -4,11 +4,12 @@ using System;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Progression.Achievements;
+using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World.Deeds;
 
 /// <summary>Counts what a player did, for achievements and quests. Call under the world lock.</summary>
-internal sealed class PlayerDeeds(AchievementRecorder achievements, QuestService quests)
+internal sealed class PlayerDeeds(AchievementRecorder achievements, QuestGoals quests)
 {
     public void RecordDeed(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U) =>
         achievements.OnAchievementDeedLocked(state, deed, subject, amount);

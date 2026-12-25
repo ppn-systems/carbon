@@ -404,9 +404,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _monsterHits = new MonsterHitStatuses(_statusEffects, _creatureCatalog, _entropy);
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, savedStatuses, _time, characterWrites);
         _owed = new Persistence.OwedCharacters(dependencies.FarmPlots is null ? null : farmBook, _persistence, _players, _flusher);
-        Hosting.Late<Quests.QuestService> questLog = new();
         Hosting.Late<Persistence.WorldSaveService> saves = new();
-        _changes = new Persistence.CharacterChanges(_persistence, _codex, questLog);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,
@@ -417,7 +415,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _npcReach.HasCapableNpcNear,
             _groundLoot,
             _outbound,
-            state => _changes.MarkDirty(state, inventoryChanged: true),
+            state => _changes!.MarkDirty(state, inventoryChanged: true),
             this.TickRate);
         PairProximity proximity = new(_simulation, this.TileSize, this.TickRate);
         PlayerBlocks blocks = new(() => this.BlockList);
@@ -430,7 +428,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _bagLocks = new BagLocks(_players, _tradeTable, _persistence);
         _commerce = new EconomyService(_entropy, this.TickRate, _tables, _clock, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression, _creatureCatalog, _tables,
-            _clock, state => _changes.MarkDirty(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
+            _clock, state => _changes!.MarkDirty(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
         _enchantHooks = new EnchantStrikeHooks(_simulation, _statusEffects, _entropy, _clock, this.ResolveMonsterArchetypeLocked);
         Dictionary<string, ushort> archetypeByMonsterId = BuildArchetypeByMonsterId(_creatureCatalog);
         _enchantHooks.Configure(_tables.ItemRules, archetypeByMonsterId);
@@ -452,12 +450,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         QuestRules quests = QuestRules.Compile(
             dependencies.Quests, _creatureCatalog, _tables.ItemRules.ItemCatalog, _npcs);
         _storedBests = new Quests.StoredBests(_towerBests, riftLedger, _logger);
-        _questService = new Quests.QuestService(
-            _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, _tables,
-            _persistence, quests, _traits.IsRift, _clock, _bagLocks, _changes, _chat, _power, _updates, _storedBests);
-        questLog.Set(_questService);
+        QuestJournal questJournal = new(_outbound, _persistence, _chat, quests);
+        _questGoals = new Quests.QuestGoals(quests, questJournal, _progressionService, _traits.IsRift);
+        // What is built above reads it only inside lambdas, so it waits for the goals it reads again.
+        _changes = new Persistence.CharacterChanges(_persistence, _codex, _questGoals);
+        _questBest = new Quests.QuestStoredBest(_gate, _players, quests, _questGoals, _storedBests);
+        QuestAcceptance questAcceptance = new(quests, questJournal, _questGoals, new Quests.QuestHeadStart(_chunkWorld, _construction), _questBest);
+        _questEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, _questBest);
+        QuestReward questReward = new(quests, _tables, _outbound, _clock, _power, _updates, _chat);
+        QuestHandIn questHandIn = new(quests, questReward, questJournal, _changes, _actorsByNetworkId, _simulation);
+        _questRequests = new Quests.QuestRequests(_gate, _players, _bagLocks, quests, questAcceptance, questHandIn, questJournal);
 
-        _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questService);
+        _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questGoals);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,
@@ -1412,7 +1416,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             state.IsStatsDirty = true;
             state.Companion.News.Restate(!state.Pets.IsEmpty);
             _commerce.QueueWalletSync(state);
-            _questService.EnterQuestLocked(state);
+            _questEntry.EnterLocked(state);
             _shrines.SendSnapshotLocked(state);
 
             if (look is { } wanted && !state.SourceCharacter.Look.Equals(wanted) && _tables.Races.Check(in wanted) == CharacterLookStatus.Valid)
@@ -1637,7 +1641,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _worldBounties.OnPlayerEntered(character.Id);
             _codexSaver.OnPlayerEnteredLocked(playerState.SourceCharacter.Id);
             _codex.SeedEntryStateLocked(playerState, spawnBiome);
-            _questService.EnterQuestLocked(playerState);
+            _questEntry.EnterLocked(playerState);
             _shrines.SendSnapshotLocked(playerState);
             enteredPlayer = playerState;
             if (refunded || diedBeforeLogout || completedTraining || unsaved)
