@@ -45,7 +45,7 @@ public sealed partial class GameTextCollectionTests
     [InlineData("_ = GameText.Initialize(\"en\");")]
     [InlineData("GameText.ApplyModOverlays(directories);")]
     [InlineData("language.SelectLocale(vi);")]
-    [InlineData("SettingsModalWidget.GetMenuLanguageRectForTesting(1280, 720)")]
+    [InlineData("SettingsRects.MenuLanguage(1280, 720)")]
     [InlineData("flow.ReloadLocalModAssets();")]
     public void ChangePattern_MatchesEveryWayToChangeGameText(string source) => Change().IsMatch(source).Should().BeTrue();
 
@@ -57,7 +57,7 @@ public sealed partial class GameTextCollectionTests
 
     [GeneratedRegex(
         @"\bGameText\.Current\s*=(?!=)|\bGameText\.Current\.(SetLanguage|ApplyOverlays|ApplyModOverlays)\("
-        + @"|\bGameText\.(Initialize|ApplyModOverlays)\(|\.(SelectLocale|ReloadLocalModAssets)\(|LanguageRectForTesting\(")]
+        + @"|\bGameText\.(Initialize|ApplyModOverlays)\(|\.(SelectLocale|ReloadLocalModAssets)\(|\bSettingsRects\.MenuLanguage\(")]
     private static partial Regex Change();
 
     [GeneratedRegex(@"\[Collection\((""GameText""|GameTextGroup\.Name|LiveHostGroup\.Name)\)\]")]

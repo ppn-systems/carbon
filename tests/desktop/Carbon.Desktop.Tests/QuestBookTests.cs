@@ -3,7 +3,6 @@
 using System.Linq;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -136,7 +135,7 @@ public sealed class QuestBookTests : System.IDisposable
         IWorldSession world = BesideTalkers();
         HudUiState state = new() { QuestNpcNetworkId = npc };
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), state);
         IGameplayController controller = Substitute.For<IGameplayController>();
         HudPointer pointer = Pointer(world, QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)).Center, controller);
 
@@ -213,7 +212,7 @@ public sealed class QuestBookTests : System.IDisposable
     private static (QuestWindow Window, HudOverlayRenderer Hud, IWorldSession World) Open(int completed, bool accepted = false, long progress = 0L)
     {
         HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), new HudUiState());
         return (hud.QuestWindow, hud, World(completed, accepted, progress));
     }
 

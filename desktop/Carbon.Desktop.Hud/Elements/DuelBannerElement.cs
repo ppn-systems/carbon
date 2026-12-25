@@ -77,7 +77,7 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
 
         RectangleF banner = this.Rect(f.ViewportWidth);
         DuelBannerPainter.DrawGeometry(f.Geometry, in banner, this.Board);
-        DuelEndingPainter.DrawGeometry(f.Geometry, f.Fonts.Display, in banner, this.Board, surface.Settings.ReduceMotion);
+        DuelEndingPainter.DrawGeometry(f.Geometry, f.Fonts.Display, in banner, this.Board, surface.Settings.Display.ReduceMotion);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
@@ -90,14 +90,14 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
         RectangleF banner = this.Rect(f.ViewportWidth);
         DuelBannerPainter.DrawText(spriteBatch, f.Fonts.Ui, in banner, this.Board, f.BackgroundMouse);
         _ending.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.Display, in banner, this.Board);
-        DuelCallPainter.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.Display, f.Fonts.Wordmark, this.Board, f.ViewportWidth, f.ViewportHeight, surface.Settings.ReduceMotion);
+        DuelCallPainter.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.Display, f.Fonts.Wordmark, this.Board, f.ViewportWidth, f.ViewportHeight, surface.Settings.Display.ReduceMotion);
     }
 
     // The banner drops in from above and leaves the way it came; with ReduceMotion it only fades.
     private RectangleF Rect(int viewportWidth)
     {
         RectangleF place = DuelBannerLayout.Banner(viewportWidth, surface.TopStack.Duel);
-        if (surface.Settings.ReduceMotion)
+        if (surface.Settings.Display.ReduceMotion)
         {
             return place;
         }

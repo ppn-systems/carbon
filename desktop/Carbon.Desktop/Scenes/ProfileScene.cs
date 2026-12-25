@@ -39,7 +39,7 @@ internal sealed class ProfileScene : MenuScene
     private const int VisibleAppearanceRows = VisibleOptionRows - FirstOptionRow;
 
     private readonly Func<GameScene> _returnFactory;
-    private readonly UiSettings _settings;
+    private readonly HeroStore _heroes;
     private readonly RaceCatalog _races;
     private readonly CharacterAppearance _appearance = new();
     private readonly CharacterStagePreview _stage;
@@ -63,21 +63,18 @@ internal sealed class ProfileScene : MenuScene
     public ProfileScene(
         MenuFlow flow,
         Func<GameScene>? returnFactory = null,
-        UiSettings? settings = null,
         RaceCatalog? races = null)
         : base(nameof(ProfileScene), flow, "profile")
     {
         ArgumentNullException.ThrowIfNull(flow);
         _returnFactory = returnFactory ?? (() => new StartScene(this.Flow));
-        _settings = settings ?? flow.LoadProfileSettings();
+        _heroes = flow.Files.Heroes;
         _races = races ?? flow.Session.Races.Current ?? RaceCatalog.LoadShippedDefaults();
         _stage = new CharacterStagePreview(flow.Options.MenuMotion);
         _appearance.Bind(_races);
-        _appearance.ApplyLook(_settings.GetCharacterLook());
+        _appearance.ApplyLook(_heroes.Profile.Look);
 
-        string initialName = CharacterNameRules.IsValid(_settings.CharacterName)
-            ? _settings.CharacterName
-            : UiSettings.DefaultCharacterName;
+        string initialName = _heroes.Profile.Name;
         _nameField = new MenuTextField(
             GameText.Get("character.field.name"),
             GameText.Get("character.hint.name"),
@@ -291,9 +288,9 @@ internal sealed class ProfileScene : MenuScene
             _saveAttempted = true;
             if (AccountRules.CharacterNameError(_nameField.Text) is null)
             {
-                _settings.CharacterName = _nameField.Text;
-                _settings.SetCharacterLook(_appearance.Look);
-                _settings.Save();
+                _heroes.Profile.Name = _nameField.Text;
+                _heroes.Profile.Look = _appearance.Look;
+                _heroes.Save(_heroes.Profile);
                 ChangeTo(context, _returnFactory);
                 return;
             }

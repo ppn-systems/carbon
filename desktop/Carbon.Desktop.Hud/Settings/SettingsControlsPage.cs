@@ -1,124 +1,103 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
+using Carbon.Desktop.Hud.Windows;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Windowing.Input;
+using Silk.NET.Input;
 using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 
 namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>
-/// Controls tab page of <see cref="SettingsModalWidget"/>: one keycap + action row per <see cref="GameAction"/>; a click
-/// on a row waits for its new key (<see cref="KeyCapture"/>).
+/// The Controls page: a click on a row waits for its new key (<see cref="KeyCapture"/>), and Reset gives back the
+/// defaults.
 /// </summary>
-internal sealed class SettingsControlsPage
+internal sealed class SettingsControlsPage(UiSettingsStore store) : SettingsPageView
 {
-    private static readonly string[] s_sectionKeys =
-    [
-        "settings.section.acting", "settings.section.windows", "settings.section.hotbar", "settings.section.skills",
-    ];
+    private readonly SettingsKeyList _list = new();
+    private readonly KeyCapture _capture = new();
 
-    // One entry per GameAction, in order. Written out so the locale guard sees every key in use.
-    private static readonly string[] s_labelKeys =
-    [
-        "settings.action.move_up", "settings.action.move_down", "settings.action.move_left", "settings.action.move_right",
-        "settings.action.sprint", "settings.action.jump", "settings.action.attack", "settings.action.lock_target",
-        "settings.action.interact", "settings.action.harvest", "settings.action.door", "settings.action.drop",
-        "settings.action.rest", "settings.action.chat", "settings.action.ping", "settings.action.inventory", "settings.action.craft",
-        "settings.action.forge", "settings.action.repair", "settings.action.build", "settings.action.rotate",
-        "settings.action.demolish", "settings.action.social", "settings.action.map", "settings.action.codex",
-        "settings.action.quests", "settings.action.pets", "settings.action.hide_hud", "settings.action.screenshot", "settings.action.fullscreen",
-        "settings.action.hotbar", "settings.action.hotbar", "settings.action.hotbar",
-        "settings.action.hotbar", "settings.action.hotbar", "settings.action.hotbar",
-        "settings.action.hotbar", "settings.action.hotbar", "settings.action.hotbar",
-        "settings.action.skill_slot", "settings.action.skill_slot", "settings.action.skill_slot",
-        "settings.action.skill_slot", "settings.action.skill_slot", "settings.action.skill_slot",
-        "settings.action.skill_slot", "settings.action.skill_slot", "settings.action.skill_slot",
-    ];
+    /// <summary>Gets the action waiting for a key.</summary>
+    public GameAction? Capturing => _capture.Action;
 
-    private readonly CachedText[] _numbered = CachedText.CreateArray(KeyBindings.ActionCount);
-    private readonly CachedText _status = new();
+    public override SettingsPage Id => SettingsPage.Controls;
 
-    // A long key name widens its cap; measured by the text pass, read by the skin pass of the next frame.
-    private readonly float[] _capWidths = new float[KeyBindings.ActionCount];
+    public override string HeadingKey => "settings.controls_title";
 
-    /// <summary>Gets the localized name of <paramref name="action"/> as its row shows it.</summary>
-    internal string Label(GameAction action)
+    public override int FocusCount => KeyBindings.ActionCount + 2;
+
+    public override RectangleF RowRect(int index, float ox, float oy) =>
+        index < KeyBindings.ActionCount ? GetControlRowRect(ox, oy, (GameAction)index) : GetControlsResetRect(ox, oy);
+
+    public override void CollectStops(HudFocusTargets targets, float ox, float oy)
     {
-        int slot = action is >= GameAction.Hotbar1 and <= GameAction.Hotbar9
-            ? action - GameAction.Hotbar1 + 1
-            : action >= GameAction.Skill1 ? action - GameAction.Skill1 + 1 : 0;
-        return slot == 0
-            ? GameText.Get(s_labelKeys[(int)action])
-            : _numbered[(int)action].Format(s_labelKeys[(int)action], new TextArg("slot", slot));
+        for (int i = 0; i <= KeyBindings.ActionCount; i++)
+        {
+            targets.Add(this.RowRect(i, ox, oy));
+        }
     }
 
-    /// <summary>Gets the cap of <paramref name="action"/> as wide as the key name last drawn in it.</summary>
-    internal RectangleF CapRect(float ox, float oy, GameAction action)
+    public override SettingsModalAction Click(Vector2 point, float ox, float oy)
     {
-        RectangleF cap = GetControlCapRect(ox, oy, action);
-        return new RectangleF(cap.X, cap.Y, MathF.Max(cap.Width, _capWidths[(int)action]), cap.Height);
-    }
+        if (GetControlsResetRect(ox, oy).Contains(point))
+        {
+            _capture.Cancel();
+            store.Settings.Keys.Bindings.Reset();
+            store.Take(store.Settings.Keys);
+            return SettingsModalAction.SettingChanged;
+        }
 
-    internal void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, KeyCapture capture, float ox, float oy, Vector2? mouse)
-    {
-        UiSurface.DrawCard(spriteBatch, skin, new RectangleF(ox + UiMetrics.WindowInset, oy + UiMetrics.WindowContentTop, ControlsPanelW - (2f * UiMetrics.WindowInset), ControlsCardHeight));
         for (int i = 0; i < KeyBindings.ActionCount; i++)
         {
-            GameAction action = (GameAction)i;
-            RectangleF row = GetControlRowRect(ox, oy, action);
-            RectangleF cap = this.CapRect(ox, oy, action);
-            bool marked = capture.Action == action || (capture.Swapped is { } swapped && (swapped == action || capture.Rebound == action));
-            bool hover = mouse is { } point && row.Contains(point);
-            UiRow.Draw(spriteBatch, skin, in row, hover, marked);
-            UiKeyCap.Draw(spriteBatch, skin, in cap);
+            if (GetControlRowRect(ox, oy, (GameAction)i).Contains(point))
+            {
+                _capture.Begin((GameAction)i);
+                break;
+            }
         }
 
-        RectangleF reset = GetControlsResetRect(ox, oy);
-        UiButton.Draw(spriteBatch, skin, in reset, UiButtonKind.Secondary, UiButton.Resolve(in reset, mouse, pointerDown: false));
+        return SettingsModalAction.None;
     }
 
-    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, KeyCapture capture, KeyBindings keys, float ox, float oy, ColorRgba outline)
+    /// <summary>
+    /// Gives one frame of input to a waiting row; while it returns <see langword="true"/> the frame is the row's. A left
+    /// click on Reset, Done or, over a world, the cross is not a key: it stops the wait, so the click acts.
+    /// </summary>
+    public bool Poll(in KeyboardSnapshot keyboard, in MouseSnapshot mouse, Vector2 pointer, int viewportWidth, int viewportHeight, bool inWorld)
     {
-        // Hints and rows name keys from one table; the call is free while it has not changed.
-        GameText.UseKeys(keys);
-        for (int column = 0; column < s_sectionKeys.Length; column++)
+        if (_capture.Action is null)
         {
-            RectangleF first = GetControlRowRect(ox, oy, FirstInColumn(column));
-            spriteBatch.DrawOutlinedString(font, GameText.Get(s_sectionKeys[column]), new Vector2(first.X, oy + 62f), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
+            return false;
         }
 
-        Span<char> scratch = stackalloc char[256];
-        for (int i = 0; i < KeyBindings.ActionCount; i++)
+        RectangleF panel = this.Panel(viewportWidth, viewportHeight);
+        bool onButton = GetControlsResetRect(panel.X, panel.Y).Contains(pointer) ||
+            GetDoneButtonRect(panel.X, panel.Y, panel.Width, SettingsPage.Controls).Contains(pointer) ||
+            (inWorld && UiWindowFrame.CloseRect(in panel).Contains(pointer));
+        if (mouse.IsButtonPressed(MouseButton.Left) && onButton)
         {
-            GameAction action = (GameAction)i;
-            RectangleF row = GetControlRowRect(ox, oy, action);
-            string key = capture.Action == action ? "..." : GameText.KeyName(action);
-            _capWidths[i] = UiKeyCap.Measure(font, key);
-            RectangleF cap = this.CapRect(ox, oy, action);
-            UiKeyCap.DrawText(spriteBatch, font, key, in cap);
-
-            float actionX = cap.Right + 8f;
-            ReadOnlySpan<char> label = UiText.TruncateToWidth(font, this.Label(action).AsSpan(), row.Right - actionX - 4f, scratch, out TextMeasureOutcome measure, UiMetrics.BodyScale);
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(actionX, row.Y + MathF.Floor((row.Height - measure.Height) * 0.5f)), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
+            _capture.Cancel();
+            return false;
         }
 
-        string status = capture.Action is { } waiting
-            ? _status.Format("settings.controls.waiting", new TextArg("action", this.Label(waiting)))
-            : capture.Swapped is { } other
-                ? _status.Format("settings.controls.swapped", new TextArg("action", this.Label(capture.Rebound)), new TextArg("other", this.Label(other)))
-                : GameText.Get("settings.controls.hint");
-        RectangleF line = new(ox + 20f, oy + 460f, ControlsPanelW - 40f, 22f);
-        UiText.DrawCenteredText(spriteBatch, font, status, in line, UiPalette.TextWarm, outline, 0.9f);
+        if (_capture.Update(in keyboard, in mouse, store.Settings.Keys.Bindings))
+        {
+            store.Take(store.Settings.Keys);
+        }
 
-        RectangleF reset = GetControlsResetRect(ox, oy);
-        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("settings.controls.reset"), in reset, UiPalette.TextPrimary, outline, 1f);
+        return true;
     }
+
+    public override void DrawSkin(in SettingsSkinPass pass, float ox, float oy) =>
+        _list.DrawSkin(pass.SpriteBatch, pass.Skin, _capture, ox, oy, pass.Mouse);
+
+    public override void DrawText(SpriteBatch spriteBatch, BitmapFont font, float ox, float oy) =>
+        _list.DrawText(spriteBatch, font, _capture, ox, oy, UiPalette.TextOutline);
+
+    public override void Leave() => _capture.Cancel();
 }
