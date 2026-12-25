@@ -8,6 +8,7 @@ using Carbon.Contracts.Entities.C2S;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Characters;
 using Nalix.Codec.Pooling;
@@ -24,7 +25,7 @@ internal sealed class GrowthSession
     private readonly LocalPlayerState _local;
     private readonly SyncedProgressionConfig _progression;
     private readonly InventorySession _inventory;
-    private readonly SessionTransport _connection;
+    private readonly ServerConnection _connection;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
 
@@ -35,7 +36,7 @@ internal sealed class GrowthSession
         LocalPlayerState local,
         SyncedProgressionConfig progression,
         InventorySession inventory,
-        SessionTransport connection,
+        ServerConnection connection,
         GameplayCommandSender commands,
         SessionFeedback feedback)
     {

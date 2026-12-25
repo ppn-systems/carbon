@@ -46,6 +46,8 @@ internal sealed class LiveWorld : IAsyncDisposable
     public const float TileSize = LiveServer.TileSize;
 
     // The CI step of the live scenarios has three minutes for all of them.
+    // The clock of every client's reconnect waits: it moves by the frames the clients run.
+    private readonly ManualClock _clientClock = new();
     private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan s_askAgain = TimeSpan.FromMilliseconds(500);
 
@@ -194,10 +196,12 @@ internal sealed class LiveWorld : IAsyncDisposable
         await _server.DisposeAsync().ConfigureAwait(true);
     }
 
-    private MultiplayerSession NewClient(string name) => new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = _server.TcpPort, CharacterName = name });
+    private MultiplayerSession NewClient(string name) =>
+        new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = _server.TcpPort, CharacterName = name }, _clientClock);
 
     private async Task FrameAsync()
     {
+        _clientClock.Advance(TimeSpan.FromSeconds(1.0 / 30.0));
         foreach (LiveHeroClient hero in _heroes)
         {
             hero.Client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
