@@ -3,6 +3,7 @@
 - **Date**: 2026-11-26
 - **Status**: Accepted
 - **Scope**: `server/`, `tests/`, `docs/`
+- **Update 2026-12-25**: `SqliteCharacterStore` and `PostgresCharacterStore` are one class, `SqlCharacterStore`, on both databases.
 
 ## Context
 

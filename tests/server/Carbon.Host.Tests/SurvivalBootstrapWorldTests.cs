@@ -197,8 +197,8 @@ public sealed class SurvivalBootstrapWorldTests
     private static async Task<(AuthoritativeWorld World, RecordingOutboundSink Sink, (int X, int Y) SpawnTile)> EnterFreshCharacterAsync(SqliteConnectionFactory factory)
     {
         await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-        SqliteAccountStore accounts = new(factory);
-        SqliteCharacterStore characters = new(factory);
+        SqlAccountStore accounts = new(new SqliteDatabase(factory));
+        SqlCharacterStore characters = new(new SqliteDatabase(factory));
         RecordingOutboundSink sink = new();
         Carbon.Creatures.CreatureContent noWildMonsters = Carbon.Creatures.CreatureContent.LoadDefault();
         noWildMonsters.Spawning.SafeZoneRadius = 1_000_000f;
