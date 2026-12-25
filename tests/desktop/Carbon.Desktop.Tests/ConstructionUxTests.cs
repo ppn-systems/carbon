@@ -62,8 +62,8 @@ public sealed class ConstructionUxTests
 
         ChunkDelta delta = new(0, 0);
         ConstructionSite site = new(StructureKind.WoodWall, StructureRotation.North, ownerId: 1, width: 1, height: 1);
-        delta.SetSite(10, 2, site);
-        book.ReplaceChunkSites(0, 0, delta.Sites, StructureCatalog.LoadEmbedded());
+        delta.Buildings.SetSite(10, 2, site);
+        book.ReplaceChunkSites(0, 0, delta.Buildings.Sites, StructureCatalog.LoadEmbedded());
 
         List<ConstructionMarker> markers = [];
         book.CopyTo(markers);

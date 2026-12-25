@@ -12,7 +12,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Building;
 using Carbon.Desktop.Rendering.World;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -40,7 +40,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot)
         ReadOnlySpan<PointLight> lights = default,
         bool showRealmTitles = true,
         BuildingGrid? buildings = null,
-        RoofRenderer? interiorRoofs = null,
+        HousesInView? interiorHouses = null,
         int activeBuilding = -1,
         ImpactFeelOptions feel = default,
         bool showCombatNumbers = true,
@@ -48,10 +48,10 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot)
         bool staticShapes = false)
     {
         _feel = feel;
-        PropBarRenderer.DrawGeometry(batch, cameraRig, damagedProps, viewportWidth, viewportHeight, buildings, interiorRoofs, activeBuilding);
-        _plates.Placed.Layout(world, art, feedback, cameraRig, font, fontSet, viewportWidth, viewportHeight, animTime, nightDarkness, lights, showRealmTitles, buildings, interiorRoofs, activeBuilding);
+        PropBarRenderer.DrawGeometry(batch, cameraRig, damagedProps, viewportWidth, viewportHeight, buildings, interiorHouses, activeBuilding);
+        _plates.Placed.Layout(world, art, feedback, cameraRig, font, fontSet, viewportWidth, viewportHeight, animTime, nightDarkness, lights, showRealmTitles, buildings, interiorHouses, activeBuilding);
         _plates.DrawGeometry(batch, animTime, feel.ReduceFlashes);
-        LootLabelRenderer.DrawGeometry(batch, font, fontSet, cameraRig, world, buildings, interiorRoofs, activeBuilding, loot);
+        LootLabelRenderer.DrawGeometry(batch, font, fontSet, cameraRig, world, buildings, interiorHouses, activeBuilding, loot);
         if (showCombatNumbers)
         {
             CombatTextRenderer.DrawGeometry(batch, feedback.Texts, cameraRig, feel, staticShapes);
@@ -67,11 +67,11 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot)
         bool showCombatNumbers = true,
         GameFontSet? fontSet = null,
         BuildingGrid? buildings = null,
-        RoofRenderer? interiorRoofs = null,
+        HousesInView? interiorHouses = null,
         int activeBuilding = -1)
     {
         _plates.DrawText(spriteBatch);
-        LootLabelRenderer.DrawText(spriteBatch, font, fontSet, cameraRig, world, buildings, interiorRoofs, activeBuilding, loot);
+        LootLabelRenderer.DrawText(spriteBatch, font, fontSet, cameraRig, world, buildings, interiorHouses, activeBuilding, loot);
         if (showCombatNumbers)
         {
             CombatTextRenderer.DrawText(spriteBatch, fontSet?.Numeric ?? font, feedback.Texts, cameraRig, _feel);

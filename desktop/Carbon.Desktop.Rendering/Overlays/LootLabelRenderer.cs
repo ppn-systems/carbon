@@ -8,7 +8,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World;
-using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -17,6 +16,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Building;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -33,7 +33,7 @@ internal static class LootLabelRenderer
         CameraRig2D cameraRig,
         IWorldReadModel world,
         BuildingGrid? buildings,
-        RoofRenderer? interiorRoofs,
+        HousesInView? interiorHouses,
         int activeBuilding,
         LootDropTracker loot)
     {
@@ -42,7 +42,7 @@ internal static class LootLabelRenderer
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (!IsLabelled(in r, world, buildings, interiorRoofs, activeBuilding) || loot.IsHeld(r.NetworkId))
+            if (!IsLabelled(in r, world, buildings, interiorHouses, activeBuilding) || loot.IsHeld(r.NetworkId))
             {
                 continue;
             }
@@ -62,7 +62,7 @@ internal static class LootLabelRenderer
         CameraRig2D cameraRig,
         IWorldReadModel world,
         BuildingGrid? buildings,
-        RoofRenderer? interiorRoofs,
+        HousesInView? interiorHouses,
         int activeBuilding,
         LootDropTracker loot)
     {
@@ -71,7 +71,7 @@ internal static class LootLabelRenderer
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (!IsLabelled(in r, world, buildings, interiorRoofs, activeBuilding) || loot.IsHeld(r.NetworkId))
+            if (!IsLabelled(in r, world, buildings, interiorHouses, activeBuilding) || loot.IsHeld(r.NetworkId))
             {
                 continue;
             }
@@ -94,10 +94,10 @@ internal static class LootLabelRenderer
         return new RectangleF(MathF.Floor(screen.X - (size.Width * 0.5f)) - 4f, MathF.Floor(screen.Y - Rise), size.Width + 8f, size.Height);
     }
 
-    private static bool IsLabelled(in RemoteEntityView r, IWorldReadModel world, BuildingGrid? buildings, RoofRenderer? interiorRoofs, int activeBuilding) =>
+    private static bool IsLabelled(in RemoteEntityView r, IWorldReadModel world, BuildingGrid? buildings, HousesInView? interiorHouses, int activeBuilding) =>
         r.Kind == EntityKind.LootDrop && !string.IsNullOrEmpty(r.Name) &&
         Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, r.Position) <= LabelRadiusSq &&
-        (activeBuilding < 0 || interiorRoofs is null || buildings is null || interiorRoofs.IsWorldPositionInBuilding(buildings, r.Position, activeBuilding));
+        (activeBuilding < 0 || interiorHouses is null || buildings is null || interiorHouses.IsWorldPositionInBuilding(buildings, r.Position, activeBuilding));
 
     internal static BitmapFont FontOf(in RemoteEntityView r, BitmapFont font, GameFontSet? fontSet) =>
         r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;

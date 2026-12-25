@@ -3,6 +3,7 @@
 using System;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming.Stored;
 
@@ -12,10 +13,10 @@ internal static class SiteSection
     private const int EntrySize = 2 + 1 + 1 + 1 + 1 + 1 + 8 + 4 + 1;
     private const byte ReplacementBit = 0x80;
 
-    public static int SizeOf(ChunkDelta delta)
+    public static int SizeOf(BuildingChanges buildings)
     {
         int size = 2;
-        foreach (ConstructionSite site in delta.RawSites.Values)
+        foreach (ConstructionSite site in buildings.SiteEntries.Values)
         {
             size += EntrySize;
             for (int i = 0; i < site.DeliveryCount; i++)
@@ -27,13 +28,13 @@ internal static class SiteSection
         return size;
     }
 
-    public static void Write(ref ChunkWriter writer, ChunkDelta delta)
+    public static void Write(ref ChunkWriter writer, BuildingChanges buildings)
     {
-        using RentedKeys<int> keys = SortedKeys.Of(delta.RawSites);
+        using RentedKeys<int> keys = SortedKeys.Of(buildings.SiteEntries);
         writer.UInt16((ushort)keys.Span.Length);
         foreach (int key in keys.Span)
         {
-            ConstructionSite site = delta.RawSites[key];
+            ConstructionSite site = buildings.SiteEntries[key];
             writer.UInt16((ushort)key);
             writer.Byte((byte)site.Type);
             writer.Byte((byte)site.Rotation);
@@ -53,7 +54,7 @@ internal static class SiteSection
         }
     }
 
-    public static void Read(ref ChunkReader reader, ChunkDelta delta)
+    public static void Read(ref ChunkReader reader, BuildingChanges buildings)
     {
         int count = reader.UInt16();
         for (int i = 0; i < count; i++)
@@ -86,7 +87,7 @@ internal static class SiteSection
                 site.SetDelivered(itemId, reader.Int32());
             }
 
-            delta.RawSites[key] = site;
+            buildings.RestoreSite(key, site);
         }
     }
 }

@@ -20,36 +20,36 @@ public sealed class ChunkDeltaWireTests
     public void Packet_EverySentGroup_ArrivesThroughItsBytes()
     {
         ChunkDelta server = new(-3, 7);
-        server.SetPropState(1, 2, PropDestructibility.Remaining(12.5f, false), 0UL, new TreeGrowth(TreeGrowthStage.Sapling, MapPropKind.OakTree));
-        server.SetPlanted(3, 4, MapPropKind.OakTree);
+        server.Props.SetPropState(1, 2, PropDestructibility.Remaining(12.5f, false), 0UL, new TreeGrowth(TreeGrowthStage.Sapling, MapPropKind.OakTree));
+        server.Props.SetPlanted(3, 4, MapPropKind.OakTree);
         StructureTile wall = TestStructures.Blueprint(StructureKind.WoodWall);
-        server.SetStructure(5, 6, in wall);
-        server.SetSite(7, 8, new ConstructionSite(StructureKind.StoneWall, StructureRotation.East, 42UL, 2, 1)
+        server.Buildings.SetStructure(5, 6, in wall);
+        server.Buildings.SetSite(7, 8, new ConstructionSite(StructureKind.StoneWall, StructureRotation.East, 42UL, 2, 1)
         {
             Stage = ConstructionStage.Frame,
             WorkDone = 37.5f,
         });
-        server.SetStructureRecord(9, 10, new(ulong.MaxValue, 1, 2, StructureRotation.South, StructureKind.WoodFloor));
-        server.SetNoRoof(11, 12, noRoof: true);
+        server.Buildings.SetStructureRecord(9, 10, new(ulong.MaxValue, 1, 2, StructureRotation.South, StructureKind.WoodFloor));
+        server.Buildings.SetNoRoof(11, 12, noRoof: true);
         server.RestoreRevision(99U);
 
-        using MapChunkDelta sent = ChunkDeltaPacketMapper.ToPacket(server);
+        using MapChunkDelta sent = SentChunk.Of(server);
         using MapChunkDelta received = MapChunkDelta.Deserialize(sent.Serialize());
         ChunkDelta client = ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped);
 
         (client.ChunkX, client.ChunkY, client.Revision).Should().Be((-3, 7, 99U));
         int prop = ChunkDelta.ToLocalIndex(1, 2);
-        client.PropStates.Should().ContainSingle().Which.Value.CurrentDurability.Should().Be(12.5f);
-        client.GrowthStageAt(prop).Should().Be(TreeGrowthStage.Sapling);
-        client.PlantedProps.Should().ContainSingle().Which.Should().Be(new System.Collections.Generic.KeyValuePair<int, MapPropKind>(
+        client.Props.PropStates.Should().ContainSingle().Which.Value.CurrentDurability.Should().Be(12.5f);
+        client.Props.GrowthStageAt(prop).Should().Be(TreeGrowthStage.Sapling);
+        client.Props.PlantedProps.Should().ContainSingle().Which.Should().Be(new System.Collections.Generic.KeyValuePair<int, MapPropKind>(
             ChunkDelta.ToLocalIndex(3, 4), MapPropKind.OakTree));
-        client.Structures[ChunkDelta.ToLocalIndex(5, 6)].Should().Be(wall);
-        ConstructionSite site = client.Sites[ChunkDelta.ToLocalIndex(7, 8)];
+        client.Buildings.Structures[ChunkDelta.ToLocalIndex(5, 6)].Should().Be(wall);
+        ConstructionSite site = client.Buildings.Sites[ChunkDelta.ToLocalIndex(7, 8)];
         (site.Type, site.Rotation, site.OwnerId, site.Width, site.Height, site.Stage, site.WorkDone).Should().Be(
             (StructureKind.StoneWall, StructureRotation.East, 42UL, 2, 1, ConstructionStage.Frame, 37.5f));
-        StructureRecord record = client.StructureRecords[ChunkDelta.ToLocalIndex(9, 10)];
+        StructureRecord record = client.Buildings.StructureRecords[ChunkDelta.ToLocalIndex(9, 10)];
         (record.OwnerId, record.AnchorOffsetX, record.AnchorOffsetY, record.Rotation, record.FloorBeneath).Should().Be(
             (ulong.MaxValue, 1, 2, StructureRotation.South, StructureKind.WoodFloor));
-        client.NoRoofTiles.Should().ContainSingle().Which.Should().Be(ChunkDelta.ToLocalIndex(11, 12));
+        client.Buildings.NoRoofTiles.Should().ContainSingle().Which.Should().Be(ChunkDelta.ToLocalIndex(11, 12));
     }
 }

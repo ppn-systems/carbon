@@ -534,7 +534,7 @@ public sealed class MapMutationApplierTests
     {
         _world.Construction.ImportSite(31, 16, StructureKind.WoodWall, StructureRotation.North, 1, 1, ConstructionStage.Blueprint, 0f);
         ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.WoodFloor));
-        answer.RemoveSite(31, 16); // cancelled on the server
+        answer.Buildings.RemoveSite(31, 16); // cancelled on the server
 
         _applier.ApplyChunkRefresh(_world, answer);
 
@@ -545,7 +545,7 @@ public sealed class MapMutationApplierTests
     public void ApplyChunkRefresh_FurnitureFinishedOnABridge_ReachesAlongTheRun()
     {
         ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.Furnace));
-        answer.SetStructureRecord(16, 16, new StructureRecord(0UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
+        answer.Buildings.SetStructureRecord(16, 16, new StructureRecord(0UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
 
         _applier.ApplyChunkRefresh(_world, answer);
 

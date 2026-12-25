@@ -59,7 +59,7 @@ public sealed class StoredFormatTests
     {
         ChunkDelta delta = ChunkDeltaCodec.Deserialize(Convert.FromHexString(Chunk), currentTick: 100UL, TestStructures.Shipped);
 
-        delta.TryGetChest(4, 9, out _).Should().BeTrue();
+        delta.Contents.TryGetChest(4, 9, out _).Should().BeTrue();
         ChunkDeltaCodec.Serialize(delta, currentTick: 100UL).Should().Equal(Convert.FromHexString(Chunk));
     }
 
@@ -68,18 +68,18 @@ public sealed class StoredFormatTests
     {
         ChunkDelta delta = ChunkDeltaCodec.Deserialize(Convert.FromHexString(ChunkWithEverySection), currentTick: 100UL, TestStructures.Shipped);
 
-        delta.PropStates.Should().HaveCount(2);
-        delta.PendingRespawnCount.Should().Be(2);
-        delta.PlantedProps.Should().ContainSingle();
-        delta.NoRoofTiles.Should().ContainSingle();
-        delta.Structures.Should().ContainSingle();
-        delta.Sites.Should().ContainSingle();
-        delta.StructureRecords.Should().ContainSingle();
-        delta.Furnaces.Should().ContainSingle();
-        delta.TryGetChest(8, 1, out _).Should().BeTrue();
-        delta.StructureNameAt(5, 1).Should().Be("Stores");
-        delta.Ruins.Should().ContainSingle();
-        delta.DefenceMarks.Should().ContainSingle();
+        delta.Props.PropStates.Should().HaveCount(2);
+        delta.Props.PendingRespawnCount.Should().Be(2);
+        delta.Props.PlantedProps.Should().ContainSingle();
+        delta.Buildings.NoRoofTiles.Should().ContainSingle();
+        delta.Buildings.Structures.Should().ContainSingle();
+        delta.Buildings.Sites.Should().ContainSingle();
+        delta.Buildings.StructureRecords.Should().ContainSingle();
+        delta.Contents.Furnaces.Should().ContainSingle();
+        delta.Contents.TryGetChest(8, 1, out _).Should().BeTrue();
+        delta.Contents.StructureNameAt(5, 1).Should().Be("Stores");
+        delta.Battle.Ruins.Should().ContainSingle();
+        delta.Battle.DefenceMarks.Should().ContainSingle();
         ChunkDeltaCodec.Serialize(delta, currentTick: 100UL).Should().Equal(Convert.FromHexString(ChunkWithEverySection));
     }
 }

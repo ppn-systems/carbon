@@ -79,7 +79,7 @@ public static class MapOpCode
 
     // ── S2C: Server → Client push (0x1130–0x11FF) ───────────────────────────
 
-    // 0x1130 was TileChanged, never sent (tile edits replicate in ChunkDelta), retired by ADR-038: never reuse it.
+    // 0x1130 was TileChanged, never sent, retired by ADR-038: never reuse it.
 
     /// <summary>A natural prop was damaged or destroyed (AoI broadcast).</summary>
     public const ushort PropChanged = 0x1131;

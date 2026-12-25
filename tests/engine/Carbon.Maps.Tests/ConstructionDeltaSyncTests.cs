@@ -64,24 +64,24 @@ public sealed class ConstructionDeltaSyncTests
         ChunkDelta delta = new(-2, 3);
         ConstructionSite site = new(StructureKind.WoodBed, StructureRotation.East, OwnerId, width: 2, height: 1);
         site.WorkDone.Should().Be(0f);
-        delta.SetSite(4, 5, site);
-        delta.SetStructure(10, 10, TestStructures.Blueprint(StructureKind.Stove));
-        delta.SetStructureRecord(10, 10, new StructureRecord(OwnerId, 0, 0, StructureRotation.North, StructureKind.StoneFloor));
-        delta.SetStructureRecord(11, 10, new StructureRecord(OwnerId, 1, 0, StructureRotation.West, StructureKind.None));
+        delta.Buildings.SetSite(4, 5, site);
+        delta.Buildings.SetStructure(10, 10, TestStructures.Blueprint(StructureKind.Stove));
+        delta.Buildings.SetStructureRecord(10, 10, new StructureRecord(OwnerId, 0, 0, StructureRotation.North, StructureKind.StoneFloor));
+        delta.Buildings.SetStructureRecord(11, 10, new StructureRecord(OwnerId, 1, 0, StructureRotation.West, StructureKind.None));
 
-        using MapChunkDelta packet = ChunkDeltaPacketMapper.ToPacket(delta);
+        using MapChunkDelta packet = SentChunk.Of(delta);
         using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
         ChunkDelta decoded = ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped);
 
         decoded.Revision.Should().Be(delta.Revision);
-        decoded.Sites.Should().ContainKey(ChunkDelta.ToLocalIndex(4, 5));
-        ConstructionSite decodedSite = decoded.Sites[ChunkDelta.ToLocalIndex(4, 5)];
+        decoded.Buildings.Sites.Should().ContainKey(ChunkDelta.ToLocalIndex(4, 5));
+        ConstructionSite decodedSite = decoded.Buildings.Sites[ChunkDelta.ToLocalIndex(4, 5)];
         decodedSite.Type.Should().Be(StructureKind.WoodBed);
         decodedSite.Rotation.Should().Be(StructureRotation.East);
         (decodedSite.Width, decodedSite.Height).Should().Be((2, 1));
         decodedSite.OwnerId.Should().Be(OwnerId);
         decodedSite.Stage.Should().Be(ConstructionStage.Blueprint);
-        decoded.StructureRecords.Should().BeEquivalentTo(delta.StructureRecords);
+        decoded.Buildings.StructureRecords.Should().BeEquivalentTo(delta.Buildings.StructureRecords);
     }
 
     private static (int WallX, int WallY, int BenchX, int BenchY) FindBuildableSpot(ConstructionEngine service, ChunkWorld2D world)
