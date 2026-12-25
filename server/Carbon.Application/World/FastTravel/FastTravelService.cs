@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Threading;
 using Carbon.Application.Chat;
 using Carbon.Application.World.Construction;
@@ -10,6 +9,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -126,7 +126,7 @@ internal sealed class FastTravelService
             return OpStatus.NotFound;
         }
 
-        if (!this.IsNearStructureTileLocked(state, tileX, tileY, StructureKind.Waystone, 4.5f))
+        if (!this.IsNearStructureTileLocked(state, tileX, tileY, StructureKind.Waystone))
         {
             return OpStatus.OutOfRange;
         }
@@ -192,8 +192,7 @@ internal sealed class FastTravelService
         int tileX,
         int tileY,
         StructureKind expectedKind,
-        out ulong ownerId,
-        float maxRadiusTiles = 4.5f)
+        out ulong ownerId)
     {
         lock (_gate)
         {
@@ -204,24 +203,14 @@ internal sealed class FastTravelService
             }
 
             ownerId = ConstructionService.OwnerIdOf(state.SourceCharacter.Id);
-            return this.IsNearStructureTileLocked(state, tileX, tileY, expectedKind, maxRadiusTiles);
+            return this.IsNearStructureTileLocked(state, tileX, tileY, expectedKind);
         }
     }
 
-    private bool IsNearStructureTileLocked(PlayerState state, int tileX, int tileY, StructureKind expectedKind, float maxRadiusTiles)
+    private bool IsNearStructureTileLocked(PlayerState state, int tileX, int tileY, StructureKind expectedKind)
     {
-        if (!_simulation.Entities.HasTransform(state.Entity))
-        {
-            return false;
-        }
-
-        Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-        float cx = (tileX + 0.5f) * _tileSize;
-        float cy = (tileY + 0.5f) * _tileSize;
-        float maxDist = maxRadiusTiles * _tileSize;
-        float dx = pos.X - cx;
-        float dy = pos.Y - cy;
-        if ((dx * dx) + (dy * dy) > maxDist * maxDist)
+        if (!_simulation.Entities.HasTransform(state.Entity) ||
+            !InteractionReach.Of(expectedKind).Covers(_simulation.Entities.GetTransform(state.Entity).Position, _tileSize, tileX, tileY))
         {
             return false;
         }

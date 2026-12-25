@@ -285,35 +285,41 @@ internal sealed class InteractionController(IWorldSession session)
                             : InteractionKind.Chest;
                         output[count++] = new InteractionCandidate(new InteractionTarget(kind, centre, 0UL, x, y), ContainerRadius);
                     }
-                    else if (st.Type == StructureKind.AirshipBalloon)
+                    else if (OfferedBy(st.Type) is InteractionKind offered && offered != InteractionKind.None)
                     {
-                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Portal, centre, 0UL, x, y), ForgeRadius);
-                    }
-                    else if (st.Type == StructureKind.CaveEntrance)
-                    {
-                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.EnterCave, centre, 0UL, x, y), ForgeRadius);
-                    }
-                    else if (st.Type == StructureKind.CaveExit)
-                    {
-                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.ExitCave, centre, 0UL, x, y), ForgeRadius);
-                    }
-                    else if (st.Type == StructureKind.Waystone)
-                    {
-                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Waystone, centre, 0UL, x, y), ForgeRadius);
-                    }
-                    else if (st.Type == StructureKind.Mailbox)
-                    {
-                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Mailbox, centre, 0UL, x, y), ForgeRadius);
-                    }
-                    else if (st.Type == StructureKind.BountyBoard)
-                    {
-                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.BountyBoard, centre, 0UL, x, y), ForgeRadius);
+                        ThingReach reach = InteractionReach.Of(st.Type);
+                        if (reach.Covers(player, tile, x, y) &&
+                            StationReach.CanReachTile(buildings, player, tile, x, y, reach.WholeTiles, allowTargetBarrier: false))
+                        {
+                            output[count++] = new InteractionCandidate(new InteractionTarget(offered, centre, 0UL, x, y), reach.FarthestPx(tile));
+                        }
                     }
                 }
             }
         }
 
         return doorsOnly ? count : count + FarmInteraction.Collect(_session, output[count..]);
+    }
+
+    // What E does at a structure whose reach stands in InteractionReach.
+    private static InteractionKind OfferedBy(StructureKind structure)
+    {
+        if (structure == StructureKind.AirshipBalloon)
+        {
+            return InteractionKind.Portal;
+        }
+
+        if (structure is StructureKind.CaveEntrance or StructureKind.CaveExit)
+        {
+            return structure == StructureKind.CaveEntrance ? InteractionKind.EnterCave : InteractionKind.ExitCave;
+        }
+
+        if (structure is StructureKind.Waystone or StructureKind.Mailbox)
+        {
+            return structure == StructureKind.Waystone ? InteractionKind.Waystone : InteractionKind.Mailbox;
+        }
+
+        return structure == StructureKind.BountyBoard ? InteractionKind.BountyBoard : InteractionKind.None;
     }
 
     private (InteractionKind Kind, float Radius) Classify(in RemoteEntityView e)

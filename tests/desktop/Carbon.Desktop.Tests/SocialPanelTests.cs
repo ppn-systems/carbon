@@ -162,9 +162,9 @@ public sealed class SocialPanelTests
     public void ChatNameMenu_AddsInviteOnlyForOfficersAndTheLeader()
     {
         ChatPanelState chat = new();
-        chat.MenuItemCount.Should().Be(5, "Whisper, Block, Trade, Add friend, Invite to party");
+        chat.MenuItemCount.Should().Be(6, "Whisper, Block, Trade, Add friend, Invite to party, Report");
         chat.CanInviteToGuild = true;
-        chat.MenuItemCount.Should().Be(6);
+        chat.MenuItemCount.Should().Be(7);
     }
 
     [Fact]

@@ -42,6 +42,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     private readonly ConcurrentDictionary<ulong, ChatMember> _byConnection = new();
     private readonly ConcurrentDictionary<string, ChatMember> _byName = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<uint, PendingOffer> _offers = new();
+    private readonly ChatEvidenceLog? _evidence;
     private int _nextOfferId;
 
     /// <summary>Initializes a new instance of the <see cref="ChatService"/> class.</summary>
@@ -53,6 +54,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     /// <param name="time">Clock (tests pass a fake).</param>
     /// <param name="logger">Store failures.</param>
     /// <param name="fees">Charges the World line's diamond fee (the world); <see langword="null"/> makes World free.</param>
+    /// <param name="evidence">Keeps the recent lines for <c>/report</c>; <see langword="null"/> keeps none.</param>
     public ChatService(
         ChatRules rules,
         IChatOutboundSink sink,
@@ -61,13 +63,15 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         Func<ulong> currentTick,
         TimeProvider? time = null,
         ILogger? logger = null,
-        IDiamondFeeCollector? fees = null)
+        IDiamondFeeCollector? fees = null,
+        ChatEvidenceLog? evidence = null)
     {
         _rules = rules ?? throw new ArgumentNullException(nameof(rules));
         _sink = sink ?? throw new ArgumentNullException(nameof(sink));
         _nearby = nearby ?? throw new ArgumentNullException(nameof(nearby));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _fees = fees;
+        _evidence = evidence;
         _time = time ?? TimeProvider.System;
         _logger = logger ?? NullLogger.Instance;
         _moderation = new ChatModerationBook(store, _time, _logger, this.SendBlockedSnapshot);
@@ -215,6 +219,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         _sink.SendChatSettings(connectionId, (ushort)this.WorldFee);
         ChatModeration moderation = _moderation.Open(characterId);
         ChatMember member = new(connectionId, characterId, characterName, networkId, moderation);
+        _evidence?.Entered(connectionId, characterId, characterName);
         _byConnection[connectionId] = member;
         _byName[characterName] = member;
         if (moderation.IsLoaded)
@@ -237,6 +242,8 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             _ = _byName.TryRemove(new KeyValuePair<string, ChatMember>(member.Name, member));
             _moderation.Close(member.Moderation);
         }
+
+        _evidence?.Left(connectionId);
     }
 
     /// <inheritdoc/>
@@ -310,11 +317,14 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
                 return;
             }
 
+            _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
             this.SendToAll(sender, line, tick);
         }
         else if (channel == ChatChannel.Whisper)
         {
-            if (!target!.IsBlocking(sender.Name))
+            bool delivered = !target!.IsBlocking(sender.Name);
+            _evidence?.LineSent(sender.ConnectionId, channel, clean, delivered ? target.CharacterId : Guid.Empty);
+            if (delivered)
             {
                 _sink.SendChatMessage([target.ConnectionId], ChatChannel.Whisper, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
             }
@@ -323,11 +333,12 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
         else if (channel is ChatChannel.Guild or ChatChannel.Party)
         {
+            _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
             this.SendToGroup(channel, sender, guildRecipients!, line, tick);
         }
         else
         {
-            await this.SendNearbyAsync(sender, line, tick).ConfigureAwait(false);
+            await this.SendNearbyAsync(sender, clean, line, tick).ConfigureAwait(false);
         }
     }
 
@@ -545,7 +556,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         _sink.SendChatMessage(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(recipients), channel, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
     }
 
-    private async ValueTask SendNearbyAsync(ChatMember sender, string line, ulong tick)
+    private async ValueTask SendNearbyAsync(ChatMember sender, string typed, string line, ulong tick)
     {
         List<ulong> nearby = new(16);
         if (!await _nearby.CollectNearbyPlayersAsync(sender.ConnectionId, _rules.NearbyRadius, nearby).ConfigureAwait(false))
@@ -567,6 +578,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             }
         }
 
+        _evidence?.LineSent(sender.ConnectionId, ChatChannel.Nearby, typed, Guid.Empty);
         _sink.SendChatMessage(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(nearby), ChatChannel.Nearby, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
     }
 

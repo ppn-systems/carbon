@@ -26,9 +26,9 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -222,7 +222,7 @@ public sealed class WeatherWorldTests
     public void Strike_LeavesAPlayerWithOneHealth_AndDamagesNoStructure()
     {
         Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
-        f.World.Chunks.Buildings.PlaceStructure(f.HeroTileX + 1, f.HeroTileY, Carbon.Maps.Building.BuildingGrid.CreateBlueprint(StructureKind.Stove));
+        f.World.Chunks.Buildings.PlaceStructure(f.HeroTileX + 1, f.HeroTileY, TestStructures.Blueprint(StructureKind.Stove));
         f.World.Chunks.Buildings.TryGetStructure(f.HeroTileX + 1, f.HeroTileY, out StructureTile before).Should().BeTrue();
         _ = f.StepToWarning();
         f.Step(44);
@@ -510,7 +510,7 @@ public sealed class WeatherWorldTests
             this.World.Chunks.Buildings.PlaceStructure(
                 tileX,
                 tileY,
-                Carbon.Maps.Building.BuildingGrid.CreateBlueprint(StructureKind.WoodFloor) with { HasRoof = true });
+                TestStructures.Blueprint(StructureKind.WoodFloor) with { HasRoof = true });
 
         public void SetHealth(float value) =>
             this.World.Simulation.Entities.SetHealth(this.Hero.Entity, new HealthComponent(value, this.MaxHealth));

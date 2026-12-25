@@ -139,5 +139,8 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     public bool TryGetStructure(byte structureType, [NotNullWhen(true)] out CompiledStructureArt? structureArt) =>
         _structures.TryGet(structureType, out structureArt);
 
-    private static string NormalizeRigPath(string file) => file.Replace('\\', '/').TrimStart('.', '/');
+    // Every frame looks up a rig by its path, so the characters to trim are not built per call.
+    private static readonly char[] s_rigPathPrefix = ['.', '/'];
+
+    private static string NormalizeRigPath(string file) => file.Replace('\\', '/').TrimStart(s_rigPathPrefix);
 }

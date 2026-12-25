@@ -122,7 +122,7 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
-    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs)
+    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs)
     {
     }
 

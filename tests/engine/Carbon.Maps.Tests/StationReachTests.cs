@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -21,7 +22,7 @@ public sealed class StationReachTests
     [InlineData(0, -6, false)]
     public void IsNearStructure_StationTilesAway_CountsWithinTheSharedReach(int dx, int dy, bool expected)
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(dx, dy, StructureKind.ForgeAnvil);
 
         StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, StationReach.StructureTiles)
@@ -31,7 +32,7 @@ public sealed class StationReachTests
     [Fact]
     public void IsNearStructure_EitherType_Counts()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(2, 0, StructureKind.Campfire);
 
         StationReach.IsNearStructure(grid, s_originTileCentre, TileSize, StructureKind.Stove, StructureKind.Campfire, StationReach.StructureTiles)
@@ -43,7 +44,7 @@ public sealed class StationReachTests
     [Fact]
     public void IsNearStructure_DestroyedStation_DoesNotCount()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(1, 0, StructureKind.ForgeAnvil);
         grid.ApplyDamage(1, 0, float.MaxValue, out StructureTile wreck).Should().BeTrue();
         wreck.IsDestroyed.Should().BeTrue();
@@ -55,7 +56,7 @@ public sealed class StationReachTests
     [Fact]
     public void IsNearStructure_NegativePosition_MeasuresFromTheFlooredTile()
     {
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(-6, 0, StructureKind.Workbench);
 
         // x = -0.5 tile lies in tile -1, so tile -6 is 5 tiles away (truncation would make it 6).

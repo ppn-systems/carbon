@@ -1,21 +1,21 @@
 # ADR-130: The world lends itself to nobody
 
 - **Date**: 2026-12-25
-- **Status**: Proposed
+- **Status**: Accepted
 - **Scope**: `server/Carbon.Application/World`, `tests/`
 - **Amends**: [ADR-111](ADR-111-world-features-as-classes.md), D2 and D3
 
 ## Context
 
-ADR-111 asked for features that take what they need. `AuthoritativeWorld` answers that with 49 narrow interfaces, many with one consumer, and passes itself 168 times from its constructor. A feature still depends on the whole world, only under another name. Tests built worlds through a second constructor whose silent defaults differed from what the server passes.
+ADR-111 asked for features that take what they need. `AuthoritativeWorld` answers that with 56 interfaces, many of them narrow ones with one consumer, and passes itself 168 times from its constructor. A feature still depends on the whole world, only under another name. Tests built worlds through a second constructor whose silent defaults differed from what the server passes.
 
 ## Decision
 
 - **D1.** A feature takes the class that owns what it needs. A need with several owners becomes one small sealed class in the folder of the feature that asks, and takes exactly the services it calls.
 - **D2.** A narrow interface exists only when two consumers use it, or when it closes a construction cycle. A cycle closes through `Late<T>` in `World/Hosting` and nowhere else; it is set once and throws when read too early or set twice.
 - **D3.** Only `WorldSessions`, `WorldTransfers`, the connection port and `WorldFastTravelRouter` look a world up.
-- **D4.** `WorldCompositionTests` counts what is left, and each number only shrinks: the interfaces on `AuthoritativeWorld` (49), the times its constructor passes `this` on (168) and the files of every split type under `server/` (`WorldOutboundSink` 24, `WorldDirectory` 12, `ItemHandlers` 7, `EntityHandlers` 3 and the smaller ones).
-- **D5.** A world has one constructor, which takes `AuthoritativeWorldDependencies`. What the server passes is `required` and the constructor has no default of its own. A dependency that turns a feature off when absent is `required` and nullable. Test defaults live in `tests/shared/TestWorld.cs`.
+- **D4.** `WorldCompositionTests` counts what is left, and each number only shrinks: the interfaces on `AuthoritativeWorld`, inherited ones included (56), the times its constructor passes `this` on (168) and the files of every split type under `server/` (`WorldOutboundSink` 24, `WorldDirectory` 9, `ItemHandlers` 7, `EntityHandlers` 3 and the smaller ones).
+- **D5.** A world has one constructor, which takes `AuthoritativeWorldDependencies`. What the server passes is `required`. A dependency that turns a feature off when absent is `required` and nullable. Two kinds of default are left: what the worlds of one server share (`SharedBuildRights`, `SharedCooldowns`, `SharedRiftPayouts`, `SharedSeasonSwitch`, `CharacterWrites`) defaults in `AuthoritativeWorldDependencies` to a lone world's own, and a world without an economy uses the shipped item rules. Test defaults live in `tests/shared/TestWorld.cs`.
 
 ADR-111 D2 keeps its list of what stays in the world: the lock, the tick order, entering and leaving, and the `IWorld*` ports.
 

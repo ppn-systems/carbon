@@ -15,13 +15,16 @@ namespace Carbon.Application.Identity;
 /// </summary>
 /// <param name="limiter">The counted failures.</param>
 /// <param name="time">The clock the failure windows run on.</param>
-internal sealed class LoginAttemptGate(LoginRateLimiter limiter, TimeProvider time)
+public sealed class LoginAttemptGate(LoginRateLimiter limiter, TimeProvider time)
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, int> _byAddress = new(StringComparer.Ordinal);
     private readonly Dictionary<Guid, int> _byAccount = [];
     private readonly Dictionary<(Guid Account, string Address), int> _byPair = [];
     private TaskCompletionSource _finished = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Gets the counted failures the checks are admitted against.</summary>
+    public LoginRateLimiter Limiter => limiter;
 
     /// <summary>
     /// Waits for room to check a password of <paramref name="accountId"/> (<see langword="null"/> for an unknown name)

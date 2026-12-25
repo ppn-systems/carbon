@@ -23,7 +23,10 @@ OpenAL per frame, and no OpenAL call runs on a worker.
 - A cue played before all its files are in is silent. Nothing is queued: a one-shot is dropped, and a loop starts on a
   later frame.
 - A file that is missing or cannot be decoded is left out of its cue.
-- A mod reload builds a new engine that loads the same way; closing the game stops the workers.
+- A mod reload that changes the audio directories builds a new engine that loads the same way; closing the game stops
+  the workers. `GameAudio` remembers the music, the ambience and the loops that run, and starts them in the new engine:
+  music and ambience from their beginning with a 0.5 s fade, a loop from its beginning as soon as its clip is loaded.
+  One-shots that were playing are cut. Window focus and the listener are carried over.
 
 ## Buses and volume
 
@@ -67,12 +70,20 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Movement | `move_jump`, `move_land`, `move_splash`, `move_swim` | Jump height edges and water state changes. |
 | Harvest | `harvest_chop/mine/pick/break`, `build_break` | A prop impact (tree, ore, bush, destroyed structure). |
 | Loot | `loot_item`, `loot_gold`, `loot_diamond` | The bag, gold or diamond count goes up outside a modal. |
-| World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door toggles nearby; a place action; the nearest campfire within 7 tiles; rain above 0.15. |
+| World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door within 4 tiles opens or shuts (or is held open), heard from that door; a place action; the nearest campfire within 7 tiles (the furnace loop likewise follows the nearest lit furnace); rain above 0.15. |
 | Forge | `forge_charge/hammer/success/no_change/crack/shatter` | `ForgeEnhancementVfx.SfxCue`. |
-| Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | Furnace lit; enchant and repair result serials change; gold changes while trading; consume action; world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
+| Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | A lit furnace within 7 tiles, heard where it stands, its window open or shut; enchant and repair result serials change; gold changes while trading; an item is used up (see [What is used up](#what-is-used-up)); world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `ui_error`, `ui_notify` | Menu buttons, clicks inside modals, modal open/close, refusals (blocked harvest, failed repair), toasts. |
 | Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky` | Biome under the hero plus day/night, held as in [Biome changes](#biome-changes); crossfades over 3 s. |
 | Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; 8 s after the last local strike or hit; a boss engaged. |
+
+## What is used up
+
+| Used | Heard |
+| :--- | :--- |
+| A drink: any consumable tagged `potion` | `drink` |
+| A meal: any other item the client knows as food | `eat` |
+| A skill scroll, a treasure map, a taming treat | Nothing: no fitting cue ships. |
 
 ## Creature voices
 

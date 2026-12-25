@@ -40,6 +40,14 @@ public sealed partial class MultiplayerSession
         _signIn.RequestRememberTokenAsync(ct);
 
     /// <inheritdoc/>
+    public Task<PasswordChangeOutcome> ChangePasswordAsync(
+        string currentPassword,
+        string newPassword,
+        string? rememberedUsername,
+        CancellationToken ct = default) =>
+        _signIn.ChangePasswordAsync(currentPassword, newPassword, rememberedUsername, ct);
+
+    /// <inheritdoc/>
     public Task RevokeRememberTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default) =>
         _signIn.RevokeRememberTokenAsync(host, tcpPort, token, ct);
 
@@ -48,7 +56,7 @@ public sealed partial class MultiplayerSession
         _signIn.ListCharactersAsync(ct);
 
     /// <inheritdoc/>
-    public Task<(bool Succeeded, string Message)> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default) =>
+    public Task<CharacterCreationOutcome> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default) =>
         _signIn.CreateCharacterAsync(characterName, look, ct);
 
     /// <inheritdoc/>
@@ -113,7 +121,7 @@ public sealed partial class MultiplayerSession
 
             if (!regOutcome.Succeeded)
             {
-                throw new InvalidOperationException($"Auto authentication failed: {loginOutcome.Message} / {regOutcome.Message}");
+                throw new InvalidOperationException($"Auto authentication failed: {loginOutcome.Status} {loginOutcome.Reason} / {regOutcome.Status} {regOutcome.Reason}");
             }
         }
 
@@ -128,10 +136,10 @@ public sealed partial class MultiplayerSession
             // The starter look is the creator's default from the server's races.json (ADR-042).
             _ = _gameData.Races.Apply(await this.WaitForGameConfigAsync(ct).ConfigureAwait(false));
             CharacterLook starterLook = SignInSession.StarterLook(_gameData.Races.Current, _options.CharacterBodyCode);
-            (bool created, string createMsg) = await this.CreateCharacterAsync(_options.CharacterName, starterLook, ct: ct).ConfigureAwait(false);
-            if (!created)
+            CharacterCreationOutcome created = await this.CreateCharacterAsync(_options.CharacterName, starterLook, ct: ct).ConfigureAwait(false);
+            if (!created.Succeeded)
             {
-                throw new InvalidOperationException($"Failed to create starter character: {createMsg}");
+                throw new InvalidOperationException($"Failed to create starter character: {created.Status} {created.Reason}");
             }
 
             IReadOnlyList<CharacterRosterEntry> updated = await this.ListCharactersAsync(ct).ConfigureAwait(false);

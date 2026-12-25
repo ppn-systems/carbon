@@ -171,7 +171,7 @@ internal sealed class FacadeRenderer
         float width = (span.X1 - span.X0) * _tileSize;
         float y1 = (span.Row + 1) * _tileSize;
         float y = y1 - HouseFrontLayout.Height;
-        bool stone = style is RoofStyle.SnowSlate or RoofStyle.Metal;
+        bool stone = style is RoofStyle.Slate or RoofStyle.Metal;
         ColorRgba wall = stone ? Stone : style == RoofStyle.FlatClay ? s_clay : s_plaster;
 
         Fill(batch, x, y, width, HouseFrontLayout.Height, wall, alpha);

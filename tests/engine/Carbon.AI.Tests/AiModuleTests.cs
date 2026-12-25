@@ -6,7 +6,6 @@ using Carbon.AI.Components;
 using Carbon.AI.Navigation;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
@@ -81,7 +80,7 @@ public sealed class AiModuleTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
         (int sx, int sy) = world.SpawnTile;
-        _ = world.Buildings.TryPlaceStructure(sx + 1, sy, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
+        world.Buildings.ForcePlaceStructure(sx + 1, sy, StructureKind.StoneWall);
 
         GridPathfinder pathfinder = new(512);
         PathWaypointBuffer waypoints = new(64);

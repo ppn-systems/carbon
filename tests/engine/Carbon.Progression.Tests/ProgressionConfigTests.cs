@@ -199,6 +199,16 @@ public sealed class ProgressionConfigTests
     }
 
     [Fact]
+    public void ComputeStats_ManaRegen_CountsAShareOfMaximumMana()
+    {
+        GearStatBonus gear = new(MaxHealth: 0f, MaxMana: 100f, Defense: 0f, CritChance: 0f);
+        DerivedCharacterStats stats = s_config.ComputeStats(null, in gear);
+        StatBlock b = s_config.BaseStats;
+
+        stats.ManaRegenPerSecond.Should().BeApproximately(b.ManaRegen + ((b.MaxMana + 100f) * 0.015f), 1e-4f);
+    }
+
+    [Fact]
     public void ComputeStats_Gear_AddsArmorDefenseAndPartToMagicResist()
     {
         GearStatBonus gear = new(MaxHealth: 40f, MaxMana: 10f, Defense: 20f, CritChance: 0.2f);

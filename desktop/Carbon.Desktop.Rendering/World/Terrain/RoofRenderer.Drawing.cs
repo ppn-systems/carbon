@@ -41,7 +41,7 @@ internal sealed partial class RoofRenderer
         int playerBuilding = this.PlayerBuilding(grid, playerWorld);
         if (playerBuilding >= 0)
         {
-            _lastActiveBuilding = playerBuilding;
+            _lastActive = _buildings[playerBuilding];
         }
 
         _cutAway = playerBuilding;
@@ -55,19 +55,19 @@ internal sealed partial class RoofRenderer
             }
 
             RoofRoom room = _rooms[i];
+            bool snowed = _buildingSnowed[_buildingOf[i]];
 
-            // The rooms of one house share its quad budget.
-            int share = MaxQuadsPerHouse / _roomsInBuilding[_buildingOf[i]];
+            int share = this.QuadShare(i);
             int used = _facade.DrawFront(batch, grid, i, in room, night, alpha);
             if (room.IsRectangular)
             {
                 _surface.DrawRect(
                     batch, in room, room.MinX * _tileSize, room.MinY * _tileSize, (room.MaxX + 1) * _tileSize, (room.MaxY + 1) * _tileSize,
-                    smokeTime, alpha, share - used - 2, joints: moving);
+                    smokeTime, alpha, share - used - 2, joints: moving, snowed);
             }
             else
             {
-                _surface.DrawRuns(batch, i, room.Style, alpha, share - used - 2, joints: moving);
+                _surface.DrawRuns(batch, i, room.Style, alpha, share - used - 2, joints: moving, snowed);
             }
         }
     }

@@ -196,8 +196,7 @@ public static class Program
             Quests = gameData.Quests,
             Doors = doors,
             Time = TimeProvider.System,
-            // As before this was passed: regrowth at boot follows the shipped rules; a hot reload applies the served ones.
-            PropRegrowth = Carbon.Maps.Props.Growth.PropRegrowthRules.LoadEmbedded(),
+            PropRegrowth = gameData.Props,
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {
@@ -205,6 +204,7 @@ public static class Program
         }
 
         // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
+        ChatEvidenceLog chatEvidence = new();
         ChatService chat = new(
             chatRules,
             outboundSink,
@@ -212,7 +212,8 @@ public static class Program
             stores.ChatModeration,
             () => world.CurrentTick,
             logger: logger,
-            fees: world);
+            fees: world,
+            evidence: chatEvidence);
 
         // ADR-060: friends and guilds route outside the world lock too; guilds are loaded once and kept in memory, and
         // the Guild chat channel asks them for its recipients. The founding cost comes from economy.json.
@@ -298,6 +299,9 @@ public static class Program
             privilegeSink: new TransportPrivilegeSink(transportRegistry));
         world.ConfigureAccessPolicy(options.Singleplayer, options.SingleplayerDefaultGameMode, roleTracker, roleTracker);
 
+        // Sign-in and password change count wrong passwords together and hash behind one gate.
+        LoginAttemptGate signInAttempts = new(new LoginRateLimiter(options.MaxRegistrationsPerAddress), TimeProvider.System);
+        using PasswordHashGate hashGate = new();
         using AuthService authService = new(
             stores.Accounts,
             stores.Characters,
@@ -306,7 +310,7 @@ public static class Program
             () => world.DefaultWorld.Progression,
             stores.RememberTokens,
             () => world.DefaultWorld.Races, singleplayerAuth,
-            options.MaxRegistrationsPerAddress)
+            options.MaxRegistrationsPerAddress, signInAttempts, hashGate)
         {
             Doors = doors,
             DebugKit = new DebugStarterKit
@@ -400,6 +404,8 @@ public static class Program
             operations.BackupInterval,
             TimeProvider.System);
 
+        chatEvidence.AccountOfConnection = connectionId =>
+            roleTracker.TryGetCaller(connectionId, string.Empty, out Carbon.Abstractions.Permissions.CommandCaller? caller) ? caller!.AccountId : Guid.Empty;
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
         string rolesConfigPath = System.IO.Path.Combine(config.Directory, "roles.json");
@@ -421,9 +427,21 @@ public static class Program
             authService.Kicked,
             countdown,
             status,
-            backups);
+            backups,
+            chatEvidence);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
         HostModdingComposition.BindHotReload(config, modding, world, chat, commandDispatcher, options.TickRate, logger);
+
+        PasswordChangeService passwords = new(
+            stores.Accounts,
+            hasher,
+            stores.RememberTokens,
+            signInAttempts,
+            hashGate,
+            authService.Kicked,
+            transportRegistry,
+            logger: logger,
+            singleplayer: singleplayerAuth);
 
         NetworkApplication app = Startup.Build(
             options,
@@ -440,7 +458,8 @@ public static class Program
             chat,
             auction,
             party,
-            mail);
+            mail,
+            passwords: passwords);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.

@@ -85,7 +85,7 @@ public sealed class ChunkDeltaBootTests
     private static byte[] Row(int chunkX)
     {
         ChunkDelta delta = new(chunkX, 0);
-        delta.SetPropState(1, 1, PropDestructibility.Create(50f) with { CurrentDurability = 0f, IsDestroyed = true }, respawnAtTick: 0UL);
+        delta.SetPropState(1, 1, PropDestructibility.Create(50f) with { CurrentDurability = 0f, IsDestroyed = true }, respawnAtTick: 0UL, growth: default);
         return delta.Serialize(currentTick: 0UL);
     }
 

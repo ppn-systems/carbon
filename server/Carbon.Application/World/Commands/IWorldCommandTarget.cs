@@ -81,6 +81,9 @@ internal interface IWorldCommandTarget
     /// <summary>Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
     OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY);
 
+    /// <summary>Accepts, gives up or claims a bounty contract of <paramref name="dayNumber"/> (ADR-077).</summary>
+    OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber);
+
     OpStatus TryAcceptQuest(ulong connectionId);
 
     OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId);
@@ -89,14 +92,12 @@ internal interface IWorldCommandTarget
 
     OpStatus TrySkipQuest(ulong connectionId);
 
-    /// <summary>Accepts, gives up or claims a bounty contract of <paramref name="dayNumber"/> (ADR-077).</summary>
-    OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber);
-
-    /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    /// <summary>Trades season tokens for an item at the event keeper (ADR-109).</summary>
     OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
 
     OpStatus TrySeasonSwitch(ushort season);
 
+    /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
     OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
 
     /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>

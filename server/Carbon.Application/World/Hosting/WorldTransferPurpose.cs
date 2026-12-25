@@ -1,0 +1,28 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Application.World.Hosting;
+
+/// <summary>Why a player moves between worlds; it decides what the journey is allowed to do.</summary>
+internal enum WorldTransferPurpose
+{
+    /// <summary>A balloon or a cave the player stands at.</summary>
+    Portal,
+
+    /// <summary>A waystone the player stands at, answered by a reply.</summary>
+    Waystone,
+
+    /// <summary>A recall to safety the server announces: the scroll, or the sanctuary after a death.</summary>
+    Recall,
+
+    /// <summary>An operator's command.</summary>
+    Operator,
+
+    /// <summary>The guild war: the only way onto the battlefield and off it (ADR-097).</summary>
+    War,
+
+    /// <summary>The Tower Keeper, or the way back from the tower (ADR-095).</summary>
+    Tower,
+
+    /// <summary>The Rift Keeper's offer, or the way back from a rift (ADR-106).</summary>
+    Rift,
+}

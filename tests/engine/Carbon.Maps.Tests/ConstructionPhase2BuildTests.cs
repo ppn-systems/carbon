@@ -5,6 +5,7 @@ using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -15,7 +16,7 @@ public sealed class ConstructionPhase2BuildTests
     private const ulong OwnerId = 10UL;
     private const ulong StrangerId = 20UL;
 
-    private readonly BuildingGrid _grid = new();
+    private readonly BuildingGrid _grid = new(TestStructures.Shipped);
     private readonly ConstructionLedger _ledger = new();
     private readonly FakeConstructionEnvironment _environment = new();
     private readonly BuildPermissionTable _permissions = new();
