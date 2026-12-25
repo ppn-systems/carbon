@@ -378,7 +378,7 @@ public sealed class SurvivalBootstrapWorldTests
         int landed = 0;
         for (int attempt = 0; attempt < 2000; attempt++)
         {
-            if (untilStump && RegrowthWorldFixture.Probe(world, tile.X, tile.Y).Stage == TreeGrowthStage.Stump)
+            if (untilStump && RegrowthWorldFixture.Probe(world, Connection, tile.X, tile.Y).Stage == TreeGrowthStage.Stump)
             {
                 return landed;
             }
