@@ -97,7 +97,7 @@ public sealed class VietnameseTypingTests : IDisposable
         this.Type(Telex);
         scene.Update(_context, 1.0 / 60.0);
 
-        scene.HudState.Chat.Input.Should().Be("đường");
+        scene.HudState.Chat.Draft.Text.Should().Be("đường");
     }
 
     [Fact]
