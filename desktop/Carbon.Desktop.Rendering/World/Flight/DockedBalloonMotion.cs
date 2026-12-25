@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 /// <param name="Lean">Cells the crown stands downwind of the skirt.</param>
 internal readonly record struct DockedBalloonMotion(int Bob, int Lean)
 {
-    public const int Reach = 2;
+    public const int Travel = 2;
 
     /// <summary>Returns the motion at a moment; a still balloon (reduced motion, the low preset) rests.</summary>
     public static DockedBalloonMotion At(float time, Vector2 anchor, float rain, bool still)
@@ -22,8 +22,8 @@ internal readonly record struct DockedBalloonMotion(int Bob, int Lean)
         }
 
         float phase = (anchor.X * 0.03f) + (anchor.Y * 0.02f);
-        int bob = (int)MathF.Round(Reach * MathF.Sin((time * (1.5f + (0.6f * rain))) + phase));
+        int bob = (int)MathF.Round(Travel * MathF.Sin((time * (1.5f + (0.6f * rain))) + phase));
         float push = WindField.Strength(time, rain) * (0.3f + (1.7f * WindField.Gust(time, anchor)));
-        return new DockedBalloonMotion(bob, Math.Clamp((int)MathF.Round(push), 0, Reach));
+        return new DockedBalloonMotion(bob, Math.Clamp((int)MathF.Round(push), 0, Travel));
     }
 }

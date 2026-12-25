@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 /// </summary>
 internal static class BalloonMooring
 {
-    private const int StakeReach = 23;
+    private const int StakeSpread = 23;
     private const int RearStakeRow = -7;
     private const int FrontStakeRow = 5;
 
@@ -29,15 +29,15 @@ internal static class BalloonMooring
     /// <summary>Paints the two ropes behind the basket, whose foot stands <paramref name="footRow"/>.</summary>
     public static void PaintRear(ICellCanvas canvas, int footRow)
     {
-        Rope(canvas, -10, footRow - 11, -StakeReach, RearStakeRow);
-        Rope(canvas, 10, footRow - 11, StakeReach, RearStakeRow);
+        Rope(canvas, -10, footRow - 11, -StakeSpread, RearStakeRow);
+        Rope(canvas, 10, footRow - 11, StakeSpread, RearStakeRow);
     }
 
     /// <summary>Paints the two ropes in front of the basket.</summary>
     public static void PaintFront(ICellCanvas canvas, int footRow)
     {
-        Rope(canvas, -9, footRow - 9, -StakeReach - 2, FrontStakeRow);
-        Rope(canvas, 9, footRow - 9, StakeReach + 2, FrontStakeRow);
+        Rope(canvas, -9, footRow - 9, -StakeSpread - 2, FrontStakeRow);
+        Rope(canvas, 9, footRow - 9, StakeSpread + 2, FrontStakeRow);
     }
 
     // A slack rope: it drops faster near the basket than a straight line would, one run of cells a row.
