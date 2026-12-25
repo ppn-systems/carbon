@@ -3,12 +3,12 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
@@ -75,7 +75,7 @@ internal sealed class BiomeParticleField
     /// <param name="opacityScale">Outdoor visibility multiplier (<c>1</c> outdoors, fading to <c>0</c> indoors).</param>
     /// <param name="buildings">Optional building grid used to skip particles over roofed tiles.</param>
     /// <param name="tileSize">World tile edge in pixels when <paramref name="buildings"/> is provided.</param>
-    /// <param name="roofs">Optional roof renderer for O(1) lock-free roofed tile checks.</param>
+    /// <param name="houses">Optional houses in view for O(1) lock-free roofed tile checks.</param>
     /// <param name="rain">Rain intensity: falling snow takes the place of a biome's own flakes.</param>
     public void Draw(
         GeometryBatch batch,
@@ -88,7 +88,7 @@ internal sealed class BiomeParticleField
         float opacityScale = 1f,
         BuildingGrid? buildings = null,
         float tileSize = 0f,
-        RoofRenderer? roofs = null,
+        HousesInView? houses = null,
         float rain = 0f)
     {
         ArgumentNullException.ThrowIfNull(batch);
@@ -111,17 +111,17 @@ internal sealed class BiomeParticleField
         (int currentCount, int previousCount) = SplitBudget(budget, blend, fading);
         bool emitLights = quality == GraphicsQuality.High && nightFactor > 0.5f;
         int lightsAdded = 0;
-        this.DrawLayer(batch, current, currentCount, blend * opacityScale, rain, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, roofs);
+        this.DrawLayer(batch, current, currentCount, blend * opacityScale, rain, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, houses);
         if (fading)
         {
-            this.DrawLayer(batch, previous, previousCount, (1f - blend) * opacityScale, rain, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, roofs);
+            this.DrawLayer(batch, previous, previousCount, (1f - blend) * opacityScale, rain, time, viewMin, viewMax, emitLights, lights, ref lightsAdded, buildings, tileSize, houses);
         }
     }
 
     internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize) =>
-        IsParticleHidden(opacityScale, buildings, position, tileSize, roofs: null);
+        IsParticleHidden(opacityScale, buildings, position, tileSize, houses: null);
 
-    internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize, RoofRenderer? roofs)
+    internal static bool IsParticleHidden(float opacityScale, BuildingGrid? buildings, Vector2 position, float tileSize, HousesInView? houses)
     {
         if (opacityScale < MinLayerWeight)
         {
@@ -132,9 +132,9 @@ internal sealed class BiomeParticleField
         {
             int tx = (int)MathF.Floor(position.X / tileSize);
             int ty = (int)MathF.Floor(position.Y / tileSize);
-            if (roofs is not null)
+            if (houses is not null)
             {
-                if (roofs.IsRoofedTile(tx, ty))
+                if (houses.IsRoofedTile(tx, ty))
                 {
                     return true;
                 }
@@ -162,7 +162,7 @@ internal sealed class BiomeParticleField
         ref int lightsAdded,
         BuildingGrid? buildings,
         float tileSize,
-        RoofRenderer? roofs)
+        HousesInView? houses)
     {
         ReadOnlySpan<AmbientParticleKind> kinds = BiomeParticles.KindsFor(biome);
         if (kinds.Length == 0 || weight < MinLayerWeight)
@@ -184,7 +184,7 @@ internal sealed class BiomeParticleField
 
             // Snow that falls from the sky takes the place of the flakes the biome sheds by itself.
             float shown = kind == AmbientParticleKind.Snow ? weight * Math.Clamp(1f - (rain * 3f), 0f, 1f) : weight;
-            if (IsParticleHidden(shown, buildings, position, tileSize, roofs))
+            if (IsParticleHidden(shown, buildings, position, tileSize, houses))
             {
                 continue;
             }
