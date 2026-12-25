@@ -111,6 +111,8 @@ internal sealed class ForgeAnvilModalWidget
         return _selection.Resolve(_slots, _gear.Eligible, preferForged: this.Vfx.IsPreview);
     }
 
+    internal ForgeGearList Gear => _gear;
+
     public void Scroll(int delta) => _ = _gear.Range.Step(delta);
 
     /// <summary>A new press, wherever it lands, ends the drag of the gear list.</summary>
