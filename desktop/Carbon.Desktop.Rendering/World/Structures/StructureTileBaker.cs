@@ -40,6 +40,41 @@ internal static class StructureTileBaker
         {
             FloorBaker.Bake(builder, wtx, wty, x, y, record.FloorBeneath, world, tileSize);
         }
+        else if (structure.Category == StructureCategory.Door && TryGetRoomFloor(world, wtx, wty, out StructureKind floor))
+        {
+            FloorBaker.Bake(builder, wtx, wty, x, y, floor, world, tileSize);
+        }
+    }
+
+    // A door with nothing recorded beneath it stands on the floor of the room it opens into: the roofed tile beside it that
+    // has one. A house's front door faces south, so its room is looked for to the north first.
+    private static bool TryGetRoomFloor(ChunkWorld2D world, int wtx, int wty, out StructureKind floor)
+    {
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, -1), (-1, 0), (1, 0), (0, 1)])
+        {
+            int tx = wtx + dx;
+            int ty = wty + dy;
+            if (!world.Buildings.TryGetStructure(tx, ty, out StructureTile beside) || !world.Buildings.IsRoofedAt(tx, ty))
+            {
+                continue;
+            }
+
+            if (beside.Category == StructureCategory.Floor)
+            {
+                floor = beside.Type;
+                return true;
+            }
+
+            if (beside.Category is not (StructureCategory.Wall or StructureCategory.Door)
+                && world.Construction.TryGetRecord(tx, ty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
+            {
+                floor = record.FloorBeneath;
+                return true;
+            }
+        }
+
+        floor = StructureKind.None;
+        return false;
     }
 
     /// <summary>Bakes what stands on one tile, after the floors of all tiles.</summary>
@@ -89,43 +124,58 @@ internal static class StructureTileBaker
             default:
                 // Multi-tile art is drawn once, at its anchor, and so is its shade.
                 bool isAnchor = !hasRecord || (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0);
+                CompiledStructureArt? structArt = null;
+                _ = art?.TryGetStructure((byte)structure.Type, out structArt);
+                ReadOnlySpan<CompiledVectorShape> shapes = structArt is null
+                    ? []
+                    : structure.DoorState == DoorState.Open && structArt.OpenShapes.Length > 0 ? structArt.OpenShapes : structArt.Shapes;
+
+                // Multi-tile art turns with its record, and so does furniture.
+                bool turns = hasRecord && structArt is not null
+                    && (structArt.IsMultiTile || (record.Rotation != StructureRotation.North && structure.Category == StructureCategory.Furniture));
+                int quarter = turns ? (int)record.Rotation : 0;
+                ChestPair pair = structure.Type == StructureKind.WoodChest && !structure.IsDestroyed
+                    ? ChestPairing.Resolve(world.Buildings, wtx, wty)
+                    : default;
+
                 if (isAnchor && !structure.IsDestroyed && StructureNeighbours.Stands(structure))
                 {
-                    (int wide, int high) = Footprint(art, in structure, hasRecord ? (int)record.Rotation : 0);
-                    ContactShadeBaker.Bake(builder, x, y, s, wide, high);
-                }
-
-                if (structure.Type == StructureKind.WoodChest && !structure.IsDestroyed)
-                {
-                    ChestPair pair = ChestPairing.Resolve(world.Buildings, wtx, wty);
+                    ContactShadeBaker.Foot foot = structArt is null
+                        ? ContactShadeBaker.Whole(x, y, s, 1, 1)
+                        : ContactShadeBaker.FootOf(shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, quarter);
                     if (pair.IsDouble)
                     {
-                        DoubleChestBaker.BakeHalf(builder, x, y, s, pair.RequestedHalf);
-                        break;
+                        foot = JoinedToTwin(in foot, pair.RequestedHalf, x, s);
                     }
+
+                    ContactShadeBaker.Bake(builder, in foot, s);
                 }
 
-                if (art is not null && art.TryGetStructure((byte)structure.Type, out CompiledStructureArt? structArt))
+                if (pair.IsDouble)
                 {
-                    ReadOnlySpan<CompiledVectorShape> shapes = structure.DoorState == DoorState.Open && structArt.OpenShapes.Length > 0
-                        ? structArt.OpenShapes
-                        : structArt.Shapes;
-                    if (structArt.IsMultiTile)
-                    {
-                        // Multi-tile art (beds, workbenches, market stalls) is drawn once across the footprint, at its anchor.
-                        if (isAnchor)
-                        {
-                            VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, hasRecord ? (int)record.Rotation : 0);
-                        }
-                    }
-                    else if (hasRecord && record.Rotation != StructureRotation.North && structure.Category == StructureCategory.Furniture)
-                    {
-                        VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, 1, 1, (int)record.Rotation);
-                    }
-                    else
+                    DoubleChestBaker.BakeHalf(builder, x, y, s, pair.RequestedHalf);
+                    break;
+                }
+
+                if (structArt is null)
+                {
+                    break;
+                }
+
+                if (!turns)
+                {
+                    if (!structArt.IsMultiTile)
                     {
                         VectorMeshBaker.StampTileShapes(builder, shapes, x, y, s);
                     }
+                    else if (isAnchor)
+                    {
+                        VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, 0);
+                    }
+                }
+                else if (!structArt.IsMultiTile || isAnchor)
+                {
+                    VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, quarter);
                 }
 
                 break;
@@ -137,16 +187,15 @@ internal static class StructureTileBaker
         }
     }
 
-    // Tiles the drawn art covers, as turned: (1, 1) without multi-tile art.
-    private static (int Wide, int High) Footprint(IVectorArtLibrary? art, in StructureTile structure, int turns)
+    // The two halves of a double chest share one shade: it runs to the edge the halves meet at.
+    private static ContactShadeBaker.Foot JoinedToTwin(in ContactShadeBaker.Foot foot, ChestHalfKind half, float x, float s)
     {
-        if (art is null || !art.TryGetStructure((byte)structure.Type, out CompiledStructureArt? structArt) || !structArt.IsMultiTile)
+        float inset = s / 32f * ContactShadeBaker.ArtPixel;
+        return half switch
         {
-            return (1, 1);
-        }
-
-        return (turns & 1) == 0
-            ? (structArt.FootprintWidth, structArt.FootprintHeight)
-            : (structArt.FootprintHeight, structArt.FootprintWidth);
+            ChestHalfKind.HorizontalLeft => foot with { Right = x + s + inset },
+            ChestHalfKind.HorizontalRight => foot with { Left = x - inset },
+            ChestHalfKind.Standalone or ChestHalfKind.VerticalTop or ChestHalfKind.VerticalBottom or _ => foot,
+        };
     }
 }

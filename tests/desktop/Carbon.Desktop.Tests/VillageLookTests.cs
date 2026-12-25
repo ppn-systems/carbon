@@ -10,7 +10,6 @@ using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -225,20 +224,6 @@ public sealed class VillageLookTests : IDisposable
         }
 
         columns.Should().HaveCount(13);
-    }
-
-    [Fact]
-    public void BakeContactShade_OneTile_DrawsTwoBandsNineTenthsWide()
-    {
-        ChunkMeshBuilder builder = new();
-
-        ContactShadeBaker.Bake(builder, 0f, 0f, Tile, 1, 1);
-
-        ReadOnlySpan<GroundVertex> vertices = builder.Vertices;
-        vertices.Length.Should().Be(8);
-        (vertices[1].Position.X - vertices[0].Position.X).Should().BeApproximately(0.9f * Tile, 0.01f);
-        ((int)(vertices[0].Color >> 24), vertices[0].Position.Y).Should().Be((90, Tile - 4f));
-        ((int)(vertices[4].Color >> 24), vertices[4].Position.Y).Should().Be((45, Tile));
     }
 
     // A house of `wide` x `high` wall tiles from tile (10, 10), its door in the south wall.

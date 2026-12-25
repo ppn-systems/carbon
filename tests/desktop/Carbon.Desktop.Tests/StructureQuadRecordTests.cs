@@ -82,16 +82,16 @@ public sealed class StructureQuadRecordTests
         ["bridge runs"] = "6088 D9187227C7F58638",
         ["bridge under buildings"] = "1160 68C7722CD35166C5",
         ["double chest"] = "104 6995491E28D43DFD",
-        ["contact shade"] = "32 7973722D57C669A3",
+        ["contact shade"] = "32 1E2758DF0FD7813D",
         ["tile wall"] = "5004 9B466539E4615C01",
         ["tile door"] = "4124 F0C0B06CCF50F1B5",
         ["tile open door"] = "3796 CCFEFD4F5D72E4EE",
         ["tile floor"] = "2028 1F0BC1CF9841F787",
-        ["tile pillar"] = "3264 BC005A735F75386D",
-        ["tile station"] = "3176 FCAEE4DFE5913796",
-        ["tile furniture"] = "3176 DA8A02CB2DEBEF46",
+        ["tile pillar"] = "3264 7F0ABB7D79E674F8",
+        ["tile station"] = "3176 95593775B2E1D71C",
+        ["tile furniture"] = "3176 535D777ACE1613F5",
         ["tile rug"] = "3092 977BFFB6D365046B",
-        ["tile chest"] = "3292 79CB8DDFCCE97DFA",
+        ["tile chest"] = "3292 8414BD5D28800AA6",
         ["tile balloon"] = "2976 526C68157697B07C",
         ["tile ruin"] = "3064 B905CB7ECF7474C6",
     };
@@ -456,8 +456,11 @@ public sealed class StructureQuadRecordTests
     private static void BakeDoubleChestHalf(ChunkMeshBuilder builder, float x, float y, float s, ChestHalfKind half) =>
         DoubleChestBaker.BakeHalf(builder, x, y, s, half);
 
-    private static void BakeContactShade(ChunkMeshBuilder builder, float x, float y, float s, int wide, int high) =>
-        ContactShadeBaker.Bake(builder, x, y, s, wide, high);
+    private static void BakeContactShade(ChunkMeshBuilder builder, float x, float y, float s, int wide, int high)
+    {
+        ContactShadeBaker.Foot foot = ContactShadeBaker.Whole(x, y, s, wide, high);
+        ContactShadeBaker.Bake(builder, in foot, s);
+    }
 
     private static ChunkMeshBuilder Bake(ChunkWorld2D world, IVectorArtLibrary art, int x, int y)
     {
