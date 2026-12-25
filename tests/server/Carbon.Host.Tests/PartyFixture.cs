@@ -27,14 +27,15 @@ internal sealed class PartyFixture : IDisposable
     private PartyFixture(GuildWarFixture game)
     {
         this.Game = game;
-        this.Parties = new PartyService(new PartyRules(), this.Sink, this.Notices, this.Blocks, game.Time);
-        game.Directory.AttachParties(this.Parties);
-        game.Directory.Presence = this.Parties;
+        this.Parties = new PartyParts(
+            new PartyRules(), this.Sink, this.Notices, connection => game.Directory.ResolveForConnection(connection).WorldId, this.Blocks, game.Time);
+        game.Directory.AttachParties(this.Parties.Roster, this.Parties.Heartbeat);
+        game.Directory.Presence = this.Parties.Presence;
     }
 
     public GuildWarFixture Game { get; }
 
-    public PartyService Parties { get; }
+    public PartyParts Parties { get; }
 
     public FakeNotices Notices { get; } = new();
 
@@ -67,7 +68,7 @@ internal sealed class PartyFixture : IDisposable
         return connections;
     }
 
-    public void Invite(ulong from, ulong to) => this.Parties.Command(from, PartyAction.Invite, _names[to]);
+    public void Invite(ulong from, ulong to) => this.Parties.Service.Command(from, PartyAction.Invite, _names[to]);
 
     public string[] Members(ulong connection) => this.Sink.Statuses.TryGetValue(connection, out PartyStatusView? view) ? view.Names : [];
 

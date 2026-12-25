@@ -37,7 +37,7 @@ public sealed class PartyTests
         game.Game.Time.Now += TimeSpan.FromSeconds(60);
         game.Notices.Answer(binh, accept: true);
 
-        game.Parties.Count.Should().Be(0);
+        game.Parties.Roster.Count.Should().Be(0);
     }
 
     [Theory]
@@ -63,11 +63,11 @@ public sealed class PartyTests
         ulong[] party = await game.PartyAsync("An", "Binh", "Chi", "Dung", "Em");
         ulong loner = await game.EnterAsync("Giang");
 
-        game.Parties.Command(loner, PartyAction.Leave, null);
+        game.Parties.Service.Command(loner, PartyAction.Leave, null);
         game.Invite(loner, party[1]);
-        game.Parties.Command(party[1], PartyAction.Disband, null);
-        game.Parties.Command(party[0], PartyAction.Kick, "Giang");
-        game.Parties.Command(party[0], PartyAction.Promote, "An");
+        game.Parties.Service.Command(party[1], PartyAction.Disband, null);
+        game.Parties.Service.Command(party[0], PartyAction.Kick, "Giang");
+        game.Parties.Service.Command(party[0], PartyAction.Promote, "An");
         game.Invite(party[0], loner);
         game.Invite(party[1], loner);
 
@@ -95,13 +95,13 @@ public sealed class PartyTests
         using PartyFixture game = await PartyFixture.CreateAsync();
         ulong[] party = await game.PartyAsync("An", "Binh", "Chi", "Dung");
 
-        game.Parties.Command(party[0], PartyAction.Leave, null);
+        game.Parties.Service.Command(party[0], PartyAction.Leave, null);
         game.Leader(party[2]).Should().Be("Binh");
-        game.Parties.Command(party[2], PartyAction.Kick, "Dung");
+        game.Parties.Service.Command(party[2], PartyAction.Kick, "Dung");
         game.Members(party[1]).Should().Equal("Binh", "Chi", "Dung");
-        game.Parties.Command(party[1], PartyAction.Promote, "Dung");
+        game.Parties.Service.Command(party[1], PartyAction.Promote, "Dung");
         game.Leader(party[1]).Should().Be("Dung");
-        game.Parties.Command(party[3], PartyAction.Kick, "Chi");
+        game.Parties.Service.Command(party[3], PartyAction.Kick, "Chi");
 
         game.Members(party[1]).Should().Equal("Binh", "Dung");
         game.Members(party[2]).Should().BeEmpty();
@@ -113,9 +113,9 @@ public sealed class PartyTests
         using PartyFixture game = await PartyFixture.CreateAsync();
         ulong[] party = await game.PartyAsync("An", "Binh", "Chi");
 
-        game.Parties.Command(party[0], PartyAction.Disband, null);
+        game.Parties.Service.Command(party[0], PartyAction.Disband, null);
 
-        game.Parties.Count.Should().Be(0);
+        game.Parties.Roster.Count.Should().Be(0);
         party.Should().OnlyContain(c => game.Members(c).Length == 0);
     }
 
@@ -133,7 +133,7 @@ public sealed class PartyTests
 
         game.Members(7_000UL).Should().Equal("An", "Binh", "Chi");
         game.Sink.Statuses[party[0]].Online.Should().Equal(true, true, true);
-        game.Parties.Count.Should().Be(1);
+        game.Parties.Roster.Count.Should().Be(1);
     }
 
     [Fact]
@@ -141,9 +141,9 @@ public sealed class PartyTests
     {
         using PartyFixture game = await PartyFixture.CreateAsync();
         ulong[] party = await game.PartyAsync("An", "Binh");
-        game.Parties.OnPlayerEntered(7_000UL, game.Game.CharacterId(party[1]), "Binh", 7_000UL);
+        game.Parties.Presence.OnPlayerEntered(7_000UL, game.Game.CharacterId(party[1]), "Binh", 7_000UL);
 
-        game.Parties.OnPlayerLeft(party[1]);
+        game.Parties.Presence.OnPlayerLeft(party[1]);
 
         game.Sink.Statuses[party[0]].Online.Should().Equal(true, true);
     }

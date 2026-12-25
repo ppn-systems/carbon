@@ -5,7 +5,7 @@
 - **Amended by**: [ADR-085](ADR-085-guild-vault-and-levels.md) (guild vault, guild levels, and no disband while the vault holds items)
 - **Amends**: [ADR-058](ADR-058-chat.md) D6 (the Guild channel opens), [ADR-014](ADR-014-server-authoritative-config.md) D10 (one more server-only economy value)
 - **Scope**: `contracts/Carbon.Contracts.Social/`, `server/Carbon.Abstractions/Social/`, `server/Carbon.Application/Social/`,
-  `server/Carbon.Application/Chat/ChatService.cs`, `server/Carbon.Application/World/WorldChat/WorldChatService.cs`,
+  `server/Carbon.Application/Chat/`, `server/Carbon.Application/World/WorldChat/WorldChatService.cs`,
   `server/Carbon.Handlers/Social/SocialHandlers.cs`, `server/Carbon.Host/Networking/WorldOutboundSink.Social.cs`,
   `server/Carbon.Infrastructure/Persistence/` (`friends`, `guilds`, `guild_members`), `desktop/` (Social panel, target
   frame and chat name menu actions, guild tags on name plates), `resources/config/economy.json`, `resources/localization/`
@@ -52,7 +52,7 @@ friend is online or offline, never where they are** (no world, zone, biome or po
   and needs no world-lock work: a player entering the world gets every online tagged player (`Replace`), and everyone
   online gets the changes (join, leave, kick, disband, a member coming online). The client draws `[TAG]` before player
   name plates (`IWorldReadModel.GetGuildTag`).
-- **D7 — Guild chat.** `ChatService.GuildChannel` (`IGuildChannel`, implemented by `SocialService`) gives the sender's
+- **D7 — Guild chat.** `ChatRouter` asks `IGuildChannel` (implemented by `SocialService`) for the sender's
   online guild members; block lists filter them like the other channels. A player in no guild gets
   `GuildUnavailable` ("you are not in a guild"). Guild lines stay free and share the chat rate limits.
 - **D8 — Server design.** `SocialService` (Application) runs on network threads and never takes the world lock. One

@@ -110,6 +110,27 @@ public sealed class FileReplacementTests : IDisposable
     }
 
     [Fact]
+    public void Open_RemovesTheDayOldLeftoversOfItsTargetAndNothingElse()
+    {
+        string old = $"file.ini.{Guid.NewGuid():N}.tmp";
+        string young = $"file.ini.{Guid.NewGuid():N}.tmp";
+        string[] others = ["file.ini", $"file.ini.bak.{Guid.NewGuid():N}.tmp", $"other.ini.{Guid.NewGuid():N}.tmp", "file.ini.notes.tmp"];
+        foreach (string name in others.Append(old).Append(young))
+        {
+            File.WriteAllText(Path.Combine(_dir, name), "x");
+            File.SetLastWriteTimeUtc(Path.Combine(_dir, name), DateTime.UtcNow.AddDays(-2));
+        }
+
+        File.SetLastWriteTimeUtc(Path.Combine(_dir, young), DateTime.UtcNow.AddHours(-23));
+
+        using (FileReplacement.Open(Path.Combine(_dir, "file.ini")))
+        {
+        }
+
+        Directory.GetFiles(_dir).Select(Path.GetFileName).Should().BeEquivalentTo(others.Append(young));
+    }
+
+    [Fact]
     public void RemoveLeftovers_DeletesOnlyTheFilesBesideThatTarget()
     {
         string[] left = [$"file.ini.{Guid.NewGuid():N}.tmp", $"file.ini.bak.{Guid.NewGuid():N}.tmp"];
