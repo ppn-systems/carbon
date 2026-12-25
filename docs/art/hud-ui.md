@@ -56,6 +56,18 @@ The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate
 
 `ReduceMotion` leaves fades only, `ReduceFlashes` weakens the phase flash and the hurt wash, and the Low preset draws no motes and no portrait motion.
 
+## Making windows
+
+Crafting, the forge with its enchant and gem tabs, repair, the character sheet, the two skill windows and the build palette are put together from the shared parts. What they add to the rules above:
+
+1. **One thing once**: a price, a requirement or a value is written in one place. A skill's requirement stands at the right of its name (skills) or on the card's last row (Skill Master).
+2. **Why not**: a disabled action says why next to it, and a shortfall is written in the danger colour beside what the player has.
+3. **Cards of a skill** keep the summary to two lines; hovering shows all of it.
+4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
+5. **Build palette**: cards are 96 units high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more than eight pieces have a pager, and the wheel turns the same pages.
+
+Before and after at 1280x720 are in [docs/screenshots/making-windows](../screenshots/making-windows/).
+
 ## Captures
 
 The first windows on these rules, before and after, at 1280x720: [Vietnamese](hud-ui/before-after-vi.jpg), [English](hud-ui/before-after-en.jpg).
