@@ -146,8 +146,8 @@ public sealed class SharedAddressLiveTests
             Host host = new(limits);
             host._database = new SqliteConnectionFactory($"Data Source={Path.Combine(host._directory, "world.db")}");
             await new SqliteSchema(host._database).EnsureAsync().ConfigureAwait(true);
-            SqliteCharacterStore characters = new(host._database);
-            host._auth = new AuthService(new SqliteAccountStore(host._database), characters, host.Hasher);
+            SqlCharacterStore characters = new(new SqliteDatabase(host._database));
+            host._auth = new AuthService(new SqlAccountStore(new SqliteDatabase(host._database)), characters, host.Hasher);
             for (int i = 0; i < Players; i++)
             {
                 // No address, so these do not use up the registrations of the one the clients come from.

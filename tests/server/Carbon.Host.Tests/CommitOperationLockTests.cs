@@ -12,10 +12,12 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
+using Carbon.Infrastructure.Persistence.Caching;
 using Carbon.Infrastructure.Persistence.Postgres;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using FluentAssertions;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Data.Sqlite;
 using Npgsql;
 using SQLitePCL;
@@ -35,6 +37,7 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"carbon-op-lock-{Guid.NewGuid():N}.db");
     private readonly List<string> _statements = [];
     private readonly List<(int Class, int Key)> _locks = [];
+    private readonly MemoryCache _memory = new(new MemoryCacheOptions());
     private SqliteConnectionFactory _factory = null!;
 
     public async Task InitializeAsync()
@@ -51,6 +54,7 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
 
     public void Dispose()
     {
+        _memory.Dispose();
         _factory.Dispose();
         File.Delete(_path);
     }
@@ -58,10 +62,10 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task GuildVaultStore_CommitAndLookUp_TakeTheOperationLockBeforeAnythingElse()
     {
-        SqlGuildVaultStore store = new(new LockingDatabase(this));
+        SqlGuildVaultStore store = new(new LockingDatabase(this), this.Cache());
         Guid operation = Guid.NewGuid();
         GuildVaultCommit commit = new(
-            operation, Guid.NewGuid(), null!, [], 1, 0L, new GuildVaultLogEntry(Guid.NewGuid(), "a", GuildVaultLogKind.Donate, 0, 1L, 0L), 0L);
+            operation, Guid.NewGuid(), new CharacterRecord(Guid.NewGuid(), Guid.NewGuid(), "a", 0UL, TestLooks.Human, 0f, 0f, 1f, 1f, 0, [], DateTimeOffset.UnixEpoch), [], 1, 0L, new GuildVaultLogEntry(Guid.NewGuid(), "a", GuildVaultLogKind.Donate, 0, 1L, 0L), 0L);
 
         // No such guild: the commit fails after its first statements.
         await FluentActions.Awaiting(() => store.CommitAsync(commit)).Should().ThrowAsync<InvalidOperationException>();
@@ -77,7 +81,7 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task AuctionStore_CommitAndLookUp_TakeTheOperationLockBeforeAnythingElse()
     {
-        SqlAuctionStore store = new(new LockingDatabase(this));
+        SqlAuctionStore store = new(new LockingDatabase(this), this.Cache());
         Guid operation = Guid.NewGuid();
         AuctionCommit commit = new(
             operation, AuctionRequestKind.Claim, null, new AuctionListingRecord(1L, Guid.NewGuid(), Guid.NewGuid(), "a", default, 0, 0, 1L, 0L),
@@ -101,6 +105,9 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
         new PostgresDatabase(source).OperationLockSql.Should().Contain(Lock);
         new SqliteDatabase(_factory).OperationLockSql.Should().BeNull();
     }
+
+    // The character cache a commit keeps right; nothing here reads it.
+    private CachedCharacterStore Cache() => new(new SqlCharacterStore(new SqliteDatabase(_factory)), _memory);
 
     private List<string> AfterBegin() =>
         [.. _statements.SkipWhile(sql => !sql.StartsWith("BEGIN", StringComparison.Ordinal)).Skip(1)];
@@ -135,16 +142,14 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
 
         public override object TimeValue(DateTimeOffset value) => value.ToUnixTimeMilliseconds();
 
-        public override Task ExecuteRowsAsync(
+        public override Task<int> ExecuteRowsAsync(
             DbConnection conn, DbTransaction tx, string sql, IReadOnlyList<(string Name, object Value)[]> rows, CancellationToken ct) =>
-            throw new NotSupportedException();
+            Task.FromResult(rows.Count);
 
         public override DateTimeOffset ReadTime(DbDataReader reader, int ordinal) => throw new NotSupportedException();
 
         public override string Larger(string first, string second) => throw new NotSupportedException();
 
-        protected override Task UpdateCharacterRowsAsync(
-            DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct) =>
-            Task.CompletedTask;
+        public override string InsertionOrder(string otherwise) => throw new NotSupportedException();
     }
 }

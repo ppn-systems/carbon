@@ -151,8 +151,8 @@ public sealed class MultiplayerSessionTests
             SqliteSchema schema = new(dbFactory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteAccountStore accounts = new(dbFactory);
-            SqliteCharacterStore characters = new(dbFactory);
+            SqlAccountStore accounts = new(new SqliteDatabase(dbFactory));
+            SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(dbFactory));
             Pbkdf2PasswordHasher hasher = new();
             using AuthService authService = new(accounts, characters, hasher);

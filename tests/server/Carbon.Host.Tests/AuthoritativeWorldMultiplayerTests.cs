@@ -63,7 +63,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -99,7 +99,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
@@ -242,7 +242,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
@@ -457,7 +457,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
@@ -552,7 +552,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -617,7 +617,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -680,7 +680,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
@@ -818,8 +818,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
@@ -915,8 +915,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteAccountStore accounts = new(factory);
-            GatedCharacterStore characters = new(new SqliteCharacterStore(factory));
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            GatedCharacterStore characters = new(new SqlCharacterStore(new SqliteDatabase(factory)));
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
@@ -990,8 +990,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
@@ -1122,7 +1122,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1208,7 +1208,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1290,7 +1290,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1470,8 +1470,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
             await schema.EnsureAsync().ConfigureAwait(true); // the next start leaves the database as it is
 
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             Guid accountId = Guid.NewGuid();
             DateTimeOffset now = ManualClock.DefaultStart;
             (await accounts.TryCreateAsync(new AccountRecord(accountId, "hungry", "HUNGRY", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
@@ -1546,7 +1546,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 NeedsConfig = needs,
                 FoodCatalog = food,
                 Economy = economy,
@@ -1681,14 +1681,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
             NeedsConfig needs = new();
             AuthoritativeWorld world = CreateSurvivalWorld(factory, sink, needs, out GameEconomy economy, out _);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
 
             // Starter loadout: a tier-1 axe in hotbar slot 0 (beds need tier 1 to build), plus logs and planks.
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -1787,7 +1787,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         return TestWorld.Create(sink, d => d with
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-            CharacterStore = new SqliteCharacterStore(factory),
+            CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
             NeedsConfig = needs,
             FoodCatalog = loadedFood,
             Economy = loadedEconomy,
@@ -1814,8 +1814,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
             await schema.EnsureAsync().ConfigureAwait(true); // the next start leaves the database as it is
 
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
             DateTimeOffset now = ManualClock.DefaultStart;
             Guid accountId = Guid.NewGuid();
@@ -1895,7 +1895,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1988,7 +1988,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });

@@ -69,9 +69,9 @@ internal sealed class LiveHero : IAsyncDisposable
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-hero-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory database = new($"Data Source={dbPath}");
         await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
-        SqliteCharacterStore characters = new(database);
-        SqliteAccountStore accounts = new(database);
-        SqliteRememberTokenStore tokens = new(database);
+        SqlCharacterStore characters = new(new SqliteDatabase(database));
+        SqlAccountStore accounts = new(new SqliteDatabase(database));
+        SqlRememberTokenStore tokens = new(new SqliteDatabase(database));
         Pbkdf2PasswordHasher hasher = new();
         LoginAttemptGate attempts = new(new LoginRateLimiter(), new ManualClock());
         PasswordHashGate hashGate = new();

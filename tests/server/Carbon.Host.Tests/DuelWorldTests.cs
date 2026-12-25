@@ -575,7 +575,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             _dbPath = dbPath;
             this.Factory = factory;
             this.Economy = economy;
-            this.Characters = new SqliteCharacterStore(factory);
+            this.Characters = new SqlCharacterStore(new SqliteDatabase(factory));
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 WorldSeed = 0UL,
@@ -597,7 +597,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
 
         public GameEconomy Economy { get; }
 
-        public SqliteCharacterStore Characters { get; }
+        public SqlCharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
@@ -636,7 +636,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         public async Task EnterAsync(ulong conn, string name, long gold, ulong power, (ushort Slot, ItemSlot Item)[] items)
         {
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
+            (await new SqlAccountStore(new SqliteDatabase(this.Factory)).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((ushort slot, ItemSlot item) in items)

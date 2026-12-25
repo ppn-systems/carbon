@@ -29,15 +29,15 @@ public sealed class ClasslessStartTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-classless-{Guid.NewGuid():N}.db");
     private readonly SqliteConnectionFactory _factory;
-    private readonly SqliteCharacterStore _characters;
+    private readonly SqlCharacterStore _characters;
     private readonly AuthService _auth;
 
     public ClasslessStartTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
         new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
-        _characters = new SqliteCharacterStore(_factory);
-        _auth = new AuthService(new SqliteAccountStore(_factory), _characters, new Pbkdf2PasswordHasher());
+        _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
+        _auth = new AuthService(new SqlAccountStore(new SqliteDatabase(_factory)), _characters, new Pbkdf2PasswordHasher());
     }
 
     [Fact]

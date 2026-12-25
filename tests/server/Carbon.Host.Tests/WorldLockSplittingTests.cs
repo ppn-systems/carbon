@@ -37,7 +37,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             LockProbingOutboundSink sink = new();
@@ -99,7 +99,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with

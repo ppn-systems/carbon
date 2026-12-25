@@ -37,8 +37,8 @@ public sealed class WorldDirectoryTransferTests
             SqliteSchema schema = new(factory);
             await schema.EnsureAsync();
 
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             Guid accountId = Guid.NewGuid();
@@ -130,7 +130,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 WorldSeed = template.WorldId == "overworld" ? 42UL : template.WorldSeed,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
             });
 
             directory.TryGetWorld("overworld", out AuthoritativeWorld? overworld).Should().BeTrue();
@@ -157,8 +157,8 @@ public sealed class WorldDirectoryTransferTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync();
 
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             Guid accountId = Guid.NewGuid();
@@ -306,8 +306,8 @@ public sealed class WorldDirectoryTransferTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync();
 
-            SqliteAccountStore accounts = new(factory);
-            SqliteCharacterStore characters = new(factory);
+            SqlAccountStore accounts = new(new SqliteDatabase(factory));
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             Guid accountId = Guid.NewGuid();

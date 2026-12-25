@@ -707,7 +707,7 @@ public sealed partial class TraderWorldTests
             {
                 WorldSeed = Seed,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Economy = GameEconomy.LoadFromDirectory(configDir),
                 TraderStock = traders,
                 FarmPlots = plots,
@@ -853,7 +853,7 @@ public sealed partial class TraderWorldTests
         CreateWorldAsync(
             new SqlGameplaySecretStore(new SqliteDatabase(factory)),
             chunks ?? new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-            characters ?? new SqliteCharacterStore(factory),
+            characters ?? new SqlCharacterStore(new SqliteDatabase(factory)),
             traderStock ?? new SqlTraderStockStore(new SqliteDatabase(factory)),
             sink,
             time);

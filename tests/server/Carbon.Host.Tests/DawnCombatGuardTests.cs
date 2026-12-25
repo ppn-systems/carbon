@@ -53,7 +53,7 @@ public sealed class DawnCombatGuardTests
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqliteCharacterStore(factory),
+                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(DawnFightSecret),
                 Stamina = StaminaTestConfig.CreateWithFreeSwings(),
