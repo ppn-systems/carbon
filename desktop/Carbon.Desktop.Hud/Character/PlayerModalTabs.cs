@@ -25,11 +25,8 @@ internal static class PlayerModalTabs
     private const float BaseHotbarGap = 18f;
     private const float BaseBottomPad = 20f;
 
-    private const float CharacterPanelW = 580f;
-    private const float CharacterPanelH = 504f;
-    private const float CharacterSidePad = 18f;
-    private const float CharacterHeaderBandH = 38f;
-    private const float CharacterBottomPad = 16f;
+    private const float CharacterPanelW = 568f;
+    private const float CharacterPanelH = 516f;
 
     private const float CraftingPanelW = 720f;
     private const float CraftingPanelH = 560f;
@@ -87,7 +84,7 @@ internal static class PlayerModalTabs
 
     /// <summary>Computes the character window layout.</summary>
     public static PlayerModalLayout ComputeCompactLayout(int viewportWidth, int viewportHeight) =>
-        ComputeFixedPanelLayout(viewportWidth, viewportHeight, CharacterPanelW, CharacterPanelH, CharacterSidePad, CharacterHeaderBandH, CharacterBottomPad);
+        ComputeFixedPanelLayout(viewportWidth, viewportHeight, CharacterPanelW, CharacterPanelH, UiMetrics.WindowInset, UiMetrics.WindowContentTop, UiMetrics.WindowInset);
 
     internal static PlayerModalLayout ComputeLayout(int viewportWidth, int viewportHeight)
     {

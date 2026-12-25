@@ -17,6 +17,7 @@ using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
@@ -129,7 +130,7 @@ public sealed class PriceLineFitTests
     [Theory]
     [InlineData("en")]
     [InlineData("vi")]
-    public void AttributeRow_PriceFollowsTheWords_AndStaysWhole(string code)
+    public void AttributeRow_PriceAndGain_AreReadWhole(string code)
     {
         ILocalizer previous = GameText.Current;
         try
@@ -137,20 +138,22 @@ public sealed class PriceLineFitTests
             _ = GameText.Initialize(code);
             using BitmapFont font = Bake(code);
             ProgressionConfig config = ProgressionConfig.LoadShippedDefaults();
-            PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
-            float width = CharacterSheetModalWidget.CostLineWidth(in layout);
+            CharacterSheetLayout layout = CharacterSheetLayout.For(1280, 720);
+            float width = AttributeList.LineWidth(in layout);
 
             foreach (PrimaryAttributeId attribute in CharacterStatsPreview.Attributes)
             {
                 AttributeCostConfig curve = config.GetAttributeCost(attribute);
                 uint steps = curve.IsCapped ? curve.MaxSteps - 1U : 1_000U;
-                string price = "· " + Format("character.tn_cost", "tn", PowerNumberFormatter.FormatExact(curve.ComputeBatchCost(steps, 1)));
+                string price = Format("character.tn_cost", "tn", PowerNumberFormatter.FormatExact(curve.ComputeBatchCost(steps, 1)));
                 float priceWidth = font.MeasureString(price, scale: Small).Width;
 
-                (float words, float at) = CharacterSheetModalWidget.SplitCostLine(font, CharacterStatsPreview.Describe(config.Attributes.Get(attribute)!), width, priceWidth, Small);
+                string gain = CharacterStatsPreview.Describe(config.Attributes.Get(attribute)!);
+                string name = $"{CharacterStatsPreview.NameOf(attribute)}  {steps}/{steps + 1U}";
 
-                (at + priceWidth).Should().BeLessThanOrEqualTo(width, $"{attribute}: {price} is whole");
-                at.Should().BeLessThanOrEqualTo(words + font.MeasureString(" ", scale: Small).Width + 1f, "the price is not printed over the words");
+                font.MeasureString(gain, scale: Small).Width.Should().BeLessThanOrEqualTo(width, $"{attribute}: {gain} is not cut");
+                (font.MeasureString(name, scale: UiMetrics.BodyScale).Width + priceWidth + UiMetrics.Space1)
+                    .Should().BeLessThanOrEqualTo(width, $"{name} and {price} share the first line");
             }
         }
         finally
@@ -162,31 +165,25 @@ public sealed class PriceLineFitTests
     [Theory]
     [InlineData("en")]
     [InlineData("vi")]
-    public void UpgradePopup_GainAndPrice_HaveALineEach(string code)
+    public void RespecQuestion_EachLineOfItsBody_FitsTheDialog(string code)
     {
         ILocalizer previous = GameText.Current;
         try
         {
             _ = GameText.Initialize(code);
             using BitmapFont font = Bake(code);
-            ProgressionConfig config = ProgressionConfig.LoadShippedDefaults();
-            PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
-            RectangleF card = CharacterSheetModalWidget.GetRightCardRect(in layout);
-            RectangleF popup = AttributeUpgradePopupWidget.GetPopupRect(in card, layout.Scale);
-            RectangleF button = AttributeUpgradePopupWidget.GetChoiceRect(in popup, 0, layout.Scale);
-            float room = AttributeUpgradePopupWidget.ChoiceTextWidth(in button, layout.Scale);
-            float lineHeight = AttributeUpgradePopupWidget.GetChoiceLineRect(in button, 0).Height;
+            float room = UiDialogLayout.For(1280, 720, hasCell: false, hasStepper: false).Body.Width;
+            string[] lines =
+            [
+                Format("character.respec_cost_item", "count", "999"),
+                GameText.Get("character.respec_cost_creative"),
+                GameText.Get("character.respec_note"),
+                GameText.Get("character.respec_sources"),
+            ];
 
-            foreach (PrimaryAttributeId attribute in CharacterStatsPreview.Attributes)
+            foreach (string line in lines)
             {
-                AttributeCostConfig curve = config.GetAttributeCost(attribute);
-                uint count = curve.IsCapped ? curve.MaxSteps : 100U;
-                string gain = AttributeUpgradePopupWidget.FormatStepGain(attribute, config, (ushort)count);
-                string price = Format("character.tn_cost", "tn", PowerNumberFormatter.FormatCompact(curve.ComputeBatchCost(curve.IsCapped ? 0U : 1_000U, count)));
-
-                font.MeasureString(gain, scale: AttributeUpgradePopupWidget.ChoiceTextScale).Width.Should().BeLessThanOrEqualTo(room, gain);
-                font.MeasureString(price, scale: AttributeUpgradePopupWidget.ChoiceTextScale).Width.Should().BeLessThanOrEqualTo(room, price);
-                font.MeasureString(price, scale: AttributeUpgradePopupWidget.ChoiceTextScale).Height.Should().BeLessThanOrEqualTo(lineHeight);
+                font.MeasureString(line, scale: UiMetrics.BodyScale).Width.Should().BeLessThanOrEqualTo(room, line);
             }
         }
         finally

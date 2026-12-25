@@ -168,8 +168,8 @@ public sealed class HudModalLayoutCharacterizationTests
     [Fact]
     public void InventoryModalLayout_Wallet_MatchesThePreExtractionWidget()
     {
-        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1280, 720)).Should().Be((new Vector2(604f, 194f), new Vector2(759f, 194f), 16f));
-        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1920, 1080)).Should().Be((new Vector2(924f, 374f), new Vector2(1079f, 374f), 16f));
+        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1280, 720)).Should().Be((new Vector2(608f, 196f), new Vector2(759f, 196f), 16f));
+        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1920, 1080)).Should().Be((new Vector2(928f, 376f), new Vector2(1079f, 376f), 16f));
     }
 
     private static void Expect(RectangleF actual, float x, float y, float width, float height)

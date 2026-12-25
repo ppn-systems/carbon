@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Progression.Config;
 using FluentAssertions;
 using Xunit;
 
@@ -53,25 +51,6 @@ public sealed class CharacterSkillNightGlassTests
         ClassSkillsLayout.GetCardRect(in layout, ClassSkillsLayout.MaxRenderedCards - 1).Bottom
             .Should().BeLessThanOrEqualTo(ClassSkillsLayout.GetBarStripRect(in layout).Y);
     }
-
-    [Fact]
-    public void AttributeRow_IsMarked_WhenPotentialOrRealmIsMissing()
-    {
-        ProgressionConfig cfg = ProgressionConfig.LoadShippedDefaults();
-        const PrimaryAttributeId Attack = PrimaryAttributeId.Attack;
-        ulong cost = cfg.GetAttributeCost(Attack).ComputeBatchCost(0U, 1);
-        uint realmCap = cfg.GetEffectiveMaxSteps(PrimaryAttributeId.MaxStamina, 100UL);
-
-        CharacterSheetModalWidget.LacksRequirement(cfg, Attack, 0U, 100UL, cost - 1UL).Should().BeTrue();
-        CharacterSheetModalWidget.LacksRequirement(cfg, Attack, 0U, 100UL, cost).Should().BeFalse();
-        CharacterSheetModalWidget.LacksRequirement(cfg, PrimaryAttributeId.MaxStamina, realmCap, 100UL, ulong.MaxValue).Should().BeTrue();
-    }
-
-    [Theory]
-    [InlineData(300f, 150f)]
-    [InlineData(40f, 40f)]
-    public void CharacterSheet_ALongNameGivesWay_SoTheTitleIsReadWhole(float nameWidth, float shown) =>
-        CharacterSheetModalWidget.HeroNameWidth(nameWidth, separatorWidth: 10f, titleWidth: 80f, lineWidth: 240f).Should().Be(shown);
 
     private static RectangleF Close(in PlayerModalLayout layout) =>
         UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale);

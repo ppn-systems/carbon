@@ -368,15 +368,31 @@ public sealed class WindowAllocationTests : IDisposable
         }).Should().Be(0L);
     }
 
-    [Fact]
-    public void AttributeQuestion_AllocatesNothing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CharacterSheetQuestions_AllocateNothing(bool respec)
     {
-        _sheet.OpenUpgradePopup(PrimaryAttributeId.MaxHealth);
         _fonts ??= new GameFontSet(_font);
+        AttributeQuestion attribute = new();
+        RespecQuestion reset = new();
+        if (respec)
+        {
+            this.Private<LocalPlayerState>("_local").Progression.AddAttribute(PrimaryAttributeId.Attack, 3U);
+            reset.Open(now: 0.0);
+        }
+        else
+        {
+            attribute.Open(PrimaryAttributeId.MaxHealth, now: 0.0);
+        }
 
-        this.Allocated(() => _sheet.DrawTopOverlay(_sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, _world, Width, Height, null))
-            .Should().Be(0L);
-        _sheet.UpgradePopupAttribute.Should().NotBeNull("the question was drawn");
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = this.Frame(default);
+            attribute.Draw(in frame, pointerDown: false);
+            reset.Draw(in frame, pointerDown: false);
+        }).Should().Be(0L);
+        (respec ? reset.IsOpen : attribute.Attribute.HasValue).Should().BeTrue("the question was drawn");
     }
 
     private static ChatLine Offer(SystemNoticeKind kind, uint id, params string[] args) =>
@@ -574,15 +590,9 @@ public sealed class WindowAllocationTests : IDisposable
 
     private void DrawSheet()
     {
-        _sprites.Begin(DepthSortMode.Immediate);
-        _sheet.DrawSkin(_sprites, _skin, _world, Width, Height, null);
-        _sprites.End();
-        _geometry.Begin(Matrix4x4.Identity);
-        _sheet.DrawGeometry(_geometry, _world, Width, Height);
-        _geometry.End();
-        _sprites.Begin(DepthSortMode.Immediate);
-        _sheet.DrawText(_sprites, _fonts ??= new GameFontSet(_font), _world, Width, Height);
-        _sprites.End();
+        _fonts ??= new GameFontSet(_font);
+        HudWindowFrame frame = this.Frame(default);
+        _sheet.Render(in frame, pointerDown: false);
     }
 
     private GameFontSet? _fonts;
