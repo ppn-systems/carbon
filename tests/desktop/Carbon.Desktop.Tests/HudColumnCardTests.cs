@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using System;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Bosses;
@@ -33,7 +34,7 @@ public sealed class HudColumnCardTests
             QuestTrackerWidget.Rect(width, 300f),
             BountyTrackerWidget.Rect(width, 300f, 0),
             TreasureTrackerWidget.Rect(width, 300f),
-            WorldBossWidget.Rect(width, 300f),
+            WorldBossWidget.Rect(width, 300f, WorldBossPhase.Active),
         ];
 
         foreach (RectangleF card in cards)

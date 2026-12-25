@@ -54,7 +54,7 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
 
     // The quest card moves down while a hunt's or the boss's card shows above it.
     public float QuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
-        this.WorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? WorldBossWidget.Height + HudColumnLayout.Gap : 0f);
+        this.WorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? WorldBossWidget.HeightOf(world.WorldBoss.Phase) + HudColumnLayout.Gap : 0f);
 
     /// <summary>Gets which pinned recipes and bounty rows end above the hotbar.</summary>
     public HudColumnFit Fit { get; } = new();

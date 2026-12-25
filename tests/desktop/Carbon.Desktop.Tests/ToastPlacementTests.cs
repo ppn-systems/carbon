@@ -55,8 +55,8 @@ public sealed class ToastPlacementTests
         float cardTop = HudColumnLayout.GetStackBottom(width, showMinimap, statusRows: 2) + HudColumnLayout.Gap;
         column.Add(TreasureTrackerWidget.Rect(width, cardTop));
         cardTop += TreasureTrackerWidget.Height + HudColumnLayout.Gap;
-        column.Add(WorldBossWidget.Rect(width, cardTop));
-        cardTop += WorldBossWidget.Height + HudColumnLayout.Gap;
+        column.Add(WorldBossWidget.Rect(width, cardTop, WorldBossPhase.Active));
+        cardTop += WorldBossWidget.HeightOf(WorldBossPhase.Active) + HudColumnLayout.Gap;
         column.Add(QuestTrackerWidget.Rect(width, cardTop));
         cardTop += QuestTrackerWidget.MaxHeight + HudColumnLayout.Gap;
         for (int row = 0; row < 3; row++)

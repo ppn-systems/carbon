@@ -17,7 +17,7 @@ internal sealed class WorldBossElement(HudColumn column) : HudElementView
     {
         if (f.World.WorldBoss.IsShown)
         {
-            WorldBossWidget.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth, column.WorldBossTop(f.World, f.ViewportWidth));
+            WorldBossWidget.DrawSkin(spriteBatch, f.Skin, f.World.WorldBoss.Phase, f.ViewportWidth, column.WorldBossTop(f.World, f.ViewportWidth));
         }
     }
 
