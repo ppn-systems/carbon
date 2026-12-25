@@ -2,7 +2,6 @@
 
 using Carbon.Application.World.Hosting;
 using System;
-using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
@@ -18,15 +17,13 @@ internal sealed class WateringCanFill
 {
     private readonly FarmingRules _rules;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly float _tileSize;
     private readonly WorldTables _tables;
     private readonly HandBag _bag;
 
-    public WateringCanFill(FarmingRules rules, ChunkWorld2D chunkWorld, WorldTables tables, HandBag bag, float tileSize)
+    public WateringCanFill(FarmingRules rules, ChunkWorld2D chunkWorld, WorldTables tables, HandBag bag)
     {
         _rules = rules;
         _chunkWorld = chunkWorld;
-        _tileSize = tileSize;
         _tables = tables;
         _bag = bag;
     }
@@ -34,7 +31,7 @@ internal sealed class WateringCanFill
     public OpStatus Fill(PlayerState state, in HeldTool held, int tileX, int tileY)
     {
         if (!string.Equals(held.Code, _rules.WateringCan, StringComparison.Ordinal) ||
-            _chunkWorld.GetWaterTierAt(new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize)) == WaterDepthTier.Dry ||
+            _chunkWorld.GetWaterTierAt(tileX, tileY) == WaterDepthTier.Dry ||
             !_tables.ItemRules.Items.TryGet(held.Stack.ItemId, out ItemArchetype? can))
         {
             return OpStatus.NotFound;

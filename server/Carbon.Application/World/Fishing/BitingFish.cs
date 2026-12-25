@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Fishing;
@@ -16,7 +15,6 @@ internal sealed class BitingFish(
     WorldEnvironmentState environment,
     ChunkWorld2D chunkWorld,
     IWorldClock clock,
-    float tileSize,
     ushort tickRate)
 {
     /// <summary>The fish on the fisher's line, or <c>0</c> when the water changed under the float (a bridge, a filled tile).</summary>
@@ -27,7 +25,6 @@ internal sealed class BitingFish(
         _ = table.TryGetRod(line.RodItemId, out FishingRod rod);
         DeterministicRandom random = rolls.NextLocked(rolls.Key, state.Session.PlayerNetworkId);
         int hour = (int)environment.ComputeTimeOfDayHours(clock.CurrentTick, tickRate) % 24;
-        Vector2 floating = new((line.TileX + 0.5f) * tileSize, (line.TileY + 0.5f) * tileSize);
-        return table.RollFish(chunkWorld.GetWaterTierAt(floating), hour, line.Biome, rod.Rank, ref random);
+        return table.RollFish(chunkWorld.GetWaterTierAt(line.TileX, line.TileY), hour, line.Biome, rod.Rank, ref random);
     }
 }

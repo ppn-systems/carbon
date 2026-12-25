@@ -697,7 +697,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _tables, _fishingLines, new Fishing.CastTarget(_chunkWorld, _combat, this.TileSize),
             new Fishing.BiteWait(fishingRolls, _chunkWorld, _weather, _weatherRules?.RainFishingWaitMultiplier ?? 1f, this.TileSize, this.TickRate));
         Fishing.FishLanding landing = new(
-            new Fishing.BitingFish(fishingRolls, _tables, _environment, _chunkWorld, _clock, this.TileSize, this.TickRate),
+            new Fishing.BitingFish(fishingRolls, _tables, _environment, _chunkWorld, _clock, this.TickRate),
             new Fishing.CatchBag(_codex, _groundLoot, _tables, _outbound, _changes, _clock, this.TickRate),
             _playerDeeds, _mapSources, _wear, _fishingLines);
         _reel = new Fishing.FishingReel(_gate, _players, _tables, _fishingLines, landing, _clock, this.TickRate);
@@ -730,7 +730,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 new Farming.HeldItems(_tables),
                 new Farming.FieldPlots(_chunkWorld, builtPlots, farmBook),
                 work,
-                new Farming.WateringCanFill(farmRules, _chunkWorld, _tables, handBag, this.TileSize));
+                new Farming.WateringCanFill(farmRules, _chunkWorld, _tables, handBag));
             _fields = new Farming.FarmFields(
                 hand,
                 builtPlots,

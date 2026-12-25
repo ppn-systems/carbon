@@ -23,7 +23,7 @@ internal sealed class CastTarget(ChunkWorld2D chunkWorld, CombatService combat, 
             return OpStatus.OutOfRange;
         }
 
-        if (chunkWorld.GetWaterTierAt(target) == WaterDepthTier.Dry)
+        if (chunkWorld.GetWaterTierAt(tileX, tileY) == WaterDepthTier.Dry)
         {
             return OpStatus.Invalid;
         }
