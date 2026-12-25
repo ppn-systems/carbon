@@ -12,6 +12,8 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.Commands.Binding;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -24,7 +26,6 @@ public sealed class ReportCommands
     /// <summary>The longest reason a report takes.</summary>
     public const int MaxReasonLength = 200;
 
-    private const string Syntax = "/report <player> <reason>";
     private readonly IChatEvidence _evidence;
     private readonly IOnlinePlayerRoster _roster;
     private readonly IConnectionRoleTracker _roles;
@@ -49,24 +50,29 @@ public sealed class ReportCommands
         _logger = logger;
     }
 
-    /// <summary>Creates the command descriptor and handler.</summary>
-    public IReadOnlyList<ISlashCommand> CreateCommands() =>
+    /// <summary>Creates the command.</summary>
+    internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder) =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("report", [], Syntax, CommandPermissions.Report, AllowConsole: false), this.ExecuteReportAsync),
+        new BuiltInSlashCommand(binder, "report", CommandPermissions.Report, new CommandGrammar(
+            [
+                CommandParameter.Required("player", CommandArgumentKind.Name),
+                CommandParameter.Required("reason", CommandArgumentKind.Text),
+            ]), this.ExecuteReportAsync, allowConsole: false),
     ];
 
-    private Task<CommandOutcome> ExecuteReportAsync(CommandInvocation invocation, CancellationToken ct) =>
-        Task.FromResult(this.Report(invocation));
+    private Task<CommandOutcome> ExecuteReportAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
+        Task.FromResult(this.Report(invocation, arguments));
 
-    private CommandOutcome Report(CommandInvocation invocation)
+    private CommandOutcome Report(CommandInvocation invocation, CommandArguments arguments)
     {
-        string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]).Trim() : string.Empty;
+        string name = arguments.Word("player")!;
+        string reason = arguments.Word("reason")!.Trim();
         // Moderators read the reason as chat text, so it is cleaned as a chat line is.
         if (reason.Length <= MaxReasonLength * 4)
         {
             if (!ChatTextSanitizer.TryClean(reason, MaxReasonLength * 4, out reason))
             {
-                return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, Syntax);
+                return arguments.Misused();
             }
         }
 
@@ -82,12 +88,12 @@ public sealed class ReportCommands
         // A caller with no character in the world has no lines of their own, and their account name may be another's character.
         if (!_roster.TryGetCharacterName(caller.ConnectionId, out string reporter) || !_roster.TryFindOnlinePlayer(reporter, out OnlinePlayerEntry self))
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.TargetUnavailable, invocation.Args.Length > 0 ? invocation.Args[0] : string.Empty);
+            return CommandOutcome.Fail(CommandFeedbackCode.TargetUnavailable, name);
         }
 
-        if (!_evidence.TryGetReportSubject(invocation.Args[0], self.CharacterId, out ReportSubject target))
+        if (!_evidence.TryGetReportSubject(name, self.CharacterId, out ReportSubject target))
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, invocation.Args[0]);
+            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, name);
         }
 
         if (string.Equals(target.Name, reporter, StringComparison.OrdinalIgnoreCase) || target.AccountId == caller.AccountId)

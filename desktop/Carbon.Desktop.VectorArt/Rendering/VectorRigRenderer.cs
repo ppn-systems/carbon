@@ -72,9 +72,10 @@ public static class VectorRigRenderer
         float sy = uniformScale * stretch.Y * squashY;
         byte alpha = OpacityToAlpha(opacity);
 
-        bool isNorth = direction == Direction8.North;
-        bool isSide = direction is Direction8.East or Direction8.West or Direction8.SouthEast or Direction8.SouthWest or Direction8.NorthEast or Direction8.NorthWest;
-        bool isSouth = !isNorth && !isSide;
+        RigView view = RigPoser.ViewOf(direction);
+        bool isNorth = view == RigView.Back;
+        bool isSide = view == RigView.Side;
+        bool isSouth = view == RigView.Front;
         bool isModularHuman = RigPoser.IsModularHuman(rig);
         bool hasEquippedArmor = equipment.HeadId != 0 || equipment.ChestId != 0 || equipment.LegsId != 0 || equipment.FeetId != 0;
         CharacterPalette look = palette ?? CharacterPalette.Default;
@@ -121,7 +122,6 @@ public static class VectorRigRenderer
             JumpPoseCompositor.ApplyPoseOverlay(bones, in jumpPose, isSide, isNorth);
         }
 
-        RigView view = RigPoser.ViewOf(isNorth, isSide);
         if (!RigPoser.ShowsHeldItem(clipName))
         {
             equippedItem = null;
