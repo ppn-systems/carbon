@@ -21,11 +21,14 @@ public sealed class InventoryTab : HudPlayerTab
     private readonly HudSurface _surface;
     private readonly InventoryModalWidget _widget;
 
-    internal InventoryTab(HudSurface surface, InventoryModalWidget widget)
+    internal InventoryTab(HudSurface surface)
     {
         _surface = surface;
-        _widget = widget;
+        _widget = new InventoryModalWidget(surface.State);
     }
+
+    /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
+    internal InventoryModalWidget Widget => _widget;
 
     internal override int FocusPage => _widget.Dialog.IsOpen ? 4 : 0;
 

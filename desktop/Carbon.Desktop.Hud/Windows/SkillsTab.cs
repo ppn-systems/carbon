@@ -15,10 +15,10 @@ public sealed class SkillsTab : HudPlayerTab
     private readonly HudSurface _surface;
     private readonly ClassSkillsModalWidget _widget;
 
-    internal SkillsTab(HudSurface surface, ClassSkillsModalWidget widget)
+    internal SkillsTab(HudSurface surface)
     {
         _surface = surface;
-        _widget = widget;
+        _widget = new ClassSkillsModalWidget();
     }
 
     internal override void Render(in HudWindowFrame f)

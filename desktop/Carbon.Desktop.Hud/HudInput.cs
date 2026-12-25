@@ -36,6 +36,10 @@ public sealed class HudInput
     private int _focusIndex = -1;
     private int _focusLayer;
     private RectangleF _focusRect;
+    private Vector2? _pointerAtFocus;
+    private bool _pointerTookOver;
+
+    private const float PointerTakesOverAt = 4f;
 
     internal HudInput(HudSurface surface, HudWindowRegistry windows, WorldMapWindow worldMap, CodexWindow codex, PetsWindow pets, StatusEffectsElement statusEffects)
     {
@@ -75,6 +79,25 @@ public sealed class HudInput
             ? (backwards ? count - 1 : 0)
             : (_focusIndex + (backwards ? count - 1 : 1)) % count;
         _focusRect = _focusTargets[_focusIndex];
+        _pointerAtFocus = null;
+        _pointerTookOver = false;
+    }
+
+    /// <summary>
+    /// Gets where a window takes the pointer to be, in canvas units: on the focused control, so hover looks and item cards
+    /// follow the keyboard, until the pointer itself has moved.
+    /// </summary>
+    internal Vector2? WindowPointer(Vector2? mouse)
+    {
+        if (this.FocusedRect is not { } focused)
+        {
+            return mouse;
+        }
+
+        _pointerAtFocus ??= mouse;
+        _pointerTookOver |= mouse is { } now && _pointerAtFocus is { } then &&
+            Vector2.DistanceSquared(now, then) > PointerTakesOverAt * PointerTakesOverAt;
+        return _pointerTookOver ? mouse : new Vector2(focused.X + (focused.Width * 0.5f), focused.Y + (focused.Height * 0.5f));
     }
 
     /// <summary>

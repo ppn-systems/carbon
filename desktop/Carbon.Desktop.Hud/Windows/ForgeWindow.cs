@@ -18,11 +18,14 @@ public sealed class ForgeWindow : HudWindow
     private readonly HudSurface _surface;
     private readonly ForgeAnvilModalWidget _widget;
 
-    internal ForgeWindow(HudSurface surface, ForgeAnvilModalWidget widget)
+    internal ForgeWindow(HudSurface surface)
     {
         _surface = surface;
-        _widget = widget;
+        _widget = new ForgeAnvilModalWidget();
     }
+
+    /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
+    internal ForgeAnvilModalWidget Widget => _widget;
 
     internal override HudModalKind Kind => HudModalKind.Forge;
 

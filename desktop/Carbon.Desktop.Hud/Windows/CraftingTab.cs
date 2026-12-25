@@ -16,12 +16,10 @@ public sealed class CraftingTab : HudPlayerTab
     private readonly HudSurface _surface;
     private readonly CraftingModalWidget _widget;
 
-    internal CraftingTab(HudSurface surface, CraftingModalWidget widget)
+    internal CraftingTab(HudSurface surface)
     {
         _surface = surface;
-        _widget = widget;
-        _widget.SearchInput = surface.State.CraftingSearch;
-        _widget.Marks = surface.State.Marks;
+        _widget = new CraftingModalWidget { SearchInput = surface.State.CraftingSearch, Marks = surface.State.Marks };
     }
 
     internal override void Render(in HudWindowFrame f)

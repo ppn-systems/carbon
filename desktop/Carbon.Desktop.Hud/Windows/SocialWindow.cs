@@ -23,10 +23,10 @@ public sealed class SocialWindow : HudWindow
     private readonly SocialModalWidget _widget;
     private readonly PlayerTargetElement _playerTarget;
 
-    internal SocialWindow(HudSurface surface, SocialModalWidget widget, PlayerTargetElement playerTarget)
+    internal SocialWindow(HudSurface surface, PlayerTargetElement playerTarget)
     {
         _surface = surface;
-        _widget = widget;
+        _widget = new SocialModalWidget(surface.State.Social);
         _playerTarget = playerTarget;
     }
 

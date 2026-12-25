@@ -19,10 +19,10 @@ public sealed class CharacterTab : HudPlayerTab
     private readonly HudSurface _surface;
     private readonly CharacterSheetModalWidget _widget;
 
-    internal CharacterTab(HudSurface surface, CharacterSheetModalWidget widget)
+    internal CharacterTab(HudSurface surface)
     {
         _surface = surface;
-        _widget = widget;
+        _widget = new CharacterSheetModalWidget();
     }
 
     internal override int FocusPage => (_widget.IsRespecPopupOpen ? 1 : 0) | (_widget.UpgradePopupAttribute is not null ? 2 : 0);
