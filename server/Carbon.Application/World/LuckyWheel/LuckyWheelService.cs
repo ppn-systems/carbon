@@ -19,7 +19,6 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
-using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.LuckyWheel;
 using Carbon.Items.Catalog;
@@ -51,15 +50,14 @@ internal sealed class LuckyWheelService
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly NpcCatalog _npcs;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly ICommerceOutboundSink _outboundSink;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
     private readonly IBagLocks _bags;
-    private readonly ISlotSender _slots;
+    private readonly PlayerUpdateReplicator _slots;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
 
     public LuckyWheelService(
@@ -68,23 +66,21 @@ internal sealed class LuckyWheelService
         WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         NpcCatalog npcs,
-        Func<ItemRules> itemRules,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         ICommerceOutboundSink outboundSink,
         IWorldClock clock,
         ICharacterChanges characters,
         IBagLocks bags,
-        ISlotSender slots)
+        PlayerUpdateReplicator slots)
     {
         _gate = gate;
         _players = players;
         _simulation = simulation;
         _actorsByNetworkId = actorsByNetworkId;
         _npcs = npcs;
-        _itemRules = itemRules;
-        _economy = economy;
+        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _outboundSink = outboundSink;
@@ -235,8 +231,8 @@ internal sealed class LuckyWheelService
             return LuckyWheelSpinReceipt.Refused(OpStatus.Forbidden, LuckyWheelError.BagFrozen);
         }
 
-        LuckyWheelTable table = _itemRules().LuckyWheel;
-        LuckyWheelOddsTable? odds = _economy()?.LuckyWheelOdds;
+        LuckyWheelTable table = _tables.ItemRules.LuckyWheel;
+        LuckyWheelOddsTable? odds = _tables.Economy?.LuckyWheelOdds;
         if (!table.IsConfigured || odds is null || !odds.IsConfigured || odds.WedgeCount != table.Wedges.Length)
         {
             return LuckyWheelSpinReceipt.Refused(OpStatus.NotFound, LuckyWheelError.NotConfigured);
@@ -314,8 +310,8 @@ internal sealed class LuckyWheelService
             switch (wedge.RewardKind)
             {
                 case LuckyWheelRewardKind.Item:
-                    float maxDurability = _itemRules().Items.TryGet(wedge.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
-                    int maxStack = _itemRules().GetMaxStackSize(wedge.ItemId);
+                    float maxDurability = _tables.ItemRules.Items.TryGet(wedge.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
+                    int maxStack = _tables.ItemRules.GetMaxStackSize(wedge.ItemId);
                     ItemSlot prize = new(wedge.ItemId, wedge.Amount, Durability: maxDurability);
                     _ = draft.Add(in prize, maxStack);
                     break;

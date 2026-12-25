@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Progression;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -28,6 +29,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Bounties;
 
@@ -43,11 +45,11 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldEnvironmentState _environment;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly ushort _tickRate;
     private readonly float _tileSize;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<ulong, long> _goldCap;
+    private readonly WorldTables _tables;
+    private readonly CharacterProgressionService _progression;
     private readonly Func<ulong, bool> _isBagLocked;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState, bool> _markCharacterDirtyLocked;
@@ -55,7 +57,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly Action<Vector2, ItemSlot, PlayerState> _spawnGroundLootLocked;
     private readonly ILogger _logger;
     private readonly WorldCommandQueue _commands;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
 
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modifiedSlotsScratch = new(PlayerInventoryLayout.TotalCapacity);
 
@@ -75,19 +77,19 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         WorldEnvironmentState environment,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         ushort tickRate,
         float tileSize,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Func<ulong, bool> isBagLocked,
-        Func<ulong, long> goldCap,
+        CharacterProgressionService progression,
         OutboundTickBuffer outbound,
         Action<PlayerState, bool> markCharacterDirtyLocked,
         Action<PlayerState, ulong> grantExperienceLocked,
         Action<Vector2, ItemSlot, PlayerState> spawnGroundLootLocked,
         ILogger logger,
         WorldCommandQueue commands,
-        ISystemNotices notices,
+        WorldChatService notices,
         BountyService? bounties = null,
         BountyProgressBook? book = null)
     {
@@ -96,12 +98,12 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _environment = environment ?? throw new ArgumentNullException(nameof(environment));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _tickRate = tickRate;
         _tileSize = tileSize;
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _isBagLocked = isBagLocked ?? throw new ArgumentNullException(nameof(isBagLocked));
-        _goldCap = goldCap ?? throw new ArgumentNullException(nameof(goldCap));
+        _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markCharacterDirtyLocked = markCharacterDirtyLocked ?? throw new ArgumentNullException(nameof(markCharacterDirtyLocked));
         _grantExperienceLocked = grantExperienceLocked ?? throw new ArgumentNullException(nameof(grantExperienceLocked));
@@ -191,7 +193,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             }
 
             characterId = state.SourceCharacter.Id;
-            dayNumber = Math.Max(1, _environment.ComputeDayNumber(_currentTick(), _tickRate));
+            dayNumber = Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, _tickRate));
         }
 
         await this.EnsureHydratedAsync(characterId, dayNumber, service, ct).ConfigureAwait(false);
@@ -334,7 +336,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         }
 
         // ADR-120: gold and diamonds are both asked before anything is taken.
-        int gold = (int)Math.Min(template.RewardGold, _goldCap(state.Power));
+        int gold = (int)Math.Min(template.RewardGold, this.GoldCapOf(state.Power));
         if (!WalletRoom.Fits(state, gold, template.RewardDiamonds))
         {
             WalletRoom.Tell(_notices, state, gold, template.RewardDiamonds);
@@ -737,7 +739,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;
         BountyContractEntry[] entries = new BountyContractEntry[templates.Length];
         InventoryContainer inv = state.Inventory;
-        long goldCap = _goldCap(state.Power);
+        long goldCap = this.GoldCapOf(state.Power);
 
         for (byte i = 0; i < templates.Length; i++)
         {
@@ -873,7 +875,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         int diamonds = 0)
     {
         ulong connectionId = state.Session.ConnectionId;
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
 
         // The claim asked the wallet first (WalletRoom), so neither credit is refused.
         if (gold > 0)
@@ -900,7 +902,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             _grantExperienceLocked(state, potential);
         }
 
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         if (rewardItemId != 0 && rewardItemCount > 0 && rules.Items.TryGet(rewardItemId, out ItemArchetype? itemDef))
         {
             InventoryContainer inv = state.Inventory;
@@ -956,6 +958,10 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     {
         int offset = _outbound.Pending.Recipients.Count;
         _outbound.Pending.Recipients.Add(connectionId);
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, _currentTick()));
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, _clock.CurrentTick));
     }
+
+    // A bounty pays no more gold than the stage of the claimant allows.
+    private long GoldCapOf(ulong power) =>
+        _tables.Economy?.Config.Bounty.GetGoldCap(_progression.Config.GetEquivalentStage(power)) ?? long.MaxValue;
 }

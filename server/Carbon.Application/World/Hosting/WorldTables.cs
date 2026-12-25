@@ -1,0 +1,53 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Data.Registry;
+using Carbon.Items.Catalog;
+using Carbon.Maps.Props;
+using Carbon.Progression.Races;
+using Carbon.Progression.Skills;
+using Carbon.Economy;
+
+namespace Carbon.Application.World.Hosting;
+
+/// <summary>
+/// The tables a hot reload replaces (ADR-014), and the only place where it does. A service reads a table when it uses it
+/// and keeps no copy, so a tick sees either the old or the new one. Read and swapped under the world lock.
+/// </summary>
+internal sealed class WorldTables
+{
+    public WorldTables(ItemRules itemRules, GameEconomy? economy, DefinitionRegistry<ushort, SkillDefinition> skills)
+    {
+        ArgumentNullException.ThrowIfNull(itemRules);
+        ArgumentNullException.ThrowIfNull(skills);
+        this.ItemRules = itemRules;
+        this.Economy = economy;
+        this.Skills = skills;
+    }
+
+    public ItemRules ItemRules { get; private set; }
+
+    /// <summary><see langword="null"/> when the world runs without an economy.</summary>
+    public GameEconomy? Economy { get; private set; }
+
+    public DefinitionRegistry<ushort, SkillDefinition> Skills { get; private set; }
+
+    /// <summary>The playable races (ADR-042).</summary>
+    public RaceCatalog Races { get; private set; } = RaceCatalog.LoadShippedDefaults();
+
+    /// <summary>What a harvested prop gives (<c>props.json</c> <c>harvest</c>).</summary>
+    public PropHarvestTable PropHarvest { get; private set; } = PropHarvestTable.LoadEmbedded();
+
+    /// <summary>A missing economy keeps the item rules of the last one.</summary>
+    public void SwapEconomy(GameEconomy? economy)
+    {
+        this.Economy = economy;
+        this.ItemRules = economy?.ItemRules ?? this.ItemRules;
+    }
+
+    public void SwapSkills(DefinitionRegistry<ushort, SkillDefinition> skills) => this.Skills = skills;
+
+    public void SwapRaces(RaceCatalog races) => this.Races = races;
+
+    public void SwapPropHarvest(PropHarvestTable propHarvest) => this.PropHarvest = propHarvest;
+}
