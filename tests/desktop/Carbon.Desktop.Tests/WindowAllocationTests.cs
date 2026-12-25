@@ -326,7 +326,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void Crafting_WithAHoveredItem_AllocatesNothing(bool overAnIngredient)
     {
         CraftingRecipe recipe = _world.Items.Rules.Recipes.All[0];
-        _crafting.Select((ushort)recipe.Id);
+        _crafting.Browser.Select((ushort)recipe.Id);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
         RectangleF target = overAnIngredient ? CraftingModalLayout.GetIngredientRect(in layout, 0) : ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 1);
         Vector2 mouse = CraftingModalLayout.Center(in target);
@@ -643,7 +643,7 @@ public sealed class WindowAllocationTests : IDisposable
             widget.DrawSkin(_sprites, _skin, _world, Width, Height, mouse);
             _sprites.End();
             _geometry.Begin(Matrix4x4.Identity);
-            int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, mouse, 1f, GraphicsQuality.High, _font);
+            int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, mouse, 1f, GraphicsQuality.High);
             _geometry.End();
             _sprites.Begin(DepthSortMode.Immediate);
             widget.DrawText(_sprites, _skin, _fonts!, _world, Width, Height, mouse);
@@ -652,11 +652,15 @@ public sealed class WindowAllocationTests : IDisposable
         }).Should().Be(0L);
     }
 
-    [Fact]
-    public void CreativeCatalog_WithAnItemHovered_AllocatesNothing()
+    [Theory]
+    [InlineData("")]
+    [InlineData("iron ")]
+    public void CreativeCatalog_WithAnItemHovered_AllocatesNothing(string search)
     {
         HudUiState state = new() { IsCreativeMode = true };
-        CreativeCatalogPanel panel = new(state);
+        state.CreativeCatalog.SearchInput.SetText(search);
+        CreativeCatalogPanel panel = new(state.CreativeCatalog);
+        CatalogPointerCard card = new(panel);
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
         RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, 2);
         Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
@@ -668,12 +672,12 @@ public sealed class WindowAllocationTests : IDisposable
             panel.DrawSkin(_sprites, _skin, _world, in layout, mouse);
             _sprites.End();
             _geometry.Begin(Matrix4x4.Identity);
-            _ = panel.DrawGeometry(_geometry, _world, null, in layout, 1f, GraphicsQuality.High);
+            panel.DrawGeometry(_geometry, _world, null, in layout, 1f, GraphicsQuality.High);
             _geometry.End();
             _sprites.Begin(DepthSortMode.Immediate);
-            panel.DrawText(_sprites, _skin, _font, _font, in layout, UiPalette.TextOutline);
+            panel.DrawText(_sprites, _skin, _fonts!, in layout);
             _sprites.End();
-            panel.DrawCard(in frame, in layout);
+            card.Draw(in frame, in layout);
         }).Should().Be(0L);
     }
 

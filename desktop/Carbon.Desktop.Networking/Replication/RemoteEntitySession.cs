@@ -194,7 +194,8 @@ internal sealed class RemoteEntitySession : SessionFeature
 
             if (rs.AttackAnimTimer > 0f)
             {
-                rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);
+                rs.AttackAnimTimer = rs.Run.Advance(
+                    rs.ActiveActionKind, rs.AttackAnimTimer, rs.AttackAnimDuration, fdt, ActorGait.IsDrawnWalking(rs.Velocity));
                 if (rs.AttackAnimTimer <= 0f)
                 {
                     rs.ActiveActionKind = ActionAnimationKind.None;
@@ -461,6 +462,7 @@ internal sealed class RemoteEntitySession : SessionFeature
             }
 
             actor.StartSwing(kind, _action.Clock);
+            actor.ActItemId = pkt.ItemId;
             _remoteViewsDirty = true;
         }
     }
@@ -698,7 +700,8 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.VisualEffects,
             s.Power,
             s.ImpactDistance,
-            s.ArrivalSeconds);
+            s.ArrivalSeconds,
+            s.ActItemId);
     }
 
     /// <summary>
