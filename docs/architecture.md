@@ -17,7 +17,6 @@ A feature that needs what one class owns takes that class. A narrow interface in
 | `IRain` | Says whether it rains | `WeatherService` |
 | `IFishedMaps` | Gives a catch its chance at a treasure map | `TreasureService` |
 | `IGuardedMonsters` | Says whether a monster guards a treasure | `TreasureService` |
-| `IBaseDefenders` | Says whether a player is holding a base against a battle | `BaseDefenceService` |
 | `IWornGear` | Recomputes stats and shows changed gear | `WornGear` |
 | `IGameModes` | Switches survival and creative mode | `CreativeModeService` |
 | `ICreativeMarks` | Remembers who plays in creative mode | `AchievementRecorder` |

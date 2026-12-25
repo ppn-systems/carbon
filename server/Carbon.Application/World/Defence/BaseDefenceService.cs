@@ -57,6 +57,7 @@ internal sealed class BaseDefenceService
     private readonly WorldSimulation _simulation;
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
+    private readonly RaidMarks _marks;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly CreatureSystems _creatures;
@@ -82,8 +83,6 @@ internal sealed class BaseDefenceService
     private readonly BagLocks _bags;
     private readonly PlayerDeeds _deeds;
 
-    // Battle marks of guard post tiles by owner, mirroring the chunk deltas so lookups never scan them.
-    private readonly Dictionary<(int X, int Y, ulong OwnerId), DefenceMark> _defenceMarks = new();
     private readonly List<(int X, int Y, ulong OwnerId)> _owedHorns = new(4);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _hornSlots = new(4);
     private ItemSlot[] _hornBefore = [];
@@ -93,6 +92,7 @@ internal sealed class BaseDefenceService
         WorldSimulation simulation,
         RaidDefenders defenders,
         GuardPosts posts,
+        RaidMarks marks,
         ChunkWorld2D chunkWorld,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         CreatureSystems creatures,
@@ -122,6 +122,7 @@ internal sealed class BaseDefenceService
         _simulation = simulation;
         _defenders = defenders;
         _posts = posts;
+        _marks = marks;
         _chunkWorld = chunkWorld;
         _actorsByNetworkId = actorsByNetworkId;
         _creatures = creatures;
@@ -225,14 +226,10 @@ internal sealed class BaseDefenceService
             }
         }
 
-        foreach (KeyValuePair<(int X, int Y, ulong OwnerId), DefenceMark> mark in _defenceMarks)
+        if (_marks.TryFindCooling(postX, postY, ownerId, _clock.CurrentTick, out ulong restsUntil))
         {
-            if (mark.Value.IsCoolingAt(_clock.CurrentTick) && _defence.AreLinked(mark.Key.OwnerId, ownerId) &&
-                DefencePlots.Overlap(this.DefenceRules, postX, postY, mark.Key.X, mark.Key.Y))
-            {
-                ulong seconds = (mark.Value.CooldownUntilTick - _clock.CurrentTick) / _tickRate;
-                return this.RefuseDefenceLocked(connectionId, DefencePhase.Cooldown, postX, postY, (ushort)Math.Min(seconds, ushort.MaxValue));
-            }
+            ulong seconds = (restsUntil - _clock.CurrentTick) / _tickRate;
+            return this.RefuseDefenceLocked(connectionId, DefencePhase.Cooldown, postX, postY, (ushort)Math.Min(seconds, ushort.MaxValue));
         }
 
         if (_defence.Battles.Count >= this.DefenceRules.MaxBattles)
@@ -252,7 +249,7 @@ internal sealed class BaseDefenceService
 
         DefenceBattle battle = new(postX, postY, ownerId, state.SourceCharacter.Id, level);
         _defence.Battles.Add(battle);
-        this.SetDefenceMarkLocked(postX, postY, new DefenceMark(ownerId, state.SourceCharacter.Id, IsActive: true, IsHornOwed: false, 0UL));
+        _marks.Set(postX, postY, DefenceMark.Running(ownerId, state.SourceCharacter.Id));
         _changes.MarkExchanged(state); // the horn leaves the bag for the mark, so both are saved together
         this.SpawnWaveLocked(battle, 0);
         this.PushDefenceStatusLocked(battle, DefencePhase.Active);
@@ -461,10 +458,7 @@ internal sealed class BaseDefenceService
         }
 
         ulong cooldown = (ulong)this.DefenceRules.CooldownSeconds * _tickRate;
-        this.SetDefenceMarkLocked(
-            battle.PostX,
-            battle.PostY,
-            new DefenceMark(battle.OwnerId, battle.CharacterId, IsActive: false, IsHornOwed: false, _clock.CurrentTick + cooldown));
+        _marks.Set(battle.PostX, battle.PostY, DefenceMark.Cooling(battle.OwnerId, battle.CharacterId, _clock.CurrentTick + cooldown));
         this.PushDefenceStatusLocked(battle, outcome);
         if (outcome == DefencePhase.Won)
         {
@@ -541,16 +535,6 @@ internal sealed class BaseDefenceService
         }
     }
 
-    private void SetDefenceMarkLocked(int tileX, int tileY, in DefenceMark mark)
-    {
-        _defenceMarks[(tileX, tileY, mark.OwnerId)] = mark;
-        if (_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null)
-        {
-            delta.Battle.SetDefenceMark(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in mark);
-            _flusher.MarkTileDirty(tileX, tileY);
-        }
-    }
-
     /// <summary>
     /// After boot (ADR-096 D8): every structure a saved battle broke is built again, and a battle that was running is
     /// cancelled with its war horn owed to the blower. Returns the tiles of the farm plots and sprinklers built again.
@@ -594,10 +578,8 @@ internal sealed class BaseDefenceService
 
         foreach ((int x, int y, DefenceMark saved) in marks)
         {
-            DefenceMark mark = saved.IsActive
-                ? saved with { IsActive = false, IsHornOwed = true, CooldownUntilTick = 0UL }
-                : saved;
-            this.SetDefenceMarkLocked(x, y, in mark);
+            DefenceMark mark = saved.AfterRestart();
+            _marks.Set(x, y, in mark);
             if (mark.IsHornOwed)
             {
                 _owedHorns.Add((x, y, mark.OwnerId));
@@ -618,7 +600,7 @@ internal sealed class BaseDefenceService
         for (int i = _owedHorns.Count - 1; i >= 0; i--)
         {
             (int x, int y, ulong ownerId) = _owedHorns[i];
-            DefenceMark mark = _defenceMarks[(x, y, ownerId)];
+            DefenceMark mark = _marks.Of(x, y, ownerId);
             if (!mark.IsHornOwed)
             {
                 _owedHorns.RemoveAt(i);
@@ -660,7 +642,7 @@ internal sealed class BaseDefenceService
 
                 _changes.MarkDirty(state, inventoryChanged: true);
                 _changes.MarkExchanged(state);
-                this.SetDefenceMarkLocked(x, y, mark with { IsHornOwed = false });
+                _marks.Set(x, y, mark.HornReturned());
                 _owedHorns.RemoveAt(i);
                 _outbound.Pending.DefenceStatuses.Add(new(
                     state.Session.ConnectionId,

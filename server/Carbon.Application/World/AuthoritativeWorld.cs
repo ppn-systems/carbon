@@ -772,8 +772,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         DefenceRules raidRules = _construction.Catalog.Rules.Defence;
         Defence.RaidDefenders raidDefenders = new(_players, _simulation, _defence, _construction.Permissions, raidRules, this.TileSize);
         Defence.GuardPosts posts = new(_chunkWorld);
+        Defence.RaidMarks raidMarks = new(_chunkWorld, _flusher, _defence, raidRules);
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, raidDefenders, posts, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaceRebuild,
+            _players, _simulation, raidDefenders, posts, raidMarks, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaceRebuild,
             _fields?.Built, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds)
         {
