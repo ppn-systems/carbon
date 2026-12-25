@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -125,15 +126,15 @@ public sealed class WindowFocusControlsTests : IDisposable
     public void TradeWindow_OffersRepairAndEnhanceOnlyWhereTheTraderShowsThem()
     {
         this.OpenTrade(Trader(TraderKind.General, canRepair: false));
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(Width, Height, 2, 0);
+        TradeModalLayout layout = TradeModalLayout.For(Width, Height, 2, 0);
 
-        this.TradeControls().Should().NotContain([layout.RepairButton, layout.EnhanceButton]);
+        this.TradeControls().Should().NotContain([layout.Repair(true), layout.Repair(false)]);
 
         this.OpenTrade(Trader(TraderKind.Blacksmith, canRepair: true));
-        this.TradeControls().Should().Contain([layout.RepairButton, layout.EnhanceButton]);
+        this.TradeControls().Should().Contain([layout.Repair(true), layout.Repair(false)]);
 
         this.OpenTrade(Trader(TraderKind.ScrollMerchant, canRepair: false));
-        this.TradeControls().Should().Contain(layout.RepairButton).And.NotContain(layout.EnhanceButton);
+        this.TradeControls().Should().Contain(layout.Repair(false)).And.NotContain(layout.Repair(true));
     }
 
     [Fact]
@@ -143,25 +144,26 @@ public sealed class WindowFocusControlsTests : IDisposable
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1); // the trader buys it
         _world.Inventory[1] = new ItemSlot(StarterGameCatalog.StonePickaxe, 1); // the trader does not
         this.OpenTrade(trader);
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(Width, Height, 2, 0);
+        TradeModalLayout layout = TradeModalLayout.For(Width, Height, 2, 0);
         List<RectangleF> empty =
         [
             layout.StockRow(0), // the second row is sold out
             layout.BagCell(0),
-            TradeModalLayout.MaterialsRect(layout.SellCard),
-            layout.CloseButton,
+            layout.Materials,
+            layout.Close,
         ];
 
         this.TradeControls().Should().BeEquivalentTo(empty);
 
         _state.TradeBasket.AddFromStock(0, trader, 1).Should().BeTrue();
-        RectangleF line = TradeModalLayout.LineRect(layout.CartCard, 0);
+        RectangleF row = layout.StockRow(0);
+        RectangleF stepper = TradeModalLayout.StockStepper(in row);
         this.TradeControls().Should().BeEquivalentTo(empty.Concat(
         [
-            TradeModalLayout.MinusRect(line),
-            TradeModalLayout.PlusRect(line),
-            TradeModalLayout.ClearRect(layout.CartCard),
-            TradeModalLayout.ActionRect(layout.CartCard),
+            UiStepper.MinusRect(in stepper),
+            UiStepper.PlusRect(in stepper, hasMax: false),
+            layout.ClearBuy,
+            layout.Buy,
         ]));
     }
 

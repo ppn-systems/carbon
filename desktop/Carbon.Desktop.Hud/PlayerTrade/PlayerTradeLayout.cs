@@ -2,180 +2,124 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Hud.PlayerTrade;
 
 /// <summary>
-/// Fixed layout of the player trade window (<see cref="PlayerTradeModalWidget"/>, ADR-059), shared by drawing and hit
-/// testing: my offer (left) and the partner's (right), each a 3 × 3 grid over a gold row; the Lock, Confirm and Cancel
-/// buttons; and the bag to offer from.
+/// Where the parts of the player trade window are (ADR-059), for drawing, hit testing and keyboard focus: my offer and the
+/// partner's side by side, the bag below, the gold steps and the Lock, Confirm and Cancel buttons at the bottom.
 /// </summary>
-public static class PlayerTradeLayout
+internal readonly record struct PlayerTradeLayout(Vector2 Origin)
 {
-    /// <summary>Window width.</summary>
-    public const float PanelW = 560f;
-
-    /// <summary>Window height.</summary>
-    public const float PanelH = 556f;
-
-    /// <summary>Offer slot edge.</summary>
-    public const float OfferSlot = 50f;
-
-    /// <summary>Bag slot edge.</summary>
-    public const float BagSlot = 38f;
-
-    /// <summary>Offer grid columns (and rows).</summary>
+    public const float Width = 484f;
+    public const float Height = 608f;
     public const int OfferColumns = 3;
+    public const int OfferLines = OfferColumns * OfferColumns;
 
-    /// <summary>Bag columns (the hotbar width).</summary>
-    public const int BagColumns = PlayerInventoryLayout.HotbarCount;
-
-    private const float OfferGap = 6f;
-    private const float BagGap = 4f;
-    private const float CardW = (PanelW - 48f) * 0.5f;
+    private const float OfferWidth = 222f;
+    private const float OfferHeight = 220f;
+    private const float ChipHeight = 26f;
+    private const float ChipGap = 4f;
+    private const float ButtonHeight = 32f;
+    private const float InnerWidth = Width - (2f * UiMetrics.WindowInset);
+    private const float BagTop = UiMetrics.WindowContentTop + OfferHeight + UiMetrics.Space2;
+    private const float ChipTop = Height - UiMetrics.WindowInset - ButtonHeight - 10f - ChipHeight;
 
     /// <summary>Gets the gold each chip adds (left click) or takes away (right click); the chip after them clears.</summary>
     public static ReadOnlySpan<long> GoldSteps => [1L, 10L, 100L, 1_000L];
 
-    /// <summary>Gets the number of gold chips (the steps and the clear chip).</summary>
     public static int GoldChipCount => GoldSteps.Length + 1;
 
-    /// <summary>Gets the window's top-left corner, centred in the viewport.</summary>
-    public static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
+    public RectangleF Window => new(this.Origin.X, this.Origin.Y, Width, Height);
 
-    /// <summary>Gets the close cross (same as Cancel).</summary>
-    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
+    public RectangleF Close => UiWindowFrame.CloseRect(this.Window);
 
-    /// <summary>Gets the header trade icon.</summary>
-    public static RectangleF HeaderIconRect(float ox, float oy) => new(ox + 18f, oy + 8f, 26f, 26f);
+    public BagPane Bag => new(this.Origin + new Vector2(UiMetrics.WindowInset, BagTop), ItemCellSize.Medium);
 
-    /// <summary>Gets my offer card (<paramref name="mine"/>) or the partner's.</summary>
-    public static RectangleF OfferCard(float ox, float oy, bool mine) => new(ox + 16f + (mine ? 0f : CardW + 16f), oy + 42f, CardW, 260f);
+    public static PlayerTradeLayout For(int viewportWidth, int viewportHeight) =>
+        new(new Vector2(MathF.Floor((viewportWidth - Width) * 0.5f), MathF.Floor((viewportHeight - Height) * 0.5f)));
 
-    /// <summary>Gets the lock and confirm badges in the corner of an offer card.</summary>
-    public static RectangleF BadgeRect(float ox, float oy, bool mine, int index)
+    public RectangleF OfferCard(bool mine) => new(
+        this.Origin.X + UiMetrics.WindowInset + (mine ? 0f : InnerWidth - OfferWidth), this.Origin.Y + UiMetrics.WindowContentTop,
+        OfferWidth, OfferHeight);
+
+    public RectangleF Caption(bool mine)
     {
-        RectangleF card = OfferCard(ox, oy, mine);
-        return new RectangleF(card.Right - 30f - (index * 28f), card.Y + 8f, 24f, 24f);
+        RectangleF card = this.OfferCard(mine);
+        return new RectangleF(card.X + UiMetrics.CardInset, card.Y + UiMetrics.CardInset, card.Width - (2f * UiMetrics.CardInset), CaptionLine.Height);
     }
 
-    /// <summary>Gets offer slot <paramref name="index"/> (0..8) of my offer or the partner's.</summary>
-    public static RectangleF OfferRect(float ox, float oy, bool mine, int index)
+    public CellGrid Offer(bool mine)
     {
-        RectangleF card = OfferCard(ox, oy, mine);
-        float width = (OfferColumns * OfferSlot) + ((OfferColumns - 1) * OfferGap);
-        float x0 = card.X + MathF.Floor((card.Width - width) * 0.5f);
-        int row = index / OfferColumns;
-        int col = index % OfferColumns;
-        return new RectangleF(x0 + (col * (OfferSlot + OfferGap)), card.Y + 32f + (row * (OfferSlot + OfferGap)), OfferSlot, OfferSlot);
+        CellGrid grid = new(default, ItemCellSize.Medium, OfferLines, OfferColumns);
+        RectangleF caption = this.Caption(mine);
+        float x = this.OfferCard(mine).X + MathF.Floor((OfferWidth - grid.Width) * 0.5f);
+        return grid with { Origin = new Vector2(x, caption.Bottom + 4f) };
     }
 
-    /// <summary>Gets the gold amount row of an offer card.</summary>
-    public static RectangleF GoldRect(float ox, float oy, bool mine)
+    public RectangleF Gold(bool mine)
     {
-        RectangleF card = OfferCard(ox, oy, mine);
-        return new RectangleF(card.X + 12f, card.Y + 200f, card.Width - 24f, 26f);
+        RectangleF card = this.OfferCard(mine);
+        return new RectangleF(card.X + UiMetrics.CardInset, card.Bottom - UiMetrics.CardInset - 20f, card.Width - (2f * UiMetrics.CardInset), 20f);
     }
 
-    /// <summary>Gets gold chip <paramref name="index"/> under my gold row.</summary>
-    public static RectangleF GoldChipRect(float ox, float oy, int index)
+    public RectangleF GoldChip(int index)
     {
-        RectangleF gold = GoldRect(ox, oy, mine: true);
-        float w = MathF.Floor((gold.Width - ((GoldChipCount - 1) * 4f)) / GoldChipCount);
-        return new RectangleF(gold.X + (index * (w + 4f)), gold.Bottom + 4f, w, 24f);
+        float width = MathF.Floor((InnerWidth - ((GoldChipCount - 1) * ChipGap)) / GoldChipCount);
+        return new RectangleF(this.Origin.X + UiMetrics.WindowInset + (index * (width + ChipGap)), this.Origin.Y + ChipTop, width, ChipHeight);
     }
 
-    /// <summary>Gets the Lock, Confirm or Cancel button.</summary>
-    public static RectangleF ButtonRect(float ox, float oy, PlayerTradeTarget button)
+    /// <summary>The Lock, Confirm or Cancel button.</summary>
+    public RectangleF Button(PlayerTradeTarget button)
     {
-        const float W = 120f;
-        const float Gap = 14f;
-        float x0 = ox + MathF.Floor((PanelW - ((3f * W) + (2f * Gap))) * 0.5f);
+        float width = MathF.Floor((InnerWidth - (2f * UiMetrics.Space2)) / 3f);
         int index = button == PlayerTradeTarget.Lock ? 0 : button == PlayerTradeTarget.Confirm ? 1 : 2;
-        return new RectangleF(x0 + (index * (W + Gap)), oy + 312f, W, 36f);
+        return new RectangleF(
+            this.Origin.X + UiMetrics.WindowInset + (index * (width + UiMetrics.Space2)),
+            this.Origin.Y + Height - UiMetrics.WindowInset - ButtonHeight, width, ButtonHeight);
     }
 
-    /// <summary>Gets the bag card.</summary>
-    public static RectangleF BagCard(float ox, float oy) => new(ox + 16f, oy + 358f, PanelW - 32f, PanelH - 374f);
-
-    /// <summary>Gets bag slot <paramref name="index"/> (0..35: the hotbar row first, then the backpack).</summary>
-    public static RectangleF BagRect(float ox, float oy, int index)
-    {
-        int row = index / BagColumns;
-        int col = index % BagColumns;
-        float width = (BagColumns * BagSlot) + ((BagColumns - 1) * BagGap);
-        float x0 = ox + MathF.Floor((PanelW - width) * 0.5f);
-        float y = oy + 368f + (row * (BagSlot + BagGap)) + (row > 0 ? 6f : 0f);
-        return new RectangleF(x0 + (col * (BagSlot + BagGap)), y, BagSlot, BagSlot);
-    }
-
-    /// <summary>Gets what <paramref name="mouse"/> is over.</summary>
-    /// <param name="mouse">Cursor position.</param>
-    /// <param name="viewportWidth">Viewport width.</param>
-    /// <param name="viewportHeight">Viewport height.</param>
-    /// <param name="index">The slot or chip index, when the target has one.</param>
-    /// <returns>The target.</returns>
-    public static PlayerTradeTarget HitTest(Vector2 mouse, int viewportWidth, int viewportHeight, out int index)
+    /// <summary>What <paramref name="mouse"/> is over; <paramref name="index"/> is the slot, line or chip.</summary>
+    public PlayerTradeTarget HitTest(Vector2 mouse, out int index)
     {
         index = -1;
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        if (CloseRect(ox, oy).Contains(mouse))
+        if (this.Close.Contains(mouse) || this.Button(PlayerTradeTarget.Cancel).Contains(mouse))
         {
             return PlayerTradeTarget.Cancel;
         }
 
-        foreach (PlayerTradeTarget button in (ReadOnlySpan<PlayerTradeTarget>)[PlayerTradeTarget.Lock, PlayerTradeTarget.Confirm, PlayerTradeTarget.Cancel])
+        if (this.Button(PlayerTradeTarget.Lock).Contains(mouse))
         {
-            if (ButtonRect(ox, oy, button).Contains(mouse))
-            {
-                return button;
-            }
+            return PlayerTradeTarget.Lock;
         }
 
-        for (int i = 0; i < OfferColumns * OfferColumns; i++)
+        if (this.Button(PlayerTradeTarget.Confirm).Contains(mouse))
         {
-            if (OfferRect(ox, oy, mine: true, i).Contains(mouse))
-            {
-                index = i;
-                return PlayerTradeTarget.MyOffer;
-            }
+            return PlayerTradeTarget.Confirm;
+        }
 
-            if (OfferRect(ox, oy, mine: false, i).Contains(mouse))
-            {
-                index = i;
-                return PlayerTradeTarget.TheirOffer;
-            }
+        if (this.Offer(mine: true).TryHit(mouse, out index))
+        {
+            return PlayerTradeTarget.MyOffer;
+        }
+
+        if (this.Offer(mine: false).TryHit(mouse, out index))
+        {
+            return PlayerTradeTarget.TheirOffer;
         }
 
         for (int i = 0; i < GoldChipCount; i++)
         {
-            if (GoldChipRect(ox, oy, i).Contains(mouse))
+            if (this.GoldChip(i).Contains(mouse))
             {
                 index = i;
                 return PlayerTradeTarget.GoldChip;
             }
         }
 
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-        {
-            if (BagRect(ox, oy, i).Contains(mouse))
-            {
-                index = i;
-                return PlayerTradeTarget.Bag;
-            }
-        }
-
-        return PlayerTradeTarget.None;
-    }
-
-    /// <summary>Gets whether <paramref name="mouse"/> is inside the window.</summary>
-    public static bool Contains(Vector2 mouse, int viewportWidth, int viewportHeight)
-    {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        return new RectangleF(ox, oy, PanelW, PanelH).Contains(mouse);
+        return this.Bag.TryHit(mouse, out index) ? PlayerTradeTarget.Bag : PlayerTradeTarget.None;
     }
 }

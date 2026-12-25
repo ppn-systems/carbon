@@ -78,18 +78,16 @@ public sealed class WindowFrameTests : IAsyncDisposable
     }
 
     [Theory]
-    [InlineData(true, 101, UiButtonState.Disabled)]
-    [InlineData(true, 100, UiButtonState.Normal)]
-    [InlineData(false, 101, UiButtonState.Normal)]
-    public void TradeCommitButton_BuyOverTheBalance_IsDisabled(bool isBuy, long total, UiButtonState expected) =>
-        TradeModalWidget.CommitState(in s_button, lines: 1, isPending: false, isBuy, total, balance: 100, mouse: null, pointerDown: false)
-            .Should().Be(expected);
+    [InlineData(true, 101, false)]
+    [InlineData(true, 100, true)]
+    [InlineData(false, 101, true)]
+    public void TradeCommit_BuyOverTheBalance_IsOff(bool isBuy, long total, bool expected) =>
+        TradeWindowRules.CanCommit(lines: 1, isPending: false, isBuy, total, balance: 100).Should().Be(expected);
 
     [Fact]
     public void TradeCloseButton_IsHitWhereItIsDrawn()
     {
-        (float ox, float oy) = TradeModalLayout.Origin(Width, Height);
-        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, TradeModalLayout.PanelW, TradeModalLayout.PanelH));
+        RectangleF drawn = UiWindowFrame.CloseRect(TradeModalLayout.For(Width, Height, 0, 0).Window);
 
         TradeModalWidget.TryHitTestCloseButton(Center(drawn), Width, Height).Should().BeTrue();
         TradeModalWidget.TryHitTestCloseButton(Center(drawn) - new Vector2(drawn.Width, 0f), Width, Height).Should().BeFalse();

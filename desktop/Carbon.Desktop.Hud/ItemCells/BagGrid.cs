@@ -1,13 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 
@@ -68,16 +66,9 @@ internal readonly record struct BagGrid(Vector2 Origin, ItemCellSize Size)
     /// <summary>Draws "Bag" and how full it is, in a text pass.</summary>
     public void DrawCaption(SpriteBatch spriteBatch, BitmapFont font, int used)
     {
-        ArgumentNullException.ThrowIfNull(font);
-        float y = MathF.Floor(this.Origin.Y + ((CaptionHeight - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, GameText.Get("inventory.bag"), new Vector2(this.Origin.X, y), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
-        Span<char> text = stackalloc char[16];
-        _ = used.TryFormat(text, out int length, default, CultureInfo.InvariantCulture);
-        text[length++] = '/';
-        _ = PlayerInventoryLayout.BagLimit.TryFormat(text[length..], out int digits, default, CultureInfo.InvariantCulture);
-        length += digits;
-        float width = font.MeasureString(text[..length], TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
-        spriteBatch.DrawOutlinedString(
-            font, text[..length], new Vector2(MathF.Floor(this.Origin.X + this.Width - width), y), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+        Span<char> fill = stackalloc char[16];
+        CaptionLine.Draw(
+            spriteBatch, font, new RectangleF(this.Origin.X, this.Origin.Y, this.Width, CaptionHeight), GameText.Get("inventory.bag"),
+            CaptionLine.Fill(fill, used, PlayerInventoryLayout.BagLimit));
     }
 }

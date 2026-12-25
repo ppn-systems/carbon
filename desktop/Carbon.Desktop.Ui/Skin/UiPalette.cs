@@ -183,9 +183,6 @@ public static class UiPalette
     /// <summary>Fill of a slot or list row.</summary>
     public static readonly ColorRgba GlassCell = new(255, 255, 255, 18);
 
-    /// <summary>Fill of a hovered slot or list row.</summary>
-    public static readonly ColorRgba GlassCellHover = new(52, 62, 84, 255);
-
     /// <summary>Header band of a window.</summary>
     public static readonly ColorRgba HeaderBand = new(26, 34, 51, 255);
 
