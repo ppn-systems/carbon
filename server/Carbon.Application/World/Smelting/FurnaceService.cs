@@ -58,11 +58,9 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
     private readonly Action<int, int> _markChunkDirty;
-    private readonly Action<int, int> _onLitChanged;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagFrozen;
-    private readonly List<long> _active = new(64);
-    private readonly HashSet<long> _activeSet = new(64);
+    private readonly BurningFurnaces _burning;
     private readonly HashSet<long> _stocked = new(64);
     private readonly Dictionary<ulong, long> _viewers = new(16);
     private readonly List<long> _sweepScratch = new(16);
@@ -109,14 +107,14 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
-        _onLitChanged = onLitChanged ?? throw new ArgumentNullException(nameof(onLitChanged));
+        _burning = new BurningFurnaces(_chunkWorld, onLitChanged);
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _isBagFrozen = isBagFrozen ?? (static _ => false);
         _execute = this.Execute;
     }
 
     /// <summary>Gets the number of furnaces the tick advances.</summary>
-    internal int ActiveCount => _active.Count;
+    internal int ActiveCount => _burning.Count;
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFurnaceOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
@@ -155,8 +153,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     /// </summary>
     public void RebuildLocked()
     {
-        _active.Clear();
-        _activeSet.Clear();
+        _burning.Clear();
         _stocked.Clear();
         SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
         ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
@@ -171,7 +168,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
                 _ = _stocked.Add(key);
                 if (FurnaceSmelter.CanProgress(kvp.Value, table))
                 {
-                    this.Activate(key, kvp.Value);
+                    _burning.Activate(key, kvp.Value);
                 }
             }
         }
@@ -184,7 +181,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             {
                 int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
                 int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
-                if (kvp.Value.Type == StructureKind.Furnace && kvp.Value.DoorState == DoorState.Open && !_activeSet.Contains(FurnaceTiles.Key(tileX, tileY)))
+                if (kvp.Value.Type == StructureKind.Furnace && kvp.Value.DoorState == DoorState.Open && !_burning.Burns(FurnaceTiles.Key(tileX, tileY)))
                 {
                     _litScratch.Add(FurnaceTiles.Key(tileX, tileY));
                 }
@@ -194,7 +191,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         for (int i = 0; i < _litScratch.Count; i++)
         {
             (int tileX, int tileY) = FurnaceTiles.Tile(_litScratch[i]);
-            this.SetLit(tileX, tileY, lit: false);
+            _burning.SetLit(tileX, tileY, lit: false);
         }
 
         _litScratch.Clear();
@@ -216,7 +213,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _ = _stocked.Add(key);
         if (FurnaceSmelter.CanProgress(state, _tables.ItemRules.RecipeCatalog.Smelting))
         {
-            this.Activate(key, in state);
+            _burning.Activate(key, in state);
         }
 
         _markChunkDirty(tileX, tileY);
@@ -230,16 +227,16 @@ internal sealed class FurnaceService : IWorldSmeltingService
     /// <param name="tick">The current world tick.</param>
     public void TickLocked(ulong tick)
     {
-        if (_active.Count > 0)
+        if (_burning.Count > 0)
         {
             SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
-            for (int i = _active.Count - 1; i >= 0; i--)
+            for (int i = _burning.Count - 1; i >= 0; i--)
             {
-                long key = _active[i];
+                long key = _burning[i];
                 (int tileX, int tileY) = FurnaceTiles.Tile(key);
                 if (!_tiles.TryGet(tileX, tileY, out ChunkDelta? delta, out FurnaceState furnace))
                 {
-                    this.DeactivateAt(i);
+                    _burning.RemoveAt(i);
                     continue;
                 }
 
@@ -252,15 +249,15 @@ internal sealed class FurnaceService : IWorldSmeltingService
                         break;
                     case FurnaceStep.Smelting:
                     case FurnaceStep.Produced:
-                        this.SetLit(tileX, tileY, lit: true);
+                        _burning.SetLit(tileX, tileY, lit: true);
                         this.Changed(tileX, tileY, in furnace, table);
                         break;
                     case FurnaceStep.Idle:
                     case FurnaceStep.NoFuel:
                     case FurnaceStep.OutputBlocked:
                     default:
-                        this.DeactivateAt(i);
-                        this.SetLit(tileX, tileY, lit: false);
+                        _burning.RemoveAt(i);
+                        _burning.SetLit(tileX, tileY, lit: false);
                         this.Changed(tileX, tileY, in furnace, table);
                         break;
                 }
@@ -347,7 +344,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
 
         if (FurnaceSmelter.CanProgress(in furnace, table))
         {
-            this.Activate(key, in furnace);
+            _burning.Activate(key, in furnace);
         }
 
         _modified.Clear();
@@ -533,40 +530,6 @@ internal sealed class FurnaceService : IWorldSmeltingService
         }
     }
 
-    // A smelt already under way is lit here: the tick lights a furnace only when it starts one, so a furnace that becomes
-    // active part-way through (world start, built again after a battle, output taken out) would otherwise stay dark.
-    private void Activate(long key, in FurnaceState furnace)
-    {
-        if (!_activeSet.Add(key))
-        {
-            return;
-        }
-
-        _active.Add(key);
-        if (furnace.IsSmelting)
-        {
-            (int tileX, int tileY) = FurnaceTiles.Tile(key);
-            this.SetLit(tileX, tileY, lit: true);
-        }
-    }
-
-    private void DeactivateAt(int index)
-    {
-        long key = _active[index];
-        int last = _active.Count - 1;
-        _active[index] = _active[last];
-        _active.RemoveAt(last);
-        _ = _activeSet.Remove(key);
-    }
-
-    private void SetLit(int tileX, int tileY, bool lit)
-    {
-        if (_chunkWorld.Buildings.SetFurnaceLit(tileX, tileY, lit, out StructureTile updated))
-        {
-            _onLitChanged(tileX, tileY);
-        }
-    }
-
     private void Changed(int tileX, int tileY, in FurnaceState furnace, SmeltingTable table)
     {
         _markChunkDirty(tileX, tileY);
@@ -601,7 +564,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private void Queue(ulong connectionId, OpStatus status, int tileX, int tileY, in FurnaceState furnace, SmeltingTable table)
     {
         float smeltSeconds = table.TryGetByInput(furnace.InputItemId, out SmeltingRecipe recipe) ? recipe.SmeltSeconds : 0f;
-        bool lit = _activeSet.Contains(FurnaceTiles.Key(tileX, tileY)) && furnace.IsSmelting;
+        bool lit = _burning.Burns(FurnaceTiles.Key(tileX, tileY)) && furnace.IsSmelting;
         FurnaceStatusSnapshot snapshot = new(status, tileX, tileY, furnace, (float)furnace.ProgressTicks / _tickRate, smeltSeconds, lit);
         _outbound.Pending.FurnaceStatuses.Add(new OutboundFurnaceStatus(connectionId, snapshot));
     }
