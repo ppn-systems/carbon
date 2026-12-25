@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Tests;
 
 /// <summary>
 /// A whole HUD frame of a filled model, with no window and with a window open, allocates nothing and stays under its
-/// ceiling of draw calls. A class that still allocates has its own named allowance, never a sum over the frame.
+/// ceiling of draw calls.
 /// </summary>
 [Collection("GameText")]
 public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposable
@@ -29,10 +29,6 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
     private const int Height = 720;
     private const float Step = 1f / 60f;
     private const int Frames = 30;
-
-    // TradeModalWidget, which prompt 173 declares: GameText.Format of "trade.left" for each of the three listed rows
-    // (3 x 40 B), and the closure and delegate of a basket card's total (88 B). Issue: the one the pull request names.
-    private const long TradeModalWidgetBytes = 208L;
 
     public enum Window
     {
@@ -47,11 +43,11 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
     public void Dispose() => GameText.Current = _previous;
 
     [Theory]
-    [InlineData(Window.None, 3, 0L)]
-    [InlineData(Window.Bag, 4, 0L)]
-    [InlineData(Window.Trader, 4, TradeModalWidgetBytes)]
-    [InlineData(Window.PlayerTrade, 4, 0L)]
-    public void UpdateAndRender_FilledModelAfterWarmUp_StaysInItsBudget(Window window, int drawCeiling, long allowedBytes)
+    [InlineData(Window.None, 3)]
+    [InlineData(Window.Bag, 4)]
+    [InlineData(Window.Trader, 4)]
+    [InlineData(Window.PlayerTrade, 4)]
+    public void UpdateAndRender_FilledModelAfterWarmUp_StaysInItsBudget(Window window, int drawCeiling)
     {
         GameText.Current = EnglishText.Create();
         StillWorld world = new();
@@ -89,7 +85,7 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
         }
 
         output.WriteLine($"{window}: bytes per frame {bytes / (double)Frames}, draws per frame {draws}");
-        _ = bytes.Should().Be(allowedBytes * Frames);
+        _ = bytes.Should().Be(0L);
         _ = draws.Should().BeLessThanOrEqualTo(drawCeiling);
     }
 
