@@ -14,9 +14,9 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -150,20 +150,11 @@ public sealed class WorldJourneyTests
             characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(save);
         }
 
-        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
-            OutboundSink = new NullOutboundSink(),
             Time = template.WorldId == "overworld" && overworldTime is not null ? overworldTime : TimeProvider.System,
-            Logger = NullLogger.Instance,
         });
     }
 

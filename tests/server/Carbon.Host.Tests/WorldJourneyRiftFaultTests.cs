@@ -24,12 +24,12 @@ public sealed class WorldJourneyRiftFaultTests
         RecordingLogger log = new();
         object offers = Field(f.Directory, "_riftOffers")!;
         Set(offers, "_logger", log);
-        object runs = Field(Field(f.Rift, "_rift")!, "_riftRuns")!;
+        object runs = Field(WorldProbe.Rift(f.Rift), "_riftRuns")!;
 
         (await f.SendAsync(party[0], RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
-        Set(Field(f.Rift, "_rift")!, "_riftRuns", null); // The rift world fails to reserve a zone.
+        Set(WorldProbe.Rift(f.Rift), "_riftRuns", null); // The rift world fails to reserve a zone.
         (await f.SendAsync(party[1], RiftAction.Agree)).Error.Should().Be(RiftError.None);
-        Set(Field(f.Rift, "_rift")!, "_riftRuns", runs);
+        Set(WorldProbe.Rift(f.Rift), "_riftRuns", runs);
 
         log.Errors.Should().ContainSingle();
         f.LastStatus(party[0]).Phase.Should().Be(RiftPhase.Ended);

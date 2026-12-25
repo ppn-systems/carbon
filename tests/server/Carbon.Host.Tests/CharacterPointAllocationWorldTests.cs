@@ -12,7 +12,6 @@ using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Serialization;
@@ -158,16 +157,11 @@ public sealed class CharacterPointAllocationWorldTests
 
         public Fixture(ulong power = 100UL, ulong potential = 0UL, CharacterProgressionState? progression = null, (uint ItemId, int Qty)? extraItem = null)
         {
-            this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                Substitute.For<IChunkDeltaStore>(),
-                Substitute.For<ICharacterStore>(),
-                this.Sink,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            this.Sink = new RecordingOutboundSink();
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(inv);
             if (extraItem is { } bonus)
@@ -195,7 +189,7 @@ public sealed class CharacterPointAllocationWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+        public RecordingOutboundSink Sink { get; }
 
         public CharacterProgressionState SavedProgression()
         {
