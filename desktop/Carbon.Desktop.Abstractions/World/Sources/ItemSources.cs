@@ -9,8 +9,8 @@ namespace Carbon.Desktop.Abstractions.World.Sources;
 
 /// <summary>
 /// Where every raw material comes from, by item code, and the "Found" line saying so. Loot, fishing and trader tables
-/// are server-only, so the client names places and monsters from this list and never a rate; a test checks each entry
-/// against the shipped config.
+/// are server-only, so the client names places and monsters from this list and never a rate. Every material a monster
+/// drops names one to three species; tests check that and each entry against the shipped config.
 /// </summary>
 public static class ItemSources
 {
