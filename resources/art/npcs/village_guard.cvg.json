@@ -124,7 +124,7 @@
       {"kind": "rect", "bone": "armFront", "facing": "side", "x": 7.699999999999999, "y": -7.499999999999999, "w": 2.0, "h": 3.0, "color": "#FFF1C2", "shade": 0},
       {"kind": "rect", "bone": "armFront", "facing": "side", "x": 5.699999999999999, "y": -9.899999999999999, "w": 6.0, "h": 1.4, "color": "#8A4A22", "shade": 0, "outlineColor": "$outline", "outlineThickness": 1.0}
     ],
-    "lights": [{"offsetX": 9.8, "offsetY": -5.8, "radius": 64.0, "color": "#FFC440", "intensity": 0.45}]
+    "lights": [{"offsetX": 9.8, "offsetY": -5.8, "radius": 64.0, "color": "#FFC440", "intensity": 0.3}]
   },
   "animationsFrom": "village_merchant.cvg.json",
   "animations": {
