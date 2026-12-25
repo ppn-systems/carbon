@@ -1,0 +1,50 @@
+## merchant: kind=Merchant epoch=998889 restock=1515 repair=False currency=1
+items 302,107,161,160,14,106,182
+prices 21,5,129,12,627,9,64
+stocked 6,9,1,6,2,6,1
+remaining 6,9,1,6,2,6,1
+sells 222,39,106,141,149,227,242,264,304,311,341,349,356,364,426,486
+sellPrices 1,21,3,21,19,2,3,98,40,544,147,147,26,1,4,1610
+## general: kind=General epoch=665926 restock=2487 repair=False currency=1
+items 440,101,1,4,188,111,219,110
+prices 5000,2,13,2,13,2,18,4
+stocked 1,23,1,31,1,14,1,3
+remaining 1,23,1,31,1,14,1,3
+sells 219,234
+sellPrices 4,12
+## ore_broker: kind=OreBroker epoch=665926 restock=2241 repair=False currency=1
+items 5,12,108,102,7,254,6
+prices 2,182,4,12,22,47,18
+stocked 11,1,9,11,4,4,8
+remaining 11,1,9,11,4,4,8
+sells 6,102
+sellPrices 5,4
+## provisioner: kind=Provisioner epoch=998889 restock=1606 repair=False currency=1
+items 410,120,30,126,124,412,121,408,409,122,214,406,29,407
+prices 2,2,40,2,17,3,4,3,3,6,2,23,15,17
+stocked 20,7,1,12,3,5,6,10,13,6,4,2,2,1
+remaining 20,7,1,12,3,5,6,10,13,6,4,2,2,1
+sells 121,380
+sellPrices 1,1
+## scroll_merchant: kind=ScrollMerchant epoch=998889 restock=1442 repair=False currency=2
+items 368,227,229,363,223,366,222,225,224,367,226,230,364,365,228,370
+prices 3,6,10,3,3,4,3,10,3,3,6,6,4,4,10,25
+stocked 19,23,20,17,12,22,7,9,16,21,22,19,12,9,10,3
+remaining 19,23,20,17,12,22,7,9,16,21,22,19,12,9,10,3
+sells 
+sellPrices 
+## blacksmith: kind=Blacksmith epoch=499444 restock=866 repair=True currency=1
+items 3,17,103,20,181,180,104,247
+prices 106,335,14,414,72,64,20,24
+stocked 1,1,7,1,1,1,9,3
+remaining 1,1,7,1,1,1,9,3
+sells 1,180,188,249,257,319,326,372,403
+sellPrices 3,16,4,9,78,5232,2977,18,21
+wanderer stands 1015 Npc 212 "Wandering Trader" level=12 at=22640,-2896 health=200 speed=40 radius=8 patrol=6 damage=0 reward=0 profile=wanderer key=9471141385128865921 style=0 departs=1798012799
+## wanderer: kind=None epoch=249723 restock=1740 repair=False currency=1
+items 141,253,263,260,109
+prices 171,306,302,198,425
+stocked 3,1,3,3,1
+remaining 3,1,3,3,1
+sells 
+sellPrices 

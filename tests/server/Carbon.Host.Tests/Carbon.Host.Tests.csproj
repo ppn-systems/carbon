@@ -15,6 +15,10 @@
         <None Include="CommandArgumentTable.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
+        <!-- TradingRecordingTests: who stands where, what each trader shows and what each refusal answers. -->
+        <None Include="Recordings\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <ItemGroup>
         <!-- HostSignalShutdownTests signs real clients into a host process. -->
         <PackageReference Include="Nalix.SDK" />
     </ItemGroup>
