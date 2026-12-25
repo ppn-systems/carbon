@@ -302,6 +302,7 @@ internal sealed class ZoneWorldSession : IDisposable
                 return;
             }
 
+            StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
             bool receivedDelta = false;
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(1500).WithEncrypt(tcp.State.EncryptionEnabled);
             using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
@@ -329,7 +330,7 @@ internal sealed class ZoneWorldSession : IDisposable
                     return;
                 }
 
-                ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet);
+                ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet, structures);
                 receivedDelta = true;
                 this.ChunkRequests.Received(key, packet.Revision);
 

@@ -18,16 +18,16 @@ using Carbon.Maps.Props.Growth;
 namespace Carbon.Maps.Streaming;
 
 /// <summary>
-/// Deterministic binary v3 codec for <see cref="ChunkDelta"/> persistence and replication (ADR-073). Only the current
-/// format loads (ADR-119).
+/// Deterministic binary codec for <see cref="ChunkDelta"/> persistence (ADR-073). Only the current format loads
+/// (ADR-119). A structure stores what can change on its tile; the rest is read from the catalog of the world that loads it.
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 3;
+    private const byte FormatVersion = 4;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
     private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
     private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
-    private const int StructureSize = 2 + 1 + 1 + 1 + 1 + 1 + 1 + 4 + 4 + 4;
+    private const int StructureSize = 2 + 1 + 1 + 1 + 4;
     private const int SiteBaseSize = 2 + 1 + 1 + 1 + 1 + 1 + 8 + 4 + 1;
     private const int RecordSize = 2 + 8 + 1 + 1 + 1 + 1;
     private const int PlantedSize = 2 + 1;
@@ -134,8 +134,9 @@ internal static class ChunkDeltaCodec
         }
     }
 
-    public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick)
+    public static ChunkDelta Deserialize(ReadOnlySpan<byte> data, ulong currentTick, StructureCatalog structures)
     {
+        ArgumentNullException.ThrowIfNull(structures);
         if (data.Length < HeaderSize + 4 || data[0] != FormatVersion)
         {
             throw new FormatException(data.Length > 0 && data[0] != FormatVersion
@@ -152,7 +153,7 @@ internal static class ChunkDeltaCodec
         int o = HeaderSize;
         o = ReadTiles(delta, data, o);
         o = ReadPropStates(delta, data, o, currentTick);
-        o = ReadStructures(delta, data, o);
+        o = ReadStructures(delta, data, o, structures);
         o = ReadSites(delta, data, o);
         o = ReadRecords(delta, data, o);
         o = ReadPlanted(delta, data, o);
@@ -165,6 +166,7 @@ internal static class ChunkDeltaCodec
             ReadDefence(delta, data, o, currentTick);
         }
 
+        delta.DropLeftOutRecords();
         delta.RestoreRevision(revision);
         return delta;
     }
@@ -232,19 +234,12 @@ internal static class ChunkDeltaCodec
             StructureTile s = delta.RawStructures[key];
             BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
             span[o + 2] = (byte)s.Type;
-            span[o + 3] = (byte)s.Material;
-            span[o + 4] = (byte)s.Category;
-            span[o + 5] = (byte)(
-                (s.Destructibility.IsDestructible ? 1 : 0) |
-                (s.Destructibility.IsDestroyed ? 2 : 0) |
-                (s.HasRoof ? 4 : 0) |
-                (s.DoorState == DoorState.Open ? 8 : 0) |
-                (s.DoorState == DoorState.HoldOpen ? 16 : 0));
-            span[o + 6] = s.Destructibility.HarvestTier;
-            span[o + 7] = (byte)s.Connectivity;
-            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 8)..], s.Destructibility.MaxDurability);
-            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 12)..], s.Destructibility.CurrentDurability);
-            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 16)..], s.MoveSpeedMultiplier);
+            span[o + 3] = (byte)(
+                (s.Destructibility.IsDestroyed ? 1 : 0) |
+                (s.DoorState == DoorState.Open ? 2 : 0) |
+                (s.DoorState == DoorState.HoldOpen ? 4 : 0));
+            span[o + 4] = (byte)s.Connectivity;
+            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 5)..], s.Destructibility.CurrentDurability);
             o += StructureSize;
         }
 
@@ -699,7 +694,7 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static int ReadStructures(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    private static int ReadStructures(ChunkDelta delta, ReadOnlySpan<byte> data, int o, StructureCatalog catalog)
     {
         Require(data, o + 2);
         int structures = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
@@ -708,22 +703,18 @@ internal static class ChunkDeltaCodec
         for (int i = 0; i < structures; i++, o += StructureSize)
         {
             int key = ReadIndex(data[o..]);
-            byte flags = data[o + 5];
-            PropDestructibility destructibility = new(
+            if (!catalog.TryGet((StructureKind)data[o + 2], out StructureDefinition definition))
+            {
+                delta.LeaveOutStructure(key);
+                continue;
+            }
+
+            byte flags = data[o + 3];
+            delta.RawStructures[key] = definition.RestoreTile(
+                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 5)..]),
                 (flags & 1) != 0,
-                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 8)..]),
-                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 12)..]),
-                data[o + 6],
-                (flags & 2) != 0);
-            delta.RawStructures[key] = new StructureTile(
-                (StructureKind)data[o + 2],
-                (StructureMaterial)data[o + 3],
-                (StructureCategory)data[o + 4],
-                destructibility,
-                (flags & 16) != 0 ? DoorState.HoldOpen : (flags & 8) != 0 ? DoorState.Open : DoorState.Closed,
-                (WallConnectivityMask)data[o + 7],
-                (flags & 4) != 0,
-                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 16)..]));
+                (flags & 4) != 0 ? DoorState.HoldOpen : (flags & 2) != 0 ? DoorState.Open : DoorState.Closed,
+                (WallConnectivityMask)data[o + 4]);
         }
 
         return o;
