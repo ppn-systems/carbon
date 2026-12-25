@@ -176,6 +176,11 @@ internal sealed class RemoteEntitySession
                 }
             }
 
+            if (rs.CastLandingTimer > 0f)
+            {
+                rs.CastLandingTimer = MathF.Max(0f, rs.CastLandingTimer - fdt);
+            }
+
             if (rs.HitFlashTimer > 0f)
             {
                 rs.HitFlashTimer = MathF.Max(0f, rs.HitFlashTimer - fdt);
@@ -362,9 +367,11 @@ internal sealed class RemoteEntitySession
                 }
 
                 float impactDistance = 0f;
+                bool shoots = false;
                 if (AbilityInputEncoding.TryDecodePlayerProjectileCast(pkt.AbilitySlot, out byte projArch))
                 {
                     caster.ActiveActionKind = projArch is 2 or 6 ? ActionAnimationKind.StaffCast : ActionAnimationKind.BowShot;
+                    shoots = true;
                 }
                 else if (AbilityInputEncoding.TryDecodeMonsterProjectileCast(pkt.AbilitySlot, out byte mProjArch))
                 {
@@ -382,6 +389,7 @@ internal sealed class RemoteEntitySession
                 {
                     caster.ActiveActionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
                     Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
+                    shoots = skillDef.EffectKind == SkillEffectKind.ProjectileVolley;
                     SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
                     impactDistance = SkillVfx.ImpactDistance(caster.Position, new Vector2(pkt.AimX, pkt.AimY), skillDef, in remoteSpec);
                     SkillVfx.Emit(
@@ -401,6 +409,7 @@ internal sealed class RemoteEntitySession
 
                 caster.StartSwing(caster.ActiveActionKind, ActionDurations.Seconds(caster.ActiveActionKind), _action.Clock);
                 caster.ImpactDistance = impactDistance;
+                caster.CastLandingTimer = shoots ? SwingRules.ShotFlightSeconds : caster.AttackAnimDuration;
                 _remoteViewsDirty = true;
             }
         }
@@ -538,7 +547,8 @@ internal sealed class RemoteEntitySession
             }
 
             if (pkt.AttackerNetworkId != _avatar.NetworkId &&
-                _world.RemoteEntities.TryGetValue(pkt.AttackerNetworkId, out RemoteEntityState? attackerState))
+                _world.RemoteEntities.TryGetValue(pkt.AttackerNetworkId, out RemoteEntityState? attackerState) &&
+                SwingRules.StartsSwing(pkt.AttackerNetworkId, pkt.DefenderNetworkId, pkt.StatusEffectId, pkt.Damage, pkt.IsKilled, attackerState.Kind, attackerState.CastLandingTimer))
             {
                 Vector2 aimDelta = worldPos - attackerState.Position;
                 if (aimDelta.LengthSquared() > 1e-4f)
@@ -546,7 +556,7 @@ internal sealed class RemoteEntitySession
                     attackerState.FacingDir = Vector2.Normalize(aimDelta);
                 }
 
-                ActionAnimationKind attackerKind = attackerState.Kind is EntityKind.Monster or EntityKind.Pet
+                ActionAnimationKind attackerKind = attackerState.Kind is EntityKind.Pet
                     ? ActionAnimationKind.MonsterStrike
                     : ActionAnimationRules.ResolveActionKind(_items.Rules.Items.TryGet(attackerState.EquippedWeaponId, out ItemArchetype? attackerWeapon) ? attackerWeapon : null);
                 attackerState.StartSwing(attackerKind, ActionDurations.Seconds(attackerKind), _action.Clock);

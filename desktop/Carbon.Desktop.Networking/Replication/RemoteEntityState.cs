@@ -30,6 +30,9 @@ internal sealed class RemoteEntityState
     public Vector2 FacingDir { get; set; } = new(0f, 1f);
     public float JumpHeight { get; set; }
     public float AttackAnimTimer { get; set; }
+
+    /// <summary>Seconds in which hits of this entity's announced cast still land; they start no swing of their own.</summary>
+    public float CastLandingTimer { get; set; }
     public float AttackAnimDuration { get; set; } = 0.30f;
     public float HitFlashTimer { get; set; }
     /// <summary>Seconds since this entity first entered the Area of Interest (preserved across re-entry updates).</summary>

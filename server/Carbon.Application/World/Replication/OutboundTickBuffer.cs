@@ -57,6 +57,19 @@ internal sealed class OutboundTickBuffer
         }
 
         Span<ulong> recipientsSpan = CollectionsMarshal.AsSpan(batch.Recipients);
+        // Casts go before the hits they caused, so a client knows the swing was seen before its hit arrives.
+        for (int i = 0; i < batch.SkillCasts.Count; i++)
+        {
+            OutboundSkillCast cast = batch.SkillCasts[i];
+            sink.SendSkillCastBroadcast(
+                recipientsSpan.Slice(cast.RecipientsOffset, cast.RecipientsCount),
+                cast.CasterNetworkId,
+                cast.AbilitySlot,
+                cast.AimX,
+                cast.AimY,
+                cast.SkillRank);
+        }
+
         // Dispatch combat hits before despawns/deltas so a killing blow updates or removes the defender on clients
         // before TCP EntityDespawn arrives, preserving moving monster death animations and hit coordinates.
         for (int i = 0; i < batch.CombatHits.Count; i++)
@@ -375,18 +388,6 @@ internal sealed class OutboundTickBuffer
                 notice.Args,
                 0U,
                 notice.ServerTick);
-        }
-
-        for (int i = 0; i < batch.SkillCasts.Count; i++)
-        {
-            OutboundSkillCast cast = batch.SkillCasts[i];
-            sink.SendSkillCastBroadcast(
-                recipientsSpan.Slice(cast.RecipientsOffset, cast.RecipientsCount),
-                cast.CasterNetworkId,
-                cast.AbilitySlot,
-                cast.AimX,
-                cast.AimY,
-                cast.SkillRank);
         }
 
         for (int i = 0; i < batch.AttackPhases.Count; i++)
