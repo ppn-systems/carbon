@@ -42,6 +42,11 @@ public static class CreativeModeRule
         return new CreativeStanding(creative, creative && savedFlying);
     }
 
+    /// <summary>Decides how a player stands after a switch of mode: only one who stays creative goes on flying.</summary>
+    /// <param name="creative">The mode switched to.</param>
+    /// <param name="wasFlying">Whether the player flew before it, and may go on.</param>
+    public static CreativeStanding OnSwitch(bool creative, bool wasFlying) => new(creative, creative && wasFlying);
+
     /// <summary>Decides what a move of the cheat lock, or a mode asked for, does to the players of a world.</summary>
     /// <param name="cheatsAllowed">Whether cheats are allowed from now on.</param>
     /// <param name="worldMode">The mode of the world from now on.</param>

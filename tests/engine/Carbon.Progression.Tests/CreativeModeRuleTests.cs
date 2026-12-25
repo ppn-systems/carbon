@@ -51,6 +51,14 @@ public sealed class CreativeModeRuleTests
         CreativeModeRule.OnChange(cheats, mode, requested).Should().Be(new CreativeChange(kind, creative, keepsFlight, endsGod));
 
     [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    public void OnSwitch_KeepsFlightOnlyForWhoStaysCreative(bool creative, bool wasFlying, bool flying) =>
+        CreativeModeRule.OnSwitch(creative, wasFlying).Should().Be(new CreativeStanding(creative, flying));
+
+    [Theory]
     [InlineData(true, true, true, true)]
     [InlineData(true, true, false, false)]
     [InlineData(true, false, true, false)]

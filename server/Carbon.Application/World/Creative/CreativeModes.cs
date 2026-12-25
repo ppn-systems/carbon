@@ -17,7 +17,7 @@ internal sealed class CreativeModes(Lock gate, PlayerRegistry players, CreativeA
 
     /// <summary>Switches one player, who goes on flying where the mode stays creative. Called under the world lock.</summary>
     public void SetCreativeLocked(PlayerState state, bool creative) =>
-        change.ApplyLocked(state, new CreativeStanding(creative, creative && state.IsCreativeFlying));
+        change.ApplyLocked(state, CreativeModeRule.OnSwitch(creative, state.IsCreativeFlying));
 
     /// <summary>Applies the singleplayer cheat lock and default game mode to everyone in this world.</summary>
     public OpStatus EnforceSingleplayerPolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode)

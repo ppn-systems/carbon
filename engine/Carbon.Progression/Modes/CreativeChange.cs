@@ -11,5 +11,6 @@ public readonly record struct CreativeChange(CreativeChangeKind Kind, bool Creat
 {
     /// <summary>Gets how a player stands after the change.</summary>
     /// <param name="wasFlying">Whether the player flew before it.</param>
-    public CreativeStanding StandingOf(bool wasFlying) => new(this.Creative, this.Creative && this.KeepsFlight && wasFlying);
+    public CreativeStanding StandingOf(bool wasFlying) =>
+        CreativeModeRule.OnSwitch(this.Creative, this.KeepsFlight && wasFlying);
 }
