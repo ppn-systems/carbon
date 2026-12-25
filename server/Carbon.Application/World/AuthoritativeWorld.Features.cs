@@ -95,7 +95,9 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly WeatherService _weather;
 
-    private readonly FishingService _fishing;
+    private readonly FishingLines _fishingLines;
+    private readonly FishingCast _cast;
+    private readonly FishingReel _reel;
 
     private readonly TreasureService _treasure;
 
@@ -353,11 +355,11 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
         _commands.SubmitAsync(WorldCommandKind.FishingReel, connectionId, tileX: 0, tileY: 0);
 
-    /// <inheritdoc cref="FishingService.TryFishingCast"/>
-    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _fishing.TryFishingCast(connectionId, tileX, tileY);
+    /// <inheritdoc cref="FishingCast.TryFishingCast"/>
+    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _cast.TryFishingCast(connectionId, tileX, tileY);
 
-    /// <inheritdoc cref="FishingService.TryFishingReel"/>
-    public OpStatus TryFishingReel(ulong connectionId) => _fishing.TryFishingReel(connectionId);
+    /// <inheritdoc cref="FishingReel.TryFishingReel"/>
+    public OpStatus TryFishingReel(ulong connectionId) => _reel.TryFishingReel(connectionId);
 
     // Weather.
 

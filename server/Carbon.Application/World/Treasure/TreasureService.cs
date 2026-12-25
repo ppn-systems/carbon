@@ -36,7 +36,7 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.World.Treasure;
 
 /// <summary>Treasure maps (ADR-088): use a map, search the circle, dig, beat the guards. The tile never leaves the server.</summary>
-internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
+internal sealed class TreasureService : IGuardedMonsters
 {
     /// <summary>Seconds between using a map and the circle, long enough to hide how long the search took.</summary>
     private const float TreasureStudySeconds = 2f;

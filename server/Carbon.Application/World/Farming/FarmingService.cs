@@ -14,7 +14,6 @@ using Carbon.Application.World.Commands;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Entropy;
-using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
@@ -71,7 +70,6 @@ internal sealed class FarmingService
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
-    private readonly FishingService _fishing;
     private readonly DefenceGrounds _defence;
     private readonly WeatherRules? _weatherRules;
     private readonly TreasureHuntLedger _treasureLedger;
@@ -117,7 +115,6 @@ internal sealed class FarmingService
         OutboundTickBuffer outbound,
         TimeProvider time,
         ILogger logger,
-        FishingService fishing,
         DefenceGrounds defence,
         WeatherRules? weatherRules,
         TreasureHuntLedger treasureLedger,
@@ -153,7 +150,6 @@ internal sealed class FarmingService
         _outbound = outbound;
         _time = time;
         _logger = logger;
-        _fishing = fishing;
         _defence = defence;
         _sprinklers = new SprinklerCoverage(_chunkWorld, _construction, _defence, _farmingRules);
         _weatherRules = weatherRules;
@@ -345,7 +341,7 @@ internal sealed class FarmingService
             return OpStatus.NotFound;
         }
 
-        if (_fishing.TierAt(tileX, tileY) == WaterDepthTier.Dry ||
+        if (_chunkWorld.GetWaterTierAt(new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize)) == WaterDepthTier.Dry ||
             !_tables.ItemRules.Items.TryGet(held.ItemId, out ItemArchetype? can))
         {
             return OpStatus.NotFound;

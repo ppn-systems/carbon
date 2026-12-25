@@ -670,19 +670,26 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _weather = new Weather.WeatherService(
             _weatherRules, _players, _simulation, _chunkWorld, _environment, _statusEffects, _combat, _actorsByNetworkId, _entropy,
             _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, WorldLayers.Player | WorldLayers.Monster, _clock, _area, _worldBoss, _treasure);
-        _fishing = new Fishing.FishingService(
-            _gate, _players, _simulation, _chunkWorld, _environment, _tables, _entropy, _outbound, _groundLoot,
-            _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, _clock, _changes, _bagLocks, _playerDeeds,
-            _wear, _treasure);
+        Fishing.FishingStatuses fishingStatuses = new(_outbound);
+        Fishing.FishingRolls fishingRolls = new(_entropy, _clock);
+        _fishingLines = new Fishing.FishingLines(_players, _simulation, _tables, _bagLocks, _clock, fishingStatuses, this.TickRate);
+        _cast = new Fishing.FishingCast(
+            _gate, _players, _tables, _fishingLines, new Fishing.CastTarget(_chunkWorld, _combat, this.TileSize),
+            new Fishing.BiteWait(fishingRolls, _chunkWorld, _weather, _weatherRules?.RainFishingWaitMultiplier ?? 1f, this.TileSize, this.TickRate));
+        Fishing.FishLanding landing = new(
+            new Fishing.BitingFish(fishingRolls, _tables, _environment, _chunkWorld, _clock, this.TileSize, this.TickRate),
+            new Fishing.CatchBag(_codex, _groundLoot, _tables, _outbound, _changes, _clock, this.TickRate),
+            _playerDeeds, _treasure, _wear, _fishingLines);
+        _reel = new Fishing.FishingReel(_gate, _players, _tables, _fishingLines, landing, _clock, this.TickRate);
         _survival = new Needs.SurvivalService(
             _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, _actions,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
-            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishing, _vehicles);
+            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishingLines, _vehicles);
 
         _revival = new Death.PlayerRevival(_simulation, _chunkWorld, this.WorldKind, _survival, _changes);
         _farming = new Farming.FarmingService(
             dependencies, _gate, _players, _simulation, _chunkWorld, _construction, farmBook, _commands, _tables, _codex, _entropy,
-            _outbound, _time, _logger, _fishing, _defence, _weatherRules, _treasureLedger, _flusher, _persistence, this.WorldId,
+            _outbound, _time, _logger, _defence, _weatherRules, _treasureLedger, _flusher, _persistence, this.WorldId,
             this.WorldKind, this.TileSize, _clock, this.TickRate, _changes, _bagLocks, _vehicles, _chat, saves, _area.AppendTileRecipients, _playerDeeds);
         HeldCharacterSettlement settlement = _settlement = new(
             _players, _simulation, _persistence, characterWrites, _outbound, _groundLoot, _tables,
@@ -841,7 +848,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, _changes, _clock);
         _bag = new Inventory.InventoryCommandService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock,
-            _chunkWorld, _codex, _power, _playerDeeds, _fishing, this.TileSize, _traits.IsArena, _chests);
+            _chunkWorld, _codex, _power, _playerDeeds, _fishingLines, this.TileSize, _traits.IsArena, _chests);
         _enhancement = new Inventory.ForgeEnhancementService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock,
             _power, _playerDeeds);

@@ -159,7 +159,7 @@ public sealed partial class AuthoritativeWorld
             _siege.Step();
             _weather.StepLightningLocked(_blows);
             this.ProcessDespawnedEntitiesLocked();
-            _fishing.StepLocked();
+            _fishingLines.StepLocked();
             _farming.StepHarvestSaveLocked();
             _tower.StepTowerLocked();
             this.StepRiftLocked();
