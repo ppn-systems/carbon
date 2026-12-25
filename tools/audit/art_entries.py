@@ -7,8 +7,8 @@ Run (read-only, standard library only):
     python3 -I tools/audit/art_entries.py --tsv
     python3 -I tools/audit/art_entries.py --root /path/to/carbon
 
-The client (``CarbonVectorArtLibrary``) loads only what ``resources/art/catalog.cvg.json`` and
-``resources/art/mounts/catalog.cvg.json`` list and looks art up by a numeric key, never by file name:
+The client (``CarbonVectorArtLibrary``) loads only what ``resources/art/catalog.cvg.json``,
+``resources/art/mounts/catalog.cvg.json`` and ``resources/art/boats/catalog.cvg.json`` list and looks art up by a numeric key, never by file name:
 
 =========== ======================== ==========================================================
 section     lookup key               source of live keys
@@ -22,6 +22,7 @@ biomes      ``biomeId``              ``enum BiomeKind``
 structures  ``structureType``        ``enum StructureKind`` (``None`` excluded)
 uiIcons     ``id`` (string)          ``TryGetUiIcon("x")`` literals + ``status_effects.json`` ``effects[].icon``
 mounts      ``itemId``               ``items.json`` ``items[]`` with a ``mountSpeed`` (second catalogue)
+boats       ``itemId``               ``items.json`` ``items[]`` with a ``boatSpeed`` (third catalogue)
 =========== ======================== ==========================================================
 
 Findings
@@ -187,27 +188,28 @@ def main() -> int:
                     rows.append(("no-art", section, f"{name} ({kf}={key})", live_where[section],
                                  "no catalog.cvg.json entry; client falls back"))
 
-    mount_catalog = os.path.join(art, "mounts", "catalog.cvg.json")
-    with open(mount_catalog, encoding="utf-8") as fh:
-        mounts = json.load(fh)["mounts"]
-    with open(os.path.join(cfg, "items.json"), encoding="utf-8") as fh:
-        ridden = {i["id"]: i["code"] for i in json.load(fh)["items"] if i.get("mountSpeed", 0) > 0}
-    referenced_files.add(os.path.normpath("mounts/catalog.cvg.json"))
-    for e in mounts:
-        label = f"{e.get('id', '?')} (itemId={e.get('itemId')})"
-        for f in (e.get("file", ""), e.get("frontFile", "")):
-            referenced_files.add(os.path.normpath(f))
-            if not f or not os.path.exists(os.path.join(art, f)):
-                rows.append(("missing-file", "mounts", label, f"mounts/catalog.cvg.json → {f}", "file not on disk"))
-        if e.get("itemId") not in ridden:
-            rows.append(("dead-entry", "mounts", label, "resources/art/mounts", "no item with a mountSpeed has this id"))
-        elif ridden[e["itemId"]] != e.get("id"):
-            rows.append(("id-mismatch", "mounts", label, "resources/config/items.json",
-                         f"data name is '{ridden[e['itemId']]}', art id is '{e.get('id')}'"))
-    for key, name in sorted(ridden.items()):
-        if all(e.get("itemId") != key for e in mounts):
-            rows.append(("no-art", "mounts", f"{name} (itemId={key})", "resources/config/items.json",
-                         "no mounts/catalog.cvg.json entry; rider is drawn on foot"))
+    for folder, speed, doing in (("mounts", "mountSpeed", "rider is drawn on foot"),
+                                 ("boats", "boatSpeed", "sailor is drawn without a boat")):
+        with open(os.path.join(art, folder, "catalog.cvg.json"), encoding="utf-8") as fh:
+            entries_of = json.load(fh)[folder]
+        with open(os.path.join(cfg, "items.json"), encoding="utf-8") as fh:
+            ridden = {i["id"]: i["code"] for i in json.load(fh)["items"] if i.get(speed, 0) > 0}
+        referenced_files.add(os.path.normpath(f"{folder}/catalog.cvg.json"))
+        for e in entries_of:
+            label = f"{e.get('id', '?')} (itemId={e.get('itemId')})"
+            for f in (e.get("file", ""), e.get("frontFile", "")):
+                referenced_files.add(os.path.normpath(f))
+                if not f or not os.path.exists(os.path.join(art, f)):
+                    rows.append(("missing-file", folder, label, f"{folder}/catalog.cvg.json → {f}", "file not on disk"))
+            if e.get("itemId") not in ridden:
+                rows.append(("dead-entry", folder, label, f"resources/art/{folder}", f"no item with a {speed} has this id"))
+            elif ridden[e["itemId"]] != e.get("id"):
+                rows.append(("id-mismatch", folder, label, "resources/config/items.json",
+                             f"data name is '{ridden[e['itemId']]}', art id is '{e.get('id')}'"))
+        for key, name in sorted(ridden.items()):
+            if all(e.get("itemId") != key for e in entries_of):
+                rows.append(("no-art", folder, f"{name} (itemId={key})", "resources/config/items.json",
+                             f"no {folder}/catalog.cvg.json entry; {doing}"))
 
     for p in sorted(glob.glob(os.path.join(art, "**", "*.cvg.json"), recursive=True)):
         rel = os.path.normpath(os.path.relpath(p, art))

@@ -85,7 +85,7 @@ internal static class MountsFilmstrip
         VectorArtLibrary shadows = VectorArtLibrary.LoadFromDirectory(artRoot, [black]);
         foreach ((uint item, string file, float stride) in s_mounts)
         {
-            if (!art.TryGetMount(item, out CompiledMountArt? mount) || !shadows.TryGetMount(item, out CompiledMountArt? silhouette))
+            if (!art.TryGetRide(item, out CompiledRideArt? mount) || !shadows.TryGetRide(item, out CompiledRideArt? silhouette))
             {
                 continue;
             }
@@ -139,7 +139,7 @@ internal static class MountsFilmstrip
         new((FirstX + (col * Column)) / Zoom, (FirstY + (row * Row)) / Zoom);
 
     // Plays the presenter up to the moment, then draws it, exactly as the world would.
-    private static void Draw(GeometryBatch geom, VectorArtLibrary art, CompiledVectorRig? hero, CompiledMountArt mount, float stride, Pose pose, float at, Direction8 direction, Vector2 foot, bool reduced, bool detailed)
+    private static void Draw(GeometryBatch geom, VectorArtLibrary art, CompiledVectorRig? hero, CompiledRideArt mount, float stride, Pose pose, float at, Direction8 direction, Vector2 foot, bool reduced, bool detailed)
     {
         ActorAnimationTracker tracker = new();
         MountChoreography presenter = new(art, tracker);
@@ -153,7 +153,7 @@ internal static class MountsFilmstrip
         float speed = pose == Pose.Walk ? 120f : 340f;
         Vector2 velocity = pose is Pose.Walk or Pose.Gallop ? heading * speed : Vector2.Zero;
 
-        MountScene Frame(CompiledMountArt? ridden, float time, ActorVisualEffectMask effects = ActorVisualEffectMask.None)
+        MountScene Frame(CompiledRideArt? ridden, float time, ActorVisualEffectMask effects = ActorVisualEffectMask.None)
         {
             RiderMoment rider = new(Rider, ridden, foot, direction, velocity, false, effects, true);
             return presenter.Prepare(in rider, feel, detailed, time);
