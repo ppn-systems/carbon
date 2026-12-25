@@ -36,7 +36,7 @@ internal static class CombatTextRenderer
                 continue;
             }
 
-            Vector2 centre = CentreOf(in text, cameraRig, feel.ReduceMotion);
+            Vector2 centre = CentreOf(in text, cameraRig, feel.ReduceMotion, width: 0f);
             float radius = CombatTextMotion.StarRadius(text.Age, staticShapes || feel.ReduceMotion);
             float alpha = CombatTextMotion.StarAlpha(text.Age);
             DrawStar(batch, centre, radius + 1f, StarHalfWidth + 1f, new ColorRgba(10, 12, 18, (byte)(alpha * 190f)));
@@ -56,9 +56,8 @@ internal static class CombatTextRenderer
 
             byte alpha = (byte)(CombatTextMotion.Alpha(text.Age) * 255f);
             float scale = CombatTextMotion.Scale(text.Kind, text.Age, feel.ReduceMotion);
-            Vector2 centre = CentreOf(in text, cameraRig, feel.ReduceMotion);
-            TextMeasureOutcome size = font.MeasureString(text.Text, TextLayoutOptions.Default, scale);
-            Vector2 pos = new(MathF.Floor(centre.X - (size.Width * 0.5f)), MathF.Floor(centre.Y - (size.Height * 0.5f)));
+            RectangleF box = BoxOf(in text, font, cameraRig, feel.ReduceMotion);
+            Vector2 pos = new(box.X, box.Y);
             spriteBatch.DrawOutlinedString(
                 font,
                 text.Text,
@@ -71,10 +70,36 @@ internal static class CombatTextRenderer
         }
     }
 
-    private static Vector2 CentreOf(in FloatingCombatText text, CameraRig2D cameraRig, bool reduceMotion)
+    /// <summary>
+    /// Gets where a number is drawn on screen. Damage the hero takes stands beside their head, on the side it drifts to,
+    /// so it never covers their face.
+    /// </summary>
+    internal static RectangleF BoxOf(in FloatingCombatText text, BitmapFont font, CameraRig2D cameraRig, bool reduceMotion)
+    {
+        float scale = CombatTextMotion.Scale(text.Kind, text.Age, reduceMotion);
+        TextMeasureOutcome size = font.MeasureString(text.Text, TextLayoutOptions.Default, scale);
+        Vector2 centre = CentreOf(in text, cameraRig, reduceMotion, size.Width);
+        float top = centre.Y - (size.Height * 0.5f);
+        if (text.Lift < 0f)
+        {
+            // A number over another pops upwards only: it keeps the foot it settles with.
+            float settled = font.MeasureString(text.Text, TextLayoutOptions.Default, CombatTextMotion.Scale(text.Kind, text.Age, reduceMotion: true)).Height;
+            top = centre.Y + (settled * 0.5f) - size.Height;
+        }
+
+        return new RectangleF(MathF.Floor(centre.X - (size.Width * 0.5f)), MathF.Floor(top), size.Width, size.Height);
+    }
+
+    private static Vector2 CentreOf(in FloatingCombatText text, CameraRig2D cameraRig, bool reduceMotion, float width)
     {
         Vector2 world = text.Position;
-        Vector2 screen = cameraRig.Camera.WorldToScreen(in world) + CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion);
+        Vector2 screen = cameraRig.Camera.WorldToScreen(in world) + new Vector2(0f, text.Lift) +
+            CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion);
+        if (text.Kind == CombatTextKind.Taken)
+        {
+            screen.X += text.Side * ((HeroOutline.HalfWidth * cameraRig.Camera.Zoom) + (width * 0.5f));
+        }
+
         return new Vector2(MathF.Floor(screen.X), MathF.Floor(screen.Y));
     }
 

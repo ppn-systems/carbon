@@ -20,11 +20,11 @@ internal struct NameplatePlate
     public bool Wanted;
     public float CentreX;
 
-    /// <summary>The screen x of a sail beside the owner, which the plate stays clear of.</summary>
-    public float SailX;
+    /// <summary>The sail beside the owner on screen, which the plate stands clear of; empty without one.</summary>
+    public RectangleF Sail;
 
-    /// <summary>1 with that sail to the right of the owner, -1 to the left, 0 without one.</summary>
-    public sbyte SailSide;
+    /// <summary>The upper left corner of the plate's own place, before anything moved it.</summary>
+    public System.Numerics.Vector2 Own;
     public float Bottom;
     public NameplateTitle? Title;
     public BitmapFont? NameFont;

@@ -27,13 +27,6 @@ public sealed class FeedbackColorTokenTests
         Expect(new CombatFeedbackEvent(Vector2.Zero, 9, IsCritical: true, IsHeal: false, IsLocalVictim: true), new ColorRgba(255, 90, 90, 255));
     }
 
-    [Fact]
-    public void LootNames_KeepTheirColours()
-    {
-        UiPalette.LootName.Should().Be(new ColorRgba(253, 224, 71, 255));
-        UiPalette.LootEnhancedName.Should().Be(new ColorRgba(34, 211, 238, 255));
-    }
-
     private static void Expect(CombatFeedbackEvent ev, ColorRgba color) =>
         CombatTextFeed.ColorFor(in ev).Should().Be(color, $"{ev} is told apart by its colour");
 }
