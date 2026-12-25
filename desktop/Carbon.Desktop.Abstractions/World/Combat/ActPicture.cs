@@ -57,4 +57,10 @@ public static class ActPicture
         PlayerAct.Eat => 0.35f,
         PlayerAct.None or PlayerAct.Swing or _ => 0f,
     };
+
+    /// <summary>
+    /// Gets how many times the act's stroke is drawn: a dig lasts the server's three seconds, so the spade goes in four
+    /// times; every other act is one stroke.
+    /// </summary>
+    public static int Strokes(ActionAnimationKind kind) => kind == ActionAnimationKind.Dig ? 4 : 1;
 }

@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Text.Json;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Compilation;
@@ -67,6 +68,25 @@ public sealed class ActPictureTests
         }
 
         reached.Should().Be(1);
+    }
+
+    [Fact]
+    public void Dig_IsDrawnForTheThreeSecondsItLasts_AndEndsOnWalkingAway()
+    {
+        LocalActionState state = new() { Action = Dig() };
+        int frames = 0;
+        for (; state.Action.IsActive; frames++)
+        {
+            state.TickAction(1f / 60f, walking: false);
+        }
+
+        (frames / 60f).Should().BeApproximately(2.8f, 0.1f);
+
+        state.Action = Dig();
+        state.TickAction(1f / 60f, walking: true);
+        state.Action.IsActive.Should().BeFalse();
+
+        static ActionState Dig() => new(ActionAnimationKind.Dig, 0.70f, 0.70f, Vector2.UnitX, 0U, 0);
     }
 
     [Theory]

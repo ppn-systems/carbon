@@ -738,7 +738,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         {
             _action.TickTimers(fdt);
             _anvil.Forge.TickLocked(fdt);
-            _action.TickAction(fdt);
+            _action.TickAction(fdt, moveDir.LengthSquared() > 0f);
             _inventory.AgePerishableSlotsLocked(fdt);
             _inventory.AnnounceGainsLocked(fdt);
             _local.TickCooldowns(fdt);

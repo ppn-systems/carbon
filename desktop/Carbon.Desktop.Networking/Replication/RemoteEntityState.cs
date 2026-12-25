@@ -89,6 +89,9 @@ internal sealed class RemoteEntityState
 
     private AttackComboCounter _combo;
 
+    /// <summary>Gets or sets how many more times the running stroke is drawn.</summary>
+    public int StrokesLeft { get; set; }
+
     /// <summary>Starts a swing or act animation of <paramref name="kind"/>.</summary>
     /// <param name="kind">Action kind.</param>
     /// <param name="nowSeconds">Monotonic client time, for the combo step.</param>
@@ -100,6 +103,7 @@ internal sealed class RemoteEntityState
         this.ActItemId = 0;
         this.AttackAnimDuration = ActionDurations.Seconds(kind, this.ComboStep);
         this.AttackAnimTimer = this.AttackAnimDuration;
+        this.StrokesLeft = ActPicture.Strokes(kind) - 1;
     }
 
     private static ArmorVfx ArmorFxOf(byte headLevel, byte headGlow, byte chestLevel, byte chestGlow, byte legsLevel, byte legsGlow, byte feetLevel, byte feetGlow) =>

@@ -107,12 +107,18 @@ What a player does with their hands, drawn for themself and for others. The leng
 | :--- | ---: | :--- | ---: |
 | `reach` | 0.30 s | a step of the arm forward, the hand on the leaf or lid | 0.12 s |
 | `hammer` | 0.42 s | up, down | 0.18 s |
-| `fell` | 0.48 s | both hands, from the side | with the blade |
+| `fell` | 0.48 s | both hands, from the side | 0.22 s |
 | `till` | 0.55 s | the hoe swings over the shoulder and pulls back | 0.25 s |
-| `sow` | 0.45 s | the hand goes to the belt and casts in a half circle | with the cast |
-| `pour` | 0.80 s | the can tilts, water falls for 0.45 s | with the water |
-| `pluck` | 0.40 s | bend, take, the thing goes to the bag | with the take |
-| `dig` | 0.70 s, repeats | spade down with the foot, throw aside | with the spade |
-| `kneel` | 1.2 s | down on one knee, head bowed, up again | none |
-| `drink` | 0.60 s | head back | none |
-| `eat` | 0.56 s | the hand at the mouth | none |
+| `sow` | 0.45 s | the hand goes to the belt and casts in a half circle | 0.20 s |
+| `pour` | 0.80 s | the can tilts, water falls for 0.45 s | 0.20 s |
+| `pluck` | 0.40 s | bend, take, the thing goes to the bag | 0.17 s |
+| `dig` | 0.70 s, repeats | spade down with the foot, throw aside | 0.24 s |
+| `kneel` | 1.2 s | down on one knee, head bowed, up again | 0.42 s |
+| `drink` | 0.60 s | head back | 0.21 s |
+| `eat` | 0.56 s | the hand at the mouth | 0.20 s |
+
+- Contacts are `ActPicture.ContactFraction`, and every clip marks the same point as `windupEnd`.
+- Cells come from a fixed pool (`ActCells`, at most 40 an act) and fly only above Low and without Reduce Motion. The hammer is heard at its contact, and another player's is placed in the world and quieter.
+- `reach`, `sow`, `pluck`, `eat` and `drink` keep the legs walking; every other act ends on walking away. A dig is four strokes, the three seconds the server digs.
+- In a boat, on a mount and in water only `eat`, `drink` and `reach` are drawn.
+- Film strips: `tools/screenshots/filmstrip.sh` writes `acts_*`; the `act_*` scenarios of `capture.sh` show the work in the world.

@@ -13,9 +13,19 @@ namespace Carbon.Desktop.Networking.Player;
 internal sealed class LocalActionState
 {
     private AttackComboCounter _combo;
+    private ActionState _running = ActionState.None;
+    private int _strokesLeft;
 
     /// <summary>Gets the running action.</summary>
-    public ActionState Action { get; set; } = ActionState.None;
+    public ActionState Action
+    {
+        get => _running;
+        set
+        {
+            _running = value;
+            _strokesLeft = ActPicture.Strokes(value.Kind) - 1;
+        }
+    }
 
     /// <summary>Gets the seconds since the session started; combo chains and swings are timed by it.</summary>
     public float Clock { get; private set; }
@@ -58,15 +68,37 @@ internal sealed class LocalActionState
         }
     }
 
-    /// <summary>Runs the current action down by one frame.</summary>
-    public void TickAction(float fdt)
+    /// <summary>
+    /// Runs the current action down by one frame. A stroke that repeats starts again, and walking away ends it.
+    /// </summary>
+    /// <param name="fdt">The frame's seconds.</param>
+    /// <param name="walking">Whether the player is asking to move.</param>
+    public void TickAction(float fdt, bool walking)
     {
-        if (this.Action.IsActive)
+        if (!_running.IsActive)
         {
-            float rem = this.Action.RemainingSeconds - fdt;
-            this.Action = rem > 0f
-                ? this.Action with { RemainingSeconds = rem }
-                : ActionState.None;
+            return;
+        }
+
+        if (walking && ActPicture.Strokes(_running.Kind) > 1)
+        {
+            this.Action = ActionState.None;
+            return;
+        }
+
+        float rem = _running.RemainingSeconds - fdt;
+        if (rem > 0f)
+        {
+            _running = _running with { RemainingSeconds = rem };
+        }
+        else if (_strokesLeft > 0)
+        {
+            _strokesLeft--;
+            _running = _running with { RemainingSeconds = _running.DurationSeconds };
+        }
+        else
+        {
+            this.Action = ActionState.None;
         }
     }
 
