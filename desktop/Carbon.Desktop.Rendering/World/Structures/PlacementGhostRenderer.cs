@@ -31,11 +31,13 @@ internal sealed class PlacementGhostRenderer
     private static readonly ColorRgba s_validBorder = new(74, 222, 128, 235);
     private static readonly ColorRgba s_invalidFill = new(239, 68, 68, 90);
     private static readonly ColorRgba s_invalidBorder = new(248, 113, 113, 235);
-    private readonly CachedText _ghostLabel = new();
     private static readonly ColorRgba s_interactionCell = new(250, 204, 21, 220);
     private static readonly ColorRgba s_interactionFill = new(250, 204, 21, 55);
     private static readonly ColorRgba s_roofSupportRing = new(56, 189, 248, 200);
+
+    private readonly CachedText _ghostLabel = new();
     private readonly List<(int X, int Y)> _dragTiles = new(32);
+
     private bool _hasGhost;
     private int _ghostX;
     private int _ghostY;
