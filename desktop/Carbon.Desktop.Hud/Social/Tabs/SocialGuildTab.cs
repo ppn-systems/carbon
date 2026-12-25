@@ -665,7 +665,7 @@ internal sealed class SocialGuildTab
                 string statusText = m.Online
                     ? GameText.Get("social.online")
                     : (r < CachedRowCapacity
-                        ? _rowSeen[r].Get((SocialTimeFormatter.LastOnlineBucket(m.LastOnlineUnixSeconds, nowUtc), localeVer), _ => SocialTimeFormatter.FormatLastOnline(m.LastOnlineUnixSeconds, nowUtc))
+                        ? _rowSeen[r].Get((SocialTimeFormatter.LastOnlineBucket(m.LastOnlineUnixSeconds, nowUtc), localeVer), static k => SocialTimeFormatter.FormatBucket(k.Bucket))
                         : SocialTimeFormatter.FormatLastOnline(m.LastOnlineUnixSeconds, nowUtc));
                 float statusRawW = cap.MeasureString(statusText.AsSpan(), default, 1f).Width;
                 float statusW = statusRawW + 10f;
@@ -730,7 +730,7 @@ internal sealed class SocialGuildTab
             float dw = detailCard.Width - (npad * 2f);
             string seen = selected.Online
                 ? GameText.Get("social.online")
-                : _selSeen.Get((SocialTimeFormatter.LastOnlineBucket(selected.LastOnlineUnixSeconds, nowUtc), localeVer), _ => GameText.Format("social.last_seen_label", new TextArg("time", SocialTimeFormatter.FormatLastOnline(selected.LastOnlineUnixSeconds, nowUtc))));
+                : _selSeen.Get((SocialTimeFormatter.LastOnlineBucket(selected.LastOnlineUnixSeconds, nowUtc), localeVer), static k => GameText.Format("social.last_seen_label", new TextArg("time", SocialTimeFormatter.FormatBucket(k.Bucket))));
 
             // Presence shares the name's line: the card's lower rows belong to the action buttons.
             float seenWidth = MathF.Ceiling(cap.MeasureString(seen, TextLayoutOptions.Default, 1f).Width);

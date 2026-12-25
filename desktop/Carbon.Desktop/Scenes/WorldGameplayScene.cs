@@ -359,13 +359,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _auction?.Sync();
         }
 
+        _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);
         _bountyBoard?.Sync();
         _mail?.Sync((float)dt);
         _mail?.Automate(_frameCount);
         if (!_hudState.IsSingleplayer)
         {
             _playerTrade?.Sync(_frameCount);
-            _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);
             _duels?.Sync(_frameCount);
             _guildWars?.Sync(_frameCount);
             _party?.Sync(_frameCount);
@@ -538,7 +538,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             playerScreen,
             _worldRenderer.TimeOfDayHour,
             _worldRenderer.NightFactor,
-            _worldRenderer.RainIntensity);
+            _worldRenderer.RainIntensity,
+            _worldRenderer.NightDepth);
         LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);
@@ -724,7 +725,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     // A click on the hunt's card must not also swing at the world behind it.
     private bool HandleTreasureClick(in DesktopInputFrame input, int width, int height)
     {
-        if (!input.LeftClickPressed || _hudRenderer is null || _session is null || _hudState.IsSingleplayer)
+        if (!input.LeftClickPressed || _hudRenderer is null || _session is null)
         {
             return false;
         }

@@ -175,12 +175,16 @@ internal sealed class EnchantingPanel
 
         if (ForgeAnvilLayout.GetForgeButtonRect(ox, oy).Contains(mousePos))
         {
-            submit = !this.IsPending && this.CanSubmit(world, world, in target);
+            submit = this.CanAct(world, world, in target);
             return true;
         }
 
         return false;
     }
+
+    // The button's rule, for the click, the drawing and the keyboard focus.
+    internal bool CanAct(IWorldInventoryView inventory, IWorldEconomyView economy, in ItemSlot target) =>
+        !this.IsPending && this.CanSubmit(inventory, economy, in target);
 
     /// <summary>Gets whether the picked action can run on <paramref name="target"/> (the server re-checks).</summary>
     /// <param name="inventory">Inventory view.</param>
@@ -255,7 +259,7 @@ internal sealed class EnchantingPanel
     }
 
     private UiButtonState ActionState(IWorldInventoryView inventory, IWorldEconomyView economy, in ItemSlot target, in RectangleF action, bool pointerDown) =>
-        UiButton.Resolve(in action, _mouse, pointerDown, !this.IsPending && this.CanSubmit(inventory, economy, in target));
+        UiButton.Resolve(in action, _mouse, pointerDown, this.CanAct(inventory, economy, in target));
 
     /// <summary>Draws the item, scroll, line pips, coins, glint, rune circle and hover tip box (geometry pass).</summary>
     public void DrawGeometry(GeometryBatch batch, IWorldInventoryView inventory, IVectorArtLibrary? art, in ItemSlot target, float ox, float oy, GraphicsQuality quality, long gold = long.MaxValue)

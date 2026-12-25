@@ -46,6 +46,13 @@ internal sealed class SocketPanel
     /// <summary>Gets how many sockets the piece shown has.</summary>
     public int SocketCount => _state.Sockets;
 
+    /// <summary>Gets whether the action button is drawn enabled for the piece in <paramref name="targetSlot"/>.</summary>
+    internal bool CanAct(IWorldInventoryView inventory, IWorldEconomyView economy, int targetSlot)
+    {
+        this.Refresh(inventory, economy, targetSlot);
+        return targetSlot >= 0 && _state.Enabled;
+    }
+
     /// <summary>
     /// Handles a click in the detail column. A socket or gem pick is consumed; the action button fills
     /// <paramref name="request"/> when the action can run.

@@ -82,6 +82,7 @@ internal static class CvgBlueprintCompiler
             RageArt = phases.Phase(RigPhase.Rage, markers.EyeGlow),
             CapeSpring = CompileSpring(dto.Secondary?.Cape),
             TailSpring = CompileSpring(dto.Secondary?.Tail),
+            Lights = CompileRigLights(dto, filePath),
             MeleeClip = string.IsNullOrWhiteSpace(dto.MeleeClip) || anims.ContainsKey(dto.MeleeClip)
                 ? dto.MeleeClip
                 : throw new InvalidDataException($"Rig '{dto.Id}' meleeClip '{dto.MeleeClip}' names no clip in {filePath}"),
@@ -95,6 +96,35 @@ internal static class CvgBlueprintCompiler
                 ? dto.TorsoWidthScale
                 : throw new InvalidDataException($"Rig '{dto.Id}' torsoWidthScale must be in (0.5, 1.5] in {filePath}"),
         };
+    }
+
+    private static CompiledRigLight[] CompileRigLights(CvgEntityRigDto dto, string filePath)
+    {
+        if (dto.Lights is null)
+        {
+            return [];
+        }
+
+        CompiledRigLight[] lights = new CompiledRigLight[dto.Lights.Count];
+        for (int i = 0; i < lights.Length; i++)
+        {
+            CvgPointLightDto light = dto.Lights[i];
+            if (light.Radius <= 0f || light.Intensity is <= 0f or > 1f || light.BreathSeconds < 0f || light.WindupScale < 1f)
+            {
+                throw new InvalidDataException(
+                    $"Rig '{dto.Id}' light {i} needs radius > 0, intensity in (0, 1], breathSeconds >= 0 and windupScale >= 1 in {filePath}");
+            }
+
+            lights[i] = new CompiledRigLight(
+                new Vector2(light.OffsetX, light.OffsetY),
+                light.Radius,
+                CvgGeometryParser.ParseColor(light.Color, dto.Palette),
+                light.Intensity,
+                light.BreathSeconds,
+                light.WindupScale);
+        }
+
+        return lights;
     }
 
     private static ImpactMaterial ParseImpactMaterial(CvgEntityRigDto dto, string filePath)
@@ -189,7 +219,35 @@ internal static class CvgBlueprintCompiler
             dto.HeldVisible,
             primaryArmor,
             secondaryArmor,
-            trimArmor);
+            trimArmor)
+        {
+            HeldRest = ParseHeldRest(dto.HeldRest, dto.Id, filePath),
+            ArmorStyle = dto.ArmorVisual is null ? ArmourStyle.None : ParseArmourStyle(dto.ArmorVisual.Style, dto.Id, filePath),
+            ArmorCapeColor = dto.ArmorVisual?.CapeColor is { } cape ? CvgGeometryParser.ParseColor(cape, dto.Palette) : default,
+        };
+    }
+
+    private static HeldRestStyle ParseHeldRest(string? name, string id, string filePath) => name switch
+    {
+        null => HeldRestStyle.Free,
+        "sword" => HeldRestStyle.Sword,
+        "shoulder" => HeldRestStyle.Shoulder,
+        "staff" => HeldRestStyle.Staff,
+        "bow" => HeldRestStyle.Bow,
+        _ => throw new InvalidDataException($"Item '{id}' heldRest '{name}' is none of sword, shoulder, staff, bow in {filePath}"),
+    };
+
+    private static ArmourStyle ParseArmourStyle(string name, string id, string filePath)
+    {
+        foreach (ArmourStyle style in Enum.GetValues<ArmourStyle>())
+        {
+            if (style != ArmourStyle.None && string.Equals(ToSnakeCase(style.ToString()), name, StringComparison.Ordinal))
+            {
+                return style;
+            }
+        }
+
+        throw new InvalidDataException($"Item '{id}' armorVisual style '{name}' names no armour style in {filePath}");
     }
 
     public static CompiledPropArt CompileProp(string filePath)

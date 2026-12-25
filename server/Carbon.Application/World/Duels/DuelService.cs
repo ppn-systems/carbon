@@ -108,6 +108,9 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary>Gets the number of invitations and running duels.</summary>
     internal int Count => _duels.Count;
 
+    /// <summary>Gets the number of characters whose challenges are still counted against the limit.</summary>
+    internal int ChallengerCount => _sent.Count;
+
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDuelCommandAsync(ulong connectionId, DuelAction action, ulong targetNetworkId) =>
         _commands.SubmitTargetedAsync(WorldCommandKind.DuelCommand, connectionId, targetNetworkId, (ushort)action, 0, 0);
@@ -195,6 +198,11 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary>Runs the clocks and the ring. Call on the tick, under the world lock. Allocation-free.</summary>
     public void TickLocked()
     {
+        if (_sent.Count > 0 && _tick() % _tickRate == 0UL)
+        {
+            this.ForgetOldChallenges();
+        }
+
         if (_duels.Count == 0)
         {
             return;
@@ -330,6 +338,22 @@ internal sealed class DuelService : IWorldDuelService
         return new WorldMutationOutcome(OpStatus.Ok, (uint)result);
     }
 
+    // A challenger may send three challenges within this many ticks.
+    private ulong ChallengeWindowTicks => 60UL * _tickRate;
+
+    // The sent table only limits challenges within a minute: a challenger whose newest one is older leaves it.
+    private void ForgetOldChallenges()
+    {
+        ulong now = _tick();
+        foreach (KeyValuePair<Guid, (ulong First, ulong Second, ulong Third)> entry in _sent)
+        {
+            if (now - entry.Value.First >= this.ChallengeWindowTicks)
+            {
+                _ = _sent.Remove(entry.Key);
+            }
+        }
+    }
+
     private DuelResult Invite(PlayerState self, PlayerState? other)
     {
         ulong connectionId = self.Session.ConnectionId;
@@ -339,12 +363,11 @@ internal sealed class DuelService : IWorldDuelService
         }
 
         ulong now = _tick();
-        ulong minute = 60UL * _tickRate;
         Guid key = self.Session.CharacterId;
         _ = _sent.TryGetValue(key, out (ulong First, ulong Second, ulong Third) sent);
 
         // The three ticks are the last invitations, newest first; the third one still inside the minute fills the limit.
-        DuelResult refusal = sent.Third != 0UL && now - sent.Third < minute ? DuelResult.RateLimited : this.CheckPair(self, other);
+        DuelResult refusal = sent.Third != 0UL && now - sent.Third < this.ChallengeWindowTicks ? DuelResult.RateLimited : this.CheckPair(self, other);
         if (refusal == DuelResult.None && (_byConnection.ContainsKey(connectionId) || _byConnection.ContainsKey(other.Session.ConnectionId)))
         {
             refusal = DuelResult.Busy;

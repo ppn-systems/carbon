@@ -1,0 +1,202 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Social;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
+using Carbon.Items.Enhancement;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>
+/// The keyboard is offered exactly the controls the forge and trade windows draw and enable, from the rectangles a click
+/// is tested against.
+/// </summary>
+public sealed class WindowFocusControlsTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    private readonly SubstituteWorldSession _world = new();
+    private readonly SyncedItemCatalog _items = new();
+    private readonly HudUiState _state = new();
+    private readonly UiScaleState _ui = new(() => null);
+    private readonly HudOverlayRenderer _hud;
+
+    public WindowFocusControlsTests()
+    {
+        _world.Inner.Items.Returns(_items);
+        _world.Inner.LocalPlayerGold.Returns(1_000_000L);
+        _world.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+    }
+
+    public void Dispose()
+    {
+        _hud.Dispose();
+        _ui.Dispose();
+        ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Fact]
+    public void EnchantTab_OffersItsLinesAndTheActionOnlyWhileItCanRun()
+    {
+        ItemEnchantments two = new(0x0102_0101UL, 2);
+        _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, Enchantments: two);
+        this.OpenForge(tab: 1);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        List<RectangleF> always =
+        [
+            .. Tabs(ox, oy),
+            ForgeAnvilLayout.GetGearRowRect(ox, oy, 0),
+            EnchantingLayout.LineRect(ox, oy, 0),
+            EnchantingLayout.LineRect(ox, oy, 1),
+            .. Enumerable.Range(0, EnchantingLayout.ChoiceCount).Select(i => EnchantingLayout.ChoiceRect(ox, oy, i)),
+            ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
+        ];
+
+        this.ForgeControls().Should().BeEquivalentTo(always, "no scroll is carried, so the action button is off");
+
+        _world.Inventory[10] = new ItemSlot(_items.Rules.Enchantments.GetScrollItemId(ScrollGrade.Minor), 1);
+        this.ForgeControls().Should().BeEquivalentTo(always.Append(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)));
+    }
+
+    [Fact]
+    public void EnhanceTab_OffersNoScrollAndTheCarriedScrollOfARiskyStep()
+    {
+        EnhancementTable table = _items.Rules.Enhancement;
+        ItemSlot sword = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: table.DestroyMinLevel);
+        ItemEnhancementPolicy.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
+        int choice = Enumerable.Range(0, table.Protections.Length).First(i => table.Protections[i].AppliesTo(step!));
+        _world.Inventory[0] = sword;
+        _world.Inventory[10] = new ItemSlot(table.Protections[choice].ItemId, 1);
+        this.OpenForge(tab: 0);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        List<RectangleF> expected =
+        [
+            .. Tabs(ox, oy),
+            ForgeAnvilLayout.GetGearRowRect(ox, oy, 0),
+            ForgeAnvilLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
+            ForgeAnvilLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
+            ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
+        ];
+
+        this.ForgeControls().Should().BeEquivalentTo(expected, "the materials are missing, so the forge button is off");
+    }
+
+    [Fact]
+    public void GearList_OffersItsFilledRowsAndItsArrowsOnlyWhenItScrolls()
+    {
+        this.OpenForge(tab: 0);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+
+        this.ForgeControls().Should().BeEquivalentTo([.. Tabs(ox, oy), ForgeAnvilLayout.GetCloseButtonRect(ox, oy)], "an empty forge draws no row");
+
+        for (int i = 0; i <= ForgeAnvilLayout.MaxVisibleGearRows; i++)
+        {
+            _world.Inventory[i] = new ItemSlot(StarterGameCatalog.IronSword, 1);
+        }
+
+        this.ForgeControls().Should().Contain([ForgeAnvilLayout.GetScrollUpRect(ox, oy), ForgeAnvilLayout.GetScrollDownRect(ox, oy)]);
+    }
+
+    [Fact]
+    public void TradeWindow_OffersRepairAndEnhanceOnlyWhereTheTraderShowsThem()
+    {
+        this.OpenTrade(Trader(TraderKind.General, canRepair: false));
+        TradeModalLayout layout = TradeModalLayout.BuildLayout(Width, Height, 2, 0);
+
+        this.TradeControls().Should().NotContain([layout.RepairButton, layout.EnhanceButton]);
+
+        this.OpenTrade(Trader(TraderKind.Blacksmith, canRepair: true));
+        this.TradeControls().Should().Contain([layout.RepairButton, layout.EnhanceButton]);
+
+        this.OpenTrade(Trader(TraderKind.ScrollMerchant, canRepair: false));
+        this.TradeControls().Should().Contain(layout.RepairButton).And.NotContain(layout.EnhanceButton);
+    }
+
+    [Fact]
+    public void TradeWindow_OffersNoRowCellOrButtonThatIsOff()
+    {
+        TraderView trader = Trader(TraderKind.General, canRepair: false);
+        _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1); // the trader buys it
+        _world.Inventory[1] = new ItemSlot(StarterGameCatalog.StonePickaxe, 1); // the trader does not
+        this.OpenTrade(trader);
+        TradeModalLayout layout = TradeModalLayout.BuildLayout(Width, Height, 2, 0);
+        List<RectangleF> empty =
+        [
+            layout.StockRow(0), // the second row is sold out
+            layout.BagCell(0),
+            TradeModalLayout.MaterialsRect(layout.SellCard),
+            layout.CloseButton,
+        ];
+
+        this.TradeControls().Should().BeEquivalentTo(empty);
+
+        _state.TradeBasket.AddFromStock(0, trader, 1).Should().BeTrue();
+        RectangleF line = TradeModalLayout.LineRect(layout.CartCard, 0);
+        this.TradeControls().Should().BeEquivalentTo(empty.Concat(
+        [
+            TradeModalLayout.MinusRect(line),
+            TradeModalLayout.PlusRect(line),
+            TradeModalLayout.ClearRect(layout.CartCard),
+            TradeModalLayout.ActionRect(layout.CartCard),
+        ]));
+    }
+
+    private static IEnumerable<RectangleF> Tabs(float ox, float oy) =>
+        Enumerable.Range(0, ForgeAnvilLayout.TabCount).Select(tab => ForgeAnvilLayout.GetTabRect(ox, oy, tab));
+
+    private static TraderView Trader(TraderKind kind, bool canRepair) => new(
+        1UL, kind, 0L, DateTimeOffset.MaxValue,
+        [(ushort)StarterGameCatalog.IronSword, (ushort)StarterGameCatalog.StonePickaxe], [10, 10], [2, 2], [2, 0],
+        [(ushort)StarterGameCatalog.IronSword], [5], CanRepair: canRepair);
+
+    private void OpenForge(int tab)
+    {
+        _state.ShowForgeModal = true;
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+        RectangleF rect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
+        Vector2 at = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
+        HudPointer press = new(_world, Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(), at, Width, Height);
+        _hud.ForgeWindow.HandlePointer(in press).Should().BeTrue();
+    }
+
+    private void OpenTrade(TraderView trader)
+    {
+        _state.ShowForgeModal = false;
+        _state.Trader = trader;
+    }
+
+    private IEnumerable<RectangleF> ForgeControls() => this.Controls(_hud.ForgeWindow);
+
+    private IEnumerable<RectangleF> TradeControls() => this.Controls(_hud.TradeWindow);
+
+    private List<RectangleF> Controls(HudWindow window)
+    {
+        HudFocusTargets targets = new();
+        window.CollectFocus(targets, _world, Width, Height);
+        return [.. Enumerable.Range(0, targets.Count).Select(i => targets[i])];
+    }
+}

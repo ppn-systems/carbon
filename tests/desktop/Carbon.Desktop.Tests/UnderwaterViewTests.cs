@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.Elements;
 using System;
 using System.IO;
 using System.Numerics;
@@ -11,6 +14,7 @@ using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
@@ -28,6 +32,8 @@ using Carbon.Desktop.Hud.Vitals;
 using Carbon.Progression.Skills;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
 
 namespace Carbon.Desktop.Tests;
 
@@ -39,39 +45,178 @@ public sealed class UnderwaterViewTests
     [Theory]
     [InlineData(SwimState.Walking)]
     [InlineData(SwimState.Wading)]
-    public void For_OutOfDeepWater_DrawsNothing(SwimState state)
+    public void For_OutOfDeepWater_ChangesNeitherVeilNorLight(SwimState state)
     {
-        UnderwaterLook look = UnderwaterLook.For(new WaterView(state, WaterDepthTier.Shallow, 0.03f, 30f, 30f));
+        WaterView water = new(state, WaterDepthTier.Shallow, 0.03f, 30f, 30f);
 
-        look.IsVisible.Should().BeFalse("wading or walking is not under water");
+        UnderwaterLook.For(in water, night: 0f).IsVisible.Should().BeFalse("wading or walking is not under water");
+        DepthLight.For(in water).Apply(Vector3.One).Should().Be(Vector3.One);
     }
 
     [Fact]
-    public void For_SwimmingOnTheSurface_TintsLightlyWithoutFogOrBubbles()
+    public void For_SwimmingOnTheSurface_TintsLightlyWithCausticsAndNoFogDarkOrShafts()
     {
-        UnderwaterLook look = UnderwaterLook.For(new WaterView(SwimState.Swimming, WaterDepthTier.Medium, 0.07f, 30f, 30f));
+        WaterView water = new(SwimState.Swimming, WaterDepthTier.Medium, 0.07f, 30f, 30f);
+
+        UnderwaterLook look = UnderwaterLook.For(in water, night: 0f);
 
         look.IsVisible.Should().BeTrue();
         look.IsSubmerged.Should().BeFalse("a swimmer's head is above the surface");
-        look.EdgeAlpha.Should().Be(0, "the view is not fogged on the surface");
+        look.Fog.A.Should().Be(0, "the view is not fogged on the surface");
+        look.CausticsAlpha.Should().BeGreaterThan(0);
+        look.ShaftStrength.Should().Be(0f);
+        DepthLight.For(in water).Apply(Vector3.One).Should().Be(Vector3.One, "the surface is in daylight");
+    }
+
+    [Theory]
+    [InlineData(WaterDepth.DeepFrom, 0f, 30, 140, 0.66f)]
+    [InlineData(WaterDepth.MaxDepth, 0f, 60, 205, 0.38f)]
+    public void For_Diving_HoldsTheVeilToItsLimits(float depth, float night, int tint, int fog, float radius)
+    {
+        UnderwaterLook look = UnderwaterLook.For(Diving(depth), night);
+
+        look.IsSubmerged.Should().BeTrue();
+        look.Tint.A.Should().Be((byte)tint);
+        look.Fog.A.Should().Be((byte)fog);
+        look.ClearRadiusFraction.Should().BeApproximately(radius, 0.001f);
+        look.CausticsAlpha.Should().Be(0, "caustics end with medium water");
     }
 
     [Fact]
-    public void For_DivingDeeper_GetsDarkerWithANarrowerViewAllTheWayToTheAbyssFloor()
+    public void For_Diving_TurnsTheFogFromDayBlueToNightBlue()
     {
-        UnderwaterLook previous = UnderwaterLook.For(new WaterView(SwimState.Swimming, WaterDepthTier.Medium, 0.09f, 30f, 30f));
-        for (float depth = WaterDepth.DeepFrom; depth <= WaterDepth.MaxDepth; depth += 0.01f)
+        UnderwaterLook day = UnderwaterLook.For(Diving(0.15f), night: 0f);
+        UnderwaterLook night = UnderwaterLook.For(Diving(0.15f), night: 1f);
+
+        (day.Fog.R, day.Fog.G, day.Fog.B).Should().Be((16, 62, 92));
+        (night.Fog.R, night.Fog.G, night.Fog.B).Should().Be((7, 27, 42));
+    }
+
+    [Fact]
+    public void For_Diving_LetsShaftsInOnlyByDayAboveTheAbyss()
+    {
+        UnderwaterLook.For(Diving(0.12f), night: 0f).ShaftStrength.Should().Be(1f);
+        UnderwaterLook.For(Diving(0.12f), night: 1f).ShaftStrength.Should().Be(0f, "there is no sun at night");
+        UnderwaterLook.For(Diving(WaterDepth.AbyssFrom), night: 0f).ShaftStrength.Should().Be(0f, "no daylight reaches the abyss");
+    }
+
+    // The luminance a pixel of the deep bed ends up with: under the water, lit by the scene's light, then covered by the tint, in the clear
+    // middle of the view and at the fogged edge. Each dive step must be darker than the one above at every hour, and no
+    // light may fall below the floor of the deep.
+    [Theory]
+    [InlineData(MoonPhase.FullMoon, false)]
+    [InlineData(MoonPhase.NewMoon, false)]
+    [InlineData(MoonPhase.FullMoon, true)]
+    [InlineData(MoonPhase.NewMoon, true)]
+    public void ShownLuminance_AtEveryHour_FallsWithDepthAndTheLightNeverGoesUnderTheFloor(MoonPhase moon, bool nightVision)
+    {
+        Atmosphere atmosphere = new(12f, 600f, forcedRain: false);
+        atmosphere.SyncLunarAndEvent(moon, NightEventKind.None, NightEventPhase.None);
+        atmosphere.SetNightVision(nightVision);
+        for (int hour = 0; hour < 24; hour++)
         {
-            UnderwaterLook look = UnderwaterLook.For(new WaterView(SwimState.Diving, WaterDepth.TierOf(depth), depth, 20f, 30f));
+            atmosphere.SyncToHour(hour);
+            atmosphere.SetWorldKind(WorldKind.Dungeon); // snaps the next overworld frame to its hour
+            atmosphere.SetWorldKind(WorldKind.Overworld);
+            atmosphere.Update(0f);
+            float night = Atmosphere.NightDepthAt(hour);
+            float previousCentre = float.MaxValue;
+            float previousEdge = float.MaxValue;
+            float topCentre = 0f;
+            for (float depth = WaterDepth.DeepFrom; depth <= WaterDepth.MaxDepth; depth += 0.01f)
+            {
+                WaterView water = Diving(depth);
+                atmosphere.Depth = DepthLight.For(in water);
+                Vector3 light = atmosphere.SceneAmbient;
+                UnderwaterLook look = UnderwaterLook.For(in water, night);
 
-            look.IsSubmerged.Should().BeTrue();
-            look.Strength.Should().BeGreaterThan(previous.Strength, $"water {depth:F2} deep must be darker than shallower water");
-            look.TintAlpha.Should().BeGreaterThanOrEqualTo(previous.TintAlpha);
-            look.ClearRadiusFraction.Should().BeLessThanOrEqualTo(previous.ClearRadiusFraction, "the view narrows with depth");
-            previous = look;
+                // The bed of the deep as the terrain draws it, under the water laid over it.
+                Vector3 bed = Over(new Vector3(10f, 28f, 47f), WaterBody.ColorFor(in water, night, nightVision));
+                Vector3 centre = Over(bed * Vector3.Min(light, Vector3.One), look.Tint);
+                Vector3 edge = Over(centre, look.Fog);
+
+                light.X.Should().BeGreaterThanOrEqualTo(0.11f);
+                light.Y.Should().BeGreaterThanOrEqualTo(0.18f);
+                light.Z.Should().BeGreaterThanOrEqualTo(0.27f);
+                // Half a level of slack: the colours laid over one another are whole bytes.
+                Luminance(centre).Should().BeLessThanOrEqualTo(previousCentre + 0.5f, $"{depth:F2} deep at {hour} h must not be lighter than above");
+                Luminance(edge).Should().BeLessThanOrEqualTo(previousEdge + 0.5f, $"the fog {depth:F2} deep at {hour} h");
+                topCentre = depth == WaterDepth.DeepFrom ? Luminance(centre) : topCentre;
+                previousCentre = Luminance(centre);
+                previousEdge = Luminance(edge);
+            }
+
+            previousCentre.Should().BeLessThan(topCentre - 1f, $"the abyss floor at {hour} h is darker than the top of deep water");
         }
+    }
 
-        previous.ClearRadiusFraction.Should().BeLessThan(0.3f, "the abyss leaves only a small circle of view");
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Veil_WithReducedMotion_HoldsTheShaftsStill(bool reduce)
+    {
+        using GeometryCapture capture = new();
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.LocalWater.Returns(Diving(0.12f));
+        UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), new UiSettings { ReduceMotion = reduce }, null!));
+        HudFrame frame = new(world, null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
+
+        // The shafts start on the top edge, where no bubble reaches.
+        System.Numerics.Vector3[] Shafts(float time) =>
+        [
+            .. capture.Draw(_ => veil.DrawGeometry(frame with { AnimTime = time }))
+                .Where(v => (v.Color & 0x00FFFFFF) == (new ColorRgba(191, 233, 245).PackedValue & 0x00FFFFFF) && (v.Color >> 24) is > 0 and <= 18 && v.Position.Y == 0f) // the heads, on the top edge
+                .Select(v => v.Position),
+        ];
+
+        System.Numerics.Vector3[] first = Shafts(0f);
+        first.Should().NotBeEmpty();
+        Shafts(5f).SequenceEqual(first).Should().Be(reduce);
+    }
+
+    [Fact]
+    public void Veil_TakesTheDepthOfTheNightFromTheScene_NotFromTheServersHour()
+    {
+        using GeometryCapture capture = new();
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.LocalWater.Returns(Diving(0.15f));
+        world.AuthoritativeTimeHour.Returns(12f);
+        UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), new UiSettings(), null!));
+        HudFrame frame = new(world, null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
+
+        uint[] day = [.. capture.Draw(_ => veil.DrawGeometry(frame)).Select(v => v.Color)];
+        uint[] night = [.. capture.Draw(_ => veil.DrawGeometry(frame with { NightDepth = 1f })).Select(v => v.Color)];
+
+        night.Should().NotEqual(day);
+    }
+
+    [Fact]
+    public void SceneAmbient_DivingAtNoon_IsTakenDownRedFirstAndNightVisionHoldsItsFloor()
+    {
+        Atmosphere atmosphere = new(12f, 600f, forcedRain: false);
+        atmosphere.Update(0f);
+        Vector3 above = atmosphere.SceneAmbient;
+
+        atmosphere.Depth = DepthLight.For(Diving(WaterDepth.MaxDepth));
+        Vector3 floor = atmosphere.SceneAmbient;
+
+        floor.X.Should().BeApproximately(above.X * 0.24f, 0.001f);
+        floor.Y.Should().BeApproximately(above.Y * 0.42f, 0.001f);
+        floor.Z.Should().BeApproximately(above.Z * 0.56f, 0.001f);
+        atmosphere.Gloom.Should().Be(1f, "lamps show on the abyss floor even at noon");
+
+        atmosphere.SetNightVision(true);
+
+        atmosphere.SceneAmbient.Should().Be(Vector3.Max(floor, new Vector3(0.52f)));
+    }
+
+    [Fact]
+    public void Gloom_DryAtNoon_IsZeroSoNoLampShows()
+    {
+        Atmosphere atmosphere = new(12f, 600f, forcedRain: false);
+        atmosphere.Update(0f);
+
+        atmosphere.Gloom.Should().Be(0f);
     }
 
     [Theory]
@@ -239,6 +384,13 @@ public sealed class UnderwaterViewTests
 
     private static bool Overlaps(RectangleF a, RectangleF b) =>
         a.X < b.X + b.Width && b.X < a.X + a.Width && a.Y < b.Y + b.Height && b.Y < a.Y + a.Height;
+
+    private static WaterView Diving(float depth) => new(SwimState.Diving, WaterDepth.TierOf(depth), depth, 20f, 30f);
+
+    private static Vector3 Over(Vector3 below, ColorRgba above) =>
+        Vector3.Lerp(below, new Vector3(above.R, above.G, above.B), above.A / 255f);
+
+    private static float Luminance(Vector3 color) => (0.2126f * color.X) + (0.7152f * color.Y) + (0.0722f * color.Z);
 
     private static Vector2 Centre(int tx) => new((tx + 0.5f) * Tile, 8.5f * Tile);
 

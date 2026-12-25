@@ -83,6 +83,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
     private readonly BiomeParticleField _biomeParticles = new();
+    private readonly DiverLights _diverLights = new();
     private readonly BiomeMoodField _moodField = new();
     private BiomeMood _mood = BiomeMood.Neutral;
     private LightningImpulse _lightningImpulse;
@@ -173,6 +174,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     /// <summary>Gets the current night darkness factor <c>[0..1]</c> from the atmospheric cycle.</summary>
     public float NightFactor => _atmosphere.Night;
+
+    /// <summary>Gets how far into the night it is, 0 by day and 1 at midnight, whatever the moon.</summary>
+    public float NightDepth => _atmosphere.NightDepth;
 
     /// <summary>Gets the current rain intensity <c>[0..1]</c> from the atmospheric cycle.</summary>
     public float RainIntensity => _atmosphere.Rain;
@@ -350,6 +354,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         PlayerLightProfile playerLightProfile = PlayerLightResolver.Resolve(world, world);
         _atmosphere.SetWorldKind(world.WorldKind);
         _atmosphere.SetNightVision(playerLightProfile.HasNightVision);
+        WaterView water = world.LocalWater;
+        _atmosphere.Depth = DepthLight.For(in water);
         AdvanceAtmosphere(
             _atmosphere,
             world.AuthoritativeTimeHour,
@@ -430,6 +436,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 _atmosphere.Night,
                 _atmosphere.Rain);
         }
+
+        // Under the ripples and the waterfalls, which lie on the water.
+        WaterBody.Draw(_geometryBatch, in water, _atmosphere.NightDepth, _atmosphere.NightVisionActive, chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
 
         ColorRgba sky = AmbientAnimator.SkyTint(_atmosphere.Hour, _atmosphere.BloodMoonStrength);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
@@ -522,7 +531,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawCanopies(playerPos);
 
         _structureEffects.Refresh(chunkWorld);
-        bool collectLights = _atmosphere.Night > 0.02f;
+        bool collectLights = _atmosphere.Gloom > 0.02f;
 
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
@@ -566,6 +575,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _animTime,
             _atmosphere.Night,
             _atmosphere.Rain);
+        this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, collectLights);
+
         FishingLineRenderer.Draw(_geometryBatch, world.LocalFishing, playerPos, tileSize, _animTime);
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
@@ -942,7 +953,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         WaterView water = world.LocalWater;
         float outdoorOpacity = 1f - Math.Clamp(cameraRig.InteriorBlend, 0f, 1f);
         bool suppressed = !HasBiomeLook(world.WorldKind) ||
-            UnderwaterLook.For(in water).IsSubmerged ||
+            water.SwimState == SwimState.Diving ||
             outdoorOpacity < 0.02f;
         bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(_animTime, _atmosphere.Rain));
         if (suppressed)
@@ -970,6 +981,17 @@ public sealed partial class WorldSceneRenderer : IDisposable
             chunkWorld.Buildings,
             tileSize,
             _roofs);
+    }
+
+    // The diver's own light, other divers' and what glows on the creatures in view.
+    private void CollectDeepLights(IWorldReadModel world, in RectangleF view, Vector2 playerPos, float frameDt, bool lit)
+    {
+        WaterView water = world.LocalWater;
+        _diverLights.Collect(_lights, in water, playerPos, world, in view, frameDt, lit, this.Quality == GraphicsQuality.Low);
+        if (lit)
+        {
+            CreatureLights.Collect(_lights, _art, world.RemoteEntities, in view, _animTime, this.Feel.ReduceFlashes || this.Quality == GraphicsQuality.Low);
+        }
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.

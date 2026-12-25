@@ -5,6 +5,7 @@
   "displayName": "Chitin War Axe",
   "tier": 5,
   "categoryLabel": "Heavy Weapon",
+  "heldRest": "shoulder",
   "accentColor": "#F59E0B",
   "gripX": -4.8,
   "gripY": 4.8,
