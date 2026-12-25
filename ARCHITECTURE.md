@@ -354,7 +354,7 @@ The world is divided into chunks. The server tracks each player's current chunk 
 | :--- | :--- |
 | `Carbon.Architecture.Tests` | Layer dependency graph (Roslyn); no cross-layer leaks |
 | `Carbon.Contracts.Tests` | Codec round-trips, opcode uniqueness, field ordering |
-| `Carbon.Engine.Tests` (13 suites) | ECS, physics, map generation (golden hashes), combat, AI, economy balance simulation, survival, crafting |
+| `Carbon.Engine.Tests` (17 suites) | ECS, physics, map generation (golden hashes), combat, AI, economy balance simulation, survival, crafting, guild and friend rules |
 | `Carbon.Graphics.Tests` (8 suites) | Batching correctness, font layout, animation clips, OpenGL state machine |
 | `Carbon.Host.Tests` | Server packet handlers, auth flow, infrastructure config |
 | `Carbon.Desktop.Tests` | Scene flow, snapshot interpolation, UI widget coverage |
