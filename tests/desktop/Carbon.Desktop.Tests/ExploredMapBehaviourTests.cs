@@ -11,6 +11,7 @@ using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -188,6 +189,21 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         archive.Way.TrackLoot(new DeathLootTrail("elsewhere", 0f, 0f, new LootCountdown(new ManualClock(), 0L, 60)));
         archive.Way.Stop();
         archive.Revision.Should().Be(start + 4);
+    }
+
+    [Fact]
+    public void StandingStill_BindingTheSameWorldAndRecording_AllocatesNothing()
+    {
+        ExploredMap archive = this.Bound(string.Empty);
+        this.Record(archive, Vector2.Zero);
+
+        AllocationResult result = AllocationProbe.Measure(100, 100, _ =>
+        {
+            archive.BindWorld(Seed, "Aria");
+            archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
+        });
+
+        result.Bytes.Should().Be(0, result.ToString());
     }
 
     private static byte[] Pixels(ExploredMap archive)
