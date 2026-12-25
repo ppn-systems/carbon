@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "itemId": 0,
+  "id": "act_seeds",
+  "displayName": "Seeds",
+  "tier": 1,
+  "accentColor": "#A16207",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 1.0,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0,
+      "y": 1,
+      "rx": 4.5,
+      "ry": 3.5,
+      "color": "#8B5A34",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.2,
+      "y": 0,
+      "rx": 2.2,
+      "ry": 1.4,
+      "color": "#CB9A74"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.2,
+      "y": -2.6,
+      "rx": 1.8,
+      "ry": 1.8,
+      "color": "#F2D06B",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.4,
+      "y": -3.4,
+      "rx": 1.8,
+      "ry": 1.8,
+      "color": "#E8B84A",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.8,
+      "y": -1.0,
+      "rx": 1.6,
+      "ry": 1.6,
+      "color": "#F2D06B",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.0
+    }
+  ]
+}
