@@ -14,6 +14,7 @@ using Carbon.Progression.Actors;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -52,7 +53,28 @@ public sealed class VillagerRestsTests
         rests.Order().ElementAt(rests.Count / 2).Should().BeInRange(20, 22);
     }
 
+    [Fact]
+    public void Sixty_villagers_at_rest_and_on_the_move_allocate_nothing()
+    {
+        (WorldSimulation simulation, _) = SpawnVillagers(60);
+
+        ulong tick = 0;
+        AllocationResult window = AllocationProbe.Measure(1800, warmupIterations: 1800, _ =>
+        {
+            tick++;
+            simulation.Tick(new FixedTickArgs(tick, 1f / TickRate, tick / (double)TickRate));
+        });
+
+        window.Bytes.Should().Be(0, window.ToString());
+    }
+
     private static (WorldSimulation Simulation, Entity Villager) SpawnVillager()
+    {
+        (WorldSimulation simulation, List<Entity> villagers) = SpawnVillagers(1);
+        return (simulation, villagers[0]);
+    }
+
+    private static (WorldSimulation Simulation, List<Entity> Villagers) SpawnVillagers(int count)
     {
         ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
         WorldSimulation simulation = new(TickRate) { WorldPhysics = chunks };
@@ -63,9 +85,21 @@ public sealed class VillagerRestsTests
             new VillagerBody(7f, 4U, TickRate));
         Vector2 home = chunks.SpawnWorldPosition;
         chunks.UpdateAroundPosition(home, chunkRadius: 2, evictionRadius: 8);
-        _ = spawner.Spawn(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
-        simulation.TryGetEntityByNetworkId(actors.Keys.Single(), out Entity villager).Should().BeTrue();
-        return (simulation, villager);
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 post = home + new Vector2(i % 10 * 40f, i / 10 * 40f);
+            _ = spawner.Spawn(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, post, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
+        }
+
+        List<Entity> villagers = [];
+        foreach (ulong id in actors.Keys)
+        {
+            simulation.TryGetEntityByNetworkId(id, out Entity villager).Should().BeTrue();
+            villagers.Add(villager);
+        }
+
+        villagers.Should().HaveCount(count);
+        return (simulation, villagers);
     }
 
     // The ticks the villager stands between two walks, over ten minutes.
