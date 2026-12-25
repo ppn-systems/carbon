@@ -104,7 +104,7 @@ internal sealed class WorldBossService : IEventBoss
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
-    private readonly INearbyViewers _viewers;
+    private readonly AreaOfInterest _viewers;
     private readonly List<ulong> _viewersScratch = new(64);
     private WorldBossPhase _bossPhase;
     private long _bossTurn = long.MinValue;
@@ -157,7 +157,7 @@ internal sealed class WorldBossService : IEventBoss
         PowerAwardService power,
         Func<ISystemNoticeService?> notices,
         ISystemNotices playerNotices,
-        INearbyViewers viewers)
+        AreaOfInterest viewers)
     {
         _playerNotices = playerNotices;
         _viewers = viewers;

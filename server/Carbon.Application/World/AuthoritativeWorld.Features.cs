@@ -91,7 +91,7 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
-    INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
+    IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices, IPlayerVehicles, IGatedSaves,
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
@@ -246,8 +246,6 @@ public sealed partial class AuthoritativeWorld :
     void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
 
     void ICharacterChanges.MarkExchanged(PlayerState state) => _persistence.MarkExchanged(state.SourceCharacter.Id);
-
-    void INearbyViewers.CollectViewers(Vector2 target, List<ulong> output) => this.CollectNearbyConnectionsAroundWorldLocked(target, output);
 
     void IPlayerHitReactions.OnHit(PlayerState state)
     {
@@ -613,8 +611,6 @@ public sealed partial class AuthoritativeWorld :
     private void DispatchHomeRecalls() => _fastTravel.Dispatch();
 
     // Replication: forwards for the partials that still call the world.
-
-    private void CollectNearbyConnectionsAroundWorldLocked(Vector2 target, List<ulong> output) => _area.CollectViewers(target, output);
 
     private (int Offset, int Count) AppendTileRecipientsLocked(int tileX, int tileY) => _area.AppendTileRecipients(tileX, tileY);
 

@@ -57,7 +57,7 @@ internal sealed class CreativeModeService : IGameModes
     private readonly ICreativeMarks _marks;
     private readonly IWornGear _gear;
     private readonly PlayerUpdateReplicator _slots;
-    private readonly INearbyViewers _viewers;
+    private readonly AreaOfInterest _viewers;
 
     public CreativeModeService(
         Lock gate,
@@ -77,7 +77,7 @@ internal sealed class CreativeModeService : IGameModes
         ICreativeMarks marks,
         IWornGear gear,
         PlayerUpdateReplicator slots,
-        INearbyViewers viewers)
+        AreaOfInterest viewers)
     {
         _gate = gate;
         _players = players;

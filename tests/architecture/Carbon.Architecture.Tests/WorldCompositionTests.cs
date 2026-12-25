@@ -36,10 +36,10 @@ public sealed class WorldCompositionTests
     private static readonly string[] s_worldHolders = [WorldFolder + "/FastTravel/WorldFastTravelRouter.cs"];
 
     /// <summary>Interfaces <c>AuthoritativeWorld</c> implements. May only shrink (ADR-130 D4).</summary>
-    private const int WorldInterfaces = 45;
+    private const int WorldInterfaces = 44;
 
     /// <summary>Times a constructor of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
-    private const int WorldPassesItself = 121;
+    private const int WorldPassesItself = 118;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'
