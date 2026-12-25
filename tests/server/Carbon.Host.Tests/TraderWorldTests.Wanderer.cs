@@ -143,7 +143,7 @@ public sealed partial class TraderWorldTests
             (int fx, int fy) = MerchantFrontTile();
             PointOfInterest village = VillageNear(fx, fy);
             long departs = NextVisit(village, 1_800_000_000L / Window) + WanderingSchedule.VisitSeconds;
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(departs - 299));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(departs - 299));
 
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
