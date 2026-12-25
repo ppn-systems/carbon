@@ -37,8 +37,10 @@ internal sealed class BiomeParticleField
     public const int MaxQuads = 250;
 
     private const float MinLayerWeight = 0.02f;
-    private const float LightRadius = 28f;
-    private const float LightIntensity = 0.6f;
+    private const float LightRadius = 16f;
+    private const float LightIntensity = 0.45f;
+
+    private static readonly ColorRgba s_flakeShade = new(0x3E, 0x52, 0x8C);
 
     private int _quads;
     private int _lights;
@@ -144,7 +146,7 @@ internal sealed class BiomeParticleField
     private void DrawMotes(
         GeometryBatch batch, in ParticleScene scene, AmbientParticleKind kind, float slots, float shown, List<PointLight> lights, in Roofs roofs)
     {
-        float pixel = WildPixels.Of(batch);
+        float pixel = BiomeParticles.CellOf(WildPixels.Of(batch));
         RectangleF view = scene.View;
         bool glows = scene.Quality == GraphicsQuality.High && scene.Night > 0.5f &&
             kind is AmbientParticleKind.Embers or AmbientParticleKind.Spores;
@@ -163,9 +165,15 @@ internal sealed class BiomeParticleField
                     Particle particle = BiomeParticles.Sample(
                         kind, sx, sy, slot, scene.Time, scene.Rain, scene.ReduceMotion, scene.ReduceFlashes);
                     byte alpha = (byte)(particle.Color.A * Math.Min(1f, shown));
-                    if (alpha == 0 || !Holds(in view, particle.Position) || roofs.Hide(particle.Position) || _quads + 2 > MaxQuads)
+                    if (alpha == 0 || !Holds(in view, particle.Position) || roofs.Hide(particle.Position) || _quads + 4 > MaxQuads)
                     {
                         continue;
+                    }
+
+                    if (kind == AmbientParticleKind.Snow)
+                    {
+                        // A flake is white on white ground: a blue-violet cell under it, away from the light, sets it off.
+                        this.Stamp(batch, particle.Position + new Vector2(pixel, pixel), particle.Shape, s_flakeShade with { A = (byte)(alpha * 0.45f) }, pixel);
                     }
 
                     this.Stamp(batch, particle.Position, particle.Shape, particle.Color with { A = alpha }, pixel);
@@ -182,7 +190,7 @@ internal sealed class BiomeParticleField
 
     private void DrawSand(GeometryBatch batch, in ParticleScene scene, float bands, float shown, in Roofs roofs)
     {
-        float pixel = WildPixels.Of(batch);
+        float pixel = BiomeParticles.CellOf(WildPixels.Of(batch));
         RectangleF view = scene.View;
         Squares squares = Squares.Around(view);
         for (int sy = squares.Top; sy <= squares.Bottom; sy++)

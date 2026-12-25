@@ -32,6 +32,9 @@ internal static class BiomeParticles
     /// <summary>How far outside its square a particle can drift.</summary>
     public const float Reach = 320f;
 
+    // The art pixel of the look, in world units (docs/art/look.md).
+    private const float ArtPixel = 1.5f;
+
     // The view at the resting zoom in a 1280 x 720 window: the counts are written for it.
     private const float ScreenArea = 656f * 369f;
 
@@ -39,7 +42,7 @@ internal static class BiomeParticles
     private static readonly ParticleShed[] s_ash = [new(AmbientParticleKind.Ash, 60), new(AmbientParticleKind.Embers, 24)];
     private static readonly ParticleShed[] s_spores = [new(AmbientParticleKind.Spores, 40)];
     private static readonly ParticleShed[] s_petals = [new(AmbientParticleKind.Petals, 28)];
-    private static readonly ParticleShed[] s_sand = [new(AmbientParticleKind.Sand, 14)];
+    private static readonly ParticleShed[] s_sand = [new(AmbientParticleKind.Sand, 24)];
     private static readonly ParticleShed[] s_leaves = [new(AmbientParticleKind.Leaves, 14)];
     private static readonly ParticleShed[] s_pollen = [new(AmbientParticleKind.Pollen, 16)];
     private static readonly ParticleShed[] s_none = [];
@@ -57,6 +60,13 @@ internal static class BiomeParticles
     private static readonly ColorRgba s_leaf = new(0x86, 0xA8, 0x4A, 225);
     private static readonly ColorRgba s_leafDry = new(0xC9, 0xA2, 0x4A, 225);
     private static readonly ColorRgba s_pollenColor = new(0xF0, 0xE4, 0x96, 175);
+
+    /// <summary>
+    /// Gets the side of a mote's cell: whole art pixels of the view's grid, never less than the look's art pixel of 1.5
+    /// units, so a flake on a 720p window is as large as on a 900p one.
+    /// </summary>
+    /// <param name="pixel">The view's art pixel (<see cref="WildPixels.Of"/>).</param>
+    public static float CellOf(float pixel) => MathF.Ceiling((ArtPixel / pixel) - 0.05f) * pixel;
 
     /// <summary>Gets what a biome sheds; empty for biomes without ambient particles.</summary>
     public static ReadOnlySpan<ParticleShed> ShedBy(BiomeKind biome)

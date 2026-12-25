@@ -26,15 +26,15 @@ internal static class SandStreaks
     /// <summary>How fast a streak runs, in world units a second.</summary>
     public const float Speed = 180f;
 
-    private const float Life = 1.5f;
+    private const float Life = 1.9f;
     private const int ShortestRun = 3;
     private const int LongestRun = 9;
 
     // Cells between the rows of a band.
     private const int RowStep = 3;
 
-    private static readonly ColorRgba s_lit = new(0xF4, 0xE2, 0xB0, 190);
-    private static readonly ColorRgba s_sand = new(0xC8, 0xA2, 0x64, 175);
+    private static readonly ColorRgba s_lit = new(0xFF, 0xF0, 0xC8, 225);
+    private static readonly ColorRgba s_sand = new(0xEC, 0xC8, 0x88, 200);
 
     /// <summary>Gets row <paramref name="row"/> of band <paramref name="band"/> of a square at <paramref name="time"/>.</summary>
     public static SandStreak Sample(int squareX, int squareY, int band, int row, float time, bool reduceMotion, float pixel)

@@ -39,7 +39,7 @@ public sealed class BiomeParticlesTests
     [InlineData(BiomeKind.MistySwamp, AmbientParticleKind.Spores, 40)]
     [InlineData(BiomeKind.TropicalJungle, AmbientParticleKind.Spores, 40)]
     [InlineData(BiomeKind.BlossomWoods, AmbientParticleKind.Petals, 28)]
-    [InlineData(BiomeKind.DuneDesert, AmbientParticleKind.Sand, 14)]
+    [InlineData(BiomeKind.DuneDesert, AmbientParticleKind.Sand, 24)]
     [InlineData(BiomeKind.LushPlains, AmbientParticleKind.Pollen, 16)]
     [InlineData(BiomeKind.AncientForest, AmbientParticleKind.Leaves, 14)]
     public void ShedBy_EachLand_HoldsItsKindAndCount(BiomeKind biome, AmbientParticleKind kind, int perScreen) =>
