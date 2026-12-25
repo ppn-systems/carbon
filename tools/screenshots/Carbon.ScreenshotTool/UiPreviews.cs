@@ -15,7 +15,7 @@ internal static class UiPreviews
     private static readonly FrozenSet<string> s_names = new[]
     {
         "achievement-banner", "achievements", "attribute-upgrade", "chat", "chat-answers", "chat-idle", "chat-menu",
-        "chat-quiet", "chat-whisper", "death", "guild-disband", "inventory", "jump", "level-up", "offers", "offline", "party-away", "party-confirm", "reconnecting",
+        "chat-quiet", "chat-whisper", MomentCaptureDriver.Death, MomentCaptureDriver.Breakthrough, "guild-disband", "inventory", "jump", "level-up", "offers", "offline", "party-away", "party-confirm", "reconnecting",
         "signed-out", "social", "social-answer", "social-guild", "social-none", "toasts", "war-card", "war-offer",
         DuelPreview.ThreeCards, DuelPreview.WarFlags, DuelPreview.OutsideRing,
         SampleStatePreview.LootRow, SampleStatePreview.VitalsLow, SampleStatePreview.SkillsCooldown, SampleStatePreview.SkillCast, SampleStatePreview.BossOmen, SampleStatePreview.BossPhase,

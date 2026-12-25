@@ -65,9 +65,9 @@ public static class UiButton
         UiText.DrawCenteredTruncatedText(spriteBatch, font, label, in at, at.Width - UiMetrics.Space2, TextColor(state), UiPalette.TextOutline, scale);
     }
 
-    /// <summary>Draws the button in a window's skin pass.</summary>
-    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, UiButtonKind kind, UiButtonState state) =>
-        DrawFace(spriteBatch, skin, in bounds, Fill(kind, state), state == UiButtonState.Pressed ? 1f : 0f, state == UiButtonState.Disabled ? 0f : 1f);
+    /// <summary>Draws the button in a window's skin pass, at <paramref name="opacity"/> while its window comes or goes.</summary>
+    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, UiButtonKind kind, UiButtonState state, float opacity = 1f) =>
+        DrawFace(spriteBatch, skin, in bounds, Fill(kind, state).WithAlphaFactor(opacity), state == UiButtonState.Pressed ? 1f : 0f, state == UiButtonState.Disabled ? 0f : opacity);
 
     /// <summary>
     /// Draws a button face in any <paramref name="fill"/>: a lit top edge and a bottom lip that both go as the face is
