@@ -23,12 +23,12 @@ public sealed class ChatScrollTests
         }
 
         painter.EnsureRows(Measure, 1000f);
-        state.ScrollRows = 3;
+        state.View.Scroll(3);
         state.Add(Line("newest"));
 
         painter.EnsureRows(Measure, 1000f);
 
-        state.ScrollRows.Should().Be(4);
+        state.View.ScrollRows.Should().Be(4);
     }
 
     private static ChatLine Line(string text) => new() { Channel = ChatChannel.World, SenderName = "Ann", Text = text };

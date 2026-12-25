@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
@@ -334,11 +335,11 @@ public sealed class LivingWildsTests : IDisposable
 
         wilds.DrawGround(_batch, world, world.TileSize, lights, in frame, MoonPools.Intensity(1f, 0f), steadyLights: false, still: false);
         int ground = this.Quads();
-        WildsSky noon = new(0f, 0f, 0f, 0f);
-        wilds.DrawAbove(_batch, in noon, steadyLights: false, still: false);
+        SkyFrame noon = Above(frame, night: 0f);
+        wilds.DrawAbove(_batch, in noon);
         int day = this.Quads();
-        WildsSky midnight = new(1f, 1f, 0f, 0f);
-        wilds.DrawAbove(_batch, in midnight, steadyLights: false, still: false);
+        SkyFrame midnight = Above(frame, night: 1f);
+        wilds.DrawAbove(_batch, in midnight);
         int night = this.Quads() - day + ground;
         _batch.End();
 
@@ -357,8 +358,8 @@ public sealed class LivingWildsTests : IDisposable
         _batch.Begin();
 
         wilds.DrawGround(_batch, world, world.TileSize, lights, in frame, 0.4f, steadyLights: false, still: false);
-        WildsSky noon = new(0f, 0f, 0f, 0f);
-        wilds.DrawAbove(_batch, in noon, steadyLights: false, still: false);
+        SkyFrame noon = Above(frame, night: 0f);
+        wilds.DrawAbove(_batch, in noon);
 
         this.Quads().Should().Be(0);
         lights.Should().BeEmpty();
@@ -380,9 +381,9 @@ public sealed class LivingWildsTests : IDisposable
             WildsFrame frame = Frame(centre, rich: true) with { Time = time };
             _batch.Begin();
             wilds.DrawGround(_batch, world, world.TileSize, lights, in frame, 0.4f, steadyLights: false, still: false);
-            WildsSky sky = new(1f, 1f, 0f, 0f);
-            wilds.DrawAbove(_batch, in sky, steadyLights: false, still: false);
-            wilds.CollectLights(lights, in sky, steadyLights: false);
+            SkyFrame sky = Above(frame, night: 1f);
+            wilds.DrawAbove(_batch, in sky);
+            wilds.CollectLights(lights, in sky);
             _batch.End();
         }
 
@@ -408,6 +409,10 @@ public sealed class LivingWildsTests : IDisposable
         Vector2 half = new(ViewWidth * 0.5f, ViewHeight * 0.5f);
         return new WildsFrame(1f, rich, Submerged: false, centre - half, centre + half, centre);
     }
+
+    // What moves over the ground of a frame, under a dry sky of the given night.
+    private static SkyFrame Above(in WildsFrame frame, float night) =>
+        new(frame.Time, night, night, 0f, 0f, 0f, MoonPhase.FullMoon, night, 0, frame.Rich, ReduceFlashes: false, ReduceMotion: false);
 
     private static (ChunkWorld2D World, Vector2 Centre) Ground(int tileX, int tileY)
     {

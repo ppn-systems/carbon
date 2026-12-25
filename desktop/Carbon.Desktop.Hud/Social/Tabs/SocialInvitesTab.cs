@@ -121,7 +121,7 @@ internal sealed class SocialInvitesTab : ISocialPage
             ChatLine line = _offers[offer];
             if ((accept.Contains(mouse) || decline.Contains(mouse)) && _offerRows[(offer - offers.Range.First) % CachedRows].Takes(line, frame.Seconds))
             {
-                frame.Chat.CloseOffer(line);
+                frame.Chat.Offers.Close(line);
                 _ = chatSession.TryAnswer(line.NoticeId, accept.Contains(mouse));
             }
         }

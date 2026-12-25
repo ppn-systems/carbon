@@ -8,6 +8,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Sources;
+using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
@@ -90,7 +91,7 @@ internal sealed class CodexItemUses
             }
             else
             {
-                _lines.Add(new CodexRecipeLine(0U, 0, GameText.Format("codex.recipe_or", new TextArg("station", GameText.Get(StationKey(recipe.Station))))));
+                _lines.Add(new CodexRecipeLine(0U, 0, GameText.Format("codex.recipe_or", new TextArg("station", GameText.Get(CraftingStationNames.Key(recipe.Station))))));
             }
 
             for (int i = 0; i < recipe.Ingredients.Count; i++)
@@ -153,7 +154,7 @@ internal sealed class CodexItemUses
         {
             CodexText.At(spriteBatch, font, GameText.Get("codex.recipe_header"), column.X, column.Y, column.Width, UiPalette.TextWarm);
             CodexText.At(
-                spriteBatch, font, GameText.Get(StationKey(station)), column.X, column.Y + CodexCompendiumLayout.CaptionHeight,
+                spriteBatch, font, GameText.Get(CraftingStationNames.Key(station)), column.X, column.Y + CodexCompendiumLayout.CaptionHeight,
                 column.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);
         }
 
@@ -305,15 +306,4 @@ internal sealed class CodexItemUses
         rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && entry is not null
             ? GameText.ItemName(entry.Code, entry.Name)
             : rules.GetDisplayName(itemId);
-
-    private static string StationKey(CraftingStation station) => station switch
-    {
-        CraftingStation.None => "craft.station.hand",
-        CraftingStation.Workbench => "craft.station.workbench",
-        CraftingStation.Forge => "craft.station.forge",
-        CraftingStation.Stove => "craft.station.stove",
-        CraftingStation.Alchemy => "craft.station.shrine",
-        CraftingStation.Furnace => "craft.station.furnace",
-        _ => "craft.station.generic",
-    };
 }

@@ -77,13 +77,13 @@ internal sealed class SocialModalWidget(SocialModalState state)
         if (_answerOpen != _state.OpenCount)
         {
             _answerOpen = _state.OpenCount;
-            _answersSeen = chat.AnswerCount;
+            _answersSeen = chat.Answers.Count;
             _answer = null;
         }
 
-        if (_answersSeen != chat.AnswerCount && chat.LatestAnswer is { } latest)
+        if (_answersSeen != chat.Answers.Count && chat.Answers.Latest is { } latest)
         {
-            _answersSeen = chat.AnswerCount;
+            _answersSeen = chat.Answers.Count;
             _answer = latest;
             TextFieldBuffer? accepted = latest.NoticeKind == SystemNoticeKind.FriendRequestSent ? _state.AddFriendInput
                 : latest.NoticeKind == SystemNoticeKind.GuildInviteSent ? _state.InviteMemberInput
