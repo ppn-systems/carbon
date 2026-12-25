@@ -41,7 +41,6 @@ public sealed class DesktopArchitectureTests
         "Codex/CodexCompendiumPage.cs",
         "Festivals/FestivalShopWidget.cs",
         "LuckyWheel/LuckyWheelModalWidget.cs",
-        "Repair/RepairModalWidget.cs",
         "Trade/TradeModalWidget.cs",
     ];
 

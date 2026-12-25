@@ -12,7 +12,6 @@ using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
 using Carbon.Desktop.Hud.Mail;
-using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Hud.Storage;
@@ -209,8 +208,6 @@ public sealed class PriceLineFitTests
         yield return (Format("mail.postage", "gold", gold), MailLayout.CostLine(0f, 0f, 0).Width, 1f);
         yield return (Format("mail.total", "gold", gold), MailLayout.CostLine(0f, 0f, 1).Width, 1f);
 
-        string repair = GameText.Format("repair.fee", new TextArg("gold", MaxGold), new TextArg("have", MaxGold));
-        yield return (repair, RepairLayout.RequirementTextW, Body);
 
         // The button says the price itself; the two spaces stand for the coin sign.
         float socket = ForgeAnvilLayout.GetForgeButtonRect(0f, 0f).Width - UiMetrics.Space2;

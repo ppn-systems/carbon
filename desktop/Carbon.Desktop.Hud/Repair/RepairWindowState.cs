@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Repair;
@@ -23,8 +24,8 @@ public sealed class RepairWindowState
     private readonly List<ushort> _damaged = new(PlayerInventoryLayout.TotalCapacity);
     private readonly RepairRequirement[] _heldRows = new RepairRequirement[RepairPlan.MaxRequirements];
     private RepairPlan _heldPlan;
+    private readonly UiScrollBar _scrollBar = new();
     private int _selectedSlot = -1;
-    private int _scrollOffset;
 
     /// <summary>Gets the venue the window is open for, or <see cref="RepairVenue.None"/> when it is closed.</summary>
     public RepairVenue Venue { get; private set; }
@@ -40,7 +41,7 @@ public sealed class RepairWindowState
     public void Open(RepairVenue venue)
     {
         this.Venue = venue;
-        _scrollOffset = 0;
+        _ = this.Range.MoveTo(0);
     }
 
     /// <summary>Closes the window.</summary>
@@ -55,7 +56,8 @@ public sealed class RepairWindowState
     {
         this.Venue = source.Venue;
         _selectedSlot = source._selectedSlot;
-        _scrollOffset = source._scrollOffset;
+        this.Range.Resize(source.Range.Total, RepairLayout.MaxRows);
+        _ = this.Range.MoveTo(source.Range.First);
         _heldPlan = source._heldPlan;
         Array.Copy(source._heldRows, _heldRows, _heldRows.Length);
     }
@@ -91,26 +93,19 @@ public sealed class RepairWindowState
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
-        RepairPlan.CollectDamaged(world.Items.Rules.Repair, slots, _damaged);
-        if (RepairLayout.ScrollUpRect(ox, oy).Contains(mouse))
+        this.Collect(world.Items.Rules.Repair, slots);
+        if (_scrollBar.HandlePointer(RepairLayout.ScrollTrack(ox, oy), this.Range, mouse, pressed: true, down: true))
         {
-            _scrollOffset = Math.Max(0, _scrollOffset - 1);
             return RepairTarget.Consumed;
         }
 
-        if (RepairLayout.ScrollDownRect(ox, oy).Contains(mouse))
+        for (int i = this.Range.First; i < this.Range.First + RepairLayout.MaxRows && i < _damaged.Count; i++)
         {
-            _scrollOffset = Math.Min(Math.Max(0, _damaged.Count - RepairLayout.MaxRows), _scrollOffset + 1);
-            return RepairTarget.Consumed;
-        }
-
-        for (int i = 0; i < RepairLayout.MaxRows && _scrollOffset + i < _damaged.Count; i++)
-        {
-            if (RepairLayout.ItemRow(ox, oy, i).Contains(mouse))
+            if (RepairLayout.ItemRowRect(ox, oy, i - this.Range.First).Contains(mouse))
             {
                 if (!this.Vfx.IsActive)
                 {
-                    _selectedSlot = _damaged[_scrollOffset + i];
+                    _selectedSlot = _damaged[i];
                 }
 
                 return RepairTarget.Consumed;
@@ -118,6 +113,19 @@ public sealed class RepairWindowState
         }
 
         return RepairTarget.None;
+    }
+
+    /// <summary>Scrolls the list by <paramref name="notches"/> rows; down is positive.</summary>
+    public void Scroll(int notches) => _ = this.Range.Step(notches);
+
+    /// <summary>Follows a held scroll bar.</summary>
+    public void Drag(Vector2 mouse, int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
+        if (_scrollBar.IsDragging)
+        {
+            _ = _scrollBar.HandlePointer(RepairLayout.ScrollTrack(ox, oy), this.Range, mouse, pressed: false, down: true);
+        }
     }
 
     /// <summary>
@@ -186,8 +194,11 @@ public sealed class RepairWindowState
     /// <summary>Gets the damaged items listed, equipped first, as of the last plan.</summary>
     internal IReadOnlyList<ushort> Damaged => _damaged;
 
-    /// <summary>Gets the first listed row.</summary>
-    internal int ScrollOffset => _scrollOffset;
+    /// <summary>Gets how far the list is scrolled.</summary>
+    internal ScrollRange Range { get; } = new();
+
+    /// <summary>Gets the slot of the item the window shows, or <c>-1</c>.</summary>
+    internal int SelectedSlot => _selectedSlot;
 
     /// <summary>Gets the plan the animation plays (see <see cref="Hold"/>) while it plays.</summary>
     /// <param name="rows">Receives the held plan's requirements.</param>
@@ -205,13 +216,18 @@ public sealed class RepairWindowState
         return true;
     }
 
+    private void Collect(RepairTable table, ReadOnlySpan<ItemSlot> slots)
+    {
+        RepairPlan.CollectDamaged(table, slots, _damaged);
+        this.Range.Resize(_damaged.Count, RepairLayout.MaxRows);
+    }
+
     // The plan of the selected item (the first damaged one when nothing valid is selected).
     internal RepairPlan BuildPlan(IWorldInventoryView inventory, IWorldEconomyView economy, Span<ItemSlot> slots, Span<RepairRequirement> rows, bool partial)
     {
         inventory.CopyInventorySlots(slots);
         RepairTable table = inventory.Items.Rules.Repair;
-        RepairPlan.CollectDamaged(table, slots, _damaged);
-        _scrollOffset = Math.Min(_scrollOffset, Math.Max(0, _damaged.Count - RepairLayout.MaxRows));
+        this.Collect(table, slots);
         if ((_selectedSlot < 0 || !this.Vfx.IsActive) && (_selectedSlot < 0 || !_damaged.Contains((ushort)_selectedSlot)))
         {
             _selectedSlot = _damaged.Count > 0 ? _damaged[0] : -1;

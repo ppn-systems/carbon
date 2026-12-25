@@ -35,6 +35,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
@@ -211,6 +212,27 @@ public sealed class WindowAllocationTests : IDisposable
             _forge.DrawCard(in frame);
             _sprites.End();
         }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void Repair_WithAHoveredRow_AllocatesNothing()
+    {
+        using InventorySlotChanged change = new() { SlotIndex = 0, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
+        this.Private<InventorySession>("_inventory").OnSlotChanged(change);
+        RepairModalWidget repair = new();
+        RepairWindowState state = new();
+        state.Open(RepairVenue.Station);
+        (float ox, float oy) = RepairLayout.Origin(Width, Height);
+        RectangleF row = RepairLayout.ItemRowRect(ox, oy, 0);
+        Vector2 mouse = CraftingModalLayout.Center(in row);
+        _fonts ??= new GameFontSet(_font);
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = this.Frame(mouse);
+            repair.Render(in frame, state, _world, pointerDown: false);
+        }).Should().Be(0L);
+        state.SelectedSlot.Should().Be(0, "the damaged sword is shown");
     }
 
     [Theory]

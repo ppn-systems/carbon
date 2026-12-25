@@ -67,6 +67,8 @@ internal sealed class ForgeGearList
                 targets.Add(rect);
             }
         }
+
+        ScrollBarFocus.AddPages(targets, GetScrollTrackRect(ox, oy), _range);
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, int chosen, float ox, float oy, Vector2? mouse)

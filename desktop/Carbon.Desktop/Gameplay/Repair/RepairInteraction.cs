@@ -23,14 +23,19 @@ namespace Carbon.Desktop.Gameplay.Repair;
 /// <param name="ui">The UI scale the window is drawn at (clicks are mapped onto its canvas).</param>
 internal sealed class RepairInteraction(IWorldSession session, HudUiState hud, DesktopOptions options, UiScaleState ui)
 {
+    // Long enough for the window to have faded in before a screenshot is taken.
+    private const int CaptureSettleFrames = 20;
+
     private readonly UiScaleState _ui = ui ?? throw new ArgumentNullException(nameof(ui));
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudUiState _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
-    private bool _captureOpened;
+
+    private int _openedFrame;
 
     /// <summary>Gets whether a screenshot should wait for the repair window (up to <paramref name="frame"/> 150).</summary>
-    public bool IsCaptureWaiting(int frame) => _options.OpenRepair != RepairVenue.None && !_captureOpened && frame < 150;
+    public bool IsCaptureWaiting(int frame) =>
+        _options.OpenRepair != RepairVenue.None && frame < (_openedFrame == 0 ? 150 : _openedFrame + CaptureSettleFrames);
 
     /// <summary>Opens the window at a player station, or closes it when it is open (the <c>N</c> key).</summary>
     public void Toggle()
@@ -54,9 +59,9 @@ internal sealed class RepairInteraction(IWorldSession session, HudUiState hud, D
     /// <summary>Advances the animation; a screenshot run opens the window (and its preview) once the world is in.</summary>
     public void Update(float dt, int frame)
     {
-        if (_options.OpenRepair != RepairVenue.None && !_captureOpened && frame >= 30)
+        if (_options.OpenRepair != RepairVenue.None && _openedFrame == 0 && frame >= 30)
         {
-            _captureOpened = true;
+            _openedFrame = frame;
             this.Open(_options.OpenRepair);
             this.StartPreview();
         }

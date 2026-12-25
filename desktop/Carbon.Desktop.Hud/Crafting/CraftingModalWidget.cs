@@ -211,6 +211,7 @@ internal sealed class CraftingModalWidget
             }
         }
 
+        ScrollBarFocus.AddPages(targets, GetScrollTrackRect(in layout), _list.Range);
         if (this.TryGetSelected(world, out CraftingRecipe? selected))
         {
             _pane.CollectFocus(targets, in layout, selected);
