@@ -182,6 +182,10 @@ public sealed partial class WorldMessageStreamTests
             {
                 State(world, Ada).Quest = new CharacterQuest(quest, Accepted: false, Progress: 0L, Hidden: false);
                 this.Sink.Note("quest accept", world.TryAcceptQuest(Ada));
+
+                // A tower or rift quest reads the stored best on the thread pool, which advances the quest it finds: it
+                // ends before the script writes the progress over it.
+                await world.QuestBestRead.ConfigureAwait(true);
                 this.Sink.Note("turn in early", world.TryTurnInQuest(Ada, 0UL));
                 State(world, Ada).Quest = State(world, Ada).Quest with { Progress = chain[quest].Count };
                 ValueTask<WorldMutationOutcome> turnIn = world.SubmitQuestTurnInAsync(Ada, 0UL);
@@ -202,6 +206,7 @@ public sealed partial class WorldMessageStreamTests
                 ValueTask<WorldMutationOutcome> track = world.SubmitQuestTrackAsync(Ada, true);
                 Step(1);
                 this.Sink.Note("queued quest", await accept.ConfigureAwait(true), await track.ConfigureAwait(true));
+                await world.QuestBestRead.ConfigureAwait(true);
             }
 
             // A kill quest advanced by real kills, shared by the party.
