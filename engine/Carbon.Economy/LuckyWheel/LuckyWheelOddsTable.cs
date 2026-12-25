@@ -47,10 +47,6 @@ public sealed class LuckyWheelOddsTable
         return _weights[wedgeIndex];
     }
 
-    /// <summary>Returns the exact roll probability (<c>0..1</c>) of <paramref name="wedgeIndex"/>.</summary>
-    internal double GetProbability(int wedgeIndex) =>
-        this.TotalWeight > 0 ? (double)this.GetWeight(wedgeIndex) / this.TotalWeight : 0d;
-
     /// <summary>
     /// Selects the <see cref="LuckyWheelWedge"/> from <paramref name="wheel"/> corresponding to a uniform weighted roll
     /// in <c>[0, <see cref="TotalWeight"/>)</c> without allocating.

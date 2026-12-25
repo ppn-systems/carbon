@@ -2,7 +2,6 @@
 
 using System;
 using System.Linq;
-using System.Reflection;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -22,8 +21,8 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Achievements;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -73,7 +72,8 @@ public sealed class AchievementWorldTests
         int ty = (int)MathF.Floor(hero.PositionY / 32f);
         world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureKind.BountyBoard);
 
-        WorldBountyOutcome accepted = await world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Accept, 0, tx, ty);
+        WorldBountyOutcome accepted = await BountyRequests.AnswerAsync(
+            world, world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Accept, 0, tx, ty));
         accepted.Status.Should().Be(OpStatus.Ok);
         for (int i = 0; i < accepted.Entries[0].RequiredCount; i++)
         {
@@ -81,7 +81,7 @@ public sealed class AchievementWorldTests
             ((WorldBountyCoordinator)world.Bounties).OnMonsterKilledLocked(hunter!, accepted.Entries[0].TargetId, accepted.DayNumber);
         }
 
-        (await world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Claim, 0, tx, ty)).Status.Should().Be(OpStatus.Ok);
+        (await BountyRequests.AnswerAsync(world, world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Claim, 0, tx, ty))).Status.Should().Be(OpStatus.Ok);
 
         (await achievements.CountAsync(hero.Id, AchievementCounter.Bounties)).Should().Be(1U);
     }
@@ -93,10 +93,8 @@ public sealed class AchievementWorldTests
         (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements);
         await world.WaitForCodexHydrationAsync();
         world.Players.TryGetByConnection(Conn, out PlayerState? player).Should().BeTrue();
-        WorldCodexCoordinator codex = (WorldCodexCoordinator)typeof(AuthoritativeWorld)
-            .GetField("_codex", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
-        MonsterCatalog monsters = (MonsterCatalog)typeof(AuthoritativeWorld)
-            .GetField("_creatureCatalog", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
+        WorldCodexCoordinator codex = WorldProbe.Codex(world);
+        MonsterCatalog monsters = WorldProbe.Creatures(world);
         ushort boss = monsters.Definitions.ToArray().First(m => m.IsBoss).ArchetypeId;
 
         codex.RecordMonsterKillLocked(player!, boss);
@@ -114,15 +112,10 @@ public sealed class AchievementWorldTests
 
     private static (AuthoritativeWorld World, CharacterRecord Hero) Enter(AchievementProbe achievements, BountyService? bounties = null)
     {
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1UL));
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            Entropy = TestGameplayEntropy.Create(1UL),
+        });
         if (bounties is not null)
         {
             world.BountyCoordinator.SetBountyService(bounties);

@@ -27,6 +27,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -62,14 +63,15 @@ public sealed class ConfigSyncLiveTests
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
             HostRuntimeOptions hostOptions = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
-            AuthoritativeWorld world = new(
-                hostOptions.WorldSeed,
-                hostOptions.TileSize,
-                hostOptions.Frequency,
-                hostOptions.TickRate,
-                new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
-                characters,
-                outboundSink);
+            AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
+            {
+                WorldSeed = hostOptions.WorldSeed,
+                TileSize = hostOptions.TileSize,
+                Frequency = hostOptions.Frequency,
+                TickRate = hostOptions.TickRate,
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
+                CharacterStore = characters,
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             GameConfigStore config = GameConfigStore.Load(configDir);

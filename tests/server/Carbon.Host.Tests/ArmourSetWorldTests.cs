@@ -15,6 +15,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -44,9 +45,12 @@ public sealed class ArmourSetWorldTests
             DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "wearer", "WEARER", Bytes32.Zero, [2], now, false)).ConfigureAwait(false);
-            AuthoritativeWorld world = new(
-                1337UL, 32f, 0.0008f, 30, new SqlChunkDeltaStore(new SqliteDatabase(factory)), characters,
-                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(), entropy: TestGameplayEntropy.Create(1337UL));
+            AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            {
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                CharacterStore = characters,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
 
             ItemRules rules = ItemRules.LoadShippedDefaults();

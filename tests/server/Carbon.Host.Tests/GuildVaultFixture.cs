@@ -24,8 +24,8 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -100,20 +100,11 @@ internal sealed class GuildVaultFixture : IDisposable
         return f;
     }
 
-    public WorldDirectory NewDirectory() => new(this.Catalog(), template => new AuthoritativeWorldDependencies
+    public WorldDirectory NewDirectory() => new(this.Catalog(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
     {
-        WorldId = template.WorldId,
-        WorldKind = template.WorldKind,
-        GeneratorKind = template.GeneratorKind,
-        WorldSeed = template.WorldSeed,
-        TileSize = template.TileSize,
-        Frequency = template.Frequency,
-        TickRate = 30,
         ChunkDeltaStore = this.Stores.ChunkDeltas,
         CharacterStore = this.Characters,
-        OutboundSink = new NullOutboundSink(),
         Economy = this.Economy,
-        Logger = NullLogger.Instance,
     });
 
     // Skyhaven is a town hub, where no duel starts; the duel rule is checked with the hub marked as an ordinary world.

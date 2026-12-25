@@ -3,6 +3,7 @@
 - **Date**: 2026-12-24
 - **Status**: Accepted
 - **Amends**: [ADR-007](ADR-007-ddd-solid-and-mmorpg-systems-hardening.md) — phần chia `AuthoritativeWorld` thành các file `partial`
+- **Amended by**: [ADR-130](ADR-130-the-world-lends-itself-to-nobody.md) (D2, D3)
 - **Builds on**: [ADR-017](ADR-017-tick-queued-world-commands.md), [ADR-043](ADR-043-pooled-outbound-packets.md)
 - **Scope**: `engine/`, `server/`, `desktop/`, `tests/`
 

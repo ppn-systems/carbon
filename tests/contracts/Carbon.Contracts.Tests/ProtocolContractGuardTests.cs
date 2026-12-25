@@ -357,7 +357,7 @@ public sealed class ProtocolContractGuardTests
         Assert.False(AbilityInputEncoding.TryDecodeSkill(2, out _));
         Assert.True(AbilityInputEncoding.TryDecodePlayerProjectileCast(AbilityInputEncoding.EncodePlayerProjectileCast(6), out byte pProj));
         Assert.Equal((byte)6, pProj);
-        Assert.True(AbilityInputEncoding.TryDecodeMonsterProjectileCast(AbilityInputEncoding.EncodeMonsterProjectileCast(5), out byte mProj));
+        Assert.True(AbilityInputEncoding.TryDecodeMonsterProjectileCast(AbilityInputEncoding.MonsterProjectileCastOffset + 5, out byte mProj));
         Assert.Equal((byte)5, mProj);
         Assert.Equal((byte)8, (byte)OpStatus.EnhancementFailed);
 

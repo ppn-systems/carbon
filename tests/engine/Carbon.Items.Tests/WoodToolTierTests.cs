@@ -94,7 +94,7 @@ public sealed class WoodToolTierTests
 
         DerivedCharacterStats withWood = StatsHolding(wood);
         DerivedCharacterStats withCopper = StatsHolding(copper);
-        DerivedCharacterStats bare = CharacterStatCalculator.Compute(s_rules, s_progression, 1, new InventoryContainer(PlayerInventoryLayout.TotalCapacity), 0, null);
+        DerivedCharacterStats bare = CharacterStatCalculator.Compute(s_rules, s_progression, new InventoryContainer(PlayerInventoryLayout.TotalCapacity), 0, null);
 
         withWood.AttackSpeedMultiplier.Should().BeGreaterThan(withCopper.AttackSpeedMultiplier, "the wood sword is a fast, light blade");
         withCopper.AttackSpeedMultiplier.Should().Be(bare.AttackSpeedMultiplier, "only the wood sword adds swing speed");
@@ -114,6 +114,6 @@ public sealed class WoodToolTierTests
     {
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
         inventory.SetSlot(0, new ItemSlot(weapon.Id, 1, 0, weapon.MaxDurability));
-        return CharacterStatCalculator.Compute(s_rules, s_progression, 1, inventory, 0, null);
+        return CharacterStatCalculator.Compute(s_rules, s_progression, inventory, 0, null);
     }
 }

@@ -20,6 +20,7 @@ using Carbon.Items.Serialization;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -125,9 +126,12 @@ public sealed class ClasslessStartTests : IDisposable
 
     private async Task<AuthoritativeWorld> CreateWorldAsync()
     {
-        AuthoritativeWorld world = new(
-            1337UL, 32f, 0.0008f, 30, new SqlChunkDeltaStore(new SqliteDatabase(_factory)), _characters, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1337UL));
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_factory)),
+            CharacterStore = _characters,
+            Entropy = TestGameplayEntropy.Create(1337UL),
+        });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         return world;
     }

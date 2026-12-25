@@ -41,15 +41,10 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             LockProbingOutboundSink sink = new();
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = 30,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                OutboundSink = sink,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -107,15 +102,10 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
             SqliteCharacterStore characters = new(factory);
             SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = 30,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                OutboundSink = new NullOutboundSink(),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);

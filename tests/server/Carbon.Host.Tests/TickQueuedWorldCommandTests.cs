@@ -22,6 +22,7 @@ using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Progression.Serialization;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -273,15 +274,13 @@ public sealed class TickQueuedWorldCommandTests
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "queuer", "QUEUER", Bytes32.Zero, [2], now, false)).ConfigureAwait(false);
 
-            AuthoritativeWorld world = new(
-                Seed,
-                32f,
-                0.0008f,
-                30,
-                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                characters,
-                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-                entropy: TestGameplayEntropy.Create(1337UL));
+            AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            {
+                WorldSeed = Seed,
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                CharacterStore = characters,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
 
             (int tx, int ty) = FindDestructibleProp(world);

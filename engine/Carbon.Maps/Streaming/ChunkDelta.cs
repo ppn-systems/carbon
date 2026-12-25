@@ -206,7 +206,7 @@ public sealed class ChunkDelta
     public void SetChest(int localX, int localY, ChestState? state)
     {
         int key = ToLocalIndex(localX, localY);
-        if (state is null || (state.IsEmpty && state.FilledAtUnixMs == 0L))
+        if (state is null || state.IsBlank)
         {
             _ = _chests.Remove(key);
         }
@@ -252,9 +252,6 @@ public sealed class ChunkDelta
 
     /// <summary>Gets the local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
     public ReadOnlySet<int> NoRoofTiles => _noRoofView;
-
-    /// <summary>Gets whether the tile at local coordinates is marked as a no-roof zone.</summary>
-    internal bool IsNoRoof(int localX, int localY) => _noRoof.Contains(ToLocalIndex(localX, localY));
 
     /// <summary>Marks or clears a tile as a no-roof zone within this chunk delta.</summary>
     public void SetNoRoof(int localX, int localY, bool noRoof)
@@ -584,7 +581,11 @@ public sealed class ChunkDelta
             int index = chunk.FindPropIndexAt(kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits);
             if (index >= 0)
             {
-                chunk.SetProp(index, chunk.Props[index] with { Destructibility = kvp.Value, GrowthStage = this.GrowthStageAt(kvp.Key) });
+                MapProp prop = chunk.Props[index];
+                TreeGrowthStage stage = this.GrowthStageAt(kvp.Key);
+                chunk.SetProp(index, kvp.Value.IsRemainderOnly
+                    ? prop.WithRemaining(kvp.Value.CurrentDurability, kvp.Value.IsDestroyed, stage)
+                    : prop with { Destructibility = kvp.Value, GrowthStage = stage });
             }
         }
 

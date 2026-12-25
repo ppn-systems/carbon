@@ -15,6 +15,7 @@ namespace Carbon.Architecture.Tests;
 /// <summary>
 /// ADR-111: a world feature is a class of its own. The list of partial files of <c>AuthoritativeWorld</c> may only
 /// shrink (D8), and a class in a feature folder never holds the world or the world directory (D3).
+/// ADR-130: the world lends itself to nobody, so what still ties features to it is counted, and the counts only shrink.
 /// </summary>
 public sealed class WorldCompositionTests
 {
@@ -33,6 +34,80 @@ public sealed class WorldCompositionTests
     /// May only shrink.
     /// </summary>
     private static readonly string[] s_worldHolders = [WorldFolder + "/FastTravel/WorldFastTravelRouter.cs"];
+
+    /// <summary>Interfaces <c>AuthoritativeWorld</c> implements. May only shrink (ADR-130 D4).</summary>
+    private const int WorldInterfaces = 49;
+
+    /// <summary>Times a constructor of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
+    private const int WorldPassesItself = 168;
+
+    /// <summary>
+    /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'
+    /// one-file partials are not splits. A number may only shrink, and a type of one file leaves the table (ADR-130 D4).
+    /// The world's own files are listed by name above.
+    /// </summary>
+    private static readonly SortedDictionary<string, int> s_splitTypes = new(StringComparer.Ordinal)
+    {
+        ["GuildWarService"] = 2,
+        ["HeldCharacterSettlement"] = 2,
+        ["IdentityHandlers"] = 2,
+        ["MailService"] = 2,
+        ["SocialService"] = 2,
+        ["EntityHandlers"] = 3,
+        ["PartyService"] = 3,
+        ["SettlementNpcSpawner"] = 3,
+        ["ItemHandlers"] = 7,
+        ["WorldDirectory"] = 12,
+        ["WorldOutboundSink"] = 24,
+    };
+
+    [Fact]
+    public void AuthoritativeWorld_Interfaces_ShouldOnlyShrink() =>
+        CountWorldInterfaces(SourceFiles(WorldFolder).Select(File.ReadAllText)).Should().Be(
+            WorldInterfaces,
+            "a feature takes the class that owns what it needs (ADR-130 D1); after removing an interface, lower the number");
+
+    [Fact]
+    public void AuthoritativeWorld_Constructor_ShouldPassItselfOnLessAndLess() =>
+        SourceFiles(WorldFolder).Sum(file => CountPassedThis(File.ReadAllText(file))).Should().Be(
+            WorldPassesItself,
+            "the world is no dependency of a feature (ADR-130 D1); after removing one, lower the number");
+
+    [Fact]
+    public void SplitTypes_UnderServer_ShouldOnlyShrink()
+    {
+        Dictionary<string, int> found = CountSplitTypes(SourceFiles("server").Select(File.ReadAllText));
+        found.Remove("AuthoritativeWorld");
+
+        Violations.ShouldBeEmpty(
+            found.OrderBy(type => type.Key, StringComparer.Ordinal)
+                .Where(type => type.Value != s_splitTypes.GetValueOrDefault(type.Key))
+                .Select(type => $"{type.Key}: {type.Value} files, listed {s_splitTypes.GetValueOrDefault(type.Key)}")
+                .Concat(s_splitTypes.Keys.Except(found.Keys, StringComparer.Ordinal).Select(name => $"{name}: no longer split")),
+            "more partial files are not a split (ADR-130 D4): make a class; after removing a file, lower the number");
+    }
+
+    [Fact]
+    public void WorldInterfaceRule_WhenTwoFilesDeclareTheWorld_CountsBothBaseLists() =>
+        CountWorldInterfaces(
+            [
+                "public sealed partial class AuthoritativeWorld : IDisposable, IWorldClock { }",
+                "public sealed partial class AuthoritativeWorld : Abstractions.IRain { }",
+                "public sealed class Other : IRain { }",
+            ]).Should().Be(3);
+
+    [Theory]
+    [InlineData("class AuthoritativeWorld { AuthoritativeWorld() { _a = new A(this, this.Size); } }", 1)]
+    [InlineData("class AuthoritativeWorld { AuthoritativeWorld() { _a = new A(x => this.Do(x), this) { Owner = this }; } }", 2)]
+    [InlineData("class AuthoritativeWorld { void Later() => Use(this); }", 0)]
+    [InlineData("class Other { Other() => Use(this); }", 0)]
+    public void PassedThisRule_CountsOnlyWhatTheConstructorHandsOut(string source, int expected) =>
+        CountPassedThis(source).Should().Be(expected);
+
+    [Fact]
+    public void SplitTypeRule_CountsFilesNotDeclarations() =>
+        CountSplitTypes(["partial class A { } partial class A { }", "partial record struct A { }", "partial class B { }", "class C { }"])
+            .Should().Equal(new Dictionary<string, int> { ["A"] = 2 });
 
     [Fact]
     public void AuthoritativeWorld_PartialFiles_ShouldBeExactlyTheListedOnes()
@@ -79,6 +154,36 @@ public sealed class WorldCompositionTests
         DeclaresPartialWorld("public sealed partial class AuthoritativeWorld { }").Should().BeTrue();
         DeclaresPartialWorld("internal sealed class AuthoritativeWorldDependencies { }").Should().BeFalse();
     }
+
+    private static IEnumerable<ClassDeclarationSyntax> WorldDeclarations(string source) =>
+        CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()
+            .OfType<ClassDeclarationSyntax>()
+            .Where(type => type.Identifier.ValueText == "AuthoritativeWorld");
+
+    private static int CountWorldInterfaces(IEnumerable<string> sources) =>
+        sources.SelectMany(WorldDeclarations)
+            .SelectMany(type => type.BaseList?.Types ?? default)
+            .Select(type => type.Type.DescendantNodesAndSelf().OfType<SimpleNameSyntax>().Last().Identifier.ValueText)
+            .Where(name => name is ['I', _, ..] && char.IsUpper(name[1]))
+            .Distinct(StringComparer.Ordinal)
+            .Count();
+
+    /// <summary><c>this</c> as a value in a constructor: not the <c>this.</c> in front of a member.</summary>
+    private static int CountPassedThis(string source) =>
+        WorldDeclarations(source)
+            .SelectMany(type => type.Members.OfType<ConstructorDeclarationSyntax>())
+            .SelectMany(constructor => constructor.DescendantNodes().OfType<ThisExpressionSyntax>())
+            .Count(self => self.Parent is not MemberAccessExpressionSyntax);
+
+    private static Dictionary<string, int> CountSplitTypes(IEnumerable<string> sources) =>
+        sources.SelectMany(source => CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()
+                .OfType<TypeDeclarationSyntax>()
+                .Where(type => type.Modifiers.Any(SyntaxKind.PartialKeyword))
+                .Select(type => type.Identifier.ValueText)
+                .Distinct(StringComparer.Ordinal))
+            .GroupBy(name => name, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 
     private static IEnumerable<string> SourceFiles(string relativeDirectory) =>
         Directory.EnumerateFiles(Path.Combine(RepositoryLayout.Root, relativeDirectory), "*.cs", SearchOption.AllDirectories)

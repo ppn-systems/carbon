@@ -195,6 +195,9 @@ public static class Program
             Weather = gameData.Weather,
             Quests = gameData.Quests,
             Doors = doors,
+            Time = TimeProvider.System,
+            // As before this was passed: regrowth at boot follows the shipped rules; a hot reload applies the served ones.
+            PropRegrowth = Carbon.Maps.Props.Growth.PropRegrowthRules.LoadEmbedded(),
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {

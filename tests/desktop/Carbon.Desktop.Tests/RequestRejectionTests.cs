@@ -35,6 +35,7 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -260,14 +261,15 @@ public sealed class RequestRejectionTests
             WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions options = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
-            AuthoritativeWorld world = new(
-                options.WorldSeed,
-                options.TileSize,
-                options.Frequency,
-                options.TickRate,
-                new SqlChunkDeltaStore(new SqliteDatabase(database)),
-                characters,
-                sink);
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                WorldSeed = options.WorldSeed,
+                TileSize = options.TileSize,
+                Frequency = options.Frequency,
+                TickRate = options.TickRate,
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
+                CharacterStore = characters,
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
             NetworkApplication app = Startup.Build(options, auth, world, registry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(false);

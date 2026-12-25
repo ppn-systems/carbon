@@ -22,6 +22,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -67,7 +68,7 @@ public sealed class SurvivalBootstrapWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            (AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, (int X, int Y) spawnTile) =
+            (AuthoritativeWorld world, RecordingOutboundSink sink, (int X, int Y) spawnTile) =
                 await EnterFreshCharacterAsync(factory).ConfigureAwait(true);
             ChunkWorld2D mirror = new(new ProceduralWorldGenerator(Seed), TileSize, 0.0008f);
 
@@ -122,7 +123,7 @@ public sealed class SurvivalBootstrapWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            (AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, (int X, int Y) spawnTile) =
+            (AuthoritativeWorld world, RecordingOutboundSink sink, (int X, int Y) spawnTile) =
                 await EnterFreshCharacterAsync(factory).ConfigureAwait(true);
             ChunkWorld2D mirror = new(new ProceduralWorldGenerator(Seed), TileSize, 0.0008f);
             ItemCatalog items = world.ItemRules.ItemCatalog;
@@ -177,10 +178,10 @@ public sealed class SurvivalBootstrapWorldTests
 
             ushort pickSlot = Inventory(world).Single(s => s.Slot.ItemId == pickaxe).SlotIndex;
             world.TrySelectHotbarSlot(Connection, (byte)pickSlot).Should().Be(OpStatus.Ok);
-            int stoneBefore = Count(world, StarterGameCatalog.StoneChunk);
+            int stoneBefore = Count(world, TestItemIds.StoneChunk);
             StrikeUntilGone(world, boulder).Should().BePositive("the wood pickaxe mines a boulder");
             PickUpNewLoot(world, sink);
-            Count(world, StarterGameCatalog.StoneChunk).Should().BeGreaterThan(stoneBefore, "a mined boulder drops stone for the stone tier");
+            Count(world, TestItemIds.StoneChunk).Should().BeGreaterThan(stoneBefore, "a mined boulder drops stone for the stone tier");
         }
         finally
         {
@@ -193,15 +194,24 @@ public sealed class SurvivalBootstrapWorldTests
     }
 
     /// <summary>Creates a fresh character the way the CharacterCreate handler does (at the world spawn) and enters it.</summary>
-    private static async Task<(AuthoritativeWorld World, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink, (int X, int Y) SpawnTile)> EnterFreshCharacterAsync(SqliteConnectionFactory factory)
+    private static async Task<(AuthoritativeWorld World, RecordingOutboundSink Sink, (int X, int Y) SpawnTile)> EnterFreshCharacterAsync(SqliteConnectionFactory factory)
     {
         await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
         SqliteAccountStore accounts = new(factory);
         SqliteCharacterStore characters = new(factory);
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         Carbon.Creatures.CreatureContent noWildMonsters = Carbon.Creatures.CreatureContent.LoadDefault();
         noWildMonsters.Spawning.SafeZoneRadius = 1_000_000f;
-        AuthoritativeWorld world = new(Seed, TileSize, 0.0008f, 30, new SqlChunkDeltaStore(new SqliteDatabase(factory)), characters, sink, creatures: noWildMonsters, entropy: TestGameplayEntropy.Create(Seed), propRegrowth: s_regrowth);
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            WorldSeed = Seed,
+            TileSize = TileSize,
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+            CharacterStore = characters,
+            Creatures = noWildMonsters,
+            Entropy = TestGameplayEntropy.Create(Seed),
+            PropRegrowth = s_regrowth,
+        });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
         Vector2 spawn = world.DefaultSpawnWorldPosition;
@@ -249,7 +259,7 @@ public sealed class SurvivalBootstrapWorldTests
     }
 
     /// <summary>Steers the character toward <paramref name="target"/>, using <paramref name="navWorld"/> A* waypoints when provided.</summary>
-    private static void WalkTo(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, Vector2 target, float stopDistance = TileSize, ChunkWorld2D? navWorld = null)
+    private static void WalkTo(AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 target, float stopDistance = TileSize, ChunkWorld2D? navWorld = null)
     {
         if (navWorld is not null)
         {
@@ -297,7 +307,7 @@ public sealed class SurvivalBootstrapWorldTests
         return null;
     }
 
-    private static void WalkToDirect(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, Vector2 target, float stopDistance, bool jumpOnStart = false)
+    private static void WalkToDirect(AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 target, float stopDistance, bool jumpOnStart = false)
     {
         uint clientTick = 1U;
         Vector2 lastCheckPos = default;
@@ -391,7 +401,7 @@ public sealed class SurvivalBootstrapWorldTests
         throw new InvalidOperationException($"the prop at {tile} never broke");
     }
 
-    private static void PickUpNewLoot(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink)
+    private static void PickUpNewLoot(AuthoritativeWorld world, RecordingOutboundSink sink)
     {
         world.StepFixedTick();
         ulong[] loot = [.. sink.Spawns

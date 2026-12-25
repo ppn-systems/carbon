@@ -169,9 +169,9 @@ public sealed class RaceCatalogTests
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         ItemRules rules = ItemRules.LoadShippedDefaults();
 
-        DerivedCharacterStats plain = CharacterStatCalculator.Compute(rules, progression, 1, bag, 0, null);
-        DerivedCharacterStats raced = CharacterStatCalculator.Compute(rules, progression, 1, bag, 0, null, sturdy);
-        DerivedCharacterStats human = CharacterStatCalculator.Compute(rules, progression, 1, bag, 0, null, s_shipped.FindRace(1)!.StatModifiers);
+        DerivedCharacterStats plain = CharacterStatCalculator.Compute(rules, progression, bag, 0, null);
+        DerivedCharacterStats raced = CharacterStatCalculator.Compute(rules, progression, bag, 0, null, sturdy);
+        DerivedCharacterStats human = CharacterStatCalculator.Compute(rules, progression, bag, 0, null, s_shipped.FindRace(1)!.StatModifiers);
 
         raced.MaxHealth.Should().Be(plain.MaxHealth + 25f);
         raced.Defense.Should().Be(plain.Defense - 1f, "a race may also lower a stat");

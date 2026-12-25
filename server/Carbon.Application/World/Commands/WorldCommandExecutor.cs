@@ -52,7 +52,8 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.DestroyInventoryItem or WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or
         WorldCommandKind.SocketItem or WorldCommandKind.SeasonExchange or WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
         WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or WorldCommandKind.QuestTurnIn or
-        WorldCommandKind.FarmPlant or WorldCommandKind.FarmWater or WorldCommandKind.FarmHarvest or WorldCommandKind.FarmClear;
+        WorldCommandKind.FarmPlant or WorldCommandKind.FarmWater or WorldCommandKind.FarmHarvest or WorldCommandKind.FarmClear or
+        WorldCommandKind.BountyClaim;
 
     // Commands that move an item between the character and the ground or a structure, which are saved apart from it.
     private static bool LeavesCharacter(WorldCommandKind kind) => kind is
@@ -62,8 +63,14 @@ internal sealed class WorldCommandExecutor
     private WorldMutationOutcome Farm(WorldCommand command, FarmActionKind action) =>
         new(_handlers.TryFarmAction(command.ConnectionId, action, command.TileX, command.TileY), 0);
 
+    private WorldMutationOutcome Bounty(WorldCommand command, BountyActionKind action) =>
+        new(_handlers.TryBountyAction(command.ConnectionId, action, (byte)command.Arg0, command.TileX, command.TileY, command.Arg2), 0);
+
     private WorldMutationOutcome Run(WorldCommand command) => command.Kind switch
     {
+        WorldCommandKind.BountyAccept => this.Bounty(command, BountyActionKind.Accept),
+        WorldCommandKind.BountyAbandon => this.Bounty(command, BountyActionKind.Abandon),
+        WorldCommandKind.BountyClaim => this.Bounty(command, BountyActionKind.Claim),
         WorldCommandKind.ShrinePray => new(_handlers.TryPray(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.WaystoneRename => command.Payload is string name
             ? new(_handlers.TryRenameWaystone(command.ConnectionId, command.TileX, command.TileY, name), 0)

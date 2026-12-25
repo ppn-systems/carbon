@@ -84,7 +84,7 @@ internal sealed class CombatModel
     /// <param name="loadout">Character.</param>
     /// <returns>Stats.</returns>
     public DerivedCharacterStats Stats(CharacterLoadout loadout) =>
-        CharacterStatCalculator.Compute(_content.Economy.ItemRules, _content.Progression, ushort.MaxValue, loadout.Equipment, 0, loadout.Progression);
+        CharacterStatCalculator.Compute(_content.Economy.ItemRules, _content.Progression, loadout.Equipment, 0, loadout.Progression);
 
     /// <summary>Gets the expected damage per second against a target of <paramref name="armor"/>.</summary>
     /// <param name="loadout">Character.</param>
@@ -94,7 +94,7 @@ internal sealed class CombatModel
     public double DamagePerSecond(CharacterLoadout loadout, in DerivedCharacterStats stats, float armor)
     {
         ItemRules rules = _content.Economy.ItemRules;
-        ItemSlot weapon = ToolUsagePolicy.GetWieldable(rules, loadout.Weapon, ushort.MaxValue);
+        ItemSlot weapon = loadout.Weapon;
         float strike = ToolUsagePolicy.EvaluateCombatStrike(rules, in weapon, stats.DamageBonus).Damage;
         bool hasDef = !weapon.IsEmpty && rules.Items.TryGet(weapon.ItemId, out ItemArchetype? foundDef) && foundDef is not null;
         ItemArchetype? def = hasDef ? rules.Items.TryGet(weapon.ItemId, out ItemArchetype? resolved) ? resolved : null : null;
