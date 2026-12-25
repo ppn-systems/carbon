@@ -278,6 +278,20 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task Challenger_IsForgotten_OnceTheirChallengesNoLongerCount()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
+        await f.CommandAsync(ConnB, DuelAction.Decline, ConnA).ConfigureAwait(true);
+        f.World.DuelRules.ChallengerCount.Should().Be(1, "the challenge still counts against the limit");
+
+        f.Step(61 * TickRate);
+
+        f.World.DuelRules.ChallengerCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task LethalPulse_AndStarvation_NeverRunTheDeathPath()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);

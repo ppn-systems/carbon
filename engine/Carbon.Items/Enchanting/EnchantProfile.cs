@@ -71,12 +71,12 @@ public struct EnchantProfile
 
     /// <summary>
     /// Sums the lines of the held item (hotbar <paramref name="selectedHotbarSlot"/>, weapons and tools only) and of the
-    /// equipped armor and accessories (slots <c>36..41</c>) a player of <paramref name="level"/> can use.
+    /// equipped armor and accessories (slots <c>36..41</c>), whatever their level (ADR-080).
     /// </summary>
     /// <param name="rules">Item rules.</param>
     /// <param name="inventory">Inventory with equipment slots.</param>
     /// <param name="selectedHotbarSlot">Held hotbar slot (<see cref="byte.MaxValue"/> = none).</param>
-    /// <param name="level">Character level.</param>
+    /// <param name="level">Character level; not read, since gear has no level requirement (ADR-080).</param>
     /// <returns>The profile.</returns>
     public static EnchantProfile Sum(ItemRules rules, InventoryContainer inventory, byte selectedHotbarSlot, ushort level)
     {
