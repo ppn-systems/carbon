@@ -193,9 +193,9 @@ internal sealed class MenuFlow : IDisposable
             return;
         }
 
-        this.Audio.Engine.StopAllVoices();
-        this.Audio.Engine.PlayAmbience(null);
-        this.Audio.Engine.PlayMusic(AudioCueIds.MusicMenu);
+        this.Audio.StopAllVoices();
+        this.Audio.PlayAmbience(null);
+        this.Audio.PlayMusic(AudioCueIds.MusicMenu);
     }
 
     private string? _notice;
