@@ -37,7 +37,7 @@ internal static class StaminaTestConfig
         SwingCosts = new() { BareHand = 0f, Melee = 0f, Tool = 0f, Ranged = 0f, Spell = 0f },
     };
 
-    public static StaminaConfig Create() => new()
+    public static StaminaConfig Create(Dictionary<string, float>? itemSwingCosts = null) => new()
     {
         SprintDrainPerSecond = SprintDrainPerSecond,
         RegenDelaySeconds = RegenDelaySeconds,
@@ -49,7 +49,7 @@ internal static class StaminaTestConfig
         FatigueRegenScale = new() { Tired = TiredScale, VeryTired = 0.25f, Exhausted = 0.2f },
         HungerRegenScale = new() { Hungry = 0.5f, UrgentlyHungry = 0.25f, Starving = StarvingScale },
         SwingCosts = new() { BareHand = BareHandCost, Melee = MeleeCost, Tool = ToolCost, Ranged = RangedCost, Spell = 0f },
-        ItemSwingCosts = new Dictionary<string, float> { ["wood_axe"] = WoodAxeCost },
+        ItemSwingCosts = itemSwingCosts ?? new Dictionary<string, float> { ["wood_axe"] = WoodAxeCost },
         BuildWorkPerSecond = BuildWorkPerSecond,
     };
 }

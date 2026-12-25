@@ -137,6 +137,42 @@ public sealed class GuildVaultTests
 
     [Theory]
     [OnEachProvider]
+    public async Task Deposit_WhenOneViewersCountCannotBeRead_StillTellsTheOthers_AndNeverRefusesTheActor(DatabaseProvider provider)
+    {
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 1)).ConfigureAwait(true);
+        CharacterRecord bob = await f.JoinWorldAsync(Bob, "Bob").ConfigureAwait(true);
+        await f.JoinWorldAsync(Cid, "Cid").ConfigureAwait(true);
+        await f.FoundAsync(Ann, (Bob, "Bob"), (Cid, "Cid")).ConfigureAwait(true);
+        await f.SendAsync(Bob, GuildVaultAction.Open).ConfigureAwait(true);
+        await f.SendAsync(Cid, GuildVaultAction.Open).ConfigureAwait(true);
+        f.Vault.FailCountOf = bob.Id;
+        int answered = f.Sink.Statuses.Count(s => s.Connection == Ann);
+
+        await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0).ConfigureAwait(true);
+
+        f.Sink.Statuses.Where(s => s.Connection == Ann).Skip(answered).Should().ContainSingle()
+            .Which.View.Result.Should().Be(GuildVaultResult.Ok);
+        f.Sink.Last(Cid).Slots.Should().ContainSingle();
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task Open_WhenTheLogCannotBeRead_IsStillAnsweredOk(DatabaseProvider provider)
+    {
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        await f.JoinWorldAsync(Ann, "Ann").ConfigureAwait(true);
+        await f.FoundAsync(Ann).ConfigureAwait(true);
+        f.Vault.FailLogReads = true;
+
+        GuildVaultView view = await f.SendAsync(Ann, GuildVaultAction.Open).ConfigureAwait(true);
+
+        view.Result.Should().Be(GuildVaultResult.Ok);
+        f.Sink.Statuses.Should().ContainSingle(s => s.Connection == Ann);
+    }
+
+    [Theory]
+    [OnEachProvider]
     public async Task DisbandAndLastLeave_WithItemsInTheVault_AreRefused_UntilItIsEmpty(DatabaseProvider provider)
     {
         using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);

@@ -285,7 +285,10 @@ internal sealed class PlayerDamageService
             ? _progression.ResolveMonsterDamageKind(meta.ArchetypeId, kind)
             : DamageKind.Physical;
 
-    /// <summary>Makes the monsters around <paramref name="deathPos"/> forget a player who is down.</summary>
+    /// <summary>
+    /// Takes a player who is down out of the threat tables of the monsters around <paramref name="deathPos"/>. A monster
+    /// that chased them turns to the next in its table and goes home only when none is left.
+    /// </summary>
     public void DropAggro(Entity victimEntity, Vector2 deathPos)
     {
         _simulation.OverlapCircle(deathPos, 480f, _nearbyScratch, out int count, _monsterLayer);
@@ -294,9 +297,11 @@ internal sealed class PlayerDamageService
         for (int i = 0; i < count; i++)
         {
             Entity mob = _nearbyScratch[i];
+            Entity next = Entity.Null;
             if (threatStore.TryGet(mob, out ThreatTable? table) && table is not null)
             {
-                table.Clear();
+                table.Remove(victimEntity);
+                next = table.SelectHighestThreatTarget(_simulation.Entities);
             }
 
             if (_simulation.Entities.HasComponent<AiBrainComponent>(mob))
@@ -306,8 +311,8 @@ internal sealed class PlayerDamageService
                 {
                     brain = brain with
                     {
-                        State = AiState.ReturnHome,
-                        TargetEntity = Entity.Null,
+                        State = next.IsValid ? AiState.Chase : AiState.ReturnHome,
+                        TargetEntity = next,
                         WindupRemainingTicks = 0,
                         RepathCooldownTicks = 0,
                     };
