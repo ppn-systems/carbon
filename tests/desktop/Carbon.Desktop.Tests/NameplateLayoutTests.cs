@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -87,7 +88,7 @@ public sealed class NameplateLayoutTests
 
     private static IReadOnlyList<NameplatePlate> Layout(RemoteEntityView[] actors, ulong locked, Vector2? pointer, GameFontSet fonts)
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.RemoteEntities.Returns(actors);
         world.LockedTargetNetworkId.Returns(locked);
         CombatFeedbackTracker feedback = new();

@@ -48,7 +48,7 @@ public sealed class HudUiScaleTests : IDisposable
     private const float Step = 16f;
 
     private readonly HudUiState _state = new();
-    private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
+    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
     private readonly UiScaleState _ui = new(() => null);
     private readonly HudOverlayRenderer _hud;
 
@@ -239,7 +239,7 @@ public sealed class HudUiScaleTests : IDisposable
     [Fact]
     public void MenusAndHud_ShareOneScaleAndOneFontCache()
     {
-        IWorldSession session = Substitute.For<IWorldSession>();
+        IWorldSession session = QuietWorld.For<IWorldSession>();
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = session,

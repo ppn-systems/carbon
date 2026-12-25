@@ -1,6 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Crafting;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Enhancement;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
@@ -17,62 +25,183 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Crafting;
 
 /// <summary>
-/// Forge (ADR-020 enhancement) and Enchanting (ADR-052) requests and the last server result of each, for the panel
-/// effects. Results are recorded under the world lock the session passes in, then handed to the session's callbacks
-/// (still under that lock) for the HUD notification and the floating label.
+/// Work on items at the anvil: upgrading (ADR-020), enchanting (ADR-052) and socketing (ADR-093). It checks only what
+/// would make a request pointless, sends it, and keeps the last server result of each for the panel effects. Results
+/// are recorded and turned into notices under the world lock.
 /// </summary>
-internal sealed class ForgeSession
+internal sealed class ForgeSession : SessionFeature, IForgeSession
 {
     private const float FeedbackSeconds = 1.25f;
 
     private readonly Func<TcpSession?> _tcp;
-    private readonly Lock _worldGate;
-    private readonly Action<OpStatus, EnhancementOutcome, ushort, byte, bool> _onForgeLocked;
-    private readonly Action<EnchantOutcomeView, OpStatus> _onEnchantLocked;
+    private readonly ReplicatedWorld _world;
+    private readonly LocalAvatar _avatar;
+    private readonly LocalPlayerState _local;
+    private readonly SyncedItemCatalog _items;
+    private readonly InventorySession _inventory;
+    private readonly SessionFeedback _feedback;
+    private readonly ForgeNotices _notices;
     private readonly Action<PlayerAct> _began;
     private uint _forgeResultSerial;
     private uint _enchantResultSerial;
     private EnchantOutcomeView _lastEnchantResult;
 
+    /// <summary>Initializes the session.</summary>
     /// <param name="tcp">Gets the current TCP session, or <see langword="null"/>.</param>
-    /// <param name="worldGate">The session's world lock; results are recorded under it.</param>
-    /// <param name="onForgeLocked">Runs under <paramref name="worldGate"/> for every forge reply (status, outcome, item, new level, protection consumed).</param>
-    /// <param name="onEnchantLocked">Runs under <paramref name="worldGate"/> for every enchant reply, with its status.</param>
+    /// <param name="world">The replicated world; results are recorded under its lock.</param>
+    /// <param name="avatar">The player's own character.</param>
+    /// <param name="local">The player's gold.</param>
+    /// <param name="items">The item rules in use.</param>
+    /// <param name="inventory">The bag the items and costs are in.</param>
+    /// <param name="feedback">Where notices go.</param>
     /// <param name="began">Starts the player's own act where they stand.</param>
     public ForgeSession(
         Func<TcpSession?> tcp,
-        Lock worldGate,
-        Action<OpStatus, EnhancementOutcome, ushort, byte, bool> onForgeLocked,
-        Action<EnchantOutcomeView, OpStatus> onEnchantLocked,
+        ReplicatedWorld world,
+        LocalAvatar avatar,
+        LocalPlayerState local,
+        SyncedItemCatalog items,
+        InventorySession inventory,
+        SessionFeedback feedback,
         Action<PlayerAct> began)
     {
-        _began = began ?? throw new ArgumentNullException(nameof(began));
         _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
-        _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
-        _onForgeLocked = onForgeLocked ?? throw new ArgumentNullException(nameof(onForgeLocked));
-        _onEnchantLocked = onEnchantLocked ?? throw new ArgumentNullException(nameof(onEnchantLocked));
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
+        _local = local ?? throw new ArgumentNullException(nameof(local));
+        _items = items ?? throw new ArgumentNullException(nameof(items));
+        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+        _began = began ?? throw new ArgumentNullException(nameof(began));
+        _notices = new ForgeNotices(avatar, items, inventory, feedback);
     }
 
-    /// <summary>Gets the seconds left on the forge frame pulse; read without the lock, like a HUD poll.</summary>
+    /// <inheritdoc/>
+    /// <remarks>Read without the lock, like a HUD poll.</remarks>
     public float FeedbackTimer { get; private set; }
 
     /// <summary>Gets a value indicating whether the last forge result was a success.</summary>
     public bool LastSucceeded { get; private set; }
 
-    /// <summary>Gets the last forge outcome.</summary>
+    /// <inheritdoc/>
     public EnhancementOutcome LastOutcome { get; private set; }
 
-    /// <summary>Gets the item level after the last forge.</summary>
+    /// <inheritdoc/>
     public byte LastNewLevel { get; private set; }
 
-    /// <summary>Gets a counter that moves on every successful forge reply.</summary>
+    /// <inheritdoc/>
     public uint ForgeResultSerial => Volatile.Read(ref _forgeResultSerial);
 
-    /// <summary>Gets a counter that moves on every enchant reply.</summary>
+    /// <inheritdoc/>
     public uint EnchantResultSerial => Volatile.Read(ref _enchantResultSerial);
 
-    /// <summary>Gets the last enchant result; the caller holds the world lock.</summary>
-    public EnchantOutcomeView LastEnchantResultLocked => _lastEnchantResult;
+    /// <inheritdoc/>
+    public EnchantOutcomeView LastEnchantResult
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _lastEnchantResult;
+            }
+        }
+    }
+
+    private bool CanSend => _avatar.IsReady && _tcp() is { IsConnected: true };
+
+    /// <inheritdoc/>
+    public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0)
+    {
+        if (!this.CanSend ||
+            slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        {
+            return false;
+        }
+
+        // A local pre-check only avoids pointless requests; the server re-checks every cost and rolls the outcome.
+        string? missing;
+        lock (_world.Gate)
+        {
+            ItemRules rules = _items.Rules;
+            ItemSlot target = _inventory.Container.GetSlot(slotIndex);
+            if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? step))
+            {
+                return false;
+            }
+
+            EnhancementStock stock = ItemEnhancementPolicy.CheckStock(_inventory.Container.Slots, step, protectionItemId);
+            missing = stock == EnhancementStock.MissingMaterial ? GameText.Get("forge.missing_materials")
+                : _local.Gold < step.Gold ? GameText.Get("forge.not_enough_gold")
+                : stock == EnhancementStock.MissingProtection ? GameText.Get("forge.no_scroll")
+                : null;
+
+            if (missing is not null)
+            {
+                _feedback.Notices.Add(HudNotice.Warning(missing));
+            }
+        }
+
+        if (missing is not null)
+        {
+            return false;
+        }
+
+        ushort seq = _inventory.NextSequence();
+        this.SendUpgrade(slotIndex, protectionItemId, seq);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex)
+    {
+        if (!this.CanSend ||
+            slotIndex >= PlayerInventoryLayout.TotalCapacity ||
+            scrollItemId == 0)
+        {
+            return false;
+        }
+
+        // A local pre-check only avoids pointless requests; the server re-checks everything and rolls the line (ADR-052).
+        // A refusal shows only on the panel (dimmed button, red cost, shake), never as a HUD sentence.
+        ushort expectedItemId;
+        lock (_world.Gate)
+        {
+            ItemRules rules = _items.Rules;
+            ItemSlot target = _inventory.Container.GetSlot(slotIndex);
+            if (target.IsEmpty)
+            {
+                return false;
+            }
+
+            expectedItemId = (ushort)target.ItemId;
+            int tier = rules.GetItemTier(target.ItemId);
+            long gold = action == EnchantAction.Enchant
+                ? rules.Enchantments.GetEnchantGold(tier, target.Enchantments.AppliedCount)
+                : rules.Enchantments.GetServiceGold(tier, target.Enchantments.AppliedCount);
+            if (_inventory.Container.CountItem(scrollItemId) < 1 || _local.Gold < gold)
+            {
+                return false;
+            }
+        }
+
+        ushort seq = _inventory.NextSequence();
+        this.SendEnchant(slotIndex, expectedItemId, action, scrollItemId, lineIndex, seq);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public bool TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
+    {
+        // The socket tab only offers actions it could check; the server re-checks everything and rolls the cut (ADR-093).
+        if (!this.CanSend ||
+            slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        {
+            return false;
+        }
+
+        this.SendSocket(action, slotIndex, socketIndex, gemSlotIndex, _inventory.NextSequence(), _notices.OnSocketRefused);
+        return true;
+    }
 
     /// <summary>Sends an upgrade request; the reply is recorded when it arrives.</summary>
     public void SendUpgrade(ushort slotIndex, ushort protectionItemId, ushort seq)
@@ -111,9 +240,23 @@ internal sealed class ForgeSession
         this.LastSucceeded = false;
     }
 
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Forget();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Forget();
+
+    private void Forget()
+    {
+        lock (_world.Gate)
+        {
+            this.ResetLocked();
+        }
+    }
+
     internal void ApplyForgeReply(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             if (status == OpStatus.Ok)
             {
@@ -124,17 +267,17 @@ internal sealed class ForgeSession
                 _ = Interlocked.Increment(ref _forgeResultSerial);
             }
 
-            _onForgeLocked(status, outcome, itemId, newLevel, protectionConsumed);
+            _notices.OnForgeResultLocked(status, outcome, itemId, newLevel, protectionConsumed);
         }
     }
 
     internal void ApplyEnchantReply(EnchantOutcomeView result, OpStatus status)
     {
-        lock (_worldGate)
+        lock (_world.Gate)
         {
             _lastEnchantResult = result;
             _ = Interlocked.Increment(ref _enchantResultSerial);
-            _onEnchantLocked(result, status);
+            _notices.OnEnchantResultLocked(result, status);
         }
     }
 

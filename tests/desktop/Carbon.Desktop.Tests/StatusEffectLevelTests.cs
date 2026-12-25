@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -88,7 +89,7 @@ public sealed class StatusEffectLevelTests
         {
             LocalStatusEffect poison = new(1, 2, 8f, 10f, 0.065f, 1, 106, Level: 2);
             LocalStatusEffect rested = new(9, 1, 300f, 600f, 1.25f, 5, 0);
-            IWorldReadModel world = Substitute.For<IWorldReadModel>();
+            IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
             world.LocalStatusEffects.Returns([poison, rested]);
             world.StatusEffectDefinitions.Returns(StatusEffectLoader.ShippedDefaults());
             StatusEffectStripWidget strip = new();
@@ -117,7 +118,7 @@ public sealed class StatusEffectLevelTests
         GameText.Current = s_english;
         try
         {
-            IWorldReadModel world = Substitute.For<IWorldReadModel>();
+            IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
             world.LocalStatusEffects.Returns([new LocalStatusEffect(9, 1, 300f, 600f, 1.25f, 5, 0)]);
             world.StatusEffectDefinitions.Returns(StatusEffectLoader.ShippedDefaults());
             StatusEffectStripWidget strip = new();

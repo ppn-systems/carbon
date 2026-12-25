@@ -148,15 +148,6 @@ public interface IWorldCombatView
     /// <summary>Gets the semantic visual action state for vector rig animation and VFX selection.</summary>
     ActionState CurrentAction { get; }
 
-    /// <summary>
-    /// Gets the local player's death while they are dead and waiting to respawn (ADR-031), or <see langword="null"/>
-    /// while alive.
-    /// </summary>
-    DeathView? LocalDeath => null;
-
-    /// <summary>Gets whether a respawn request was sent and the server has not answered it yet.</summary>
-    bool IsRespawnPending => false;
-
     /// <summary>Gets the network ID of the currently tab/click-locked hostile target (<c>0</c> if none).</summary>
     ulong LockedTargetNetworkId { get; }
 
@@ -188,4 +179,7 @@ public interface IWorldCombatView
 
     /// <summary>Copies the 9 active skill bar slot IDs into <paramref name="destination"/> (0 = empty).</summary>
     void CopyEquippedSkillSlots(System.Span<ushort> destination) => destination.Clear();
+
+    /// <summary>Gets the death feature.</summary>
+    IDeathSession Death { get; }
 }

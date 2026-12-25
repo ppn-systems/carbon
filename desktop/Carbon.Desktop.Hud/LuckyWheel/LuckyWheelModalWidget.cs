@@ -103,7 +103,7 @@ internal sealed class LuckyWheelModalWidget
             return ActionKind.DismissShowcase;
         }
 
-        if (!table.IsConfigured || world.IsLuckyWheelSpinPending)
+        if (!table.IsConfigured || world.LuckyWheel.IsPending)
         {
             return ActionKind.None;
         }
@@ -147,7 +147,7 @@ internal sealed class LuckyWheelModalWidget
         _spin.Advance(f.World, table, f.AnimTime);
 
         LuckyWheelLayout layout = LuckyWheelLayout.For(f.ViewportWidth, f.ViewportHeight);
-        bool pending = f.World.IsLuckyWheelSpinPending;
+        bool pending = f.World.LuckyWheel.IsPending;
         _lacksSingle = CheckSpin(f.World, table, table.SingleSpinCost, 1) == LuckyWheelSpinCheck.MissingTickets;
         _lacksMulti = CheckSpin(f.World, table, table.MultiSpinCost, table.MultiSpinCount) == LuckyWheelSpinCheck.MissingTickets;
 

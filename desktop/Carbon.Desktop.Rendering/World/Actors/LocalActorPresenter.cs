@@ -90,7 +90,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             ? world.GetInventorySlot(world.SelectedHotbarSlot)
             : ItemSlot.Empty;
         bool hasRod = FishingChoreography.HoldsRod(ActorMotion.HeldDefinition(world, activeItem.ItemId), downed, riding, footing.Aboard);
-        FishingView line = world.LocalFishing;
+        FishingView line = world.Fishing.View;
         FishingScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime);
         float swingTimer = world.AttackSwingTimer;
         if (fishing.Shows)

@@ -1,0 +1,36 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+
+namespace Carbon.Desktop.Abstractions.World.Crafting;
+
+/// <summary>Upgrading, enchanting and socketing at the anvil.</summary>
+public interface IForgeSession
+{
+    /// <summary>Asks for an upgrade of the item in a bag slot, guarded by a protection item unless it is zero.</summary>
+    bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0);
+
+    /// <summary>Asks for an enchanting action on the item in a bag slot (ADR-052).</summary>
+    bool TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex);
+
+    /// <summary>Asks for a socketing action on the item in a bag slot (ADR-093).</summary>
+    bool TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
+
+    /// <summary>Gets the seconds the last upgrade result still shows.</summary>
+    float FeedbackTimer { get; }
+
+    /// <summary>Gets what the last upgrade did.</summary>
+    EnhancementOutcome LastOutcome { get; }
+
+    /// <summary>Gets the level the last upgrade left.</summary>
+    byte LastNewLevel { get; }
+
+    /// <summary>Gets a number that changes with every upgrade reply.</summary>
+    uint ForgeResultSerial { get; }
+
+    /// <summary>Gets the last enchanting reply.</summary>
+    EnchantOutcomeView LastEnchantResult { get; }
+
+    /// <summary>Gets a number that changes with every enchanting reply.</summary>
+    uint EnchantResultSerial { get; }
+}

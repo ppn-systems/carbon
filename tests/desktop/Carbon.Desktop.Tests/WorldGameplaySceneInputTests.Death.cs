@@ -29,36 +29,36 @@ public sealed partial class WorldGameplaySceneInputTests
     [InlineData(true, 1.0)]
     public void DeathScreen_TakesNoPressBeforeItsMoment(bool enter, double early)
     {
-        _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+        _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
         Vector2 respawn = Centre(DeathWindowLayout.Respawn(1280, 720));
 
         this.Watch(early);
         this.Answer(enter, respawn);
         this.Watch(0.3);
 
-        _session.DidNotReceiveWithAnyArgs().TryRequestRespawn(default);
+        _session.Death.DidNotReceiveWithAnyArgs().TryRequestRespawn(default);
 
         this.Answer(enter, respawn);
 
-        _session.Received(1).TryRequestRespawn(RespawnMode.Sanctuary);
+        _session.Death.Received(1).TryRequestRespawn(RespawnMode.Sanctuary);
     }
 
     [Fact]
     public void DeathScreen_TakesAClickOnTheWindowFromItsFirstFrame()
     {
-        _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+        _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
         Vector2 respawn = Centre(DeathWindowLayout.Respawn(1280, 720));
 
         this.Watch(DeathMotion.FallSeconds + 0.05);
         this.Answer(enter: false, respawn);
 
-        _session.Received(1).TryRequestRespawn(RespawnMode.Sanctuary);
+        _session.Death.Received(1).TryRequestRespawn(RespawnMode.Sanctuary);
     }
 
     [Fact]
     public void DeathScreen_ThePressHeldFromBeforeItWokeDoesNotCount()
     {
-        _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+        _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
         Vector2 respawn = Centre(DeathWindowLayout.Respawn(1280, 720));
 
         this.Hold(respawn, wasDown: false);
@@ -68,7 +68,7 @@ public sealed partial class WorldGameplaySceneInputTests
             this.Draw();
         }
 
-        _session.DidNotReceiveWithAnyArgs().TryRequestRespawn(default);
+        _session.Death.DidNotReceiveWithAnyArgs().TryRequestRespawn(default);
     }
 
     [Theory]
@@ -90,7 +90,7 @@ public sealed partial class WorldGameplaySceneInputTests
             scene.Update(_context, 1.0 / 60.0);
         }
 
-        _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+        _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
         scene.Update(_context, 1.0 / 60.0);
 
         audio.Count("player_death").Should().Be(1);

@@ -31,7 +31,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// A read model that holds still: figures of each kind around a house and a campfire on a rainy night. It is a plain
 /// class, so that reading it allocates nothing and a whole frame drawn from it can be counted.
 /// </summary>
-internal sealed class StillWorld : IWorldReadModel
+internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
 {
     private const float Tile = 32f;
     private const int HeroTileX = 12;
@@ -75,7 +75,7 @@ internal sealed class StillWorld : IWorldReadModel
     public string ActiveCharacterName => "Hero";
     public Guid ActiveCharacterId { get; } = new("11111111-2222-3333-4444-555555555555");
     // A look of a shipped race, as every character has one: resolving its rig is part of a frame.
-    public RiftView Rift { get; set; }
+    public RiftView RiftState { get; set; }
 
     public CharacterLook LocalPlayerLook => new(1, 0, [1, 1]);
     public SyncedRaceCatalog Races { get; }
@@ -122,6 +122,34 @@ internal sealed class StillWorld : IWorldReadModel
     public byte LocalPlayerRestState => 0;
     public RestMode LocalPlayerRestMode { get; set; }
     public FishingView LocalFishing { get; set; }
+
+    FishingView Carbon.Desktop.Abstractions.World.Fishing.IFishingSession.View => this.LocalFishing;
+
+    public Carbon.Desktop.Abstractions.World.Fishing.IFishingSession Fishing => this;
+
+    public Carbon.Desktop.Abstractions.World.Farming.IFarmingSession Farming => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession Treasure => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Defence.IDefenceSession Defence => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Lightning.ILightningSession Lightning => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession WorldBoss => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession Season => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Quests.IQuestSession Quests => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Pets.IPetSession Pets => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Codex.ICodexSession Codex => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession Achievements => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.IDeathSession Death => QuietFeatures.Instance;
     public bool IsLocalPlayerCreativeFlying { get; set; }
     public float GetSkillCooldown(ushort skillId) => 0f;
     public HeroArchetypeClass LocalPlayerClass => default;
@@ -175,7 +203,27 @@ internal sealed class StillWorld : IWorldReadModel
 
     public long LocalPlayerGold => 1_234L;
     public long LocalPlayerDiamonds => 5L;
-    public float ForgeFeedbackTimer => 0f;
+    public int GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => 0;
+    public global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession Forge => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession Rift => this;
+
+    RiftView global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.View => this.RiftState;
+
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TrySend(global::Carbon.Contracts.Items.RiftAction action, ulong npcNetworkId, byte tier) => false;
+
+    public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
+
+    public global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession Travel => QuietFeatures.Instance;
+
+    public global::Carbon.Progression.Actors.NpcCapabilities GetNpcCapabilities(ushort archetypeId) => default;
+
+    public string GetGuildTag(string playerName) => string.Empty;
+
+    public global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress ModAssetSyncProgress => global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress.Idle;
+
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => false;
     public void DrainHudNotifications(List<HudNotice> destination) => destination.Clear();
 

@@ -37,6 +37,27 @@ The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Deskt
 
 A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Every room has a roof, up to the largest the engine calls a room; a large roof keeps its house's quad budget and gets wider rows and shingles. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
 
+## Shores and seams
+
+Where two grounds or ground and water meet, the drawn line is not the tile edge. Both are drawn in art pixels on a grid fixed to the world, so a line is the same across chunks, after a rebake and in any order of baking. All of it is cosmetic: walking and wading follow the tiles. Code is in `desktop/Carbon.Desktop.Rendering/World/Terrain/Shores` and `Seams`.
+
+The waterline is one function of world position (`ShoreLine`): two waves of about four tiles and one and a half, and a jitter, at most 3 art pixels into land or water, never a step of more than one. A convex corner that is not cut is rounded inside the same bound, and by deep water the line never leaves the land. The land's bands, the water's and the foam all ask it. The inner end of a wide band and the outer end of the shallows swing on longer waves of their own.
+
+| Land | Bank | Water | Extras | Foam |
+| :--- | :--- | :--- | :--- | :--- |
+| Sand (beach, desert) | wet 2 to 4, damp 3 to 10; no bank, no lip | clear shallows 4 to 10 | none | yes, leaving the wet band darker |
+| Grass (plains, savanna, blossom, forest, jungle) | where the water lies south, turf hangs 1 to 2 over an earth face 3 over 1; else a sunlit rim 1 to 2 wide in clumps of 3 to 6 with gaps | shade under the face; else clear shallows 2 to 6, half as strong as at sand | turf clumps, blades over the water | thin, half strength |
+| Swamp | mud 3 to 9, no edge line | murky | puddles, scum, reeds | none |
+| Snow and ice | white lip 2, blue shade 1 | ice rim 2 to 5 | cracks, a few floes | none |
+| Rock (mesa, cavern) | ledge pieces 9 to 14 in the cliff colours with a lit top and a dark side, on every other tile | dark foot | stones in the water in twos and threes before a ledge | at the stones |
+| Volcanic | basalt 3 to 8, lit crust | dark, no turquoise | rare ember cracks | grey, sparse |
+
+`ShoreStyles` is that table. Every lip, stone and floe takes its light from the upper left. Foam is a broken line one art pixel wide, at most 8 rectangles a tile a frame, one wave travelling along the coast; on `Low` and with `ReduceMotion` it lies still and sparser.
+
+A seam between two land biomes at one height goes up to 7 art pixels into either side (`SeamLine`); `SeamStrength` says which lies on top. Beyond it lie loose patches of the other ground, three to seven together within 10 pixels, with bare stretches of at least a tile between, and each side's own flora reaches over in clusters. `Low` keeps the line alone.
+
+Captures, before above and after below: [sand](../screenshots/263-a-shore-worth-walking-along/sand.jpg), [grass](../screenshots/263-a-shore-worth-walking-along/grass.jpg), [swamp](../screenshots/263-a-shore-worth-walking-along/swamp.jpg), [snow](../screenshots/263-a-shore-worth-walking-along/snow.jpg), [rock](../screenshots/263-a-shore-worth-walking-along/rock.jpg), [volcanic](../screenshots/263-a-shore-worth-walking-along/volcanic.jpg), [diagonal coast](../screenshots/263-a-shore-worth-walking-along/diagonal.jpg), [islet](../screenshots/263-a-shore-worth-walking-along/islet.jpg), [river](../screenshots/263-a-shore-worth-walking-along/river.jpg), [grass seam](../screenshots/263-a-shore-worth-walking-along/seam_grass.jpg), [snow seam](../screenshots/263-a-shore-worth-walking-along/seam_snow.jpg), [night, rain and Low](../screenshots/263-a-shore-worth-walking-along/sand_conditions.jpg), [wading](../screenshots/263-a-shore-worth-walking-along/wading.jpg), [eight foam frames](../screenshots/263-a-shore-worth-walking-along/foam_frames.jpg), [grass, diagonal and rock at dusk](../screenshots/263-a-shore-worth-walking-along/dusk.jpg).
+
 ## The smithy's stage
 
 The forge and repair windows show one small place: a dark back wall, one warm light from the hearth on the left, an anvil on a stump and the item lying on it, all on one grid of 2 px cells. The hammer has a few fixed poses and hangs a moment before it falls; on the hit the item dips a cell and the stage shakes a cell. An outcome is read from what happens to the item itself: heat that fills its shape, a ring and a new sheen, one grey puff, a jagged crack, pieces cut from its own picture. `ReduceMotion` keeps the hammer's poses and takes away the shake, the rise, the sparks and the flight of pieces; `ReduceFlashes` halves the forge light and drops the burst; Low throws at most eight sparks a blow, with no burst, rain or flicker. Code is in `desktop/Carbon.Desktop.Rendering/Effects/Forge`. Captures, before above and after below: success ([English](../screenshots/243-the-anvil-is-worth-watching/en_forge_success.jpg), [Vietnamese](../screenshots/243-the-anvil-is-worth-watching/vi_forge_success.jpg)); the outcomes frame by frame: [charge and success](../screenshots/243-the-anvil-is-worth-watching/strip_charge_success.jpg), [the failures](../screenshots/243-the-anvil-is-worth-watching/strip_nochange_downgrade_broken.jpg), [repair](../screenshots/243-the-anvil-is-worth-watching/strip_repair.jpg).

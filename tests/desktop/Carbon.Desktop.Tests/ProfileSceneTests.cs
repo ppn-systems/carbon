@@ -35,7 +35,7 @@ public sealed class ProfileSceneTests : IDisposable
     private readonly string _settingsPath = Path.Combine(Path.GetTempPath(), $"carbon-profile-{Guid.NewGuid():N}.ini");
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
-    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly List<IScene> _changes = [];
     private readonly SceneContext _context;
     private readonly MenuFlow _flow;

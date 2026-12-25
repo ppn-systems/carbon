@@ -27,7 +27,7 @@ public sealed class FrameTimerLockTests
             MultiplayerSession client = hero.Client;
             ReplicatedWorld world = Private<ReplicatedWorld>(client, "_world");
             LocalActionState action = Private<LocalActionState>(client, "_action");
-            ForgeSession forge = Private<AnvilSession>(client, "_anvil").Forge;
+            ForgeSession forge = Private<ForgeSession>(client, "_forge");
             typeof(ForgeSession).GetProperty(nameof(ForgeSession.FeedbackTimer))!.SetValue(forge, 1f);
             float clock = action.Clock;
             float clockWhileHeld;

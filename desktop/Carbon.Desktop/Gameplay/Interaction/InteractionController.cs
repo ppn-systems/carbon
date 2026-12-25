@@ -170,14 +170,14 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
             InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
             InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
-            InteractionKind.Shrine => _session.TryPrayAtShrine(target.TileX, target.TileY),
+            InteractionKind.Shrine => _session.Travel.TryPray(target.TileX, target.TileY),
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
             InteractionKind.GuildVault => _session.Social.Vault.TryOpen(),
-            InteractionKind.FarmPlant => _session.TryFarm(FarmActionKind.Plant, target.TileX, target.TileY),
-            InteractionKind.FarmWater or InteractionKind.FarmFill => _session.TryFarm(FarmActionKind.Water, target.TileX, target.TileY),
-            InteractionKind.FarmHarvest => _session.TryFarm(FarmActionKind.Harvest, target.TileX, target.TileY),
-            InteractionKind.FarmClear => _session.TryFarm(FarmActionKind.Clear, target.TileX, target.TileY),
+            InteractionKind.FarmPlant => _session.Farming.TryFarm(FarmActionKind.Plant, target.TileX, target.TileY),
+            InteractionKind.FarmWater or InteractionKind.FarmFill => _session.Farming.TryFarm(FarmActionKind.Water, target.TileX, target.TileY),
+            InteractionKind.FarmHarvest => _session.Farming.TryFarm(FarmActionKind.Harvest, target.TileX, target.TileY),
+            InteractionKind.FarmClear => _session.Farming.TryFarm(FarmActionKind.Clear, target.TileX, target.TileY),
             InteractionKind.Mailbox => _session.Mail.TryOpen(),
             InteractionKind.None => false,
             _ => false,
@@ -351,7 +351,7 @@ internal sealed class InteractionController(IWorldSession session)
 
         // A trading blacksmith trades on E (its forge stays on U); a forge artisan who does not trade opens the forge.
         NpcCapabilities caps = _session.GetNpcCapabilities(e.ArchetypeId);
-        InteractionKind window = NpcServices.WindowOf(caps, _session.IsQuestGoalNpc(e.ArchetypeId));
+        InteractionKind window = NpcServices.WindowOf(caps, _session.Quests.IsGoalNpc(e.ArchetypeId));
         return window != InteractionKind.None ? (window, TalkRadius)
             : (caps & NpcCapabilities.SkillMaster) != 0 ? (InteractionKind.SkillMaster, TalkRadius)
             : (caps & NpcCapabilities.Trader) != 0 ? (InteractionKind.Trade, TalkRadius)
