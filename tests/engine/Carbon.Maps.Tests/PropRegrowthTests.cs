@@ -162,11 +162,11 @@ public sealed class PropRegrowthTests
     public void Serialize_RespawnAlreadyDue_StaysPendingOnReload()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetPropState(3, 4, PropDestructibility.Create(50f) with { CurrentDurability = 0f, IsDestroyed = true }, respawnAtTick: 100UL, growth: default);
+        delta.Props.SetPropState(3, 4, PropDestructibility.Create(50f) with { CurrentDurability = 0f, IsDestroyed = true }, respawnAtTick: 100UL, growth: default);
 
         ChunkDelta reloaded = ChunkDelta.Deserialize(delta.Serialize(currentTick: 500UL), currentTick: 0UL, TestStructures.Shipped);
 
-        Assert.True(reloaded.TryGetRespawnTick(3, 4, out ulong due));
+        Assert.True(reloaded.Props.TryGetRespawnTick(3, 4, out ulong due));
         Assert.Equal(1UL, due);
     }
 

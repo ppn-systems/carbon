@@ -99,7 +99,7 @@ public sealed class FurnaceWorldTests
 
         using Fixture second = await Fixture.CreateAsync(database, placeFurnace: false).ConfigureAwait(true);
         second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
-        delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState loaded).Should().BeTrue("the furnace contents were saved with the chunk");
+        delta!.Contents.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState loaded).Should().BeTrue("the furnace contents were saved with the chunk");
         loaded.OutputItemId.Should().Be((ushort)ingot);
         loaded.OutputCount.Should().Be(1);
         loaded.InputCount.Should().Be(1, "the second ingot's ore was still in the furnace");
@@ -111,7 +111,7 @@ public sealed class FurnaceWorldTests
         }
 
         second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out delta).Should().BeTrue();
-        delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState finished).Should().BeTrue();
+        delta!.Contents.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState finished).Should().BeTrue();
         finished.OutputCount.Should().Be(2);
     }
 
@@ -138,7 +138,7 @@ public sealed class FurnaceWorldTests
         else
         {
             f.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(f.FurnaceX), Chunk2D.ToChunkCoord(f.FurnaceY), out ChunkDelta? delta).Should().BeTrue();
-            delta!.SetFurnace(Chunk2D.ToLocalCoord(f.FurnaceX), Chunk2D.ToLocalCoord(f.FurnaceY), in midSmelt);
+            delta!.Contents.SetFurnace(Chunk2D.ToLocalCoord(f.FurnaceX), Chunk2D.ToLocalCoord(f.FurnaceY), in midSmelt);
             f.World.Furnaces.RebuildLocked();
         }
 
@@ -159,7 +159,7 @@ public sealed class FurnaceWorldTests
             f.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.Furnace);
             f.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
             FurnaceState loaded = new() { InputItemId = (ushort)f.CopperOre, InputCount = 99, FuelItemId = (ushort)f.Coal, FuelCount = 99 };
-            delta!.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
+            delta!.Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
         }
 
         f.World.Furnaces.RebuildLocked();
@@ -314,7 +314,7 @@ public sealed class FurnaceWorldTests
         public FurnaceState Furnace()
         {
             this.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(this.FurnaceX), Chunk2D.ToChunkCoord(this.FurnaceY), out ChunkDelta? delta).Should().BeTrue();
-            _ = delta!.TryGetFurnace(Chunk2D.ToLocalCoord(this.FurnaceX), Chunk2D.ToLocalCoord(this.FurnaceY), out FurnaceState furnace);
+            _ = delta!.Contents.TryGetFurnace(Chunk2D.ToLocalCoord(this.FurnaceX), Chunk2D.ToLocalCoord(this.FurnaceY), out FurnaceState furnace);
             return furnace;
         }
 

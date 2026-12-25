@@ -6,6 +6,8 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
@@ -24,7 +26,7 @@ public sealed class RemoteEntityFrameTests
             MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
-                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+                session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
                 ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 9UL,
                     worldId: "skyhaven",
@@ -45,7 +47,7 @@ public sealed class RemoteEntityFrameTests
                     MaxHealth = 50f,
                     Level = 1,
                 };
-                session.OnEntitySpawn(spawn);
+                session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
                 session.RemoteEntities.Should().ContainSingle().Which.SpawnAgeSeconds.Should().Be(0f);
 
                 session.Update(0.5, Vector2.Zero, sprint: false);

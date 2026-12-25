@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Simulation.World;
 using FluentAssertions;
@@ -91,7 +92,7 @@ public sealed class RemoteStrikeSwingTests
             MaxHealth = 30f,
             EquippedWeaponId = weapon,
         };
-        session.OnEntitySpawn(spawn);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
     }
 
     private static void Hit(MultiplayerSession session, float damage, ushort statusEffectId, bool isKilled = false)
@@ -105,7 +106,7 @@ public sealed class RemoteStrikeSwingTests
             IsKilled = isKilled,
             StatusEffectId = statusEffectId,
         };
-        session.OnCombatHit(hit);
+        session.Feature<RemoteEntitySession>().OnCombatHit(hit);
     }
 
     private static RemoteEntityView View(MultiplayerSession session) =>

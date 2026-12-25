@@ -2,17 +2,14 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
+using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Social;
 
@@ -21,23 +18,20 @@ namespace Carbon.Desktop.Networking.Social;
 /// <see cref="FriendList"/>, <see cref="FriendPresence"/>, <see cref="GuildInfo"/> and <see cref="GuildTagSync"/> pushes
 /// (network thread) into an immutable <see cref="SocialSnapshot"/> and a name-to-tag map the UI reads.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="vaultReached">Told that the player reaches for the guild chest.</param>
 /// <param name="titleOf">Gets the title id a player shows; absent in tools that show no titles.</param>
-public sealed class SocialSession(Func<TcpSession?> tcp, Action vaultReached, Func<string, string>? titleOf = null) : ISocialSession
+internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Func<string, string>? titleOf = null) : SessionFeature, ISocialSession
 {
     private readonly Func<string, string>? _titleOf = titleOf;
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Lock _gate = new();
     private readonly Dictionary<string, string> _tags = new(StringComparer.OrdinalIgnoreCase);
     private SocialSnapshot _snapshot = SocialSnapshot.Empty;
-    private readonly GuildVaultSession _vault = new(tcp, vaultReached);
+    private readonly GuildVaultSession _vault = new(outbox, vaultReached);
 
     /// <inheritdoc/>
     public IGuildVaultSession Vault => _vault;
-
-    /// <summary>Gets the vault session that takes the server's pushes.</summary>
-    internal GuildVaultSession VaultPushes => _vault;
 
     /// <inheritdoc/>
     public SocialSnapshot Snapshot => Volatile.Read(ref _snapshot);
@@ -67,7 +61,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp, Action vaultReached, Fu
             return false;
         }
 
-        _ = SendAsync<FriendCommand>(session, p =>
+        _ = PacketOutbox.SendAsync<FriendCommand>(session, p =>
         {
             p.Action = action;
             p.TargetName = targetName.Trim();
@@ -83,7 +77,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp, Action vaultReached, Fu
             return false;
         }
 
-        _ = SendAsync<GuildCommand>(session, p =>
+        _ = PacketOutbox.SendAsync<GuildCommand>(session, p =>
         {
             p.Action = action;
             p.TargetName = targetName?.Trim() ?? string.Empty;
@@ -102,7 +96,7 @@ public sealed class SocialSession(Func<TcpSession?> tcp, Action vaultReached, Fu
             return false;
         }
 
-        _ = SendAsync<GuildDirectoryRequest>(session, p =>
+        _ = PacketOutbox.SendAsync<GuildDirectoryRequest>(session, p =>
         {
             p.SearchQuery = searchQuery?.Trim() ?? string.Empty;
             p.Sort = sort;
@@ -377,20 +371,25 @@ public sealed class SocialSession(Func<TcpSession?> tcp, Action vaultReached, Fu
 
     private void Publish(SocialSnapshot next) => Volatile.Write(ref _snapshot, next with { Revision = _snapshot.Revision + 1 });
 
-    private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
+    private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
-    private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        try
-        {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A dropped connection is handled by the session's own fault path; the command is simply not sent.
-        }
+        subscriptions.Add(tcp.On<FriendList>(this.OnFriendList));
+        subscriptions.Add(tcp.On<FriendPresence>(this.OnFriendPresence));
+        subscriptions.Add(tcp.On<GuildInfo>(this.OnGuildInfo));
+        subscriptions.Add(tcp.On<GuildVaultStatus>(_vault.OnStatus));
+        subscriptions.Add(tcp.On<GuildVaultLog>(_vault.OnLog));
+        subscriptions.Add(tcp.On<GuildTagSync>(this.OnGuildTagSync));
+        subscriptions.Add(tcp.On<BlockedList>(this.OnBlockedList));
+        subscriptions.Add(tcp.On<GuildDirectorySync>(this.OnGuildDirectorySync));
+        subscriptions.Add(tcp.On<GuildApplicationsSync>(this.OnGuildApplicationsSync));
     }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

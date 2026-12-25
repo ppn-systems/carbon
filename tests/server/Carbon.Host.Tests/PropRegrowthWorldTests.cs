@@ -66,15 +66,14 @@ public sealed class PropRegrowthWorldTests
         f.StrikeUntilGone(x, y);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
-        AuthoritativeWorld restarted = f.Restart();
-        await restarted.InitializeFromStoreAsync().ConfigureAwait(true);
-        RegrowthWorldFixture.IsDestroyed(restarted, x, y).Should().BeTrue("the bush is still gone after the restart");
+        AuthoritativeWorld restarted = await f.RestartAsync().ConfigureAwait(true);
+        RegrowthWorldFixture.IsDestroyed(restarted, RegrowthWorldFixture.Conn, x, y).Should().BeTrue("the bush is still gone after the restart");
         for (int i = 0; i < 32 * TickRate; i++)
         {
             restarted.StepFixedTick();
         }
 
-        RegrowthWorldFixture.IsDestroyed(restarted, x, y).Should().BeFalse("the respawn timer was saved with the chunk and survived the restart");
+        RegrowthWorldFixture.IsDestroyed(restarted, RegrowthWorldFixture.Conn, x, y).Should().BeFalse("the respawn timer was saved with the chunk and survived the restart");
     }
 
     [Theory]
@@ -87,15 +86,14 @@ public sealed class PropRegrowthWorldTests
         _ = f.StrikeUntil(x, y, p => p.Stage == TreeGrowthStage.Stump);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
-        AuthoritativeWorld restarted = f.Restart();
-        await restarted.InitializeFromStoreAsync().ConfigureAwait(true);
-        RegrowthWorldFixture.Probe(restarted, x, y).Should().Be((false, TreeGrowthStage.Stump), "the stage was saved with the chunk");
+        AuthoritativeWorld restarted = await f.RestartAsync().ConfigureAwait(true);
+        RegrowthWorldFixture.Probe(restarted, RegrowthWorldFixture.Conn, x, y).Should().Be((false, TreeGrowthStage.Stump), "the stage was saved with the chunk");
         for (int i = 0; i < 7 * TickRate; i++)
         {
             restarted.StepFixedTick();
         }
 
-        RegrowthWorldFixture.Probe(restarted, x, y).Stage.Should().Be(TreeGrowthStage.Sapling, "the next-stage timer survived the restart");
+        RegrowthWorldFixture.Probe(restarted, RegrowthWorldFixture.Conn, x, y).Stage.Should().Be(TreeGrowthStage.Sapling, "the next-stage timer survived the restart");
     }
 
     [Fact]
