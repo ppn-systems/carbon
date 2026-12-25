@@ -97,6 +97,7 @@ public sealed class FlightLookTests
 
         Differences(early, late).Should().Be(0);
         Count(early, WindPainter.Head.PackedValue).Should().Be(0);
+        Count(early, FlockPainter.Belly.PackedValue).Should().Be(0, "no bird is in flight");
     }
 
     [Theory]

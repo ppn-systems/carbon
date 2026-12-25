@@ -12,7 +12,7 @@ internal static class WindPath
     public const int InGroup = 3;
 
     // Cells the wind runs in a second of travel, and how far past the window it goes before it comes round.
-    private const float Speed = 235f;
+    private const float Sideways = 235f;
     private const int Run = 260;
 
     /// <summary>Returns line <paramref name="line"/> of group <paramref name="group"/> after <paramref name="travel"/> seconds.</summary>
@@ -22,7 +22,7 @@ internal static class WindPath
         int wrap = view.Columns + Run;
         int stream = FlightHeading.Stream(ascending);
         float start = CellHash.Range(group, 141, 0, wrap) + CellHash.Range(key, 142, 0, 26);
-        float along = (((start + (stream * Speed * travel)) % wrap) + wrap) % wrap;
+        float along = (((start + (stream * Sideways * travel)) % wrap) + wrap) % wrap;
         int row = (view.Rows * (12 + (group * 21)) / 100) + CellHash.Range(group, 143, -9, 9) + (line * 5) + CellHash.Range(key, 144, -1, 1);
         row += (int)MathF.Round(FlightHeading.Climb(ascending) * 24f * travel);
         return new WindLine((int)along - (Run / 2), row, CellHash.Range(key, 145, 4, 10));

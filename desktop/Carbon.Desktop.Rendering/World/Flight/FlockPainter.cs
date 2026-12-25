@@ -11,14 +11,16 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 internal static class FlockPainter
 {
     private static readonly ColorRgba s_bird = new(0x26, 0x2A, 0x4C);
-    private static readonly ColorRgba s_belly = new(0xC8, 0xD4, 0xEE);
+
+    /// <summary>The pale underside of a bird.</summary>
+    internal static readonly ColorRgba Belly = new(0xC8, 0xD4, 0xEE);
 
     public static void Paint(ICellCanvas canvas, in FlightView view, float travel, bool ascending)
     {
         for (int i = 0; i < FlockPath.Count; i++)
         {
             Vector2 at = FlockPath.Place(in view, i, travel, ascending);
-            BirdPainter.Figure(canvas, (int)at.X, (int)at.Y, FlockPath.Wing(i, travel), s_bird, s_belly);
+            BirdPainter.Figure(canvas, (int)at.X, (int)at.Y, FlockPath.Wing(i, travel), s_bird, Belly);
         }
     }
 }
