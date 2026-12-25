@@ -332,7 +332,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public string PlayPlace { set => _exploration.Map.Place = value; }
 
     /// <summary>Gets the inventory split/confirm dialog state (ADR-020).</summary>
-    public InventoryDialogState InventoryDialog => this.InventoryTab.Widget.Dialog;
+    public InventoryDialogState InventoryDialog => this.InventoryTab.Widget.Question.State;
 
     /// <inheritdoc/>
     public CharacterMarks Marks => _state.Marks;
@@ -438,7 +438,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         (_, viewportWidth, viewportHeight) = this.ToCanvas(Vector2.Zero, viewportWidth, viewportHeight);
         PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: false);
-        RectangleF rect = InventoryModalWidget.GetSlotRectForTesting(in layout, slotIndex);
+        RectangleF rect = InventoryModalLayout.GetSlotRect(in layout, slotIndex);
         return _resources.UiScale.ToWindow(new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)));
     }
 

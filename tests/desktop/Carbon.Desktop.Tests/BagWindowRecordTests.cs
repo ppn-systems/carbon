@@ -63,6 +63,17 @@ public sealed class BagWindowRecordTests : IDisposable
     }
 
     [Fact]
+    public void TheWindow_DrawsTheCarriedSlotTheStateHolds()
+    {
+        string atRest = _stage.Picture(this.Tab, 1280, 720, mouse: null);
+
+        _stage.State.CarriedInventorySlot = 9;
+
+        _stage.Picture(this.Tab, 1280, 720, mouse: null).Should().NotBe(
+            atRest, "the bag highlights the slot the scene's state carries, not a copy of its own");
+    }
+
+    [Fact]
     public void TheHitTests_GiveTheRecordedAnswers()
     {
         Dictionary<string, string> actual = new(StringComparer.Ordinal);

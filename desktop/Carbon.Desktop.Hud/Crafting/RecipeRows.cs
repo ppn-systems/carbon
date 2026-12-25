@@ -15,10 +15,8 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Definitions;
 using static Carbon.Desktop.Hud.Crafting.CraftingModalLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
@@ -179,10 +177,7 @@ internal sealed class RecipeRows
             return;
         }
 
-        ItemRules rules = world.Items.Rules;
-        float durability = rules.Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
-        ItemSlot output = new(itemId, quantity, Durability: durability);
-        _card.Render(in frame, in output, in anchor);
+        _card.RenderUnowned(in frame, itemId, quantity, in anchor);
     }
 
     /// <summary>Forgets the card, when nothing is hovered.</summary>

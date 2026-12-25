@@ -59,7 +59,7 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Hud/Crafting/EnhancePanel.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Crafting/EnhanceView.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Crafting/ForgeEligibility.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/Inventory/HeroFigure.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Character/PlayerModalTabs.cs|SkillCatalog",
 
         // MOVED, not new: the worn items with a shape of their own, read before by ModularCharacterOverlays.
