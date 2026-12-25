@@ -1,18 +1,18 @@
 == pictures servers en 1920
-short: draws=20 vertices=13630 CA3663CBC15B8283
-scrolled: draws=20 vertices=15589 FC7D72D2DD8BC2E5
-hover: draws=20 vertices=13630 19249DAF1ABB576F
-own focus 1: draws=20 vertices=13646 312C330C9565A71B
-own focus 2: draws=20 vertices=13646 551BBD518AF11293
-own focus 3: draws=20 vertices=13646 635442F121C5F60B
-own focus 4: draws=20 vertices=13646 19D4746094B7141B
-own focus 5: draws=20 vertices=13646 6C1D4DF8986B80ED
-own focus 6: draws=20 vertices=13646 245D0A5E9B0AD0CC
-own focus 7: draws=20 vertices=13646 A20673D5809BE804
-own focus 8: draws=20 vertices=13646 171CBA171BEA80F0
-shipped focus 3: draws=20 vertices=13630 F5BB4045A1E72F5B
-question: draws=20 vertices=13638 451374D90E8777E0
-question delete focused: draws=20 vertices=15890 B96E0DD1135EE523
+short: draws=20 vertices=13630 2A4C46BFD0526248
+scrolled: draws=20 vertices=15589 A2BA5A7067CFE69A
+hover: draws=20 vertices=13630 82DA1CC8DE130C50
+own focus 1: draws=20 vertices=13646 F8A06A9220229D15
+own focus 2: draws=20 vertices=13646 CA6F85022C4D4051
+own focus 3: draws=20 vertices=13646 540C2A88C8BD75F8
+own focus 4: draws=20 vertices=13646 EEE8503D5699F166
+own focus 5: draws=20 vertices=13646 23A25701D30D452C
+own focus 6: draws=20 vertices=13646 21B56485C7FA8CAF
+own focus 7: draws=20 vertices=13646 C55C0BD348000925
+own focus 8: draws=20 vertices=13646 CD79DD04C9730E0F
+shipped focus 3: draws=20 vertices=13630 328E4BB4C2553C88
+question: draws=20 vertices=13638 307938A78FDB59A1
+question delete focused: draws=20 vertices=15890 971D6459C1E8D5A5
 direct 0: draws=20 vertices=9549 D11F19B345AC6190
 direct 1: draws=20 vertices=9557 6ACB3E7093B2B69B
 direct 2: draws=20 vertices=9557 91BA3D98A5E15778
@@ -27,20 +27,20 @@ edit 2: draws=20 vertices=9593 20C413DE44E8EA10
 edit 3: draws=20 vertices=9593 594190B2A3E95747
 add refused: draws=20 vertices=10817 6A6A24EC5518AE13
 == pictures servers vi 1920
-short: draws=20 vertices=13270 0A62F8B079E6D3E8
-scrolled: draws=20 vertices=15733 ECD5C24827BBB103
-hover: draws=20 vertices=13270 A5AB1E66EC693756
-own focus 1: draws=20 vertices=13286 CAFF692FA13A041A
-own focus 2: draws=20 vertices=13286 CC3C853294B4613D
-own focus 3: draws=20 vertices=13286 A48FD143A6CDB269
-own focus 4: draws=20 vertices=13286 D12806E9170809CF
-own focus 5: draws=20 vertices=13286 540A0546D2C1F8C4
-own focus 6: draws=20 vertices=13286 B7F546C450FFC863
-own focus 7: draws=20 vertices=13286 BC16D1A90316562D
-own focus 8: draws=20 vertices=13286 BFE7634880912728
-shipped focus 3: draws=20 vertices=13270 289729A9721E81A1
-question: draws=20 vertices=13278 964B319E917FD34E
-question delete focused: draws=20 vertices=15278 7A48A15D356D41D2
+short: draws=20 vertices=13270 C3D48D9296B15D81
+scrolled: draws=20 vertices=15733 F9F6CF950DF3758A
+hover: draws=20 vertices=13270 994921935BC5D1B1
+own focus 1: draws=20 vertices=13286 667D52EA5A3A9A86
+own focus 2: draws=20 vertices=13286 D28E6830F412E5B2
+own focus 3: draws=20 vertices=13286 AF50D7272704F7FD
+own focus 4: draws=20 vertices=13286 7504DC48F3762A65
+own focus 5: draws=20 vertices=13286 D739BC033D6C549F
+own focus 6: draws=20 vertices=13286 A88586900F455074
+own focus 7: draws=20 vertices=13286 F031BA005C4D77BC
+own focus 8: draws=20 vertices=13286 B1E62EDE0C6BBE33
+shipped focus 3: draws=20 vertices=13270 4778A45FC5EB3649
+question: draws=20 vertices=13278 F9C96584F01D80B3
+question delete focused: draws=20 vertices=15278 0C1DADDE5E66AA98
 direct 0: draws=20 vertices=9297 D6981E216646DC27
 direct 1: draws=20 vertices=9305 B6ACBE58AD5A0E79
 direct 2: draws=20 vertices=9305 846CAA75F80144F9
@@ -55,20 +55,20 @@ edit 2: draws=20 vertices=9341 641B05883B70FFBC
 edit 3: draws=20 vertices=9341 F21C7AD370DC92AA
 add refused: draws=20 vertices=10601 E23AB03AA476572C
 == pictures servers en 1280
-short: draws=20 vertices=13574 B25A5E89DE965871
-scrolled: draws=20 vertices=15533 7F80D92DAB82A395
-hover: draws=20 vertices=13574 748C4C6F0CEDF07E
-own focus 1: draws=20 vertices=13590 1AF2CCCFC4112BC8
-own focus 2: draws=20 vertices=13590 A432A28B472B77B0
-own focus 3: draws=20 vertices=13590 7544968FF1FA5ED2
-own focus 4: draws=20 vertices=13590 34ACE00549660F6E
-own focus 5: draws=20 vertices=13590 052AD8F21A265C08
-own focus 6: draws=20 vertices=13590 29EBE5E2EC3E13CD
-own focus 7: draws=20 vertices=13590 835308CAA576CFA8
-own focus 8: draws=20 vertices=13590 51727625B676DA39
-shipped focus 3: draws=20 vertices=13574 2375E03558CD1EA0
-question: draws=20 vertices=13582 F796383B304F339D
-question delete focused: draws=20 vertices=15834 C1D42297A09C92FE
+short: draws=20 vertices=13574 619F9D37A579743E
+scrolled: draws=20 vertices=15533 E6FFF7CABD663597
+hover: draws=20 vertices=13574 C93E75DF3448A7D2
+own focus 1: draws=20 vertices=13590 08F7D64D93C41C18
+own focus 2: draws=20 vertices=13590 A709D122A6B73118
+own focus 3: draws=20 vertices=13590 62DB875EC44F20A4
+own focus 4: draws=20 vertices=13590 FF58EF6B249EB1D2
+own focus 5: draws=20 vertices=13590 227FBF5CAB1B4F71
+own focus 6: draws=20 vertices=13590 25775242370C1382
+own focus 7: draws=20 vertices=13590 48124F8181BD69B9
+own focus 8: draws=20 vertices=13590 FC22A56A493D2000
+shipped focus 3: draws=20 vertices=13574 24725D2A7CEA4F41
+question: draws=20 vertices=13582 A0C94CAB3081DBDA
+question delete focused: draws=20 vertices=15834 3E1D648F0733EFF2
 direct 0: draws=20 vertices=9493 D8D1F0ABC3BBF13E
 direct 1: draws=20 vertices=9501 3ECF7B4DCE450539
 direct 2: draws=20 vertices=9501 449EC8E554220366
@@ -83,20 +83,20 @@ edit 2: draws=20 vertices=9537 3103C9D47259BECF
 edit 3: draws=20 vertices=9537 6886B62318791E94
 add refused: draws=20 vertices=10761 3EBEC58259564178
 == pictures servers vi 1280
-short: draws=20 vertices=13214 9B1F4F91CBB8B13B
-scrolled: draws=20 vertices=15677 32854380C07D5637
-hover: draws=20 vertices=13214 0B39758A5C726852
-own focus 1: draws=20 vertices=13230 06AFAE503E29792F
-own focus 2: draws=20 vertices=13230 83BFBB0FA5D2BB87
-own focus 3: draws=20 vertices=13230 2FBB888198665E64
-own focus 4: draws=20 vertices=13230 B85B723E0FFDC493
-own focus 5: draws=20 vertices=13230 22BE2DBDE17D8CEB
-own focus 6: draws=20 vertices=13230 4DE85779B305781F
-own focus 7: draws=20 vertices=13230 43D3D308DBD704DC
-own focus 8: draws=20 vertices=13230 08A8F8762AAE96A2
-shipped focus 3: draws=20 vertices=13214 713861F372CB27F4
-question: draws=20 vertices=13222 D276D81A0255F693
-question delete focused: draws=20 vertices=15222 1F35961A575A7F48
+short: draws=20 vertices=13214 9CE05D5E8162276A
+scrolled: draws=20 vertices=15677 22C74E613561D0A8
+hover: draws=20 vertices=13214 9790D9822104E2CA
+own focus 1: draws=20 vertices=13230 0B56840801A0C702
+own focus 2: draws=20 vertices=13230 5B9D78A2AEFB9B34
+own focus 3: draws=20 vertices=13230 C2665AD99EA9ACC2
+own focus 4: draws=20 vertices=13230 CE7F18F066E20D74
+own focus 5: draws=20 vertices=13230 45B4610F015A3C85
+own focus 6: draws=20 vertices=13230 FBDD0F41A61FC092
+own focus 7: draws=20 vertices=13230 39236560D452F7D0
+own focus 8: draws=20 vertices=13230 390A19D0A44507C9
+shipped focus 3: draws=20 vertices=13214 45AFB84CC1464D91
+question: draws=20 vertices=13222 E7509B068B74AF7D
+question delete focused: draws=20 vertices=15222 1F3C2C910D3D7183
 direct 0: draws=20 vertices=9241 DCECFCE98FEEF84A
 direct 1: draws=20 vertices=9249 1A09AC3929734BCE
 direct 2: draws=20 vertices=9249 FE471586AA80537D
