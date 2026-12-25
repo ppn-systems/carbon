@@ -45,7 +45,7 @@ The flight between worlds (`desktop/Carbon.Desktop.Rendering/World/Flight/`) is 
 - **Settings.** Reduce motion keeps still pictures and the fading bank; reduce flashes keeps the burner steady; low moves the middle and near banks as one and drops the far islands, birds, wind and the land's growth.
 - **Moored at night** the burner throws a soft warm pool that breathes and does not turn the grass lime.
 
-Before on the left, after on the right: [down by day](../screenshots/295-a-flight-among-clouds/down_day.png), [up by day](../screenshots/295-a-flight-among-clouds/up_day.png), [night](../screenshots/295-a-flight-among-clouds/down_night.png), [dusk](../screenshots/295-a-flight-among-clouds/down_dusk.png), [rain](../screenshots/295-a-flight-among-clouds/up_rain.png), [moored at night](../screenshots/295-a-flight-among-clouds/moored_night.png), [the title, whose sky the flight shares](../screenshots/295-a-flight-among-clouds/title.png).
+Before on the left, after on the right: [down by day](../screenshots/295-a-flight-among-clouds/down_day.png), [up by day](../screenshots/295-a-flight-among-clouds/up_day.png), [night, down](../screenshots/295-a-flight-among-clouds/down_night.png) and [up](../screenshots/295-a-flight-among-clouds/up_night.png), [dusk](../screenshots/295-a-flight-among-clouds/down_dusk.png), [rain](../screenshots/295-a-flight-among-clouds/up_rain.png), [moored at night](../screenshots/295-a-flight-among-clouds/moored_night.png) and [at the hub](../screenshots/295-a-flight-among-clouds/moored_hub_night.png), [the title, whose sky the flight shares](../screenshots/295-a-flight-among-clouds/title.png).
 
 ## The sky under a town
 

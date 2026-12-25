@@ -100,6 +100,17 @@ public sealed class FlightLookTests
         Count(early, FlockPainter.Belly.PackedValue).Should().Be(0, "no bird is in flight");
     }
 
+    [Fact]
+    public void A_film_with_reduced_flashes_burns_all_the_way()
+    {
+        FlightView view = View(SkyPalette.Day, 1280, 720);
+        FlightSettings spared = new(ReduceFlashes: true);
+
+        // On the way down the burner breathes: it burns at 0.4 s and rests at 1.0 s.
+        Differences(Frame(view, 0.4f, false, in s_usual), Frame(view, 0.4f, false, in spared)).Should().Be(0);
+        Differences(Frame(view, 1.0f, false, in s_usual), Frame(view, 1.0f, false, in spared)).Should().BePositive();
+    }
+
     [Theory]
     [InlineData(1280, 720, true)]
     [InlineData(1280, 720, false)]
