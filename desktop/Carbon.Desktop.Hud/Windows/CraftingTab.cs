@@ -40,13 +40,7 @@ public sealed class CraftingTab : HudPlayerTab
         _widget.DrawText(f.SpriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
         f.SpriteBatch.End();
 
-        f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawTooltipPanel(f.Geometry, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
-        f.Geometry.End();
-
-        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawTooltipText(f.SpriteBatch, f.Fonts, f.ViewportWidth, f.ViewportHeight);
-        f.SpriteBatch.End();
+        _widget.DrawCard(in f);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => CraftingModalWidget.TryHitTestCloseButton(mouse, width, height);

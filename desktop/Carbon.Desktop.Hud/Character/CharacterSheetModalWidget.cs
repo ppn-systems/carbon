@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Globalization;
 using System.Numerics;
@@ -230,7 +231,7 @@ internal sealed class CharacterSheetModalWidget
                 hovered = attr;
             }
 
-            UiSurface.DrawSlot(spriteBatch, skin, in rowBox, empty: false, hover: hoverPlus && canAfford);
+            UiRow.Draw(spriteBatch, skin, in rowBox, hoverPlus && canAfford);
             UiButton.Draw(spriteBatch, skin, in plusRect, UiButtonKind.Primary, UiButton.Resolve(in plusRect, mouse, pointerDown, canAfford));
         }
 

@@ -24,7 +24,7 @@ public sealed class FurnaceWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedFurnace is FurnaceView furnace)
         {
-            FurnaceModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, furnace, state.FurnaceDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, DateTimeOffset.UtcNow, f.TransitionAlpha, state.PointerDown);
+            FurnaceModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, furnace, state.FurnaceDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, DateTimeOffset.UtcNow, f.TransitionAlpha, state.PointerDown, f.AnimTime, f.Quality);
         }
     }
 

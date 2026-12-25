@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Items;
@@ -224,7 +224,7 @@ internal sealed class EnchantingPanel
         ArgumentNullException.ThrowIfNull(inventory);
         _mouse = mouse;
         UiSurface.DrawCard(spriteBatch, skin, ForgeAnvilLayout.GetStageRect(ox, oy));
-        UiSurface.DrawSlot(spriteBatch, skin, ScrollSlotRect(ox, oy), empty: false, hover: false);
+        UiRow.Draw(spriteBatch, skin, ScrollSlotRect(ox, oy), hover: false);
 
         ItemRules rules = inventory.Items.Rules;
         int tier = rules.GetItemTier(target.ItemId);
@@ -236,7 +236,7 @@ internal sealed class EnchantingPanel
             bool selected = i == _selectedLine && i < count && this.Action != EnchantAction.Enchant;
             if (i < cap || i < count)
             {
-                UiSurface.DrawSlot(spriteBatch, skin, in row, empty: i >= count, hover: false, selected ? UiPalette.Ember : default);
+                UiRow.Draw(spriteBatch, skin, in row, hover: false, chosen: selected);
             }
             else
             {
@@ -491,9 +491,8 @@ internal sealed class EnchantingPanel
 
         const float LineHeight = 18f;
         Vector2 size = new(300f, 8f + (lines.Length * LineHeight));
-        RectangleF window = new(ox, oy, ForgeAnvilLayout.PanelW, ForgeAnvilLayout.PanelH);
         // The window is centred, so the canvas follows from its origin.
-        box = TooltipPlacement.Place(size, HoverRect(key.Region, ox, oy), in window, (int)((ox * 2f) + ForgeAnvilLayout.PanelW), (int)((oy * 2f) + ForgeAnvilLayout.PanelH));
+        box = CardPlacement.Place(size, HoverRect(key.Region, ox, oy), (int)((ox * 2f) + ForgeAnvilLayout.PanelW), (int)((oy * 2f) + ForgeAnvilLayout.PanelH));
         return true;
     }
 

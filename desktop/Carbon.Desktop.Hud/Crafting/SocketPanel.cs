@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Globalization;
 using System.Numerics;
@@ -95,7 +97,7 @@ internal sealed class SocketPanel
         for (int i = 0; i < _state.Sockets; i++)
         {
             RectangleF row = SocketLayout.SocketRect(ox, oy, i);
-            UiSurface.DrawSlot(spriteBatch, skin, in row, empty: !_state.Target.Sockets[i].IsValid, mouse is Vector2 m && row.Contains(m), i == _socket ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in row, mouse is Vector2 m && row.Contains(m), i == _socket);
         }
 
         if (_state.Sockets > 0)
@@ -104,7 +106,8 @@ internal sealed class SocketPanel
             {
                 RectangleF cell = SocketLayout.GemRect(ox, oy, new Gem(code));
                 bool owned = _countText[code].Length > 0;
-                UiSurface.DrawSlot(spriteBatch, skin, in cell, empty: !owned, mouse is Vector2 m && cell.Contains(m), _gem.Code == code ? UiPalette.Ember : default);
+                ItemCellState gemCell = owned ? ItemCellState.OfStack(inventory.Items.Rules, new Gem(code).ItemId) : new ItemCellState { Empty = true };
+                ItemCell.Draw(spriteBatch, skin, in cell, gemCell with { Hover = mouse is Vector2 m && cell.Contains(m), Chosen = _gem.Code == code });
             }
         }
 

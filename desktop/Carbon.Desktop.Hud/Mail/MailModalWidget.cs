@@ -1,21 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Abstractions.Configuration;
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -32,7 +31,7 @@ public static class MailModalWidget
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,
         NineSliceUiSkin skin,
-        BitmapFont font,
+        GameFontSet fonts,
         IVectorArtLibrary? art,
         Matrix4x4 screenProj,
         IWorldInventoryView inventory,
@@ -41,12 +40,15 @@ public static class MailModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        bool pointerDown)
+        bool pointerDown,
+        float time = 0f,
+        GraphicsQuality quality = GraphicsQuality.High)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(font);
+        ArgumentNullException.ThrowIfNull(fonts);
+        BitmapFont font = fonts.Ui;
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(view);
@@ -58,21 +60,22 @@ public static class MailModalWidget
         MailEntry? opened = MailLabels.Opened(contents, view);
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, contents, view, opened, bag, ox, oy, mouse, pointerDown);
+        DrawSkin(spriteBatch, skin, inventory, contents, view, opened, bag, ox, oy, mouse, pointerDown);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, font, art, view, opened, bag, ox, oy);
+        DrawGeometry(geometryBatch, font, art, inventory, view, opened, bag, ox, oy, time, quality);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawText(spriteBatch, font, contents, view, opened, bag, ox, oy);
+        DrawText(spriteBatch, skin, fonts, inventory, contents, view, opened, bag, ox, oy);
         spriteBatch.End();
     }
 
     private static void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
+        IWorldInventoryView inventory,
         MailContents contents,
         MailViewState view,
         MailEntry? opened,
@@ -112,7 +115,7 @@ public static class MailModalWidget
             for (int i = 0; i < opened.Items.Count; i++)
             {
                 RectangleF rect = MailLayout.DetailSlot(ox, oy, i);
-                UiSurface.DrawSlot(spriteBatch, skin, in rect, false, Hovered(rect, mouse), default);
+                ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, opened.Items[i]) with { Hover = Hovered(rect, mouse) });
             }
 
             // A letter from the game has nobody to answer.
@@ -133,29 +136,29 @@ public static class MailModalWidget
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             RectangleF rect = MailLayout.BagRect(ox, oy, i);
-            bool chosen = view.Attached.Contains(i);
-            UiSurface.DrawSlot(spriteBatch, skin, in rect, bag[i].IsEmpty, Hovered(rect, mouse) && !bag[i].IsEmpty, chosen ? UiPalette.Ember : default);
+            ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, bag[i]) with { SetAside = view.Attached.Contains(i), Hover = Hovered(rect, mouse) && !bag[i].IsEmpty });
         }
 
         for (int i = 0; i < MailLimits.MaxItems; i++)
         {
             RectangleF rect = MailLayout.AttachedRect(ox, oy, i);
-            UiSurface.DrawSlot(spriteBatch, skin, in rect, view.Attached[i] < 0, Hovered(rect, mouse) && view.Attached[i] >= 0, default);
+            ItemSlot attached = view.Attached[i] < 0 ? ItemSlot.Empty : bag[view.Attached[i]];
+            ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, attached) with { Hover = Hovered(rect, mouse) && !attached.IsEmpty });
         }
 
         Button(spriteBatch, skin, MailLayout.SendRect(ox, oy), mouse, pointerDown, UiButtonKind.Primary);
     }
 
     private static void DrawGeometry(
-        GeometryBatch batch, BitmapFont font, IVectorArtLibrary? art, MailViewState view, MailEntry? opened, ReadOnlySpan<ItemSlot> bag,
-        float ox, float oy)
+        GeometryBatch batch, BitmapFont font, IVectorArtLibrary? art, IWorldInventoryView inventory, MailViewState view, MailEntry? opened,
+        ReadOnlySpan<ItemSlot> bag, float ox, float oy, float time, GraphicsQuality quality)
     {
         UiWindowFrame.DrawCloseGlyph(batch, MailLayout.Window(ox, oy));
         if (view.Tab == MailTab.Inbox)
         {
             for (int i = 0; opened is not null && i < opened.Items.Count; i++)
             {
-                DrawIcon(batch, art, opened.Items[i], MailLayout.DetailSlot(ox, oy, i));
+                ItemCell.DrawIcon(batch, art, MailLayout.DetailSlot(ox, oy, i), Cell(inventory, opened.Items[i]), time, quality);
             }
 
             return;
@@ -166,31 +169,23 @@ public static class MailModalWidget
         view.Gold.DrawCaret(batch, font, MailLayout.GoldRect(ox, oy));
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            DrawIcon(batch, art, bag[i], MailLayout.BagRect(ox, oy, i));
+            ItemCell.DrawIcon(batch, art, MailLayout.BagRect(ox, oy, i), Cell(inventory, bag[i]), time, quality);
         }
 
         for (int i = 0; i < MailLimits.MaxItems; i++)
         {
             if (view.Attached[i] >= 0)
             {
-                DrawIcon(batch, art, bag[view.Attached[i]], MailLayout.AttachedRect(ox, oy, i));
+                ItemCell.DrawIcon(batch, art, MailLayout.AttachedRect(ox, oy, i), Cell(inventory, bag[view.Attached[i]]), time, quality);
             }
-        }
-    }
-
-    private static void DrawIcon(GeometryBatch batch, IVectorArtLibrary? art, ItemSlot item, RectangleF slot)
-    {
-        if (art is not null && !item.IsEmpty && art.TryGetItem(item.ItemId, out CompiledItemVectorArt? icon))
-        {
-            Vector2 center = new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
-            ItemTierBackdrop.Draw(batch, icon, center, slot.Width);
-            VectorRigRenderer.DrawItemIcon(batch, icon, center, 26f);
         }
     }
 
     private static void DrawText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        NineSliceUiSkin skin,
+        GameFontSet fonts,
+        IWorldInventoryView inventory,
         MailContents contents,
         MailViewState view,
         MailEntry? opened,
@@ -198,6 +193,7 @@ public static class MailModalWidget
         float ox,
         float oy)
     {
+        BitmapFont font = fonts.Ui;
         MailLabels labels = view.Labels;
         UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("mail.title"), ox + 16f, oy, MailLayout.PanelW - 72f);
         for (int i = 0; i < s_tabKeys.Length; i++)
@@ -244,7 +240,7 @@ public static class MailModalWidget
 
             for (int i = 0; i < opened.Items.Count; i++)
             {
-                DrawCount(spriteBatch, font, opened.Items[i].Quantity, MailLayout.DetailSlot(ox, oy, i));
+                ItemCell.DrawText(spriteBatch, skin, fonts, MailLayout.DetailSlot(ox, oy, i), Cell(inventory, opened.Items[i]));
             }
 
             Write(spriteBatch, font, labels.Gold, detail.X + 14f, oy + 430f, UiPalette.TextWarm);
@@ -271,13 +267,13 @@ public static class MailModalWidget
         Write(spriteBatch, font, GameText.Get("mail.attached"), gold.X, oy + 292f, UiPalette.TextMuted);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            DrawCount(spriteBatch, font, bag[i].IsEmpty ? 0 : bag[i].Quantity, MailLayout.BagRect(ox, oy, i));
+            ItemCell.DrawText(spriteBatch, skin, fonts, MailLayout.BagRect(ox, oy, i), Cell(inventory, bag[i]));
         }
 
         for (int i = 0; i < MailLimits.MaxItems; i++)
         {
             int slot = view.Attached[i];
-            DrawCount(spriteBatch, font, slot < 0 || bag[slot].IsEmpty ? 0 : bag[slot].Quantity, MailLayout.AttachedRect(ox, oy, i));
+            ItemCell.DrawText(spriteBatch, skin, fonts, MailLayout.AttachedRect(ox, oy, i), Cell(inventory, slot < 0 ? ItemSlot.Empty : bag[slot]));
         }
 
         Write(spriteBatch, font, GameText.Get("mail.attach_gold"), gold.X, gold.Y - 22f, UiPalette.TextMuted);
@@ -302,19 +298,7 @@ public static class MailModalWidget
     private static void Center(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF rect) =>
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text, in rect, UiPalette.TextPrimary, UiPalette.TextOutline);
 
-    private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, int count, RectangleF slot)
-    {
-        Span<char> buffer = stackalloc char[16];
-        if (count <= 1 || !count.TryFormat(buffer, out int length, provider: CultureInfo.InvariantCulture))
-        {
-            return;
-        }
-
-        ReadOnlySpan<char> text = buffer[..length];
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default);
-        spriteBatch.DrawOutlinedString(
-            font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
-    }
-
     private static bool Hovered(RectangleF rect, Vector2? mouse) => mouse.HasValue && rect.Contains(mouse.Value);
+
+    private static ItemCellState Cell(IWorldInventoryView inventory, in ItemSlot slot) => ItemCellState.Of(inventory.Items.Rules, in slot);
 }

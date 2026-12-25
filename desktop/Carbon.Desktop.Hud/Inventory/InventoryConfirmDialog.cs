@@ -38,7 +38,7 @@ internal sealed class InventoryConfirmDialog(CharacterMarks marks)
             return InventoryDialogButton.None;
         }
 
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: false);
         bool split = this.State.Kind == InventoryDialogKind.Split;
         if (GetButtonRect(in layout, InventoryDialogButton.Confirm).Contains(mousePos))
         {

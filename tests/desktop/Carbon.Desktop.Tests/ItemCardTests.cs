@@ -19,7 +19,6 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

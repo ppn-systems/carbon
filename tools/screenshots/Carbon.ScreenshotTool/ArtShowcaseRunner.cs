@@ -10,7 +10,6 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -281,7 +280,6 @@ internal static class ArtShowcaseRunner
                     geom.DrawRectangle(new RectangleF(bx - 32f, by - 32f, 64f, 64f), new ColorRgba(71, 85, 105, 255), 1.5f);
                     if (art.TryGetItem(allItems[first + i].Id, out CompiledItemVectorArt? itemArt))
                     {
-                        ItemTierBackdrop.Draw(geom, itemArt, new Vector2(bx, by), 64f);
                         VectorRigRenderer.DrawItemIcon(geom, itemArt, new Vector2(bx, by), 50f);
                     }
                 }

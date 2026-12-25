@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -189,7 +190,7 @@ internal sealed class SkillMasterModalWidget
             RectangleF tabRect = ClassSkillsLayout.GetTabRect(in layout, t);
             bool activeTab = t == 1 == _showPassives;
             bool tabHover = mouseScreenPos.HasValue && tabRect.Contains(mouseScreenPos.Value);
-            UiSurface.DrawSlot(spriteBatch, skin, in tabRect, empty: false, tabHover, activeTab ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in tabRect, tabHover, activeTab);
         }
 
         ProgressionConfig? cfg = world.Progression?.Current;
@@ -201,10 +202,10 @@ internal sealed class SkillMasterModalWidget
             bool isThisTraining = world.LocalTrainingSkillId == skill.Id;
             RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
 
-            UiSurface.DrawSlot(spriteBatch, skin, in cardRect, empty: false, hover: false, isThisTraining ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in cardRect, hover: false, chosen: isThisTraining);
 
             RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
-            UiSurface.DrawSlot(spriteBatch, skin, in iconSocket, empty: rank == 0, hover: false);
+            UiRow.Draw(spriteBatch, skin, in iconSocket, hover: false);
 
             bool canTrain = !isTrainingAny && rank < skill.MaxRank && cfg is not null && !LacksRequirement(world, cfg, skill, rank) &&
                 cfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out _, out _, out _, out _, out _);

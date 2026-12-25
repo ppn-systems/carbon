@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -10,7 +11,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -478,7 +478,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
                 break;
         }
 
-        this.DrawTooltip(spriteBatch, fonts.Ui, in window, viewportWidth, viewportHeight);
+        this.DrawTooltip(spriteBatch, fonts.Ui, viewportWidth, viewportHeight);
     }
 
     // The answer sits beside the title: what was done in the window is told in it.
@@ -500,21 +500,13 @@ internal sealed class SocialModalWidget(SocialModalState state)
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _answerText.AsSpan(), new Vector2(MathF.Floor(x), windowTop + MathF.Round(13f * scale)), titleRect.Right - x, ChatLineFormatter.ColorOf(answer), UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 
-    private void DrawTooltip(SpriteBatch spriteBatch, BitmapFont font, in RectangleF window, int viewportWidth, int viewportHeight)
+    private void DrawTooltip(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, int viewportHeight)
     {
-        if (_skin is not { } skin || _pointer.Tooltip is not { } text)
+        if (_skin is { } skin && _pointer.Tooltip is { } text)
         {
-            return;
+            RectangleF anchor = _pointer.Anchor;
+            TextTip.Draw(spriteBatch, skin, font, text, in anchor, viewportWidth, viewportHeight);
         }
-
-        TextLayoutOptions wrap = new(280f, wordWrap: true);
-        TextMeasureOutcome measured = font.MeasureString(text.AsSpan(), wrap, UiMetrics.BodyScale);
-        Vector2 size = new(MathF.Ceiling(measured.Width) + 16f, MathF.Ceiling(measured.Height) + 12f);
-        RectangleF anchor = _pointer.Anchor;
-        RectangleF box = TooltipPlacement.Place(size, in anchor, in window, viewportWidth, viewportHeight);
-        skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow);
-        skin.DrawOutline(spriteBatch, in box, UiPalette.Hairline);
-        spriteBatch.DrawOutlinedString(font, text.AsSpan(), new Vector2(box.X + 8f, box.Y + 6f), in wrap, UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
     }
 
     public void DrawTopOverlayGeometry(GeometryBatch batch, int viewportWidth, int viewportHeight, Vector2? mousePos, bool pointerDown, bool softShadows) =>

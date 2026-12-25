@@ -29,8 +29,8 @@ public sealed class MailWindow : HudWindow
         f.DrawScrim(138);
         if (state.DisplayedMail is MailContents mail)
         {
-            MailModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, mail, state.MailView, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown);
-            _tooltip.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, mail, state.MailView, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+            MailModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, mail, state.MailView, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown, f.AnimTime, f.Quality);
+            _tooltip.Render(in f, mail, state.MailView, f.Mouse);
         }
     }
 

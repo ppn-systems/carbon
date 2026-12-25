@@ -84,7 +84,7 @@ public sealed class CreativeModeDesktopTests : IDisposable
     public void PlayerModalTabs_ComputesMinecraftTabbedCreativeInventoryLayout()
     {
         // Standard 1280x720 desktop viewport: centered 644x504 Creative window with 9x5 grid aligned over 1x9 hotbar.
-        PlayerModalLayout full = PlayerModalTabs.ComputeInventoryLayout(1280, 720, showCreativeCatalog: true);
+        PlayerModalLayout full = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: true);
         full.Scale.Should().Be(1.0f);
         full.PanelW.Should().Be(644f);
         full.PanelH.Should().Be(504f);
@@ -103,11 +103,11 @@ public sealed class CreativeModeDesktopTests : IDisposable
         CreativeCatalogLayout.ContainsCreativeModal(in full, new Vector2(tab0.X + 4f, tab0.Y + 4f), activeTab: 6).Should().BeTrue();
 
         // Narrow 800x600 viewport scales down cleanly while keeping Survival mode at 580px.
-        PlayerModalLayout narrow = PlayerModalTabs.ComputeInventoryLayout(800, 600, showCreativeCatalog: true);
+        PlayerModalLayout narrow = InventoryModalLayout.Compute(800, 600, showCreativeCatalog: true);
         narrow.Scale.Should().BeLessThanOrEqualTo(1.0f);
         narrow.PanelW.Should().BeLessThanOrEqualTo(800f - 24f);
 
-        PlayerModalLayout survival = PlayerModalTabs.ComputeInventoryLayout(1280, 720, showCreativeCatalog: false);
+        PlayerModalLayout survival = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: false);
         survival.PanelW.Should().Be(580f);
     }
 

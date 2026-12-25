@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -8,10 +11,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Tooltips;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -65,9 +65,7 @@ internal sealed class CraftingModalWidget
     private readonly CachedLabel<int> _quantityLabel = new();
     private (uint Item, ItemRules? Rules, FoodCatalog? Foods, int Language) _summaryKey;
     private string _summary = string.Empty;
-    private readonly ItemCard _card = new();
-    private bool _tooltipShown;
-    private RectangleF _tooltipRect;
+    private readonly ItemCardPopup _card = new();
 
     /// <summary>Gets or sets the search box; its focus is what makes the keyboard type into it.</summary>
     public SocialTextInput SearchInput { get; set; } = new(maxLength: 32);
@@ -316,7 +314,7 @@ internal sealed class CraftingModalWidget
             bool sel = rec.Id == _selectedRecipeId;
             RectangleF rowRect = GetRecipeRowRect(in layout, shown);
             bool rowHover = mouseScreenPos.HasValue && rowRect.Contains(mouseScreenPos.Value);
-            UiSurface.DrawSlot(spriteBatch, skin, in rowRect, empty: false, rowHover, sel ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in rowRect, rowHover, sel);
 
             matchIdx++;
             shown++;
@@ -329,16 +327,16 @@ internal sealed class CraftingModalWidget
             UiButton.Draw(spriteBatch, skin, in pin, pinned ? UiButtonKind.Primary : UiButtonKind.Secondary, UiButton.Resolve(in pin, mouseScreenPos, pointerDown, this.CanPin(selectedRec.Id)));
 
             UiSurface.DrawCard(spriteBatch, skin, GetShowcaseCardRect(in layout));
-            UiSurface.DrawSlot(spriteBatch, skin, GetOutputIconRect(in layout), empty: false, hover: false);
+            ItemCell.Draw(spriteBatch, skin, GetOutputIconRect(in layout), ItemCellState.OfStack(world.Items.Rules, selectedRec.Output.ItemId));
             UiSurface.DrawCard(spriteBatch, skin, GetStatStripRect(in layout));
 
             for (int k = 0; k < selectedRec.Ingredients.Count; k++)
             {
-                UiSurface.DrawSlot(spriteBatch, skin, GetIngredientRect(in layout, k, selectedRec.Ingredients.Count), empty: false, hover: false);
+                ItemCell.Draw(spriteBatch, skin, GetIngredientRect(in layout, k, selectedRec.Ingredients.Count), ItemCellState.OfStack(world.Items.Rules, selectedRec.Ingredients[k].ItemId));
             }
 
             this.Plan(world, slots, selectedRec);
-            UiSurface.DrawSlot(spriteBatch, skin, GetQuantityRect(in layout), empty: false, hover: false);
+            UiRow.Draw(spriteBatch, skin, GetQuantityRect(in layout), hover: false);
             DrawAction(spriteBatch, skin, GetMinusRect(in layout), UiButtonKind.Secondary, _quantity > 1, mouseScreenPos, pointerDown);
             DrawAction(spriteBatch, skin, GetPlusRect(in layout), UiButtonKind.Secondary, _quantity < _plan.Max, mouseScreenPos, pointerDown);
             DrawAction(spriteBatch, skin, GetMaxRect(in layout), UiButtonKind.Secondary, _quantity < _plan.Max, mouseScreenPos, pointerDown);
@@ -645,46 +643,29 @@ internal sealed class CraftingModalWidget
     private static void DrawActionLabel(SpriteBatch spriteBatch, BitmapFont font, string label, in RectangleF button, bool enabled, Vector2? mouse, bool pointerDown) =>
         UiButton.DrawLabel(spriteBatch, font, label, in button, UiButton.Resolve(in button, mouse, pointerDown, enabled));
 
-    /// <summary>
-    /// Draws the panel of the item tooltip of the hovered recipe row, or of the selected recipe's icon, on top of the
-    /// window. <see cref="DrawTooltipText"/> writes its lines.
-    /// </summary>
-    public void DrawTooltipPanel(GeometryBatch batch, GameFontSet fonts, IWorldReadModel world, int viewportWidth, int viewportHeight, Vector2? mouseScreenPos)
+    /// <summary>Draws the card of the hovered recipe row, or of the selected recipe's icons, on top of the window.</summary>
+    internal void DrawCard(in HudWindowFrame frame)
     {
-        _tooltipShown = false;
-        if (mouseScreenPos is not { } mouse)
+        if (frame.Mouse is not { } mouse)
         {
+            _card.Hide();
             return;
         }
 
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(frame.ViewportWidth, frame.ViewportHeight);
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        IWorldReadModel world = frame.World;
         world.CopyInventorySlots(slots);
         if (!this.TryGetHovered(world.Items, world, slots, in layout, mouse, out uint itemId, out int quantity, out RectangleF anchor))
         {
+            _card.Hide();
             return;
         }
 
         ItemRules rules = world.Items.Rules;
         float durability = rules.Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
         ItemSlot output = new(itemId, quantity, Durability: durability);
-
-        _ = _card.Fill(world, in output);
-        _tooltipRect = TooltipRenderer.Place(_card.Lines, fonts, in anchor, WindowRect(in layout), viewportWidth, viewportHeight, layout.Scale, layout.TextScale);
-        _tooltipShown = true;
-        ItemCard.DrawPanel(batch, world, itemId, in _tooltipRect, layout.Scale);
-    }
-
-    /// <summary>Writes the lines of the tooltip <see cref="DrawTooltipPanel"/> drew this frame.</summary>
-    public void DrawTooltipText(SpriteBatch spriteBatch, GameFontSet fonts, int viewportWidth, int viewportHeight)
-    {
-        if (!_tooltipShown)
-        {
-            return;
-        }
-
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        TooltipRenderer.DrawLines(spriteBatch, fonts, _card.Lines, in _tooltipRect, layout.Scale, layout.TextScale);
+        _card.Render(in frame, in output, in anchor);
     }
 
     private bool TryGetHovered(
@@ -824,7 +805,7 @@ internal sealed class CraftingModalWidget
         if (key != _summaryKey)
         {
             _summaryKey = key;
-            _summary = ItemTooltipBuilder.Summary(world.Items, itemId, world.Foods);
+            _summary = ItemSummary.Of(world.Items, itemId, world.Foods);
         }
 
         return _summary;

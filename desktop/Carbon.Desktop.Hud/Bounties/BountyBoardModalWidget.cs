@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -269,7 +269,7 @@ internal sealed class BountyBoardModalWidget
 
         if (tip is not null)
         {
-            TwoLineText.DrawTip(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
+            TextTip.Draw(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
         }
 
         spriteBatch.End();

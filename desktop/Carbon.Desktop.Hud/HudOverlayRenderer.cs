@@ -444,7 +444,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public Vector2 GetInventorySlotCenter(int slotIndex, int viewportWidth, int viewportHeight)
     {
         (_, viewportWidth, viewportHeight) = this.ToCanvas(Vector2.Zero, viewportWidth, viewportHeight);
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: false);
         RectangleF rect = InventoryModalWidget.GetSlotRectForTesting(in layout, slotIndex);
         return _resources.UiScale.ToWindow(new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)));
     }
@@ -610,6 +610,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.ReduceFlashes);
         _resources.GeometryBatch.End();
 
+        HudWindowFrame windowFrame = new(
+            world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, screenProj,
+            viewportWidth, viewportHeight, mouseScreenPos, _animTime, TransitionAlpha: 1f,
+            this.Settings.EffectiveGraphicsQuality, this.Settings.ReduceMotion);
         HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);
         if (!_state.HasActiveModal && !_state.ModalTransition.IsVisible)
         {
@@ -619,12 +623,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             {
                 _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
             }
+
+            // The pointer is a background one, so a card never opens under the chat's menu.
+            this.Hotbar.DrawCard(windowFrame with { Mouse = bgMouse });
         }
 
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
-        HudWindowFrame windowFrame = new(
-            world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, screenProj,
-            viewportWidth, viewportHeight, mouseScreenPos, _animTime, TransitionAlpha: 1f);
         _modalLayer.Render(in windowFrame);
 
         // The death screen covers everything else while the player is dead (ADR-031).

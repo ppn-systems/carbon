@@ -31,8 +31,8 @@ public sealed class AuctionWindow : HudWindow
         f.DrawScrim(138);
         if (state.DisplayedAuction is AuctionContents auction)
         {
-            AuctionModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, auction, state.AuctionView, f.World.LocalPlayerGold, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown);
-            _tooltip.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, auction, state.AuctionView.Tab, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+            AuctionModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, auction, state.AuctionView, f.World.LocalPlayerGold, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown, f.AnimTime, f.Quality);
+            _tooltip.Render(in f, auction, state.AuctionView.Tab, f.Mouse);
         }
     }
 

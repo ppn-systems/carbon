@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -40,7 +41,7 @@ internal static class WorldMapSidebarRenderer
             {
                 RectangleF ir = layout.GetInspectorIconButton(i);
                 bool active = selectedPin.Icon == (MapPinIconKind)i;
-                UiSurface.DrawSlot(spriteBatch, skin, in ir, empty: false, hover: ir.Contains(mouseCanvas), accent: active ? UiPalette.Ember : default);
+                UiRow.Draw(spriteBatch, skin, in ir, hover: ir.Contains(mouseCanvas), chosen: active);
             }
 
             bool isTracked = archive.ActivePinId == selectedPin.Id;
@@ -64,7 +65,7 @@ internal static class WorldMapSidebarRenderer
             bool isSelectedRow = isDeath
                 ? state.SelectedDeathMarker
                 : (!state.SelectedDeathMarker && selectedPin is not null && archive.Pins[itemIdx - deathOffset].Id == selectedPin.Id);
-            UiSurface.DrawSlot(spriteBatch, skin, in rowRect, empty: false, hover: rowRect.Contains(mouseCanvas), accent: isSelectedRow ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in rowRect, hover: rowRect.Contains(mouseCanvas), chosen: isSelectedRow);
             UiButton.Draw(spriteBatch, skin, in delRect, UiButtonKind.Danger, UiButton.Resolve(in delRect, mouseCanvas, pointerDown));
         }
     }

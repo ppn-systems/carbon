@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -8,23 +10,17 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
-using Carbon.Items.Enchanting;
 using Carbon.Progression.Characters;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Items.Enhancement;
@@ -43,13 +39,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private static readonly ColorRgba s_goldText = new(250, 204, 21, 255);
     private static readonly ColorRgba s_diamondText = new(103, 232, 249, 255);
 
-    private readonly ItemCard _card = new();
+    private readonly ItemCardPopup _card = new();
     private readonly CharacterStatsPreview _statsPreview = new();
     private readonly InventoryConfirmDialog _dialog = new(state.Marks);
     private readonly CreativeCatalogPanel _creativePanel = new(state);
     private readonly List<SkillDefinition> _skillScratch = new(8);
-    private readonly CachedLabel<int>[] _slotQuantities = CachedLabel<int>.Rows(PlayerInventoryLayout.TotalCapacity);
-    private readonly CachedLabel<int> _carriedQuantity = new();
     private readonly CachedLabel<(string Hero, ulong Power, int Version)> _summaryHeader = new();
     private readonly CachedText _vitals = new();
     private readonly CachedLabel<(int Attack, int Defense, float Crit, int Version)> _summaryStats = new();
@@ -66,7 +60,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private bool ShowCreativeCatalog => state.IsCreativeMode;
 
     private PlayerModalLayout ComputeCurrentLayout(int viewportWidth, int viewportHeight) =>
-        PlayerModalTabs.ComputeInventoryLayout(viewportWidth, viewportHeight, this.ShowCreativeCatalog);
+        InventoryModalLayout.Compute(viewportWidth, viewportHeight, this.ShowCreativeCatalog);
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -195,11 +189,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         for (int s = 0; s < slotLimit && s < slots.Length; s++)
         {
             RectangleF rect = InventoryModalLayout.GetSlotRect(in layout, s);
-            bool hovered = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
-            bool carried = s == this.CarriedSlot;
-            ItemRarity rarity = slots[s].IsEmpty || carried ? ItemRarity.Common : ItemRarityColors.GetRarity(world.Items.Rules, slots[s].ItemId);
-            ColorRgba accent = carried ? UiPalette.Ember : rarity != ItemRarity.Common ? ItemRarityColors.GetBorder(rarity) : default;
-            UiSurface.DrawSlot(spriteBatch, skin, in rect, slots[s].IsEmpty || carried, hovered, accent);
+            ItemCell.Draw(spriteBatch, skin, in rect, this.CellState(world.Items.Rules, in slots[s], s, in rect, mouseScreenPos));
         }
 
         if (showSurvivalBody)
@@ -303,12 +293,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
             batch.FillRectangle(new RectangleF(layout.ContentX, divY, layout.ContentW, 1f), UiPalette.Hairline);
         }
 
-        float bagIconSize = MathF.Round(InventoryModalLayout.BaseBagIconSize * s);
-        float equipIconSize = MathF.Round(InventoryModalLayout.BaseEquipIconSize * s);
         RectangleF window = WindowRect(in layout);
         UiWindowFrame.DrawCloseGlyph(batch, in window, s);
-        float barInset = MathF.Round(5f * s);
-        float barH = MathF.Max(3f, MathF.Round(3.5f * s));
         int hoveredSlot = -1;
         int slotLimit = showSurvivalBody ? PlayerInventoryLayout.TotalCapacity : PlayerInventoryLayout.HotbarCount;
         for (int idx = 0; idx < slotLimit && idx < slots.Length; idx++)
@@ -319,47 +305,13 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 hoveredSlot = idx;
             }
 
-            ItemSlot item = slots[idx];
-            if (idx >= PlayerInventoryLayout.BagLimit && (item.IsEmpty || idx == this.CarriedSlot))
+            if (idx >= PlayerInventoryLayout.BagLimit && (slots[idx].IsEmpty || idx == this.CarriedSlot))
             {
                 DrawEmptyEquipmentSilhouette(batch, in rect, idx - PlayerInventoryLayout.BagLimit);
             }
 
-            if (!item.IsEmpty && idx != this.CarriedSlot)
-            {
-                byte tierLevel = ItemEnhancementPolicy.GetUpgradeLevel(in item);
-                CompiledItemVectorArt? itemArt = null;
-                if (art is not null && art.TryGetItem(item.ItemId, out itemArt))
-                {
-                    ItemTierBackdrop.Draw(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f)), rect.Width);
-                }
-
-                if (itemArt is not null)
-                {
-                    float iconSize = idx >= PlayerInventoryLayout.BagLimit ? equipIconSize : bagIconSize;
-                    EnchantGlow glow = world.Items.Rules.Enchantments.GetGlow(item.Enchantments);
-                    GearIcon.Draw(batch, itemArt, new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f)), iconSize, tierLevel, glow, animTime, quality);
-                }
-
-                EnhancementSlotOverlay.DrawFrame(batch, in rect, tierLevel, s);
-
-                if (state.Marks.IsFavorite(item.ItemId))
-                {
-                    UiGlyphs.DrawStar(batch, new Vector2(rect.X + MathF.Round(8f * s), rect.Y + MathF.Round(8f * s)), MathF.Round(6f * s), UiPalette.TextWarm);
-                }
-
-                if (world.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f)
-                {
-                    byte upg = ItemEnhancementPolicy.GetUpgradeLevel(in item);
-                    float effMax = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(world.Items.Rules, def, upg));
-                    float frac = Math.Clamp(item.Durability / effMax, 0f, 1f);
-                    ColorRgba dCol = DurabilityBarStyle.GetFill(world.Items.Rules.Repair, item.Durability, effMax);
-                    float barW = rect.Width - (barInset * 2f);
-                    float barY = rect.Bottom - barH - MathF.Round(3f * s);
-                    batch.FillRectangle(new RectangleF(rect.X + barInset, barY, barW, barH), UiPalette.BarRim);
-                    batch.FillRectangle(new RectangleF(rect.X + barInset, barY, MathF.Max(2f, barW * frac), barH), dCol);
-                }
-            }
+            ItemCellState cell = this.CellState(world.Items.Rules, in slots[idx], idx, in rect, mouseScreenPos);
+            ItemCell.DrawIcon(batch, art, in rect, in cell, animTime, quality);
         }
 
         if (world.IsLocalPlayerCreative)
@@ -372,6 +324,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         GameFontSet fonts,
         IWorldReadModel world,
         int viewportWidth,
@@ -404,27 +357,20 @@ internal sealed class InventoryModalWidget(HudUiState state)
         for (int idx = 0; idx < slotLimit && idx < slots.Length; idx++)
         {
             RectangleF rect = InventoryModalLayout.GetSlotRect(in layout, idx);
-            ItemSlot item = slots[idx];
-
-            if (!item.IsEmpty && idx != this.CarriedSlot)
-            {
-                EnhancementSlotOverlay.DrawBadgeText(spriteBatch, numericFont, in rect, ItemEnhancementPolicy.GetUpgradeLevel(in item), UiMetrics.BodyScale, s);
-
-                if (item.Quantity > 1)
-                {
-                    string qTxt = _slotQuantities[idx].Get(item.Quantity, static q => $"{q}");
-                    TextMeasureOutcome qSize = numericFont.MeasureString(qTxt, TextLayoutOptions.Default, UiMetrics.BodyScale);
-                    spriteBatch.DrawOutlinedString(
-                        numericFont,
-                        qTxt,
-                        new Vector2(rect.Right - qSize.Width - MathF.Round(4f * s), rect.Bottom - qSize.Height - MathF.Round(2f * s)),
-                        UiPalette.TextPrimary,
-                        black,
-                        1,
-                        UiMetrics.BodyScale);
-                }
-            }
+            ItemCellState cell = this.CellState(world.Items.Rules, in slots[idx], idx, in rect, mouseScreenPos);
+            ItemCell.DrawText(spriteBatch, skin, fonts, in rect, in cell);
         }
+    }
+
+    private ItemCellState CellState(ItemRules rules, in ItemSlot item, int index, in RectangleF rect, Vector2? mouse)
+    {
+        bool carried = index == this.CarriedSlot;
+        ItemCellState cell = carried ? ItemCellState.Carried : ItemCellState.Of(rules, in item);
+        return cell with
+        {
+            Hover = mouse is { } point && rect.Contains(point),
+            Favorite = !carried && !item.IsEmpty && state.Marks.IsFavorite(item.ItemId),
+        };
     }
 
     private void DrawSummaryText(SpriteBatch spriteBatch, BitmapFont uiFont, BitmapFont numericFont, IWorldReadModel world, in PlayerModalLayout layout,
@@ -568,11 +514,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        int hoveredSlot,
-        bool softShadows)
+        bool softShadows,
+        float time = 0f,
+        GraphicsQuality quality = GraphicsQuality.High)
     {
         PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
-        float s = layout.Scale;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
 
@@ -582,35 +528,20 @@ internal sealed class InventoryModalWidget(HudUiState state)
             return;
         }
 
-        if (this.CarriedSlot >= 0 && mouseScreenPos.HasValue && art is not null)
+        if (this.CarriedSlot >= 0 && mouseScreenPos is { } pointer)
         {
             if (this.CarriedSlot < slots.Length)
             {
-                ItemSlot carried = slots[this.CarriedSlot];
-                if (!carried.IsEmpty && art.TryGetItem(carried.ItemId, out CompiledItemVectorArt? dragArt))
-                {
-                    VectorRigRenderer.DrawItemIcon(batch, dragArt, mouseScreenPos.Value, MathF.Round(InventoryModalLayout.BaseBagIconSize * s));
-                }
+                ItemCellState carried = ItemCellState.Of(world.Items.Rules, in slots[this.CarriedSlot]);
+                DragGhost.DrawIcon(batch, art, in carried, pointer, time, quality);
             }
 
             return;
         }
 
-        if (world.IsLocalPlayerCreative && state.CreativeCatalog.CarriedItemId != 0)
+        if (world.IsLocalPlayerCreative)
         {
-            _creativePanel.DrawTopOverlayGeometry(batch, fonts, world, art, in layout, viewportWidth, viewportHeight, mouseScreenPos);
-            return;
-        }
-
-        if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
-        {
-            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot, state.Marks.IsFavorite(slots[hoveredSlot].ItemId));
-            RectangleF tip = ComputeTooltipRect(_card.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
-            ItemCard.DrawPanel(batch, world, slots[hoveredSlot].ItemId, in tip, s);
-        }
-        else if (world.IsLocalPlayerCreative)
-        {
-            _creativePanel.DrawTopOverlayGeometry(batch, fonts, world, art, in layout, viewportWidth, viewportHeight, mouseScreenPos);
+            _creativePanel.DrawCarriedIcon(batch, art, world, mouseScreenPos, time, quality);
         }
     }
 
@@ -620,12 +551,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
-        Vector2? mouseScreenPos,
-        int hoveredSlot)
+        Vector2? mouseScreenPos)
     {
         PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
-        float s = layout.Scale;
-        ColorRgba black = UiPalette.TextOutline;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
 
@@ -635,39 +563,56 @@ internal sealed class InventoryModalWidget(HudUiState state)
             return;
         }
 
-        if (this.CarriedSlot >= 0 && mouseScreenPos.HasValue)
+        if (mouseScreenPos is not { } pointer)
         {
-            if (this.CarriedSlot < slots.Length && slots[this.CarriedSlot].Quantity > 1)
+            return;
+        }
+
+        if (this.CarriedSlot >= 0)
+        {
+            if (this.CarriedSlot < slots.Length)
             {
-                string qty = _carriedQuantity.Get(slots[this.CarriedSlot].Quantity, static q => $"{q}");
-                spriteBatch.DrawOutlinedString(
-                    fonts.Numeric,
-                    qty,
-                    mouseScreenPos.Value + new Vector2(MathF.Round(8f * s), MathF.Round(5f * s)),
-                    UiPalette.TextPrimary,
-                    black,
-                    1,
-                    UiMetrics.BodyScale);
+                DragGhost.DrawText(spriteBatch, fonts.Numeric, slots[this.CarriedSlot].Quantity, pointer);
             }
 
             return;
         }
 
-        if (world.IsLocalPlayerCreative && state.CreativeCatalog.CarriedItemId != 0)
+        if (world.IsLocalPlayerCreative)
         {
-            _creativePanel.DrawTopOverlayText(spriteBatch, fonts, world, in layout, viewportWidth, viewportHeight, mouseScreenPos);
+            _creativePanel.DrawCarriedText(spriteBatch, fonts, pointer);
+        }
+    }
+
+    /// <summary>Draws the card of the hovered cell on top of the window, unless a stack is carried or a dialog is open.</summary>
+    internal void DrawCard(in HudWindowFrame frame, int hoveredSlot)
+    {
+        bool carrying = this.CarriedSlot >= 0 || (frame.World.IsLocalPlayerCreative && state.CreativeCatalog.CarriedItemId != 0);
+        if (this.Dialog.IsOpen || carrying)
+        {
+            _card.Hide();
+            _creativePanel.HideCard();
             return;
         }
 
-        if (hoveredSlot >= 0 && mouseScreenPos.HasValue && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty)
+        PlayerModalLayout layout = this.ComputeCurrentLayout(frame.ViewportWidth, frame.ViewportHeight);
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        frame.World.CopyInventorySlots(slots);
+        if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty)
         {
-            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot, state.Marks.IsFavorite(slots[hoveredSlot].ItemId));
-            RectangleF tip = ComputeTooltipRect(_card.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
-            TooltipRenderer.DrawLines(spriteBatch, fonts, _card.Lines, in tip, layout.Scale, layout.TextScale);
+            RectangleF anchor = InventoryModalLayout.GetSlotRect(in layout, hoveredSlot);
+            _card.Render(
+                in frame, in slots[hoveredSlot], in anchor, hoveredSlot,
+                actions: ItemCardActions.QuickMove | ItemCardActions.Split | ItemCardActions.Favorite,
+                favorite: state.Marks.IsFavorite(slots[hoveredSlot].ItemId));
+            _creativePanel.HideCard();
+            return;
         }
-        else if (world.IsLocalPlayerCreative)
+
+        _card.Hide();
+        if (frame.World.IsLocalPlayerCreative)
         {
-            _creativePanel.DrawTopOverlayText(spriteBatch, fonts, world, in layout, viewportWidth, viewportHeight, mouseScreenPos);
+            _creativePanel.DrawCard(in frame, in layout);
         }
     }
 
@@ -682,10 +627,6 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     internal static RectangleF GetSlotRectForTesting(in PlayerModalLayout layout, int slotIndex) =>
         InventoryModalLayout.GetSlotRect(in layout, slotIndex);
-
-    /// <summary>Gets the item tooltip's rectangle for <paramref name="lines"/> beside the hovered <paramref name="anchor"/>.</summary>
-    internal static RectangleF ComputeTooltipRect(IReadOnlyList<ItemTooltipLine> lines, GameFontSet fonts, in PlayerModalLayout layout, in RectangleF anchor, int viewportWidth, int viewportHeight, float textScale = 0f) =>
-        TooltipRenderer.Place(lines, fonts, in anchor, WindowRect(in layout), viewportWidth, viewportHeight, layout.Scale, textScale > 0f ? textScale : layout.TextScale);
 
     private static void DrawEmptyEquipmentSilhouette(GeometryBatch batch, in RectangleF rect, int armorIndex)
     {

@@ -38,15 +38,15 @@ public static class HudPlate
         skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom, bounds.Width, ShadowOffset), s_shadow);
         skin.DrawFill(spriteBatch, in bounds, UiPalette.PlateGlass);
         skin.DrawOutline(spriteBatch, in bounds, UiPalette.Hairline);
-        skin.DrawFill(spriteBatch, new RectangleF(bounds.X + 1f, bounds.Y + 1f, bounds.Width - 2f, 1f), s_topLight);
+        skin.DrawEdge(spriteBatch, new RectangleF(bounds.X + 1f, bounds.Y + 1f, bounds.Width - 2f, bounds.Height - 2f), UiSide.Top, 1f, s_topLight);
         if (accent.A > 0)
         {
-            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, bounds.Width, AccentHeight), accent);
+            skin.DrawEdge(spriteBatch, in bounds, UiSide.Top, AccentHeight, accent);
         }
 
         if (edge.A > 0)
         {
-            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, EdgeWidth, bounds.Height), edge);
+            skin.DrawEdge(spriteBatch, in bounds, UiSide.Left, EdgeWidth, edge);
         }
     }
 }

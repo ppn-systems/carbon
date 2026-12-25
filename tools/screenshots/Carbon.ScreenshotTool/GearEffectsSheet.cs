@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Globalization;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -26,7 +26,7 @@ namespace Carbon.ScreenshotTool;
 /// +0..+10 for a weapon and an armour piece, the enchant aura for 1..4 lines of every category, combined examples, the
 /// aura animating over time, and held weapons on the hero rig drawn at one world unit per pixel (the capture tool
 /// upscales that region with nearest-neighbour filtering, as the pixel-art world target does). Same renderers as the
-/// game: <see cref="GearIcon"/>, <see cref="EnhancementSlotOverlay"/> and <see cref="VectorRigRenderer"/>.
+/// game: <see cref="GearIcon"/>, <see cref="EnhancementTierStyles"/> and <see cref="VectorRigRenderer"/>.
 /// </summary>
 public static class GearEffectsSheet
 {
@@ -124,18 +124,18 @@ public static class GearEffectsSheet
         ArgumentNullException.ThrowIfNull(numeric);
         for (byte level = 1; level <= 10; level++)
         {
-            EnhancementSlotOverlay.DrawBadgeText(sprites, numeric, LadderCell(level, 0), level, 1f, 1f);
-            EnhancementSlotOverlay.DrawBadgeText(sprites, numeric, LadderCell(level, 1), level, 1f, 1f);
+            DrawBadge(sprites, numeric, LadderCell(level, 0), level);
+            DrawBadge(sprites, numeric, LadderCell(level, 1), level);
         }
 
         for (int i = 0; i < s_combined.Length; i++)
         {
-            EnhancementSlotOverlay.DrawBadgeText(sprites, numeric, CombinedCell(i), s_combined[i].Level, 1f, 1f);
+            DrawBadge(sprites, numeric, CombinedCell(i), s_combined[i].Level);
         }
 
         for (int i = 0; i < s_motionTimes.Length; i++)
         {
-            EnhancementSlotOverlay.DrawBadgeText(sprites, numeric, MotionCell(i), 10, 1f, 1f);
+            DrawBadge(sprites, numeric, MotionCell(i), 10);
         }
     }
 
@@ -233,11 +233,21 @@ public static class GearEffectsSheet
         if (art.TryGetItem(itemId, out CompiledItemVectorArt? itemArt))
         {
             Vector2 center = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f));
-            ItemTierBackdrop.Draw(geom, itemArt, center, rect.Width);
             GearIcon.Draw(geom, itemArt, center, Icon, level, glow, time, GraphicsQuality.High);
         }
+    }
 
-        EnhancementSlotOverlay.DrawFrame(geom, in rect, level, 1f);
+    private static void DrawBadge(SpriteBatch sprites, BitmapFont numeric, RectangleF cell, byte level)
+    {
+        if (level == 0)
+        {
+            return;
+        }
+
+        string text = string.Create(CultureInfo.InvariantCulture, $"+{level}");
+        float width = numeric.MeasureString(text).Width;
+        Vector2 at = new(MathF.Floor(cell.Right - width - 4f), MathF.Floor(cell.Bottom - numeric.LineHeight - 2f));
+        sprites.DrawOutlinedString(numeric, text, at, EnhancementTierStyles.Get(level).Accent, UiPalette.TextOutline, 1, 1f);
     }
 
     private static RectangleF LadderCell(int level, int row) => new(200f + (level * 96f), 52f + (row * 72f), Slot, Slot);

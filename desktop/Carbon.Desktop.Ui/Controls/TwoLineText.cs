@@ -2,18 +2,17 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
-namespace Carbon.Desktop.Hud.Codex;
+namespace Carbon.Desktop.Ui.Controls;
 
 /// <summary>
-/// A label that wraps once before it is cut, and the tooltip that holds the full text of a cut one
-/// (docs/art/hud-ui.md). Draws from spans, so an unchanged label allocates nothing.
+/// A label that wraps once before it is cut; the full text of a cut one goes in a <see cref="TextTip"/>. Draws from spans,
+/// so an unchanged label allocates nothing.
 /// </summary>
 internal static class TwoLineText
 {
@@ -45,17 +44,6 @@ internal static class TwoLineText
         Line(spriteBatch, font, all[..split], new RectangleF(box.X, box.Y, box.Width, line), color, centered, scale);
         Line(spriteBatch, font, rest, new RectangleF(box.X, box.Y + line, box.Width, line), color, centered, scale);
         return Width(font, rest, scale) > box.Width;
-    }
-
-    /// <summary>Draws <paramref name="text"/> in a tooltip beside <paramref name="anchor"/>; call it last in the text pass.</summary>
-    public static void DrawTip(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, string text, in RectangleF anchor, int viewportWidth, int viewportHeight)
-    {
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale);
-        RectangleF box = TooltipPlacement.Place(
-            new Vector2(MathF.Ceiling(size.Width) + 16f, MathF.Ceiling(size.Height) + 10f), in anchor, default, viewportWidth, viewportHeight);
-        skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow);
-        skin.DrawOutline(spriteBatch, in box, UiPalette.Hairline);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(box.X + 8f, box.Y + 5f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
     }
 
     private static float Width(BitmapFont font, ReadOnlySpan<char> text, float scale) =>
