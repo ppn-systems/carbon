@@ -3,7 +3,6 @@
 using System;
 using System.Globalization;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Fonts;

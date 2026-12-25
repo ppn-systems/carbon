@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
@@ -78,7 +77,7 @@ internal sealed class TowerRunWidget
                 StateKey(k.Phase, k.Floor),
                 new TextArg("count", k.Monsters),
                 new TextArg("minutes", k.Seconds / 60),
-                new TextArg("seconds", k.Phase == TowerPhase.Break ? k.Seconds.ToString(CultureInfo.InvariantCulture) : (k.Seconds % 60).ToString("00", CultureInfo.InvariantCulture))));
+                k.Phase == TowerPhase.Break ? new TextArg("seconds", k.Seconds) : new TextArg("seconds", DurationTextFormatter.ClockPart(k.Seconds % 60))));
         spriteBatch.DrawOutlinedString(font, state, new Vector2(panel.X + 14f, panel.Y + 40f), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
         RectangleF leave = LeaveButton(viewportWidth, top);
         UiText.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "tower.leave_confirm" : "tower.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);

@@ -1,15 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -35,8 +35,8 @@ internal static class DragGhost
             return;
         }
 
-        Span<char> text = stackalloc char[12];
-        _ = amount.TryFormat(text, out int length, default, CultureInfo.InvariantCulture);
+        Span<char> text = stackalloc char[NumberText.MaxLength];
+        int length = GameText.Numbers.Quantity(amount, text);
         spriteBatch.DrawOutlinedString(font, text[..length], pointer + new Vector2(8f, 5f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
     }
 }

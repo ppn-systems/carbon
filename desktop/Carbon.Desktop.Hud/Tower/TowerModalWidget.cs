@@ -25,7 +25,7 @@ namespace Carbon.Desktop.Hud.Tower;
 internal sealed class TowerModalWidget
 {
     private readonly CachedLabel<(int Floor, int Version)> _best = new();
-    private readonly CachedLabel<int>[] _floors = CachedLabel<int>.Rows(TowerRules.MilestoneCount);
+    private readonly CachedLabel<(int Floor, int Version)>[] _floors = CachedLabel<(int Floor, int Version)>.Rows(TowerRules.MilestoneCount);
     private readonly CachedLabel<(int Floor, int Version)>[] _titles = CachedLabel<(int Floor, int Version)>.Rows(TowerRules.MilestoneCount);
     private readonly RewardCells[] _rewards = CreateRewards();
 
@@ -182,7 +182,7 @@ internal sealed class TowerModalWidget
         for (int i = 0; i < TowerRules.MilestoneCount; i++)
         {
             RectangleF start = TowerWindowLayout.Start(in panel, i);
-            string number = _floors[i].Get(StartFloor(i), static k => k.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            string number = _floors[i].Get((StartFloor(i), GameText.Current.Version), static k => GameText.Numbers.Quantity(k.Floor));
             bool open = TowerRules.CanStartAt(StartFloor(i), view.HighestFloor);
             UiButton.DrawLabel(spriteBatch, font, number, in start, UiButton.Resolve(in start, f.Mouse, pointerDown, open));
         }

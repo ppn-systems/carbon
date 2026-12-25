@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
@@ -142,7 +141,7 @@ internal sealed class QuestLetter
         long progress = Progress(f.World, quest, current);
         string count = _count.Get(
             (quest.Id, progress, QuestGoalRules.Needed(quest), GameText.Current.Version),
-            static k => GameText.Format("quest.progress", new TextArg("progress", k.Progress.ToString(CultureInfo.InvariantCulture)), new TextArg("count", k.Count)));
+            static k => GameText.Format("quest.progress", new TextArg("progress", k.Progress), new TextArg("count", k.Count)));
         RectangleF goal = QuestWindowLayout.Goal(in panel);
         float width = f.Font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
         ColorRgba color = QuestGoalRules.IsReached(quest, progress) ? UiPalette.SuccessText : UiPalette.TextPrimary;

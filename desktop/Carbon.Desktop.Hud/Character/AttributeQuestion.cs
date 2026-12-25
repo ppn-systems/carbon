@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Windows;
@@ -142,7 +141,7 @@ internal sealed class AttributeQuestion
         bool affordable = world.LocalPlayerPotential >= cost;
         string price = _price.Get(
             (cost, GameText.Current.Version),
-            static k => GameText.Format("character.tn_cost", new TextArg("tn", PowerNumberFormatter.FormatExact(k.Cost))));
+            static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
         string gain = _gain.Get(
             (_attribute, cfg, _steps, GameText.Current.Version),
             static k => FormatGain(k.Attribute, k.Config, k.Steps));

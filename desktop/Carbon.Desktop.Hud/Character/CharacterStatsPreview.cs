@@ -2,10 +2,8 @@
 
 using System;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.Text;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Catalog;
@@ -51,6 +49,7 @@ internal sealed class CharacterStatsPreview
     private DerivedCharacterStats _cachedPreviewStats;
     private ProgressionConfig? _cachedStatsConfig;
     private int _cachedStatsLevel = -1;
+    private int _cachedStatsVersion;
     private bool _hasPreviewCached;
     private bool _statsCacheValid;
     private InventoryContainer? _inventory;
@@ -236,8 +235,8 @@ internal sealed class CharacterStatsPreview
             9 => Percent(stats.AttackSpeedMultiplier),
             10 => Percent(stats.MoveSpeedMultiplier),
             11 => c is null ? Whole(stats.Evasion) : Pct(c.GetEvasionChance(in stats, lv)),
-            12 => string.Create(CultureInfo.InvariantCulture, $"{stats.HealthRegenPerSecond:0.#}/s"),
-            13 => string.Create(CultureInfo.InvariantCulture, $"{stats.ManaRegenPerSecond:0.#}/s"),
+            12 => GameText.Numbers.Fraction(stats.HealthRegenPerSecond, 1) + "/s",
+            13 => GameText.Numbers.Fraction(stats.ManaRegenPerSecond, 1) + "/s",
             _ => string.Empty,
         };
     }
@@ -263,6 +262,7 @@ internal sealed class CharacterStatsPreview
         if (_statsCacheValid &&
             _hasPreviewCached == hasPreview &&
             _cachedStatsLevel == this.Level &&
+            _cachedStatsVersion == GameText.Current.Version &&
             ReferenceEquals(_cachedStatsConfig, this.Config) &&
             _cachedCurrentStats.Equals(this.Current) &&
             (!hasPreview || _cachedPreviewStats.Equals(this.Preview)))
@@ -274,6 +274,7 @@ internal sealed class CharacterStatsPreview
         _cachedPreviewStats = this.Preview;
         _cachedStatsConfig = this.Config;
         _cachedStatsLevel = this.Level;
+        _cachedStatsVersion = GameText.Current.Version;
         _hasPreviewCached = hasPreview;
         for (int i = 0; i < DisplayRowCount; i++)
         {
@@ -329,22 +330,20 @@ internal sealed class CharacterStatsPreview
 
         // "+14 HP" for flat values, "+1.2% ATK" for fractions.
         float display = percent ? value * 100f : value;
-        string formatted = !percent && display >= 1000f && MathF.Abs(display - MathF.Round(display)) < 0.01f
-            ? PowerNumberFormatter.FormatExact((ulong)MathF.Round(display))
-            : display.ToString("0.##", CultureInfo.InvariantCulture);
+        string formatted = GameText.Numbers.Fraction(display, 2);
         _ = sb.Append('+')
             .Append(formatted)
             .Append(percent ? "% " : " ")
             .Append(GameText.Get(unitKey));
     }
 
-    private static string Whole(float v) => ((int)MathF.Round(v)).ToString(CultureInfo.InvariantCulture);
+    private static string Whole(float v) => GameText.Numbers.Quantity((long)MathF.Round(v));
 
-    private static string WholePct(float fraction) => string.Create(CultureInfo.InvariantCulture, $"{fraction * 100f:0}%");
+    private static string WholePct(float fraction) => GameText.Numbers.Percent(fraction * 100f, 0);
 
-    private static string Pct(float fraction) => string.Create(CultureInfo.InvariantCulture, $"{fraction * 100f:0.#}%");
+    private static string Pct(float fraction) => GameText.Numbers.Percent(fraction * 100f, 1);
 
-    private static string Percent(float multiplier) => string.Create(CultureInfo.InvariantCulture, $"{multiplier * 100f:0}%");
+    private static string Percent(float multiplier) => GameText.Numbers.Percent(multiplier * 100f, 0);
 
     private InventoryContainer FillInventory(ReadOnlySpan<ItemSlot> slots)
     {

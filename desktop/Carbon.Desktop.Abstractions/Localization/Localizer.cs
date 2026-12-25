@@ -181,7 +181,7 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
     }
 
     /// <inheritdoc/>
-    public string Format(string key, params ReadOnlySpan<TextArg> args) => this.Resolve(key).Format(args);
+    public string Format(string key, params ReadOnlySpan<TextArg> args) => this.Resolve(key).Format(_locale.Numbers, args);
 
     /// <inheritdoc/>
     public string Plural(string key, long count, params ReadOnlySpan<TextArg> args)
@@ -194,13 +194,13 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
         TextArg countArg = new("count", count);
         if (args.Length == 0)
         {
-            return template.Format(new ReadOnlySpan<TextArg>(in countArg));
+            return template.Format(_locale.Numbers, new ReadOnlySpan<TextArg>(in countArg));
         }
 
         TextArg[] all = new TextArg[args.Length + 1];
         all[0] = countArg;
         args.CopyTo(all.AsSpan(1));
-        return template.Format(all);
+        return template.Format(_locale.Numbers, all);
     }
 
     private TextTemplate Resolve(string key) => this.TryResolve(key) ?? this.Missing(key);

@@ -5,7 +5,6 @@ using System.Globalization;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Ui.Controls;
 
 namespace Carbon.Desktop.Hud.Storage;
 
@@ -38,7 +37,7 @@ public static class GuildVaultText
         long amount = DonateAmount(vault, button);
         return GameText.Format(
             confirming ? "guild_vault.donate_confirm" : button == 2 ? "guild_vault.donate_rest" : "guild_vault.donate",
-            new TextArg("gold", Number(amount)));
+            new TextArg("gold", amount));
     }
 
     /// <summary>Gets the line under the title: progress to the next level.</summary>
@@ -46,14 +45,14 @@ public static class GuildVaultText
     {
         ArgumentNullException.ThrowIfNull(vault);
         return vault.NextLevelGold == 0L
-            ? GameText.Format("guild_vault.progress_max", new TextArg("gold", Number(vault.Donated)))
-            : GameText.Format("guild_vault.progress", new TextArg("gold", Number(vault.Donated)), new TextArg("next", Number(vault.NextLevelGold)));
+            ? GameText.Format("guild_vault.progress_max", new TextArg("gold", vault.Donated))
+            : GameText.Format("guild_vault.progress", new TextArg("gold", vault.Donated), new TextArg("next", vault.NextLevelGold));
     }
 
     /// <summary>Gets how many withdrawals are left today.</summary>
     public static string Withdrawals(int left) => left == byte.MaxValue
         ? GameText.Get("guild_vault.withdrawals_unlimited")
-        : GameText.Format("guild_vault.withdrawals_left", new TextArg("count", left.ToString(CultureInfo.InvariantCulture)));
+        : GameText.Format("guild_vault.withdrawals_left", new TextArg("count", left));
 
     /// <summary>Gets one log line.</summary>
     /// <param name="line">The line.</param>
@@ -68,7 +67,7 @@ public static class GuildVaultText
             GuildVaultLogKind.Donate or _ => "guild_vault.log.donate",
         };
         return GameText.Format(
-            key, new TextArg("time", time), new TextArg("name", line.Name), new TextArg("item", itemName), new TextArg("amount", Number(line.Amount)));
+            key, new TextArg("time", time), new TextArg("name", line.Name), new TextArg("item", itemName), new TextArg("amount", line.Amount));
     }
 
     /// <summary>Gets why the server refused.</summary>
@@ -87,10 +86,4 @@ public static class GuildVaultText
         GuildVaultResult.StorageFailed => "guild_vault.error.storage_failed",
         GuildVaultResult.Invalid or GuildVaultResult.Ok or _ => "guild_vault.error.invalid",
     });
-
-    private static string Number(long value)
-    {
-        Span<char> buffer = stackalloc char[32];
-        return new string(MoneyText.Format(value, buffer));
-    }
 }

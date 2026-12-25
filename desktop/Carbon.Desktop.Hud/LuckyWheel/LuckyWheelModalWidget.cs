@@ -3,7 +3,6 @@
 using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Contracts.Items;
@@ -315,7 +314,7 @@ internal sealed class LuckyWheelModalWidget
             _cachedCurrencyTipLocale = version;
             _currencyTooltipLines.Clear();
             string title = string.Concat(
-                LuckyWheelPrize.Name(f.World, wedge), " x", wedge.Amount.ToString("N0", CultureInfo.InvariantCulture));
+                LuckyWheelPrize.Name(f.World, wedge), " x", GameText.Numbers.Quantity(wedge.Amount));
             _currencyTooltipLines.Add(new UiTextLine(title, ItemRarityColors.GetTitle(wedge.Rarity)));
             _currencyTooltipLines.Add(new UiTextLine(ItemRarityColors.GetName(wedge.Rarity), UiPalette.TextMuted));
         }

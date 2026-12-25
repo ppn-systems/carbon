@@ -1,0 +1,109 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Social.Tabs;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Progression.Characters;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>ADR-141: what a player reads as a number, in the two shipped languages.</summary>
+[Collection(GameTextGroup.Name)]
+public sealed class WrittenNumberTests : IDisposable
+{
+    private readonly ILocalizer _previous = GameText.Current;
+
+    public void Dispose() => GameText.Current = _previous;
+
+    [Theory]
+    [InlineData("en", "Create Guild (3,160 Gold)")]
+    [InlineData("vi", "Lập bang (3.160 vàng)")]
+    public void Price_IsGroupedWithTheMarkOfTheLanguage(string language, string expected)
+    {
+        Speak(language);
+
+        SocialGuildCreatePage.CreateLabel(3160U).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("en", "SM 1.9M")]
+    [InlineData("vi", "SM 1,9M")]
+    public void CompactPower_IsCutNeverRoundedUp(string language, string expected)
+    {
+        Speak(language);
+
+        SocialTimeFormatter.LevelAndClass(1_999_999UL, classId: 0).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("en", "3.5%")]
+    [InlineData("vi", "3,5%")]
+    public void Percentage_WithAFraction_TakesTheDecimalMark(string language, string expected)
+    {
+        Speak(language);
+        CharacterStatsPreview preview = new();
+        DerivedCharacterStats stats = default(DerivedCharacterStats) with { CritChance = 0.035f };
+
+        preview.FormatStat(7, in stats).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("en", "1m 30s")]
+    [InlineData("vi", "1 phút 30 giây")]
+    public void LengthOfTime_IsNeverRoundedToALongerUnit(string language, string expected)
+    {
+        Speak(language);
+
+        DurationTextFormatter.Format(90f).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("en", 8.0, "Cooldown: 8 s")]
+    [InlineData("en", 7.5, "Cooldown: 7.5 s")]
+    [InlineData("vi", 8.0, "Hồi chiêu 8 giây")]
+    [InlineData("vi", 7.5, "Hồi chiêu 7,5 giây")]
+    public void Cooldown_HasNoDecimalTail(string language, double seconds, string expected)
+    {
+        Speak(language);
+
+        GameText.Format("skills.tip_cooldown", new TextArg("cd", seconds, decimals: 1)).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("en", "You need 12,500 gold.")]
+    [InlineData("vi", "Bạn cần 12.500 vàng.")]
+    public void Notice_WithGold_GroupsTheDigitsTheServerSent(string language, string expected)
+    {
+        Speak(language);
+
+        Notice(SystemNoticeKind.InsufficientGold, "12500").Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void Notice_WithAPlace_LeavesTheCoordinatesAsTheyAre(string language)
+    {
+        Speak(language);
+
+        Notice(SystemNoticeKind.WanderingTraderArrived, "12500", "-3400").Should().Contain("(12500, -3400)");
+    }
+
+    private static string Notice(SystemNoticeKind kind, params string[] args) =>
+        ChatLineFormatter.FormatNotice(new ChatLine { Channel = ChatChannel.System, NoticeKind = kind, Args = args });
+
+    private static void Speak(string language)
+    {
+        Localizer localizer = EnglishText.Create();
+        localizer.SetLanguage(language).Should().BeTrue();
+        GameText.Current = localizer;
+    }
+}

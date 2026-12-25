@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Codex;
@@ -114,7 +113,7 @@ internal sealed class CharacterNumbersCard
         RectangleF third = layout.IdentityLine(2);
         string power = _power.Get(
             (world.LocalPlayerPower, GameText.Current.Version),
-            static k => GameText.Format("character.power_exact", new TextArg("power", PowerNumberFormatter.FormatExact(k.Power))));
+            static k => GameText.Format("character.power_exact", new TextArg("power", k.Power)));
         Draw(spriteBatch, font, power, new Vector2(third.X, third.Y), third.Width, UiPalette.TextPrimary, UiMetrics.BodyScale);
     }
 

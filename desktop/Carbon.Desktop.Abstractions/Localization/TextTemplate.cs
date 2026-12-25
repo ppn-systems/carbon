@@ -139,8 +139,15 @@ public sealed class TextTemplate
     /// </summary>
     /// <param name="args">Named arguments.</param>
     /// <returns>The formatted text (the cached literal when there are no placeholders).</returns>
-    public string Format(params ReadOnlySpan<TextArg> args)
+    public string Format(params ReadOnlySpan<TextArg> args) => this.Format(NumberText.English, args);
+
+    /// <summary>Formats like <see cref="Format(ReadOnlySpan{TextArg})"/>, writing numbers with the marks of a language.</summary>
+    /// <param name="numbers">The number marks.</param>
+    /// <param name="args">Named arguments.</param>
+    /// <returns>The formatted text.</returns>
+    public string Format(NumberText numbers, params ReadOnlySpan<TextArg> args)
     {
+        ArgumentNullException.ThrowIfNull(numbers);
         if (this.LiteralText is not null)
         {
             return this.LiteralText;
@@ -162,7 +169,7 @@ public sealed class TextTemplate
             {
                 if (string.Equals(args[a].Name, segment.Text, StringComparison.Ordinal))
                 {
-                    args[a].AppendTo(builder);
+                    args[a].AppendTo(builder, numbers);
                     found = true;
                     break;
                 }

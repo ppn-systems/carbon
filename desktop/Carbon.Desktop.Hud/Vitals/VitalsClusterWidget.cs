@@ -119,42 +119,14 @@ internal sealed class VitalsClusterWidget
 
     internal static ReadOnlySpan<char> FormatCompactRatio(Span<char> buffer, int current, int max)
     {
-        int pos = WriteCompactNumber(buffer, current);
+        NumberText numbers = GameText.Numbers;
+        int pos = numbers.Compact((ulong)Math.Max(0, current), buffer);
         if (pos < buffer.Length)
         {
             buffer[pos++] = '/';
         }
 
-        pos += WriteCompactNumber(buffer[pos..], max);
+        pos += numbers.Compact((ulong)Math.Max(0, max), buffer[pos..]);
         return buffer[..pos];
-    }
-
-    private static int WriteCompactNumber(Span<char> buffer, int value)
-    {
-        if (value < 1000)
-        {
-            return value.TryFormat(buffer, out int len, provider: System.Globalization.CultureInfo.InvariantCulture) ? len : 0;
-        }
-
-        int tenths = (int)MathF.Round(value / 100f);
-        int whole = tenths / 10;
-        int frac = tenths % 10;
-        if (!whole.TryFormat(buffer, out int pos, provider: System.Globalization.CultureInfo.InvariantCulture))
-        {
-            return 0;
-        }
-
-        if (frac > 0 && pos + 1 < buffer.Length)
-        {
-            buffer[pos++] = '.';
-            buffer[pos++] = (char)('0' + frac);
-        }
-
-        if (pos < buffer.Length)
-        {
-            buffer[pos++] = 'K';
-        }
-
-        return pos;
     }
 }

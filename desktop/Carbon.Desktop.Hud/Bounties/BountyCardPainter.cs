@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bounties;
@@ -114,11 +113,11 @@ internal sealed class BountyCardPainter
         (int min, int max) = BountyBoardModalWidget.GoldRange(in c);
         BountyTierSpec spec = c.TierSpec;
         string gold = min == max
-            ? PowerNumberFormatter.FormatCompact((ulong)max)
+            ? GameText.Numbers.Compact((ulong)max)
             : _gold.Format(
                 "bounty.reward_range",
-                new TextArg("min", PowerNumberFormatter.FormatCompact((ulong)min)),
-                new TextArg("max", PowerNumberFormatter.FormatCompact((ulong)max)));
+                TextArg.Compact("min", (ulong)min),
+                TextArg.Compact("max", (ulong)max));
         string diamonds = _diamonds.Format("bounty.reward_range", new TextArg("min", spec.MinDiamonds), new TextArg("max", spec.MaxDiamonds));
         string tickets = _tickets.Format("bounty.reward_ticket", new TextArg("count", spec.MaxTickets));
         float y = MathF.Floor(reward.Y + ((reward.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f));

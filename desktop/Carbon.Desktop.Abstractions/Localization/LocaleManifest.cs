@@ -18,6 +18,8 @@ namespace Carbon.Desktop.Abstractions.Localization;
 ///
 /// [locale.vi]
 /// name = Tiếng Việt
+/// group = .
+/// decimal = ,
 /// fonts = vt323.ttf@20
 /// </code>
 /// <c>fonts</c> is a comma-separated, primary-first list of <c>file@pixelSize</c> under <c>resources/fonts</c>.
@@ -65,10 +67,18 @@ public sealed class LocaleManifest
             }
 
             LocaleInfo locale = new() { Code = section[LocaleSectionPrefix.Length..] };
+            char? group = null;
+            char? decimalMark = null;
             foreach (IniEntry entry in document.InSection(section))
             {
                 switch (entry.Key)
                 {
+                    case "group":
+                        group = ParseMark(entry, sourceName);
+                        break;
+                    case "decimal":
+                        decimalMark = ParseMark(entry, sourceName);
+                        break;
                     case "name":
                         locale.NativeName = entry.Value;
                         break;
@@ -88,7 +98,7 @@ public sealed class LocaleManifest
                     case "fonts.wordmark":
                         throw new IniFormatException(sourceName, entry.Line, $"[{section}] cannot name '{entry.Key}': the game's name has one face in every language, set '{WordmarkKey}' in [{GeneralSection}]");
                     default:
-                        throw new IniFormatException(sourceName, entry.Line, $"unknown locale setting '{entry.Key}' (expected name, fonts, fonts.display, fonts.arcane, fonts.numeric)");
+                        throw new IniFormatException(sourceName, entry.Line, $"unknown locale setting '{entry.Key}' (expected name, group, decimal, fonts, fonts.display, fonts.arcane, fonts.numeric)");
                 }
             }
 
@@ -96,6 +106,13 @@ public sealed class LocaleManifest
             {
                 throw new IniFormatException(sourceName, 0, $"[{section}] needs both 'name' and 'fonts'");
             }
+
+            if (group is not { } groupMark || decimalMark is not { } point || groupMark == point)
+            {
+                throw new IniFormatException(sourceName, 0, $"[{section}] needs 'group' and 'decimal', two different number marks");
+            }
+
+            locale.Numbers = new NumberText(groupMark, point);
 
             if (locale.DisplayFonts.Count == 0)
             {
@@ -117,6 +134,11 @@ public sealed class LocaleManifest
 
         return manifest;
     }
+
+    private static char ParseMark(IniEntry entry, string sourceName) =>
+        entry.Value.Length == 1 && !char.IsAsciiDigit(entry.Value[0])
+            ? entry.Value[0]
+            : throw new IniFormatException(sourceName, entry.Line, $"'{entry.Key}' takes one mark, not '{entry.Value}'");
 
     private static LocaleFontFace ParseWordmark(IniDocument document, string sourceName)
     {

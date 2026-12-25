@@ -2,9 +2,10 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
+using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
@@ -88,7 +89,7 @@ internal sealed class CombatTextFeed
             return ev.Label;
         }
 
-        int amount = (int)MathF.Ceiling(ev.Amount);
+        string amount = GameText.Numbers.Quantity((long)MathF.Ceiling(ev.Amount));
         string text = ev.IsCritical ? $"-{amount}!" : ev.IsHeal ? $"+{amount}" : $"-{amount}";
         return ev.StatusEffectId != 0 && ev.StatusEffectLevel > 1 ? $"{text} {levels.Numeral(ev.StatusEffectLevel)}" : text;
     }

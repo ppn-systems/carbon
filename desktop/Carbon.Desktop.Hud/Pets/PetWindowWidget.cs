@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Hud;
@@ -323,8 +322,8 @@ internal sealed class PetWindowWidget
             ? GameText.Get("pets.experience_top")
             : GameText.Format(
                 "pets.experience",
-                new TextArg("have", chosen.Experience.ToString(CultureInfo.InvariantCulture)),
-                new TextArg("need", chosen.ExperienceToNext.ToString(CultureInfo.InvariantCulture)));
+                new TextArg("have", chosen.Experience),
+                new TextArg("need", chosen.ExperienceToNext));
         _fullness = GameText.Format(chosen.Fullness > 0 ? "pets.fullness" : "pets.hungry", new TextArg("value", chosen.Fullness));
         _health = GameText.Format("pets.health", new TextArg("value", chosen.Health));
         _state = chosen.KnockedOutUntil is not null

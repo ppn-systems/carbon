@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -151,7 +150,8 @@ internal sealed class MinimapNavigationBanner
     /// <summary>Formats integer distance plus unit suffix into <paramref name="buffer"/> without allocating.</summary>
     internal static ReadOnlySpan<char> FormatDistance(int distanceTiles, string unit, Span<char> buffer)
     {
-        if (!distanceTiles.TryFormat(buffer, out int len, provider: CultureInfo.InvariantCulture))
+        int len = GameText.Numbers.Quantity(distanceTiles, buffer);
+        if (len == 0)
         {
             return [];
         }

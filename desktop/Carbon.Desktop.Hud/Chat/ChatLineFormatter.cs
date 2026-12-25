@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Chat;
@@ -206,7 +205,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.AchievementEarned => GameText.Format("chat.notice.achievement_earned", new TextArg("achievement", AchievementText.Name(a0))),
             SystemNoticeKind.GuildAchievement => GameText.Format("chat.notice.guild_achievement", new TextArg("name", a0), new TextArg("achievement", AchievementText.Name(a1))),
             SystemNoticeKind.None => string.Empty,
-            _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
+            _ => NumberText.Ungrouped((byte)line.NoticeKind),
         };
     }
 

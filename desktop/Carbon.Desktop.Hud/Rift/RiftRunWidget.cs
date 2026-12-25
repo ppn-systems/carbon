@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Carbon.Desktop.Abstractions.Localization;
@@ -81,7 +80,7 @@ internal sealed class RiftRunWidget
                 ClockKey(k.Room, k.Monsters),
                 new TextArg("count", k.Monsters),
                 new TextArg("minutes", k.Seconds / 60),
-                new TextArg("seconds", (k.Seconds % 60).ToString("00", CultureInfo.InvariantCulture))));
+                new TextArg("seconds", DurationTextFormatter.ClockPart(k.Seconds % 60))));
         float clockWidth = font.MeasureString(clock, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
         UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, room, new Vector2(panel.X + Pad, panel.Y + 9f), RiftRunCardLayout.Width - (Pad * 3f) - clockWidth, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);

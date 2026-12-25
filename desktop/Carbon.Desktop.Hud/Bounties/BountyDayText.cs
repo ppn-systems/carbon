@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Hud.Bounties;
@@ -38,7 +37,8 @@ internal sealed class BountyDayText
         {
             _minutes = minutes;
             _langVersion = langVersion;
-            string time = string.Create(CultureInfo.InvariantCulture, $"{minutes / 60}:{minutes % 60:00}");
+            // Game minutes as h:mm, which the clock of as many seconds writes (m:ss).
+            string time = DurationTextFormatter.FormatClock(minutes);
             _text = GameText.Format("bounty.board_changes", new TextArg("time", time));
         }
 
