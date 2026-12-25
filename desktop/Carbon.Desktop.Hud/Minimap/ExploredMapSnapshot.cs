@@ -5,6 +5,7 @@ using System.Buffers.Binary;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using Carbon.Configuration.Files;
 using Carbon.Desktop.Hud.Minimap.Pins;
 
 namespace Carbon.Desktop.Hud.Minimap;
@@ -87,15 +88,8 @@ internal sealed class ExploredMapSnapshot
     {
         try
         {
-            string? dir = Path.GetDirectoryName(filePath);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                _ = Directory.CreateDirectory(dir);
-            }
-
-            string tempPath = filePath + ".tmp";
-            using (FileStream fs = new(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            using (DeflateStream deflate = new(fs, CompressionLevel.Fastest, leaveOpen: true))
+            using FileReplacement replacement = FileReplacement.Open(filePath);
+            using (DeflateStream deflate = new(replacement.Stream, CompressionLevel.Fastest, leaveOpen: true))
             {
                 deflate.Write(_header, 0, _headerLength);
                 Span<byte> record = _record;
@@ -110,7 +104,7 @@ internal sealed class ExploredMapSnapshot
                 }
             }
 
-            File.Move(tempPath, filePath, overwrite: true);
+            replacement.Commit();
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

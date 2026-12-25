@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using System.Threading;
+using Carbon.Configuration.Files;
 
 namespace Carbon.Configuration.Modding;
 
@@ -74,55 +74,10 @@ public static class ModToggleStore
         ArgumentException.ThrowIfNullOrWhiteSpace(modsDirectory);
         ArgumentNullException.ThrowIfNull(document);
 
-        string fullDir = Path.GetFullPath(modsDirectory);
-        _ = Directory.CreateDirectory(fullDir);
-        string togglePath = Path.Combine(fullDir, ModDiscovery.ToggleFileName);
-        string tempPath = $"{togglePath}.{Guid.NewGuid():N}.tmp";
         byte[] utf8 = JsonSerializer.SerializeToUtf8Bytes(Normalize(document), ModdingJsonContext.Default.ModToggleDocument);
-
-        bool moved = false;
-        try
-        {
-            using (FileStream stream = new(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(utf8);
-            }
-
-            const int maxAttempts = 16;
-            for (int attempt = 0; attempt < maxAttempts; attempt++)
-            {
-                try
-                {
-                    File.Move(tempPath, togglePath, overwrite: true);
-                    moved = true;
-                    break;
-                }
-                catch (Exception ex) when ((ex is UnauthorizedAccessException or IOException) && attempt < maxAttempts - 1)
-                {
-                    if (attempt < 4)
-                    {
-                        _ = Thread.Yield();
-                    }
-                    else
-                    {
-                        Thread.Sleep(Math.Min(attempt, 10));
-                    }
-                }
-            }
-        }
-        finally
-        {
-            if (!moved && File.Exists(tempPath))
-            {
-                try
-                {
-                    File.Delete(tempPath);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                }
-            }
-        }
+        using FileReplacement replacement = FileReplacement.Open(Path.Combine(modsDirectory, ModDiscovery.ToggleFileName));
+        replacement.Stream.Write(utf8);
+        replacement.Commit();
     }
 
     private static ModToggleDocument Normalize(ModToggleDocument document) => new()

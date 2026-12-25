@@ -6,6 +6,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
+using Carbon.Graphics.Animation.Directions;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -23,11 +25,13 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -102,27 +106,73 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         RemoteEntityView fallen = rider with { CurrentHealth = 0f };
 
         float onFoot = NameplateLayout.ResolveHeadCrownWorld(in walker, s_art, this._session).Y;
+        s_art.TryGetMount(442U, out CompiledMountArt? stag).Should().BeTrue();
 
         NameplateLayout.ResolveHeadCrownWorld(in rider, s_art, this._session).Y
-            .Should().BeApproximately(onFoot - MountRenderer.SaddleLift, 0.01f);
+            .Should().BeApproximately(onFoot - RiderSeat.Lift(stag!), 0.01f);
         NameplateLayout.ResolveHeadCrownWorld(in fallen, s_art, this._session).Y
             .Should().BeApproximately(onFoot, 0.01f);
     }
 
     [Fact]
-    public void MountLegs_AdvanceWithTheDistanceMoved_WhenTheSpeedChanges()
+    public void Footing_OfAMountedPlayer_CastsItsShadowsWithTheAnimalsSize()
     {
-        const float Frame = 1f / 60f;
-        ActorAnimationTracker tracker = new();
-        float time = 600f;
-        _ = tracker.Gait(3UL, new Vector2(100f, 0f), time);
-        float before = tracker.Gait(3UL, new Vector2(100f, 0f), time += Frame);
+        this._session.ApplyConfigCatalog(ShippedConfig.Catalog("items"));
+        ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
+        map.SetTileAtWorld(10, 10, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        ReplicatedWorld world = this._session.ReplicatedWorld;
+        world.ChunkWorld = map;
+        world.Kind = WorldKind.Overworld;
+        Vector2 at = new(10.5f * Tile, 10.5f * Tile);
+        RemoteEntityView rider = new(1UL, EntityKind.Player, "Rider", at, Vector2.Zero, 7f, 100f, 100f) { EquippedWeaponId = 441 };
+        s_art.TryGetMount(441U, out CompiledMountArt? wolf).Should().BeTrue();
 
-        float after = tracker.Gait(3UL, new Vector2(140f, 0f), time += Frame);
+        ActorFooting footing = ActorFooting.Remote(this._session, in rider, s_art);
 
-        float step = (after - before + (2f * MathF.Tau)) % (2f * MathF.Tau);
-        step.Should().BeApproximately(140f * Frame * ActorAnimationTracker.GaitRadiansPerUnit, 0.001f);
-        tracker.Gait(3UL, Vector2.Zero, time + Frame).Should().Be(0f, "a standing animal keeps its legs still");
+        footing.IsGrounded.Should().BeTrue("a rider has the contact and sun shadow of any figure");
+        footing.Radius.Should().Be(wolf!.ShadowRadius);
+        footing.BodyRadius.Should().Be(7f, "status effects wrap the figure, not the animal");
+        footing.Height.Should().Be(wolf.Behind.WorldHeight);
+    }
+
+    [Fact]
+    public void RiderWhoWadesIn_StartsNoChange_AndIsNotDrawnInTheSaddle()
+    {
+        this._session.ApplyConfigCatalog(ShippedConfig.Catalog("items"));
+        ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
+        for (int x = 7; x <= 14; x++)
+        {
+            for (int y = 8; y <= 12; y++)
+            {
+                bool wet = x >= 11;
+                map.SetTileAtWorld(x, y, new MapTile(wet ? BiomeKind.ShallowWater : BiomeKind.LushPlains, wet ? WaterDepth.ToElevation(0.02f) : 0.5f, 0.5f, 0.5f, false, 0));
+            }
+        }
+
+        ReplicatedWorld world = this._session.ReplicatedWorld;
+        world.ChunkWorld = map;
+        world.Kind = WorldKind.Overworld;
+        MountChoreography mounts = new(s_art, new ActorAnimationTracker());
+        float time = 10f;
+        bool waded = false;
+        for (float x = 9.5f * Tile; x < 13f * Tile; x += 4f)
+        {
+            RemoteEntityView rider = new(1UL, EntityKind.Player, "Rider", new Vector2(x, 10.5f * Tile), new Vector2(120f, 0f), 7f, 100f, 100f) { EquippedWeaponId = 440 };
+            ActorFooting footing = ActorFooting.Remote(this._session, in rider, s_art);
+            RiderMoment moment = new(1UL, footing.Mount, footing.Foot, Direction8.East, rider.Velocity, false, default, footing.CanGetOnOrOff);
+
+            MountScene scene = mounts.Prepare(in moment, ImpactFeelOptions.Default, detailed: true, time += 1f / 30f);
+
+            if (footing.Mount is null)
+            {
+                waded = true;
+                scene.Mount.Should().BeNull("nobody gets off in the water, at {0}", x);
+                scene.RiderClip.Should().BeNull();
+            }
+        }
+
+        waded.Should().BeTrue("the walk crosses the shore");
+        mounts.Changes.Count.Should().Be(0);
     }
 
     [Fact]

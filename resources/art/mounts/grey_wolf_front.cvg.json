@@ -1,0 +1,957 @@
+{
+ "schemaVersion": 1,
+ "id": "grey_wolf_front",
+ "designHeight": 40.0,
+ "worldHeight": 40.0,
+ "headTopOffset": 36.0,
+ "accentColor": "#38BDF8",
+ "palette": {
+  "outline": "#0F172A",
+  "coat": "#8393AA",
+  "light": "#D7DEE8",
+  "dark": "#515F76",
+  "leather": "#4A2E1C",
+  "stud": "#E0CA98",
+  "nose": "#111827",
+  "eye": "#FACC15",
+  "tongue": "#E0707C",
+  "hoof": "#515F76"
+ },
+ "bonePivots": {
+  "legLeft": {
+   "x": -7.5,
+   "y": -11.5
+  },
+  "legRight": {
+   "x": -10.5,
+   "y": -11.5
+  },
+  "armBack": {
+   "x": 10.5,
+   "y": -11.5
+  },
+  "armFront": {
+   "x": 7.5,
+   "y": -11.5
+  },
+  "body": {
+   "x": 0,
+   "y": -15
+  },
+  "head": {
+   "x": 8,
+   "y": -17
+  },
+  "headgear": {
+   "x": 18,
+   "y": -29
+  },
+  "aura": {
+   "x": 20,
+   "y": -27
+  },
+  "tail": {
+   "x": -13,
+   "y": -18
+  },
+  "cape": {
+   "x": 25,
+   "y": -21
+  }
+ },
+ "shapes": [
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "side",
+   "points": [
+    [
+     5.6,
+     -21.4
+    ],
+    [
+     12.0,
+     -28.0
+    ],
+    [
+     19.0,
+     -28.0
+    ],
+    [
+     18.0,
+     -19.0
+    ],
+    [
+     14.5,
+     -12.5
+    ],
+    [
+     9.0,
+     -14.0
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "side",
+   "points": [
+    [
+     7.0,
+     -22.5
+    ],
+    [
+     13.0,
+     -28.0
+    ],
+    [
+     14.0,
+     -22.0
+    ],
+    [
+     9.0,
+     -18.5
+    ]
+   ],
+   "color": "$light",
+   "shade": 0.6
+  },
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "side",
+   "points": [
+    [
+     9.0,
+     -18.5
+    ],
+    [
+     15.0,
+     -23.0
+    ],
+    [
+     16.2,
+     -16.5
+    ],
+    [
+     10.0,
+     -14.2
+    ]
+   ],
+   "color": "$light",
+   "shade": 0.6
+  },
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "side",
+   "points": [
+    [
+     11.5,
+     -15.0
+    ],
+    [
+     16.6,
+     -18.0
+    ],
+    [
+     16.0,
+     -11.5
+    ],
+    [
+     13.4,
+     -13.0
+    ]
+   ],
+   "color": "$light",
+   "shade": 0.6
+  },
+  {
+   "kind": "polygon",
+   "bone": "cape",
+   "facing": "side",
+   "points": [
+    [
+     23.0,
+     -21.6
+    ],
+    [
+     27.0,
+     -21.6
+    ],
+    [
+     27.6,
+     -18.4
+    ],
+    [
+     25.4,
+     -16.8
+    ],
+    [
+     24.0,
+     -19.0
+    ]
+   ],
+   "color": "$tongue",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0,
+   "shade": 0
+  },
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "side",
+   "points": [
+    [
+     13.4,
+     -29.5
+    ],
+    [
+     18.0,
+     -32.0
+    ],
+    [
+     23.0,
+     -30.0
+    ],
+    [
+     30.8,
+     -25.4
+    ],
+    [
+     30.0,
+     -21.8
+    ],
+    [
+     23.0,
+     -20.6
+    ],
+    [
+     15.5,
+     -22.0
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "side",
+   "points": [
+    [
+     20.0,
+     -24.4
+    ],
+    [
+     30.4,
+     -24.2
+    ],
+    [
+     29.8,
+     -22.0
+    ],
+    [
+     23.0,
+     -21.0
+    ],
+    [
+     18.0,
+     -22.4
+    ]
+   ],
+   "color": "$light",
+   "shade": 0
+  },
+  {
+   "kind": "ellipse",
+   "bone": "head",
+   "facing": "side",
+   "x": 30.4,
+   "y": -25.0,
+   "rx": 1.5,
+   "ry": 1.3,
+   "color": "$nose",
+   "shade": 0
+  },
+  {
+   "kind": "polygon",
+   "bone": "headgear",
+   "facing": "side",
+   "points": [
+    [
+     13.4,
+     -29.4
+    ],
+    [
+     13.2,
+     -37.0
+    ],
+    [
+     18.4,
+     -31.0
+    ]
+   ],
+   "color": "$dark",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "headgear",
+   "facing": "side",
+   "points": [
+    [
+     17.4,
+     -31.4
+    ],
+    [
+     19.8,
+     -38.4
+    ],
+    [
+     22.6,
+     -30.0
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "ellipse",
+   "bone": "aura",
+   "facing": "side",
+   "x": 21.8,
+   "y": -27.2,
+   "rx": 1.4,
+   "ry": 1.1,
+   "color": "$eye",
+   "shade": 0
+  },
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "side",
+   "points": [
+    [
+     8.4,
+     -19.4
+    ],
+    [
+     10.6,
+     -20.4
+    ],
+    [
+     15.6,
+     -13.4
+    ],
+    [
+     13.8,
+     -12.4
+    ]
+   ],
+   "color": "$leather",
+   "shade": 0
+  },
+  {
+   "kind": "line",
+   "bone": "head",
+   "facing": "side",
+   "x": 26.0,
+   "y": -22.4,
+   "x2": 8.4,
+   "y2": -22.8,
+   "thickness": 1.0,
+   "color": "$leather"
+  },
+  {
+   "kind": "polygon",
+   "bone": "armBack",
+   "facing": "south",
+   "points": [
+    [
+     -7.2,
+     -12.0
+    ],
+    [
+     -2.8,
+     -12.0
+    ],
+    [
+     -3.1,
+     -2.0
+    ],
+    [
+     -6.9,
+     -2.0
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "armBack",
+   "facing": "south",
+   "points": [
+    [
+     -6.8,
+     -3.2
+    ],
+    [
+     -3.0,
+     -3.2
+    ],
+    [
+     -1.8,
+     -1.0
+    ],
+    [
+     -2.4,
+     0.2
+    ],
+    [
+     -7.6,
+     0.2
+    ],
+    [
+     -7.7,
+     -1.6
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0,
+   "shade": 0
+  },
+  {
+   "kind": "polygon",
+   "bone": "armFront",
+   "facing": "south",
+   "points": [
+    [
+     2.8,
+     -12.0
+    ],
+    [
+     7.2,
+     -12.0
+    ],
+    [
+     6.9,
+     -2.0
+    ],
+    [
+     3.1,
+     -2.0
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "armFront",
+   "facing": "south",
+   "points": [
+    [
+     3.2,
+     -3.2
+    ],
+    [
+     7.0,
+     -3.2
+    ],
+    [
+     8.2,
+     -1.0
+    ],
+    [
+     7.6,
+     0.2
+    ],
+    [
+     2.4,
+     0.2
+    ],
+    [
+     2.3,
+     -1.6
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0,
+   "shade": 0
+  },
+  {
+   "kind": "ellipse",
+   "bone": "body",
+   "facing": "south",
+   "x": 0,
+   "y": -13.6,
+   "rx": 8.4,
+   "ry": 6.2,
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "body",
+   "facing": "south",
+   "points": [
+    [
+     -8.0,
+     -17.0
+    ],
+    [
+     8.0,
+     -17.0
+    ],
+    [
+     6.6,
+     -14.4
+    ],
+    [
+     -6.6,
+     -14.4
+    ]
+   ],
+   "color": "$leather",
+   "shade": 0
+  },
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "south",
+   "points": [
+    [
+     -8.6,
+     -22.0
+    ],
+    [
+     8.6,
+     -22.0
+    ],
+    [
+     7.0,
+     -15.4
+    ],
+    [
+     0.0,
+     -10.4
+    ],
+    [
+     -7.0,
+     -15.4
+    ]
+   ],
+   "color": "$light",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "headgear",
+   "facing": "south",
+   "points": [
+    [
+     -6.6,
+     -25.4
+    ],
+    [
+     -7.8,
+     -34.0
+    ],
+    [
+     -1.8,
+     -28.4
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "headgear",
+   "facing": "south",
+   "points": [
+    [
+     6.6,
+     -25.4
+    ],
+    [
+     7.8,
+     -34.0
+    ],
+    [
+     1.8,
+     -28.4
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "south",
+   "points": [
+    [
+     -6.8,
+     -27.0
+    ],
+    [
+     -3.4,
+     -29.4
+    ],
+    [
+     3.4,
+     -29.4
+    ],
+    [
+     6.8,
+     -27.0
+    ],
+    [
+     6.0,
+     -21.0
+    ],
+    [
+     2.6,
+     -16.4
+    ],
+    [
+     -2.6,
+     -16.4
+    ],
+    [
+     -6.0,
+     -21.0
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "head",
+   "facing": "south",
+   "points": [
+    [
+     -2.6,
+     -22.6
+    ],
+    [
+     2.6,
+     -22.6
+    ],
+    [
+     3.0,
+     -18.0
+    ],
+    [
+     0.0,
+     -16.0
+    ],
+    [
+     -3.0,
+     -18.0
+    ]
+   ],
+   "color": "$light",
+   "shade": 0
+  },
+  {
+   "kind": "polygon",
+   "bone": "cape",
+   "facing": "south",
+   "points": [
+    [
+     -1.6,
+     -17.2
+    ],
+    [
+     1.6,
+     -17.2
+    ],
+    [
+     1.8,
+     -13.6
+    ],
+    [
+     -1.8,
+     -13.6
+    ]
+   ],
+   "color": "$tongue",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0,
+   "shade": 0
+  },
+  {
+   "kind": "ellipse",
+   "bone": "head",
+   "facing": "south",
+   "x": 0,
+   "y": -20.6,
+   "rx": 1.9,
+   "ry": 1.4,
+   "color": "$nose",
+   "shade": 0
+  },
+  {
+   "kind": "ellipse",
+   "bone": "aura",
+   "facing": "south",
+   "x": -3.4,
+   "y": -24.0,
+   "rx": 1.5,
+   "ry": 1.1,
+   "color": "$eye",
+   "shade": 0
+  },
+  {
+   "kind": "ellipse",
+   "bone": "aura",
+   "facing": "south",
+   "x": 3.4,
+   "y": -24.0,
+   "rx": 1.5,
+   "ry": 1.1,
+   "color": "$eye",
+   "shade": 0
+  },
+  {
+   "kind": "polygon",
+   "bone": "legLeft",
+   "facing": "north",
+   "points": [
+    [
+     -8.4,
+     -13.0
+    ],
+    [
+     -4.0,
+     -13.0
+    ],
+    [
+     -4.3,
+     -2.0
+    ],
+    [
+     -8.1,
+     -2.0
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "legLeft",
+   "facing": "north",
+   "points": [
+    [
+     -8.0,
+     -3.2
+    ],
+    [
+     -4.2,
+     -3.2
+    ],
+    [
+     -3.0,
+     -1.0
+    ],
+    [
+     -3.6,
+     0.2
+    ],
+    [
+     -8.8,
+     0.2
+    ],
+    [
+     -8.9,
+     -1.6
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0,
+   "shade": 0
+  },
+  {
+   "kind": "polygon",
+   "bone": "legRight",
+   "facing": "north",
+   "points": [
+    [
+     4.0,
+     -13.0
+    ],
+    [
+     8.4,
+     -13.0
+    ],
+    [
+     8.1,
+     -2.0
+    ],
+    [
+     4.3,
+     -2.0
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "legRight",
+   "facing": "north",
+   "points": [
+    [
+     4.4,
+     -3.2
+    ],
+    [
+     8.2,
+     -3.2
+    ],
+    [
+     9.4,
+     -1.0
+    ],
+    [
+     8.8,
+     0.2
+    ],
+    [
+     3.6,
+     0.2
+    ],
+    [
+     3.5,
+     -1.6
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0,
+   "shade": 0
+  },
+  {
+   "kind": "ellipse",
+   "bone": "body",
+   "facing": "north",
+   "x": 0,
+   "y": -15.0,
+   "rx": 8.8,
+   "ry": 7.0,
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "body",
+   "facing": "north",
+   "points": [
+    [
+     -7.2,
+     -21.0
+    ],
+    [
+     7.2,
+     -21.0
+    ],
+    [
+     8.2,
+     -17.8
+    ],
+    [
+     -8.2,
+     -17.8
+    ]
+   ],
+   "color": "$leather",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "tail",
+   "facing": "north",
+   "points": [
+    [
+     -2.4,
+     -20.0
+    ],
+    [
+     2.4,
+     -20.0
+    ],
+    [
+     5.0,
+     -13.0
+    ],
+    [
+     3.6,
+     -6.0
+    ],
+    [
+     0.0,
+     -3.6
+    ],
+    [
+     -3.6,
+     -6.0
+    ],
+    [
+     -5.0,
+     -13.0
+    ]
+   ],
+   "color": "$coat",
+   "outlineColor": "$outline",
+   "outlineThickness": 1.0
+  },
+  {
+   "kind": "polygon",
+   "bone": "tail",
+   "facing": "north",
+   "points": [
+    [
+     -3.2,
+     -7.0
+    ],
+    [
+     3.2,
+     -7.0
+    ],
+    [
+     0.0,
+     -3.8
+    ]
+   ],
+   "color": "$light",
+   "shade": 0
+  }
+ ],
+ "animationsFrom": "grey_wolf.cvg.json"
+}

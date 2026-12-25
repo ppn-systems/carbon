@@ -102,7 +102,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchron
         if (caller.IsConsole && !command.Descriptor.AllowConsole)
         {
             _auditLogger.LogResult(caller, rawCommand, CommandFeedbackCode.ConsoleRequiresPlayer);
-            return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, command.Descriptor.Syntax);
+            return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, command.Descriptor.Usage);
         }
 
         if (!_authorization.CanExecute(caller, command.Descriptor.PermissionNode))
@@ -120,7 +120,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchron
         catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
         {
             _auditLogger.LogFailure(ex, rawCommand, caller.CharacterName);
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, command.Descriptor.Syntax);
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, command.Descriptor.Usage);
         }
 
         _auditLogger.LogResult(caller, rawCommand, outcome.Code);

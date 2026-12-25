@@ -1,5 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <!-- HeadlessGl: a font is baked on a GL with no driver behind it. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Fonts\Carbon.Graphics.Fonts.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\HeadlessGl.cs" Link="shared/HeadlessGl.cs" />
+        <Compile Include="..\..\shared\TestFonts.cs" Link="shared/TestFonts.cs" />
     </ItemGroup>
 </Project>
