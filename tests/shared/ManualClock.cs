@@ -28,6 +28,9 @@ internal sealed class ManualClock : TimeProvider
     /// <summary>Gets or sets what happens each time the wall clock is read: a hook into the middle of a call, or a fault.</summary>
     public Action? Reading { get; set; }
 
+    // Local time is UTC too, so that what a test reads does not depend on the machine's time zone.
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
+
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
     public override DateTimeOffset GetUtcNow()
