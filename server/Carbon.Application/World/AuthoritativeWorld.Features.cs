@@ -794,6 +794,9 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>Gets whether this world is the guild war battlefield.</summary>
     public bool IsWarWorld => _traits.IsWar;
 
+    /// <summary>Gets whether this world is caverns.</summary>
+    internal bool IsCavern => _traits.IsCavern;
+
     internal GuildWarService? War => _warfield.War;
 
     /// <inheritdoc cref="WarfieldService.OpenGuildWarsAsync"/>

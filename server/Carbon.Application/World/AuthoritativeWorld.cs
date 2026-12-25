@@ -207,6 +207,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly IChunkDeltaStore _chunkDeltaStore;
 
+    private readonly IBuildPermissionStore? _buildPermissionStore;
+
     private readonly IWorldOutboundSink _outboundSink;
 
     private readonly TimeProvider _time;
@@ -313,6 +315,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _entropy = dependencies.Entropy;
 
         _chunkDeltaStore = dependencies.ChunkDeltaStore;
+        _buildPermissionStore = dependencies.BuildPermissions;
         _outboundSink = dependencies.OutboundSink;
         _time = dependencies.Time;
         _tables = new WorldTables(
@@ -323,9 +326,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _shared = dependencies.Shared;
         _partyShare = new PartyShare(_shared.Parties);
         _notices = new Hosting.NoticeBoard(_shared.Notices);
-        bool isCavern = string.Equals(this.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(
-            structures, isCavern ? _shared.CaveEntrances.Find(this.WorldSeed, this.Frequency, this.TileSize) : null);
+            structures, _traits.IsCavern ? _shared.CaveEntrances.Find(this.WorldSeed, this.Frequency, this.TileSize) : null);
         _chunkWorld.WaterRules = dependencies.Water;
         Farming.FarmPlotBook farmBook = new();
         Construction.BuildRights buildRights = _shared.BuildRights;
@@ -1377,6 +1379,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>The store this world's chunk rows come from.</summary>
     internal IChunkDeltaStore ChunkDeltaStore => _chunkDeltaStore;
+
+    /// <summary>Gets where the build and door rights are kept, where they are kept at all.</summary>
+    internal IBuildPermissionStore? BuildPermissionStore => _buildPermissionStore;
 
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
     public async Task InitializeFromStoreAsync(CancellationToken ct = default) =>
