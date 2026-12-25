@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Windows;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -89,14 +93,16 @@ public sealed class HudInputRoutingTests : IDisposable
     }
 
     [Fact]
-    public void TryHitTestForgeAnvilButton_OnlyWhileTheForgeIsOpen()
+    public void ForgeClick_OutsideTheOpenForge_ClosesIt()
     {
         _state.ShowForgeModal = true;
-        List<Vector2> hits = Hits(p => _hud.ForgeWindow.TryHitTestForgeAnvilButton(p, Width, Height));
-        hits.Should().NotBeEmpty();
+        HudPointer pointer = new(
+            Substitute.For<IWorldReadModel>(), Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(),
+            Substitute.For<ISocialSession>(), new Vector2(2f, 2f), Width, Height);
 
-        _state.ShowForgeModal = false;
-        hits.FindAll(p => _hud.ForgeWindow.TryHitTestForgeAnvilButton(p, Width, Height)).Should().BeEmpty();
+        _hud.Input.DeliverClick(in pointer).Should().BeTrue();
+
+        _state.ShowForgeModal.Should().BeFalse();
     }
 
     [Fact]

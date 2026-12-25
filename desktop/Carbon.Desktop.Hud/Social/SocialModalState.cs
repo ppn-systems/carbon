@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
@@ -12,20 +13,21 @@ namespace Carbon.Desktop.Hud.Social;
 /// </summary>
 public sealed class SocialModalState
 {
-    private readonly SocialTextInput[] _allInputs;
+    private readonly TextFieldBuffer[] _allInputs;
     private float _directorySearchDelay;
 
     /// <summary>Initializes a new instance of the <see cref="SocialModalState"/> class.</summary>
     public SocialModalState()
     {
-        this.FriendSearchInput = new SocialTextInput(ChatLimits.MaxNameLength);
-        this.AddFriendInput = new SocialTextInput(ChatLimits.MaxNameLength);
-        this.MemberSearchInput = new SocialTextInput(ChatLimits.MaxNameLength);
-        this.InviteMemberInput = new SocialTextInput(ChatLimits.MaxNameLength);
-        this.NoticeInput = new SocialTextInput(SocialLimits.MaxGuildNoticeLength);
-        this.DirectorySearchInput = new SocialTextInput(SocialLimits.MaxGuildSearchLength);
-        this.CreateNameInput = new SocialTextInput(SocialLimits.MaxGuildNameLength);
-        this.CreateTagInput = new SocialTextInput(SocialLimits.MaxGuildTagLength, asciiUpperOnly: true);
+        this.FriendSearchInput = new TextFieldBuffer(ChatLimits.MaxNameLength);
+        this.AddFriendInput = new TextFieldBuffer(ChatLimits.MaxNameLength);
+        this.MemberSearchInput = new TextFieldBuffer(ChatLimits.MaxNameLength);
+        this.InviteMemberInput = new TextFieldBuffer(ChatLimits.MaxNameLength);
+        this.NoticeInput = new TextFieldBuffer(SocialLimits.MaxGuildNoticeLength);
+        this.DirectorySearchInput = new TextFieldBuffer(SocialLimits.MaxGuildSearchLength);
+        this.CreateNameInput = new TextFieldBuffer(SocialLimits.MaxGuildNameLength);
+        this.DirectorySearchInput.Typed += this.ScheduleDirectorySearchRefresh;
+        this.CreateTagInput = new TextFieldBuffer(SocialLimits.MaxGuildTagLength, TextLetters.AsciiUpperAndDigits);
         _allInputs =
         [
             this.FriendSearchInput,
@@ -97,31 +99,31 @@ public sealed class SocialModalState
     public bool HasConfirmDialog => this.ConfirmKind != SocialConfirmKind.None;
 
     /// <summary>Gets the friend search input box.</summary>
-    public SocialTextInput FriendSearchInput { get; }
+    public TextFieldBuffer FriendSearchInput { get; }
 
     /// <summary>Gets the inline add-friend input box.</summary>
-    public SocialTextInput AddFriendInput { get; }
+    public TextFieldBuffer AddFriendInput { get; }
 
     /// <summary>Gets the guild member search input box.</summary>
-    public SocialTextInput MemberSearchInput { get; }
+    public TextFieldBuffer MemberSearchInput { get; }
 
     /// <summary>Gets the inline guild invite input box.</summary>
-    public SocialTextInput InviteMemberInput { get; }
+    public TextFieldBuffer InviteMemberInput { get; }
 
     /// <summary>Gets the guild notice editor input box.</summary>
-    public SocialTextInput NoticeInput { get; }
+    public TextFieldBuffer NoticeInput { get; }
 
     /// <summary>Gets the guild directory search input box.</summary>
-    public SocialTextInput DirectorySearchInput { get; }
+    public TextFieldBuffer DirectorySearchInput { get; }
 
     /// <summary>Gets the create-guild name input box.</summary>
-    public SocialTextInput CreateNameInput { get; }
+    public TextFieldBuffer CreateNameInput { get; }
 
     /// <summary>Gets the create-guild tag input box.</summary>
-    public SocialTextInput CreateTagInput { get; }
+    public TextFieldBuffer CreateTagInput { get; }
 
     /// <summary>Gets the currently focused input box, if any.</summary>
-    public SocialTextInput? FocusedInput
+    public TextFieldBuffer? FocusedInput
     {
         get
         {
@@ -182,7 +184,7 @@ public sealed class SocialModalState
     }
 
     /// <summary>Focuses one input while blurring all others.</summary>
-    public void FocusInput(SocialTextInput? target)
+    public void FocusInput(TextFieldBuffer? target)
     {
         for (int i = 0; i < _allInputs.Length; i++)
         {
@@ -221,40 +223,6 @@ public sealed class SocialModalState
         _directorySearchDelay = 0.28f;
     }
 
-    /// <summary>Appends a typed character to the focused input.</summary>
-    public bool AppendChar(char ch)
-    {
-        SocialTextInput? focused = this.FocusedInput;
-        if (focused is null || !focused.AppendChar(ch))
-        {
-            return false;
-        }
-
-        if (ReferenceEquals(focused, this.DirectorySearchInput))
-        {
-            this.ScheduleDirectorySearchRefresh();
-        }
-
-        return true;
-    }
-
-    /// <summary>Deletes one grapheme cluster from the focused input.</summary>
-    public bool Backspace()
-    {
-        SocialTextInput? focused = this.FocusedInput;
-        if (focused is null || !focused.Backspace())
-        {
-            return false;
-        }
-
-        if (ReferenceEquals(focused, this.DirectorySearchInput))
-        {
-            this.ScheduleDirectorySearchRefresh();
-        }
-
-        return true;
-    }
-
     /// <summary>Cycles Tab between Create Guild name and tag inputs when active.</summary>
     public bool CycleCreateInputs()
     {
@@ -278,11 +246,10 @@ public sealed class SocialModalState
         return false;
     }
 
-    /// <summary>Advances focus caret blink, and search debounce.</summary>
+    /// <summary>Advances the search debounce.</summary>
     public void Step(float dt)
     {
         float safeDt = Math.Max(0f, dt);
-        this.FocusedInput?.Step(safeDt);
 
         if (_directorySearchDelay > 0f)
         {

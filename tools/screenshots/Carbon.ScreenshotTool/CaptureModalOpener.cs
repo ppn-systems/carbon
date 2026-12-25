@@ -12,7 +12,8 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// Opens the HUD window named by <c>CARBON_CAPTURE_MODAL</c> before a headless capture (ADR-023 D8):
 /// <c>settings</c>, <c>options</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c>, <c>map</c> (the World Map), <c>build</c> (the Architect build palette), <c>pets</c>, <c>quests</c> (the quest book) or
-/// <c>elder</c> (the quest book opened by talking to the Elder).
+/// <c>elder</c> (the quest book opened by talking to the Elder), <c>creative</c>, and the windows of
+/// <see cref="CaptureWindowSamples"/>.
 /// </summary>
 internal static class CaptureModalOpener
 {
@@ -56,9 +57,21 @@ internal static class CaptureModalOpener
             return;
         }
 
+        if (CaptureWindowSamples.TryOpen(hud, world, modal))
+        {
+            return;
+        }
+
+        // The catalogue is the inventory of a player the server holds in creative mode, so the server is asked first; the
+        // scenario's server names the account an owner.
+        if (string.Equals(modal, "creative", StringComparison.Ordinal) && world is IGameplayController controller)
+        {
+            _ = controller.Chat.TrySendCommand("/gamemode creative");
+        }
+
         PlayerModalTab? tab = modal switch
         {
-            "inventory" => PlayerModalTab.Inventory,
+            "inventory" or "creative" => PlayerModalTab.Inventory,
             "character" => PlayerModalTab.Character,
             "skills" => PlayerModalTab.Skills,
             "crafting" => PlayerModalTab.Crafting,
@@ -89,6 +102,7 @@ internal static class CaptureModalOpener
             string.Equals(modal, "controls", StringComparison.Ordinal) ? SettingsPage.Controls
             : string.Equals(modal, "audio", StringComparison.Ordinal) ? SettingsPage.Audio
             : string.Equals(modal, "options", StringComparison.Ordinal) ? SettingsPage.Options
+            : string.Equals(modal, "mods", StringComparison.Ordinal) ? SettingsPage.Mods
             : SettingsPage.Menu);
     }
 

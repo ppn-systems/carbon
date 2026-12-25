@@ -36,6 +36,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
     private readonly AskFirst<(string To, string Text, long Gold, int Attachments)> _ask = new();
     private float _untilPoll;
     private bool _shown;
+    private bool _listening;
 
     private MailViewState View => _hud.State.MailView;
 
@@ -43,6 +44,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
     /// <param name="dt">Frame seconds.</param>
     public void Sync(float dt)
     {
+        this.ListenToFields();
         IMailSession mail = _session.Mail;
         _untilPoll -= dt;
         if (_untilPoll <= 0f && _session.IsReady)
@@ -90,24 +92,15 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         _shown = active is not null;
     }
 
-    /// <summary>Types one character into the box that has the keyboard.</summary>
-    /// <param name="ch">The character.</param>
-    public void TypeChar(char ch)
+    // Any edit of the letter takes back the armed "Send?" question.
+    private void ListenToFields()
     {
-        bool typed = this.View.Recipient.AppendChar(ch) || this.View.Message.AppendChar(ch) ||
-            (char.IsAsciiDigit(ch) && this.View.Gold.AppendChar(ch));
-        if (typed)
+        if (!_listening)
         {
-            this.Edited();
-        }
-    }
-
-    /// <summary>Deletes one character from the box that has the keyboard.</summary>
-    public void Backspace()
-    {
-        if (this.View.Recipient.Backspace() || this.View.Message.Backspace() || this.View.Gold.Backspace())
-        {
-            this.Edited();
+            _listening = true;
+            this.View.Recipient.Typed += this.Edited;
+            this.View.Message.Typed += this.Edited;
+            this.View.Gold.Typed += this.Edited;
         }
     }
 
@@ -115,17 +108,13 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
     /// <param name="input">This frame's input.</param>
     /// <param name="width">Viewport width.</param>
     /// <param name="height">Viewport height.</param>
-    /// <param name="dt">Frame seconds, for the caret.</param>
-    public void HandleWindowInput(in DesktopInputFrame input, int width, int height, float dt)
+    public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
         if (_hud.State.Mail is not { } contents)
         {
             return;
         }
 
-        this.View.Recipient.Step(dt);
-        this.View.Message.Step(dt);
-        this.View.Gold.Step(dt);
         if (this.View.Tab == MailTab.Inbox && input.ScrollSlotDelta != 0)
         {
             this.Turn(contents, Math.Sign(input.ScrollSlotDelta));

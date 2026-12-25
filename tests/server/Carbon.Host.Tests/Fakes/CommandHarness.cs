@@ -10,6 +10,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Chat;
@@ -67,7 +68,7 @@ internal sealed class CommandHarness
         CommandCaller Join(ulong connection, string name, string role)
         {
             Guid account = Guid.NewGuid();
-            _ = accounts.TryCreateAsync(new AccountRecord(account, name, name.ToUpperInvariant(), default, [1], DateTimeOffset.UnixEpoch, false, role))
+            _ = accounts.TryCreateAsync(new AccountRecord(account, name, name.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false, role))
                 .GetAwaiter().GetResult();
             chat.Presence.OnPlayerEntered(connection, Guid.NewGuid(), name, 1000UL + connection);
             return new CommandCaller(connection, account, name, tracker.RegisterSession(connection, account, name, role));

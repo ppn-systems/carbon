@@ -142,7 +142,8 @@ public sealed class InventoryContainer
     }
 
     /// <summary>
-    /// Attempts to remove up to <paramref name="quantity"/> units of <paramref name="itemId"/> across container slots.
+    /// Attempts to remove up to <paramref name="quantity"/> plain units (<see cref="ItemSlot.IsPlain"/>) of
+    /// <paramref name="itemId"/> across container slots.
     /// </summary>
     /// <param name="itemId">Item definition identifier to remove.</param>
     /// <param name="quantity">Requested quantity to remove.</param>
@@ -158,7 +159,7 @@ public sealed class InventoryContainer
         for (int i = 0; i < _slots.Length && needed > 0; i++)
         {
             ItemSlot slot = _slots[i];
-            if (slot.ItemId != itemId || slot.Quantity <= 0)
+            if (slot.ItemId != itemId || slot.Quantity <= 0 || !slot.IsPlain)
             {
                 continue;
             }
@@ -243,18 +244,18 @@ public sealed class InventoryContainer
     }
 
     /// <summary>
-    /// Counts the total quantity of <paramref name="itemId"/> across all slots.
+    /// Counts the plain units (<see cref="ItemSlot.IsPlain"/>) of <paramref name="itemId"/> across all slots.
     /// </summary>
     /// <param name="itemId">Item definition identifier.</param>
     /// <returns>Total quantity stored in this container.</returns>
     public int CountItem(uint itemId) => CountItem(_slots, itemId);
 
     /// <summary>
-    /// Counts the total quantity of <paramref name="itemId"/> across <paramref name="slots"/>.
+    /// Counts the plain units (<see cref="ItemSlot.IsPlain"/>) of <paramref name="itemId"/> across <paramref name="slots"/>.
     /// </summary>
     /// <param name="slots">Inventory slots.</param>
     /// <param name="itemId">Item definition identifier.</param>
-    /// <returns>Total quantity across <paramref name="slots"/>.</returns>
+    /// <returns>Plain units across <paramref name="slots"/>.</returns>
     public static int CountItem(ReadOnlySpan<ItemSlot> slots, uint itemId)
     {
         if (itemId == 0)
@@ -265,7 +266,7 @@ public sealed class InventoryContainer
         int total = 0;
         for (int i = 0; i < slots.Length; i++)
         {
-            if (slots[i].ItemId == itemId && slots[i].Quantity > 0)
+            if (slots[i].ItemId == itemId && slots[i].Quantity > 0 && slots[i].IsPlain)
             {
                 total += slots[i].Quantity;
             }

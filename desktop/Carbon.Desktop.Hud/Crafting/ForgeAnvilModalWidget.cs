@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -453,7 +454,7 @@ internal sealed class ForgeAnvilModalWidget
             ushort sIdx = _eligibleScratch[_scrollOffset + i];
             RectangleF row = ForgeAnvilLayout.GetGearRowRect(ox, oy, i);
             bool hover = mouseScreenPos.HasValue && row.Contains(mouseScreenPos.Value);
-            UiSurface.DrawSlot(spriteBatch, skin, in row, empty: false, hover, sIdx == activeSlot ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in row, hover, sIdx == activeSlot);
         }
 
         for (int tab = 0; tab < ForgeAnvilLayout.TabCount; tab++)

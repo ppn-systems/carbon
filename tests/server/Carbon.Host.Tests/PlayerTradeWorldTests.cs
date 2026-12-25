@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -24,7 +25,6 @@ using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Achievements;
@@ -587,7 +587,7 @@ public sealed class PlayerTradeWorldTests
         public async Task EnterAsync(ulong conn, string name, long gold, params (ushort Slot, ItemSlot Item)[] items)
         {
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((ushort slot, ItemSlot item) in items)

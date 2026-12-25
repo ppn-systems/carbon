@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -435,7 +436,7 @@ internal sealed class SocialGuildTab
         UiSurface.DrawCard(spriteBatch, skin, detailCard);
         UiSurface.DrawCard(spriteBatch, skin, inviteCard);
 
-        state.MemberSearchInput.DrawSkin(spriteBatch, skin, searchBox, pointer.Over(searchBox));
+        UiTextField.Draw(spriteBatch, skin, searchBox, state.MemberSearchInput, pointer.Over(searchBox));
         SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterAll, UiButtonKind.Secondary, pointer.State(filterAll), selected: !state.GuildOnlineOnly);
         SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterOnline, UiButtonKind.Secondary, pointer.State(filterOnline), selected: state.GuildOnlineOnly);
 
@@ -444,10 +445,10 @@ internal sealed class SocialGuildTab
             SocialSkinPrimitives.DrawButton(spriteBatch, skin, noticeEditBtn, state.IsEditingNotice ? UiButtonKind.Primary : UiButtonKind.Secondary, pointer.State(noticeEditBtn));
             if (state.IsEditingNotice)
             {
-                state.NoticeInput.DrawSkin(spriteBatch, skin, noticeInput, pointer.Over(noticeInput));
+                UiTextField.Draw(spriteBatch, skin, noticeInput, state.NoticeInput, pointer.Over(noticeInput));
             }
 
-            state.InviteMemberInput.DrawSkin(spriteBatch, skin, inviteInput, pointer.Over(inviteInput));
+            UiTextField.Draw(spriteBatch, skin, inviteInput, state.InviteMemberInput, pointer.Over(inviteInput));
             bool canSendInv = state.InviteMemberInput.Text.Trim().Length > 0;
             SocialSkinPrimitives.DrawButton(spriteBatch, skin, inviteBtn, UiButtonKind.Primary, pointer.State(inviteBtn, canSendInv));
         }
@@ -506,7 +507,6 @@ internal sealed class SocialGuildTab
         GeometryBatch batch,
         ISocialSession social,
         SocialModalState state,
-        GameFontSet fonts,
         in RectangleF content,
         float scale)
     {
@@ -517,32 +517,21 @@ internal sealed class SocialGuildTab
             out RectangleF bannerRect,
             out _,
             out _,
-            out RectangleF searchBox,
+            out _,
             out _,
             out _,
             out RectangleF listRect,
             out _,
             out _,
             out _,
-            out RectangleF noticeInput,
             out _,
             out _,
-            out RectangleF inviteInput,
+            out _,
+            out _,
             out _,
             out _);
 
         SocialGlyphs.DrawGuildCrest(batch, new Vector2(MathF.Floor(bannerRect.X + 24f), MathF.Floor(bannerRect.Y + (bannerRect.Height * 0.5f))));
-        state.MemberSearchInput.DrawCaret(batch, fonts.Ui, searchBox);
-        if (snapshot.MyRank >= GuildRank.Officer)
-        {
-            if (state.IsEditingNotice)
-            {
-                state.NoticeInput.DrawCaret(batch, fonts.Ui, noticeInput);
-            }
-
-            state.InviteMemberInput.DrawCaret(batch, fonts.Ui, inviteInput);
-        }
-
         IReadOnlyList<GuildMemberEntry> items = this.CollectFiltered(snapshot, state);
         float rowH = MathF.Round(SocialModalLayout.RowHeight * scale);
         int visible = Math.Max(1, (int)(listRect.Height / rowH));
@@ -575,6 +564,7 @@ internal sealed class SocialGuildTab
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         GameFontSet fonts,
         ISocialSession social,
         SocialModalState state,
@@ -646,7 +636,7 @@ internal sealed class SocialGuildTab
         UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.guild.chat_btn"), in guildChatBtn, pointer.State(guildChatBtn), 1f);
 
         // Left: Member list
-        state.MemberSearchInput.DrawText(spriteBatch, ui, searchBox, GameText.Get("social.search_placeholder"));
+        UiTextField.DrawText(spriteBatch, skin, ui, searchBox, state.MemberSearchInput, GameText.Get("social.search_placeholder"));
         UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.filter.all"), in filterAll, pointer.State(filterAll), 1f);
         UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.filter.online"), in filterOnline, pointer.State(filterOnline), 1f);
 
@@ -712,7 +702,7 @@ internal sealed class SocialGuildTab
 
         if (state.IsEditingNotice && snapshot.MyRank >= GuildRank.Officer)
         {
-            state.NoticeInput.DrawText(spriteBatch, ui, noticeInput, GameText.Get("social.guild.notice_placeholder"));
+            UiTextField.DrawText(spriteBatch, skin, ui, noticeInput, state.NoticeInput, GameText.Get("social.guild.notice_placeholder"));
         }
         else
         {
@@ -786,7 +776,7 @@ internal sealed class SocialGuildTab
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, GameText.Get("social.guild.invite_title").AsSpan(), new Vector2(MathF.Floor(inviteCard.X + npad), MathF.Floor(inviteCard.Y + 8f)), inviteCard.Width - (npad * 2f), UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         if (snapshot.MyRank >= GuildRank.Officer)
         {
-            state.InviteMemberInput.DrawText(spriteBatch, ui, inviteInput, GameText.Get("social.guild.invite_placeholder"));
+            UiTextField.DrawText(spriteBatch, skin, ui, inviteInput, state.InviteMemberInput, GameText.Get("social.guild.invite_placeholder"));
             UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.guild.invite_btn"), in inviteBtn, pointer.State(inviteBtn, state.InviteMemberInput.Text.Trim().Length > 0), 1f);
         }
         else

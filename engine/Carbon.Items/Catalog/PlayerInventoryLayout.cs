@@ -248,19 +248,7 @@ public static class PlayerInventoryLayout
         return true;
     }
 
-    /// <summary>Counts total un-upgraded stacked units of <paramref name="itemId"/> across bag storage slots (<c>0..BagLimit-1</c>).</summary>
-    public static int CountItem(ReadOnlySpan<ItemSlot> slots, uint itemId)
-    {
-        int total = 0;
-        int bagCount = Math.Min(BagLimit, slots.Length);
-        for (int i = 0; i < bagCount; i++)
-        {
-            if (slots[i].ItemId == itemId && slots[i].UpgradeLevel == 0 && slots[i].Quantity > 0)
-            {
-                total += slots[i].Quantity;
-            }
-        }
-
-        return total;
-    }
+    /// <summary>Counts the plain units (<see cref="ItemSlot.IsPlain"/>) of <paramref name="itemId"/> in the bag (<c>0..BagLimit-1</c>).</summary>
+    public static int CountItem(ReadOnlySpan<ItemSlot> slots, uint itemId) =>
+        InventoryContainer.CountItem(slots[..Math.Min(BagLimit, slots.Length)], itemId);
 }
