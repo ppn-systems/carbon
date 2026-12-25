@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Hosting;
@@ -16,13 +15,4 @@ internal interface IKillClaims
 
     /// <summary>Gets whether hurting the monster pays nothing.</summary>
     bool IsUnpaid(ulong monsterNetworkId);
-
-    /// <summary>Takes the kill of a treasure guard, which pays nothing.</summary>
-    bool TryTakeKill(ulong monsterNetworkId);
-
-    /// <summary>Takes the kill of the event boss, which pays through its own path.</summary>
-    bool TryTakeBossKill(ulong monsterNetworkId);
-
-    /// <summary>Counts a kill in an arena, which pays nothing.</summary>
-    void ArenaKill(Vector2 position);
 }

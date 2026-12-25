@@ -755,8 +755,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, this, _changes,
             this, this, this, this.WorldId, this.TickRate, _traits.IsArena);
         _deaths = new Combat.MonsterDeathService(
-            _simulation, _players, _actorsByNetworkId, this, _rewards, _traits.IsArena,
-            (archetypeId, home) => _crypts.OnMonsterDiedLocked(archetypeId, home));
+            _simulation, _players, _actorsByNetworkId, _treasure.TryTakeKilledGuardLocked, _worldBoss.TryTakeKilledLocked,
+            _rewards, _traits.IsArena, this.OnRiftMonsterKilledLocked, (archetypeId, home) => _crypts.OnMonsterDiedLocked(archetypeId, home));
         _siege = new Construction.MonsterSiegeService(
             _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, _deaths, _clock, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
 

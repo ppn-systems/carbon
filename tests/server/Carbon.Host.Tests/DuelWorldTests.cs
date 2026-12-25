@@ -26,6 +26,7 @@ using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
+using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Config;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -290,6 +291,33 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         f.Step(61 * TickRate);
 
         f.World.DuelRules.ChallengerCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ASwing_AtAnOpponentBehindAWall_ChargesAndHurtsNothing()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        await f.StartFightAsync().ConfigureAwait(true);
+        int tileX = (int)MathF.Floor(f.Position(ConnA).X / 32f);
+        int tileY = (int)MathF.Floor(f.Position(ConnA).Y / 32f);
+        Vector2 near = new((tileX * 32f) + 26f, (tileY * 32f) + 16f);
+        Vector2 far = new(((tileX + 2) * 32f) + 2f, near.Y);
+        for (int y = -3; y <= 3; y++)
+        {
+            f.World.Chunks.Buildings.ForcePlaceStructure(tileX + 1, tileY + y, StructureKind.StoneWall);
+        }
+
+        f.World.Simulation.Entities.SetTransform(f.Player(ConnA).Entity, new Transform2D(near));
+        f.World.Simulation.Entities.SetTransform(f.Player(ConnB).Entity, new Transform2D(far));
+        float stamina = f.Player(ConnA).CurrentStamina = f.Player(ConnA).Stats.MaxStamina;
+        float health = f.VitalsOf(ConnB).Health;
+
+        _ = f.World.EnqueueAttackInput(ConnA, 0UL, far, 0);
+        f.Step(1);
+
+        f.Player(ConnA).CurrentStamina.Should().Be(stamina);
+        f.VitalsOf(ConnB).Health.Should().BeGreaterThanOrEqualTo(health);
     }
 
     [Fact]

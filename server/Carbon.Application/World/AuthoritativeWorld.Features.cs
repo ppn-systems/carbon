@@ -312,7 +312,7 @@ public sealed partial class AuthoritativeWorld :
     }
 
     void IPlayerFates.Kill(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause, ushort killerArchetype) =>
-        this.KillPlayerLocked(victim, killerNetworkId, deathPos, cause, killerArchetype);
+        _death.KillPlayerLocked(victim, killerNetworkId, deathPos, cause, killerArchetype);
 
     void IPlayerFates.Respawn(PlayerState state, bool teleportToSanctuary) => this.RespawnLocked(state, teleportToSanctuary);
 
@@ -424,8 +424,6 @@ public sealed partial class AuthoritativeWorld :
     private bool IsTreasureGuardLocked(ulong monsterNetworkId) => _treasure.IsTreasureGuardLocked(monsterNetworkId);
 
     private bool IsTreasureGuardLocked(Entity entity) => _treasure.IsTreasureGuardLocked(entity);
-
-    private bool TryTakeKilledGuardLocked(ulong monsterNetworkId) => _treasure.TryTakeKilledGuardLocked(monsterNetworkId);
 
     private void TryDropTreasureMapLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
         _treasure.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
@@ -574,12 +572,6 @@ public sealed partial class AuthoritativeWorld :
         _worldBoss.TryRecordBlowLocked(attacker, monsterNetworkId, damage);
 
     bool IKillClaims.IsUnpaid(ulong monsterNetworkId) => this.IsTreasureGuardLocked(monsterNetworkId);
-
-    bool IKillClaims.TryTakeKill(ulong monsterNetworkId) => this.TryTakeKilledGuardLocked(monsterNetworkId);
-
-    bool IKillClaims.TryTakeBossKill(ulong monsterNetworkId) => _worldBoss.TryTakeKilledLocked(monsterNetworkId);
-
-    void IKillClaims.ArenaKill(Vector2 position) => this.OnRiftMonsterKilledLocked(position);
 
     NpcActorProfile IKillSharing.NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage) =>
         this.NoteTameDamageLocked(attacker, monsterNetworkId, meta, damage);
@@ -1574,8 +1566,8 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
     public bool IsPlayerDead(ulong connectionId) => _death.IsPlayerDead(connectionId);
 
-    private void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause, ushort killerArchetype = 0) =>
-        _death.KillPlayerLocked(victim, killerNetworkId, deathPos, cause, killerArchetype);
+    private void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause) =>
+        _death.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
 
     private void RespawnLocked(PlayerState state, bool teleportToSanctuary) => _death.RespawnLocked(state, teleportToSanctuary);
 

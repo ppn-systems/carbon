@@ -23,6 +23,3 @@ internal readonly record struct MonsterBlow(
     DamageKind Kind,
     MonsterBlowProc Attack,
     MonsterBlowProc Rare);
-
-/// <summary>A status effect a blow may leave: none when <paramref name="EffectKey"/> is <see langword="null"/>.</summary>
-internal readonly record struct MonsterBlowProc(string? EffectKey, float Chance, byte Level);

@@ -22,11 +22,4 @@ public readonly record struct RecentHurtersComponent(Guid Latest, Guid Second, G
         3 => this.Fourth,
         _ => throw new ArgumentOutOfRangeException(nameof(index)),
     };
-
-    /// <summary>Gets the memory with <paramref name="hurter"/> as the latest.</summary>
-    public RecentHurtersComponent With(Guid hurter) =>
-        hurter == this.Latest ? this :
-        hurter == this.Second ? new(hurter, this.Latest, this.Third, this.Fourth) :
-        hurter == this.Third ? new(hurter, this.Latest, this.Second, this.Fourth) :
-        new(hurter, this.Latest, this.Second, this.Third);
 }
