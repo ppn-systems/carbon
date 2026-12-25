@@ -74,10 +74,14 @@ internal sealed class ChatLogPainter
             return;
         }
 
-        int oldCount = _rows.Count;
+        // The lines that arrived since the rows were last built. A full log drops its oldest for each, so the number of
+        // rows says nothing about them.
+        long firstNew = log.Count - Math.Min(log.Count, log.Version - _builtVersion);
+        int newRows = 0;
         _rows.Clear();
         for (int i = 0; i < log.Count; i++)
         {
+            int rowsBefore = _rows.Count;
             ChatLine line = log[i];
             if (!ChatTabs.Shows(_state.ActiveTab, line))
             {
@@ -98,12 +102,17 @@ internal sealed class ChatLogPainter
             {
                 _rows.Add(new ChatRow(line, display, 0, 0, -1, 0, IsOfferButtons: true, color));
             }
+
+            if (i >= firstNew)
+            {
+                newRows += _rows.Count - rowsBefore;
+            }
         }
 
         // Keep the view still while the player reads older lines.
         if (onlyNewLines && _state.ScrollRows > 0)
         {
-            _state.ScrollRows += Math.Max(0, _rows.Count - oldCount);
+            _state.ScrollRows += newRows;
         }
 
         _builtVersion = log.Version;

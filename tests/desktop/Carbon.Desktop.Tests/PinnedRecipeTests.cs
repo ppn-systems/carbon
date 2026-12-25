@@ -182,7 +182,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
 
         window.Bytes.Should().Be(0L);
         tracker.Lines(0).Title.Should().BeSameAs(title);
-        tracker.Height.Should().BeGreaterThan(0f);
+        tracker.FullHeight(0).Should().BeGreaterThan(0f);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
 
         tracker.Step(_world, null);
 
-        tracker.Height.Should().Be(0f);
+        tracker.Count.Should().Be(0);
     }
 
     private void Click(CraftingModalWidget widget, RectangleF rect) =>
