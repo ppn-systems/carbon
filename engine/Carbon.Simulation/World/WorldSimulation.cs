@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
@@ -68,7 +67,7 @@ public sealed class WorldSimulation
 
     /// <summary>
     /// Gets or sets the optional world physics provider for terrain speed scaling, continuous collision resolution,
-    /// and static world raycasting.
+    /// and static world raycasting. A world without one hits nothing.
     /// </summary>
     public IWorldPhysics2D? WorldPhysics
     {
@@ -157,23 +156,6 @@ public sealed class WorldSimulation
         // 6. Custom Physics & PostUpdate systems
         this.RunSystems(SimulationPhase.Physics, args);
         this.RunSystems(SimulationPhase.PostUpdate, args);
-    }
-
-    /// <summary>
-    /// Casts a ray against the world's static obstacle terrain, props, and structures.
-    /// </summary>
-    /// <param name="ray">The 2D testing ray.</param>
-    /// <param name="hit">Output hit information.</param>
-    /// <returns><see langword="true"/> if an obstacle was hit; otherwise, <see langword="false"/>.</returns>
-    public bool Raycast(in Ray2D ray, out RaycastHit2D hit)
-    {
-        if (_worldPhysics is not null && _worldPhysics.Raycast(in ray, out hit))
-        {
-            return true;
-        }
-
-        hit = RaycastHit2D.None;
-        return false;
     }
 
     /// <summary>
