@@ -2,8 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Nalix.Abstractions.Primitives;
@@ -18,16 +20,17 @@ namespace Carbon.Desktop.Abstractions.Identity;
 public sealed class FileRememberedAccountStore : IRememberedAccountStore
 {
     private const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-    private static readonly UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    private readonly string _path;
+    private readonly PlayerIniFile _file;
+    private readonly TextWriter _diagnostics;
 
     /// <summary>Initializes a new instance of the <see cref="FileRememberedAccountStore"/> class.</summary>
     /// <param name="path">File path (see <see cref="DesktopOptions.AccountFile"/>).</param>
-    public FileRememberedAccountStore(string path)
+    /// <param name="diagnostics">Told what could not be read; the error console when <see langword="null"/>.</param>
+    public FileRememberedAccountStore(string path, TextWriter? diagnostics = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        _path = path;
+        _diagnostics = diagnostics ?? Console.Error;
+        _file = new PlayerIniFile(path, _diagnostics, OwnerOnly, UnusableAccountLines);
     }
 
     /// <inheritdoc/>
@@ -80,7 +83,7 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
     public void Save(RememberedAccount account)
     {
         ArgumentNullException.ThrowIfNull(account);
-        List<RememberedAccount> entries = this.LoadAll(out _);
+        List<RememberedAccount> entries = Accounts(_file.Read(), out _);
         bool replaced = false;
         for (int i = 0; i < entries.Count; i++)
         {
@@ -98,30 +101,25 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
             entries.Add(account);
         }
 
-        this.WriteAll(entries, BuildSectionName(account.ServerHost, account.ServerPort));
+        _file.Write(Lines(entries, BuildSectionName(account.ServerHost, account.ServerPort)));
     }
 
     /// <inheritdoc/>
-    public void Clear()
-    {
-        File.Delete(_path);
-        File.Delete(_path + ".tmp");
-    }
+    public void Clear() => _file.Delete();
 
     /// <inheritdoc/>
     public void Clear(string serverHost, ushort serverPort)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(serverHost);
-        if (!File.Exists(_path))
-        {
-            return;
-        }
-
-        List<RememberedAccount> entries = this.LoadAll(out string? lastSection);
+        IniDocument doc = _file.Read();
+        List<RememberedAccount> entries = Accounts(doc, out string? lastSection);
         int removed = entries.RemoveAll(e =>
             e.ServerPort == serverPort &&
             string.Equals(e.ServerHost, serverHost, StringComparison.OrdinalIgnoreCase));
-        if (removed == 0)
+
+        // A section of this server that cannot be read may still hold its token. A file with nothing of this server is
+        // left as it is: a rewrite without a copy would lose what it holds of others.
+        if (removed == 0 && !doc.Sections.Contains(BuildSectionName(serverHost, serverPort)))
         {
             return;
         }
@@ -142,96 +140,73 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
             }
         }
 
-        this.WriteAll(entries, nextLast);
+        _file.Overwrite(Lines(entries, nextLast));
     }
 
     private List<RememberedAccount> LoadAll(out string? lastSection)
     {
         lastSection = null;
-        List<RememberedAccount> results = [];
         try
         {
-            if (!File.Exists(_path))
-            {
-                return results;
-            }
-
-            IniDocument doc = IniDocument.Load(_path);
-            if (doc.TryGetValue("meta.last", out string rawLast) && !string.IsNullOrWhiteSpace(rawLast))
-            {
-                lastSection = rawLast;
-            }
-
-            foreach (string section in doc.Sections)
-            {
-                if (!section.StartsWith("account.", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                if (TryReadSection(doc, section, out RememberedAccount? parsed) && parsed is not null)
-                {
-                    results.Add(parsed);
-                }
-            }
+            return Accounts(_file.Read(), out lastSection);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException or FormatException or ArgumentOutOfRangeException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine($"[Account] Ignoring unreadable remembered account: {ex.Message}");
-            results.Clear();
+            _diagnostics.WriteLine($"[Account] Remembered accounts cannot be read: {ex.Message}");
+            return [];
+        }
+    }
+
+    private static List<RememberedAccount> Accounts(IniDocument doc, out string? lastSection)
+    {
+        lastSection = doc.TryGetValue("meta.last", out string rawLast) && !string.IsNullOrWhiteSpace(rawLast) ? rawLast : null;
+        List<RememberedAccount> results = [];
+        foreach (string section in doc.Sections)
+        {
+            if (section.StartsWith("account.", StringComparison.Ordinal) && TryReadSection(doc, section, out RememberedAccount? parsed))
+            {
+                results.Add(parsed);
+            }
         }
 
         return results;
     }
 
-    private void WriteAll(List<RememberedAccount> entries, string lastSection)
+    private static IEnumerable<int> UnusableAccountLines(IniDocument doc)
     {
-        string? dir = Path.GetDirectoryName(_path);
-        if (!string.IsNullOrEmpty(dir))
+        foreach (string section in doc.Sections)
         {
-            _ = Directory.CreateDirectory(dir);
+            if (section.StartsWith("account.", StringComparison.Ordinal) && !TryReadSection(doc, section, out _))
+            {
+                foreach (IniEntry entry in doc.InSection(section))
+                {
+                    yield return entry.Line;
+                    break;
+                }
+            }
         }
+    }
 
-        StringBuilder sb = new();
-        _ = sb.AppendLine("; Carbon remembered sign-ins (ADR-037, ADR-064). Revocable tokens only, never passwords.");
-        _ = sb.AppendLine("[meta]");
-        _ = sb.AppendLine(CultureInfo.InvariantCulture, $"last = {IniDocument.Escape(lastSection)}");
+    private static IEnumerable<string> Lines(List<RememberedAccount> entries, string lastSection)
+    {
+        yield return "; Carbon remembered sign-ins (ADR-037, ADR-064). Revocable tokens only, never passwords.";
+        yield return "[meta]";
+        yield return $"last = {IniDocument.Escape(lastSection)}";
 
         HashSet<string> usedSections = new(StringComparer.Ordinal);
         for (int i = 0; i < entries.Count; i++)
         {
             RememberedAccount account = entries[i];
-            string section = AllocateUniqueSection(BuildSectionName(account.ServerHost, account.ServerPort), usedSections);
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"[{section}]");
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"username = {IniDocument.Escape(account.Username)}");
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"host = {IniDocument.Escape(account.ServerHost)}");
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"port = {account.ServerPort.ToString(CultureInfo.InvariantCulture)}");
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"token = {account.Token}");
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"expires = {account.ExpiresAtUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}");
+            yield return $"[{AllocateUniqueSection(BuildSectionName(account.ServerHost, account.ServerPort), usedSections)}]";
+            yield return $"username = {IniDocument.Escape(account.Username)}";
+            yield return $"host = {IniDocument.Escape(account.ServerHost)}";
+            yield return "port = " + account.ServerPort.ToString(CultureInfo.InvariantCulture);
+            yield return $"token = {account.Token}";
+            yield return "expires = " + account.ExpiresAtUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         }
-
-        string temp = _path + ".tmp";
-        FileStreamOptions create = new() { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.None };
-        if (!OperatingSystem.IsWindows())
-        {
-            create.UnixCreateMode = OwnerOnly;
-        }
-
-        using (FileStream stream = new(temp, create))
-        {
-            byte[] bytes = s_utf8NoBom.GetBytes(sb.ToString());
-            stream.Write(bytes);
-        }
-
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(temp, OwnerOnly);
-        }
-
-        File.Move(temp, _path, overwrite: true);
     }
 
-    private static bool TryReadSection(IniDocument doc, string section, out RememberedAccount? account)
+    private static bool TryReadSection(IniDocument doc, string section, [NotNullWhen(true)] out RememberedAccount? account)
     {
         account = null;
         if (!doc.TryGetValue(section + ".username", out string username) || username.Length == 0 ||
@@ -240,7 +215,8 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
             !ushort.TryParse(portText, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort port) || port == 0 ||
             !doc.TryGetValue(section + ".token", out string tokenText) ||
             !doc.TryGetValue(section + ".expires", out string expiresText) ||
-            !long.TryParse(expiresText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long expiresUnix))
+            !long.TryParse(expiresText, NumberStyles.Integer, CultureInfo.InvariantCulture, out long expiresUnix) ||
+            expiresUnix < DateTimeOffset.MinValue.ToUnixTimeSeconds() || expiresUnix > DateTimeOffset.MaxValue.ToUnixTimeSeconds())
         {
             return false;
         }
@@ -250,7 +226,7 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
         {
             token = Bytes32.Parse(tokenText);
         }
-        catch (FormatException)
+        catch (Exception ex) when (ex is FormatException or ArgumentException)
         {
             return false;
         }

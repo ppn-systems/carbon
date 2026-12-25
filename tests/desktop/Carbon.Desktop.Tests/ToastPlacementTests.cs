@@ -20,6 +20,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

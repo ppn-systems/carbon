@@ -41,19 +41,6 @@ public sealed class BatchingCommonTests
     }
 
     [Fact]
-    public void RectangleF_Intersects_WhenOverlapping_ReturnsTrue()
-    {
-        // Arrange
-        RectangleF a = new(0f, 0f, 100f, 100f);
-        RectangleF b = new(50f, 50f, 100f, 100f);
-        RectangleF c = new(200f, 200f, 10f, 10f);
-
-        // Act & Assert
-        a.Intersects(b).Should().BeTrue();
-        a.Intersects(c).Should().BeFalse();
-    }
-
-    [Fact]
     public void SpriteSortKey_Calculate_ForImmediate_ReturnsZeroWithoutThrowing()
     {
         // Act

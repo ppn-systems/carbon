@@ -207,10 +207,10 @@ internal static partial class LocalizationStore
             }
         }
 
-        // Every NPC archetype the client can be sent (GetNpcSpec falls back to the first one for unknown ids).
+        // Every NPC archetype the client can be sent (GetSpec falls back to the first one for unknown ids).
         for (int id = 0; id <= ushort.MaxValue; id++)
         {
-            string name = EntityNameKeys.NpcKey(Carbon.Progression.Actors.WorldActorCatalog.GetNpcSpec((ushort)id).Name);
+            string name = EntityNameKeys.NpcKey(Carbon.Progression.Actors.NpcCatalog.Embedded.GetSpec((ushort)id).Name);
             keys.Add(name);
             keys.Add(name[..^".name".Length] + ".kind");
         }

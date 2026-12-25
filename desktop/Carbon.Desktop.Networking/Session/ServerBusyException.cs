@@ -18,9 +18,7 @@ internal sealed class ServerBusyException : Exception
 
     /// <param name="retryAfter">How long the server asks to wait; zero when it does not say.</param>
     public ServerBusyException(TimeSpan retryAfter)
-        : base(Describe(retryAfter))
-    {
-    }
+        : base(Describe(retryAfter)) => this.RetryAfter = retryAfter;
 
     public ServerBusyException(string message)
         : base(message)
@@ -31,6 +29,9 @@ internal sealed class ServerBusyException : Exception
         : base(message, innerException)
     {
     }
+
+    /// <summary>How long the server asks to wait; zero when it does not say.</summary>
+    public TimeSpan RetryAfter { get; }
 
     private static string Describe(TimeSpan retryAfter) => retryAfter > TimeSpan.Zero
         ? GameText.Format("net.server_busy_wait", new TextArg("seconds", (int)Math.Ceiling(retryAfter.TotalSeconds)))

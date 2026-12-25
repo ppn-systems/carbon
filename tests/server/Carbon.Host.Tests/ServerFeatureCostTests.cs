@@ -38,9 +38,9 @@ public sealed class ServerFeatureCostTests
         simulation.RegisterSystem(new AiBehaviorSystem());
         Dictionary<ulong, NpcActorProfile> actors = [];
         ulong nextId = 100UL;
-        SettlementNpcSpawner spawner = new(simulation, chunks, actors, () => ++nextId, 32f, 30, 7f, 1U, 2U, 4U);
+        SettlementNpcSpawner spawner = new(simulation, chunks, actors, () => ++nextId, 32f, 7f, 4U);
         Vector2 home = chunks.SpawnWorldPosition;
-        _ = spawner.SpawnActor(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, 0U, PatrolRadius: 64f));
+        _ = spawner.SpawnActor(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
         simulation.TryGetEntityByNetworkId(actors.Keys.Single(), out Entity villager).Should().BeTrue();
         generator.Samples = 0;
 
