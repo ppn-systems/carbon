@@ -12,6 +12,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -26,15 +27,12 @@ public sealed class NearbyChatWorldTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            AuthoritativeWorld world = new(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                new SqliteCharacterStore(factory),
-                new NullOutboundSink(),
-                entropy: TestGameplayEntropy.Create(1337UL));
+            AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+            {
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = new SqliteCharacterStore(factory),
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Vector2 spawn = world.DefaultSpawnWorldPosition;
@@ -81,15 +79,12 @@ public sealed class NearbyChatWorldTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            AuthoritativeWorld world = new(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                new SqliteCharacterStore(factory),
-                new NullOutboundSink(),
-                entropy: TestGameplayEntropy.Create(1337UL));
+            AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+            {
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = new SqliteCharacterStore(factory),
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             Enter(world, 1UL, "Speaker", world.DefaultSpawnWorldPosition);
 
@@ -117,16 +112,13 @@ public sealed class NearbyChatWorldTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-            AuthoritativeWorld world = new(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                new SqliteCharacterStore(factory),
-                sink,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = new SqliteCharacterStore(factory),
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             Vector2 spawn = world.DefaultSpawnWorldPosition;
             CharacterRecord rich = new(Guid.NewGuid(), Guid.NewGuid(), "Shouter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow, Diamonds: 3);

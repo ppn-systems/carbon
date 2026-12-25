@@ -116,7 +116,7 @@ public sealed class AoiReplicatorTests
         simulation.MarkDirty(mobB, EntityDirtyMask.Health);
         ReplicateBoth();
         outbound.Swap();
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         outbound.Dispatch(sink);
 
         sink.DeltaEntityIds.Where(d => d.ConnectionId == connA).Select(d => d.NetworkId).Should().Equal([mobNearA], "A sees only the mob next to it");

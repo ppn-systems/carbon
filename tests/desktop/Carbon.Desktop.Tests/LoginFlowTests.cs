@@ -34,6 +34,7 @@ using Xunit;
 using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Configuration.Ini;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -247,15 +248,16 @@ public sealed class LoginFlowTests : IDisposable
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
             HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f, TickRate = 30, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
-            AuthoritativeWorld world = new(
-                hostOptions.WorldSeed,
-                hostOptions.TileSize,
-                hostOptions.Frequency,
-                hostOptions.TickRate,
-                new SqliteChunkDeltaStore(dbFactory),
-                characters,
-                outboundSink,
-                economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));
+            AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
+            {
+                WorldSeed = hostOptions.WorldSeed,
+                TileSize = hostOptions.TileSize,
+                Frequency = hostOptions.Frequency,
+                TickRate = hostOptions.TickRate,
+                ChunkDeltaStore = new SqliteChunkDeltaStore(dbFactory),
+                CharacterStore = characters,
+                Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             NetworkApplication app = Startup.Build(hostOptions, authService, world, transportRegistry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);

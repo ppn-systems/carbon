@@ -24,8 +24,8 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -47,9 +47,12 @@ public sealed class BoatVoyageTests
     [InlineData(404U)]
     public async Task AVoyageThatStartsTurnsChangesSlotAndLands_IsPredictedExactly(uint boat)
     {
-        AuthoritativeWorld server = new(
-            Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
-            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink());
+        AuthoritativeWorld server = TestWorld.Create(new NullOutboundSink(), d => d with
+        {
+            WorldSeed = Seed,
+            TileSize = Tile,
+            Frequency = ProceduralWorldGenerator.DefaultFrequency,
+        });
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
