@@ -19,9 +19,8 @@ internal sealed class JoinAnswers
 
     public JoinRequest ProfileAnswered(in ProfileStatusOutcome outcome)
     {
-        _state.InFlight = JoinInFlight.Nothing;
-        string? notice = _state.Refusal ?? _state.FileWarning;
-        _state.Refusal = null;
+        _state.Answered();
+        string? notice = _state.TakeNotice();
         if (!outcome.Reachable || outcome.Availability == ProfileAvailability.ProtocolMismatch)
         {
             this.Display.ShowError(outcome.Message);
@@ -40,8 +39,8 @@ internal sealed class JoinAnswers
 
     public JoinRequest ProfileFailed()
     {
-        _state.InFlight = JoinInFlight.Nothing;
-        _state.Refusal = null;
+        _state.Answered();
+        _ = _state.TakeNotice();
         this.Display.ShowError(GameText.Get("auth.server_unreachable"));
         return JoinRequest.None;
     }
@@ -55,7 +54,7 @@ internal sealed class JoinAnswers
         return was switch
         {
             JoinInFlight.SavedToken => _state.Probe(),
-            JoinInFlight.ContinueAs => this.ProbeAfterRefusal(GameText.Get("login.status.auth_error")),
+            JoinInFlight.ContinueAs => _state.ProbeAfterRefusal(GameText.Get("login.status.auth_error")),
             JoinInFlight.Nothing or JoinInFlight.SignOut or JoinInFlight.Probe or JoinInFlight.Password
                 or JoinInFlight.Registration or JoinInFlight.Remember or JoinInFlight.WorldEntry or _ => JoinRequest.None,
         };
@@ -63,7 +62,7 @@ internal sealed class JoinAnswers
 
     public JoinRequest SignInCancelled()
     {
-        _state.InFlight = JoinInFlight.Nothing;
+        _state.Answered();
         this.Display.ShowFailure(GameText.Get("login.status.auth_error"));
         return JoinRequest.None;
     }
@@ -71,11 +70,10 @@ internal sealed class JoinAnswers
     /// <summary>A rejected token is not tried again on this visit, whether or not the file could be written.</summary>
     public JoinRequest RememberedCleared(string? fileWarning)
     {
-        _state.FileWarning = fileWarning;
-        _state.Remembered = null;
+        _state.DropRejected(fileWarning);
         return _state.InFlight == JoinInFlight.SavedToken
             ? _state.Probe()
-            : this.ProbeAfterRefusal(GameText.Get("login.status.remembered_expired"));
+            : _state.ProbeAfterRefusal(GameText.Get("login.status.remembered_expired"));
     }
 
     /// <summary>The account was to be forgotten; <paramref name="notRemoved"/> says why it could not be.</summary>
@@ -88,18 +86,18 @@ internal sealed class JoinAnswers
             return JoinRequest.None;
         }
 
-        _state.Remembered = null;
+        _state.DropRemembered();
         this.Display.Say(GameText.Get("login.status.logged_out"), isError: false);
         return JoinRequest.None;
     }
 
-    public JoinRequest SignInForgotten() => this.EnterWorld();
+    public JoinRequest SignInForgotten() => _state.EnterWorld();
 
-    public JoinRequest RememberEnded() => this.EnterWorld();
+    public JoinRequest RememberEnded() => _state.EnterWorld();
 
     public JoinRequest WorldAnswered(in WorldEntryOutcome outcome)
     {
-        _state.InFlight = JoinInFlight.Nothing;
+        _state.Answered();
         if (outcome.Succeeded)
         {
             return new JoinRequest.World();
@@ -125,23 +123,21 @@ internal sealed class JoinAnswers
 
     private JoinRequest SignedIn()
     {
-        _state.SignedIn = true;
-        this.Display.ClearSecrets();
+        _state.MarkSignedIn();
 
         // A password sign-in without "Remember me" ends the stored one, now that the password has proven right.
         if (_state.InFlight == JoinInFlight.Password && !_state.RememberChosen)
         {
-            _state.Remembered = null;
+            _state.DropRemembered();
             return new JoinRequest.ForgetSignIn(_state.Server);
         }
 
         if (_state.ByToken || !_state.RememberChosen)
         {
-            return this.EnterWorld();
+            return _state.EnterWorld();
         }
 
-        _state.InFlight = JoinInFlight.Remember;
-        return new JoinRequest.Remember(_state.Server, _state.Name);
+        return _state.KeepSignIn();
     }
 
     private JoinRequest Refused(in AuthenticationOutcome result)
@@ -153,10 +149,10 @@ internal sealed class JoinAnswers
 
         if (_state.InFlight == JoinInFlight.ContinueAs)
         {
-            return this.ProbeAfterRefusal(SignInWording.Of(in result));
+            return _state.ProbeAfterRefusal(SignInWording.Of(in result));
         }
 
-        _state.InFlight = JoinInFlight.Nothing;
+        _state.Answered();
         if (this.Display.Step == ServerJoinMode.Register && result.Status == AuthenticationStatus.AccountExists)
         {
             this.ShowNameTaken();
@@ -169,21 +165,6 @@ internal sealed class JoinAnswers
         return JoinRequest.None;
     }
 
-    // "Continue as" changed the name, so the card for it (sign in or register) is asked of the server again.
-    private JoinRequest ProbeAfterRefusal(string refusal)
-    {
-        _state.Refusal = refusal;
-        return _state.Probe();
-    }
-
     private void ShowNameTaken() => this.Display.ShowChangeName(
         _state.Name, canReturn: false, GameText.Format("server_join.error.name_taken", new TextArg("name", _state.Name)), isError: true);
-
-    private JoinRequest EnterWorld()
-    {
-        this.Display.ShowWaiting(ServerJoinMode.EnteringWorld);
-        _state.InFlight = JoinInFlight.WorldEntry;
-        this.Display.Say(string.Empty, isError: false);
-        return new JoinRequest.EnterWorld(_state.Name);
-    }
 }

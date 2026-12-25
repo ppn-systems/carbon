@@ -142,6 +142,7 @@ internal sealed class ServerJoinScene : MenuScene
     /// <inheritdoc/>
     protected override void UpdateMenu(SceneContext context, float dt)
     {
+        ServerJoinMode shown = this.Mode;
         JoinExit arrived = _runner.Poll();
         this.Sync();
         if (arrived == JoinExit.World)
@@ -167,14 +168,7 @@ internal sealed class ServerJoinScene : MenuScene
             form.Focus = JoinTabRing.Next(this.Mode, _state.OtherAccount is not null, form.Focus, reverse);
         }
 
-        JoinCardInput input = new(
-            this.PointerPosition(in mouse),
-            mouse.IsButtonDown(MouseButton.Left),
-            mouse.IsButtonPressed(MouseButton.Left),
-            dt,
-            Enter: kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter),
-            Space: kb.IsKeyPressed(Key.Space),
-            this.CapsLock.IsOn);
+        JoinCardInput input = JoinCardInput.Read(in kb, in mouse, this.PointerPosition(in mouse), dt, this.CapsLock.IsOn);
         JoinCard card = _cards.Current;
         card.SyncFocus();
 
@@ -185,6 +179,12 @@ internal sealed class ServerJoinScene : MenuScene
         {
             this.GoBack(context);
             return;
+        }
+
+        // A card that an answer brought in this frame is not drawn yet, so its buttons take no click.
+        if (this.Mode != shown)
+        {
+            input = input with { LeftPressed = false };
         }
 
         this.Answer(card, card.Update(in input));

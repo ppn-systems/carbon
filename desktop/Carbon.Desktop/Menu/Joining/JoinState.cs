@@ -16,6 +16,9 @@ namespace Carbon.Desktop.Menu.Joining;
 /// </summary>
 internal sealed class JoinState
 {
+    private string? _fileWarning;
+    private string? _refusal;
+
     public JoinState(GameServer server)
     {
         this.Server = server ?? throw new ArgumentNullException(nameof(server));
@@ -32,18 +35,12 @@ internal sealed class JoinState
     /// <summary>Gets the name joined with.</summary>
     public string Name { get; private set; } = HeroProfile.DefaultName;
 
-    public JoinInFlight InFlight { get; set; }
+    public JoinInFlight InFlight { get; private set; }
 
-    public RememberedAccount? Remembered { get; set; }
+    public RememberedAccount? Remembered { get; private set; }
 
-    /// <summary>Gets or sets what a sign-in card says about a file that could not be written.</summary>
-    public string? FileWarning { get; set; }
-
-    /// <summary>Gets or sets why the last sign-in was refused, for the card the next probe brings.</summary>
-    public string? Refusal { get; set; }
-
-    /// <summary>Gets or sets whether the server has signed this visit in.</summary>
-    public bool SignedIn { get; set; }
+    /// <summary>Gets whether the server has signed this visit in.</summary>
+    public bool SignedIn { get; private set; }
 
     /// <summary>Gets whether "Remember me" was ticked when the password was sent.</summary>
     public bool RememberChosen { get; private set; }
@@ -67,7 +64,7 @@ internal sealed class JoinState
         this.Server = server ?? throw new ArgumentNullException(nameof(server));
         this.Name = savedName;
         this.Remembered = remembered;
-        this.FileWarning = fileWarning;
+        _fileWarning = fileWarning;
         this.Display.ForgetWayBack();
         if (signOutRunning)
         {
@@ -162,6 +159,59 @@ internal sealed class JoinState
         this.InFlight = JoinInFlight.Probe;
         this.Display.Say(string.Empty, isError: false);
         return new JoinRequest.Probe(this.Server, this.Name);
+    }
+
+    /// <summary>Nothing is in flight any more.</summary>
+    public void Answered() => this.InFlight = JoinInFlight.Nothing;
+
+    /// <summary>
+    /// Takes what the next sign-in card says: why the last sign-in was refused, which is said once, or else which file
+    /// could not be written.
+    /// </summary>
+    public string? TakeNotice()
+    {
+        string? notice = _refusal ?? _fileWarning;
+        _refusal = null;
+        return notice;
+    }
+
+    /// <summary>Asks the server again after "Continue as" was refused; its card will say <paramref name="refusal"/>.</summary>
+    public JoinRequest ProbeAfterRefusal(string refusal)
+    {
+        _refusal = refusal;
+        return this.Probe();
+    }
+
+    /// <summary>Offers no remembered account any more.</summary>
+    public void DropRemembered() => this.Remembered = null;
+
+    /// <summary>Drops a remembered account whose token was rejected; <paramref name="fileWarning"/> says why it stays on disk.</summary>
+    public void DropRejected(string? fileWarning)
+    {
+        _fileWarning = fileWarning;
+        this.Remembered = null;
+    }
+
+    /// <summary>The server has taken the sign-in.</summary>
+    public void MarkSignedIn()
+    {
+        this.SignedIn = true;
+        this.Display.ClearSecrets();
+    }
+
+    /// <summary>Has the sign-in that has just succeeded kept.</summary>
+    public JoinRequest KeepSignIn()
+    {
+        this.InFlight = JoinInFlight.Remember;
+        return new JoinRequest.Remember(this.Server, this.Name);
+    }
+
+    public JoinRequest EnterWorld()
+    {
+        this.Display.ShowWaiting(ServerJoinMode.EnteringWorld);
+        this.InFlight = JoinInFlight.WorldEntry;
+        this.Display.Say(string.Empty, isError: false);
+        return new JoinRequest.EnterWorld(this.Name);
     }
 
     // Everybody starts with the same name: registering it, or being asked for its owner's password, helps nobody.

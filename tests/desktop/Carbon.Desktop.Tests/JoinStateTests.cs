@@ -54,6 +54,13 @@ public sealed class JoinStateTests : IDisposable
     [InlineData("probe protocol", "Probe(kestrel) Nothing | server says | Error")]
     [InlineData("probe unreachable", "Probe(kestrel) Nothing | server says | Error")]
     [InlineData("probe thrown", "Probe(kestrel) Nothing | auth.server_unreachable | Error")]
+    [InlineData("probe cancelled", "Probe(kestrel) Nothing | auth.server_unreachable | Error")]
+    [InlineData("probe online", "Probe(kestrel) Nothing | server says | ChangeName")]
+    [InlineData("probe invalid name", "Probe(kestrel) Nothing | server says | ChangeName")]
+    [InlineData("probe locked", "Probe(kestrel) Nothing | server says | ChangeName")]
+    [InlineData("sign-in cancelled", "Probe(kestrel) Nothing PasswordSignIn Nothing | login.status.auth_error | Login")]
+    [InlineData("registration refused", "Probe(kestrel) Nothing PasswordSignIn Nothing | auth.password_length | Register")]
+    [InlineData("back during sign-out", "AwaitSignOut ServerList(False, False) | - | Connecting")]
     [InlineData("sign-in refused", "Probe(kestrel) Nothing PasswordSignIn Nothing | auth.invalid_credentials | Login")]
     [InlineData("sign-in thrown", "Probe(kestrel) Nothing PasswordSignIn Nothing | login.status.auth_error | Login")]
     [InlineData("registration account exists",
@@ -103,6 +110,18 @@ public sealed class JoinStateTests : IDisposable
 
         _asked.Should().Equal("Nothing");
         _state.Busy.Should().Be(!answered);
+    }
+
+    [Fact]
+    public void CanGoBack_WhileAPasswordOrItsKeepingIsInFlight_IsFalse()
+    {
+        this.SignIn(ProfileAvailability.Registered);
+        _state.CanGoBack.Should().BeFalse("the password is with the server");
+
+        this.SignedIn();
+
+        _state.InFlight.Should().Be(JoinInFlight.Remember);
+        _state.CanGoBack.Should().BeFalse("the sign-in is being kept");
     }
 
     private void Run(string path)
@@ -176,6 +195,31 @@ public sealed class JoinStateTests : IDisposable
                 this.Enter();
                 this.Probed(ProfileAvailability.Registered, reachable: false);
                 break;
+            case "probe online":
+                this.Enter();
+                this.Probed(ProfileAvailability.Online);
+                break;
+            case "probe invalid name":
+                this.Enter();
+                this.Probed(ProfileAvailability.InvalidName);
+                break;
+            case "probe locked":
+                this.Enter();
+                this.Probed(ProfileAvailability.Locked);
+                break;
+            case "sign-in cancelled":
+                this.SignIn(ProfileAvailability.Registered);
+                this.Log(answers.SignInCancelled());
+                break;
+            case "registration refused":
+                this.SignIn(ProfileAvailability.Available);
+                this.Answered(AuthenticationStatus.PasswordLength);
+                break;
+            case "back during sign-out":
+                this.Log(_state.Entered(_server, "kestrel", null, null, signOutRunning: true));
+                this.Log(_state.Back());
+                break;
+            case "probe cancelled":
             case "probe thrown":
                 this.Enter();
                 this.Log(answers.ProfileFailed());

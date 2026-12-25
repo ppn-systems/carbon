@@ -40,9 +40,8 @@ internal sealed class FailedJoinCard : JoinCard
     public override JoinCardAction Update(in JoinCardInput input)
     {
         bool busy = this.State.Busy;
-        this.Frame.PrimaryButton.IsEnabled = !busy;
         bool retry = input.Activate && this.Form.Focus == ServerJoinFocus.Submit;
-        return !busy && (this.Frame.PrimaryButton.Update(input.Pointer, input.LeftDown, input.LeftPressed, input.Dt) || retry)
+        return !busy && (this.UpdatePrimary(in input, busy) || retry)
             ? JoinCardAction.Retry
             : JoinCardAction.None;
     }

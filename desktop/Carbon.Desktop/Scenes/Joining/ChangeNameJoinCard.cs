@@ -71,23 +71,7 @@ internal sealed class ChangeNameJoinCard : JoinCard
         this.NameField.Update(input.Dt, input.Pointer, leftPressed: false);
         this.Refresh(input.CapsLockOn);
 
-        MenuButton primary = this.Frame.PrimaryButton;
-        primary.IsEnabled = !busy;
-        primary.IsBusy = busy;
-        bool clicked = primary.Update(input.Pointer, input.LeftDown, input.LeftPressed, input.Dt);
-        if (busy)
-        {
-            return JoinCardAction.None;
-        }
-
-        if (clicked || (input.Space && this.Form.Focus == ServerJoinFocus.Submit) ||
-            (input.Enter && this.Form.Enter(string.Empty) == FormEnterOutcome.Submit))
-        {
-            return JoinCardAction.Submit;
-        }
-
-        this.SyncFocus();
-        return JoinCardAction.None;
+        return this.Send(in input, busy, string.Empty);
     }
 
     public override void Refresh(bool capsLockOn)

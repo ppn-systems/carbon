@@ -101,7 +101,9 @@ internal sealed class SignInJoinCard : JoinCard
             asked = this.RememberedRow.Update(in input, this.Form.Focus, busy, this.State.InFlight == JoinInFlight.ContinueAs);
         }
 
-        return asked == JoinCardAction.None ? this.Send(in input, busy) : asked;
+        return asked == JoinCardAction.None
+            ? this.Send(in input, busy && this.State.InFlight != JoinInFlight.ContinueAs, this.Secrets.Confirm.Text)
+            : asked;
     }
 
     public override void Refresh(bool capsLockOn) => this.Secrets.Refresh(capsLockOn);
@@ -119,7 +121,6 @@ internal sealed class SignInJoinCard : JoinCard
 
         this.Identity.DrawSkins(spriteBatch, skin);
         this.Secrets.DrawSkins(spriteBatch, skin);
-
         this.RememberBox.DrawSkin(spriteBatch, skin);
         this.Frame.PrimaryButton.DrawSkin(spriteBatch, skin);
     }
@@ -147,7 +148,6 @@ internal sealed class SignInJoinCard : JoinCard
         string subtitle = this.Registers ? "server_join.register_subtitle" : "server_join.login_subtitle";
         this.Identity.DrawTexts(spriteBatch, font, subtitle, this.State.Name);
         this.Secrets.DrawTexts(spriteBatch, font);
-
         this.RememberBox.DrawText(spriteBatch, font);
         this.Frame.PrimaryButton.DrawText(spriteBatch, font);
     }
@@ -189,26 +189,5 @@ internal sealed class SignInJoinCard : JoinCard
         {
             this.Form.Focus = ServerJoinFocus.RememberMe;
         }
-    }
-
-    private JoinCardAction Send(in JoinCardInput input, bool busy)
-    {
-        MenuButton primary = this.Frame.PrimaryButton;
-        primary.IsEnabled = !busy;
-        primary.IsBusy = busy && this.State.InFlight != JoinInFlight.ContinueAs;
-        bool clicked = primary.Update(input.Pointer, input.LeftDown, input.LeftPressed, input.Dt);
-        if (busy)
-        {
-            return JoinCardAction.None;
-        }
-
-        if (clicked || (input.Space && this.Form.Focus == ServerJoinFocus.Submit) ||
-            (input.Enter && this.Form.Enter(this.Secrets.Confirm.Text) == FormEnterOutcome.Submit))
-        {
-            return JoinCardAction.Submit;
-        }
-
-        this.SyncFocus();
-        return JoinCardAction.None;
     }
 }
