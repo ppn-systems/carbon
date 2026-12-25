@@ -265,7 +265,7 @@ public sealed class KillLootPickupTests
                 () => economy.ItemRules,
                 this.AllocateLootId,
                 () => this.Tick,
-                (_, _) => { },
+                _ => { },
                 characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId));
             this.Inventory = new InventoryService(
                 this.Simulation,
