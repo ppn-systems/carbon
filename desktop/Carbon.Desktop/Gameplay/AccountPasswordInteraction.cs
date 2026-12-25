@@ -21,7 +21,7 @@ internal sealed class AccountPasswordInteraction(HudUiState state, Func<string, 
     public AccountPasswordInteraction(HudOverlayRenderer hud, HudUiState state, MenuFlow flow)
         : this(
             state,
-            flow.ChangePasswordAsync,
+            flow.SignIns.ChangePasswordAsync,
             (text, isError) => hud.PushNotification(text, isError ? NoticeTone.Warning : NoticeTone.Info))
     {
     }
