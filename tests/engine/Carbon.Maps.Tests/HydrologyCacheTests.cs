@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Reflection;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Maps.Generators;
@@ -212,9 +212,42 @@ public sealed class HydrologyCacheTests
     [Fact]
     public void StopBackgroundBuilds_WithBuildsQueuedAndRunning_StopsThemAllAndLeavesNoUnobservedException()
     {
-        // ADR-045 D10. Every build waits at the gate. The first set all start; the pool is then capped below what is
-        // already running, so the second set waits for a thread when the stop arrives. A worker busy elsewhere may still
-        // take one of the second set before that, so what had started is read at the stop.
+        // ADR-045 D10. A task that faulted and was never observed is raised when it is collected. Only the failures of
+        // this cache count, so a task of anything else in the process cannot fail the test.
+        ConcurrentQueue<Exception> unobserved = [];
+        void OnUnobserved(object? sender, UnobservedTaskExceptionEventArgs e)
+        {
+            foreach (Exception failure in e.Exception.InnerExceptions.Where(IsStoppedBuild))
+            {
+                unobserved.Enqueue(failure);
+            }
+        }
+
+        TaskScheduler.UnobservedTaskException += OnUnobserved;
+        try
+        {
+            StopWithBuildsQueuedAndRunning();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            unobserved.Should().BeEmpty("the network observes each of its builds itself");
+        }
+        finally
+        {
+            TaskScheduler.UnobservedTaskException -= OnUnobserved;
+        }
+    }
+
+    private static bool IsStoppedBuild(Exception failure) =>
+        failure is OperationCanceledException && failure.StackTrace?.Contains(typeof(RiverRegionCache).FullName!, StringComparison.Ordinal) == true;
+
+    // Kept out of the test so that nothing still holds the network's tasks when they are collected.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void StopWithBuildsQueuedAndRunning()
+    {
+        // Every build waits at the gate. The first set all start; the pool is then capped below what is already running,
+        // so the second set waits for a thread when the stop arrives. A worker busy elsewhere may still take one of the
+        // second set before that, so what had started is read at the stop.
         int cap = Environment.ProcessorCount;
         int rings = 1;
         while (((2 * rings) + 1) * ((2 * rings) + 1) <= cap)
@@ -236,8 +269,7 @@ public sealed class HydrologyCacheTests
             ThreadPool.SetMinThreads(cap, minIo).Should().BeTrue();
             ThreadPool.SetMaxThreads(cap, maxIo).Should().BeTrue();
             network.Prewarm(RegionCentre(400), RegionCentre(400), RiverNetwork.RegionSize * rings, stream: 2UL);
-            Task[] builds = [.. BuildsOf(network)];
-            builds.Should().HaveCount(perSet * 2);
+            network.Regions.PendingBuilds.Should().Be(perSet * 2);
 
             network.StopBackgroundBuilds(TimeSpan.Zero).Should().BeFalse("the running builds are still at the gate");
             int started = network.Regions.RegionBuilds;
@@ -247,7 +279,6 @@ public sealed class HydrologyCacheTests
 
             SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, s_timeout).Should().BeTrue("every build finishes or is skipped");
             network.Regions.RegionBuilds.Should().Be(started, "no build that had not started is started after the stop");
-            builds.Should().OnlyContain(build => build.IsFaulted && WasObserved(build), "the network observes each of its builds itself");
             network.StopBackgroundBuilds(s_timeout).Should().BeTrue();
         }
         finally
@@ -256,23 +287,6 @@ public sealed class HydrologyCacheTests
             _ = ThreadPool.SetMaxThreads(maxWorkers, maxIo);
             _ = ThreadPool.SetMinThreads(minWorkers, minIo);
         }
-    }
-
-    // The background builds the cache still tracks.
-    private static IEnumerable<Task> BuildsOf(RiverNetwork network) =>
-        ((ConcurrentDictionary<Task, byte>)typeof(RiverRegionCache)
-            .GetField("_builds", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(network.Regions)!).Keys;
-
-    // Whether somebody read the failure of the task, so that the finalizer will not raise it as unobserved. The runtime
-    // keeps this to itself, and asking the task is the only way that does not listen to every task of the process.
-    private static bool WasObserved(Task task)
-    {
-        object contingent = Field(task, typeof(Task), "m_contingentProperties")!;
-        object holder = Field(contingent, contingent.GetType(), "m_exceptionsHolder")!;
-        return (bool)Field(holder, holder.GetType(), "m_isHandled")!;
-
-        static object? Field(object target, Type type, string name) =>
-            type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target);
     }
 
     // The relief the builds route over, held back until the test opens it.
