@@ -68,6 +68,8 @@ internal sealed class LiveWorld : IAsyncDisposable
         throw new ArgumentException($"no world '{worldId}'", nameof(worldId));
     }
 
+    public ulong ConnectionOf(LiveHeroClient hero) => _server.ConnectionOf(hero.Name);
+
     public uint Item(string code) => this.Economy.Items.ResolveId(code);
 
     /// <summary>Gets the tile a new arrival of a world stands on.</summary>

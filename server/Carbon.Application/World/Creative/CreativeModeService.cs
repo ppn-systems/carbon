@@ -134,6 +134,7 @@ internal sealed class CreativeModeService : IGameModes
                 foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
                 {
                     PlayerState state = kvp.Value;
+                    state.IsGodMode = false;
                     this.ApplyCreativeStateLocked(state, forceCreative, flying: forceCreative && state.IsCreativeFlying);
                 }
 

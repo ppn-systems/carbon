@@ -32,17 +32,17 @@ internal static class AchievementRecordText
     }
 
     /// <summary>Writes a record.</summary>
-    public static CharacterAchievementRecord Write(Guid characterId, AchievementProgress progress)
+    public static CharacterAchievementRecord Write(Guid characterId, ReadOnlySpan<uint> counts, string[] earnedIds, string titleId)
     {
         StringBuilder counters = new();
-        for (int i = 0; i < progress.Counters.Length; i++)
+        for (int i = 0; i < counts.Length; i++)
         {
-            if (progress.Counters[i] > 0U)
+            if (counts[i] > 0U)
             {
-                _ = counters.Append(CultureInfo.InvariantCulture, $"{(AchievementCounter)i}={progress.Counters[i]};");
+                _ = counters.Append(CultureInfo.InvariantCulture, $"{(AchievementCounter)i}={counts[i]};");
             }
         }
 
-        return new CharacterAchievementRecord(characterId, counters.ToString(), string.Join(';', progress.EarnedIds()), progress.TitleId);
+        return new CharacterAchievementRecord(characterId, counters.ToString(), string.Join(';', earnedIds), titleId);
     }
 }

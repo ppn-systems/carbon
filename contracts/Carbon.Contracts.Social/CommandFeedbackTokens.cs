@@ -67,4 +67,22 @@ public static class CommandFeedbackTokens
 
     /// <summary>Creative game mode token (ADR-078).</summary>
     public const string Creative = "creative";
+
+    /// <summary>The <c>/ban</c> step that marks the account banned.</summary>
+    public const string BanFlag = "ban_flag";
+
+    /// <summary>The <c>/ban</c> step that expels the player and closes the connections.</summary>
+    public const string BanConnections = "ban_connections";
+
+    /// <summary>The <c>/ban</c> step that deletes the remembered sign-ins.</summary>
+    public const string BanSignIns = "ban_sign_ins";
+
+    /// <summary>A journey refused because only the Tower Keeper leads into the tower.</summary>
+    public const string JourneyTower = "tower";
+
+    /// <summary>A journey refused because only the Rift Keeper leads into a rift.</summary>
+    public const string JourneyRift = "rift";
+
+    /// <summary>A journey refused because only the guild war leads onto the battlefield and off it.</summary>
+    public const string JourneyWar = "war";
 }
