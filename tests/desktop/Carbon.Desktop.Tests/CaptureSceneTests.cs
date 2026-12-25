@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -84,16 +85,16 @@ public sealed class CaptureSceneTests
     [InlineData(SampleStatePreview.SkillsCooldown)]
     [InlineData(SampleStatePreview.SkillCast)]
     public void Failure_SampleThatNeverReachedTheSession_NamesIt(string preview) =>
-        new SampleStatePreview(Substitute.For<IWorldSession>(), preview).Failure.Should().Contain(preview);
+        new SampleStatePreview(QuietWorld.For<IWorldSession>(), preview).Failure.Should().Contain(preview);
 
     [Theory]
     [InlineData("1")]
     [InlineData("fireball")]
     public void Failure_AskedSkillNotCast_NamesIt(string requested) =>
-        new SkillCastCaptureDriver(Substitute.For<IWorldSession>(), requested).Failure.Should().Contain(requested);
+        new SkillCastCaptureDriver(QuietWorld.For<IWorldSession>(), requested).Failure.Should().Contain(requested);
 
     [Fact]
-    public void Failure_NoCastAsked_IsNull() => new SkillCastCaptureDriver(Substitute.For<IWorldSession>(), requested: null).Failure.Should().BeNull();
+    public void Failure_NoCastAsked_IsNull() => new SkillCastCaptureDriver(QuietWorld.For<IWorldSession>(), requested: null).Failure.Should().BeNull();
 
     [Fact]
     public void Missing_PlainWorldScenario_IsReached() => Missing(new DesktopOptions()).Should().BeNull();
@@ -141,7 +142,7 @@ public sealed class CaptureSceneTests
         MailInteraction.IsSceneShown(mode, new MailContents(0, 0, [], 0, 0, 0, 0), new MailViewState()).Should().BeFalse();
 
     private static string? Missing(DesktopOptions options) =>
-        SceneCheck.Missing(options, new HudUiState(), Substitute.For<IWorldSession>(), chatOffer: false);
+        SceneCheck.Missing(options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false);
 
     private static IEnumerable<(string Name, string Client)> Scenarios()
     {

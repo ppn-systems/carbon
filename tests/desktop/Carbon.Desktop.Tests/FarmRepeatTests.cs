@@ -40,7 +40,7 @@ public sealed class FarmRepeatTests
         interaction.UpdateHold(held: true, now: AfterHold);
         session.Commands.Should().HaveCount(1, "the first request is still unanswered");
 
-        session.FarmPlots!.NoteAnswer(accepted: true);
+        session.Farming.Plots!.NoteAnswer(accepted: true);
         interaction.UpdateHold(held: true, now: AfterHold);
 
         session.Commands.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.AllSatisfy(c => c.Should().StartWith("Farm(Plant,"));
@@ -51,7 +51,7 @@ public sealed class FarmRepeatTests
     {
         (RecordingWorldSession session, InteractionController interaction) = NewFarm(CropKind.None, CropKind.None);
         interaction.TryInteract(new RecordingWindows(opens: false)).Should().BeTrue();
-        session.FarmPlots!.NoteAnswer(accepted: true);
+        session.Farming.Plots!.NoteAnswer(accepted: true);
         interaction.UpdateHold(held: true, now: 1.0);
 
         interaction.UpdateHold(held: false, now: 1.1);
@@ -66,7 +66,7 @@ public sealed class FarmRepeatTests
         (RecordingWorldSession session, InteractionController interaction) = NewFarm(CropKind.None, CropKind.None);
         interaction.TryInteract(new RecordingWindows(opens: false)).Should().BeTrue();
         interaction.UpdateHold(held: true, now: 1.0);
-        session.FarmPlots!.NoteAnswer(accepted: false);
+        session.Farming.Plots!.NoteAnswer(accepted: false);
 
         interaction.UpdateHold(held: true, now: AfterHold);
 
@@ -81,7 +81,7 @@ public sealed class FarmRepeatTests
         _ = interaction.Refresh();
         interaction.TryInteract(new RecordingWindows(opens: false)).Should().BeTrue();
         interaction.UpdateHold(held: true, now: 1.0);
-        session.FarmPlots!.NoteAnswer(accepted: true);
+        session.Farming.Plots!.NoteAnswer(accepted: true);
 
         interaction.UpdateHold(held: true, now: AfterHold);
 

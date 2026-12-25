@@ -146,7 +146,7 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
             Y = _omenPlace.Value.Y,
             TimeLeftMs = (uint)(MathF.Max(0f, left) * 1000f),
         };
-        client.ShowWorldBoss(status);
+        client.Feature<Carbon.Desktop.Networking.Bosses.WorldBossSession>().OnStatus(status);
         _pushed = true;
     }
 

@@ -98,7 +98,7 @@ public sealed class DeathMomentTests
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
         using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
-        StillWorld world = new() { Rift = new RiftView { Phase = RiftPhase.Run } };
+        StillWorld world = new() { RiftState = new RiftView { Phase = RiftPhase.Run } };
         hud.State.ShowPlayerModal = true;
 
         long Draws()
@@ -115,13 +115,13 @@ public sealed class DeathMomentTests
         }
 
         long alive = Draws();
-        world.Rift = new RiftView { Phase = RiftPhase.Run, RespawnSeconds = 8 };
+        world.RiftState = new RiftView { Phase = RiftPhase.Run, RespawnSeconds = 8 };
 
         Draws().Should().Be(alive, "the window stays on top and takes the clicks");
         hud.State.ShowPlayerModal = false;
         hud.State.ModalTransition.ReduceMotion = true;
         long open = Draws();
-        world.Rift = new RiftView { Phase = RiftPhase.Run };
+        world.RiftState = new RiftView { Phase = RiftPhase.Run };
         open.Should().BeGreaterThan(Draws(), "with no window the wait is shown");
     }
 

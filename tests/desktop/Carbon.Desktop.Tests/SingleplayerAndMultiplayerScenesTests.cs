@@ -49,7 +49,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-scenes-{Guid.NewGuid():N}");
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
-    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly ILocalWorld _localWorld = Substitute.For<ILocalWorld>();
     private readonly IServerProbe _probe = Substitute.For<IServerProbe>();
     private readonly List<IScene> _changes = [];

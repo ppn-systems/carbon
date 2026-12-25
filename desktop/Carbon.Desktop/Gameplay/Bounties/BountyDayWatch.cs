@@ -29,12 +29,12 @@ internal sealed class BountyDayWatch(IWorldSession session, Func<double>? delayS
     /// <param name="now">A monotonic clock in seconds.</param>
     public void Update(bool boardOpen, (int X, int Y) tile, double now)
     {
-        if (_session.BountyClockDay is not int day)
+        if (_session.Bounties.ClockDay is not int day)
         {
             return;
         }
 
-        if (_day is int last && day > last && boardOpen && !_session.BountyBoard.HasActiveContract)
+        if (_day is int last && day > last && boardOpen && !_session.Bounties.Board.HasActiveContract)
         {
             _askAt = now + _delaySeconds();
         }
