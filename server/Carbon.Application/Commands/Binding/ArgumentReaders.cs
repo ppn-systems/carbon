@@ -13,7 +13,7 @@ namespace Carbon.Application.Commands.Binding;
 internal static class ArgumentReaders
 {
     internal static ArgumentReader Toggle { get; } = Words(
-        static word => SwitchWords.TryRead(word, out bool value) ? value : null, "on|off");
+        static word => SwitchWords.TryRead(word, out bool value) ? value : null, string.Join('|', SwitchWords.Offered));
 
     internal static ArgumentReader Hour { get; } = Words(
         static word => TimeOfDayWords.TryRead(word, out float hour) ? hour : null, expected: string.Empty, asSyntax: true);
@@ -29,14 +29,14 @@ internal static class ArgumentReaders
 
     internal static ArgumentReader Weather { get; } = Words(
         static word => WorldEnvironmentParser.TryParseWeather(word, out Contracts.Maps.WeatherKind kind) ? kind : null,
-        "clear|rain|thunder");
+        string.Join('|', WorldEnvironmentParser.WeatherWords));
 
     internal static ArgumentReader NightEvent { get; } = Words(
         static word => WorldEnvironmentParser.TryParseNightEvent(word, out Contracts.Maps.NightEventKind kind) ? kind : null,
         CommandFeedbackTokens.Valid);
 
     internal static ArgumentReader GameMode { get; } = Words(
-        static word => GameModeWords.TryRead(word, out bool creative) ? creative : null, "survival|creative");
+        static word => GameModeWords.TryRead(word, out bool creative) ? creative : null, string.Join('|', GameModeWords.Offered));
 
     internal static ArgumentReader Coordinate { get; } = Words(
         static word => RelativeCoordinate.TryParse(word, out RelativeCoordinate value) ? value : null,
@@ -63,7 +63,7 @@ internal static class ArgumentReaders
     /// <summary>An enchantment rank: any number, but at least 1 when the line names whose item it is.</summary>
     internal static ArgumentReader Rank(string expected) => new(
         static word => TryWhole(word, out _),
-        static (word, context) => TryWhole(word, out long value) && (value > 0L || !context.NamesTarget) ? value : null,
+        static (word, namesTarget) => TryWhole(word, out long value) && (value > 0L || !namesTarget) ? value : null,
         _ => expected);
 
     /// <summary>The delay of <c>/stop</c>, or the word that cancels it.</summary>

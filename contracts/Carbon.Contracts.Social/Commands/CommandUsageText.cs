@@ -43,44 +43,53 @@ public static class CommandUsageText
         return text.ToString();
     }
 
+    /// <summary>
+    /// Gets how one argument is written: a fixed word as it is, else <c>&lt;label&gt;</c> or <c>[label]</c>, where the
+    /// label lists the words of the argument when they are few enough (ADR-132).
+    /// </summary>
+    /// <param name="argument">The argument.</param>
+    /// <param name="nameOf">What to call it, or its kind, in the language of the reader.</param>
+    /// <param name="required">Whether to show an optional argument as one that must be typed.</param>
+    public static string Argument(CommandArgument argument, Func<CommandArgument, string> nameOf, bool required = false)
+    {
+        ArgumentNullException.ThrowIfNull(argument);
+        ArgumentNullException.ThrowIfNull(nameOf);
+        bool optional = argument.IsOptional && !required;
+        if (argument.IsKeyword && !optional)
+        {
+            return argument.Words[0];
+        }
+
+        string label = Label(argument, nameOf);
+        return optional ? "[" + label + "]" : "<" + label + ">";
+    }
+
+    private static string Label(CommandArgument argument, Func<CommandArgument, string> nameOf)
+    {
+        int words = argument.Words.Count;
+        if (argument.Kind == CommandArgumentKind.None)
+        {
+            return words is > 0 and <= MaxWordsAlone ? string.Join('|', argument.Words) : nameOf(argument);
+        }
+
+        // The words of a number are all there is to tell it by, as the hours of a day.
+        if (argument.Kind == CommandArgumentKind.Number && words is > MaxWordsBesideKind and <= MaxWordsAlone)
+        {
+            return string.Join('|', argument.Words) + "|" + nameOf(argument);
+        }
+
+        return words is > 0 and <= MaxWordsBesideKind
+            ? nameOf(argument) + "|" + string.Join('|', argument.Words)
+            : nameOf(argument);
+    }
+
     private static void Write(StringBuilder text, string verb, CommandForm form, IReadOnlyCollection<string>? required)
     {
         _ = text.Append('/').Append(verb);
         for (int a = 0; a < form.Arguments.Count; a++)
         {
             CommandArgument argument = form.Arguments[a];
-            bool optional = argument.IsOptional && !Contains(required, argument.Name);
-            _ = text.Append(' ');
-            if (argument.IsKeyword && !optional)
-            {
-                _ = text.Append(argument.Words[0]);
-                continue;
-            }
-
-            _ = text.Append(optional ? '[' : '<');
-            WriteLabel(text, argument);
-            _ = text.Append(optional ? ']' : '>');
-        }
-    }
-
-    private static void WriteLabel(StringBuilder text, CommandArgument argument)
-    {
-        if (argument.Kind == CommandArgumentKind.None)
-        {
-            if (argument.Words.Count is > 0 and <= MaxWordsAlone)
-            {
-                _ = text.AppendJoin('|', argument.Words);
-                return;
-            }
-
-            _ = text.Append(argument.Name);
-            return;
-        }
-
-        _ = text.Append(argument.Name);
-        if (argument.Words.Count is > 0 and <= MaxWordsBesideKind)
-        {
-            _ = text.Append('|').AppendJoin('|', argument.Words);
+            _ = text.Append(' ').Append(Argument(argument, static named => named.Name, Contains(required, argument.Name)));
         }
     }
 

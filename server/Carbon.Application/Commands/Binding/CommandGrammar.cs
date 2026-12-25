@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Social.Commands;
 
@@ -38,9 +37,6 @@ internal sealed class CommandGrammar
     /// words after it decide.
     /// </summary>
     public bool TargetWhenOnline { get; init; }
-
-    /// <summary>Gets the permission a first word needs beyond the command's own, with the label of its refusal.</summary>
-    public Func<string, (string Node, string Label)?>? Guard { get; init; }
 
     public CommandShape Shape => _fixedShape ?? this.Describe();
 

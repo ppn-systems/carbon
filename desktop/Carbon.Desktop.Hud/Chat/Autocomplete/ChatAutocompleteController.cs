@@ -206,13 +206,14 @@ internal sealed class ChatAutocompleteController
         int next = (((_selectedIndex + delta) % count) + count) % count;
         _selectedIndex = next;
         int scroll = _scrollOffset;
+        int rows = ChatAutocompleteOverlay.SuggestionRows(ChatAutocompleteOverlay.HintRows(_hint));
         if (next < scroll)
         {
             scroll = next;
         }
-        else if (next >= scroll + ChatAutocompleteOverlay.MaxVisibleRows)
+        else if (next >= scroll + rows)
         {
-            scroll = next - ChatAutocompleteOverlay.MaxVisibleRows + 1;
+            scroll = next - rows + 1;
         }
 
         _scrollOffset = scroll;

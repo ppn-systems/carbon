@@ -16,6 +16,7 @@ internal sealed class BuiltInSlashCommand : ISlashCommand
     private readonly CommandBinder _binder;
     private readonly Func<CommandInvocation, CommandArguments, CancellationToken, Task<CommandOutcome>> _body;
     private readonly CommandDescriptor _descriptor;
+    private readonly SubcommandPermission? _subcommands;
 
     public BuiltInSlashCommand(
         CommandBinder binder,
@@ -24,11 +25,13 @@ internal sealed class BuiltInSlashCommand : ISlashCommand
         CommandGrammar grammar,
         Func<CommandInvocation, CommandArguments, CancellationToken, Task<CommandOutcome>> body,
         ImmutableArray<string> aliases = default,
-        bool allowConsole = true)
+        bool allowConsole = true,
+        SubcommandPermission? subcommands = null)
     {
         _binder = binder ?? throw new ArgumentNullException(nameof(binder));
         _grammar = grammar ?? throw new ArgumentNullException(nameof(grammar));
         _body = body ?? throw new ArgumentNullException(nameof(body));
+        _subcommands = subcommands;
         _descriptor = new CommandDescriptor(
             name, aliases.IsDefault ? [] : aliases, grammar.Shape, permissionNode, allowConsole);
     }
@@ -42,6 +45,11 @@ internal sealed class BuiltInSlashCommand : ISlashCommand
 
     public Task<CommandOutcome> ExecuteAsync(CommandInvocation invocation, CancellationToken ct)
     {
+        if (_subcommands?.Refuse(invocation) is { } refusal)
+        {
+            return Task.FromResult(refusal);
+        }
+
         CommandBinding binding = _binder.Bind(_descriptor.Name, _grammar, invocation);
         return binding.Arguments is { } arguments ? _body(invocation, arguments, ct) : Task.FromResult(binding.Refusal);
     }

@@ -22,6 +22,8 @@ internal static class ChatAutocompleteOverlay
     internal const int MaxVisibleRows = 7;
     internal const float RowHeight = 20f;
     internal const float SyntaxHeight = 22f;
+    internal const float HintRowHeight = 18f;
+    internal const float MaxHeight = (MaxVisibleRows * RowHeight) + SyntaxHeight + 4f;
     private const float PadX = 8f;
     private const float NativeScale = 1f;
 
@@ -34,12 +36,29 @@ internal static class ChatAutocompleteOverlay
     private static readonly ColorRgba s_selectedText = new(255, 224, 128, 255);
     private static readonly ColorRgba s_hintText = new(148, 168, 198, 255);
 
+    /// <summary>Gets how many rows the lines above the list take: one for each form.</summary>
+    internal static int HintRows(IReadOnlyList<CommandHintPart> hint)
+    {
+        int rows = hint.Count > 0 ? 1 : 0;
+        for (int i = 1; i < hint.Count; i++)
+        {
+            rows += hint[i].StartsRow ? 1 : 0;
+        }
+
+        // One suggestion always keeps its row below the forms.
+        return Math.Min(rows, (int)((MaxHeight - RowHeight - 4f - SyntaxHeight) / HintRowHeight) + 1);
+    }
+
+    /// <summary>Gets how many suggestions fit below <paramref name="hintRows"/> forms.</summary>
+    internal static int SuggestionRows(int hintRows) =>
+        Math.Min(MaxVisibleRows, (int)((MaxHeight - 4f - HintHeight(hintRows)) / RowHeight));
+
     /// <summary>Computes the popup bounds positioned directly above the chat input box.</summary>
-    internal static RectangleF GetPopupRect(in RectangleF panel, int visibleSuggestionCount, bool hasSyntaxHint)
+    internal static RectangleF GetPopupRect(in RectangleF panel, int visibleSuggestionCount, int hintRows)
     {
         RectangleF input = ChatPanelLayout.GetInputRect(in panel);
-        int rows = Math.Min(MaxVisibleRows, Math.Max(0, visibleSuggestionCount));
-        float totalHeight = (rows * RowHeight) + (hasSyntaxHint ? SyntaxHeight : 0f) + 4f;
+        int rows = Math.Min(SuggestionRows(hintRows), Math.Max(0, visibleSuggestionCount));
+        float totalHeight = (rows * RowHeight) + HintHeight(hintRows) + 4f;
         float width = MathF.Floor(MathF.Max(260f, input.Width));
         float x = MathF.Floor(input.X);
         float y = MathF.Floor(MathF.Max(4f, input.Y - totalHeight - 3f));
@@ -57,20 +76,20 @@ internal static class ChatAutocompleteOverlay
         int scrollOffset,
         Vector2 mouse)
     {
-        bool hasSyntax = hint.Count > 0;
-        if (suggestions.Count == 0 && !hasSyntax)
+        int hintRows = HintRows(hint);
+        if (suggestions.Count == 0 && hintRows == 0)
         {
             return -1;
         }
 
-        int visible = Math.Min(MaxVisibleRows, Math.Max(0, suggestions.Count - scrollOffset));
-        RectangleF popup = GetPopupRect(in panel, visible, hasSyntax);
+        int visible = Math.Min(SuggestionRows(hintRows), Math.Max(0, suggestions.Count - scrollOffset));
+        RectangleF popup = GetPopupRect(in panel, visible, hintRows);
         if (!popup.Contains(mouse))
         {
             return -1;
         }
 
-        float rowsTop = popup.Y + 2f + (hasSyntax ? SyntaxHeight : 0f);
+        float rowsTop = popup.Y + 2f + HintHeight(hintRows);
         if (mouse.Y >= rowsTop && visible > 0)
         {
             int row = (int)MathF.Floor((mouse.Y - rowsTop) / RowHeight);
@@ -96,14 +115,15 @@ internal static class ChatAutocompleteOverlay
         int scrollOffset,
         Vector2? hoverMouse)
     {
-        bool hasSyntax = hint.Count > 0;
+        int hintRows = HintRows(hint);
+        bool hasSyntax = hintRows > 0;
         if (suggestions.Count == 0 && !hasSyntax)
         {
             return;
         }
 
-        int visible = Math.Min(MaxVisibleRows, Math.Max(0, suggestions.Count - scrollOffset));
-        RectangleF popup = GetPopupRect(in panel, visible, hasSyntax);
+        int visible = Math.Min(SuggestionRows(hintRows), Math.Max(0, suggestions.Count - scrollOffset));
+        RectangleF popup = GetPopupRect(in panel, visible, hintRows);
 
         geometry.Begin(screenProj);
         geometry.FillRectangle(in popup, s_backdrop);
@@ -112,14 +132,14 @@ internal static class ChatAutocompleteOverlay
         float yCursor = popup.Y + 2f;
         if (hasSyntax)
         {
-            RectangleF syntaxBar = new(popup.X + 1f, yCursor, popup.Width - 2f, SyntaxHeight);
+            RectangleF syntaxBar = new(popup.X + 1f, yCursor, popup.Width - 2f, HintHeight(hintRows));
             geometry.FillRectangle(in syntaxBar, s_syntaxFill);
             if (visible > 0)
             {
                 geometry.FillRectangle(new RectangleF(popup.X + 2f, syntaxBar.Bottom - 1f, popup.Width - 4f, 1f), s_syntaxDivider);
             }
 
-            yCursor += SyntaxHeight;
+            yCursor += HintHeight(hintRows);
         }
 
         int hoveredIdx = hoverMouse is Vector2 m
@@ -152,8 +172,8 @@ internal static class ChatAutocompleteOverlay
             float syntaxYOffset = MathF.Floor((SyntaxHeight - font.LineHeight) * 0.5f);
             float maxSyntaxW = MathF.Max(0f, popup.Width - (PadX * 2f));
             Vector2 at = new(MathF.Floor(popup.X + PadX), MathF.Floor(textYCursor + syntaxYOffset));
-            DrawHint(spriteBatch, font, hint, at, maxSyntaxW, scratch);
-            textYCursor += SyntaxHeight;
+            DrawHint(spriteBatch, font, hint, at, maxSyntaxW, hintRows, scratch);
+            textYCursor += HintHeight(hintRows);
         }
 
         for (int r = 0; r < visible; r++)
@@ -191,34 +211,51 @@ internal static class ChatAutocompleteOverlay
         spriteBatch.End();
     }
 
+    private static float HintHeight(int rows) => rows > 0 ? SyntaxHeight + ((rows - 1) * HintRowHeight) : 0f;
+
+    // A form that is wider than the popup is cut at its own end; the forms after it are drawn all the same.
     private static void DrawHint(
         SpriteBatch spriteBatch,
         BitmapFont font,
         IReadOnlyList<CommandHintPart> hint,
         Vector2 at,
         float maxWidth,
+        int rows,
         Span<char> scratch)
     {
         float used = 0f;
+        int row = 0;
+        bool isCut = false;
         for (int i = 0; i < hint.Count; i++)
         {
             CommandHintPart part = hint[i];
+            if (part.StartsRow && i > 0)
+            {
+                if (++row >= rows)
+                {
+                    return;
+                }
+
+                used = 0f;
+                isCut = false;
+            }
+
+            if (isCut)
+            {
+                continue;
+            }
+
             float width = font.MeasureString(part.Text, TextLayoutOptions.Default, NativeScale).Width;
-            bool fits = used + width <= maxWidth;
-            ReadOnlySpan<char> shown = fits
-                ? part.Text
-                : NineSliceUiSkin.TruncateToWidth(font, part.Text.AsSpan(), maxWidth - used, scratch, out _, NativeScale);
+            isCut = used + width > maxWidth;
+            ReadOnlySpan<char> shown = isCut
+                ? NineSliceUiSkin.TruncateToWidth(font, part.Text.AsSpan(), maxWidth - used, scratch, out _, NativeScale)
+                : part.Text;
             spriteBatch.DrawString(
                 font,
                 shown,
-                new Vector2(at.X + MathF.Floor(used), at.Y),
+                new Vector2(at.X + MathF.Floor(used), at.Y + (row * HintRowHeight)),
                 part.IsAccent ? UiPalette.BorderActive : s_hintText,
                 NativeScale);
-            if (!fits)
-            {
-                return;
-            }
-
             used += width;
         }
     }

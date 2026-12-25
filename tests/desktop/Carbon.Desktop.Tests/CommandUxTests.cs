@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
@@ -89,7 +90,7 @@ public sealed class CommandUxTests
         suggestions.Find(static s => s.Token == "tp").Hint.Should().Be("[player] <x> <y> | [player] <player|world>");
 
         Populate("/time s", serverCommands, context, suggestions, hint);
-        Line(hint).Should().Be("/time [query] | /time set <time> | /time add <ticks> | /time freeze [on|off]");
+        Line(hint).Should().Be("/time [query] | /time set <day|noon|sunset|night|midnight|time> | /time add <ticks> | /time freeze [on|off]");
         suggestions.ConvertAll(static s => s.Token).Should().Equal("set");
 
         Populate("/time set ", serverCommands, context, suggestions, hint);
@@ -422,6 +423,56 @@ public sealed class CommandUxTests
         Line(hint).Should().Be("Says hello to <everyone>");
     }
 
+    [Fact]
+    public void LinesAboveTheField_GiveEveryFittingFormARow_AndTheListStillHitsItsFirstSuggestion()
+    {
+        List<CommandTreeEntry> commands = ServerCommandTree.ForOwner();
+        CommandCompletionContext context = new(["Alice"], ["iron_sword"], ["forest_slime"], ["burn"], ["sharpness"], ["overworld"]);
+        List<CommandSuggestion> suggestions = [];
+        List<CommandHintPart> hint = [];
+        RectangleF panel = new(10f, 300f, 380f, 300f);
+
+        foreach (CommandTreeEntry entry in commands)
+        {
+            Populate($"/{entry.Name} ", commands, context, suggestions, hint);
+            int rows = ChatAutocompleteOverlay.HintRows(hint);
+            int shown = Math.Min(ChatAutocompleteOverlay.SuggestionRows(rows), suggestions.Count);
+            RectangleF popup = ChatAutocompleteOverlay.GetPopupRect(in panel, shown, rows);
+
+            rows.Should().Be(hint.Count == 0 ? 0 : 1 + hint.Skip(1).Count(static part => part.StartsRow), $"/{entry.Name}");
+            popup.Height.Should().BeLessThanOrEqualTo(ChatAutocompleteOverlay.MaxHeight, $"/{entry.Name}");
+            if (shown > 0)
+            {
+                Vector2 first = new(popup.X + 20f, popup.Bottom - 2f - (shown * ChatAutocompleteOverlay.RowHeight) + 3f);
+                ChatAutocompleteOverlay.HitTest(in panel, hint, suggestions, 0, first).Should().Be(0, $"/{entry.Name}");
+            }
+        }
+
+        Populate("/effect ", commands, context, suggestions, hint);
+
+        Line(hint).Split(" | ").Should().Equal(
+            commands.Find(static entry => entry.Name == "effect")!.Shape!.Forms
+                .Select(static form => "/" + CommandUsageText.Of("effect", form)[1..]));
+        ChatAutocompleteOverlay.HintRows(hint).Should().Be(commands.Find(static entry => entry.Name == "effect")!.Shape!.Forms.Count);
+    }
+
+    [Fact]
+    public void VerbList_SaysWhatACommandOfTheClientDoes()
+    {
+        List<CommandSuggestion> suggestions = [];
+        List<CommandHintPart> hint = [];
+
+        Populate("/", [], new CommandCompletionContext([], [], [], [], [], []), suggestions, hint);
+
+        foreach (LocalChatCommandDefinition local in LocalChatCommandCatalog.All)
+        {
+            if (local.AboutKey is { } about)
+            {
+                suggestions.Find(s => s.Token == local.Verb).Hint.Should().EndWith("— " + GameText.Get(about));
+            }
+        }
+    }
+
     private static void Populate(
         string input,
         List<CommandTreeEntry> serverCommands,
@@ -430,7 +481,9 @@ public sealed class CommandUxTests
         List<CommandHintPart> hint) =>
         CommandCompletion.Populate(input, serverCommands, in context, suggestions, hint);
 
-    private static string Line(List<CommandHintPart> hint) => string.Concat(hint.ConvertAll(static part => part.Text));
+    // The forms stand on rows of their own; a line joins them to say all of them at once.
+    private static string Line(List<CommandHintPart> hint) =>
+        string.Concat(hint.Select(static (part, i) => part.StartsRow && i > 0 ? " | " + part.Text : part.Text));
 
     // The server has no alias of /tp; one is added so that completion through an alias stays proven.
     private static List<CommandTreeEntry> WithTeleport(List<CommandTreeEntry> commands) =>

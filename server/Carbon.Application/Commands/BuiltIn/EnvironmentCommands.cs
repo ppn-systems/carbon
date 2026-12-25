@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
@@ -15,6 +16,7 @@ using Carbon.Contracts.Social.Commands;
 using Carbon.Maps.Worlds;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Parsing;
+using Carbon.Application.Commands.Resolution;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -23,6 +25,7 @@ namespace Carbon.Application.Commands.BuiltIn;
 /// </summary>
 public sealed class EnvironmentCommands
 {
+    private readonly ICommandAuthorization _authorization;
     private readonly IWorldAdminService _world;
     private readonly IWorldInventoryService _seasons;
 
@@ -30,8 +33,9 @@ public sealed class EnvironmentCommands
     private const string Query = "query";
 
     /// <summary>Initializes a new instance of the <see cref="EnvironmentCommands"/> class.</summary>
-    public EnvironmentCommands(IWorldAdminService world, IWorldInventoryService seasons)
+    public EnvironmentCommands(ICommandAuthorization authorization, IWorldAdminService world, IWorldInventoryService seasons)
     {
+        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _seasons = seasons ?? throw new ArgumentNullException(nameof(seasons));
     }
@@ -39,17 +43,15 @@ public sealed class EnvironmentCommands
     /// <summary>Creates the environment commands.</summary>
     internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder) =>
     [
-        new BuiltInSlashCommand(binder, "time", CommandPermissions.TimeQuery, TimeGrammar(), this.ExecuteTimeAsync),
+        new BuiltInSlashCommand(binder, "time", CommandPermissions.TimeQuery, TimeGrammar(), this.ExecuteTimeAsync,
+            subcommands: new SubcommandPermission(_authorization, TimePermissionOf)),
         new BuiltInSlashCommand(binder, "weather", CommandPermissions.Weather, new CommandGrammar(
             [CommandParameter.Required("weather", CommandArgumentKind.None, ArgumentReaders.Weather) with { Words = WorldEnvironmentParser.WeatherWords }]),
             this.ExecuteWeatherAsync),
         new BuiltInSlashCommand(binder, "moon", CommandPermissions.TimeQuery, new CommandGrammar(
-            [CommandParameter.Optional("phase", CommandArgumentKind.None, ArgumentReaders.Moon) with { Words = MoonPhaseWords.Offered }])
-        {
-            Guard = static word => string.Equals(word, Query, StringComparison.OrdinalIgnoreCase)
-                ? null
-                : (CommandPermissions.TimeSet, "moon"),
-        }, this.ExecuteMoonAsync),
+            [CommandParameter.Optional("phase", CommandArgumentKind.None, ArgumentReaders.Moon) with { Words = MoonPhaseWords.Offered }]),
+            this.ExecuteMoonAsync,
+            subcommands: new SubcommandPermission(_authorization, MoonPermissionOf)),
         new BuiltInSlashCommand(binder, "season", CommandPermissions.Weather, new CommandGrammar(
             [CommandParameter.Required("season", CommandArgumentKind.None, ArgumentReaders.Season) with { Words = SeasonWords.Offered }]),
             this.ExecuteSeasonAsync),
@@ -68,22 +70,37 @@ public sealed class EnvironmentCommands
         [
             CommandParameter.Keyword("action", "freeze"),
             CommandParameter.Optional("value", CommandArgumentKind.None, ArgumentReaders.Toggle) with { Words = SwitchWords.Offered },
-        ])
+        ]);
+
+    private static (string Node, string Label)? TimePermissionOf(string word) => word.ToLowerInvariant() switch
     {
-        Guard = static word => word.ToLowerInvariant() switch
-        {
-            "set" => (CommandPermissions.TimeSet, "time set"),
-            "add" => (CommandPermissions.TimeAdd, "time add"),
-            "freeze" => (CommandPermissions.TimeFreeze, "time freeze"),
-            _ => null,
-        },
+        "set" => (CommandPermissions.TimeSet, "time set"),
+        "add" => (CommandPermissions.TimeAdd, "time add"),
+        "freeze" => (CommandPermissions.TimeFreeze, "time freeze"),
+        _ => null,
     };
+
+    private static (string Node, string Label)? MoonPermissionOf(string word) =>
+        string.Equals(word, Query, StringComparison.OrdinalIgnoreCase) ? null : (CommandPermissions.TimeSet, "moon");
+
+    private static string FormatHourClock(string rawHour)
+    {
+        if (!float.TryParse(rawHour, NumberStyles.Float, CultureInfo.InvariantCulture, out float hour))
+        {
+            return rawHour;
+        }
+
+        float normalized = ((hour % 24f) + 24f) % 24f;
+        int wholeHour = (int)MathF.Floor(normalized);
+        int mins = (int)MathF.Floor((normalized - wholeHour) * 60f);
+        return string.Create(CultureInfo.InvariantCulture, $"{wholeHour:00}:{mins:00}");
+    }
 
     // The console stands in no world; the default one is Skyhaven, where time and weather show nothing.
     private ValueTask<WorldAdminOutcome> SubmitAsync(CommandCaller caller, WorldAdminRequest request, CancellationToken ct) =>
         _world.SubmitAdminActionAsync(
             request,
-            caller.IsConsole && CommandArgumentParser.IsKnownWorldId(_world, Overworld) ? Overworld : null,
+            caller.IsConsole && HostedWorlds.Contains(_world, Overworld) ? Overworld : null,
             ct);
 
     private async Task<CommandOutcome> ExecuteTimeAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
@@ -96,7 +113,7 @@ public sealed class EnvironmentCommands
                         invocation.Caller,
                         new WorldAdminRequest(WorldAdminActionKind.SetTime, invocation.Caller.ConnectionId, FloatArg0: arguments.ValueOr("time", 0f)),
                         ct).ConfigureAwait(false);
-                    return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, CommandArgumentParser.FormatHourClock(res.Arg0));
+                    return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, FormatHourClock(res.Arg0));
                 }
 
             case "add":
@@ -105,7 +122,7 @@ public sealed class EnvironmentCommands
                         invocation.Caller,
                         new WorldAdminRequest(WorldAdminActionKind.AddTime, invocation.Caller.ConnectionId, IntArg0: arguments.ValueOr("ticks", 0L)),
                         ct).ConfigureAwait(false);
-                    return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, CommandArgumentParser.FormatHourClock(res.Arg0));
+                    return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, FormatHourClock(res.Arg0));
                 }
 
             case "freeze":
@@ -127,7 +144,7 @@ public sealed class EnvironmentCommands
                         ct).ConfigureAwait(false);
                     return CommandOutcome.Ok(
                         CommandFeedbackCode.TimeQuery,
-                        CommandArgumentParser.FormatHourClock(res.Arg0),
+                        FormatHourClock(res.Arg0),
                         res.Arg0,
                         res.Flag ? CommandFeedbackTokens.Frozen : CommandFeedbackTokens.Running);
                 }

@@ -12,11 +12,6 @@ namespace Carbon.Desktop.Abstractions.Chat;
 /// <param name="Note">The description of a command that has no shape, such as a mod's.</param>
 public sealed record CommandTreeEntry(string Name, string[] Aliases, CommandShape? Shape, string Note = "")
 {
-    private string? _displayText;
-
-    /// <summary>Gets the canonical slash-prefixed verb (<c>"/name"</c>).</summary>
-    public string DisplayText => _displayText ??= "/" + this.Name;
-
     /// <summary>Parses a wire entry of <see cref="CommandTreeWireCodec"/>.</summary>
     public static bool TryParse(string? wireEntry, out CommandTreeEntry entry)
     {

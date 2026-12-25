@@ -14,7 +14,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Resolution;
-using Carbon.Application.Commands.Parsing;
 using Carbon.Application.Commands.Binding;
 using Carbon.Contracts.Social.Commands;
 
@@ -128,7 +127,7 @@ public sealed class NavigationCommands
         string destination,
         CancellationToken ct)
     {
-        bool isWorld = !TargetSelector.LooksLikeSelector(destination) && CommandArgumentParser.IsKnownWorldId(_world, destination);
+        bool isWorld = !TargetSelector.LooksLikeSelector(destination) && HostedWorlds.Contains(_world, destination);
         string? player = arguments.Word("player");
         CommandCaller caller = invocation.Caller;
         if (player is null && isWorld)
@@ -192,7 +191,7 @@ public sealed class NavigationCommands
     private Task<CommandOutcome> ExecuteZoneAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
         string worldId = arguments.Word("worldId")!.Trim();
-        if (!CommandArgumentParser.IsKnownWorldId(_world, worldId))
+        if (!HostedWorlds.Contains(_world, worldId))
         {
             return Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.WorldNotFound, worldId));
         }

@@ -108,10 +108,21 @@ internal static class CommandCompletion
 
         foreach (LocalChatCommandDefinition local in LocalChatCommandCatalog.All)
         {
-            AddVerb(output, prefix, local.Verb, CommandHintWriter.Arguments(local.Shape));
+            AddVerb(output, prefix, local.Verb, Described(local));
         }
 
         output.Sort(static (a, b) => string.Compare(a.Token, b.Token, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string Described(LocalChatCommandDefinition local)
+    {
+        string arguments = CommandHintWriter.Arguments(local.Shape);
+        if (local.AboutKey is not { } about)
+        {
+            return arguments;
+        }
+
+        return arguments.Length > 0 ? arguments + " — " + GameText.Get(about) : "— " + GameText.Get(about);
     }
 
     private static void AddVerb(List<CommandSuggestion> output, string prefix, string verb, string hint)

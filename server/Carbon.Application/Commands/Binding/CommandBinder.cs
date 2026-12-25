@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.Permissions;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Commands;
@@ -18,23 +17,11 @@ namespace Carbon.Application.Commands.Binding;
 internal sealed class CommandBinder
 {
     private readonly IOnlinePlayerRoster _roster;
-    private readonly ICommandAuthorization _authorization;
-
-    public CommandBinder(IOnlinePlayerRoster roster, ICommandAuthorization authorization)
-    {
-        _roster = roster ?? throw new ArgumentNullException(nameof(roster));
-        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
-    }
+    public CommandBinder(IOnlinePlayerRoster roster) => _roster = roster ?? throw new ArgumentNullException(nameof(roster));
 
     public CommandBinding Bind(string verb, CommandGrammar grammar, CommandInvocation invocation)
     {
         string[] words = invocation.Args;
-        if (words.Length > 0 && grammar.Guard?.Invoke(words[0]) is { } guard &&
-            !_authorization.CanExecute(invocation.Caller, guard.Node))
-        {
-            return CommandBinding.Refused(CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, guard.Label));
-        }
-
         List<FormMatch> matches = FormMatcher.Match(grammar, words);
         List<CommandForm> committed = KeepCommittedWords(grammar, words, matches);
         if (matches.Count == 0)
@@ -140,7 +127,7 @@ internal sealed class CommandBinder
             return CommandBinding.Refused(CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, consoleUsage));
         }
 
-        ReadContext context = new(invocation, NamesTarget: !missingSelf && self.Count > 0);
+        bool namesTarget = !missingSelf && self.Count > 0;
         Dictionary<string, (string Word, object? Value)> bound = new(StringComparer.Ordinal);
         bool isRelative = false;
         for (int i = 0; i < match.Present.Count; i++)
@@ -150,7 +137,7 @@ internal sealed class CommandBinder
             object? value = word;
             if (parameter.Reader is { } reader)
             {
-                value = reader.Read(word, context);
+                value = reader.Read(word, namesTarget);
                 if (value is null)
                 {
                     return reader.RefusesAsSyntax
