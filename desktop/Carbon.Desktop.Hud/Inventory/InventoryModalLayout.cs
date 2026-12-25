@@ -19,7 +19,7 @@ internal static class InventoryModalLayout
     internal const float StageHeight = 176f;
     internal const float StageGap = 12f;
     internal const float HeaderButtonHeight = 26f;
-    internal const float StatRowHeight = 18f;
+    internal const float CardRowHeight = 18f;
     internal const float ActionHeight = 28f;
 
     private const float Pitch = ItemCell.Large + ItemCell.Gap;

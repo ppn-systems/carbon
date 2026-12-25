@@ -23,7 +23,7 @@ internal sealed class InventoryHeroCard
     private const float NameRow = 16f;
     private const float MoneyRow = 38f;
     private const float RuleTop = 52f;
-    private const float StatsTop = 57f;
+    private const float RowsTop = 57f;
 
     private readonly CharacterStatsPreview _stats = new();
     private readonly CachedLabel<(ulong Power, int Version)> _power = new();
@@ -65,7 +65,7 @@ internal sealed class InventoryHeroCard
 
         if (_stats.Config is null)
         {
-            Text(spriteBatch, fonts.Ui, GameText.Get("character.syncing"), left, card.Y + StatsTop + (InventoryModalLayout.StatRowHeight * 0.5f), UiPalette.TextMuted, scale);
+            Text(spriteBatch, fonts.Ui, GameText.Get("character.syncing"), left, card.Y + RowsTop + (InventoryModalLayout.CardRowHeight * 0.5f), UiPalette.TextMuted, scale);
             return;
         }
 
@@ -91,7 +91,7 @@ internal sealed class InventoryHeroCard
     private static void DrawRow(SpriteBatch spriteBatch, GameFontSet fonts, string labelKey, string value, in RectangleF card, int row)
     {
         const float scale = UiMetrics.BodyScale;
-        float middle = card.Y + StatsTop + (InventoryModalLayout.StatRowHeight * (row + 0.5f));
+        float middle = card.Y + RowsTop + (InventoryModalLayout.CardRowHeight * (row + 0.5f));
         Text(spriteBatch, fonts.Ui, GameText.Get(labelKey), card.X + UiMetrics.CardInset, middle, UiPalette.TextMuted, scale);
         float width = fonts.Numeric.MeasureString(value, scale: scale).Width;
         Text(spriteBatch, fonts.Numeric, value, card.Right - UiMetrics.CardInset - width, middle, UiPalette.TextPrimary, scale);
