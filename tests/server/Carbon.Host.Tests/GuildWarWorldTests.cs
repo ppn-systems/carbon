@@ -68,6 +68,31 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Last(a[0]).Result.Should().Be(GuildWarResult.Declined);
     }
 
+    [Fact]
+    public async Task AFighterWhoLeavesAsTheWarDeploys_IsNotWaitedFor()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 4).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 4).ConfigureAwait(true);
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        (await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        foreach (ulong connection in a.Concat(b))
+        {
+            (await f.CommandAsync(connection, GuildWarAction.SignUp).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        }
+
+        // Asked when the sign-up closes (struck off, then listed) and once more when deploying: gone before the move.
+        Guid leaver = f.Roster.Members[a[3]].CharacterId;
+        f.Roster.Leaving = (leaver, 3);
+        f.StepSeconds(GuildWarRules.SignUpSeconds);
+        f.War.Matches[0].War.SignUps.Of(0).Should().Contain(leaver, "they left after the list was struck");
+
+        _ = f.Roster.Guilds.Remove(f.Roster.Members[b[0]].GuildId);
+        f.StepSeconds(GuildWarRules.ResultSeconds + 5);
+
+        f.Wars.Should().Be(0, "nobody is on the way, so the ended war does not wait for an arrival");
+    }
+
     [Theory]
     [OnEachProvider]
     public async Task AFifthWar_IsRefused(DatabaseProvider provider)

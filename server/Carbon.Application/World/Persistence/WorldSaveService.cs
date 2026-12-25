@@ -329,7 +329,7 @@ internal sealed class WorldSaveService
         Task? pendingWarSaves;
         lock (_gate)
         {
-            pendingWarSaves = _warfield.War?.Saves;
+            pendingWarSaves = _warfield.War?.Results.Saves;
         }
 
         if (pendingWarSaves is { } warSaves)
