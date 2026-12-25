@@ -105,7 +105,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchron
             return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, command.Descriptor.Usage);
         }
 
-        if (!_authorization.CanExecute(caller, command.Descriptor.PermissionNode))
+        if (!command.Descriptor.IsOpenTo(caller, _authorization))
         {
             _auditLogger.LogResult(caller, rawCommand, CommandFeedbackCode.PermissionDenied);
             return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, command.Descriptor.Name);

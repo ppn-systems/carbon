@@ -106,4 +106,7 @@ public static class GameplayDomain
 
     /// <summary>Whether a lunar day brings a Blood Moon (ADR-068).</summary>
     public const ulong NightEvent = 0x54494E5F4B47UL; // "GK_NIT"
+
+    /// <summary>The <c>chance</c> of mod script rules (ADR-069).</summary>
+    public const ulong ModScript = 0x4353444F4D5F4B47UL; // "GK_MODSC"
 }

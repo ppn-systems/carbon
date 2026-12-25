@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.Modding;
 using System;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Modding;
@@ -84,4 +85,7 @@ public sealed class BuiltInCommandDependencies
 
     /// <summary>Gets optional server execution bridge used by mod script commands (ADR-069).</summary>
     public IScriptContext? ModScriptContext { get; init; }
+
+    /// <summary>Gets the chance of mod script rules; without it no mod command is registered.</summary>
+    public ModScriptRolls? ModScriptRolls { get; init; }
 }

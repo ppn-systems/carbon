@@ -20,7 +20,6 @@ namespace Carbon.Application.Commands.BuiltIn;
 public sealed class LifecycleCommands
 {
     private readonly IWorldSimulationLoop _simulationLoop;
-    private readonly IConnectionRoleTracker _roleTracker;
     private readonly IServerLifecyclePort? _lifecycle;
     private readonly ICommandTreeSynchronizer? _treeSynchronizer;
 
@@ -31,14 +30,12 @@ public sealed class LifecycleCommands
     /// <summary>Initializes a new instance of the <see cref="LifecycleCommands"/> class.</summary>
     public LifecycleCommands(
         IWorldSimulationLoop simulationLoop,
-        IConnectionRoleTracker roleTracker,
         IServerLifecyclePort? lifecycle,
         ICommandTreeSynchronizer? treeSynchronizer,
         StopCountdown? countdown = null)
     {
         _countdown = countdown;
         _simulationLoop = simulationLoop ?? throw new ArgumentNullException(nameof(simulationLoop));
-        _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
         _lifecycle = lifecycle;
         _treeSynchronizer = treeSynchronizer;
     }
@@ -67,7 +64,6 @@ public sealed class LifecycleCommands
             }
         }
 
-        _roleTracker.RefreshAllConnectionLevels();
         _treeSynchronizer?.BroadcastCommandTrees();
         return Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.ConfigReloaded, version.ToString(CultureInfo.InvariantCulture)));
     }

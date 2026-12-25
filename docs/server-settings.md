@@ -71,3 +71,26 @@ Every stored password carries the count it was hashed with, so the count may be 
 ([ADR-131](adr/ADR-131-a-password-that-knows-its-cost.md)). Restart the server; nobody is locked out. A password with a
 lower count is hashed again, at the new one, after its next right sign-in; until then it is checked at its own count, so
 such an account answers faster than an unknown name does. Lowering the count changes nothing that is stored.
+
+## Reloading the config while the server runs
+
+The server watches `resources/config` (`CARBON_CONFIG_DIR`) and takes a changed file over about half a second after it
+is saved. `CARBON_CONFIG_HOT_RELOAD=0` turns the watching off; `/reload` does the same work on demand, and reads the
+mods again. Editing only a mod's file starts nothing: use `/reload`.
+
+A reload takes everything or nothing. When a file cannot be taken, the server keeps what it had, goes on running and
+writes one line that names the file:
+
+```text
+Config reload refused, skills.json: skills.json is malformed: ... Path: $.skills ... Manifest v3 stays.
+```
+
+Repair the file and save it again. A `null` where a value is needed, a list included, is refused like any other mistake.
+At start a refused file still stops the server.
+
+| Files | A reload |
+| :--- | :--- |
+| `achievements`, `chat`, `farming`, `farming_odds`, `monsters`, `npcs`, `pets`, `quests`, `spawning`, `structures`, `weather`, `worlds` | Is refused until the server is restarted. |
+| `village_buildings` | Is refused. The server and the client read the copy built into them, so an edit needs a new build. |
+| `roles` | Takes the roles over and applies them to everyone signed in. A mod cannot change this file; the log says so when one tries. |
+| Every other file | Takes it over. |
