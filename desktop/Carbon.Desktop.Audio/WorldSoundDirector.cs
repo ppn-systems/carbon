@@ -349,9 +349,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.Play(frame.RepairSucceeded ? AudioCueIds.Repair : AudioCueIds.UiError);
         }
 
-        if (frame.OpenDoorsNearby != _previous.OpenDoorsNearby)
+        foreach (DoorMove door in frame.DoorsMoved.Span)
         {
-            _audio.PlayAt(frame.OpenDoorsNearby > _previous.OpenDoorsNearby ? AudioCueIds.DoorOpen : AudioCueIds.DoorClose, frame.PlayerPosition);
+            _audio.PlayAt(door.Opened ? AudioCueIds.DoorOpen : AudioCueIds.DoorClose, door.Position);
         }
 
         if (!string.Equals(frame.WorldId, _previous.WorldId, StringComparison.Ordinal))

@@ -19,17 +19,15 @@ namespace Carbon.Desktop.Gameplay.Audio;
 
 /// <summary>
 /// Reads the world state the audio director needs from the session once per frame (ADR-057): surface under the hero,
-/// nearby campfires and doors, bag size, wallet, results serials. Read only and allocation-free after construction.
+/// nearby campfires and doors that moved, bag size, wallet, results serials. Read only and allocation-free after construction.
 /// </summary>
 internal sealed class WorldSoundProbe
 {
     /// <summary>Tiles around the hero scanned for campfires.</summary>
     public const int CampfireRadiusTiles = 7;
 
-    /// <summary>Tiles around the hero scanned for doors.</summary>
-    public const int DoorRadiusTiles = 4;
-
     private readonly ItemSlot[] _bag = new ItemSlot[128];
+    private readonly DoorSounds _doors = new();
 
     /// <summary>Builds this frame's snapshot.</summary>
     /// <param name="session">The world session.</param>
@@ -110,6 +108,7 @@ internal sealed class WorldSoundProbe
         };
         (frame.LandedStrikes, frame.StrikePosition) = session.LandedStrikes;
 
+        frame.DoorsMoved = _doors.Look(buildings, ptx, pty, tileSize, frame.WorldId);
         ScanStructures(buildings, ptx, pty, tileSize, ref frame);
         return frame;
     }
@@ -123,7 +122,6 @@ internal sealed class WorldSoundProbe
     private static void ScanStructures(BuildingGrid buildings, int ptx, int pty, float tileSize, ref WorldSoundFrame frame)
     {
         int nearest = int.MaxValue;
-        int openDoors = 0;
         for (int dy = -CampfireRadiusTiles; dy <= CampfireRadiusTiles; dy++)
         {
             for (int dx = -CampfireRadiusTiles; dx <= CampfireRadiusTiles; dx++)
@@ -140,14 +138,7 @@ internal sealed class WorldSoundProbe
                     frame.HasCampfire = true;
                     frame.CampfirePosition = new Vector2((ptx + dx + 0.5f) * tileSize, (pty + dy + 0.5f) * tileSize);
                 }
-                else if (st.Category == StructureCategory.Door && st.DoorState == DoorState.Open &&
-                    Math.Abs(dx) <= DoorRadiusTiles && Math.Abs(dy) <= DoorRadiusTiles)
-                {
-                    openDoors++;
-                }
             }
         }
-
-        frame.OpenDoorsNearby = openDoors;
     }
 }

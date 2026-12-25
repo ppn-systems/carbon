@@ -67,7 +67,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Movement | `move_jump`, `move_land`, `move_splash`, `move_swim` | Jump height edges and water state changes. |
 | Harvest | `harvest_chop/mine/pick/break`, `build_break` | A prop impact (tree, ore, bush, destroyed structure). |
 | Loot | `loot_item`, `loot_gold`, `loot_diamond` | The bag, gold or diamond count goes up outside a modal. |
-| World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door toggles nearby; a place action; the nearest campfire within 7 tiles; rain above 0.15. |
+| World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door within 4 tiles opens or shuts (or is held open), heard from that door; a place action; the nearest campfire within 7 tiles; rain above 0.15. |
 | Forge | `forge_charge/hammer/success/no_change/crack/shatter` | `ForgeEnhancementVfx.SfxCue`. |
 | Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | Furnace lit; enchant and repair result serials change; gold changes while trading; consume action; world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `ui_error`, `ui_notify` | Menu buttons, clicks inside modals, modal open/close, refusals (blocked harvest, failed repair), toasts. |

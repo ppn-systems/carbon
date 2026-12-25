@@ -1,0 +1,157 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Audio;
+using Carbon.Desktop.Gameplay.Audio;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using Carbon.Testing;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A door sounds when that door moves, at the door's place, and at no other time.</summary>
+public sealed class DoorSoundsTests : IDisposable
+{
+    private const float Frame = 0.05f;
+    private const int HeroX = 20;
+    private const int HeroY = 20;
+
+    private readonly NamedAudio _sound = NamedAudio.Create();
+    private readonly SubstituteWorldSession _session = new();
+    private readonly ChunkWorld2D _world = new(new ProceduralWorldGenerator(1337UL));
+    private readonly WorldSoundProbe _probe = new();
+    private readonly HudUiState _hud = new();
+    private readonly WorldSoundDirector _director;
+    private Vector2 _hero;
+
+    public DoorSoundsTests()
+    {
+        _director = new WorldSoundDirector(_sound.Audio);
+        _session.Inner.ChunkWorld.Returns(_world);
+        this.StandAt(HeroX, HeroY);
+    }
+
+    [Fact]
+    public void WalkingPastAnOpenDoor_IsSilent()
+    {
+        this.Build(HeroX, HeroY + 1, DoorState.Open);
+
+        for (int x = HeroX - 9; x <= HeroX + 9; x++)
+        {
+            this.StandAt(x, HeroY);
+            this.Look();
+        }
+
+        this.Heard().Should().Be(0);
+    }
+
+    [Fact]
+    public void ADoorHeldOpenAndShutAgain_IsHeardFromWhereItStands()
+    {
+        this.Build(HeroX + 3, HeroY, DoorState.Closed);
+        this.Look();
+
+        this.Set(HeroX + 3, HeroY, DoorState.HoldOpen);
+        this.Look();
+        this.Set(HeroX + 3, HeroY, DoorState.Closed);
+        this.Look();
+
+        _sound.Count("door_open").Should().Be(1);
+        _sound.Count("door_close").Should().Be(1);
+        _sound.Pans.Should().OnlyContain(pan => pan > 0f, "the door is to the right of the hero");
+    }
+
+    [Fact]
+    public void OneDoorOpensAsAnotherShuts_BothAreHeard()
+    {
+        this.Build(HeroX - 2, HeroY, DoorState.Open);
+        this.Build(HeroX + 2, HeroY, DoorState.Closed);
+        this.Look();
+
+        this.Set(HeroX - 2, HeroY, DoorState.Closed);
+        this.Set(HeroX + 2, HeroY, DoorState.Open);
+        this.Look();
+
+        _sound.Count("door_open").Should().Be(1);
+        _sound.Count("door_close").Should().Be(1);
+    }
+
+    [Fact]
+    public void ADoorBuiltOrBrokenOpen_IsSilent()
+    {
+        this.Look();
+
+        this.Build(HeroX + 1, HeroY, DoorState.Open);
+        this.Look();
+        _world.Buildings.TryDemolishStructure(HeroX + 1, HeroY);
+        this.Look();
+
+        this.Heard().Should().Be(0);
+    }
+
+    [Fact]
+    public void TheFirstLookInAWorld_IsSilent()
+    {
+        this.Build(HeroX + 1, HeroY, DoorState.Closed);
+        this.Look();
+
+        _session.WorldId = "rift";
+        this.Set(HeroX + 1, HeroY, DoorState.Open);
+        this.Look();
+
+        this.Heard().Should().Be(0);
+    }
+
+    public void Dispose()
+    {
+        ((IAsyncDisposable)_session).DisposeAsync().AsTask().GetAwaiter().GetResult();
+        _sound.Dispose();
+    }
+
+    [Fact]
+    public void Look_DoorsMovingEveryTime_AllocatesNothing()
+    {
+        DoorSounds doors = new();
+        this.Build(HeroX + 1, HeroY, DoorState.Closed);
+        BuildingGrid opened = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
+        opened.ForcePlaceStructure(HeroX + 1, HeroY, StructureKind.WoodDoor);
+        opened.SetDoorState(HeroX + 1, HeroY, DoorState.Open, out _);
+
+        AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, i =>
+            doors.Look(i % 2 == 0 ? _world.Buildings : opened, HeroX, HeroY, _world.TileSize, "overworld"));
+
+        window.Bytes.Should().Be(0, $"the doors are looked at every frame ({window})");
+    }
+
+    private int Heard() => _sound.Count("door_");
+
+    private void StandAt(int tileX, int tileY)
+    {
+        _hero = new Vector2((tileX + 0.5f) * _world.TileSize, (tileY + 0.5f) * _world.TileSize);
+        _session.Inner.LocalPlayerInterpolatedPosition.Returns(_hero);
+    }
+
+    private void Build(int tileX, int tileY, DoorState state)
+    {
+        _world.Buildings.ForcePlaceStructure(tileX, tileY, StructureKind.WoodDoor);
+        _world.Buildings.SetDoorState(tileX, tileY, state, out _);
+    }
+
+    private void Set(int tileX, int tileY, DoorState state) =>
+        _world.Buildings.SetDoorState(tileX, tileY, state, out _).Should().BeTrue();
+
+    private void Look()
+    {
+        WorldSoundFrame frame = _probe.Read(_session, _hud, _hero, Vector2.Zero, sprint: false, night: false, rain: 0f);
+        _director.Update(frame, [], Frame);
+        _sound.Audio.Update(Frame);
+    }
+}
