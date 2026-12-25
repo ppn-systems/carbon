@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Menu;
 
@@ -24,7 +23,7 @@ internal static class SignInWording
         AuthenticationStatus.VersionMismatch => GameText.Get("auth.version_mismatch"),
         AuthenticationStatus.ServerClosing => GameText.Get("auth.server_closing"),
         AuthenticationStatus.Unreachable => GameText.Get("auth.server_unreachable"),
-        AuthenticationStatus.TooFast => GameText.Get(RequestRejections.TooFastKey),
+        AuthenticationStatus.TooFast => GameText.Get("net.rate_limited"),
         AuthenticationStatus.Refused or _ => GameText.Format("auth.error_status", new TextArg("status", outcome.Reason)),
     };
 
@@ -34,7 +33,7 @@ internal static class SignInWording
         CharacterCreationStatus.NameLength => GameText.Get("auth.name_length"),
         CharacterCreationStatus.InvalidName => GameText.Get("auth.invalid_name"),
         CharacterCreationStatus.NameTaken => GameText.Get("auth.name_taken"),
-        CharacterCreationStatus.TooFast => GameText.Get(RequestRejections.TooFastKey),
+        CharacterCreationStatus.TooFast => GameText.Get("net.rate_limited"),
         CharacterCreationStatus.Refused or _ => GameText.Format("auth.create_failed", new TextArg("status", outcome.Reason)),
     };
 }
