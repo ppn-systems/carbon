@@ -220,14 +220,15 @@ internal sealed class ChunkWorldPropMutator
 
     public int ProcessPropRespawns(
         ulong currentTick,
-        PropRegrowthRules? rules,
+        PropRegrowthRules rules,
         int tickRate,
         Func<int, int, bool>? isTileBlocked,
         Func<int, int, bool>? isTileWatched,
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps)
     {
         int respawned = 0;
-        ulong retryAt = currentTick + (rules?.BlockedRetryTicks(tickRate) ?? 1UL);
+        ulong retryAt = currentTick + rules.BlockedRetryTicks(tickRate);
+        ArgumentNullException.ThrowIfNull(rules);
         lock (_gate)
         {
             ReadOnlySpan<ChunkDelta> all = _deltas.All;
@@ -365,7 +366,7 @@ internal sealed class ChunkWorldPropMutator
         ChunkDelta delta,
         ulong currentTick,
         ulong retryAt,
-        PropRegrowthRules? rules,
+        PropRegrowthRules rules,
         int tickRate,
         Func<int, int, bool>? isTileBlocked,
         Func<int, int, bool>? isTileWatched,
@@ -413,7 +414,7 @@ internal sealed class ChunkWorldPropMutator
         int baseTy,
         ulong currentTick,
         ulong retryAt,
-        PropRegrowthRules? rules,
+        PropRegrowthRules rules,
         int tickRate,
         Func<int, int, bool>? isTileBlocked,
         Func<int, int, bool>? isTileWatched,
@@ -435,7 +436,7 @@ internal sealed class ChunkWorldPropMutator
 
         int pIdx = chunk is not null ? chunk.FindPropIndexAt(lx, ly) : -1;
         TreeGrowthStage next = TreeGrowthRules.NextStage(growth.Stage);
-        if (growth.Stage != TreeGrowthStage.Mature && next != TreeGrowthStage.Mature && rules is not null)
+        if (growth.Stage != TreeGrowthStage.Mature && next != TreeGrowthStage.Mature)
         {
             // One stage further: the delta keeps the tree type, so this works while the chunk is not loaded.
             PropDestructibility grown = rules.Trees.StateOf(growth.Type, next);

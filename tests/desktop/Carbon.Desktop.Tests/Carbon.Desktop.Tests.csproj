@@ -40,4 +40,8 @@
         <Compile Include="..\..\shared\HeadlessGl.cs" Link="shared\HeadlessGl.cs" />
         <Compile Include="..\..\shared\TestFonts.cs" Link="shared\TestFonts.cs" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\TestStructures.cs" Link="shared\TestStructures.cs" />
+    </ItemGroup>
 </Project>

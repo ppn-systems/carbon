@@ -123,6 +123,7 @@ public sealed class WaystoneTravelWorldTests
         public Fixture() =>
             _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
             {
+                RiftStore = new InMemoryRiftStore(),
                 WorldId = template.WorldId,
                 WorldKind = template.WorldKind,
                 GeneratorKind = template.GeneratorKind,

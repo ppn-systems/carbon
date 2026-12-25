@@ -43,7 +43,7 @@ public sealed class LandmarkCollisionTests
         Vector2 closed = WalkNorth(world, start, steps: 48);
         Assert.True(closed.Y > dy * TileSize, "A closed door must stop an entity walking into it.");
 
-        Assert.True(world.Buildings.ToggleDoor(dx, dy, out _));
+        Assert.True(world.Buildings.SetDoorState(dx, dy, Carbon.Maps.Building.Structures.DoorState.Open, out _));
         Vector2 open = WalkNorth(world, start, steps: 48);
         int insideY = (int)MathF.Floor(open.Y / TileSize);
         Assert.True(insideY < dy, $"Ended at {open}, not inside the house.");

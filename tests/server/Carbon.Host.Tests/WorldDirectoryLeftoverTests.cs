@@ -16,6 +16,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Economy.Currency;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -221,6 +222,7 @@ public sealed class WorldDirectoryLeftoverTests
                 });
             _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
             {
+                RiftStore = new InMemoryRiftStore(),
                 WorldId = template.WorldId,
                 WorldKind = template.WorldKind,
                 GeneratorKind = template.GeneratorKind,

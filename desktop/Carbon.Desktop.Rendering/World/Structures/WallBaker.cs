@@ -9,13 +9,17 @@ using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
-internal static partial class SmartStructureBaker
+/// <summary>
+/// Bakes a wall autotiled to its four neighbours: the crown of its material, rims and shadows only on open sides, and the
+/// facade to the south.
+/// </summary>
+internal static class WallBaker
 {
     private static readonly ColorRgba s_wallShadeNear = SunShadow.Shade(70);
     private static readonly ColorRgba s_wallShadeFar = SunShadow.Shade(35);
 
     /// <summary>Bakes a seamless 16-state autotiled wall into <paramref name="builder"/>.</summary>
-    public static void BakeWall(
+    public static void Bake(
         ChunkMeshBuilder builder,
         int wtx,
         int wty,
@@ -25,19 +29,19 @@ internal static partial class SmartStructureBaker
         ChunkWorld2D world,
         float s)
     {
-        bool hasN = IsWallConnectable(world, wtx, wty - 1);
-        bool hasE = IsWallConnectable(world, wtx + 1, wty);
-        bool hasS = IsWallConnectable(world, wtx, wty + 1);
-        bool hasW = IsWallConnectable(world, wtx - 1, wty);
+        bool hasN = StructureNeighbours.IsWallConnectable(world, wtx, wty - 1);
+        bool hasE = StructureNeighbours.IsWallConnectable(world, wtx + 1, wty);
+        bool hasS = StructureNeighbours.IsWallConnectable(world, wtx, wty + 1);
+        bool hasW = StructureNeighbours.IsWallConnectable(world, wtx - 1, wty);
 
-        SurfaceTarget t = new(builder, null, 255);
+        StructureSurface t = new(builder, null, 255);
         float u = s / 32f;
-        uint h = TileHash(wtx, wty);
+        uint h = TileVariation.TileHash(wtx, wty);
         float topH = hasS ? 32f : 20f;
 
-        (ColorRgba top, ColorRgba topAlt, ColorRgba front, ColorRgba frontDark, ColorRgba trim, ColorRgba hi) = WallPalette(wallType);
-        top = VaryColor(top, h, 8);
-        topAlt = VaryColor(topAlt, h ^ 0x9E37U, 8);
+        (ColorRgba top, ColorRgba topAlt, ColorRgba front, ColorRgba frontDark, ColorRgba trim, ColorRgba hi) = WallPalette.For(wallType);
+        top = TileVariation.VaryColor(top, h, 8);
+        topAlt = TileVariation.VaryColor(topAlt, h ^ 0x9E37U, 8);
 
         // Exposed drop shadows only on open South & East faces (never between connected wall tiles)
         if (!hasS)
@@ -126,7 +130,7 @@ internal static partial class SmartStructureBaker
     }
 
     private static void BakeWoodWallCrown(
-        in SurfaceTarget t,
+        in StructureSurface t,
         int wtx,
         int wty,
         float x,
@@ -192,7 +196,7 @@ internal static partial class SmartStructureBaker
     }
 
     private static void BakeMasonryWallCrown(
-        in SurfaceTarget t,
+        in StructureSurface t,
         int wtx,
         int wty,
         float x,
@@ -208,8 +212,8 @@ internal static partial class SmartStructureBaker
     {
         float r0H = MathF.Min(8.5f, topH - 1f);
         bool flip = ((wtx + wty) & 1) != 0;
-        ColorRgba b0 = VaryColor(block, h ^ 0x1111U, 10);
-        ColorRgba b1 = VaryColor(block, h ^ 0x2222U, 10);
+        ColorRgba b0 = TileVariation.VaryColor(block, h ^ 0x1111U, 10);
+        ColorRgba b1 = TileVariation.VaryColor(block, h ^ 0x2222U, 10);
 
         if (r0H > 2f)
         {
@@ -248,7 +252,7 @@ internal static partial class SmartStructureBaker
     }
 
     private static void BakeMetalWallCrown(
-        in SurfaceTarget t,
+        in StructureSurface t,
         float x,
         float y,
         float u,
@@ -280,49 +284,5 @@ internal static partial class SmartStructureBaker
             t.Rect(x + (4f * u), y + ((topH - 5f) * u), 2f * u, 2f * u, rivet);
             t.Rect(x + (26f * u), y + ((topH - 5f) * u), 2f * u, 2f * u, rivet);
         }
-    }
-
-    private static (ColorRgba Top, ColorRgba TopAlt, ColorRgba Front, ColorRgba FrontDark, ColorRgba Trim, ColorRgba Hi) WallPalette(StructureKind type)
-    {
-        if (type == StructureKind.StoneWall)
-        {
-            return (
-                new ColorRgba(138, 144, 153, 255),
-                new ColorRgba(158, 165, 177, 255),
-                new ColorRgba(92, 97, 107, 255),
-                new ColorRgba(63, 68, 78, 255),
-                new ColorRgba(52, 56, 65, 255),
-                new ColorRgba(255, 255, 255, 92));
-        }
-
-        if (type == StructureKind.SandstoneWall)
-        {
-            return (
-                new ColorRgba(216, 180, 126, 255),
-                new ColorRgba(232, 201, 149, 255),
-                new ColorRgba(184, 136, 80, 255),
-                new ColorRgba(140, 100, 54, 255),
-                new ColorRgba(134, 98, 56, 255),
-                new ColorRgba(255, 246, 224, 96));
-        }
-
-        if (type == StructureKind.MetalWall)
-        {
-            return (
-                new ColorRgba(106, 114, 128, 255),
-                new ColorRgba(126, 136, 150, 255),
-                new ColorRgba(55, 65, 81, 255),
-                new ColorRgba(31, 41, 55, 255),
-                new ColorRgba(38, 46, 58, 255),
-                new ColorRgba(218, 226, 238, 185));
-        }
-
-        return (
-            new ColorRgba(155, 115, 73, 255),
-            new ColorRgba(126, 91, 54, 255),
-            new ColorRgba(95, 70, 45, 255),
-            new ColorRgba(68, 48, 29, 255),
-            new ColorRgba(76, 54, 32, 255),
-            new ColorRgba(255, 238, 210, 88));
     }
 }
