@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Security;
 using FluentAssertions;
 using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
@@ -324,12 +323,13 @@ public sealed class HostRuntimeOptionsTests
                 ws.MaxMessageSize.Should().Be(128 * 1024);
 
                 SecurityOptions security = firstRun.Get<SecurityOptions>();
-                security.Pbkdf2Iterations.Should().Be(Pbkdf2PasswordHasher.DefaultIterations);
+                security.Pbkdf2Iterations.Should().Be(310_000, "passwords are hashed at the count servers have always run with");
             }
 
             string iniText = File.ReadAllText(tempPath);
             iniText.Should().Contain("[Security]");
-            iniText.Should().Contain($"Pbkdf2Iterations = {Pbkdf2PasswordHasher.DefaultIterations}");
+            iniText.Should().Contain("Pbkdf2Iterations = 310000");
+            iniText.Should().Contain("Do not change Pbkdf2Iterations", "a change locks every account out");
 
             string[] lines = File.ReadAllLines(tempPath);
             int editedLine = -1;
