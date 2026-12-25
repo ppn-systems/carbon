@@ -8,10 +8,10 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

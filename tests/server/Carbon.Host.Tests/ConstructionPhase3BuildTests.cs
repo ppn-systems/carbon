@@ -18,7 +18,6 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
@@ -27,6 +26,7 @@ using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.Session;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

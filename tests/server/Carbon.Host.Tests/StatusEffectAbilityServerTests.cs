@@ -15,9 +15,9 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
