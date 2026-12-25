@@ -174,9 +174,8 @@ public sealed class ScriptRuntime : IScriptRuntime
     {
         if (!string.Equals(first.ModId, next.ModId, StringComparison.Ordinal))
         {
-            throw RefusedConfigFile.Because(
-                $"{next.ModId}/scripts/{Path.GetFileName(next.Source)}",
-                $"Command '/{next.Command}' is declared by mod '{first.ModId}' and mod '{next.ModId}'; a command belongs to one mod.");
+            throw new SharedScriptCommand(first.ModId, next.ModId, next.Command)
+                .Refuse($"{next.ModId}/scripts/{Path.GetFileName(next.Source)}");
         }
     }
 

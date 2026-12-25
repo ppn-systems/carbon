@@ -15,6 +15,7 @@ using Carbon.Graphics.Batching.Camera;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -81,20 +82,21 @@ public sealed class ExploredMapPerServerTests : IDisposable
     [Fact]
     public void PlayPlace_NamesAServerByAddressAndALocalWorldById()
     {
-        using MenuFlow flow = new(
-            Substitute.For<IWorldSession>(),
-            new DesktopOptions(),
-            new Camera2D(1280f, 720f),
-            Substitute.For<IRememberedAccountStore>(),
-            ServerDirectory.FromIni(null, "127.0.0.1", 57207),
-            Substitute.For<IServerProbe>());
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = Substitute.For<IWorldSession>(),
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 57207),
+            Probe = Substitute.For<IServerProbe>(),
+        }.Build();
 
-        flow.SelectedServer = new GameServer("x", "Far", "Far.Example", 5000);
-        flow.PlayPlace.Should().Be("server:far.example:5000");
+        flow.Target.SelectedServer = new GameServer("x", "Far", "Far.Example", 5000);
+        flow.Target.PlayPlace.Should().Be("server:far.example:5000");
 
-        flow.IsSingleplayer = true;
-        flow.ActiveLocalWorld = new FileLocalWorldStore(_dir).Create("Home", 1UL);
-        flow.PlayPlace.Should().Be($"world:{flow.ActiveLocalWorld.Id}");
+        flow.Target.PlayLocally(new FileLocalWorldStore(_dir).Create("Home", 1UL));
+        flow.Target.PlayPlace.Should().Be($"world:{flow.Target.ActiveLocalWorld!.Id}");
     }
 
     private ExploredMap Archive(string place)

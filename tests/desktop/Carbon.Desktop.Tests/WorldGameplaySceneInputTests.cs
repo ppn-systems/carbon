@@ -20,6 +20,7 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Audio;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
@@ -82,9 +83,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         window.Input.Returns(_input);
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
 
-        _flow = new(_fake, new DesktopOptions { ModsDirectory = _modsDirectory, MapsDirectory = string.Empty },
-            _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777),
-            worlds: _worlds, localWorld: _localWorld);
+        _flow = this.BuildFlow();
         _scene = new WorldGameplayScene(_flow);
         _scene.Load(_context);
         _scene.Enter(_context);
@@ -96,6 +95,18 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     private readonly ILocalWorld _localWorld = Substitute.For<ILocalWorld>();
 
     private HudUiState Hud => _scene.HudState;
+
+    private MenuFlow BuildFlow(GameAudio? audio = null) => new MenuFlowBuilder
+    {
+        Session = _fake,
+        Options = new DesktopOptions { ModsDirectory = _modsDirectory, MapsDirectory = string.Empty },
+        Camera = _camera,
+        Accounts = Substitute.For<IRememberedAccountStore>(),
+        Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+        Worlds = _worlds,
+        LocalWorld = _localWorld,
+        Audio = audio,
+    }.Build();
 
     public void Dispose()
     {

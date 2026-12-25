@@ -64,14 +64,16 @@ public sealed class ProfileSceneTests : IDisposable
         _session.Races.Returns(TestRaces.Synced());
 
         _settings = UiSettings.LoadOrDefault(_settingsPath);
-        _flow = new MenuFlow(
-            _session,
-            new DesktopOptions(),
-            new Camera2D(1280f, 720f),
-            Substitute.For<IRememberedAccountStore>(),
-            ServerDirectory.FromIni(null, "127.0.0.1", 7777),
-            Substitute.For<IServerProbe>(),
-            loadProfileSettings: () => UiSettings.LoadOrDefault(_settingsPath));
+        _flow = new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = new DesktopOptions(),
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            Probe = Substitute.For<IServerProbe>(),
+            LoadProfileSettings = () => UiSettings.LoadOrDefault(_settingsPath),
+        }.Build();
     }
 
     public void Dispose()
@@ -155,7 +157,7 @@ public sealed class ProfileSceneTests : IDisposable
     }
 
     [Fact]
-    public async Task EnterWorldWithProfileAsync_CreatesWhenEmpty_AndSyncsLookWhenExisting()
+    public async Task EnterAsync_CreatesWhenEmpty_AndSyncsLookWhenExisting()
     {
         UiSettings profile = UiSettings.LoadOrDefault(_settingsPath);
         profile.CharacterName = "solstice";
@@ -177,7 +179,7 @@ public sealed class ProfileSceneTests : IDisposable
         _session.EnterWorldAsync(heroId, firstLook, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult((true, "entered")));
 
-        (bool firstOk, _) = await _flow.EnterWorldWithProfileAsync().ConfigureAwait(true);
+        bool firstOk = (await _flow.Hero.EnterAsync().ConfigureAwait(true)).Succeeded;
         firstOk.Should().BeTrue();
         await _session.Received(1).CreateCharacterAsync("solstice", firstLook, Arg.Any<CancellationToken>()).ConfigureAwait(true);
         await _session.Received(1).EnterWorldAsync(heroId, firstLook, Arg.Any<CancellationToken>()).ConfigureAwait(true);
@@ -192,7 +194,7 @@ public sealed class ProfileSceneTests : IDisposable
         _session.EnterWorldAsync(heroId, updatedLook, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult((true, "entered")));
 
-        (bool secondOk, _) = await _flow.EnterWorldWithProfileAsync().ConfigureAwait(true);
+        bool secondOk = (await _flow.Hero.EnterAsync().ConfigureAwait(true)).Succeeded;
         secondOk.Should().BeTrue();
         await _session.DidNotReceive().CreateCharacterAsync(Arg.Any<string>(), Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>()).ConfigureAwait(true);
         await _session.Received(1).EnterWorldAsync(heroId, updatedLook, Arg.Any<CancellationToken>()).ConfigureAwait(true);
