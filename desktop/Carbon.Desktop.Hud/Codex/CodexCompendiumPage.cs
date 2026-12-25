@@ -109,7 +109,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
             ItemCellState state = this.State(frame, item.Id, cell, chosen);
             if (state.Empty)
             {
-                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, "?", in cell, cell.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
+                UiText.DrawCenteredTruncatedText(spriteBatch, font, "?", in cell, cell.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
             }
         }
 

@@ -56,7 +56,7 @@ internal sealed class LuckyWheelShowcase
         RectangleF card = layout.Showcase;
         RectangleF dismiss = layout.Dismiss;
         f.Geometry.Begin(f.ScreenProj);
-        UiWindowFrame.DrawDialog(f.Geometry, in card, f.Skin.SoftShadows);
+        UiWindowFrame.DrawDialog(f.Geometry, in card, f.Skin.Requests.SoftShadows);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);

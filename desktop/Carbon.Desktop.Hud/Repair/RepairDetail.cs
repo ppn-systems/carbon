@@ -152,7 +152,7 @@ internal sealed class RepairDetail
         RepairQuote quote = plan.Quote;
         _ = TwoLineText.Draw(spriteBatch, font, world.Items.GetDisplayName(plan.ItemId), RepairLayout.NameRect(ox, oy), UiPalette.TextPrimary, scale: UiMetrics.BodyScale);
         RectangleF now = RepairLayout.DurabilityText(ox, oy);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             _durability.Format("repair.durability", new TextArg("now", (long)MathF.Round(quote.Durability)), new TextArg("max", (long)MathF.Round(quote.MaxDurability))),
@@ -171,7 +171,7 @@ internal sealed class RepairDetail
             spriteBatch, font, restores, RepairLayout.RestoresText(ox, oy), state.Vfx.IsPlayingSuccess ? UiPalette.SuccessText : UiPalette.TextWarm, scale: UiMetrics.BodyScale);
 
         RectangleF title = RepairLayout.RequirementsTitle(ox, oy);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, GameText.Get("repair.requirements"), new Vector2(title.X, title.Y), title.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         for (int i = 0; i < rows.Length; i++)
         {

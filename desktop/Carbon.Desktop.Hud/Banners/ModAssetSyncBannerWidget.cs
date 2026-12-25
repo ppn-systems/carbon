@@ -126,7 +126,7 @@ internal sealed class ModAssetSyncBannerWidget
         RectangleF box = this.Box(font, viewportWidth);
         RectangleF textBox = new(box.X, box.Y, box.Width, box.Height - (_faultTimer > 0f ? 0f : 6f));
         ColorRgba color = _faultTimer > 0f ? UiPalette.DangerText : UiPalette.TextWarm;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.Text, in textBox, color, UiPalette.TextOutline, 0.92f);
+        UiText.DrawCenteredText(spriteBatch, font, this.Text, in textBox, color, UiPalette.TextOutline, 0.92f);
     }
 
     private RectangleF Box(BitmapFont font, int viewportWidth)

@@ -96,16 +96,16 @@ internal sealed class VitalsClusterWidget
 
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hpText = FormatCompactRatio(hpBuffer, (int)MathF.Ceiling(world.LocalPlayerHealth), (int)MathF.Ceiling(world.LocalPlayerMaxHealth));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, hpText, health, UiPalette.TextPrimary, black, valueScale);
+        UiText.DrawCenteredText(spriteBatch, font, hpText, health, UiPalette.TextPrimary, black, valueScale);
 
         Span<char> mpBuffer = stackalloc char[24];
         ReadOnlySpan<char> mpText = FormatCompactRatio(mpBuffer, (int)MathF.Floor(world.LocalPlayerMana), (int)MathF.Ceiling(world.LocalPlayerMaxMana));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, mpText, r.Mp, UiPalette.TextPrimary, black, valueScale);
+        UiText.DrawCenteredText(spriteBatch, font, mpText, r.Mp, UiPalette.TextPrimary, black, valueScale);
 
         // The stamina bar is too thin for numbers; only the exhausted state is spelled out, centred on it.
         if (world.LocalPlayerStaminaExhausted)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, GameText.Get("stamina.exhausted"), r.Stamina, UiPalette.TextPrimary, black, 1f);
+            UiText.DrawCenteredText(spriteBatch, captionFont, GameText.Get("stamina.exhausted"), r.Stamina, UiPalette.TextPrimary, black, 1f);
         }
 
         _tiles.DrawText(spriteBatch, captionFont, world, in r);

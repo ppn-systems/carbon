@@ -70,7 +70,7 @@ internal sealed class QuestModalWidget
         }
         else
         {
-            NineSliceUiSkin.DrawCenteredText(f.SpriteBatch, f.Font, GameText.Get("quest.loading"), in card, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
+            UiText.DrawCenteredText(f.SpriteBatch, f.Font, GameText.Get("quest.loading"), in card, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
         }
 
         f.SpriteBatch.End();
