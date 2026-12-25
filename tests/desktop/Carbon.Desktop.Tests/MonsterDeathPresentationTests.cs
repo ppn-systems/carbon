@@ -66,7 +66,7 @@ public sealed class MonsterDeathPresentationTests
         using EntityDespawn despawn = new() { NetworkId = 920 };
         session.OnEntityDespawn(despawn);
 
-        session.AdvanceRemoteEntityPresentation(1.03f);
+        session.AdvanceRemoteEntityPresentation(1.06f);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
         await session.DisposeAsync().ConfigureAwait(true);

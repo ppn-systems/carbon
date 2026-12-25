@@ -39,13 +39,17 @@ public sealed class ContactAndPropImpactTests
         ContactQueue<int> queue = new();
         for (int i = 0; i < ContactQueue<int>.Capacity; i++)
         {
-            queue.Add(i, 0.02f + (i * 0.01f));
+            // The further the swing, the sooner the blow is due.
+            ActionState further = Swing(ActionAnimationKind.AxeChop, 0.3f - (i * 0.02f));
+            queue.Add(i, in further, ownBlow: true);
         }
 
-        queue.Add(99, 0.5f);
+        ActionState starting = Swing(ActionAnimationKind.AxeChop, 0f);
+        queue.Add(99, in starting, ownBlow: true);
 
         queue.Count.Should().Be(8);
-        queue.Advance(1f);
+        ActionState over = ActionState.None;
+        queue.Follow(in over);
         List<int> shown = [];
         while (queue.TryTakeDue(out int item))
         {
@@ -63,11 +67,12 @@ public sealed class ContactAndPropImpactTests
     [InlineData(ActionAnimationKind.BowShot, false)]
     [InlineData(ActionAnimationKind.StaffCast, false)]
     [InlineData(ActionAnimationKind.FlameBurst, false)]
-    public void Wait_IsAtMostTheAnticipation_AndOnlyForAMeleeSwing(ActionAnimationKind kind, bool waits)
+    public void Wait_IsUntilTheImpactKey_AndOnlyForAMeleeSwing(ActionAnimationKind kind, bool waits)
     {
         float wait = ContactQueue<int>.SecondsUntilContact(Swing(kind, 0f), ownBlow: true);
 
-        wait.Should().BeInRange(0f, HeroAttackTiming.MaxAnticipationSeconds);
+        // The anticipation has its own limit; a blow waits for the impact key, which the overhead reaches later than that.
+        wait.Should().BeInRange(0f, HeroAttackTiming.MaxContactSeconds);
         (wait > 0f).Should().Be(waits);
         ContactQueue<int>.SecondsUntilContact(Swing(kind, 0f), ownBlow: false).Should().Be(0f, "others are shown as they arrive");
         ContactQueue<int>.SecondsUntilContact(Swing(kind, 0.9f), ownBlow: true).Should().Be(0f, "contact has passed");
@@ -84,6 +89,7 @@ public sealed class ContactAndPropImpactTests
         scene.Sink.DidNotReceive().OnPropImpact(in Arg.Any<PropImpactEvent>(), Arg.Any<bool>());
         scene.Presenter.TryGetHit(scene.X + 1, scene.Y, out _).Should().BeFalse("nothing moves before the blade arrives");
 
+        scene.Swing(Swing(ActionAnimationKind.AxeChop, 0.4f));
         scene.Step(0.1f);
         scene.Sink.Received(1).OnPropImpact(in Arg.Any<PropImpactEvent>(), true);
         scene.Presenter.TryGetHit(scene.X + 1, scene.Y, out _).Should().BeTrue();
@@ -93,6 +99,8 @@ public sealed class ContactAndPropImpactTests
 
         scene.Swing(Swing(ActionAnimationKind.AxeChop, 0f) with { ComboStep = 1 });
         scene.Strike(scene.Tile(1, 0) with { IsDestroyed = true });
+        scene.Step(0.05f);
+        scene.Swing(Swing(ActionAnimationKind.AxeChop, 0.4f) with { ComboStep = 1 });
         scene.Step(0.2f);
         scene.Impact.HeldSeconds.Should().Be(PropImpactPresenter.LastHoldSeconds);
     }
@@ -213,6 +221,7 @@ public sealed class ContactAndPropImpactTests
         scene.Presenter.TryGetUnstruck(scene.X + 1, scene.Y, out MapProp standing).Should().BeTrue();
         standing.Should().Be(before);
 
+        scene.Swing(Swing(ActionAnimationKind.AxeChop, 0.4f));
         scene.Step(0.1f);
         scene.Presenter.TryGetUnstruck(scene.X + 1, scene.Y, out _).Should().BeFalse("the blade has arrived");
     }
@@ -242,6 +251,7 @@ public sealed class ContactAndPropImpactTests
         scene.Step(0.05f);
         scene.Sink.DidNotReceive().OnTreeLanded(Arg.Any<Vector2>());
 
+        scene.Swing(Swing(ActionAnimationKind.AxeChop, 0.4f));
         scene.Step(0.1f);
         scene.Sink.Received(1).OnTreeLanded(tree.WorldPosition);
     }

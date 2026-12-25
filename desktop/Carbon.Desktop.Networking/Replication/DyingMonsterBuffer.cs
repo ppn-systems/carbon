@@ -53,7 +53,7 @@ internal sealed class DyingMonsterBuffer
             DyingMonsterView entry = _entries[read];
             float elapsed = entry.ElapsedSeconds + dt;
             // The drawing side may hold a monster standing until the blade arrives, so its entry outlives its death by that.
-            if (elapsed >= DyingMonsterView.DurationFor(entry.Entity.Rank) + HeroAttackTiming.MaxAnticipationSeconds)
+            if (elapsed >= DyingMonsterView.DurationFor(entry.Entity.Rank) + HeroAttackTiming.MaxContactSeconds)
             {
                 continue;
             }

@@ -135,10 +135,11 @@ public sealed class ImpactPresenter
 
             _pending.Add(
                 new PendingImpact { Hit = hit, IsMonster = monster, Material = target.Material, Radius = target.Radius },
-                ContactQueue<PendingImpact>.SecondsUntilContact(in action, hit.IsLocalAttacker));
+                in action,
+                hit.IsLocalAttacker);
         }
 
-        _pending.Advance(dt);
+        _pending.Follow(in action);
         while (_pending.TryTakeDue(out PendingImpact due))
         {
             this.Present(in due, in action, swingDirection, options, particles);
@@ -224,9 +225,9 @@ public sealed class ImpactPresenter
         return 0f;
     }
 
-    /// <summary>Gets the seconds until the hero's killing blow on a monster is shown, or 0 when none waits.</summary>
+    /// <summary>Gets whether the hero's killing blow on a monster still waits for the blade.</summary>
     /// <param name="networkId">The monster.</param>
-    public float SecondsUntilKillShown(ulong networkId) => _pending.SecondsUntil(
+    public bool IsKillPending(ulong networkId) => _pending.Waits(
         networkId,
         static (pending, id) => pending.Hit.IsKilled && pending.Hit.IsLocalAttacker && pending.Hit.DefenderNetworkId == id);
 

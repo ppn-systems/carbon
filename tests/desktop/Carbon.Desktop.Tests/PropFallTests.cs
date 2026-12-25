@@ -16,6 +16,7 @@ using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
@@ -335,7 +336,7 @@ public sealed class PropFallTests
             ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
             session.Inner.ChunkWorld.Returns(world);
             session.Inner.LocalPlayerInterpolatedPosition.Returns(new Vector2(80f, 144f));
-            session.Inner.CurrentAction.Returns(ActionState.None);
+            session.Inner.CurrentAction.Returns(_ => this.Action);
             session.Inner.StructureDefinitions.Returns(structures);
             session.Inner.When(x => x.DrainPropImpactEvents(Arg.Any<List<PropImpactEvent>>())).Do(call =>
             {
@@ -347,6 +348,8 @@ public sealed class PropFallTests
             // Seen once before, so that a drop first seen later is not one that lay here already.
             this.Loot.Observe([], this.Foot, -5f);
         }
+
+        public ActionState Action { get; set; } = ActionState.None;
 
         public Vector2 Foot { get; } = new(112f, 144f);
 
@@ -443,6 +446,47 @@ public sealed class PropFallTests
     [InlineData(1.5f, 1.5f)]
     public void KnockOfAStruckProp_IsAWholeCellNotAnArtPixel(float artPixel, float cell) =>
         PropStrikeMotion.CellWidth(artPixel).Should().Be(cell);
+
+    // Frames a second, and how fast the swing's clock runs against the frames': a capture's swing is the slower one.
+    [Theory]
+    [InlineData(60f, 1f)]
+    [InlineData(15f, 1f)]
+    [InlineData(15f, 0.35f)]
+    public void LastBlow_ShowsNothingBeforeTheBladeIsDrawnAtItsImpactKey(float framesPerSecond, float swingRate)
+    {
+        PropScene scene = new();
+        HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackStyle.Overhead);
+        float impact = HeroAttackPose.ImpactFraction(in timing);
+        float dt = 1f / framesPerSecond;
+        scene.Action = new ActionState(ActionAnimationKind.AxeChop, timing.Total, timing.Total, -Vector2.UnitX, 1U, 0);
+        scene.Fell(TreeGrowthStage.Mature, dx: -1);
+        int shownAt = -1;
+
+        for (int frame = 0; frame < 200 && shownAt < 0; frame++)
+        {
+            bool heard = scene.Sink.ReceivedCalls().Any();
+            scene.Loot.Observe(scene.Logs, scene.Foot, 1f + (frame * dt));
+            if (scene.Action.Progress < impact)
+            {
+                heard.Should().BeFalse("no sound before the blade arrives");
+                scene.Presenter.TryGetHit(2, 4, out _).Should().BeFalse("no flash or shake");
+                scene.Feedback.LiveParticleCount.Should().Be(0, "no chip or break");
+                CombatTextFeed.IsAlive(in scene.Feedback.Texts.FromOldest(CombatTextFeed.Capacity - 1)).Should().BeFalse("no number");
+                scene.Presenter.Falls[0].Age.Should().BeNegative("the tree stands");
+                scene.Loot.IsHeld(PropScene.Log).Should().BeTrue("no drop");
+            }
+            else if (heard)
+            {
+                shownAt = frame;
+            }
+
+            scene.Action = scene.Action with { RemainingSeconds = scene.Action.RemainingSeconds - (dt * swingRate) };
+            scene.Step(dt);
+        }
+
+        shownAt.Should().BeGreaterThan(0);
+        ((shownAt - 1) * dt * swingRate).Should().BeLessThan(impact * timing.Total, "and it is not held longer than the first frame past it");
+    }
 
     private static MapProp Tree() => MapProp.Create(MapPropKind.OakTree, 0, 0, 0f, 0f, 14f, true, 0u, 0u);
 }

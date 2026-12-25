@@ -97,12 +97,12 @@ public sealed class MonsterDeathTests
         buffer.Add(Monster(2UL, MonsterRank.Boss));
         DyingMonsterView[] dying = new DyingMonsterView[DyingMonsterBuffer.Capacity];
 
-        buffer.Advance(1.01f);
+        buffer.Advance(1.04f);
         buffer.CopyTo(dying).Should().Be(2);
         buffer.Advance(0.02f);
         buffer.CopyTo(dying).Should().Be(1);
         buffer.Advance(1.68f);
-        buffer.CopyTo(dying).Should().Be(1, "a boss takes 2.6 s and may wait 0.12 s");
+        buffer.CopyTo(dying).Should().Be(1, "a boss takes 2.6 s and may wait 0.15 s");
         buffer.Advance(0.02f);
         buffer.CopyTo(dying).Should().Be(0);
     }

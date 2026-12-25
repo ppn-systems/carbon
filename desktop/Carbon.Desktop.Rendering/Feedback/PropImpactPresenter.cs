@@ -101,15 +101,14 @@ internal sealed class PropImpactPresenter
         {
             PropImpactEvent impact = BuiltOf(_drained[i], structures);
             bool own = this.Claims(in impact, combat, terrain);
-            float wait = own ? ContactQueue<PropImpactEvent>.SecondsUntilContact(in action, ownBlow: true) : 0f;
             if (impact.IsDestroyed)
             {
-                _felling.Fell(in impact, own, wait, terrain, animTime, _feel, _low);
+                _felling.Fell(in impact, own, terrain, _low);
             }
 
             if (own)
             {
-                _own.Add(in impact, wait);
+                _own.Add(in impact, in action, ownBlow: true);
             }
             else
             {
@@ -117,7 +116,7 @@ internal sealed class PropImpactPresenter
             }
         }
 
-        _own.Advance(dt);
+        _own.Follow(in action);
         while (_own.TryTakeDue(out PropImpactEvent due))
         {
             this.Show(in due, own: true, combat, terrain, animTime);
@@ -203,6 +202,10 @@ internal sealed class PropImpactPresenter
             _feedback.Debris.SpawnImpactDebris(in impact, animTime, _colors);
         }
         this.SoundSink?.OnPropImpact(in impact, own);
+        if (impact.IsDestroyed)
+        {
+            _felling.Release(in impact, animTime, _feel);
+        }
 
         if (_low)
         {

@@ -60,20 +60,47 @@ internal sealed class LootDropTracker
 
     /// <summary>
     /// Notes a monster dying at <paramref name="position"/> that lies there at <paramref name="landsAt"/>; repeated notes of
-    /// the same one change nothing. What it dropped is held until then (see <see cref="IsHeld"/>).
+    /// the same one change nothing, except that a time not yet known (infinity: the blade is still on its way) is replaced
+    /// by the one that is. What it dropped is held until then (see <see cref="IsHeld"/>).
     /// </summary>
     public void NoteDeath(ulong networkId, Vector2 position, float landsAt)
     {
-        if (Array.IndexOf(_deathIds, networkId) >= 0)
+        int known = Array.IndexOf(_deathIds, networkId);
+        if (known >= 0 && float.IsPositiveInfinity(_deathTimes[known]))
+        {
+            if (!float.IsPositiveInfinity(landsAt))
+            {
+                _deathTimes[known] = landsAt;
+                this.Release(_deathAt[known], landsAt);
+            }
+
+            return;
+        }
+
+        // A tile felled again long after counts as new.
+        if (known >= 0 && _now - _deathTimes[known] <= DeathWindowSeconds)
         {
             return;
         }
 
-        _deathIds[_nextDeath] = networkId;
-        _deathAt[_nextDeath] = position;
-        _deathTimes[_nextDeath] = landsAt;
-        _nextDeath = (_nextDeath + 1) % MaxDeaths;
+        int at = known >= 0 ? known : _nextDeath;
+        _nextDeath = known >= 0 ? _nextDeath : (_nextDeath + 1) % MaxDeaths;
+        _deathIds[at] = networkId;
+        _deathAt[at] = position;
+        _deathTimes[at] = landsAt;
         this.HoldWhatArrivedFirst(position, landsAt);
+    }
+
+    private void Release(Vector2 position, float landsAt)
+    {
+        for (int slot = 0; slot < Capacity; slot++)
+        {
+            if (_ids[slot] != 0UL && float.IsPositiveInfinity(_firstSeen[slot]) &&
+                Vector2.DistanceSquared(_at[slot], position) <= DeathNearness * DeathNearness)
+            {
+                _firstSeen[slot] = landsAt;
+            }
+        }
     }
 
     // The drop can reach the client a frame before the blow or the death that threw it is known here.
@@ -81,7 +108,7 @@ internal sealed class LootDropTracker
     {
         for (int slot = 0; slot < Capacity; slot++)
         {
-            if (_ids[slot] != 0UL && landsAt > _now && _now - _firstSeen[slot] is >= 0f and <= HeroAttackTiming.MaxAnticipationSeconds &&
+            if (_ids[slot] != 0UL && landsAt > _now && _now - _firstSeen[slot] is >= 0f and <= HeroAttackTiming.MaxContactSeconds &&
                 Vector2.DistanceSquared(_at[slot], position) <= DeathNearness * DeathNearness)
             {
                 _thrown[slot] = true;

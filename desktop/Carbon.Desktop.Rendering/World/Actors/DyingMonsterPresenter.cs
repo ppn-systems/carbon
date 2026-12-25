@@ -63,7 +63,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
             int slot = this.FindSlot(entry.Entity.NetworkId);
             if (slot < 0)
             {
-                slot = this.Take(world, impact, in entry, animTime);
+                slot = this.Take(world, in entry, animTime);
             }
 
             _slotOf[i] = slot;
@@ -74,14 +74,9 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
 
             ref Fallen fallen = ref _fallen[slot];
 
-            // The blows are drained before the dying are copied: a kill that arrived in between is asked for again.
-            if (fallen.Wait == 0f && entry.ElapsedSeconds < HeroAttackTiming.MaxAnticipationSeconds)
-            {
-                AwaitBlade(world, impact, in entry, ref fallen);
-            }
-
+            FollowBlade(world, impact, in entry, ref fallen);
             fallen.Timeline = MonsterDeathTimeline.For(entry.Entity.Rank, low);
-            fallen.Seconds = entry.ElapsedSeconds - fallen.Wait;
+            fallen.Seconds = fallen.Awaiting ? -1f : entry.ElapsedSeconds - fallen.Wait;
             if (!fallen.Landed && fallen.Seconds >= fallen.Timeline.LandSeconds)
             {
                 fallen.Landed = true;
@@ -102,7 +97,10 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
     /// <summary>The last snapshot of collected monster <paramref name="index"/>.</summary>
     public RemoteEntityView EntityOf(int index) => _scratch[index].Entity;
 
-    /// <summary>Gets the seconds until collected monster <paramref name="index"/> lies on the ground; 0 once it does.</summary>
+    /// <summary>
+    /// Gets the seconds until collected monster <paramref name="index"/> lies on the ground; 0 once it does, and infinity
+    /// while the blade that killed it is still on its way.
+    /// </summary>
     public float LandingIn(int index)
     {
         if (_slotOf[index] < 0)
@@ -111,7 +109,8 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
         }
 
         ref readonly Fallen fallen = ref _fallen[_slotOf[index]];
-        return MathF.Max(0f, fallen.Timeline.LandSeconds - fallen.Seconds);
+        // Not known while the blade is on its way.
+        return fallen.Awaiting ? float.PositiveInfinity : MathF.Max(0f, fallen.Timeline.LandSeconds - fallen.Seconds);
     }
 
     /// <summary>
@@ -252,7 +251,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
     /// <summary>Signs the tilt so that a toppling body goes over to the side the blow came down on.</summary>
     internal static float SignedDeathTilt(Vector2 blow, float magnitudeRadians) => blow.X < 0f ? -magnitudeRadians : magnitudeRadians;
 
-    private int Take(IWorldReadModel world, ImpactPresenter impact, in DyingMonsterView entry, float animTime)
+    private int Take(IWorldReadModel world, in DyingMonsterView entry, float animTime)
     {
         int slot = this.FreeSlot();
         if (slot < 0)
@@ -289,18 +288,25 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
                 monster.WeaponEnchantLines),
             Weapon = weapon,
         };
-        AwaitBlade(world, impact, in entry, ref _fallen[slot]);
         return slot;
     }
 
-    // Killed by a swing still in the air: the death starts when the blade gets there, and goes the way it swings.
-    private static void AwaitBlade(IWorldReadModel world, ImpactPresenter impact, in DyingMonsterView entry, ref Fallen fallen)
+    // Killed by a swing still in the air: it stands until the blade is drawn there, and its death goes the way that
+    // swings. Asked every frame, as the blows are drained before the dying are copied.
+    private static void FollowBlade(IWorldReadModel world, ImpactPresenter impact, in DyingMonsterView entry, ref Fallen fallen)
     {
-        float untilShown = impact.SecondsUntilKillShown(entry.Entity.NetworkId);
-        if (untilShown > 0f)
+        if (impact.IsKillPending(entry.Entity.NetworkId))
         {
-            fallen.Wait = entry.ElapsedSeconds + untilShown;
-            fallen.Blow = Direction(entry.Entity.Position - world.LocalPlayerInterpolatedPosition);
+            if (fallen.Awaiting || entry.ElapsedSeconds < HeroAttackTiming.MaxContactSeconds)
+            {
+                fallen.Awaiting = true;
+                fallen.Blow = Direction(entry.Entity.Position - world.LocalPlayerInterpolatedPosition);
+            }
+        }
+        else if (fallen.Awaiting)
+        {
+            fallen.Awaiting = false;
+            fallen.Wait = entry.ElapsedSeconds;
         }
     }
 
@@ -377,6 +383,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
         public CompiledItemVectorArt? Weapon;
         public Vector2 Blow;
         public float Wait;
+        public bool Awaiting;
         public float Seconds;
         public bool Landed;
     }

@@ -60,10 +60,10 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
     }
 
     /// <summary>
-    /// Takes what a last blow has destroyed. The map has let go of it already: it is held in the picture until the blade
-    /// arrives, and then leaves.
+    /// Takes what a last blow has destroyed. The map has let go of it already: it is held standing, and its logs and ore
+    /// unseen, until <see cref="Release"/> says the blade has arrived.
     /// </summary>
-    public void Fell(in PropImpactEvent impact, bool own, float wait, IWorldTerrainView terrain, float animTime, ImpactFeelOptions feel, bool low)
+    public void Fell(in PropImpactEvent impact, bool own, IWorldTerrainView terrain, bool low)
     {
         MapProp prop = impact.Previous;
         if (impact.Category == PropCategory.Structure || KindOf(in prop) is not PropFallKind kind)
@@ -77,21 +77,33 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
             return;
         }
 
-        bool tree = PropFallPose.ThudSeconds(kind) > 0f;
-
         Vector2 fromStriker = own ? prop.WorldPosition - terrain.LocalPlayerInterpolatedPosition : Vector2.Zero;
         BuildingGrid buildings = terrain.ChunkWorld.Buildings;
         bool wallLeft = buildings.IsSolidAt(impact.TileX - 1, impact.TileY) || buildings.IsSolidAt(impact.TileX - 2, impact.TileY);
         bool wallRight = buildings.IsSolidAt(impact.TileX + 1, impact.TileY) || buildings.IsSolidAt(impact.TileX + 2, impact.TileY);
-        uint hash = unchecked((uint)((impact.TileX * 73856093) ^ (impact.TileY * 19349663)));
-        int side = FallingProps.SideFor(fromStriker, wallLeft, wallRight, hash);
-        _falls.Add(in prop, impact.TileX, impact.TileY, kind, side, -wait);
+        int side = FallingProps.SideFor(fromStriker, wallLeft, wallRight, HashOf(impact.TileX, impact.TileY));
+        _falls.Add(in prop, impact.TileX, impact.TileY, kind, side, FallingProps.Held);
+        if (GivesLoot(kind))
+        {
+            loot.NoteDeath(LootKey(impact.TileX, impact.TileY), prop.WorldPosition, float.PositiveInfinity);
+        }
+    }
 
-        if (tree || kind == PropFallKind.Rock)
+    /// <summary>The blade has arrived: what was held for this blow starts to leave.</summary>
+    public void Release(in PropImpactEvent impact, float animTime, ImpactFeelOptions feel)
+    {
+        if (!_falls.TryRelease(impact.TileX, impact.TileY, out FallingProp leaving))
+        {
+            return;
+        }
+
+        MapProp prop = leaving.Prop;
+        PropFallKind kind = leaving.Kind;
+        if (GivesLoot(kind))
         {
             // The logs start their arc when the tree meets the ground, the ore when the rock breaks.
-            float gives = tree ? PropFallPose.ThudSeconds(kind) : PropFallPose.EndSeconds(kind);
-            loot.NoteDeath(s_felled | (ulong)PropImpactPresenter.Key(impact.TileX, impact.TileY), prop.WorldPosition, animTime + wait + gives);
+            float gives = kind == PropFallKind.Rock ? PropFallPose.EndSeconds(kind) : PropFallPose.ThudSeconds(kind);
+            loot.NoteDeath(LootKey(leaving.TileX, leaving.TileY), prop.WorldPosition, animTime + gives);
         }
 
         if (feel.ReduceMotion)
@@ -99,24 +111,32 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
             return;
         }
 
+        uint hash = HashOf(leaving.TileX, leaving.TileY);
+
         switch (kind)
         {
             case PropFallKind.Rock:
-                debris.SpawnRubble(prop.Type, GroundOf(in prop), wait + PropFallPose.EndSeconds(kind), colors);
+                debris.SpawnRubble(prop.Type, GroundOf(in prop), PropFallPose.EndSeconds(kind), colors);
                 break;
             case PropFallKind.Pressed:
-                debris.SpawnCells(GroundOf(in prop), 8, colors.Of(prop.Type, 0), colors.Of(prop.Type, 1), wait, hash);
+                debris.SpawnCells(GroundOf(in prop), 8, colors.Of(prop.Type, 0), colors.Of(prop.Type, 1), 0f, hash);
                 break;
             case PropFallKind.Tree:
             case PropFallKind.YoungTree:
             default:
-                this.DropLeavesAlongTheFall(in prop, kind, side, wait, hash);
+                this.DropLeavesAlongTheFall(in prop, kind, leaving.Side, hash);
                 break;
         }
     }
 
+    private static bool GivesLoot(PropFallKind kind) => kind != PropFallKind.Pressed;
+
+    private static ulong LootKey(int tileX, int tileY) => s_felled | (ulong)PropImpactPresenter.Key(tileX, tileY);
+
+    private static uint HashOf(int tileX, int tileY) => unchecked((uint)((tileX * 73856093) ^ (tileY * 19349663)));
+
     // One leaf cell for each step of the topple, from where the crown is then.
-    private void DropLeavesAlongTheFall(in MapProp prop, PropFallKind kind, int side, float wait, uint hash)
+    private void DropLeavesAlongTheFall(in MapProp prop, PropFallKind kind, int side, uint hash)
     {
         float stretch = PropFallPose.ThudSeconds(kind) / PropFallPose.ThudSeconds(PropFallKind.Tree);
         for (int step = 1; step <= PropFallPose.ToppleSteps; step++)
@@ -125,7 +145,7 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
             float radians = PropFallPose.Sample(kind, t, reduceMotion: false).Radians;
             float reach = -prop.CanopyOffsetY * (kind == PropFallKind.YoungTree ? VectorPropRenderer.YoungTreeScale : 1f);
             Vector2 under = GroundOf(in prop) + new Vector2(side * MathF.Sin(radians) * reach, 0f);
-            debris.SpawnCells(under, 1, colors.Of(prop.Type, step), colors.Of(prop.Type, 0), wait + t, hash + (uint)step, height: MathF.Cos(radians) * reach);
+            debris.SpawnCells(under, 1, colors.Of(prop.Type, step), colors.Of(prop.Type, 0), t, hash + (uint)step, height: MathF.Cos(radians) * reach);
         }
     }
 

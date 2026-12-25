@@ -36,9 +36,8 @@ internal sealed class ContactQueue<T>
     }
 
     /// <summary>
-    /// Gets the seconds until the hero's running swing reaches its contact picture: at most
-    /// <see cref="HeroAttackTiming.MaxAnticipationSeconds"/>, and 0 for a blow that is not the hero's own, for a shot, a
-    /// cast or an effect, and once contact has passed.
+    /// Gets the seconds until the hero's running swing reaches its contact picture, and 0 for a blow that is not the
+    /// hero's own, for a shot, a cast or an effect, and once contact has passed.
     /// </summary>
     /// <param name="action">The hero's action.</param>
     /// <param name="ownBlow">Whether the hero dealt the blow.</param>
@@ -51,13 +50,16 @@ internal sealed class ContactQueue<T>
             return 0f;
         }
 
-        float wait = (HeroAttackPose.ImpactFraction(in timing) - action.Progress) * action.DurationSeconds;
-        return Math.Clamp(wait, 0f, HeroAttackTiming.MaxAnticipationSeconds);
+        return MathF.Max(0f, (HeroAttackPose.ImpactFraction(in timing) - action.Progress) * action.DurationSeconds);
     }
 
-    /// <summary>Queues <paramref name="item"/> to be shown in <paramref name="seconds"/>.</summary>
-    public void Add(in T item, float seconds)
+    /// <summary>Queues <paramref name="item"/> to be shown when the swing of <paramref name="action"/> makes contact.</summary>
+    /// <param name="item">What is shown.</param>
+    /// <param name="action">The hero's action as it is drawn this frame.</param>
+    /// <param name="ownBlow">Whether the hero dealt the blow; another's is due at once.</param>
+    public void Add(in T item, in ActionState action, bool ownBlow)
     {
+        float seconds = SecondsUntilContact(in action, ownBlow);
         int slot = 0;
         float soonest = float.MaxValue;
         for (int i = 0; i < Capacity; i++)
@@ -76,21 +78,39 @@ internal sealed class ContactQueue<T>
             }
         }
 
-        _slots[slot] = new Slot { Active = true, Delay = seconds, Item = item };
+        _slots[slot] = new Slot
+        {
+            Active = true,
+            Delay = seconds,
+            Kind = action.Kind,
+            Combo = action.ComboStep,
+            Remaining = action.RemainingSeconds,
+            Item = item,
+        };
     }
 
     /// <summary>Forgets every waiting blow, as on entering another world.</summary>
     public void Clear() => Array.Clear(_slots);
 
-    /// <summary>Lets <paramref name="seconds"/> pass for every waiting blow.</summary>
-    public void Advance(float seconds)
+    /// <summary>
+    /// Reads how far the swing is now. The wait is the swing's own, not a timer's, so nothing is shown before the blade is
+    /// drawn there however long the frames are; a swing that has ended or given way to another releases its blows.
+    /// </summary>
+    /// <param name="action">The hero's action as it is drawn this frame.</param>
+    public void Follow(in ActionState action)
     {
         for (int i = 0; i < Capacity; i++)
         {
-            if (_slots[i].Active)
+            ref Slot slot = ref _slots[i];
+            if (!slot.Active || slot.Delay <= 0f)
             {
-                _slots[i].Delay -= seconds;
+                continue;
             }
+
+            bool sameSwing = action.IsActive && action.Kind == slot.Kind && action.ComboStep == slot.Combo &&
+                action.RemainingSeconds <= slot.Remaining + 1e-4f;
+            slot.Delay = sameSwing ? SecondsUntilContact(in action, ownBlow: true) : 0f;
+            slot.Remaining = action.RemainingSeconds;
         }
     }
 
@@ -111,20 +131,9 @@ internal sealed class ContactQueue<T>
         return false;
     }
 
-    /// <summary>Gets the seconds until the first waiting blow <paramref name="match"/> accepts, or 0 when none waits.</summary>
+    /// <summary>Gets whether a waiting blow <paramref name="match"/> accepts.</summary>
     /// <typeparam name="TState">What the test reads.</typeparam>
-    public float SecondsUntil<TState>(TState state, Func<T, TState, bool> match)
-    {
-        for (int i = 0; i < Capacity; i++)
-        {
-            if (_slots[i].Active && match(_slots[i].Item, state))
-            {
-                return MathF.Max(0f, _slots[i].Delay);
-            }
-        }
-
-        return 0f;
-    }
+    public bool Waits<TState>(TState state, Func<T, TState, bool> match) => this.TryFind(state, match, out _);
 
     /// <summary>Gets the first waiting blow <paramref name="match"/> accepts.</summary>
     /// <typeparam name="TState">What the test reads.</typeparam>
@@ -147,6 +156,9 @@ internal sealed class ContactQueue<T>
     {
         public bool Active;
         public float Delay;
+        public ActionAnimationKind Kind;
+        public byte Combo;
+        public float Remaining;
         public T Item;
     }
 }

@@ -40,13 +40,13 @@ public sealed class DyingMonsterPresentationTests
         ActionState swing = new(ActionAnimationKind.SwordSlash, 0.4f, 0.4f, Vector2.UnitX, 3U, 0);
         StrikeImpactEvent kill = new(1, Wolf, new Vector2(100f, 100f), 50f, 40f, false, IsKilled: true, IsLocalAttacker: true, IsLocalVictim: false);
         scene.Impact.Step(in swing, Vector2.UnitX, [kill], 0f, default);
-        float wait = scene.Impact.SecondsUntilKillShown(Wolf);
-        wait.Should().BeGreaterThan(0f);
+        scene.Impact.IsKillPending(Wolf).Should().BeTrue();
 
         MonsterDeathFrame standing = scene.Die(0f);
 
         (standing.HitFlash, standing.Push, standing.Opacity).Should().Be((0f, 0f, 1f), "it stands until the blow is presented");
-        MonsterDeathFrame struck = scene.Die(wait + 0.001f);
+        Reach(scene, swing);
+        MonsterDeathFrame struck = scene.Die(0.15f);
         (struck.HitFlash, struck.Push).Should().Be((1f, MonsterDeathPose.PushUnits), "its death starts at 0 then");
     }
 
@@ -58,12 +58,12 @@ public sealed class DyingMonsterPresentationTests
         ActionState swing = new(ActionAnimationKind.SwordSlash, 0.4f, 0.4f, Vector2.UnitX, 3U, 0);
         StrikeImpactEvent kill = new(1, Wolf, new Vector2(100f, 100f), 50f, 40f, false, IsKilled: true, IsLocalAttacker: true, IsLocalVictim: false);
         scene.Impact.Step(in swing, Vector2.UnitX, [kill], 0f, default);
-        float wait = scene.Impact.SecondsUntilKillShown(Wolf);
 
         MonsterDeathFrame standing = scene.Die(0.016f);
 
         (standing.HitFlash, standing.Push).Should().Be((0f, 0f), "the blade has not arrived");
-        MonsterDeathFrame struck = scene.Die(0.016f + wait + 0.001f);
+        Reach(scene, swing);
+        MonsterDeathFrame struck = scene.Die(0.15f);
         (struck.HitFlash, struck.Push).Should().Be((1f, MonsterDeathPose.PushUnits));
     }
 
@@ -148,6 +148,13 @@ public sealed class DyingMonsterPresentationTests
 
         loot.IsHeld(early.NetworkId).Should().BeTrue();
         loot.IsHeld(old.NetworkId).Should().BeFalse();
+    }
+
+    // Lets the swing come to its contact picture.
+    private static void Reach(Scene scene, ActionState swing)
+    {
+        ActionState struck = swing with { RemainingSeconds = 0.2f };
+        scene.Impact.Step(in struck, Vector2.UnitX, [], 0f, default);
     }
 
     private sealed class Scene

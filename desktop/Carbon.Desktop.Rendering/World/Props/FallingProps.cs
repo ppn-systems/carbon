@@ -12,6 +12,9 @@ namespace Carbon.Desktop.Rendering.World.Props;
 /// </summary>
 internal sealed class FallingProps
 {
+    /// <summary>The age of a prop that stands until it is released.</summary>
+    public const float Held = -1f;
+
     /// <summary>Props that can be leaving at once.</summary>
     public const int Capacity = 8;
 
@@ -49,7 +52,7 @@ internal sealed class FallingProps
         return (hash & 1u) == 0u ? 1 : -1;
     }
 
-    /// <summary>Starts <paramref name="prop"/> on its way out; a negative <paramref name="age"/> has it stand that long first.</summary>
+    /// <summary>Takes <paramref name="prop"/> to be shown leaving; with <see cref="Held"/> it stands until released.</summary>
     public void Add(in MapProp prop, int tileX, int tileY, PropFallKind kind, int side, float age = 0f)
     {
         if (_count == Capacity)
@@ -67,6 +70,11 @@ internal sealed class FallingProps
     {
         for (int i = _count - 1; i >= 0; i--)
         {
+            if (_props[i].Age < 0f)
+            {
+                continue;
+            }
+
             _props[i] = _props[i] with { Age = _props[i].Age + dt };
 
             // A tree that never got to say it landed is kept until it has.
@@ -75,6 +83,23 @@ internal sealed class FallingProps
                 this.RemoveAt(i);
             }
         }
+    }
+
+    /// <summary>Lets the held prop of a tile go, and gives it.</summary>
+    public bool TryRelease(int tileX, int tileY, out FallingProp prop)
+    {
+        for (int i = 0; i < _count; i++)
+        {
+            if (_props[i].Age < 0f && _props[i].TileX == tileX && _props[i].TileY == tileY)
+            {
+                _props[i] = _props[i] with { Age = 0f };
+                prop = _props[i];
+                return true;
+            }
+        }
+
+        prop = default;
+        return false;
     }
 
     /// <summary>Takes one that has just met the ground; each does so once.</summary>
