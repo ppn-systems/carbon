@@ -168,7 +168,7 @@ public sealed class VillageLookTests : IDisposable
         s_structures.TryGet(kind, out StructureDefinition definition).Should().BeTrue();
         StructureTile tile = definition.CreateTile();
 
-        SmartStructureBaker.Stands(tile).Should().Be(stands);
+        StructureNeighbours.Stands(tile).Should().Be(stands);
     }
 
     [Fact]

@@ -25,19 +25,19 @@ internal static partial class SmartStructureBaker
         ChunkWorld2D world,
         float s)
     {
-        bool hasN = IsWallConnectable(world, wtx, wty - 1);
-        bool hasE = IsWallConnectable(world, wtx + 1, wty);
-        bool hasS = IsWallConnectable(world, wtx, wty + 1);
-        bool hasW = IsWallConnectable(world, wtx - 1, wty);
+        bool hasN = StructureNeighbours.IsWallConnectable(world, wtx, wty - 1);
+        bool hasE = StructureNeighbours.IsWallConnectable(world, wtx + 1, wty);
+        bool hasS = StructureNeighbours.IsWallConnectable(world, wtx, wty + 1);
+        bool hasW = StructureNeighbours.IsWallConnectable(world, wtx - 1, wty);
 
-        SurfaceTarget t = new(builder, null, 255);
+        StructureSurface t = new(builder, null, 255);
         float u = s / 32f;
-        uint h = TileHash(wtx, wty);
+        uint h = TileVariation.TileHash(wtx, wty);
         float topH = hasS ? 32f : 20f;
 
         (ColorRgba top, ColorRgba topAlt, ColorRgba front, ColorRgba frontDark, ColorRgba trim, ColorRgba hi) = WallPalette(wallType);
-        top = VaryColor(top, h, 8);
-        topAlt = VaryColor(topAlt, h ^ 0x9E37U, 8);
+        top = TileVariation.VaryColor(top, h, 8);
+        topAlt = TileVariation.VaryColor(topAlt, h ^ 0x9E37U, 8);
 
         // Exposed drop shadows only on open South & East faces (never between connected wall tiles)
         if (!hasS)
@@ -126,7 +126,7 @@ internal static partial class SmartStructureBaker
     }
 
     private static void BakeWoodWallCrown(
-        in SurfaceTarget t,
+        in StructureSurface t,
         int wtx,
         int wty,
         float x,
@@ -192,7 +192,7 @@ internal static partial class SmartStructureBaker
     }
 
     private static void BakeMasonryWallCrown(
-        in SurfaceTarget t,
+        in StructureSurface t,
         int wtx,
         int wty,
         float x,
@@ -208,8 +208,8 @@ internal static partial class SmartStructureBaker
     {
         float r0H = MathF.Min(8.5f, topH - 1f);
         bool flip = ((wtx + wty) & 1) != 0;
-        ColorRgba b0 = VaryColor(block, h ^ 0x1111U, 10);
-        ColorRgba b1 = VaryColor(block, h ^ 0x2222U, 10);
+        ColorRgba b0 = TileVariation.VaryColor(block, h ^ 0x1111U, 10);
+        ColorRgba b1 = TileVariation.VaryColor(block, h ^ 0x2222U, 10);
 
         if (r0H > 2f)
         {
@@ -248,7 +248,7 @@ internal static partial class SmartStructureBaker
     }
 
     private static void BakeMetalWallCrown(
-        in SurfaceTarget t,
+        in StructureSurface t,
         float x,
         float y,
         float u,

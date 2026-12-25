@@ -16,10 +16,10 @@ internal static partial class SmartStructureBaker
     /// </summary>
     public static bool IsVerticalDoor(ChunkWorld2D world, int wtx, int wty, StructureRotation rotation)
     {
-        bool hasN = IsWallLikeBuildingOrSite(world, wtx, wty - 1);
-        bool hasS = IsWallLikeBuildingOrSite(world, wtx, wty + 1);
-        bool hasE = IsWallLikeBuildingOrSite(world, wtx + 1, wty);
-        bool hasW = IsWallLikeBuildingOrSite(world, wtx - 1, wty);
+        bool hasN = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty - 1);
+        bool hasS = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty + 1);
+        bool hasE = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx + 1, wty);
+        bool hasW = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx - 1, wty);
 
         bool hasNS = hasN && hasS;
         bool hasEW = hasE && hasW;
@@ -58,12 +58,12 @@ internal static partial class SmartStructureBaker
         bool isOpen,
         byte alpha)
     {
-        SurfaceTarget target = new(null, batch, alpha);
+        StructureSurface target = new(null, batch, alpha);
         bool vertical = IsVerticalDoor(world, tileX, tileY, rotation);
-        bool hasN = IsWallLikeBuildingOrSite(world, tileX, tileY - 1);
-        bool hasS = IsWallLikeBuildingOrSite(world, tileX, tileY + 1);
-        bool hasE = IsWallLikeBuildingOrSite(world, tileX + 1, tileY);
-        bool hasW = IsWallLikeBuildingOrSite(world, tileX - 1, tileY);
+        bool hasN = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX, tileY - 1);
+        bool hasS = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX, tileY + 1);
+        bool hasE = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX + 1, tileY);
+        bool hasW = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX - 1, tileY);
         DrawDoorGeometry(in target, tileX * tileSize, tileY * tileSize, tileSize, doorType, vertical, isOpen, rotation, hasN, hasE, hasS, hasW);
     }
 
@@ -79,19 +79,19 @@ internal static partial class SmartStructureBaker
         ChunkWorld2D world,
         float s)
     {
-        SurfaceTarget t = new(builder, null, 255);
+        StructureSurface t = new(builder, null, 255);
         bool vertical = IsVerticalDoor(world, wtx, wty, rotation);
         bool isOpen = structure.DoorState != DoorState.Closed;
-        bool hasN = IsWallLikeBuildingOrSite(world, wtx, wty - 1);
-        bool hasS = IsWallLikeBuildingOrSite(world, wtx, wty + 1);
-        bool hasE = IsWallLikeBuildingOrSite(world, wtx + 1, wty);
-        bool hasW = IsWallLikeBuildingOrSite(world, wtx - 1, wty);
+        bool hasN = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty - 1);
+        bool hasS = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty + 1);
+        bool hasE = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx + 1, wty);
+        bool hasW = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx - 1, wty);
 
         DrawDoorGeometry(in t, x, y, s, structure.Type, vertical, isOpen, rotation, hasN, hasE, hasS, hasW);
     }
 
     private static void DrawDoorGeometry(
-        in SurfaceTarget t,
+        in StructureSurface t,
         float x,
         float y,
         float s,

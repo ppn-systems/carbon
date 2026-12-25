@@ -6,10 +6,8 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Math;
-using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
@@ -29,9 +27,9 @@ internal static partial class SmartStructureBaker
         ChunkWorld2D world,
         float s)
     {
-        SurfaceTarget t = new(builder, null, 255);
+        StructureSurface t = new(builder, null, 255);
         float u = s / 32f;
-        uint h = TileHash(wtx, wty);
+        uint h = TileVariation.TileHash(wtx, wty);
 
         if (floorType == StructureKind.WoodBridge)
         {
@@ -39,10 +37,10 @@ internal static partial class SmartStructureBaker
             return;
         }
 
-        bool hasN = HasFloorContinuity(world, wtx, wty - 1);
-        bool hasE = HasFloorContinuity(world, wtx + 1, wty);
-        bool hasS = HasFloorContinuity(world, wtx, wty + 1);
-        bool hasW = HasFloorContinuity(world, wtx - 1, wty);
+        bool hasN = StructureNeighbours.HasFloorContinuity(world, wtx, wty - 1);
+        bool hasE = StructureNeighbours.HasFloorContinuity(world, wtx + 1, wty);
+        bool hasS = StructureNeighbours.HasFloorContinuity(world, wtx, wty + 1);
+        bool hasW = StructureNeighbours.HasFloorContinuity(world, wtx - 1, wty);
 
         // Exposed drop shadows only outside the floored room perimeter
         if (!hasS)
@@ -66,7 +64,7 @@ internal static partial class SmartStructureBaker
     }
 
     private static void BakeWoodPlankFloor(
-        in SurfaceTarget t,
+        in StructureSurface t,
         int wtx,
         int wty,
         float x,
@@ -90,8 +88,8 @@ internal static partial class SmartStructureBaker
         float plankH = s * 0.25f;
         for (int row = 0; row < 4; row++)
         {
-            uint rowHash = TileHash((wtx * 5) + row, (wty * 7) + row);
-            ColorRgba rowCol = VaryColor((row & 1) == 0 ? baseA : baseB, rowHash, 9);
+            uint rowHash = TileVariation.TileHash((wtx * 5) + row, (wty * 7) + row);
+            ColorRgba rowCol = TileVariation.VaryColor((row & 1) == 0 ? baseA : baseB, rowHash, 9);
             float py = y + (row * plankH);
             t.Rect(x, py, s, plankH, rowCol);
             t.Rect(x, py, s, 0.9f * u, hi);
@@ -185,7 +183,7 @@ internal static partial class SmartStructureBaker
                     continue;
                 }
 
-                uint hash = TileHash(originX + x, originY + y);
+                uint hash = TileVariation.TileHash(originX + x, originY + y);
                 uint pick = hash % 8u;
                 bool wideFits = x + 1 < BlockCells && (taken & (1 << ((y * BlockCells) + x + 1))) == 0;
                 int width = pick < 6u && wideFits ? 2 : 1;
@@ -209,7 +207,7 @@ internal static partial class SmartStructureBaker
     }
 
     private static void BakeStoneFloorTiles(
-        in SurfaceTarget t,
+        in StructureSurface t,
         int wtx,
         int wty,
         float x,
@@ -289,7 +287,7 @@ internal static partial class SmartStructureBaker
     }
 
     // A crack on 6 % of the slabs, and moss where the ground is green (5 %) or wet (18 %), inside the slab's first cell.
-    private static void BakeSlabWear(in SurfaceTarget t, float px, float py, float u, in Slab slab, BiomeKind ground)
+    private static void BakeSlabWear(in StructureSurface t, float px, float py, float u, in Slab slab, BiomeKind ground)
     {
         uint moss = ground == BiomeKind.MistySwamp ? 18u : IsGreen(ground) ? 5u : 0u;
         uint roll = (slab.Hash >> 12) % 100u;
@@ -320,7 +318,7 @@ internal static partial class SmartStructureBaker
 
     // The curb where the paving ends, and grass leaning over it where grass grows beyond.
     private static void BakePavingEdge(
-        in SurfaceTarget t,
+        in StructureSurface t,
         int wtx,
         int wty,
         float x,
@@ -358,22 +356,22 @@ internal static partial class SmartStructureBaker
 
         if (!hasN && IsGrass(world, wtx, wty - 1))
         {
-            BakeTufts(in t, TileHash(wtx, wty * 4), x, y, s, u, 1f, 0f, 0f, 1f);
+            BakeTufts(in t, TileVariation.TileHash(wtx, wty * 4), x, y, s, u, 1f, 0f, 0f, 1f);
         }
 
         if (!hasS && IsGrass(world, wtx, wty + 1))
         {
-            BakeTufts(in t, TileHash(wtx, (wty * 4) + 1), x, y + s, s, u, 1f, 0f, 0f, -1f);
+            BakeTufts(in t, TileVariation.TileHash(wtx, (wty * 4) + 1), x, y + s, s, u, 1f, 0f, 0f, -1f);
         }
 
         if (!hasW && IsGrass(world, wtx - 1, wty))
         {
-            BakeTufts(in t, TileHash(wtx, (wty * 4) + 2), x, y, s, u, 0f, 1f, 1f, 0f);
+            BakeTufts(in t, TileVariation.TileHash(wtx, (wty * 4) + 2), x, y, s, u, 0f, 1f, 1f, 0f);
         }
 
         if (!hasE && IsGrass(world, wtx + 1, wty))
         {
-            BakeTufts(in t, TileHash(wtx, (wty * 4) + 3), x + s, y, s, u, 0f, 1f, -1f, 0f);
+            BakeTufts(in t, TileVariation.TileHash(wtx, (wty * 4) + 3), x + s, y, s, u, 0f, 1f, -1f, 0f);
         }
     }
 
@@ -386,13 +384,13 @@ internal static partial class SmartStructureBaker
     // Grass in clumps along an edge that starts at (x, y) and runs along (ax, ay); (ix, iy) points into the paving.
     // Bare curb of 2 to 5 units, or a longer stretch now and then, then blades of uneven length that reach both over
     // the slab and back over the ground.
-    private static void BakeTufts(in SurfaceTarget t, uint hash, float x, float y, float s, float u, float ax, float ay, float ix, float iy)
+    private static void BakeTufts(in StructureSurface t, uint hash, float x, float y, float s, float u, float ax, float ay, float ix, float iy)
     {
         float end = s / u;
         float at = hash % 4u;
         for (int i = 0; at < end - 3f; i++)
         {
-            uint roll = TileHash((int)(hash >> 3), i);
+            uint roll = TileVariation.TileHash((int)(hash >> 3), i);
             if (roll % 4u == 0u)
             {
                 at += 6f + ((roll >> 4) % 6u);
@@ -417,7 +415,7 @@ internal static partial class SmartStructureBaker
     }
 
     private static void Blade(
-        in SurfaceTarget t,
+        in StructureSurface t,
         float x,
         float y,
         float ax,
@@ -436,48 +434,8 @@ internal static partial class SmartStructureBaker
         t.Rect(MathF.Min(x0, x1), MathF.Min(y0, y1), MathF.Abs(x1 - x0), MathF.Abs(y1 - y0), color);
     }
 
-    private static bool IsBridgeTile(ChunkWorld2D world, int tx, int ty)
-    {
-        if (world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
-            !s.IsDestroyed &&
-            s.Type == StructureKind.WoodBridge)
-        {
-            return true;
-        }
-
-        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
-               rec.FloorBeneath == StructureKind.WoodBridge;
-    }
-
-    private static bool IsBridgeApproach(ChunkWorld2D world, int tx, int ty)
-    {
-        if (HasFloorContinuity(world, tx, ty))
-        {
-            return true;
-        }
-
-        MapTile tile = world.PeekTileAtWorld(tx, ty);
-        return !TerrainSurface.IsWater(tile.Biome) && tile.Biome != BiomeKind.SkyAbyss;
-    }
-
-    private static int CountBridgeSpan(ChunkWorld2D world, int tx, int ty, int dx, int dy)
-    {
-        int count = 0;
-        for (int step = 1; step <= 16; step++)
-        {
-            if (!IsBridgeTile(world, tx + (dx * step), ty + (dy * step)))
-            {
-                break;
-            }
-
-            count++;
-        }
-
-        return count;
-    }
-
     private static void BakeWoodBridge(
-        in SurfaceTarget t,
+        in StructureSurface t,
         int wtx,
         int wty,
         float x,
@@ -487,25 +445,25 @@ internal static partial class SmartStructureBaker
         uint h,
         ChunkWorld2D world)
     {
-        bool bridgeN = IsBridgeTile(world, wtx, wty - 1);
-        bool bridgeS = IsBridgeTile(world, wtx, wty + 1);
-        bool bridgeE = IsBridgeTile(world, wtx + 1, wty);
-        bool bridgeW = IsBridgeTile(world, wtx - 1, wty);
+        bool bridgeN = StructureNeighbours.IsBridgeTile(world, wtx, wty - 1);
+        bool bridgeS = StructureNeighbours.IsBridgeTile(world, wtx, wty + 1);
+        bool bridgeE = StructureNeighbours.IsBridgeTile(world, wtx + 1, wty);
+        bool bridgeW = StructureNeighbours.IsBridgeTile(world, wtx - 1, wty);
 
-        bool hasN = HasBridgeOrFloor(world, wtx, wty - 1);
-        bool hasS = HasBridgeOrFloor(world, wtx, wty + 1);
-        bool hasE = HasBridgeOrFloor(world, wtx + 1, wty);
-        bool hasW = HasBridgeOrFloor(world, wtx - 1, wty);
+        bool hasN = StructureNeighbours.HasBridgeOrFloor(world, wtx, wty - 1);
+        bool hasS = StructureNeighbours.HasBridgeOrFloor(world, wtx, wty + 1);
+        bool hasE = StructureNeighbours.HasBridgeOrFloor(world, wtx + 1, wty);
+        bool hasW = StructureNeighbours.HasBridgeOrFloor(world, wtx - 1, wty);
 
-        int distN = CountBridgeSpan(world, wtx, wty, 0, -1);
-        int distS = CountBridgeSpan(world, wtx, wty, 0, 1);
-        int distW = CountBridgeSpan(world, wtx, wty, -1, 0);
-        int distE = CountBridgeSpan(world, wtx, wty, 1, 0);
+        int distN = StructureNeighbours.CountBridgeSpan(world, wtx, wty, 0, -1);
+        int distS = StructureNeighbours.CountBridgeSpan(world, wtx, wty, 0, 1);
+        int distW = StructureNeighbours.CountBridgeSpan(world, wtx, wty, -1, 0);
+        int distE = StructureNeighbours.CountBridgeSpan(world, wtx, wty, 1, 0);
 
-        int nsApproach = (IsBridgeApproach(world, wtx, wty - distN - 1) ? 1 : 0) +
-                         (IsBridgeApproach(world, wtx, wty + distS + 1) ? 1 : 0);
-        int ewApproach = (IsBridgeApproach(world, wtx - distW - 1, wty) ? 1 : 0) +
-                         (IsBridgeApproach(world, wtx + distE + 1, wty) ? 1 : 0);
+        int nsApproach = (StructureNeighbours.IsBridgeApproach(world, wtx, wty - distN - 1) ? 1 : 0) +
+                         (StructureNeighbours.IsBridgeApproach(world, wtx, wty + distS + 1) ? 1 : 0);
+        int ewApproach = (StructureNeighbours.IsBridgeApproach(world, wtx - distW - 1, wty) ? 1 : 0) +
+                         (StructureNeighbours.IsBridgeApproach(world, wtx + distE + 1, wty) ? 1 : 0);
 
         int spanNS = distN + distS;
         int spanEW = distW + distE;
@@ -517,8 +475,8 @@ internal static partial class SmartStructureBaker
 
         ColorRgba waterShadow = new(0, 0, 0, 48);
         ColorRgba beam = new(96, 64, 34, 255);
-        ColorRgba plankA = VaryColor(new ColorRgba(174, 128, 76, 255), h, 8);
-        ColorRgba plankB = VaryColor(new ColorRgba(152, 108, 62, 255), h ^ 0x51U, 8);
+        ColorRgba plankA = TileVariation.VaryColor(new ColorRgba(174, 128, 76, 255), h, 8);
+        ColorRgba plankB = TileVariation.VaryColor(new ColorRgba(152, 108, 62, 255), h ^ 0x51U, 8);
         ColorRgba plankHi = new(255, 240, 215, 34);
         ColorRgba rail = new(118, 78, 42, 255);
         ColorRgba trim = new(62, 40, 20, 255);

@@ -16,7 +16,7 @@ internal static partial class SmartStructureBaker
     /// <summary>Bakes one half of a seamless paired double chest into <paramref name="builder"/>.</summary>
     public static void BakeDoubleChestHalf(ChunkMeshBuilder builder, float x, float y, float s, ChestHalfKind half)
     {
-        SurfaceTarget target = new(builder, null, 255);
+        StructureSurface target = new(builder, null, 255);
         float u = s / 32f;
 
         switch (half)
@@ -43,7 +43,7 @@ internal static partial class SmartStructureBaker
         }
     }
 
-    private static void BakeHorizontalChestHalf(in SurfaceTarget t, float x, float y, float u, bool isLeft)
+    private static void BakeHorizontalChestHalf(in StructureSurface t, float x, float y, float u, bool isLeft)
     {
         float bodyX = isLeft ? x + (4f * u) : x;
         float bodyW = 28f * u;
@@ -68,7 +68,7 @@ internal static partial class SmartStructureBaker
         }
     }
 
-    private static void BakeVerticalChestHalf(in SurfaceTarget t, float x, float y, float u, bool isTop)
+    private static void BakeVerticalChestHalf(in StructureSurface t, float x, float y, float u, bool isTop)
     {
         float bodyX = x + (4f * u);
         float bodyW = 24f * u;

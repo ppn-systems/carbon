@@ -108,7 +108,7 @@ internal sealed partial class ChunkGeometryBaker : CliffBaker.ISurroundings
             default:
                 // Multi-tile art is drawn once, at its anchor, and so is its shade.
                 bool isAnchor = !hasRecord || (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0);
-                if (isAnchor && !structure.IsDestroyed && SmartStructureBaker.Stands(structure))
+                if (isAnchor && !structure.IsDestroyed && StructureNeighbours.Stands(structure))
                 {
                     (int wide, int high) = Footprint(art, in structure, hasRecord ? (int)record.Rotation : 0);
                     SmartStructureBaker.BakeContactShade(builder, x, y, s, wide, high);
