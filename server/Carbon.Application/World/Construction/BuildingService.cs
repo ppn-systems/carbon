@@ -44,8 +44,8 @@ internal sealed class BuildingService
     private readonly StaminaService _stamina;
     private readonly IWorldClock _clock;
     private readonly WorldPersistenceFlusher _flusher;
-    private readonly IReservedGround _reserved;
-    private readonly ISaplingPlanting _saplings;
+    private readonly ReservedGround _reserved;
+    private readonly SaplingPlanting _saplings;
     private readonly PlayerMaterialSource _playerMaterials;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
@@ -68,8 +68,8 @@ internal sealed class BuildingService
         StaminaService stamina,
         IWorldClock clock,
         WorldPersistenceFlusher flusher,
-        IReservedGround reserved,
-        ISaplingPlanting saplings,
+        ReservedGround reserved,
+        SaplingPlanting saplings,
         PlayerMaterialSource playerMaterials,
         float tileSize,
         ushort tickRate,

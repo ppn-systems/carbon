@@ -39,7 +39,6 @@ services:
       CARBON_DB_PROVIDER: postgres
       CARBON_DB_CONNECTION: Host=postgres;Port=5432;Database=carbon;Username=carbon;Password=${POSTGRES_PASSWORD}
       CARBON_WORLD_SEED: "1337"
-      CARBON_TICK_RATE: "30"
       CARBON_TCP_PORT: "57207"
       CARBON_UDP_PORT: "57208"
       CARBON_WS_HOST: "+"

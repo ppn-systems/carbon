@@ -77,6 +77,7 @@ internal sealed class PlayerActionService
     private readonly IPlayerActionContext _host;
     private readonly IGameplayEntropy _entropy;
     private readonly EquipmentWearService _wear;
+    private readonly IWornGear _gear;
     private readonly PlayerActs _acts;
     private readonly StatusEffectService? _statusEffects;
     private readonly Func<Carbon.Progression.Config.ProgressionConfig> _progression;
@@ -101,6 +102,7 @@ internal sealed class PlayerActionService
         IPlayerActionContext host,
         IGameplayEntropy entropy,
         EquipmentWearService wear,
+        IWornGear gear,
         PlayerActs acts,
         StatusEffectService? statusEffects = null,
         Func<Carbon.Progression.Config.ProgressionConfig>? progression = null)
@@ -121,6 +123,7 @@ internal sealed class PlayerActionService
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _wear = wear ?? throw new ArgumentNullException(nameof(wear));
+        _gear = gear ?? throw new ArgumentNullException(nameof(gear));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _statusEffects = statusEffects;
         _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
@@ -203,8 +206,8 @@ internal sealed class PlayerActionService
         {
             byte tier = _inventory.ResolveHarvestTier(state.Inventory, state.PendingAttackAbility);
             state.Session = state.Session with { SelectedHotbarSlot = state.PendingAttackAbility, SelectedHarvestTier = tier };
-            _host.RecomputeDerivedStats(state);
-            _host.BroadcastEquipment(state);
+            _gear.RecomputeDerivedStats(state);
+            _gear.BroadcastEquipment(state);
             state.IsStatsDirty = true;
             _host.MarkDirty(state, inventoryChanged: false);
         }
@@ -469,7 +472,17 @@ internal sealed class PlayerActionService
             hitCount = 1;
         }
 
-        return hitCount;
+        // What cannot be struck is left out before the swing decides what it strikes and what it costs.
+        int reachable = 0;
+        for (int i = 0; i < hitCount; i++)
+        {
+            if (_combat.CanReach(attackerPos, _hitScratch[i]))
+            {
+                _hitScratch[reachable++] = _hitScratch[i];
+            }
+        }
+
+        return reachable;
     }
 
     /// <summary>Gets how many players of the other side a fighter's swing reaches.</summary>
@@ -519,12 +532,12 @@ internal sealed class PlayerActionService
     // The arc test of a swing; the explicit click counts in reach, as on monsters.
     private bool IsReached(PlayerState state, PlayerState opponent, Vector2 origin, float radius, ReadOnlySpan<Entity> inArc)
     {
-        if (opponent.Bout is not { IsFighting: true })
+        Entity target = opponent.Entity;
+        if (opponent.Bout is not { IsFighting: true } || !_combat.CanReach(origin, target))
         {
             return false;
         }
 
-        Entity target = opponent.Entity;
         for (int i = 0; i < inArc.Length; i++)
         {
             if (inArc[i] == target)
@@ -838,7 +851,7 @@ internal sealed class PlayerActionService
             _ = state.Progression.TryAutoAssignSkill(skillId);
         }
 
-        _host.RecomputeDerivedStats(state);
+        _gear.RecomputeDerivedStats(state);
         state.IsStatsDirty = true;
 
         _host.RecordItemDiscovered(state, def.Id);
@@ -905,7 +918,9 @@ internal sealed class PlayerActionService
 
         _ = state.TrySpendMana(manaCost);
         state.IsStatsDirty = true;
-        _host.EndProtection(state); // A press that casts nothing keeps it (ADR-124 D3).
+        // A skill that is cast stands the player up and gives up protection; a press that casts nothing does neither (ADR-124 D3).
+        _host.Wake(state);
+        _host.EndProtection(state);
         this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
         uint castLockTicks = (uint)Math.Max(1, MathF.Ceiling(spec.CastLockSeconds * _tickRate));
         this.StartCooldown(state.Entity, ActionLockAbilityId, castLockTicks);

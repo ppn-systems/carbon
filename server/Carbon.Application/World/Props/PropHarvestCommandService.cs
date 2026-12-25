@@ -41,7 +41,7 @@ internal sealed class PropHarvestCommandService
     private readonly IWorldOutboundSink _sink;
     private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
-    private readonly IPlayerVehicles _riders;
+    private readonly PlayerVehicles _riders;
     private readonly ushort _tickRate;
     private readonly bool _isForbidden;
 
@@ -60,7 +60,7 @@ internal sealed class PropHarvestCommandService
         IWorldOutboundSink sink,
         WorldTables tables,
         IWorldClock clock,
-        IPlayerVehicles riders,
+        PlayerVehicles riders,
         ushort tickRate,
         bool isForbidden)
     {

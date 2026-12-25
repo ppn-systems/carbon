@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using Carbon.Creatures.Definitions;
@@ -9,7 +10,7 @@ namespace Carbon.BalanceSim;
 /// <summary>The minions a boss calls during an arena fight, which the room cannot be cleared without killing.</summary>
 internal static class BossSummons
 {
-    private const double TickRate = 30d;
+    private const double TickRate = FixedTickClock.WorldTickRate;
 
     /// <summary>Minions of each species a fight of <paramref name="bossSeconds"/> leaves to kill.</summary>
     public static IReadOnlyList<(string MonsterId, int Count)> Called(MonsterDefinition boss, double bossSeconds)

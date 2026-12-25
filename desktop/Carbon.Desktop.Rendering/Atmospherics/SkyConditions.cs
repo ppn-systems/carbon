@@ -1,0 +1,27 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
+
+namespace Carbon.Desktop.Rendering.Atmospherics;
+
+/// <summary>What <see cref="SkyLightRule"/> turns into light.</summary>
+/// <param name="Kind">The kind of world: a dungeon has no sky.</param>
+/// <param name="Hour">Hour of day, 0..24.</param>
+/// <param name="Moon">The lunar phase.</param>
+/// <param name="NightEvent">The special night event.</param>
+/// <param name="NightEventPhase">Its lifecycle phase.</param>
+/// <param name="Rain">How hard it rains, 0..1.</param>
+/// <param name="Thunder">Whether a thunderstorm is overhead.</param>
+/// <param name="Flash">The lightning flash as the player is shown it, 0..1.</param>
+/// <param name="NightVision">Whether the local player sees in the dark.</param>
+internal readonly record struct SkyConditions(
+    WorldKind Kind,
+    float Hour,
+    MoonPhase Moon,
+    NightEventKind NightEvent,
+    NightEventPhase NightEventPhase,
+    float Rain,
+    bool Thunder,
+    float Flash,
+    bool NightVision);

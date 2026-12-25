@@ -1,87 +1,58 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Rendering.Effects.Forge;
+using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Rendering.Effects;
 
 /// <summary>
-/// The hammer-on-anvil animation of the forge window (ADR-024). While the server rolls, the hammer charges up with three
-/// spark-throwing strikes. When the server result arrives (<c>IWorldReadModel.ForgeResultSerial</c>) the final strike
-/// plays that outcome: a golden glow burst (success), a dull clank (no change), cracks and a red flash (downgrade), or
-/// shatter shards (destroyed). It only displays results; it never decides them. Particles are computed from time and a
-/// fixed hash, so drawing allocates nothing.
+/// The forge window's stage (ADR-024): the hammer charges over the item while the server rolls, and when its answer
+/// arrives the last blow plays that outcome. It only displays answers; it never decides them. It keeps the beat
+/// (<see cref="SmithTimeline{TResult}"/>), raises its sounds and hands each frame to the painters in
+/// <c>Effects/Forge</c>. Drawing allocates nothing.
 /// </summary>
 public sealed class ForgeEnhancementVfx
 {
-    /// <summary>Seconds of one hammer swing during the charge-up.</summary>
-    public const float StrikePeriod = 0.3f;
-
     /// <summary>Minimum charge-up before the outcome plays (three strikes).</summary>
-    public const float ChargeDuration = StrikePeriod * 3f;
+    public const float ChargeDuration = SmithTimeline<EnhancementOutcome>.WorkDuration;
 
     /// <summary>Seconds the outcome effect lasts.</summary>
     public const float OutcomeDuration = 1.6f;
 
-    private const float MaxWait = 6f;
-    private const float SparkLife = 0.38f;
-    private const float Gravity = 300f;
-    private const float RaisedAngle = 4.4f;
-    private const float StrikeAngle = 3.24f;
-    private const float RestAngle = 4.0f;
-
-    private static readonly ColorRgba s_gold = new(253, 224, 71, 255);
-    private static readonly ColorRgba s_spark = new(255, 196, 64, 255);
-    private static readonly ColorRgba s_ember = new(249, 115, 22, 255);
-    private static readonly ColorRgba s_dull = new(148, 163, 184, 255);
-    private static readonly ColorRgba s_red = new(239, 68, 68, 255);
-    private static readonly ColorRgba s_crack = new(24, 10, 10, 255);
-    private static readonly ColorRgba s_steel = new(203, 213, 225, 255);
-    private static readonly ColorRgba s_handle = new(120, 72, 36, 255);
-
-    private Phase _phase;
-    private float _time;
-    private EnhancementOutcome _outcome;
-    private EnhancementOutcome _pending;
-    private bool _hasPending;
-    private uint _seenSerial;
-    private bool _serialSeen;
-    private bool _frozen;
-
-    private enum Phase : byte
-    {
-        Idle = 0,
-        Charging = 1,
-        Outcome = 2,
-    }
+    private readonly SmithTimeline<EnhancementOutcome> _timeline = new(OutcomeDuration);
+    private readonly StageItem _item = new();
+    private readonly StageItem _turned = new();
+    private byte _level;
+    private EnchantGlow _glow;
 
     /// <summary>Raised on every sound beat (charge start, each strike, the outcome).</summary>
     public event Action<ForgeSfxCue>? SfxCue;
 
     /// <summary>Gets whether the hammer is charging or an outcome is playing.</summary>
-    public bool IsActive => _phase != Phase.Idle;
+    public bool IsActive => _timeline.Phase != SmithPhase.Idle;
 
-    /// <summary>Gets whether the item icon must be hidden (it shattered).</summary>
-    public bool HidesItem => _phase == Phase.Outcome && _outcome == EnhancementOutcome.Destroyed && _time > 0.04f;
+    /// <summary>Gets whether the item has broken and is no longer whole on the anvil.</summary>
+    public bool HidesItem => this.PlayingOutcome == EnhancementOutcome.Destroyed && _timeline.Time > BrokenPainter.BreaksAt;
 
     /// <summary>Gets whether the effect is a screenshot preview rather than a server result.</summary>
-    public bool IsPreview { get; private set; }
+    public bool IsPreview => _timeline.IsPreview;
 
     /// <summary>Gets the outcome being played, or <see cref="EnhancementOutcome.None"/>.</summary>
-    public EnhancementOutcome PlayingOutcome => _phase == Phase.Outcome ? _outcome : EnhancementOutcome.None;
+    public EnhancementOutcome PlayingOutcome => _timeline.Phase == SmithPhase.Resolved ? _timeline.Result : EnhancementOutcome.None;
+
+    /// <summary>Gets whether a success has turned far enough for its new level to stand on the stage.</summary>
+    public bool ShowsNewLevel => this.PlayingOutcome == EnhancementOutcome.Success && _timeline.Time >= 0.3f;
 
     /// <summary>Starts the charge-up when the client sends an attempt.</summary>
     public void BeginCharge()
     {
-        _phase = Phase.Charging;
-        _time = 0f;
-        _hasPending = false;
-        _frozen = false;
-        this.IsPreview = false;
+        _timeline.Begin();
         this.SfxCue?.Invoke(ForgeSfxCue.ChargeStart);
     }
 
@@ -93,15 +64,8 @@ public sealed class ForgeEnhancementVfx
     /// <param name="outcome">Outcome to show, or none for the charge-up.</param>
     /// <param name="seconds">Time into the phase.</param>
     /// <param name="freeze">Whether time stays fixed.</param>
-    public void Preview(EnhancementOutcome outcome, float seconds, bool freeze)
-    {
-        _phase = outcome == EnhancementOutcome.None ? Phase.Charging : Phase.Outcome;
-        _outcome = outcome;
-        _time = MathF.Max(0f, seconds);
-        _frozen = freeze;
-        _hasPending = false;
-        this.IsPreview = true;
-    }
+    public void Preview(EnhancementOutcome outcome, float seconds, bool freeze) =>
+        _timeline.Preview(outcome == EnhancementOutcome.None ? SmithPhase.Working : SmithPhase.Resolved, outcome, seconds, freeze);
 
     /// <summary>Advances the effect and picks up a new server result.</summary>
     /// <param name="dt">Frame seconds.</param>
@@ -109,361 +73,139 @@ public sealed class ForgeEnhancementVfx
     /// <param name="latestOutcome">The session's latest forge outcome.</param>
     public void Update(float dt, uint resultSerial, EnhancementOutcome latestOutcome)
     {
-        if (!_serialSeen)
+        SmithBeats beats = _timeline.Update(dt, resultSerial, latestOutcome, playUnasked: true);
+        if ((beats & SmithBeats.Blow) != 0)
         {
-            _seenSerial = resultSerial;
-            _serialSeen = true;
-        }
-        else if (resultSerial != _seenSerial)
-        {
-            _seenSerial = resultSerial;
-            if (_phase == Phase.Charging && _time < ChargeDuration)
-            {
-                _pending = latestOutcome;
-                _hasPending = true;
-            }
-            else
-            {
-                this.StartOutcome(latestOutcome);
-            }
+            this.SfxCue?.Invoke(ForgeSfxCue.HammerStrike);
         }
 
-        if (_frozen || _phase == Phase.Idle)
+        if ((beats & SmithBeats.Resolved) != 0)
         {
-            return;
-        }
-
-        float previous = _time;
-        _time += MathF.Max(0f, dt);
-        if (_phase == Phase.Charging)
-        {
-            if ((int)(_time / StrikePeriod) > (int)(previous / StrikePeriod))
+            this.SfxCue?.Invoke(ForgeSfxCue.HammerStrike);
+            this.SfxCue?.Invoke(_timeline.Result switch
             {
-                this.SfxCue?.Invoke(ForgeSfxCue.HammerStrike);
-            }
-
-            if (_hasPending && _time >= ChargeDuration)
-            {
-                this.StartOutcome(_pending);
-            }
-            else if (_time > MaxWait)
-            {
-                _phase = Phase.Idle;
-            }
-        }
-        else if (_time >= OutcomeDuration)
-        {
-            _phase = Phase.Idle;
+                EnhancementOutcome.Success => ForgeSfxCue.SuccessChime,
+                EnhancementOutcome.Downgrade => ForgeSfxCue.Crack,
+                EnhancementOutcome.Destroyed => ForgeSfxCue.Shatter,
+                EnhancementOutcome.NoChange or EnhancementOutcome.None => ForgeSfxCue.DullClank,
+                _ => ForgeSfxCue.DullClank,
+            });
         }
     }
 
-    /// <summary>Returns the item icon offset (shake on a failure, a dip on each strike).</summary>
-    /// <returns>Offset in pixels.</returns>
-    public Vector2 GetItemOffset()
-    {
-        if (_phase == Phase.Charging)
-        {
-            float age = _time % StrikePeriod;
-            return age < 0.08f && _time >= StrikePeriod ? new Vector2(0f, 2f * (1f - (age / 0.08f))) : Vector2.Zero;
-        }
-
-        if (_phase == Phase.Outcome && _time < 0.45f &&
-            _outcome is EnhancementOutcome.NoChange or EnhancementOutcome.Downgrade)
-        {
-            float amp = (_outcome == EnhancementOutcome.Downgrade ? 4f : 2.5f) * (1f - (_time / 0.45f));
-            return new Vector2(MathF.Sin(_time * 70f) * amp, 0f);
-        }
-
-        return Vector2.Zero;
-    }
-
-    /// <summary>Draws what goes behind the item: charge glow, success burst, red flash.</summary>
-    /// <param name="batch">Geometry batch.</param>
-    /// <param name="center">Item center on screen.</param>
-    /// <param name="stage">The anvil stage box (flash area).</param>
-    public void DrawBehind(GeometryBatch batch, Vector2 center, RectangleF stage)
+    /// <summary>Draws the whole stage: the smithy, the anvil, the item and what the hammer does to it.</summary>
+    internal void Draw(GeometryBatch batch, in SmithStageFrame frame)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        if (_phase == Phase.Charging)
+
+        // While the work plays the bag may already hold the answer's level: the stage keeps the one it started from.
+        if (!this.IsActive || _timeline.IsPreview)
         {
-            float p = MathF.Min(1f, _time / ChargeDuration);
-            float pulse = 0.85f + (0.15f * MathF.Sin(_time * 18f));
-            batch.FillCircle(center, (14f + (14f * p)) * pulse, s_ember.WithAlpha((byte)(40 + (int)(110 * p))), 28);
-            batch.FillCircle(center, (8f + (8f * p)) * pulse, s_gold.WithAlpha((byte)(30 + (int)(120 * p))), 24);
+            _level = frame.Level;
+            _glow = frame.Glow;
+        }
+
+        _item.Show(frame.Item, _level);
+        float time = _timeline.Time;
+        EnhancementOutcome outcome = this.PlayingOutcome;
+        StageStyle style = frame.Style;
+        HammerBeat beat = _timeline.Phase switch
+        {
+            SmithPhase.Working => HammerChoreography.Charge(time, in style),
+            SmithPhase.Resolved => HammerChoreography.Outcome(time, outcome, in style),
+            SmithPhase.Idle => HammerBeat.Rest,
+            _ => HammerBeat.Rest,
+        };
+
+        bool turned = (outcome == EnhancementOutcome.Success && time >= SuccessPainter.TurnsAt)
+            || (outcome == EnhancementOutcome.Downgrade && time >= DowngradePainter.TurnsAt);
+        ColorRgba rim = StageItem.RimOf(turned ? LevelAfter(outcome, _level) : _level, _glow, frame.Time, in style);
+        SmithScene scene = SmithStage.Set(batch, in frame, _item.Cells, in beat, time, this.LightColour(), rim);
+        this.PaintItem(in scene, outcome);
+        scene.PaintHammer(beat.Pose);
+        this.PaintOver(in scene, outcome);
+    }
+
+    /// <summary>The level <paramref name="outcome"/> leaves an item of <paramref name="level"/> at.</summary>
+    internal static byte LevelAfter(EnhancementOutcome outcome, byte level) => outcome switch
+    {
+        EnhancementOutcome.Success => (byte)Math.Min(level + 1, byte.MaxValue),
+        EnhancementOutcome.Downgrade => (byte)Math.Max(level - 1, 0),
+        EnhancementOutcome.NoChange or EnhancementOutcome.Destroyed or EnhancementOutcome.None => level,
+        _ => level,
+    };
+
+    // The forge's fire, until a success reaches +10: then the light takes the colour of the item's new sheen.
+    private ColorRgba LightColour()
+    {
+        byte after = LevelAfter(this.PlayingOutcome, _level);
+        return this.PlayingOutcome == EnhancementOutcome.Success && after >= EnhancementTierStyles.MaxLevel
+            ? SmithMath.Blend(ForgePalette.Fire, EnhancementTierStyles.Get(after).Accent, SmithMath.Share(_timeline.Time, 0.2f, 0.6f))
+            : ForgePalette.Fire;
+    }
+
+    private void PaintItem(in SmithScene scene, EnhancementOutcome outcome)
+    {
+        switch (_timeline.Phase)
+        {
+            case SmithPhase.Working:
+                ChargePainter.Paint(in scene);
+                break;
+            case SmithPhase.Resolved:
+                switch (outcome)
+                {
+                    case EnhancementOutcome.Success:
+                        _turned.Show(_item.Art, LevelAfter(outcome, _level));
+                        SuccessPainter.Paint(in scene, _turned.Cells);
+                        break;
+                    case EnhancementOutcome.Downgrade:
+                        _turned.Show(_item.Art, LevelAfter(outcome, _level));
+                        DowngradePainter.Paint(in scene, _item.Crack, _turned.Cells);
+                        break;
+                    case EnhancementOutcome.Destroyed:
+                        BrokenPainter.Paint(in scene, _item.Pieces);
+                        break;
+                    case EnhancementOutcome.NoChange:
+                    case EnhancementOutcome.None:
+                    default:
+                        NoChangePainter.Paint(in scene);
+                        break;
+                }
+
+                break;
+            case SmithPhase.Idle:
+            default:
+                scene.PaintItem(default(PlainShade));
+                break;
+        }
+    }
+
+    private void PaintOver(in SmithScene scene, EnhancementOutcome outcome)
+    {
+        if (_timeline.Phase == SmithPhase.Working)
+        {
+            ChargePainter.PaintSparks(in scene);
             return;
         }
 
-        if (_phase != Phase.Outcome)
-        {
-            return;
-        }
-
-        float t = _time;
-        switch (_outcome)
+        switch (outcome)
         {
             case EnhancementOutcome.Success:
-                {
-                    float e = EaseOut(MathF.Min(1f, t / 0.6f));
-                    float fade = 1f - MathF.Min(1f, t / OutcomeDuration);
-                    batch.FillCircle(center, 18f + (30f * e), s_gold.WithAlpha((byte)(150 * fade)), 36);
-                    batch.FillCircle(center, 10f + (12f * e), new ColorRgba(255, 251, 235, 255).WithAlpha((byte)(200 * fade)), 28);
-                    for (int i = 0; i < 12; i++)
-                    {
-                        float a = (i * (MathF.Tau / 12f)) + (t * 0.8f);
-                        Vector2 dir = new(MathF.Cos(a), MathF.Sin(a));
-                        float inner = 12f + (8f * e);
-                        float outer = inner + 10f + (30f * e * (0.6f + (0.4f * Hash(i))));
-                        batch.DrawLine(center + (dir * inner), center + (dir * outer), s_gold.WithAlpha((byte)(210 * fade)), 2.5f);
-                    }
-
-                    break;
-                }
-
-            case EnhancementOutcome.Downgrade:
-                {
-                    float flash = MathF.Max(0f, 1f - (t / 0.55f));
-                    batch.FillRectangle(stage, s_red.WithAlpha((byte)(170 * flash)));
-                    break;
-                }
-
-            case EnhancementOutcome.Destroyed:
-                {
-                    float flash = MathF.Max(0f, 1f - (t / 0.7f));
-                    batch.FillRectangle(stage, new ColorRgba(127, 29, 29, 255).WithAlpha((byte)(190 * flash)));
-                    float burst = MathF.Max(0f, 1f - (t / 0.22f));
-                    batch.FillCircle(center, 8f + (26f * EaseOut(MathF.Min(1f, t / 0.22f))), new ColorRgba(254, 226, 226, 255).WithAlpha((byte)(230 * burst)), 32);
-                    break;
-                }
-
+                SparkPainter.Paint(in scene, scene.Time, 101, 14, 1.15f, ForgePalette.FireCore, ForgePalette.Gold);
+                SuccessPainter.PaintRain(in scene);
+                break;
             case EnhancementOutcome.NoChange:
+                NoChangePainter.PaintOver(in scene);
+                break;
+            case EnhancementOutcome.Downgrade:
+                DowngradePainter.PaintOver(in scene);
+                break;
+            case EnhancementOutcome.Destroyed:
+                BrokenPainter.PaintOver(in scene);
+                break;
             case EnhancementOutcome.None:
             default:
                 break;
         }
     }
-
-    /// <summary>Draws the hammer, sparks and outcome particles in front of the item.</summary>
-    /// <param name="batch">Geometry batch.</param>
-    /// <param name="center">Item center on screen.</param>
-    /// <param name="itemAccent">Accent color of the item (shard tint).</param>
-    public void DrawFront(GeometryBatch batch, Vector2 center, ColorRgba itemAccent)
-    {
-        ArgumentNullException.ThrowIfNull(batch);
-        Vector2 impact = center + new Vector2(4f, -16f);
-        if (_phase == Phase.Charging)
-        {
-            int strikes = (int)(_time / StrikePeriod);
-            if (strikes > 0)
-            {
-                DrawSparks(batch, impact, _time - (strikes * StrikePeriod), seed: strikes * 17, count: 9, speed: 1f, s_spark);
-            }
-        }
-        else if (_phase == Phase.Outcome)
-        {
-            this.DrawOutcomeFront(batch, center, impact, itemAccent);
-        }
-
-        DrawHammer(batch, center, this.HammerAngle());
-    }
-
-    private void DrawOutcomeFront(GeometryBatch batch, Vector2 center, Vector2 impact, ColorRgba itemAccent)
-    {
-        float t = _time;
-        float fade = 1f - MathF.Min(1f, t / OutcomeDuration);
-        switch (_outcome)
-        {
-            case EnhancementOutcome.Success:
-                DrawSparks(batch, impact, t, seed: 101, count: 14, speed: 1.35f, s_gold);
-                batch.DrawCircle(center, 12f + (40f * EaseOut(MathF.Min(1f, t / 0.8f))), s_gold.WithAlpha((byte)(230 * fade)), 40, 3f);
-                for (int i = 0; i < 16; i++)
-                {
-                    float life = (t * 0.9f) + Hash(i + 40);
-                    float k = life - MathF.Floor(life);
-                    Vector2 pos = center + new Vector2(((Hash(i + 60) - 0.5f) * 56f) + (MathF.Sin((t * 4f) + i) * 4f), 18f - (k * 70f));
-                    batch.FillCircle(pos, 1.6f + (Hash(i + 80) * 1.6f), (i % 3 == 0 ? new ColorRgba(255, 255, 255, 255) : s_gold).WithAlpha((byte)(240 * fade * (1f - k))), 8);
-                }
-
-                break;
-
-            case EnhancementOutcome.NoChange:
-                DrawSparks(batch, impact, t, seed: 202, count: 5, speed: 0.55f, s_dull);
-                batch.DrawCircle(impact, 6f + (20f * EaseOut(MathF.Min(1f, t / 0.35f))), s_dull.WithAlpha((byte)(200 * MathF.Max(0f, 1f - (t / 0.5f)))), 24, 2f);
-                for (int i = 0; i < 6; i++)
-                {
-                    float a = MathF.PI + (i * (MathF.PI / 5f));
-                    Vector2 pos = impact + (new Vector2(MathF.Cos(a), MathF.Sin(a) * 0.4f) * (8f + (26f * EaseOut(MathF.Min(1f, t / 0.9f)))));
-                    batch.FillCircle(pos, 3f + (5f * MathF.Min(1f, t / 0.9f)), new ColorRgba(100, 116, 139, 255).WithAlpha((byte)(120 * fade)), 12);
-                }
-
-                break;
-
-            case EnhancementOutcome.Downgrade:
-                DrawSparks(batch, impact, t, seed: 303, count: 10, speed: 1f, s_red);
-                DrawCracks(batch, center, MathF.Min(1f, t / 0.3f), (byte)(255 * MathF.Min(1f, fade * 1.6f)));
-                break;
-
-            case EnhancementOutcome.Destroyed:
-                DrawShards(batch, center, t, itemAccent, fade);
-                break;
-
-            case EnhancementOutcome.None:
-            default:
-                break;
-        }
-    }
-
-    private float HammerAngle()
-    {
-        if (_phase == Phase.Charging)
-        {
-            float u = _time % StrikePeriod / StrikePeriod;
-            return u < 0.7f
-                ? float.Lerp(StrikeAngle, RaisedAngle, EaseOut(u / 0.7f))
-                : float.Lerp(RaisedAngle, StrikeAngle, (u - 0.7f) / 0.3f);
-        }
-
-        if (_phase == Phase.Outcome)
-        {
-            if (_time < 0.12f)
-            {
-                return StrikeAngle;
-            }
-
-            float back = MathF.Min(1f, (_time - 0.12f) / 0.45f);
-            float bounce = _outcome == EnhancementOutcome.NoChange ? MathF.Sin(back * MathF.PI) * 0.35f : 0f;
-            return float.Lerp(StrikeAngle, RestAngle, EaseOut(back)) + bounce;
-        }
-
-        return RestAngle;
-    }
-
-    private void StartOutcome(EnhancementOutcome outcome)
-    {
-        _phase = Phase.Outcome;
-        _outcome = outcome;
-        _time = 0f;
-        _hasPending = false;
-        this.SfxCue?.Invoke(ForgeSfxCue.HammerStrike);
-        this.SfxCue?.Invoke(outcome switch
-        {
-            EnhancementOutcome.Success => ForgeSfxCue.SuccessChime,
-            EnhancementOutcome.Downgrade => ForgeSfxCue.Crack,
-            EnhancementOutcome.Destroyed => ForgeSfxCue.Shatter,
-            EnhancementOutcome.NoChange or EnhancementOutcome.None => ForgeSfxCue.DullClank,
-            _ => ForgeSfxCue.DullClank,
-        });
-    }
-
-    /// <summary>Draws the forge hammer pivoting beside <paramref name="center"/> (shared with <see cref="RepairVfx"/>).</summary>
-    internal static void DrawHammer(GeometryBatch batch, Vector2 center, float angle)
-    {
-        Vector2 pivot = center + new Vector2(46f, -14f);
-        Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
-        Vector2 head = pivot + (dir * 42f);
-        Vector2 perp = new(-dir.Y, dir.X);
-        batch.DrawLine(pivot - (dir * 6f), head, new ColorRgba(30, 16, 8, 255), 5.5f);
-        batch.DrawLine(pivot - (dir * 6f), head, s_handle, 3.5f);
-
-        Span<Vector2> quad =
-        [
-            head + (perp * 8f) - (dir * 5f),
-            head + (perp * 8f) + (dir * 5f),
-            head - (perp * 9f) + (dir * 5f),
-            head - (perp * 9f) - (dir * 5f),
-        ];
-        batch.FillConvexPolygon(quad, s_steel);
-        for (int i = 0; i < 4; i++)
-        {
-            batch.DrawLine(quad[i], quad[(i + 1) % 4], new ColorRgba(15, 23, 42, 255), 1.2f);
-        }
-
-        batch.DrawLine(quad[0] + (dir * 1.5f), quad[1] - (dir * 1.5f), new ColorRgba(248, 250, 252, 255), 1.2f);
-    }
-
-    /// <summary>Draws one burst of falling sparks <paramref name="age"/> seconds after a strike (shared with <see cref="RepairVfx"/>).</summary>
-    internal static void DrawSparks(GeometryBatch batch, Vector2 origin, float age, int seed, int count, float speed, ColorRgba color)
-    {
-        if (age < 0f || age > SparkLife * 1.6f)
-        {
-            return;
-        }
-
-        for (int i = 0; i < count; i++)
-        {
-            float life = SparkLife * (0.7f + (0.6f * Hash(seed + (i * 3))));
-            if (age > life)
-            {
-                continue;
-            }
-
-            float a = (-MathF.PI / 2f) + ((Hash(seed + (i * 3) + 1) - 0.5f) * 2.6f);
-            float v = (70f + (110f * Hash(seed + (i * 3) + 2))) * speed;
-            Vector2 vel = new(MathF.Cos(a) * v, (MathF.Sin(a) * v) + (Gravity * age));
-            Vector2 pos = origin + new Vector2(MathF.Cos(a) * v * age, (MathF.Sin(a) * v * age) + (0.5f * Gravity * age * age));
-            float k = 1f - (age / life);
-            batch.DrawLine(pos, pos - (vel * 0.025f), (i % 2 == 0 ? color : s_ember).WithAlpha((byte)(255 * k)), 2f);
-        }
-    }
-
-    private static void DrawCracks(GeometryBatch batch, Vector2 center, float grow, byte alpha)
-    {
-        // Three jagged cracks across the item, revealed segment by segment.
-        for (int c = 0; c < 3; c++)
-        {
-            float a = -1.9f + (c * 1.55f) + (Hash(c + 7) * 0.4f);
-            Vector2 p = center + new Vector2(-1f, -2f);
-            for (int s = 0; s < 4; s++)
-            {
-                float segStart = s / 4f;
-                if (grow <= segStart)
-                {
-                    break;
-                }
-
-                float len = (8f + (4f * Hash((c * 9) + s))) * MathF.Min(1f, (grow - segStart) * 4f);
-                a += (Hash((c * 13) + s + 3) - 0.5f) * 1.2f;
-                Vector2 q = p + (new Vector2(MathF.Cos(a), MathF.Sin(a)) * len);
-                batch.DrawLine(p, q, new ColorRgba(255, 237, 213, 255).WithAlpha(alpha), 4.6f);
-                batch.DrawLine(p, q, s_crack.WithAlpha(alpha), 2.2f);
-                p = q;
-            }
-        }
-    }
-
-    private static void DrawShards(GeometryBatch batch, Vector2 center, float t, ColorRgba accent, float fade)
-    {
-        for (int i = 0; i < 18; i++)
-        {
-            float a = (i * (MathF.Tau / 18f)) + ((Hash(i + 200) - 0.5f) * 0.5f);
-            float v = 60f + (90f * Hash(i + 220));
-            Vector2 pos = center + new Vector2(MathF.Cos(a) * v * t, (MathF.Sin(a) * v * t) - (40f * t) + (0.5f * Gravity * t * t));
-            float spin = (Hash(i + 240) - 0.5f) * 18f * t;
-            float size = 5f + (6f * Hash(i + 260));
-            Vector2 d0 = new(MathF.Cos(spin), MathF.Sin(spin));
-            Vector2 d1 = new(MathF.Cos(spin + 2.3f), MathF.Sin(spin + 2.3f));
-            Vector2 d2 = new(MathF.Cos(spin + 4.1f), MathF.Sin(spin + 4.1f));
-            ColorRgba tint = i % 3 == 0 ? accent : (i % 3 == 1 ? s_steel : new ColorRgba(100, 116, 139, 255));
-            byte shardAlpha = (byte)(255 * MathF.Min(1f, fade * 1.5f));
-            Vector2 a0 = pos + (d0 * size);
-            Vector2 a1 = pos + (d1 * size * 0.8f);
-            Vector2 a2 = pos + (d2 * size * 0.6f);
-            batch.FillTriangle(a0, a1, a2, tint.WithAlpha(shardAlpha));
-            batch.DrawLine(a0, a1, new ColorRgba(248, 250, 252, 255).WithAlpha(shardAlpha), 1f);
-        }
-
-        for (int i = 0; i < 5; i++)
-        {
-            float k = MathF.Min(1f, t / 1.2f);
-            Vector2 pos = center + new Vector2((Hash(i + 300) - 0.5f) * 30f, -8f - (24f * k * (0.5f + Hash(i + 310))));
-            batch.FillCircle(pos, 5f + (12f * k), new ColorRgba(30, 30, 36, 255).WithAlpha((byte)(110 * fade)), 14);
-        }
-    }
-
-    private static float Hash(int i)
-    {
-        float x = MathF.Sin(i * 12.9898f) * 43758.5453f;
-        return x - MathF.Floor(x);
-    }
-
-    private static float EaseOut(float x) => 1f - ((1f - x) * (1f - x));
 }
