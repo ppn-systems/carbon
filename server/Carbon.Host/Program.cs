@@ -259,16 +259,19 @@ public static class Program
         AchievementCatalog achievementCatalog = config.Catalog.TryGet(AchievementCatalog.DocumentName, out ConfigCatalogEntry? achievementsEntry)
             ? AchievementCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(achievementsEntry.Utf8.Span))
             : AchievementCatalog.LoadEmbedded();
-        AchievementLedger achievements = new(
+        AchievementBook achievementBook = new(achievementCatalog);
+        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat, social);
+        AchievementStorage achievementStorage = new(
+            achievementBook,
+            achievementAnnouncer,
             achievementCatalog,
             stores.Achievements,
-            outboundSink,
-            chat,
-            world.DefaultWorld.Progression.GetEquivalentStage,
             new StoredAchievementHistory(stores.Codex, stores.Tower, creatureContent.Catalog),
-            social,
             logger);
+        AchievementLedger achievements = new(
+            achievementBook, achievementStorage, achievementAnnouncer, world.DefaultWorld.Progression.GetEquivalentStage);
         world.Achievements = achievements;
+        world.AchievementStorage = achievementStorage;
         social.Achievements = achievements;
 
         // ADR-110: letters live in the store; only their world steps run on the tick.
