@@ -71,7 +71,7 @@ public sealed class EnterWorldSessionBindingTests : IDisposable
     [Fact]
     public void TryEnterWorld_SameConnectionAgain_DespawnsThePreviousEntityForObservers()
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         using TickAllocationHarness observed = TickAllocationHarness.Create(players: 0, sink);
         _ = observed.World.TryEnterWorld(9_001UL, this.Hero("Observer"));
         EnterWorldOutcome first = observed.World.TryEnterWorld(9_002UL, this.Hero("Before"));

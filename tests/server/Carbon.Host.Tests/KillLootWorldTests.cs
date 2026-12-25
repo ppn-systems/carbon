@@ -19,9 +19,9 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -42,16 +42,13 @@ public sealed class KillLootWorldTests
             SqliteCharacterStore characters = new(factory);
             RecordingOutboundSink sink = new();
             GameEconomy economy = KillLootPickupTests.AlwaysGoldEconomy;
-            AuthoritativeWorld world = new(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                characters,
-                sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             AchievementProbe achievements = new();
             world.Achievements = achievements.Ledger;

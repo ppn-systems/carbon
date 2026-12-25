@@ -26,7 +26,7 @@ using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.Session;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -219,16 +219,12 @@ public sealed class ConstructionPhase3BuildTests
     }
 
     private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink, IBuildPermissionStore? buildPermissions) =>
-        new(
-            1337UL,
-            TileSize,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            entropy: TestGameplayEntropy.Create(1337UL),
-            buildPermissions: buildPermissions);
+        TestWorld.Create(sink, d => d with
+        {
+            TileSize = TileSize,
+            Entropy = TestGameplayEntropy.Create(1337UL),
+            BuildPermissions = buildPermissions,
+        });
 
     private static void EnterPlayer(AuthoritativeWorld world, ulong conn, Guid charId, string name, Vector2 pos, params ItemSlot[] items)
     {
