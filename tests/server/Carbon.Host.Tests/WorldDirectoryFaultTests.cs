@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
@@ -24,6 +25,7 @@ namespace Carbon.Host.Tests;
 public sealed class WorldDirectoryFaultTests
 {
     private const ulong Conn = 71UL;
+    private const ulong Friend = 72UL;
 
     [Fact]
     public async Task Flush_WhenAWorldFailsToSave_SavesTheAchievementsAndReportsTheFailure()
@@ -43,6 +45,22 @@ public sealed class WorldDirectoryFaultTests
 
         await flush.Should().ThrowAsync<Exception>();
         (await achievements.Store.LoadAsync(hero.Id)).Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task BuildPermission_ForAFriendInAnotherWorld_ChangesOnlyOnATick()
+    {
+        WorldDirectory directory = Create(Substitute.For<ICharacterStore>());
+        directory.TryEnterWorld(Conn, Record("Owner", "skyhaven")).Status.Should().Be(OpStatus.Ok);
+        directory.TryEnterWorld(Friend, Record("Friend", "overworld")).Status.Should().Be(OpStatus.Ok);
+
+        Task<WorldMutationOutcome> update = directory.SubmitBuildPermissionUpdateAsync(Conn, "Friend", true).AsTask();
+        directory.ResolveForConnection(Conn).StepFixedTick();
+        Task early = await Task.WhenAny(update, Task.Delay(TimeSpan.FromMilliseconds(200)));
+
+        early.Should().NotBeSameAs(update, "the right changes on the tick of the directory, not on the thread that asked");
+        directory.StepFixedTick();
+        (await update.WaitAsync(TimeSpan.FromSeconds(30))).Status.Should().Be(OpStatus.Ok);
     }
 
     private static CharacterRecord Record(string name, string worldId) => new(

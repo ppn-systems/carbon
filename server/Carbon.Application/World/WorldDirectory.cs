@@ -78,6 +78,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private readonly Combat.CooldownLedger _cooldowns = new();
 
     private readonly Construction.BuildRights _buildRights = new();
+    private readonly WorldTickQueue _onTick = new();
     private readonly Rift.RiftPayouts _riftPayouts = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly Carbon.Creatures.Spawning.Config.SpawningConfig? _sharedSpawning;
@@ -880,34 +881,53 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public async ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
     {
+        ArgumentNullException.ThrowIfNull(targetCharacterName);
         AuthoritativeWorld current = this.ResolveForConnection(connectionId);
-        WorldMutationOutcome outcome = await current.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow).ConfigureAwait(false);
-        if (outcome.Status == OpStatus.NotFound)
-        {
-            outcome = new WorldMutationOutcome(this.ShareWithAbsent(current, connectionId, targetCharacterName, allow), 0);
-        }
+        WorldMutationOutcome outcome = this.TryFindElsewhere(current, targetCharacterName, out Guid guest)
+            ? new WorldMutationOutcome(await _onTick.RunAsync(() => current.TryShareWithCharacter(connectionId, guest, allow)).ConfigureAwait(false), 0)
+            : await current.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow).ConfigureAwait(false);
 
         // The rights are the server's: the plots of another world follow them too (ADR-125 D2).
-        for (int i = 0; i < _worldList.Count; i++)
+        if (outcome.Status == OpStatus.Ok)
         {
-            _worldList[i].RefreshSprinklers(outcome.Status);
+            _ = _onTick.RunAsync(() => this.RefreshEverySprinkler(current));
         }
 
         return outcome;
     }
 
     // The rights are the server's, so the friend may be in another world. Each world's lock is taken on its own.
-    private OpStatus ShareWithAbsent(AuthoritativeWorld current, ulong connectionId, string name, bool allow)
+    private bool TryFindElsewhere(AuthoritativeWorld current, string name, out Guid characterId)
     {
+        characterId = Guid.Empty;
+        if (current.TryFindCharacter(name, out _))
+        {
+            return false;
+        }
+
         for (int i = 0; i < _worldList.Count; i++)
         {
-            if (_worldList[i].TryFindCharacter(name, out Guid guest))
+            if (_worldList[i].TryFindCharacter(name, out characterId))
             {
-                return current.TryShareWithCharacter(connectionId, guest, allow);
+                return true;
             }
         }
 
-        return OpStatus.NotFound;
+        return false;
+    }
+
+    // The world that made the change has refreshed its own.
+    private OpStatus RefreshEverySprinkler(AuthoritativeWorld changed)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (!ReferenceEquals(_worldList[i], changed))
+            {
+                _worldList[i].RefreshSprinklers(OpStatus.Ok);
+            }
+        }
+
+        return OpStatus.Ok;
     }
 
     /// <inheritdoc/>
@@ -920,6 +940,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
         this.StepParties();
         _riftOffers?.Step();
+        _onTick.Drain();
     }
 
     /// <inheritdoc/>
@@ -1026,6 +1047,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public void FailPendingCommands()
     {
+        _onTick.FailAll(OpStatus.Conflict);
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].FailPendingCommands();
