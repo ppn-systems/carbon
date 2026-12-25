@@ -21,13 +21,16 @@ internal static class BiomeParticles
     /// <summary>How far outside its square a particle can drift.</summary>
     public const float Overhang = 320f;
 
+    // The share of the snow that falls far off.
+    private const float FarSnow = 0.3f;
+
     // The art pixel of the look, in world units (docs/art/look.md).
     private const float ArtPixel = 1.5f;
 
     // The view at the resting zoom in a 1280 x 720 window: the counts are written for it.
     private const float ScreenArea = 656f * 369f;
 
-    private static readonly ParticleShed[] s_snow = [new(AmbientParticleKind.Snow, 90)];
+    private static readonly ParticleShed[] s_snow = [new(AmbientParticleKind.Snow, 180)];
     private static readonly ParticleShed[] s_ash = [new(AmbientParticleKind.Ash, 60), new(AmbientParticleKind.Embers, 24)];
     private static readonly ParticleShed[] s_spores = [new(AmbientParticleKind.Spores, 40)];
     private static readonly ParticleShed[] s_petals = [new(AmbientParticleKind.Petals, 28)];
@@ -37,7 +40,7 @@ internal static class BiomeParticles
     private static readonly ParticleShed[] s_none = [];
 
     private static readonly ColorRgba s_snowColor = new(0xFF, 0xFF, 0xFF, 255);
-    private static readonly ColorRgba s_snowFar = new(0x8E, 0xA6, 0xD6, 245);
+    private static readonly ColorRgba s_snowFar = new(0xF0, 0xF5, 0xFF, 235);
     private static readonly ColorRgba s_ashColor = new(0xB4, 0xBA, 0xC8, 240);
     private static readonly ColorRgba s_ashWarm = new(0xFF, 0x96, 0x46, 255);
     private static readonly ColorRgba s_ember = new(0xFF, 0x9A, 0x3C, 245);
@@ -136,6 +139,12 @@ internal static class BiomeParticles
         at.Y += (fall * age) + (MathF.Cos((time * pace * motion.SwayRate * 0.77f) + phase) * motion.Sway * motion.Bob);
 
         MoteShape shape = MoteShapes.Of(AmbientAnimator.Hash01(seed, 7));
+        float pick = AmbientAnimator.Hash01(seed, 8);
+        if (kind == AmbientParticleKind.Snow && pick < FarSnow)
+        {
+            // A flake far off is one cell.
+            shape = MoteShape.Dot;
+        }
 
         // A petal or a leaf tumbles: it turns between its long sides as it falls.
         if (kind is AmbientParticleKind.Petals or AmbientParticleKind.Leaves && shape != MoteShape.Cluster)
@@ -144,7 +153,7 @@ internal static class BiomeParticles
         }
 
         float fade = Math.Clamp(part / 0.12f, 0f, 1f) * Math.Clamp((1f - part) / 0.2f, 0f, 1f);
-        ColorRgba color = ColorOf(kind, AmbientAnimator.Hash01(seed, 8), time * pace, phase, reduceFlashes);
+        ColorRgba color = ColorOf(kind, pick, time * pace, phase, reduceFlashes);
         return new Particle(at, shape, color with { A = (byte)(color.A * fade) }, AmbientAnimator.Hash01(seed, 9));
     }
 
@@ -153,7 +162,7 @@ internal static class BiomeParticles
 
     private static ColorRgba ColorOf(AmbientParticleKind kind, float pick, float time, float phase, bool reduceFlashes) => kind switch
     {
-        AmbientParticleKind.Snow => pick < 0.3f ? s_snowFar : s_snowColor,
+        AmbientParticleKind.Snow => pick < FarSnow ? s_snowFar : s_snowColor,
         AmbientParticleKind.Ash => pick < 0.125f ? s_ashWarm : s_ashColor,
         AmbientParticleKind.Embers => reduceFlashes ? s_ember : Flicker(time, phase),
         AmbientParticleKind.Spores => s_spore,

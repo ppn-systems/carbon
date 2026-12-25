@@ -34,8 +34,8 @@ public sealed class BiomeParticlesTests
     ];
 
     [Theory]
-    [InlineData(BiomeKind.FrozenTundra, AmbientParticleKind.Snow, 90)]
-    [InlineData(BiomeKind.AlpinePeaks, AmbientParticleKind.Snow, 90)]
+    [InlineData(BiomeKind.FrozenTundra, AmbientParticleKind.Snow, 180)]
+    [InlineData(BiomeKind.AlpinePeaks, AmbientParticleKind.Snow, 180)]
     [InlineData(BiomeKind.MistySwamp, AmbientParticleKind.Spores, 40)]
     [InlineData(BiomeKind.TropicalJungle, AmbientParticleKind.Spores, 40)]
     [InlineData(BiomeKind.BlossomWoods, AmbientParticleKind.Petals, 28)]
