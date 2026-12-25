@@ -91,6 +91,12 @@ public static class Program
             logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
         }
 
+        // Before the stores and freed after them: a second SIGTERM while they close must not end the process. Until the
+        // countdown exists, and after its one notice, the signal cancels the stop, which the run then finds cancelled.
+        using CancellationTokenSource cts = new();
+        StopCountdown? countdown = null;
+        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger, () => countdown?.TryTerminate(operations.StopNoticeSeconds) == true);
+
         // A local world is one SQLite file that the host holds in memory and writes whole, so only one host may have it.
         // Taken before the database is touched and declared before the stores, so it is freed after their last write.
         bool isLocalWorld = options.Singleplayer && options.Provider == Carbon.Abstractions.Persistence.DatabaseProvider.Sqlite;
@@ -364,21 +370,19 @@ public static class Program
                 .ConfigureAwait(false);
         }
 
-        using CancellationTokenSource cts = new();
         Console.CancelKeyPress += (_, e) =>
         {
             e.Cancel = true;
             cts.Cancel();
         };
         ServerTexts texts = ServerTexts.Load();
-        StopCountdown countdown = new(
+        countdown = new(
             line => chat.BroadcastAnnouncement(string.Empty, line),
             cts.Cancel,
             doors,
             texts.Lines("server.stop_in"),
             texts.Lines("server.stop_cancelled"),
             TimeProvider.System);
-        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger, () => countdown.TryTerminate(operations.StopNoticeSeconds));
 
         TickStatistics statistics = new(options.TickRate, TimeProvider.System);
         world.FlushObserver = statistics;

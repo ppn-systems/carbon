@@ -13,8 +13,13 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using NSubstitute;
+using FluentAssertions;
+using Carbon.Desktop.Abstractions.World;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -50,12 +55,12 @@ public sealed class AuctionConfirmTests : IDisposable
     {
         _state.Auction = Contents(mine: [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)]);
         _state.AuctionView.Tab = AuctionTab.Mine;
-        (float ox, float oy) = AuctionLayout.Origin(Width, Height);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Click(AuctionLayout.CancelRect(ox, oy, 0));
+        this.Click(layout.Cancel(0));
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
-        _clock.Advance(1.0);
-        this.Click(AuctionLayout.CancelRect(ox, oy, 0));
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
+        this.Click(layout.Cancel(0));
 
         _session.Inner.Auction.Received(1).TryCancel(7UL);
     }
@@ -64,13 +69,69 @@ public sealed class AuctionConfirmTests : IDisposable
     public void Buy_MoreGoldThanThePlayerHas_AsksNothingAndSendsNothing()
     {
         _state.Auction = Contents(found: [new AuctionEntry(9UL, 101L, 60, "Ann", false, ItemSlot.Empty)]);
-        (float ox, float oy) = AuctionLayout.Origin(Width, Height);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
 
-        this.Click(AuctionLayout.BuyRect(ox, oy, 0));
-        this.Click(AuctionLayout.BuyRect(ox, oy, 0));
+        this.Click(layout.Buy(0));
+        this.Click(layout.Buy(0));
 
         Assert.Equal(0UL, _state.AuctionView.ConfirmBuy);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
+    }
+
+    [Theory]
+    [InlineData(-1, "40", "auction.sell.need_item")]
+    [InlineData(0, "", "auction.sell.need_price")]
+    [InlineData(0, "999999999", "auction.error.price_out_of_range")]
+    [InlineData(0, "40", null)]
+    public void SaleCard_DisablesTheButtonAndSaysWhy(int slot, string price, string? reason)
+    {
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        bag[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
+        AuctionViewState view = new() { SellSlot = slot };
+        view.Price.SetText(price);
+        AuctionContents contents = new(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
+        AuctionSalePanel panel = new();
+
+        panel.Read(new SyncedItemCatalog().Rules, null, in layout, contents, view, bag);
+
+        panel.ReasonKey.Should().Be(reason);
+        RectangleF sell = layout.Sell;
+        panel.SellState(sell.Center, in sell, pointerDown: false)
+            .Should().Be(reason is null ? UiButtonState.Hover : UiButtonState.Disabled);
+    }
+
+    [Theory]
+    [InlineData(-1, "40")]
+    [InlineData(0, "")]
+    [InlineData(0, "999999999")]
+    public void Sell_WithoutAnItemOrAPriceTheHouseTakes_IsDisabled(int slot, string price)
+    {
+        _session.Inventory[0] = new ItemSlot(4U, 3);
+        _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
+        _state.AuctionView.Tab = AuctionTab.Mine;
+        _state.AuctionView.SellSlot = slot;
+        _state.AuctionView.Price.SetText(price);
+        RectangleF sell = AuctionLayout.For(Width, Height).Sell;
+
+        this.Click(sell);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
+        this.Click(sell);
+
+        _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
+        _state.AuctionView.ConfirmSell.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AGoldClaim_ReadsItsAmountAsEveryOtherWindowDoes()
+    {
+        AuctionViewState view = new();
+
+        view.Labels.Refresh(
+            new AuctionContents(default, 0, 0, [], [], [new AuctionEntry(1UL, 49_985L, 0, "", false, ItemSlot.Empty)]),
+            view, Substitute.For<IWorldInventoryView>(), ItemSlot.Empty, font: null);
+
+        view.Labels.Claims[0].Item.Should().Contain("49,985");
     }
 
     private static AuctionContents Contents(AuctionEntry[]? found = null, AuctionEntry[]? mine = null) =>

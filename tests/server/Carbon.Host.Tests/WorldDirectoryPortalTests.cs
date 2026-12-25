@@ -16,9 +16,9 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -135,7 +135,7 @@ public sealed class WorldDirectoryPortalTests
     {
         CharacterRecord hero = new(
             Guid.NewGuid(), Guid.NewGuid(), "Traveller", 1, new CharacterLook(1, 0, []), position.X, position.Y, 100f, 100f, 0, [],
-            DateTimeOffset.UtcNow, WorldId: worldId);
+            ManualClock.DefaultStart, WorldId: worldId);
         directory.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
     }
 

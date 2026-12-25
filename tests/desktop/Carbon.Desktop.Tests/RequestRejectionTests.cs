@@ -26,6 +26,7 @@ using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -35,7 +36,6 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -48,7 +48,6 @@ public sealed class RequestRejectionTests
 {
     // The requests under test wait 4 to 5 s for a reply, so an answer within this proves the wait was cut short.
     private static readonly TimeSpan s_atOnce = TimeSpan.FromSeconds(2);
-    private static readonly TimeSpan s_bounded = TimeSpan.FromSeconds(10);
 
     // More than any handler's burst (5), so the limit is certain to be hit.
     private const int Attempts = 40;
@@ -125,7 +124,7 @@ public sealed class RequestRejectionTests
             notice = null;
             clock.Restart();
             repair.TryRepair(0, 1, 1, RepairVenue.Station).Should().BeTrue("the previous request must not stay pending");
-            await UntilAsync(() => repair.ResultSerial != serial && !repair.IsPending && notice is not null).ConfigureAwait(true);
+            await Eventually.UntilAsync(() => repair.ResultSerial != serial && !repair.IsPending && notice is not null, "the server answers the request").ConfigureAwait(true);
         }
 
         repair.LastResult.Status.Should().Be(OpStatus.RateLimited);
@@ -151,7 +150,7 @@ public sealed class RequestRejectionTests
             last = null;
             clock.Restart();
             forge.SendUpgrade(0, 0, (ushort)(i + 1));
-            await UntilAsync(() => last is not null).ConfigureAwait(true);
+            await Eventually.UntilAsync(() => last is not null, "the server answers the request").ConfigureAwait(true);
         }
 
         last.Should().Be(OpStatus.RateLimited);
@@ -168,7 +167,7 @@ public sealed class RequestRejectionTests
         Stopwatch clock = Stopwatch.StartNew();
 
         repair.TryRepair(0, 1, 1, RepairVenue.Station).Should().BeTrue();
-        await UntilAsync(() => notice is not null).ConfigureAwait(true);
+        await Eventually.UntilAsync(() => notice is not null, "the server answers the request").ConfigureAwait(true);
 
         clock.Elapsed.Should().BeGreaterThan(s_atOnce, "only a rejection cuts the wait short");
         repair.LastResult.Status.Should().Be(OpStatus.Invalid);
@@ -217,15 +216,6 @@ public sealed class RequestRejectionTests
         TcpSession tcp = new(new TransportOptions { Address = "127.0.0.1", Port = port }, null);
         await tcp.ConnectAsync("127.0.0.1", port, CancellationToken.None).ConfigureAwait(false);
         return tcp;
-    }
-
-    private static async Task UntilAsync(Func<bool> done)
-    {
-        using CancellationTokenSource limit = new(s_bounded);
-        while (!done())
-        {
-            await Task.Delay(10, limit.Token).ConfigureAwait(false);
-        }
     }
 
     private sealed class LiveHost : IAsyncDisposable

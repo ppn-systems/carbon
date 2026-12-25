@@ -16,9 +16,9 @@ using Carbon.Economy;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -40,7 +40,7 @@ internal sealed class WorldBossFixture
         int bagItems = 0,
         CharacterTraits traits = CharacterTraits.StarterLoadoutGranted)
     {
-        this.Clock = new TurnClock(now ?? DateTimeOffset.UnixEpoch.AddSeconds((1000L * Period) - 660));
+        this.Clock = new ManualClock(now ?? DateTimeOffset.UnixEpoch.AddSeconds((1000L * Period) - 660));
         string directory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         string Read(string file) => File.ReadAllText(Path.Combine(directory, file));
         JsonObject boss = JsonNode.Parse(Read("world_boss.json"))!.AsObject();
@@ -89,7 +89,7 @@ internal sealed class WorldBossFixture
         }
     }
 
-    public TurnClock Clock { get; }
+    public ManualClock Clock { get; }
 
     public GameEconomy Economy { get; }
 
@@ -168,11 +168,4 @@ internal sealed class WorldBossFixture
 
     public WorldBossStatusSnapshot LastStatus(ulong connection = 1UL) =>
         this.Sink.WorldBossStatuses.FindLast(s => s.ConnectionId == connection).Status;
-
-    public sealed class TurnClock(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-    }
 }

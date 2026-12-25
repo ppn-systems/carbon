@@ -113,7 +113,7 @@ public sealed class AudioReloadTests : IDisposable
                 _audio.Update(FrameSeconds);
                 return !_audio.IsLoading;
             },
-            TimeSpan.FromSeconds(30)).Should().BeTrue("the clips load");
+            Eventually.Limit).Should().BeTrue("the clips load");
         director.Update(current, [], FrameSeconds);
         _audio.Update(FrameSeconds);
     }

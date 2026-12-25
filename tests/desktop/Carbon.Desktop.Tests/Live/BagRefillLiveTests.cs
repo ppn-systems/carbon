@@ -7,6 +7,7 @@ using Carbon.Contracts.Items.C2S;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -33,8 +34,7 @@ public sealed class BagRefillLiveTests
             int requests = 0;
             live.Server.Sent.Swallows = type => type == typeof(InventoryRequest) && Interlocked.Increment(ref requests) == 1;
             live.Server.DropConnections();
-            await LiveWait.UntilAsync(
-                live.Server.StepAsync, () => live.Server.ConnectionCount == 0, "the server dropped the line").ConfigureAwait(true);
+            await Eventually.UntilAsync(() => live.Server.ConnectionCount == 0, "the server dropped the line", live.Server.StepAsync).ConfigureAwait(true);
 
             // What the server holds changes while the client is away.
             await live.Worlds.FlushDirtyPersistenceAsync().ConfigureAwait(true);

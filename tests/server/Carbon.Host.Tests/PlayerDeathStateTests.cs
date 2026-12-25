@@ -12,10 +12,10 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -282,7 +282,7 @@ public sealed class PlayerDeathStateTests
         public static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink, GameEconomy? economy = null) =>
             TestWorld.Create(sink, d => d with
             {
-                Time = new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+                Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1UL),
             });
@@ -389,10 +389,5 @@ public sealed class PlayerDeathStateTests
 
             throw new InvalidOperationException("wilderness chunks should populate monsters");
         }
-    }
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 }

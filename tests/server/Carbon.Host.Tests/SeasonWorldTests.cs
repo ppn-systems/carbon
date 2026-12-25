@@ -20,9 +20,9 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -58,7 +58,7 @@ public sealed class SeasonWorldTests
         f.Hub.Seasons.KeeperNetworkId.Should().Be(0UL);
         f.Sink.SeasonStatuses.Should().BeEmpty();
 
-        f.Clock.Set("2026-12-20T00:00:00");
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(Unix("2026-12-20T00:00:00"));
         f.StepSecond();
         ulong keeper = f.Hub.Seasons.KeeperNetworkId;
 
@@ -67,11 +67,11 @@ public sealed class SeasonWorldTests
         f.Sink.SeasonStatuses.Should().Equal((Conn, SeasonKind.Christmas, Unix("2027-01-03T00:00:00")));
         f.Sink.SystemNotices.Should().ContainSingle(n => n.Kind == SystemNoticeKind.SeasonRunning);
 
-        f.Clock.Set("2027-01-02T23:59:59");
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(Unix("2027-01-02T23:59:59"));
         f.StepSecond();
         f.Hub.Seasons.KeeperNetworkId.Should().Be(keeper);
 
-        f.Clock.Set("2027-01-03T00:00:00");
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(Unix("2027-01-03T00:00:00"));
         f.StepSecond();
 
         f.Hub.Seasons.KeeperNetworkId.Should().Be(0UL);
@@ -166,7 +166,7 @@ public sealed class SeasonWorldTests
         transform.Position += new Vector2(2000f, 0f);
         f.Hub.TrySeasonExchange(Conn, keeper, tree, 1).Should().Be(OpStatus.OutOfRange);
 
-        f.Clock.Set("2027-01-03T00:00:00");
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(Unix("2027-01-03T00:00:00"));
         f.StepSecond();
         f.Hub.TrySeasonExchange(Conn, keeper, tree, 1).Should().Be(OpStatus.NotFound);
         Count(state, "token_christmas").Should().Be(99);
@@ -310,24 +310,13 @@ public sealed class SeasonWorldTests
         return total;
     }
 
-    private sealed class Clock : TimeProvider
-    {
-        private DateTimeOffset _now;
-
-        public Clock(string vietnam) => this.Set(vietnam);
-
-        public void Set(string vietnam) => _now = DateTimeOffset.FromUnixTimeSeconds(Unix(vietnam));
-
-        public override DateTimeOffset GetUtcNow() => _now;
-    }
-
     private sealed class Fixture
     {
         private readonly WorldDirectory _directory;
 
         public Fixture(string vietnamNow)
         {
-            this.Clock = new Clock(vietnamNow);
+            this.Clock = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(Unix(vietnamNow)));
             _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
             {
                 Economy = s_economy,
@@ -336,7 +325,7 @@ public sealed class SeasonWorldTests
             });
         }
 
-        public Clock Clock { get; }
+        public ManualClock Clock { get; }
 
         public RecordingOutboundSink Sink { get; } = new();
 

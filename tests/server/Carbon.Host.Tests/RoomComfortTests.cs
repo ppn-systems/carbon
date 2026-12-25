@@ -14,10 +14,10 @@ using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -45,11 +45,11 @@ public sealed class RoomComfortTests
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             Guid accountId = Guid.NewGuid();
-            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(accountId, "comfy", "COMFY", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(accountId, "comfy", "COMFY", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
             CharacterRecord record = new(
                 Guid.NewGuid(), accountId, "Comfy", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
-                100f, 100f, 0, [], DateTimeOffset.UtcNow, NeedsRest: 50f);
+                100f, 100f, 0, [], ManualClock.DefaultStart, NeedsRest: 50f);
             (await characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             world.TryEnterWorld(Connection, record).Status.Should().Be(OpStatus.Ok);
 

@@ -24,10 +24,10 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -250,7 +250,7 @@ public sealed class WorldDirectoryLeftoverTests
             }
         }
 
-        public WorldBossFixture.TurnClock Clock { get; } = new(DateTimeOffset.UnixEpoch.AddSeconds((1000L * Period) - 660));
+        public ManualClock Clock { get; } = new(DateTimeOffset.UnixEpoch.AddSeconds((1000L * Period) - 660));
 
         public MemoryFarmPlotStore Plots { get; } = new();
 

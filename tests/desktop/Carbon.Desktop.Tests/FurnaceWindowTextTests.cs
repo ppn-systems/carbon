@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Hud.Smelting;
+using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
 
@@ -17,21 +18,38 @@ public sealed class FurnaceWindowTextTests
     public void SecondsLeft_LitSmelt_RoundsTheRestUp()
     {
         FurnaceView lit = View(isLit: true, progress: 2f, smelt: 5f);
-        FurnaceModalWidget.SecondsLeft(lit, s_at).Should().Be(3);
-        FurnaceModalWidget.SecondsLeft(lit, s_at.AddSeconds(2.5)).Should().Be(1, "the smelt advances on the client clock between pushes");
+        FurnaceReadout.SecondsLeft(lit, s_at).Should().Be(3);
+        FurnaceReadout.SecondsLeft(lit, s_at.AddSeconds(2.5)).Should().Be(1, "the smelt advances on the client clock between pushes");
     }
 
     [Fact]
     public void SecondsLeft_ColdFurnace_ShowsNothing() =>
-        FurnaceModalWidget.SecondsLeft(View(isLit: false, progress: 2f, smelt: 5f), s_at).Should().Be(-1);
+        FurnaceReadout.SecondsLeft(View(isLit: false, progress: 2f, smelt: 5f), s_at).Should().Be(-1);
 
     [Fact]
-    public void Captions_SitBesideTheSlotsAndCardsFitPanel()
+    public void CellsCaptionsAndLines_SitInTheCardAndNeverOverEachOther()
     {
-        FurnaceLayout.SideCaptionRect(FurnaceLayout.InputRect(0f, 0f)).Right.Should().BeLessThanOrEqualTo(FurnaceLayout.InputRect(0f, 0f).X);
-        FurnaceLayout.FuelRect(0f, 0f).Bottom.Should().BeLessThanOrEqualTo(FurnaceLayout.FurnaceCard(0f, 0f).Bottom);
-        FurnaceLayout.BagCard(0f, 0f).Y.Should().BeGreaterThan(FurnaceLayout.FurnaceCard(0f, 0f).Bottom);
-        FurnaceLayout.BagCard(0f, 0f).Bottom.Should().BeLessThanOrEqualTo(FurnaceLayout.PanelH);
+        FurnaceLayout layout = FurnaceLayout.For(1280, 720);
+        RectangleF[] parts =
+        [
+            FurnaceLayout.CaptionOver(layout.Input), layout.Input, FurnaceLayout.CaptionOver(layout.Fuel), layout.Fuel,
+            FurnaceLayout.CaptionOver(layout.Output), layout.Output, layout.Flame, layout.Gauge, layout.Status,
+        ];
+
+        layout.Window.Height.Should().Be(480f);
+        layout.Window.Width.Should().Be(484f);
+        layout.Status.Width.Should().BeGreaterThanOrEqualTo(281f, "the longest reason fits on one line");
+        layout.BagRect(9).Y.Should().BeGreaterThan(layout.Card.Bottom);
+        layout.BagRect(0).Bottom.Should().BeLessThanOrEqualTo(layout.Window.Bottom);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            parts[i].Y.Should().BeGreaterThanOrEqualTo(layout.Card.Y);
+            parts[i].Bottom.Should().BeLessThanOrEqualTo(layout.Card.Bottom);
+            for (int j = i + 1; j < parts.Length; j++)
+            {
+                (parts[i].X < parts[j].Right && parts[j].X < parts[i].Right && parts[i].Y < parts[j].Bottom && parts[j].Y < parts[i].Bottom).Should().BeFalse($"part {i} and part {j} are apart");
+            }
+        }
     }
 
     private static FurnaceView View(bool isLit, float progress, float smelt) =>

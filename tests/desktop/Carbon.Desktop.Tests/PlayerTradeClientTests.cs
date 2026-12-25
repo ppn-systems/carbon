@@ -15,6 +15,7 @@ using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Hud.Text;
@@ -64,7 +65,7 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void Invites_ReplaceTheSameRequester_AndLeaveWhenTheRequestEnds()
     {
-        PlayerTradeSession session = new(() => null, new FixedClock(s_now));
+        PlayerTradeSession session = new(() => null, new ManualClock(s_now));
         using PlayerTradeInvite first = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
         using PlayerTradeInvite again = new() { RequesterNetworkId = 5, RequesterName = "Alice", ExpiresInSeconds = 20 };
         using PlayerTradeInvite other = new() { RequesterNetworkId = 6, RequesterName = "Carol", ExpiresInSeconds = 20 };
@@ -85,7 +86,7 @@ public sealed class PlayerTradeClientTests
     [Fact]
     public void Status_OpensAndClosesTheTrade_ARefusalDoesNotCloseAnOpenTrade()
     {
-        PlayerTradeSession session = new(() => null, new FixedClock(s_now));
+        PlayerTradeSession session = new(() => null, new ManualClock(s_now));
         using PlayerTradeStatus open = new() { SessionId = 3, Phase = PlayerTradePhase.Open, PartnerNetworkId = 5, PartnerName = "Alice" };
         session.OnStatus(open);
         session.Active.Should().NotBeNull();
@@ -130,33 +131,33 @@ public sealed class PlayerTradeClientTests
     {
         const int W = 1280;
         const int H = 720;
-        (float ox, float oy) = PlayerTradeLayout.Origin(W, H);
+        PlayerTradeLayout layout = PlayerTradeLayout.For(W, H);
         List<(RectangleF Rect, PlayerTradeTarget Target, int Index)> controls = [];
         for (int i = 0; i < 9; i++)
         {
-            controls.Add((PlayerTradeLayout.OfferRect(ox, oy, mine: true, i), PlayerTradeTarget.MyOffer, i));
-            controls.Add((PlayerTradeLayout.OfferRect(ox, oy, mine: false, i), PlayerTradeTarget.TheirOffer, i));
+            controls.Add((layout.Offer(mine: true).SlotRect(i), PlayerTradeTarget.MyOffer, i));
+            controls.Add((layout.Offer(mine: false).SlotRect(i), PlayerTradeTarget.TheirOffer, i));
         }
 
         for (int i = 0; i < PlayerTradeLayout.GoldChipCount; i++)
         {
-            controls.Add((PlayerTradeLayout.GoldChipRect(ox, oy, i), PlayerTradeTarget.GoldChip, i));
+            controls.Add((layout.GoldChip(i), PlayerTradeTarget.GoldChip, i));
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            controls.Add((PlayerTradeLayout.BagRect(ox, oy, i), PlayerTradeTarget.Bag, i));
+            controls.Add((layout.Bag.SlotRect(i), PlayerTradeTarget.Bag, i));
         }
 
-        controls.Add((PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Lock), PlayerTradeTarget.Lock, -1));
-        controls.Add((PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Confirm), PlayerTradeTarget.Confirm, -1));
-        controls.Add((PlayerTradeLayout.ButtonRect(ox, oy, PlayerTradeTarget.Cancel), PlayerTradeTarget.Cancel, -1));
+        controls.Add((layout.Button(PlayerTradeTarget.Lock), PlayerTradeTarget.Lock, -1));
+        controls.Add((layout.Button(PlayerTradeTarget.Confirm), PlayerTradeTarget.Confirm, -1));
+        controls.Add((layout.Button(PlayerTradeTarget.Cancel), PlayerTradeTarget.Cancel, -1));
 
-        RectangleF panel = new(ox, oy, PlayerTradeLayout.PanelW, PlayerTradeLayout.PanelH);
+        RectangleF panel = layout.Window;
         foreach ((RectangleF rect, PlayerTradeTarget target, int index) in controls)
         {
             Vector2 centre = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-            PlayerTradeLayout.HitTest(centre, W, H, out int hitIndex).Should().Be(target);
+            layout.HitTest(centre, out int hitIndex).Should().Be(target);
             hitIndex.Should().Be(index);
             (rect.X >= panel.X && rect.Right <= panel.Right && rect.Y >= panel.Y && rect.Bottom <= panel.Bottom).Should().BeTrue($"{target} {index} sits inside the window");
         }
@@ -169,8 +170,8 @@ public sealed class PlayerTradeClientTests
             }
         }
 
-        PlayerTradeLayout.GoldRect(ox, oy, mine: true).Bottom.Should().BeLessThanOrEqualTo(PlayerTradeLayout.GoldChipRect(ox, oy, 0).Y);
-        Overlaps(PlayerTradeLayout.GoldRect(ox, oy, mine: true), PlayerTradeLayout.OfferRect(ox, oy, mine: true, 8)).Should().BeFalse();
+        layout.Gold(mine: true).Bottom.Should().BeLessThanOrEqualTo(layout.GoldChip(0).Y);
+        Overlaps(layout.Gold(mine: true), layout.Offer(mine: true).SlotRect(8)).Should().BeFalse();
     }
 
     [Fact]
@@ -251,10 +252,5 @@ public sealed class PlayerTradeClientTests
         }
 
         return dir?.FullName ?? throw new InvalidOperationException("Carbon.slnx not found above the test output directory.");
-    }
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 }

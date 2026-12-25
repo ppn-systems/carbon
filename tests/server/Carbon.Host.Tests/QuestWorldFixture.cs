@@ -110,7 +110,7 @@ internal sealed class QuestWorldFixture
         return new CharacterRecord(
             Guid.NewGuid(), Guid.NewGuid(), "Quester", power, default,
             (tileX + 0.5f) * TileSize, (tileY + 0.5f) * TileSize, 100f, 100f, 0,
-            InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow,
+            InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart,
             Flags: CharacterTraits.StarterLoadoutGranted, Quest: quest);
     }
 

@@ -34,7 +34,7 @@ namespace Carbon.Host.Tests.ScriptedRun;
 /// What a player does around home: smelting in a furnace, a contract from the bounty board that fills the codex, and a
 /// respec, with a companion in the party and the achievements counting.
 /// </summary>
-internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEconomy economy)
+internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEconomy economy)
 {
     private const ulong Keeper = 2001UL;
     private const ulong Friend = 2002UL;
