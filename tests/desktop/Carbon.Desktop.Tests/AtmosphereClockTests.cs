@@ -2,10 +2,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Generators;
@@ -82,32 +85,32 @@ public sealed class AtmosphereClockTests : IDisposable
     public void AdvanceAtmosphere_ServerOwnsTheHour_RainFalls()
     {
         Atmosphere atmosphere = new(11f, 1440f, forcedRain: true);
+        RectangleF window = new(0f, 0f, 4096f, 4096f);
         WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
-        Vector2 before = atmosphere.RainStreak(7, 0f, 0f, 1280f, 720f);
+        Vector2 before = atmosphere.Falling.HeadOf(7, in window);
 
         WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
-        Vector2 after = atmosphere.RainStreak(7, 0f, 0f, 1280f, 720f);
+        Vector2 after = atmosphere.Falling.HeadOf(7, in window);
 
-        atmosphere.Rain.Should().Be(1f);
+        atmosphere.Rain.Should().Be(0.7f, "a forced rain is the server's rain");
         after.Y.Should().BeGreaterThan(before.Y, "a rain streak falls between two online frames");
     }
 
     [Fact]
-    public void AdvanceAtmosphere_ServerOwnsTheHour_CloudsDrift()
+    public void AdvanceAtmosphere_ServerOwnsTheHour_CloudShadeDrifts()
     {
         Atmosphere atmosphere = new(11f, 1440f, forcedRain: true);
+        using GeometryCapture capture = new();
         WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
-        atmosphere.UpdateClouds(-2000f, -2000f, 2000f, 2000f);
-        atmosphere.Clouds.VisibleCount.Should().BeGreaterThan(0, "an overcast sky has clouds around the view");
-        Vector2 before = atmosphere.Clouds.VisibleCentre(0);
+        Vector2[] before = Shade(capture, atmosphere);
 
-        for (int frame = 0; frame < 60; frame++)
+        for (int frame = 0; frame < 600; frame++)
         {
             WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
         }
 
-        atmosphere.UpdateClouds(-2000f, -2000f, 2000f, 2000f);
-        atmosphere.Clouds.VisibleCentre(0).Should().NotBe(before, "clouds drift with the wind between online frames");
+        before.Should().NotBeEmpty("an overcast sky casts shade around the view");
+        Shade(capture, atmosphere).Should().NotEqual(before, "shade drifts with the wind between online frames");
     }
 
     [Fact]
@@ -153,4 +156,7 @@ public sealed class AtmosphereClockTests : IDisposable
         Vector2.Distance(nightLights[0].Position, new Vector2(100f, 100f)).Should().BeLessThan(32f);
         noonLights.Should().BeEmpty("no lantern by day");
     }
+
+    private static Vector2[] Shade(GeometryCapture capture, Atmosphere atmosphere) =>
+        [.. capture.Draw(batch => atmosphere.DrawCloudShadows(batch, -1000f, -600f, 1000f, 600f)).Select(v => v.Position)];
 }

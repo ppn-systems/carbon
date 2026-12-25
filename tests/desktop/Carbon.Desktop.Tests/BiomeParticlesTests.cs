@@ -36,6 +36,16 @@ public sealed class BiomeParticlesTests
         BiomeParticles.KindsFor(BiomeKind.FrozenTundra).ToArray().Should().Equal(AmbientParticleKind.Snow);
 
     [Fact]
+    public void KindsFor_ShedsSnow_ExactlyWhereItSnows()
+    {
+        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
+        {
+            BiomeParticles.KindsFor(biome).Contains(AmbientParticleKind.Snow)
+                .Should().Be(Precipitation.IsSnowBiome(biome), $"of {biome}");
+        }
+    }
+
+    [Fact]
     public void KindsFor_VolcanicAshland_IsAshAndEmbers() =>
         BiomeParticles.KindsFor(BiomeKind.VolcanicAshland).ToArray().Should().Equal(AmbientParticleKind.Ash, AmbientParticleKind.Embers);
 
@@ -163,30 +173,30 @@ public sealed class BiomeParticlesTests
     public void Observe_DifferentBiome_CrossFadesOverOneAndAHalfSeconds()
     {
         BiomeParticleField field = new();
-        field.Observe(BiomeKind.FrozenTundra);
-        field.Blend.Should().Be(1f, "the first biome appears at once");
+        field.Fade.Observe(BiomeKind.FrozenTundra);
+        field.Fade.Blend.Should().Be(1f, "the first biome appears at once");
 
-        field.Observe(BiomeKind.DuneDesert);
-        field.Blend.Should().Be(0f, "a new biome starts its cross-fade from nothing");
-
-        field.Advance(0.75f, wind: 1f);
-        field.Blend.Should().BeApproximately(0.5f, 1e-4f);
+        field.Fade.Observe(BiomeKind.DuneDesert);
+        field.Fade.Blend.Should().Be(0f, "a new biome starts its cross-fade from nothing");
 
         field.Advance(0.75f, wind: 1f);
-        field.Blend.Should().Be(1f, "the cross-fade completes after CrossFadeSeconds");
+        field.Fade.Blend.Should().BeApproximately(0.5f, 1e-4f);
+
+        field.Advance(0.75f, wind: 1f);
+        field.Fade.Blend.Should().Be(1f, "the cross-fade completes after BiomeCrossFade.Seconds");
     }
 
     [Fact]
     public void Observe_SameBiome_DoesNotRestartTheCrossFade()
     {
         BiomeParticleField field = new();
-        field.Observe(BiomeKind.FrozenTundra);
-        field.Observe(BiomeKind.DuneDesert);
+        field.Fade.Observe(BiomeKind.FrozenTundra);
+        field.Fade.Observe(BiomeKind.DuneDesert);
         field.Advance(0.75f, wind: 1f);
 
-        field.Observe(BiomeKind.DuneDesert);
+        field.Fade.Observe(BiomeKind.DuneDesert);
 
-        field.Blend.Should().BeApproximately(0.5f, 1e-4f);
+        field.Fade.Blend.Should().BeApproximately(0.5f, 1e-4f);
     }
 
     [Fact]
