@@ -21,8 +21,8 @@
   "shapes": [
     {
       "kind": "ellipse",
-      "cx": 16,
-      "cy": 29,
+      "x": 16,
+      "y": 29,
       "rx": 9,
       "ry": 3,
       "color": "$shadow"
@@ -45,42 +45,42 @@
     },
     {
       "kind": "line",
-      "x1": 12,
-      "y1": 21,
+      "x": 12,
+      "y": 21,
       "x2": 10,
       "y2": 15,
       "color": "$rope",
-      "width": 1.2
+      "thickness": 1.2
     },
     {
       "kind": "line",
-      "x1": 20,
-      "y1": 21,
+      "x": 20,
+      "y": 21,
       "x2": 22,
       "y2": 15,
       "color": "$rope",
-      "width": 1.2
+      "thickness": 1.2
     },
     {
       "kind": "ellipse",
-      "cx": 16,
-      "cy": 18,
+      "x": 16,
+      "y": 18,
       "rx": 2,
       "ry": 2,
       "color": "$flame"
     },
     {
       "kind": "ellipse",
-      "cx": 16,
-      "cy": 9,
+      "x": 16,
+      "y": 9,
       "rx": 11,
       "ry": 8,
       "color": "$canopyA"
     },
     {
       "kind": "ellipse",
-      "cx": 16,
-      "cy": 9,
+      "x": 16,
+      "y": 9,
       "rx": 5.5,
       "ry": 8,
       "color": "$canopyB"
@@ -95,8 +95,8 @@
     },
     {
       "kind": "ellipse",
-      "cx": 16,
-      "cy": 2,
+      "x": 16,
+      "y": 2,
       "rx": 3,
       "ry": 1.5,
       "color": "$canopyShade"

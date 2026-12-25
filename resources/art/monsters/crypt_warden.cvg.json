@@ -73,14 +73,14 @@
     { "kind": "ellipse", "bone": "head", "facing": "any", "x": 0.0, "y": -23.0, "rx": 3.6, "ry": 3.8, "color": "$bone", "outlineColor": "$outline", "outlineThickness": 1.0 },
     { "kind": "polygon", "bone": "head", "facing": "any", "points": [[-3.8, -24.0], [3.8, -24.0], [3.2, -20.5], [-3.2, -20.5]], "color": "$armorDark", "outlineColor": "$outline", "outlineThickness": 0.8 },
     { "kind": "rect", "bone": "head", "facing": "any", "x": -2.2, "y": -23.4, "w": 4.4, "h": 1.4, "color": "$outline" },
-    { "kind": "circle", "bone": "head", "facing": "any", "x": -1.2, "y": -22.7, "r": 0.7, "color": "$soul" },
-    { "kind": "circle", "bone": "head", "facing": "any", "x": 1.2, "y": -22.7, "r": 0.7, "color": "$soul" },
+    { "kind": "circle", "bone": "head", "facing": "any", "x": -1.2, "y": -22.7, "rx": 0.7, "ry": 0.7, "color": "$soul" },
+    { "kind": "circle", "bone": "head", "facing": "any", "x": 1.2, "y": -22.7, "rx": 0.7, "ry": 0.7, "color": "$soul" },
     { "kind": "polygon", "bone": "headgear", "facing": "any", "points": [[-4.2, -25.2], [4.2, -25.2], [3.2, -28.4], [-3.2, -28.4]], "color": "$armor", "outlineColor": "$outline", "outlineThickness": 1.0 },
     { "kind": "polygon", "bone": "headgear", "facing": "any", "points": [[-4.2, -26.8], [-2.8, -26.8], [-5.2, -31.2]], "color": "$armorHi", "outlineColor": "$outline", "outlineThickness": 0.9 },
     { "kind": "polygon", "bone": "headgear", "facing": "any", "points": [[2.8, -26.8], [4.2, -26.8], [5.2, -31.2]], "color": "$armorHi", "outlineColor": "$outline", "outlineThickness": 0.9 },
     { "kind": "polygon", "bone": "headgear", "facing": "any", "points": [[-1.0, -27.5], [1.0, -27.5], [0.0, -31.0]], "color": "$soul", "outlineColor": "$outline", "outlineThickness": 0.7 },
     { "kind": "ellipse", "bone": "aura", "facing": "any", "x": 0.0, "y": -22.0, "rx": 11.0, "ry": 13.5, "color": "#2DD4BF18" },
-    { "kind": "circle", "bone": "aura", "facing": "any", "x": -6.5, "y": -24.0, "r": 1.1, "color": "$soulCore" }
+    { "kind": "circle", "bone": "aura", "facing": "any", "x": -6.5, "y": -24.0, "rx": 1.1, "ry": 1.1, "color": "$soulCore" }
   ],
   "phasePalettes": {
     "phase2": { "eye": "#FFB020", "soul": "#FFB020", "soulCore": "#FFE0A0" },

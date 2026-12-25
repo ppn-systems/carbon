@@ -51,22 +51,22 @@
     },
     {
       "kind": "capsule",
-      "x1": -9.0,
-      "y1": 5.0,
+      "x": -9.0,
+      "y": 5.0,
       "x2": 7.5,
       "y2": 1.5,
-      "radius": 1.4,
+      "thickness": 2.8,
       "color": "$boneShade",
       "outlineColor": "#1E293B",
       "outlineThickness": 0.7
     },
     {
       "kind": "capsule",
-      "x1": -6.5,
-      "y1": -1.5,
+      "x": -6.5,
+      "y": -1.5,
       "x2": 8.5,
       "y2": 5.2,
-      "radius": 1.5,
+      "thickness": 3.0,
       "color": "$bone",
       "outlineColor": "#1E293B",
       "outlineThickness": 0.8
