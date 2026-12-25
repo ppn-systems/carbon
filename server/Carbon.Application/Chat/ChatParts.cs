@@ -55,6 +55,7 @@ public sealed class ChatParts
         BlockedListPublisher publisher = new(this.Roster, sink);
         ChatModerationBook moderation = new(store, time, logger, publisher.Publish);
         this.BlockLists = new ChatBlockLists(this.Roster, moderation, publisher, this.Notices);
+        this.Moderation = new ChatModerationReader(moderation);
         this.Moderator = new ChatModerator(this.Roster, moderation, sink, currentTick, time);
         _toll = new ChatToll(rules, moderation, this.Notices, fees, time);
         _audience = new ChatAudience(this.Roster, sink);
@@ -75,6 +76,9 @@ public sealed class ChatParts
 
     /// <summary>Gets the block lists.</summary>
     public ChatBlockLists BlockLists { get; }
+
+    /// <summary>Gets each character's block list and mute, for what judges by them outside chat.</summary>
+    public ChatModerationReader Moderation { get; }
 
     /// <summary>Gets the operator's tools.</summary>
     public ChatModerator Moderator { get; }

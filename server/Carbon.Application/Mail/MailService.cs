@@ -27,7 +27,7 @@ public sealed partial class MailService : IMailService
     private readonly IMailStore _store;
     private readonly IMailWorld _world;
     private readonly IMailOutboundSink _sink;
-    private readonly IChatModerationStore _moderation;
+    private readonly ChatModerationReader _moderation;
     private readonly ChatProfanityMask _mask;
     private readonly Func<MailConfig> _config;
     private readonly Func<string, ulong> _findOnline;
@@ -38,7 +38,7 @@ public sealed partial class MailService : IMailService
     /// <param name="store">Where letters are saved.</param>
     /// <param name="world">The world half of a step.</param>
     /// <param name="sink">Sends the answers.</param>
-    /// <param name="moderation">The saved block lists and mutes (ADR-058).</param>
+    /// <param name="moderation">The block lists and mutes (ADR-058).</param>
     /// <param name="maskedWords">The chat filter's words.</param>
     /// <param name="config">The mail terms.</param>
     /// <param name="findOnline">Gets the connection of an online character by name, or 0.</param>
@@ -48,7 +48,7 @@ public sealed partial class MailService : IMailService
         IMailStore store,
         IMailWorld world,
         IMailOutboundSink sink,
-        IChatModerationStore moderation,
+        ChatModerationReader moderation,
         IReadOnlyList<string> maskedWords,
         Func<MailConfig> config,
         Func<string, ulong> findOnline,
@@ -281,17 +281,14 @@ public sealed partial class MailService : IMailService
         }
 
         bool blocked = false;
-        ChatModerationRecord? theirs = await _moderation.LoadAsync(to.CharacterId).ConfigureAwait(false);
-        if (theirs is not null)
+        ChatModerationRecord theirs = await _moderation.ReadAsync(to.CharacterId).ConfigureAwait(false);
+        for (int i = 0; i < theirs.BlockedNames.Count; i++)
         {
-            for (int i = 0; i < theirs.BlockedNames.Count; i++)
-            {
-                blocked |= string.Equals(theirs.BlockedNames[i], sender.CharacterName, StringComparison.OrdinalIgnoreCase);
-            }
+            blocked |= string.Equals(theirs.BlockedNames[i], sender.CharacterName, StringComparison.OrdinalIgnoreCase);
         }
 
         // A mute stops words, not parcels (D2).
-        ChatModerationRecord? own = hasText ? await _moderation.LoadAsync(sender.CharacterId).ConfigureAwait(false) : null;
+        ChatModerationRecord? own = hasText ? await _moderation.ReadAsync(sender.CharacterId).ConfigureAwait(false) : null;
         return (own is not null && own.MutedUntilUtc.ToUnixTimeMilliseconds() > now ? MailResultCode.Muted : MailResultCode.Ok, blocked);
     }
 

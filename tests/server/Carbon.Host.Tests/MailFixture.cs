@@ -9,11 +9,13 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
+using Carbon.Application.Chat;
 using Carbon.Application.Mail;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
+using Carbon.Host.Tests.Fakes;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -66,6 +68,11 @@ internal sealed class MailFixture : IDisposable
 
     public GateMailStore Store { get; private set; } = null!;
 
+    public HeldModerationStore Moderation { get; private set; } = null!;
+
+    /// <summary>The chat over the same moderation rows as the mail.</summary>
+    public ChatParts Chat { get; private set; } = null!;
+
     public uint Sword => this.Economy.Items.ResolveId("wood_sword");
 
     public uint Wood => this.Economy.Items.ResolveId("wood_log");
@@ -92,8 +99,10 @@ internal sealed class MailFixture : IDisposable
         });
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         f.Store = new GateMailStore(f.Stores.Mail, () => f.World.DefaultWorld.IsLockHeldByCurrentThread);
+        f.Moderation = new HeldModerationStore(f.Stores.ChatModeration);
+        f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, () => 1UL, f.Time);
         f.Mail = new MailService(
-            f.Store, f.World, f.Sink, f.Stores.ChatModeration, ["darn"], () => f.Economy.Config.Mail,
+            f.Store, f.World, f.Sink, f.Chat.Moderation, ["darn"], () => f.Economy.Config.Mail,
             name => f._online.GetValueOrDefault(name), f.Log, f.Time);
         return f;
     }

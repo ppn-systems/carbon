@@ -16,6 +16,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
+using Carbon.Host.Tests.Fakes;
 using Carbon.Application.Mail;
 using Carbon.Application.Social;
 using Carbon.Application.World;
@@ -231,7 +232,8 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         await this.JoinAsync(directory, stores, stage, Reader, "Reader", "skyhaven", box + new Vector2(32f, 0f), 100L).ConfigureAwait(false);
         Dictionary<string, ulong> online = new(StringComparer.OrdinalIgnoreCase) { ["Sender"] = Sender, ["Reader"] = Reader };
         MailService mail = new(
-            stores.Mail, directory, _services, stores.ChatModeration, ["darn"], () => economy.Config.Mail,
+            stores.Mail, directory, _services,
+            new ChatParts(new ChatRules(), new SocialDesk.Recorder(), stores.ChatModeration, () => 0UL, clock).Moderation, ["darn"], () => economy.Config.Mail,
             name => online.GetValueOrDefault(name), NullLogger.Instance, clock);
 
         await stage.ServeAsync(mail.SendAsync(
