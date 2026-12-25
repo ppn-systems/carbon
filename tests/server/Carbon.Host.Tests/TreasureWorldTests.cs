@@ -304,7 +304,7 @@ public sealed class TreasureWorldTests
     {
         Fixture f = new();
         AchievementProbe achievements = new();
-        f.World.Achievements = achievements.Ledger;
+        f.World.Shared.Achievements.Set(achievements.Ledger);
         await f.RaiseGuardsAsync().ConfigureAwait(true);
 
         await f.WinAsync().ConfigureAwait(true);

@@ -69,7 +69,7 @@ public sealed class PartyAllocationTests
             Span<PartyMemberRef> members = stackalloc PartyMemberRef[5];
             _ = game.Parties.Roster.CopyMembers(an, members);
             _ = game.Parties.Roster.TakeLootTurn(an);
-            _ = game.Game.Directory.TryReadPartyVitals(party[4], out _);
+            _ = game.Game.Directory.ResolveForConnection(party[4]).TryReadPartyVitals(party[4], out _);
         });
 
         window.Bytes.Should().Be(0, $"{window}");

@@ -10,6 +10,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Testing;
+using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
 
@@ -18,6 +19,8 @@ namespace Carbon.Desktop.Tests;
 /// <summary>Prompt 217: the stroke, the sail, the wake and boarding, from the choreography the world uses.</summary>
 public sealed class BoatMotionTests
 {
+    private static readonly ChunkWorld2D s_sea = FlatGround.Water(reach: 64);
+
     private const float Step = 1f / 60f;
 
     [Theory]
@@ -158,7 +161,7 @@ public sealed class BoatMotionTests
         _ = stage.Frame(null, time + 0.45f);
 
         using HeadlessGeometry water = new(1.5f);
-        BoatWakePainter.Draw(water.Batch, stage.Choreography.Wake, time + 0.45f, false);
+        BoatWakePainter.Draw(water.Batch, stage.Choreography.Wake, s_sea, time + 0.45f, false);
 
         water.VertexCount.Should().BeGreaterThan(0);
     }
@@ -216,8 +219,8 @@ public sealed class BoatMotionTests
         using GeometryCapture capture = new();
         BoatScene scene = new BoatStage().Frame(boat, 10f, direction);
 
-        float behind = Top(capture, batch => BoatPresenter.DrawBehind(batch, in scene));
-        float front = Top(capture, batch => BoatPresenter.DrawFront(batch, in scene));
+        float behind = Top(capture, batch => BoatPresenter.DrawBehind(batch, in scene, s_sea));
+        float front = Top(capture, batch => BoatPresenter.DrawFront(batch, in scene, s_sea));
 
         float mastHeight = 55f;
         (sailBehind ? behind : front).Should().BeLessThan(scene.Hull.Y - mastHeight, "the mast is drawn there");
@@ -238,7 +241,7 @@ public sealed class BoatMotionTests
             // The head of a standing hero: 14 wide, from the crown down to the chin.
             Vector2 min = scene.SailorFoot + new Vector2(-6f, -34f);
             Vector2 max = scene.SailorFoot + new Vector2(6f, -24f);
-            IReadOnlyList<VertexColor> drawn = capture.Draw(batch => BoatPresenter.DrawFront(batch, in scene));
+            IReadOnlyList<VertexColor> drawn = capture.Draw(batch => BoatPresenter.DrawFront(batch, in scene, s_sea));
 
             Covers(drawn, min, max).Should().BeFalse($"facing {direction}");
         }
@@ -262,9 +265,9 @@ public sealed class BoatMotionTests
                 Vector2 foot = new((boat * 80f) + (time * 90f), 200f);
                 BoatSailor sailor = new((ulong)boat + 1UL, boats[boat % 2], foot, Direction8.East, new Vector2(90f, 0f));
                 BoatScene scene = stage.Choreography.Prepare(in sailor, BoatStage.Full, true, time);
-                BoatWakePainter.Draw(capture.Batch, stage.Choreography.Wake, time, false);
-                BoatPresenter.DrawBehind(capture.Batch, in scene);
-                BoatPresenter.DrawFront(capture.Batch, in scene);
+                BoatWakePainter.Draw(capture.Batch, stage.Choreography.Wake, s_sea, time, false);
+                BoatPresenter.DrawBehind(capture.Batch, in scene, s_sea);
+                BoatPresenter.DrawFront(capture.Batch, in scene, s_sea);
             }
 
             capture.Batch.End();

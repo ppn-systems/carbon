@@ -205,6 +205,18 @@ public sealed class GeometryBatch : IDisposable
         _shapes.Veil(mark, top, bottom, colour.PackedValue, mix);
 
     /// <summary>
+    /// Takes what was drawn since <paramref name="mark"/> below the height <paramref name="line"/> (screen space: larger
+    /// is lower) <paramref name="mix"/> of the way to <paramref name="colour"/>. Shapes crossing the line are split at it.
+    /// </summary>
+    /// <param name="mark">What <see cref="BeginVeil"/> returned.</param>
+    /// <param name="line">The height the colour changes at.</param>
+    /// <param name="colour">The colour below the line.</param>
+    /// <param name="mix">How far the colours go to it, 0 to 1.</param>
+    /// <returns>Where the solid shapes meet the line; left above right when none does.</returns>
+    public (float Left, float Right) TintBelow(int mark, float line, ColorRgba colour, float mix) =>
+        _shapes.TintBelow(mark, line, colour.PackedValue, mix);
+
+    /// <summary>
     /// Draws a solid filled triangle.
     /// </summary>
     /// <param name="p0">First vertex coordinate.</param>

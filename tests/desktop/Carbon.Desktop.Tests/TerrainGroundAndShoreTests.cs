@@ -473,7 +473,7 @@ public sealed class TerrainGroundAndShoreTests
 
         baker.Bake(new ChunkMeshBuilder(), world.GetOrCreateChunk(0, 0), world, art: null);
 
-        List<ChunkTerrainRenderer.RippleSpot> cuts = [.. baker.Ripples.Where(s => s.IsShore && s.Centre.X is > 8 * TileSize and < 9 * TileSize && s.Centre.Y is > 8 * TileSize and < 9 * TileSize)];
+        List<ChunkTerrainRenderer.ShoreSpot> cuts = [.. baker.ShoreSpots.Where(s => s.Centre.X is > 8 * TileSize and < 9 * TileSize && s.Centre.Y is > 8 * TileSize and < 9 * TileSize)];
         cuts.Should().HaveCount(4);
         cuts.Sum(s => s.Shore.Rects).Should().Be(ShoreFoamSpots.RectsPerTile);
     }

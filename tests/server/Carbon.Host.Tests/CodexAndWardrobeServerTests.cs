@@ -124,7 +124,7 @@ public sealed class CodexAndWardrobeServerTests
 
         await world.InitializeFromStoreAsync();
         AchievementProbe achievements = new();
-        world.Achievements = achievements.Ledger;
+        world.Shared.Achievements.Set(achievements.Ledger);
         const ulong connId = 88UL;
         world.TryEnterWorld(connId, starter).Status.Should().Be(OpStatus.Ok);
         await world.WaitForCodexHydrationAsync();

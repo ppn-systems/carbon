@@ -43,7 +43,7 @@ public sealed class GemSocketWorldTests
         using TestDatabase database = TestDatabase.Create(provider);
         using Fixture f = await Fixture.CreateAsync(database: database).ConfigureAwait(true);
         AchievementProbe achievements = new();
-        f.World.Achievements = achievements.Ledger;
+        f.World.Shared.Achievements.Set(achievements.Ledger);
         CharacterRecord smith = await f.CreateAsync("Jeweller", gold: 10_000, (SwordSlot, f.Saber()), (GemSlot, new ItemSlot(Ruby, 1))).ConfigureAwait(true);
         f.World.TryEnterWorld(Player, smith).Status.Should().Be(OpStatus.Ok);
 

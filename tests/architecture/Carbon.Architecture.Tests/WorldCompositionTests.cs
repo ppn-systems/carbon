@@ -21,6 +21,9 @@ public sealed class WorldCompositionTests
 {
     private const string WorldFolder = "server/Carbon.Application/World";
 
+    /// <summary>The slots of what worlds share are filled by the host, so they close no cycle of one world.</summary>
+    private const string SharedSlots = "/Hosting/SharedWorldState.cs";
+
     /// <summary>Remove a name when its file goes. A new feature is a class in its folder, not a new name here.</summary>
     private static readonly string[] s_partialFiles =
     [
@@ -40,7 +43,7 @@ public sealed class WorldCompositionTests
     /// </summary>
     private const int WorldInterfaces = 16;
 
-    /// <summary>Times a constructor of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
+    /// <summary>Times a constructor or a <c>Compose…</c> method of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
     private const int WorldPassesItself = 1;
 
     /// <summary>
@@ -62,7 +65,7 @@ public sealed class WorldCompositionTests
         ["EntityHandlers"] = 3,
         ["IdentityHandlers"] = 3,
         ["ItemHandlers"] = 7,
-        ["WorldDirectory"] = 9,
+        ["WorldDirectory"] = 5,
         ["WorldOutboundSink"] = 24,
     };
 
@@ -75,6 +78,7 @@ public sealed class WorldCompositionTests
     [Fact]
     public void WorldCycles_ClosedLate_ShouldOnlyShrink() =>
         SourceFiles(WorldFolder)
+            .Where(file => !RepositoryLayout.Relative(file).EndsWith(SharedSlots, StringComparison.Ordinal))
             .SelectMany(File.ReadAllLines)
             .Count(line => line.Contains("Late<", StringComparison.Ordinal) && line.EndsWith("= new();", StringComparison.Ordinal))
             .Should().Be(
@@ -124,8 +128,9 @@ public sealed class WorldCompositionTests
     [InlineData("class AuthoritativeWorld { AuthoritativeWorld() { _a = new A(this, this.Size); } }", 1)]
     [InlineData("class AuthoritativeWorld { AuthoritativeWorld() { _a = new A(x => this.Do(x), this) { Owner = this }; } }", 2)]
     [InlineData("class AuthoritativeWorld { void Later() => Use(this); }", 0)]
-    [InlineData("class Other { Other() => Use(this); }", 0)]
-    public void PassedThisRule_CountsOnlyWhatTheConstructorHandsOut(string source, int expected) =>
+    [InlineData("class AuthoritativeWorld { Parts ComposeParts() => new(this, this.Size); }", 1)]
+    [InlineData("class Other { Other() => Use(this); void ComposeParts() => Use(this); }", 0)]
+    public void PassedThisRule_CountsOnlyWhatTheCompositionHandsOut(string source, int expected) =>
         CountPassedThis(source).Should().Be(expected);
 
     [Fact]
@@ -213,12 +218,16 @@ public sealed class WorldCompositionTests
             .Select(entry => entry.Type.DescendantNodesAndSelf().OfType<SimpleNameSyntax>().Last().Identifier.ValueText)
             .Where(name => name is ['I', _, ..] && char.IsUpper(name[1]));
 
-    /// <summary><c>this</c> as a value in a constructor: not the <c>this.</c> in front of a member.</summary>
+    /// <summary><c>this</c> as a value where the world is composed: not the <c>this.</c> in front of a member.</summary>
     private static int CountPassedThis(string source) =>
         WorldDeclarations(source)
-            .SelectMany(type => type.Members.OfType<ConstructorDeclarationSyntax>())
-            .SelectMany(constructor => constructor.DescendantNodes().OfType<ThisExpressionSyntax>())
+            .SelectMany(type => type.Members.Where(IsComposition))
+            .SelectMany(member => member.DescendantNodes().OfType<ThisExpressionSyntax>())
             .Count(self => self.Parent is not MemberAccessExpressionSyntax);
+
+    private static bool IsComposition(MemberDeclarationSyntax member) =>
+        member is ConstructorDeclarationSyntax ||
+        (member is MethodDeclarationSyntax method && method.Identifier.ValueText.StartsWith("Compose", StringComparison.Ordinal));
 
     private static Dictionary<string, int> CountSplitTypes(IEnumerable<string> sources) =>
         sources.SelectMany(source => CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()

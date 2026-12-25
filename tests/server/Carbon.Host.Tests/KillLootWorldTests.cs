@@ -55,7 +55,7 @@ public sealed class KillLootWorldTests
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             AchievementProbe achievements = new();
-            world.Achievements = achievements.Ledger;
+            world.Shared.Achievements.Set(achievements.Ledger);
 
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
