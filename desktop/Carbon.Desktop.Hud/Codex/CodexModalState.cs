@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Desktop.Hud.Codex;
@@ -19,25 +20,49 @@ public sealed class CodexModalState
     /// <summary>Gets or sets the selected Bestiary archetype ID (0 = auto-select first visible).</summary>
     public ushort SelectedMonsterArchetypeId { get; set; }
 
-    /// <summary>Gets or sets the Bestiary list scroll offset in rows.</summary>
-    public int BestiaryScrollRow { get; set; }
-
     /// <summary>Gets or sets the selected Biome index (<c>0..15</c>).</summary>
     public int SelectedBiomeIndex { get; set; }
 
     /// <summary>Gets or sets the selected Compendium item ID (0 = auto-select first).</summary>
     public ushort SelectedCompendiumItemId { get; set; }
 
-    /// <summary>Gets or sets the Compendium grid scroll row.</summary>
-    public int CompendiumScrollRow { get; set; }
-
     /// <summary>Gets or sets the group the achievements tab shows.</summary>
     public AchievementGroup SelectedAchievementGroup { get; set; } = AchievementGroup.Combat;
+
+    internal ScrollRange BestiaryScroll { get; } = new();
+
+    internal ScrollRange AtlasScroll { get; } = new();
+
+    /// <summary>Gets the scroll of the compendium grid, in rows.</summary>
+    internal ScrollRange CompendiumScroll { get; } = new();
+
+    internal ScrollRange AchievementScroll { get; } = new();
+
+    internal bool RevealChosenItem { get; set; }
 
     /// <summary>Resets transient scroll offsets when reopening the modal.</summary>
     public void ResetScrolls()
     {
-        this.BestiaryScrollRow = 0;
-        this.CompendiumScrollRow = 0;
+        _ = this.BestiaryScroll.MoveTo(0);
+        _ = this.AtlasScroll.MoveTo(0);
+        _ = this.CompendiumScroll.MoveTo(0);
+        _ = this.AchievementScroll.MoveTo(0);
+    }
+
+    /// <summary>Opens the compendium at <paramref name="itemId"/>.</summary>
+    internal void ShowItem(ushort itemId)
+    {
+        this.ActiveTab = CodexModalTab.Compendium;
+        this.CompendiumFilter = CodexCompendiumFilter.All;
+        this.SelectedCompendiumItemId = itemId;
+        this.RevealChosenItem = true;
+    }
+
+    /// <summary>Opens the bestiary at <paramref name="archetypeId"/>.</summary>
+    internal void ShowMonster(ushort archetypeId)
+    {
+        this.ActiveTab = CodexModalTab.Bestiary;
+        this.BestiaryFilter = CodexBestiaryFilter.All;
+        this.SelectedMonsterArchetypeId = archetypeId;
     }
 }

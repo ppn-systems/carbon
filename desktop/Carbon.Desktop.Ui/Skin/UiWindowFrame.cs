@@ -68,21 +68,6 @@ public static class UiWindowFrame
         DrawEmberLine(spriteBatch, skin, in box);
     }
 
-    /// <summary>Draws the close cross in a skin pass, for a window that has no geometry pass of its own.</summary>
-    public static void DrawCloseCross(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF window, float scale = 1f)
-    {
-        ArgumentNullException.ThrowIfNull(skin);
-        RectangleF button = CloseRect(in window, scale);
-        float half = MathF.Round(button.Width * 0.2f);
-        float cx = button.X + (button.Width * 0.5f);
-        float cy = button.Y + (button.Height * 0.5f);
-        for (float step = -half; step <= half; step += 1f)
-        {
-            skin.DrawFill(spriteBatch, new RectangleF(cx + step - 1f, cy + step - 1f, 2f, 2f), UiPalette.TextPrimary);
-            skin.DrawFill(spriteBatch, new RectangleF(cx + step - 1f, cy - step - 1f, 2f, 2f), UiPalette.TextPrimary);
-        }
-    }
-
     /// <summary>Draws the title at <paramref name="left"/> in the header, cut at <paramref name="maxWidth"/>.</summary>
     public static void DrawTitle(SpriteBatch spriteBatch, BitmapFont font, string title, float left, float top, float maxWidth, float scale = 1f) =>
         NineSliceUiSkin.DrawTruncatedOutlinedString(

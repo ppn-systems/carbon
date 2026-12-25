@@ -40,9 +40,6 @@ internal sealed class ChatInput(
                 session.Social,
                 session.ActiveCharacterName,
                 dt,
-                input.MouseScreenPosition,
-                windowWidth,
-                windowHeight,
                 session.Chat,
                 session.LocalPlayerGold);
         }
