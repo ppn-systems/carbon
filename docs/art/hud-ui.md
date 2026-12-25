@@ -51,12 +51,14 @@ The Controls page at 1280x720, [English above Vietnamese](hud-ui/controls-page.j
 
 The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate`), not the window rules above.
 
-1. **Right column**: 232 px, right edge at viewport width minus 16, 6 px between cards: round minimap with a bezel, one-line clock, status strip, quest, bounty, treasure, pinned recipe, world boss. A card's meaning is its 3 px left bar.
+1. **Right column**: 232 px, right edge at viewport width minus 16, 6 px between cards: round minimap with a bezel, one-line clock, status strip, quest, bounty, treasure, pinned recipe, world boss. A card's meaning is its 3 px left bar. The column ends 6 px above the hotbar (`HudColumnFit`): a pinned recipe that does not fit shrinks to its title line, and when that does not fit either the last card that shows says "+N more".
 2. **Left column** (`HudLeftColumn`): the player frame, the targeted player, the party and the pet, 6 px apart. Within 8 px of the chat box the party rows shrink from 40 to 28 px (name and health).
 3. **Player frame**: a bust of the hero's own look in a frame of the realm's colour, name, realm, and a notched gauge of the way to the next realm's power. A hit washes the portrait red for 180 ms.
 4. **Boss bar and target card**: the boss bar drops in while its health fills, and flashes then eases to the new colour on a phase change. The target card fades over 150 ms.
-5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap.
+5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap. A toast is read whole: a long one takes a second line, broken at a space with no word left alone, and `NoticeLengthTests` measures every notice in both languages with its longest arguments against those two lines. A text that does not fit is shortened.
 6. **Moments**: the realm breakthrough banner grows a line, opens a band and raises motes; the death screen's veil fades in and its title settles. Its buttons look asleep and it hears no press for the first 0.5 s; only a press that begins after that counts, a click or Enter alike.
+
+No text is cut in silence: the chat input stops at the message's limit and counts the last 20 letters, and a name beside a state or a count is shortened with dots before it reaches it.
 
 `ReduceMotion` leaves fades only, `ReduceFlashes` weakens the phase flash and the hurt wash, and the Low preset draws no motes and no portrait motion.
 

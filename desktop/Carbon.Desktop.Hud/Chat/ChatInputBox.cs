@@ -19,6 +19,8 @@ internal sealed class ChatInputBox
 {
     private const float FeeIconSize = 14f;
     private const float FeeBadgeWidth = 34f;
+    private const float LettersLeftWidth = 30f;
+    private const int FewLetters = 5;
 
     private readonly ChatPanelState _state;
     private readonly ChatLogPainter _log;
@@ -54,7 +56,7 @@ internal sealed class ChatInputBox
 
             if (((int)(_blink * 2f) & 1) == 0)
             {
-                float available = input.Right - textX - 8f - (_state.ShowsWorldFee ? FeeBadgeWidth : 0f);
+                float available = input.Right - textX - 8f - this.TrailingWidth();
                 ReadOnlySpan<char> shown = this.SliceVisibleTail(_state.Input.AsSpan(), available);
                 float caretX = textX + _log.Measure(shown) + 1.5f;
                 float caretH = MathF.Max(10f, font.LineHeight * ChatPanelWidget.TextScale);
@@ -124,10 +126,30 @@ internal sealed class ChatInputBox
         }
 
         // Show the end of a line longer than the box, so the caret stays visible.
-        float available = input.Right - x - 8f - (_state.ShowsWorldFee ? FeeBadgeWidth : 0f);
+        float available = input.Right - x - 8f - this.TrailingWidth();
         ReadOnlySpan<char> shown = this.SliceVisibleTail(_state.Input.AsSpan(), available);
         spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, ChatPanelWidget.TextScale);
+        this.DrawLettersLeft(spriteBatch, font, in input, y);
     }
+
+    // At the right end of the line, left of the fee badge.
+    private void DrawLettersLeft(SpriteBatch spriteBatch, BitmapFont font, in RectangleF input, float y)
+    {
+        Span<char> digits = stackalloc char[6];
+        if (_state.LettersLeft is not { } left ||
+            !left.TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
+        {
+            return;
+        }
+
+        float right = input.Right - 6f - (_state.ShowsWorldFee ? FeeBadgeWidth : 0f);
+        ColorRgba color = left <= FewLetters ? UiPalette.DangerText : UiPalette.TextMuted;
+        spriteBatch.DrawOutlinedString(font, digits[..written], new Vector2(right - _log.Measure(digits[..written]), y), color, UiPalette.TextOutline, 1, ChatPanelWidget.TextScale);
+    }
+
+    // What stands at the right end of the input row and takes room from the text.
+    private float TrailingWidth() =>
+        (_state.ShowsWorldFee ? FeeBadgeWidth : 0f) + (_state.LettersLeft is null ? 0f : LettersLeftWidth);
 
     internal string GetChannelLabel()
     {
