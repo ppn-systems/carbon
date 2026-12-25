@@ -102,7 +102,7 @@ internal sealed class FurnaceHand(
         return OpStatus.Ok;
     }
 
-    private static OpStatus PutFrom(
+    internal static OpStatus PutFrom(
         InventoryContainer bag,
         ref FurnaceState furnace,
         FurnaceSlot slot,
@@ -136,7 +136,7 @@ internal sealed class FurnaceHand(
         return OpStatus.Ok;
     }
 
-    private static OpStatus TakeInto(InventoryContainer bag, ref FurnaceState furnace, FurnaceSlot slot, ushort quantity, ushort expectedItemId, ItemRules rules)
+    internal static OpStatus TakeInto(InventoryContainer bag, ref FurnaceState furnace, FurnaceSlot slot, ushort quantity, ushort expectedItemId, ItemRules rules)
     {
         (ushort itemId, ushort count) = FurnaceSlots.Held(in furnace, slot);
         if (count == 0 || (expectedItemId != 0 && itemId != expectedItemId))

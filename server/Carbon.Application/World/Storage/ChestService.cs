@@ -528,7 +528,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         return wanted - remaining;
     }
 
-    private static OpStatus TakeInto(
+    internal static OpStatus TakeInto(
         InventoryContainer bag,
         ChestState primary,
         ChestState? secondary,
