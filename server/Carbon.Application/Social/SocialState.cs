@@ -35,8 +35,6 @@ internal sealed class SocialState : IDisposable
 
     public ISystemNoticeService Notices { get; }
 
-    public ISocialStore? Store => _store;
-
     public ILogger Logger => _logger;
 
     public Dictionary<ulong, SocialMember> ByConnection { get; } = [];
@@ -89,6 +87,10 @@ internal sealed class SocialState : IDisposable
             _ = _saveGate.Release();
         }
     }
+
+    /// <summary>Whether this member is still the session of its connection; call it under <see cref="Gate"/>.</summary>
+    public bool IsCurrentLocked(SocialMember member) =>
+        this.ByConnection.TryGetValue(member.ConnectionId, out SocialMember? current) && current == member;
 
     public ValueTask RefuseAsync(ulong connectionId, SystemNoticeKind kind, params string[] args)
     {
