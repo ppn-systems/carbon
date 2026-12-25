@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 /// </summary>
 internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
 {
-    private const int DeepReach = 2;
+    private const int DeepSearch = 2;
 
     /// <summary>Gets whether the other kind of surface touches the tile.</summary>
     public bool IsNearWater(int lx, int ly, in MapTile self)
@@ -176,9 +176,9 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
     // Near deep water the depth is large at the tile edge already, so no line may leave the land there.
     private int LeastLine(int cornerX, int cornerY)
     {
-        for (int dy = -1 - DeepReach; dy <= DeepReach; dy++)
+        for (int dy = -1 - DeepSearch; dy <= DeepSearch; dy++)
         {
-            for (int dx = -1 - DeepReach; dx <= DeepReach; dx++)
+            for (int dx = -1 - DeepSearch; dx <= DeepSearch; dx++)
             {
                 if (ground.Tile(cornerX + dx, cornerY + dy).Biome == BiomeKind.DeepOcean)
                 {

@@ -7,41 +7,6 @@ using Carbon.Graphics.Batching.Procedural;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 
-/// <summary>What a strip beside an edge covers, in art pixels from the line unless said otherwise.</summary>
-internal enum StripKind
-{
-    /// <summary>From the line into the land, or into the water when negative, as far as the reach.</summary>
-    Band,
-
-    /// <summary>From the tile edge to a line that lies in the land: water over land.</summary>
-    Flood,
-
-    /// <summary>From a line that lies in the water to the tile edge: land over water.</summary>
-    Spit,
-}
-
-/// <summary>
-/// One strip to paint beside an edge.
-/// </summary>
-/// <param name="Kind">What it covers.</param>
-/// <param name="Sign">For a band: +1 towards the land, -1 towards the water.</param>
-/// <param name="Least">For a band: its shortest reach.</param>
-/// <param name="Most">For a band: its longest.</param>
-/// <param name="Salt">The wave its reach swings on.</param>
-/// <param name="Beyond">Art pixels added to the reach.</param>
-/// <param name="Caps">Whether it goes on past the ends of the edge, round the corner.</param>
-/// <param name="Color">The colours at the two ends of the edge.</param>
-/// <param name="Mark">The mark of its vertices.</param>
-internal readonly record struct Strip(
-    StripKind Kind, int Sign, int Least, int Most, uint Salt, int Beyond, bool Caps, ColorPair Color, float Mark)
-{
-    /// <summary>
-    /// Gets whether the band is measured from the tile edge instead of the line: a wide soft one on its own side of the
-    /// coast, whose near end a flood or a spit covers. It costs far fewer rectangles.
-    /// </summary>
-    public bool FromEdge { get; init; }
-}
-
 /// <summary>
 /// Paints a strip beside an edge inside one cell: column by column of art pixels, joining neighbours that cover the same
 /// pixels into one rectangle.

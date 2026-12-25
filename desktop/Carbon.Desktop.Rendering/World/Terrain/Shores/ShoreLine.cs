@@ -17,8 +17,8 @@ internal static class ShoreLine
 
     private const float LongPixels = 85f;
     private const float ShortPixels = 40f;
-    private const float ReachPixels = 107f;
-    private const float ReachRipplePixels = 39f;
+    private const float SwingPixels = 107f;
+    private const float SwingRipplePixels = 39f;
 
     /// <summary>
     /// Gets the line at an art pixel: art pixels into the land (positive) or into the water, -3 to 3. Neighbouring pixels
@@ -56,7 +56,7 @@ internal static class ShoreLine
         float phase = salt % 97u / 97f;
         float along = pixelX + (0.73f * pixelY);
         float across = pixelY - (0.57f * pixelX);
-        float wave = (0.72f * Sine((along / ReachPixels) + phase)) + (0.46f * Sine((across / ReachRipplePixels) + (phase * 3f)));
+        float wave = (0.72f * Sine((along / SwingPixels) + phase)) + (0.46f * Sine((across / SwingRipplePixels) + (phase * 3f)));
         float share = Math.Clamp(0.5f + (0.56f * wave) + (0.4f * Noise(pixelX, pixelY, 5, salt)), 0f, 1f);
         return least + (int)MathF.Round(share * (most - least));
     }
