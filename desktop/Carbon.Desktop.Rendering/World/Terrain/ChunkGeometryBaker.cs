@@ -28,7 +28,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// </summary>
 internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 {
-    private const int CavernReach = 2;
+    private const int CavernBorder = 2;
 
     private readonly ChunkGroundSampler _ground = new();
     private readonly ShoreEdgeFinder _finder;
@@ -132,9 +132,9 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     // Whether the chunk and two tiles around it are solid cavern rock: nothing further off shows in it.
     private bool IsAllRock()
     {
-        for (int ly = -CavernReach; ly < Chunk2D.Size + CavernReach; ly++)
+        for (int ly = -CavernBorder; ly < Chunk2D.Size + CavernBorder; ly++)
         {
-            for (int lx = -CavernReach; lx < Chunk2D.Size + CavernReach; lx++)
+            for (int lx = -CavernBorder; lx < Chunk2D.Size + CavernBorder; lx++)
             {
                 ref readonly MapTile tile = ref _ground.Tile(lx, ly);
                 if (tile.Biome != BiomeKind.Cavern || !tile.IsSolid)
