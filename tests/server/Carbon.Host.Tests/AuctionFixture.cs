@@ -15,6 +15,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -75,6 +76,7 @@ internal sealed class AuctionFixture : IDisposable
         f.Characters = new GuildVaultFixture.GateCharacterStore(f.Stores.Characters);
         f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
         {
+            RiftStore = new InMemoryRiftStore(),
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
             GeneratorKind = template.GeneratorKind,

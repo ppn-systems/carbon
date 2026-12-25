@@ -123,7 +123,7 @@ public sealed class EconomyServiceTests
         {
             ItemRules rules = economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
             WorldSimulation simulation = new();
-            this.GroundLoot = new GroundLootService(simulation, () => rules, () => ++_nextNetworkId, () => 50UL, (_, _) => { });
+            this.GroundLoot = new GroundLootService(simulation, () => rules, () => ++_nextNetworkId, () => 50UL, _ => { });
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, () => economy, () => 50UL, this.GroundLoot, this.Outbound);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);

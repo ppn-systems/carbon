@@ -17,6 +17,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -293,6 +294,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
     private WorldDirectory NewWorld(ICharacterStore characters, IChunkDeltaStore chunks, IFarmPlotStore farm) =>
         new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
         {
+            RiftStore = new InMemoryRiftStore(),
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
             GeneratorKind = template.GeneratorKind,

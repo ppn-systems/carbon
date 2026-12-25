@@ -19,6 +19,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Economy;
 using Carbon.Economy.Config;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
@@ -102,6 +103,7 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public WorldDirectory NewDirectory() => new(this.Catalog(), template => new AuthoritativeWorldDependencies
     {
+        RiftStore = new InMemoryRiftStore(),
         WorldId = template.WorldId,
         WorldKind = template.WorldKind,
         GeneratorKind = template.GeneratorKind,
