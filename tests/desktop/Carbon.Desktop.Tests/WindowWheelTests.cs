@@ -83,8 +83,7 @@ public sealed class WindowWheelTests : IDisposable
         position().Should().BeGreaterThan(before, "the list scrolls down, and the map zooms out");
     }
 
-    // A window that can scroll but takes no wheel is a list the mouse cannot move. The settings window is read by the scene
-    // itself, above the windows, since it also opens over the menu.
+    // A window that can scroll but takes no wheel is a list the mouse cannot move.
     [Fact]
     public void EveryWindowWithSomethingToScroll_TakesTheWheel()
     {
@@ -98,7 +97,6 @@ public sealed class WindowWheelTests : IDisposable
             .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(HudWindow)) || t.IsSubclassOf(typeof(HudPlayerTab))));
         string[] deaf = [.. windows
             .Where(t => (Scrolls(t) || t.GetFields(Own).Any(f => f.FieldType.Name.EndsWith("Widget", StringComparison.Ordinal) && Scrolls(f.FieldType))) && !Overrides(t))
-            .Where(t => t != typeof(SettingsWindow))
             .Select(t => t.Name)];
 
         deaf.Should().BeEmpty();
@@ -144,18 +142,19 @@ public sealed class WindowWheelTests : IDisposable
                 _social.Social.Snapshot.Returns(SocialSnapshot.Empty with { BlockedPlayers = [.. Enumerable.Range(0, 30).Select(i => $"player{i}")] });
                 _state.Social.Open(SocialTab.Blocked);
                 RectangleF social = SocialModalLayout.WindowRect(Width, Height);
-                SocialBlockedTab.ComputeRects(SocialModalLayout.ContentRect(social, SocialModalLayout.Scale(Width, Height)), SocialModalLayout.Scale(Width, Height),
-                    out _, out RectangleF list, out _);
+                RectangleF list = BlockedLayout.For(SocialModalLayout.ContentRect(social)).List;
+                SocialModalWidget widget = (SocialModalWidget)_hud.SocialWindow.GetType()
+                    .GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_hud.SocialWindow)!;
 
                 // The window learns whose lists it shows from the first click on it; the title does nothing else.
                 IWorldSession self = _social;
                 HudPointer title = new(self, self, self.Trading, self.Social, new Vector2(social.X + 24f, social.Y + 12f), Width, Height, false);
                 _ = _hud.Input.DeliverClick(in title);
-                return (Centre(list), () => _state.Social.ScrollRows);
+                return (Centre(list), () => widget.Blocked.List.Range.First);
             case "codex":
                 _hud.CodexWindow.Open();
                 _state.Codex.ActiveTab = CodexModalTab.Bestiary;
-                return (middle, () => _state.Codex.BestiaryScrollRow);
+                return (middle, () => _state.Codex.BestiaryScroll.First);
             default:
                 _state.ShowWorldMapModal = true;
                 return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _state.WorldMap.RadiusTiles);

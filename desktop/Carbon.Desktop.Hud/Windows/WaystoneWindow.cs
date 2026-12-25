@@ -41,9 +41,28 @@ public sealed class WaystoneWindow : HudWindow
     {
         ArgumentNullException.ThrowIfNull(controller);
         ArgumentNullException.ThrowIfNull(worldId);
+        this.Show(worldId, tileX, tileY);
+        _ = controller.TrySendWaystoneCommand(WaystoneCommandKind.List, tileX, tileY, string.Empty);
+    }
+
+    /// <summary>Shows the window at a waystone without asking for its list.</summary>
+    internal void Show(string worldId, int tileX, int tileY)
+    {
         _worldId = worldId;
         _surface.State.OpenWaystone(tileX, tileY);
-        _ = controller.TrySendWaystoneCommand(WaystoneCommandKind.List, tileX, tileY, string.Empty);
+    }
+
+    internal override bool HandleWheel(in HudPointer p, int notches)
+    {
+        HudUiState state = _surface.State;
+        WaystoneView view = p.World.Waystones;
+        if (!WaystoneWindowModel.IsFor(in view, state.WaystoneTile) || !WaystoneWindowLayout.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        {
+            return false;
+        }
+
+        state.WaystonePage = Math.Clamp(state.WaystonePage + Math.Sign(notches), 0, WaystoneWindowModel.PageCount(view.Entries!.Length) - 1);
+        return true;
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
@@ -74,13 +93,11 @@ public sealed class WaystoneWindow : HudWindow
         (int tileX, int tileY) = state.WaystoneTile;
         int pages = WaystoneWindowModel.PageCount(view.Entries!.Length);
         int here = WaystoneWindowModel.Here(in view, _worldId);
-        if (WaystoneWindowLayout.Previous(in panel).Contains(p.Mouse))
+        RectangleF pager = WaystoneWindowLayout.Pager(in panel);
+        int turn = UiPager.HitTest(in pager, p.Mouse, state.WaystonePage, pages);
+        if (turn != 0)
         {
-            state.WaystonePage = Math.Max(0, state.WaystonePage - 1);
-        }
-        else if (WaystoneWindowLayout.Next(in panel).Contains(p.Mouse))
-        {
-            state.WaystonePage = Math.Min(pages - 1, state.WaystonePage + 1);
+            state.WaystonePage += turn;
         }
         else if (here >= 0 && WaystoneWindowLayout.NameField(in panel).Contains(p.Mouse))
         {
@@ -130,8 +147,9 @@ public sealed class WaystoneWindow : HudWindow
 
             if (pages > 1)
             {
-                targets.Add(WaystoneWindowLayout.Previous(in panel));
-                targets.Add(WaystoneWindowLayout.Next(in panel));
+                RectangleF pager = WaystoneWindowLayout.Pager(in panel);
+                targets.Add(UiPager.PreviousRect(in pager));
+                targets.Add(UiPager.NextRect(in pager));
             }
 
             if (here >= 0)

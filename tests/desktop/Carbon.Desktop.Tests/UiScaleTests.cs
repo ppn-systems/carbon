@@ -12,6 +12,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
@@ -315,29 +317,46 @@ public sealed class UiScaleTests : IDisposable
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(fontsDirectory).Faces(locale), 1f);
         IniDocument strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini"));
 
+        // Every row of the Options and Audio pages; a yes or no row has its check box instead of a value.
         (string LabelKey, string[] ValueKeys)[] options =
         [
-            ("settings.show_minimap", ["settings.on", "settings.off"]),
-            ("settings.show_combat_numbers", ["settings.on", "settings.off"]),
-            ("combat_feel.screen_shake", ["settings.on", "settings.off"]),
-            ("combat_feel.reduce_flashes", ["settings.on", "settings.off"]),
-            ("combat_feel.reduce_motion", ["settings.on", "settings.off"]),
+            ("settings.show_minimap", []),
+            ("settings.show_combat_numbers", []),
+            ("combat_feel.screen_shake", []),
+            ("combat_feel.reduce_flashes", []),
+            ("combat_feel.reduce_motion", []),
+            ("settings.pixel_art", []),
+            ("settings.show_realm_titles", []),
+            ("settings.vsync", []),
+            ("singleplayer.field.allow_cheats", []),
             ("settings.camera_zoom", ["settings.zoom.wide", "settings.zoom.standard", "settings.zoom.close"]),
             ("settings.graphics_quality", ["settings.quality.low", "settings.quality.medium", "settings.quality.high"]),
             ("settings.ui_scale", ["settings.ui_scale.auto", "settings.ui_scale.x1", "settings.ui_scale.x1_25", "settings.ui_scale.x1_5", "settings.ui_scale.x2"]),
+            ("settings.pixel_scale", ["settings.ui_scale.auto"]),
+            ("settings.window_mode", ["settings.window_mode.windowed", "settings.window_mode.borderless", "settings.window_mode.fullscreen"]),
+            ("settings.frame_cap", ["settings.frame_cap.unlimited"]),
+            ("settings.game_mode", ["gamemode.survival", "gamemode.creative"]),
+            ("settings.audio.music", []),
+            ("settings.audio.mute_all", []),
+            ("settings.audio.mute_unfocused", []),
+            ("settings.audio.combat_music", []),
+            ("settings.audio.device", ["settings.audio.device_default"]),
         ];
 
-        for (int idx = 0; idx < options.Length; idx++)
+        RectangleF row = SettingsModalLayout.GetDisplayOptionRect(0f, 0f, 0);
+        float chrome = (2f * UiMetrics.CardInset) + UiMetrics.Space2;
+        foreach ((string labelKey, string[] valueKeys) in options)
         {
-            RectangleF button = SettingsModalLayout.GetOptionButtonRect(0f, 0f, idx / 2, idx % 2);
-            strings.TryGetValue(options[idx].LabelKey, out string label).Should().BeTrue(options[idx].LabelKey);
-            float labelW = font.MeasureString(label, TextLayoutOptions.Default, 1f).Width;
-            foreach (string valueKey in options[idx].ValueKeys)
+            strings.TryGetValue(labelKey, out string label).Should().BeTrue(labelKey);
+            float labelW = font.MeasureString(label, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
+            float end = UiCheckBox.BoxSide;
+            foreach (string valueKey in valueKeys)
             {
                 strings.TryGetValue(valueKey, out string value).Should().BeTrue(valueKey);
-                float valueW = font.MeasureString(value, TextLayoutOptions.Default, 1f).Width;
-                (labelW + valueW + 38f).Should().BeLessThanOrEqualTo(button.Width, $"'{label}' + '{value}' must fit inside 262px option tile in {code}");
+                end = Math.Max(end, font.MeasureString(value, TextLayoutOptions.Default, UiMetrics.BodyScale).Width);
             }
+
+            (labelW + end + chrome).Should().BeLessThanOrEqualTo(row.Width, $"'{label}' and its value must fit the row in {code}");
         }
 
         string[] scaleKeys = ["settings.ui_scale.auto", "settings.ui_scale.x1", "settings.ui_scale.x1_25", "settings.ui_scale.x1_5", "settings.ui_scale.x2"];
@@ -351,7 +370,7 @@ public sealed class UiScaleTests : IDisposable
         choice.Should().BeNull("cycling UI scale wraps back to Auto");
         RectangleF leftTile = SettingsModalLayout.GetOptionButtonRect(0f, 0f, 3, 0);
         RectangleF rightTile = SettingsModalLayout.GetOptionButtonRect(0f, 0f, 3, 1);
-        rightTile.X.Should().BeGreaterThanOrEqualTo(leftTile.Right + 12f);
+        rightTile.X.Should().BeGreaterThanOrEqualTo(leftTile.Right + UiMetrics.WindowCardGap);
     }
 
     [Fact]

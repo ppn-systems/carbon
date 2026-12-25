@@ -1,8 +1,8 @@
 # HUD and window style: night glass ("Kính đêm")
 
-The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). These windows follow them: the inventory, the trade window, crafting, forge and enchant, repair, furnace, chest, player trade, the character sheet and its popups, class skills, the skill master, the codex, the bounty board, the lucky wheel, social, the guild vault, the world map and their confirm dialogs, the clock, the oxygen bar, the death screen, the build palette, the local cheats dialog, and the pause menu with the settings opened from it inside a world. Other windows move to them as they are changed.
+The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). These windows follow them: the inventory, the trade window, crafting, forge and enchant, repair, furnace, chest, player trade, the character sheet and its popups, class skills, the skill master, the quest book, the codex, the bounty board, the challenge tower, the rift, pets, the waystone, the lucky wheel, social, the guild vault, the world map and their confirm dialogs, the clock, the oxygen bar, the death screen, the build palette, the local cheats dialog, and the pause menu with the settings opened from it inside a world. Other windows move to them as they are changed.
 
-The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of drawing chrome in a window.
+The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Desktop.Ui/Controls`. Use them instead of drawing chrome in a window.
 
 ## Rules
 
@@ -21,7 +21,18 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of dr
 
 **Shared parts** (`desktop/Carbon.Desktop.Ui/Controls`, `desktop/Carbon.Desktop.Hud/ItemCells`): `ItemCell`, `ItemRow`, `BagGrid`, `ItemCardPopup`, `DragGhost`, `UiRow`, `UiRowList`, `UiScrollBar`, `UiPager`, `UiTabStrip`, `UiStepper`, `UiCheckBox`, `UiChip`, `UiKeyCap`, `UiGauge`, `UiTextField`, `UiConfirmDialog`, `MoneyText`, `TextTip`, `TwoLineText`. A window draws them in its own passes from rectangles it gives; they keep no static state and build no string each frame.
 
-Still outside the parts: the trade, repair, crafting, forge, codex, festival and lucky wheel windows draw some item boxes themselves (`DesktopArchitectureTests` lists the files), and most windows still draw their own tabs, chips, list rows and prices. A window that is changed takes the parts.
+Still outside the parts: the trade, repair, crafting, forge, festival and lucky wheel windows draw some item boxes themselves (`DesktopArchitectureTests` lists the files), and most windows still draw their own tabs, chips, list rows and prices. A window that is changed takes the parts.
+
+## Books and people
+
+How the windows of quests, knowledge and people use those parts. Every list is rows (`UiRow`: an ember bar for the chosen one) and scrolls with `ScrollRange` and `UiScrollBar`; the wheel towards the player shows later rows.
+
+1. **One ember button** at most: turn in or accept, a bounty that can be handed in, a tower reward that can be claimed, summoning a resting pet.
+2. **Ask first** before what cannot be taken back: releasing a pet, abandoning a bounty, skipping a quest, leaving or disbanding a guild, removing a friend, deleting a map pin. A double click does not confirm.
+3. **Rewards are cells** with the item card, then money and experience, as in the quest book, the tower and the rift.
+4. **Quest book**: the finished quests and the current one by chapter on the left, the letter of the chosen one on the right. Later quests are not listed.
+5. **Settings**: 36 u rows with a check box or the value at the right end; the controls page has a key cap in each row.
+6. **World map**: the legend is closed at first and the side panel shows only when it has something to say.
 
 ## Keyboard
 
