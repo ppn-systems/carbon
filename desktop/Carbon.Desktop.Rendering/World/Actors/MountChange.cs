@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Animation.Directions;
 
@@ -152,9 +153,9 @@ internal sealed class MountChange
     private static MountChangeSample Saddled(in Entry entry, float p, float age) => new(
         entry.Kind, entry.Mount, entry.Foot, entry.Facing,
         Alpha: Math.Clamp(p / FadeInShare, 0f, 1f),
-        Height: RiseFrom + ((1f - RiseFrom) * EaseOut(MathF.Min(1f, p / FadeInShare))),
+        Height: RiseFrom + ((1f - RiseFrom) * UiMotion.EaseOutCubic(MathF.Min(1f, p / FadeInShare))),
         Dip: p > 0.75f ? MathF.Sin(MathF.PI * (p - 0.75f) / 0.25f) * DipDepth : 0f,
-        Seated: EaseOut(p),
+        Seated: UiMotion.EaseOutCubic(p),
         Hop: HopOf(p),
         Sitting: false,
         Rear: 0f,
@@ -165,9 +166,9 @@ internal sealed class MountChange
     private static MountChangeSample Dismounted(in Entry entry, float p, float age) => new(
         entry.Kind, entry.Mount, entry.Foot, entry.Facing,
         Alpha: Math.Clamp((1f - p) / FadeInShare, 0f, 1f),
-        Height: RiseFrom + ((1f - RiseFrom) * EaseOut(MathF.Min(1f, (1f - p) / FadeInShare))),
+        Height: RiseFrom + ((1f - RiseFrom) * UiMotion.EaseOutCubic(MathF.Min(1f, (1f - p) / FadeInShare))),
         Dip: p < 0.25f ? MathF.Sin(MathF.PI * p / 0.25f) * DipDepth : 0f,
-        Seated: EaseOut(1f - p),
+        Seated: UiMotion.EaseOutCubic(1f - p),
         Hop: HopOf(1f - p),
         Sitting: false,
         Rear: 0f,
@@ -193,9 +194,5 @@ internal sealed class MountChange
 
     // 6 cells up (ease-out cubic), then down onto the saddle (ease-in cubic).
     private static float HopOf(float p) =>
-        p < 0.5f ? HopHeight * EaseOut(p * 2f) : HopHeight * (1f - EaseIn((p * 2f) - 1f));
-
-    private static float EaseOut(float p) => 1f - ((1f - p) * (1f - p) * (1f - p));
-
-    private static float EaseIn(float p) => p * p * p;
+        p < 0.5f ? HopHeight * UiMotion.EaseOutCubic(p * 2f) : HopHeight * (1f - UiMotion.EaseInCubic((p * 2f) - 1f));
 }
