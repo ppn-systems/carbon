@@ -12,7 +12,8 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
-using System;
+using Carbon.Application.World.WorldChat;
+using Carbon.Application.World.Actions;
 
 namespace Carbon.Application.World.Mounts;
 
@@ -29,28 +30,28 @@ internal sealed class MountService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly WorldKind _worldKind;
     private readonly string _generatorKind;
-    private readonly IHeldItemWear _wear;
-    private readonly ISystemNotices _notices;
+    private readonly EquipmentWearService _wear;
+    private readonly WorldChatService _notices;
 
     public MountService(
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         StatusEffectService statusEffects,
         OutboundTickBuffer outbound,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         WorldKind worldKind,
         string generatorKind,
-        IHeldItemWear wear,
-        ISystemNotices notices)
+        EquipmentWearService wear,
+        WorldChatService notices)
     {
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _statusEffects = statusEffects;
         _outbound = outbound;
-        _itemRules = itemRules;
+        _tables = tables;
         _worldKind = worldKind;
         _generatorKind = generatorKind;
         _wear = wear;
@@ -65,7 +66,7 @@ internal sealed class MountService
             return 0f;
         }
 
-        float speed = MountRules.SpeedOf(_itemRules(), state.Inventory, state.Session.SelectedHotbarSlot);
+        float speed = MountRules.SpeedOf(_tables.ItemRules, state.Inventory, state.Session.SelectedHotbarSlot);
         return speed > 0f &&
             !_statusEffects.HasActiveKey(state.Entity, MountRules.UnsaddledEffectKey) &&
             MountRules.AllowsRiding(_chunkWorld, _worldKind, _generatorKind, _simulation.Entities.GetTransform(state.Entity).Position)
@@ -86,7 +87,7 @@ internal sealed class MountService
 
         state.MountMovingSeconds -= MountWearPeriodSeconds;
         ItemSlot held = state.Inventory.GetSlot(state.Session.SelectedHotbarSlot);
-        if (_wear.TryWearHeldItem(state, in held, MountRules.WearPerMinute, out ItemSlot worn))
+        if (_wear.WearActiveTool(state, in held, MountRules.WearPerMinute, out ItemSlot worn))
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, worn));
         }
@@ -96,7 +97,7 @@ internal sealed class MountService
     // effects held before it, which removes it.
     public void UnsaddleForDuelLocked(PlayerState state)
     {
-        if (MountRules.CarriesMount(_itemRules(), state.Inventory))
+        if (MountRules.CarriesMount(_tables.ItemRules, state.Inventory))
         {
             _ = _statusEffects.Apply(state.Entity, MountRules.UnsaddledEffectKey, StatusSource.HeavyHit, durationSeconds: DuelUnsaddledSeconds);
         }
@@ -106,7 +107,7 @@ internal sealed class MountService
     // on in the middle of a fight.
     public void UnsaddleOnHitLocked(PlayerState victim)
     {
-        if (!MountRules.CarriesMount(_itemRules(), victim.Inventory))
+        if (!MountRules.CarriesMount(_tables.ItemRules, victim.Inventory))
         {
             return;
         }
@@ -115,7 +116,7 @@ internal sealed class MountService
         _ = _statusEffects.Apply(victim.Entity, MountRules.UnsaddledEffectKey, StatusSource.HeavyHit);
         if (thrown)
         {
-            _notices.Queue(victim.Session.ConnectionId, SystemNoticeKind.Unsaddled, []);
+            _notices.QueueSystemNoticeLocked(victim.Session.ConnectionId, SystemNoticeKind.Unsaddled, []);
         }
     }
 }

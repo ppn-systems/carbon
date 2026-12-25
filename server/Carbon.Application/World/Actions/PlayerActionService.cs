@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Numerics;
 using Carbon.Application.World.Bouts;
@@ -16,9 +17,7 @@ using Carbon.Combat.Attacks;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -65,8 +64,8 @@ internal sealed class PlayerActionService
     private readonly int _tickRate;
     private readonly uint _monsterLayer;
     private readonly uint _playerLayer;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<ulong> _currentTick;
+    private readonly WorldTables _tables;
+    private readonly IWorldClock _clock;
     private readonly OutboundTickBuffer _outbound;
     private readonly CombatService _combat;
     private readonly ProjectileService _projectiles;
@@ -77,7 +76,6 @@ internal sealed class PlayerActionService
     private readonly IPlayerActionContext _host;
     private readonly IGameplayEntropy _entropy;
     private readonly EquipmentWearService _wear;
-    private readonly Func<DefinitionRegistry<ushort, SkillDefinition>> _skills;
     private readonly StatusEffectService? _statusEffects;
     private readonly Func<Carbon.Progression.Config.ProgressionConfig> _progression;
     private readonly Entity[] _hitScratch = new Entity[32];
@@ -89,8 +87,8 @@ internal sealed class PlayerActionService
         int tickRate,
         uint monsterLayer,
         uint playerLayer,
-        Func<ItemRules> itemRules,
-        Func<ulong> currentTick,
+        WorldTables tables,
+        IWorldClock clock,
         OutboundTickBuffer outbound,
         CombatService combat,
         ProjectileService projectiles,
@@ -100,7 +98,7 @@ internal sealed class PlayerActionService
         StaminaService stamina,
         IPlayerActionContext host,
         IGameplayEntropy entropy,
-        Func<DefinitionRegistry<ushort, SkillDefinition>>? skills = null,
+        EquipmentWearService wear,
         StatusEffectService? statusEffects = null,
         Func<Carbon.Progression.Config.ProgressionConfig>? progression = null)
     {
@@ -108,8 +106,8 @@ internal sealed class PlayerActionService
         _tickRate = tickRate;
         _monsterLayer = monsterLayer;
         _playerLayer = playerLayer;
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _combat = combat ?? throw new ArgumentNullException(nameof(combat));
         _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
@@ -119,13 +117,12 @@ internal sealed class PlayerActionService
         _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _wear = new EquipmentWearService(_itemRules, _outbound, _host, _host);
-        _skills = skills ?? (static () => SkillBookCatalog.Embedded);
+        _wear = wear ?? throw new ArgumentNullException(nameof(wear));
         _statusEffects = statusEffects;
         _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
     }
 
-    private ItemRules Rules => _itemRules();
+    private ItemRules Rules => _tables.ItemRules;
 
     // The stats' chance is already capped; a skill tier's bonus comes on top of the cap.
     private bool RollCritical(PlayerState state, float skillTierBonus = 0f) =>
@@ -136,11 +133,11 @@ internal sealed class PlayerActionService
 
     private bool RollCriticalAt(PlayerState state, float chance)
     {
-        ulong tick = _currentTick();
+        ulong tick = _clock.CurrentTick;
         return CombatService.RollCriticalHit(chance, _entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
     }
 
-    private ulong Tick => _currentTick();
+    private ulong Tick => _clock.CurrentTick;
 
     private bool IsCooldownReady(Entity entity, uint abilityId) =>
         !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||
@@ -281,7 +278,7 @@ internal sealed class PlayerActionService
         float manaCost = 0f;
         if (rangedDef is not null)
         {
-            rangedMastery = SkillMasteryPolicy.EvaluateRanged(rangedDef, _skills(), state.Progression);
+            rangedMastery = SkillMasteryPolicy.EvaluateRanged(rangedDef, _tables.Skills, state.Progression);
             manaCost = rangedMastery.ShotManaCost(rangedDef.AttackManaCost);
             if (!state.HasMana(manaCost))
             {
@@ -312,7 +309,7 @@ internal sealed class PlayerActionService
             // ADR-052 long reach: a faster shot over the same flight time also carries further.
             float projSpeed = baseProjSpeed * (1f + state.Enchants.Fraction(EnchantEffect.ProjectileSpeedPercent));
 
-            if (state.Bout is null && rangedEval.DurabilityLoss > 0f && this.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
+            if (state.Bout is null && rangedEval.DurabilityLoss > 0f && _wear.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
             {
                 _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
                     state.Session.ConnectionId,
@@ -351,7 +348,7 @@ internal sealed class PlayerActionService
         }
 
         CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
-        MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, _skills(), in activeSlot, state.Progression);
+        MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, _tables.Skills, in activeSlot, state.Progression);
         bool isCrit = combatEval.Outcome == ToolStrikeOutcome.Optimal &&
             this.RollMeleeCritical(state, meleeMastery);
         float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier * meleeMastery.DamageMultiplier, isCrit, state.Stats.CritDamage);
@@ -367,7 +364,7 @@ internal sealed class PlayerActionService
 
         if (anyDamaged &&
             combatEval.DurabilityLoss > 0f &&
-            this.WearActiveTool(state, in activeSlot, combatEval.DurabilityLoss, out ItemSlot degradedCombatSlot))
+            _wear.WearActiveTool(state, in activeSlot, combatEval.DurabilityLoss, out ItemSlot degradedCombatSlot))
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
                 state.Session.ConnectionId,
@@ -747,7 +744,7 @@ internal sealed class PlayerActionService
             return false;
         }
 
-        if (!_skills().TryGet(skillId, out SkillDefinition? skillDef) ||
+        if (!_tables.Skills.TryGet(skillId, out SkillDefinition? skillDef) ||
             !skillDef.IsAllowedForRace(state.SourceCharacter.Look.RaceId))
         {
             return false;
@@ -851,7 +848,7 @@ internal sealed class PlayerActionService
         }
 
         byte rank = state.Progression.GetSkillRank(skillId);
-        if (rank == 0 || !IsSkillEquipped(state.Progression, skillId) || !_skills().TryGet(skillId, out SkillDefinition? skillDef))
+        if (rank == 0 || !IsSkillEquipped(state.Progression, skillId) || !_tables.Skills.TryGet(skillId, out SkillDefinition? skillDef))
         {
             return;
         }
@@ -1019,28 +1016,6 @@ internal sealed class PlayerActionService
 
         _host.MarkDirty(state, inventoryChanged: false);
     }
-
-    /// <summary>
-    /// Wears the held item by <paramref name="loss"/> (ADR-035). The step that takes it to 0 destroys it: the slot is
-    /// emptied, stats are recomputed, the new look is broadcast and the owner gets a <see cref="DurabilityAlertKind.Broke"/>
-    /// alert; reaching the critical share queues a one-time <see cref="DurabilityAlertKind.AboutToBreak"/>. The caller
-    /// pushes <paramref name="updatedSlot"/> (<see cref="ItemSlot.Empty"/> after a break) to the owner.
-    /// </summary>
-    /// <returns><see langword="true"/> when the item changed.</returns>
-    public bool WearActiveTool(
-        PlayerState state,
-        in ItemSlot activeSlot,
-        float loss,
-        out ItemSlot updatedSlot) =>
-        _wear.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
-
-    /// <summary>
-    /// Wears every equipped armor piece (slots <c>36..39</c>) by <paramref name="loss"/> and pushes each change to the
-    /// owner. A piece taken to 0 is destroyed (ADR-035): its slot empties, the owner gets a break alert, and stats are
-    /// recomputed and the new look broadcast once.
-    /// </summary>
-    public void WearArmor(PlayerState victim, float loss) =>
-        _wear.WearArmor(victim, loss);
 
     private static bool IsSkillEquipped(CharacterProgressionState progression, ushort skillId)
     {

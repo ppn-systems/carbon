@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -56,7 +57,7 @@ internal sealed partial class GuildWarService
     private readonly StatusEffectService _statusEffects;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
-    private readonly Func<ulong> _tick;
+    private readonly IWorldClock _clock;
     private readonly OutboundTickBuffer _outbound;
     private readonly PlayerProtection _protection;
     private readonly IGuildWarRoster _roster;
@@ -81,7 +82,7 @@ internal sealed partial class GuildWarService
         StatusEffectService statusEffects,
         float tileSize,
         ushort tickRate,
-        Func<ulong> tick,
+        IWorldClock clock,
         OutboundTickBuffer outbound,
         IGuildWarRoster roster,
         IGuildWarStore? store,
@@ -95,7 +96,7 @@ internal sealed partial class GuildWarService
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _tileSize = tileSize;
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
-        _tick = tick ?? throw new ArgumentNullException(nameof(tick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _store = store;
@@ -192,7 +193,7 @@ internal sealed partial class GuildWarService
 
         fighter.Leaving = true;
         _ = fighter.Match.Sides[fighter.Side].SignedUp.Remove(fighter.State.SourceCharacter.Id);
-        this.AskReturn(fighter, _tick());
+        this.AskReturn(fighter, _clock.CurrentTick);
     }
 
     /// <summary>A player entered the battlefield world: attaches them to the war that moved them here.</summary>
@@ -222,7 +223,7 @@ internal sealed partial class GuildWarService
                     this.Stand(fighter);
 
                     // Reconnecting does not shorten the wait.
-                    fighter.DownUntilTick = dropped.DownUntilTick > _tick() ? dropped.DownUntilTick : 0UL;
+                    fighter.DownUntilTick = dropped.DownUntilTick > _clock.CurrentTick ? dropped.DownUntilTick : 0UL;
                 }
             }
 
@@ -259,7 +260,7 @@ internal sealed partial class GuildWarService
         // Gone without asking to: the connection dropped.
         if (match.Phase == GuildWarPhase.Fighting && !fighter.Leaving)
         {
-            match.Dropped[state.SourceCharacter.Id] = (fighter.Side, fighter.DownUntilTick, _tick());
+            match.Dropped[state.SourceCharacter.Id] = (fighter.Side, fighter.DownUntilTick, _clock.CurrentTick);
         }
 
         // What they cast goes with them: it is scaled to the war's share only while they are an opponent.
@@ -293,7 +294,7 @@ internal sealed partial class GuildWarService
             return;
         }
 
-        fighter.DownUntilTick = _tick() + ((ulong)GuildWarRules.RespawnSeconds * _tickRate);
+        fighter.DownUntilTick = _clock.CurrentTick + ((ulong)GuildWarRules.RespawnSeconds * _tickRate);
         this.Stop(state);
         if (byEnemy)
         {
@@ -362,7 +363,7 @@ internal sealed partial class GuildWarService
             return this.Refuse(connectionId, GuildWarResult.OpponentOffline);
         }
 
-        GuildWarMatch match = new(++_nextId, own, target) { PhaseEndTick = _tick() + ((ulong)GuildWarRules.ChallengeSeconds * _tickRate) };
+        GuildWarMatch match = new(++_nextId, own, target) { PhaseEndTick = _clock.CurrentTick + ((ulong)GuildWarRules.ChallengeSeconds * _tickRate) };
         _matches.Add(match);
         for (int i = 0; i < _online.Count; i++)
         {
@@ -396,7 +397,7 @@ internal sealed partial class GuildWarService
 
         match.Arena = arena;
         match.Phase = GuildWarPhase.SignUp;
-        match.PhaseEndTick = _tick() + ((ulong)GuildWarRules.SignUpSeconds * _tickRate);
+        match.PhaseEndTick = _clock.CurrentTick + ((ulong)GuildWarRules.SignUpSeconds * _tickRate);
         for (int side = 0; side < 2; side++)
         {
             _online.Clear();

@@ -26,6 +26,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Quests;
 
@@ -44,15 +45,16 @@ internal sealed class QuestService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly OutboundTickBuffer _outbound;
     private readonly CharacterProgressionService _progression;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly CharacterPersistenceService _persistence;
     private readonly QuestRules _quests;
     private readonly bool _isRiftWorld;
     private readonly IWorldClock _clock;
     private readonly IBagLocks _bags;
     private readonly ICharacterChanges _characters;
-    private readonly ISystemNotices _notices;
-    private readonly IPlayerGrowth _growth;
+    private readonly WorldChatService _notices;
+    private readonly PowerAwardService _power;
+    private readonly PlayerUpdateReplicator _updates;
 
     public QuestService(
         Lock gate,
@@ -63,15 +65,16 @@ internal sealed class QuestService
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         OutboundTickBuffer outbound,
         CharacterProgressionService progression,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         CharacterPersistenceService persistence,
         QuestRules quests,
         bool isRiftWorld,
         IWorldClock clock,
         IBagLocks bags,
         ICharacterChanges characters,
-        ISystemNotices notices,
-        IPlayerGrowth growth,
+        WorldChatService notices,
+        PowerAwardService power,
+        PlayerUpdateReplicator updates,
         IStoredBests bests)
     {
         _gate = gate;
@@ -82,7 +85,7 @@ internal sealed class QuestService
         _actorsByNetworkId = actorsByNetworkId;
         _outbound = outbound;
         _progression = progression;
-        _itemRules = itemRules;
+        _tables = tables;
         _persistence = persistence;
         _quests = quests;
         _isRiftWorld = isRiftWorld;
@@ -90,7 +93,8 @@ internal sealed class QuestService
         _bags = bags;
         _characters = characters;
         _notices = notices;
-        _growth = growth;
+        _power = power;
+        _updates = updates;
         this.Bests = bests;
     }
 
@@ -173,9 +177,9 @@ internal sealed class QuestService
             for (int i = 0; i < quest.Items.Count; i++)
             {
                 uint itemId = _quests.RewardItemId(index, i);
-                float durability = _itemRules().Items.TryGet(itemId, out Carbon.Items.Definitions.ItemArchetype? item) ? item.MaxDurability : 0f;
+                float durability = _tables.ItemRules.Items.TryGet(itemId, out Carbon.Items.Definitions.ItemArchetype? item) ? item.MaxDurability : 0f;
                 ItemSlot reward = new(itemId, (ushort)quest.Items[i].Count, 0, durability);
-                if (draft.Add(in reward, _itemRules().GetMaxStackSize(itemId)) != 0)
+                if (draft.Add(in reward, _tables.ItemRules.GetMaxStackSize(itemId)) != 0)
                 {
                     return OpStatus.InventoryFull;
                 }
@@ -193,9 +197,9 @@ internal sealed class QuestService
                 _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
             }
 
-            _growth.GrantPowerAndPotential(state, (ulong)quest.Xp);
-            _growth.SyncStats(state, leveledUp: state.HasLeveledUpPending);
-            _notices.Queue(connectionId, SystemNoticeKind.QuestCompleted, _quests.NoticeArgs(index));
+            _power.Grant(state, (ulong)quest.Xp);
+            _updates.StageStats(state, leveledUp: state.HasLeveledUpPending);
+            _notices.QueueSystemNoticeLocked(connectionId, SystemNoticeKind.QuestCompleted, _quests.NoticeArgs(index));
             this.QueueQuestStatusLocked(state);
             _characters.MarkDirty(state, inventoryChanged: true);
             return OpStatus.Ok;
@@ -424,7 +428,7 @@ internal sealed class QuestService
         _persistence.MarkDirty(state, inventoryChanged: false);
         if (next == count)
         {
-            _notices.Queue(state.Session.ConnectionId, SystemNoticeKind.QuestReady, _quests.NoticeArgs(index));
+            _notices.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.QuestReady, _quests.NoticeArgs(index));
         }
     }
 

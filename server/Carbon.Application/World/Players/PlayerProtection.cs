@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Players;
 /// The protection after standing up (ADR-124 D1-D4): a tick deadline on the player, a buff the owner sees and a mark
 /// that keeps monsters off. Called only under the world lock.
 /// </summary>
-internal sealed class PlayerProtection(WorldSimulation simulation, StatusEffectService statusEffects, ushort tickRate, Func<ulong> tick)
+internal sealed class PlayerProtection(WorldSimulation simulation, StatusEffectService statusEffects, ushort tickRate, IWorldClock clock)
 {
     /// <summary>
     /// Protects for <paramref name="seconds"/>; 0 takes the length of the <c>protected</c> status, which is that of a
@@ -26,7 +26,7 @@ internal sealed class PlayerProtection(WorldSimulation simulation, StatusEffectS
             seconds = definition.DurationSeconds;
         }
 
-        state.ProtectedUntilTick = tick() + (ulong)(seconds * tickRate);
+        state.ProtectedUntilTick = clock.CurrentTick + (ulong)(seconds * tickRate);
         simulation.Entities.SetComponent(state.Entity, default(UntargetableComponent));
         _ = statusEffects.TryApply(state.Entity, StatusEffectKeys.Protected, StatusSource.None, 0, seconds);
     }
@@ -47,7 +47,7 @@ internal sealed class PlayerProtection(WorldSimulation simulation, StatusEffectS
     /// <summary>Takes the mark off a protection that ran out.</summary>
     public void ExpireLocked(PlayerState state)
     {
-        if (state.ProtectedUntilTick != 0UL && !state.IsProtected(tick()))
+        if (state.ProtectedUntilTick != 0UL && !state.IsProtected(clock.CurrentTick))
         {
             this.EndLocked(state);
         }

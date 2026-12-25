@@ -17,6 +17,7 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Caverns;
 
@@ -34,17 +35,16 @@ internal sealed class CavernCryptCoordinator
     private readonly Func<int, int, long, uint> _rollTreasureMap;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly PlayerRegistry _players;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
     private readonly IReadOnlyDictionary<ushort, string> _monsterIds;
-    private readonly Func<float> _refillHours;
+    private readonly WorldTables _tables;
     private readonly TimeProvider _time;
     private readonly List<(int X, int Y)> _refilled = new(2);
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly ChestService _chests;
     private readonly IGameplayEntropy _entropy;
-    private readonly Func<ItemCatalog> _itemCatalog;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly float _tileSize;
     private readonly uint _monsterLayer;
     private readonly Entity[] _overlapScratch = new Entity[32];
@@ -57,16 +57,15 @@ internal sealed class CavernCryptCoordinator
         Func<int, int, long, uint> rollTreasureMap,
         ChunkWorld2D chunkWorld,
         PlayerRegistry players,
-        ISystemNotices notices,
+        WorldChatService notices,
         IReadOnlyDictionary<ushort, string> monsterIds,
-        Func<float> refillHours,
+        WorldTables tables,
         TimeProvider time,
         WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         ChestService chests,
         IGameplayEntropy entropy,
-        Func<ItemCatalog> itemCatalog,
-        Func<ulong> currentTick,
+        IWorldClock clock,
         float tileSize,
         uint monsterLayer)
     {
@@ -75,14 +74,13 @@ internal sealed class CavernCryptCoordinator
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _notices = notices ?? throw new ArgumentNullException(nameof(notices));
         _monsterIds = monsterIds ?? throw new ArgumentNullException(nameof(monsterIds));
-        _refillHours = refillHours ?? throw new ArgumentNullException(nameof(refillHours));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _actorsByNetworkId = actorsByNetworkId ?? throw new ArgumentNullException(nameof(actorsByNetworkId));
         _chests = chests ?? throw new ArgumentNullException(nameof(chests));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _itemCatalog = itemCatalog ?? throw new ArgumentNullException(nameof(itemCatalog));
-        _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _tileSize = tileSize;
         _monsterLayer = monsterLayer;
     }
@@ -129,7 +127,7 @@ internal sealed class CavernCryptCoordinator
             return;
         }
 
-        float hours = _refillHours();
+        float hours = _tables.Economy?.Treasure?.Settings.CryptRefillHours ?? 0f;
         if (hours <= 0f)
         {
             return;
@@ -167,7 +165,7 @@ internal sealed class CavernCryptCoordinator
     /// <summary>Fills an empty <c>CryptChest</c> at (<paramref name="tileX"/>, <paramref name="tileY"/>).</summary>
     public void SeedCavernChestLocked(int tileX, int tileY)
     {
-        ItemCatalog catalog = _itemCatalog();
+        ItemCatalog catalog = _tables.ItemRules.ItemCatalog;
         if (!ReferenceEquals(catalog, _cachedCatalog) || _cachedTable is null)
         {
             _cachedCatalog = catalog;
@@ -176,7 +174,7 @@ internal sealed class CavernCryptCoordinator
 
         long filledAt = _time.GetUtcNow().ToUnixTimeMilliseconds();
         Span<StoredItemSlot> loot = stackalloc StoredItemSlot[7];
-        int count = CavernChestLootRoller.Roll(_entropy, _cachedTable, tileX, tileY, _currentTick(), filledAt, loot[..6]);
+        int count = CavernChestLootRoller.Roll(_entropy, _cachedTable, tileX, tileY, _clock.CurrentTick, filledAt, loot[..6]);
         uint mapId = _rollTreasureMap(tileX, tileY, filledAt);
         if (mapId != 0U)
         {
@@ -205,7 +203,7 @@ internal sealed class CavernCryptCoordinator
                 Vector2 chest = new((_refilled[i].X + 0.5f) * _tileSize, (_refilled[i].Y + 0.5f) * _tileSize);
                 if (Vector2.DistanceSquared(position, chest) <= reach * reach)
                 {
-                    _notices.Queue(pair.Key, SystemNoticeKind.CryptChestRefilled, []);
+                    _notices.QueueSystemNoticeLocked(pair.Key, SystemNoticeKind.CryptChestRefilled, []);
                     break;
                 }
             }
