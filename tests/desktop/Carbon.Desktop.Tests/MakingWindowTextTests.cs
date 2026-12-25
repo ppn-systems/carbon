@@ -1,0 +1,122 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Linq;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Fonts.TrueType;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Items.Catalog;
+using Carbon.Items.Crafting;
+using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>What the enchanting, gem and crafting panes write is whole, in both languages.</summary>
+[Collection(GameTextGroup.Name)]
+public sealed class MakingWindowTextTests
+{
+    private const float LinePad = 8f;
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void EnchantLine_NameAndEffect_EachStayInsideTheRow(string code) => In(code, (font, items) =>
+    {
+        float room = EnchantingLayout.LineRect(0f, 0f, 0).Width - (LinePad * 2f);
+        foreach (EnchantDefinition def in items.Rules.Enchantments.All.ToArray())
+        {
+            string name = EnchantLineText.Name(def, def.MaxRank);
+            string effect = EnchantLineText.Effect(items.Rules, StarterGameCatalog.IronSword, def, def.MaxRank);
+            Width(font, name, UiMetrics.BodyScale).Should().BeLessThanOrEqualTo(room, name);
+            Width(font, effect, UiMetrics.BodyScale).Should().BeLessThanOrEqualTo(room, effect);
+        }
+    });
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void GemEffect_OfEveryGem_StandsOnTwoLines(string code) => In(code, (font, items) =>
+    {
+        float room = SocketLayout.EffectRect(0f, 0f).Width;
+        foreach (GemKind kind in Enum.GetValues<GemKind>())
+        {
+            for (int level = 1; level <= Gem.Levels; level++)
+            {
+                Gem gem = Gem.Of(kind, level);
+                for (int side = 0; side < 2; side++)
+                {
+                    string line = GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(gem)), new TextArg("effect", GemText.Effect(items.Rules, gem, side == 0)));
+                    FitsTwoLines(font, line, room, UiMetrics.BodyScale).Should().BeTrue(line);
+                }
+            }
+        }
+    });
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void RecipeUse_OfEveryRecipe_StandsOnTwoLines(string code) => In(code, (font, items) =>
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        float room = CraftingModalLayout.GetUseRect(in layout).Width;
+        SyncedFoodCatalog foods = new();
+        foreach (CraftingRecipe recipe in items.Rules.Recipes.All.ToArray())
+        {
+            string use = ItemSummary.Of(items, recipe.Output.ItemId, foods);
+            FitsTwoLines(font, use, room, UiMetrics.CaptionScale).Should().BeTrue(use);
+        }
+    });
+
+    private static void In(string code, Action<BitmapFont, SyncedItemCatalog> check)
+    {
+        ILocalizer previous = GameText.Current;
+        try
+        {
+            _ = GameText.Initialize(code);
+            SyncedItemCatalog items = new();
+            items.Apply(CraftingExplainTests.Catalog("items", "recipes", "enhancement", "repair", "crafting_fees")).Should().BeTrue();
+            LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
+            using BitmapFont font = TrueTypeFontLoader.CreateFont(
+                TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(locale, GameFontLoader.TryFindFontsDirectory()!), UnicodeGlyphRanges.LatinFull, 1f),
+                Substitute.For<ITexture>(),
+                1f);
+            check(font, items);
+        }
+        finally
+        {
+            GameText.Current = previous;
+        }
+    }
+
+    private static float Width(BitmapFont font, string text, float scale) => font.MeasureString(text, scale: scale).Width;
+
+    private static bool FitsTwoLines(BitmapFont font, string text, float room, float scale)
+    {
+        if (Width(font, text, scale) <= room)
+        {
+            return true;
+        }
+
+        for (int i = text.IndexOf(' ', StringComparison.Ordinal); i >= 0; i = text.IndexOf(' ', i + 1))
+        {
+            if (Width(font, text[..i], scale) <= room && Width(font, text[(i + 1)..], scale) <= room)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
