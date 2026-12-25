@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Abstractions.Chat;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
 
@@ -17,7 +17,7 @@ namespace Carbon.Application.World.War;
 /// <param name="war">The wars.</param>
 /// <param name="mover">Moves players between worlds.</param>
 /// <param name="notices">Raises the lines, when the server has chat.</param>
-internal sealed class GuildWarDispatch(Lock gate, GuildWarService war, GuildWarMover mover, Func<ISystemNoticeService?> notices)
+internal sealed class GuildWarDispatch(Lock gate, GuildWarService war, GuildWarMover mover, NoticeBoard notices)
 {
     private readonly List<GuildWarMove> _moves = new(32);
 
@@ -57,7 +57,7 @@ internal sealed class GuildWarDispatch(Lock gate, GuildWarService war, GuildWarM
         ulong target = offer.ConnectionId;
         GuildWarAction action = offer.OnAccept;
         string challengerTag = offer.ChallengerTag;
-        _ = notices()?.Offer(
+        _ = notices.Service?.Offer(
             target,
             offer.Kind,
             TimeSpan.FromSeconds(offer.Kind == SystemNoticeKind.GuildWarChallenge ? GuildWarRules.ChallengeSeconds : GuildWarRules.SignUpSeconds),

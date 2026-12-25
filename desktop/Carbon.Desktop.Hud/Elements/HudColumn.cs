@@ -46,7 +46,7 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
 
     /// <summary>Gets where the treasure tracker starts: at the foot of the column.</summary>
     public float TreasureTrackerTop(int viewportWidth) =>
-        HudColumnLayout.GetStackBottom(viewportWidth, surface.Settings.ShowMinimap, statusStrip.Rows, statusStrip.ColumnInset) + HudColumnLayout.Gap;
+        HudColumnLayout.GetStackBottom(viewportWidth, surface.Settings.Display.ShowMinimap, statusStrip.Rows, statusStrip.ColumnInset) + HudColumnLayout.Gap;
 
     // The boss card sits under a hunt's card.
     public float WorldBossTop(IWorldReadModel world, int viewportWidth) =>

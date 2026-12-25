@@ -3358,3 +3358,111 @@ Str asks Mem, Str comes back with an unread list, decline
   > decline
   notice [Str] RequestDeclined(Mem)
 
+Off invites Str, the last seat is taken, accept
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Lea] GuildJoined(App)
+  notice [Off] GuildJoined(App)
+  notice [Mem] GuildJoined(App)
+  notice [Odo] GuildJoined(App)
+  notice [App] GuildJoined(App)
+  notice [App] GuildApplicationAccepted(Knights)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M9…
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M…
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M9…
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M…
+  info [App] Knights/KN Member cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M9…
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] App=KN
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  applications [Solo] -
+  store delete applications of App
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,M5:Member:100:255:0:0,M6:Member:100:255:0:0,M7:Member:100:255:0:0,M…
+  > later
+  > accept
+  notice [Str] GuildFull()
+
+Str asks Mem, the list of Str fills, accept
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  offer [Off] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Off)
+  > accept
+  friends [Str] Pal:1:110:3:0,F0:0:100:255:0,F1:0:100:255:0,F2:0:100:255:0,F3:0:100:255:0,F4:0:100:255:0,F5:0:100:255:0,F6:0:100:255:0,F7:0:100:255:0,F8:0:100:255:0,F9:0:100:255:0,F10:0:100:255:0,F11:0:100:255:0,F12:0:100:255:0,F13:0:100:255:0,F14:0:100:255:0,F15:0:100:255:0,F16:0:100:255:0,F17:0:100:…
+  friends [Off] Pal:1:110:3:0,Str:1:106:3:0
+  notice [Str] FriendAdded(Off)
+  notice [Off] FriendAdded(Str)
+  store friendship Str:106:3:0 Off:103:3:0
+  > later
+  > accept
+  notice [Mem] FriendListFull(Str)
+  notice [Str] FriendListFull(Str)
+
+Str asks Mem, the list of Mem fills, accept
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  offer [Off] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Off)
+  > accept
+  friends [Mem] Pal:1:110:3:0,F0:0:100:255:0,F1:0:100:255:0,F2:0:100:255:0,F3:0:100:255:0,F4:0:100:255:0,F5:0:100:255:0,F6:0:100:255:0,F7:0:100:255:0,F8:0:100:255:0,F9:0:100:255:0,F10:0:100:255:0,F11:0:100:255:0,F12:0:100:255:0,F13:0:100:255:0,F14:0:100:255:0,F15:0:100:255:0,F16:0:100:255:0,F17:0:100:…
+  friends [Off] Pal:1:110:3:0,Mem:1:104:3:0
+  notice [Mem] FriendAdded(Off)
+  notice [Off] FriendAdded(Mem)
+  store friendship Mem:104:3:0 Off:103:3:0
+  > later
+  > accept
+  notice [Mem] FriendListFull(Mem)
+  notice [Str] FriendListFull(Mem)
+
+Off invites Str, the last seat is taken, decline
+  offer [Str] GuildInvite(Off,Knights)
+  notice [Off] GuildInviteSent(Str)
+  notice [Lea] GuildJoined(App)
+  notice [Off] GuildJoined(App)
+  notice [Mem] GuildJoined(App)
+  notice [Odo] GuildJoined(App)
+  notice [App] GuildJoined(App)
+  notice [App] GuildApplicationAccepted(Knights)
+  info [Lea] Knights/KN Leader cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M9…
+  info [Off] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M…
+  info [Mem] Knights/KN Member cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M9…
+  info [Odo] Knights/KN Officer cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M…
+  info [App] Knights/KN Member cost=0 created=1795953600 rank=1 total=5025 notice='Old notice' Lea:Leader:1:102:3:0,Off:Officer:1:103:3:0,Mem:Member:1:104:3:0,Gone:Member:0:100:1:1796125400,Odo:Officer:1:109:3:0,M5:Member:0:100:255:0,M6:Member:0:100:255:0,M7:Member:0:100:255:0,M8:Member:0:100:255:0,M9…
+  tags [Lea,Off,Mem,Solo,Str,App,Blk,Odo,Pal] App=KN
+  applications [Lea,Off,Odo] Abs:160:2:0:1796122800
+  applications [Solo] -
+  store delete applications of App
+  store guild Knights/KN created=1795953600 renown=4 notice='Old notice' Lea:Leader:102:3:0:1796125400,Off:Officer:103:3:0:1796125400,Mem:Member:104:3:0:1796125400,Gone:Member:100:1:1796125400:1796125400,Odo:Officer:109:3:0:1796125400,M5:Member:100:255:0:0,M6:Member:100:255:0:0,M7:Member:100:255:0:0,M…
+  > later
+  > decline
+  notice [Off] RequestDeclined(Str)
+
+Str asks Mem, the list of Str fills, decline
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  offer [Off] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Off)
+  > accept
+  friends [Str] Pal:1:110:3:0,F0:0:100:255:0,F1:0:100:255:0,F2:0:100:255:0,F3:0:100:255:0,F4:0:100:255:0,F5:0:100:255:0,F6:0:100:255:0,F7:0:100:255:0,F8:0:100:255:0,F9:0:100:255:0,F10:0:100:255:0,F11:0:100:255:0,F12:0:100:255:0,F13:0:100:255:0,F14:0:100:255:0,F15:0:100:255:0,F16:0:100:255:0,F17:0:100:…
+  friends [Off] Pal:1:110:3:0,Str:1:106:3:0
+  notice [Str] FriendAdded(Off)
+  notice [Off] FriendAdded(Str)
+  store friendship Str:106:3:0 Off:103:3:0
+  > later
+  > decline
+  notice [Str] RequestDeclined(Mem)
+
+Str asks Mem, the list of Mem fills, decline
+  offer [Mem] FriendInvite(Str)
+  notice [Str] FriendRequestSent(Mem)
+  offer [Off] FriendInvite(Mem)
+  notice [Mem] FriendRequestSent(Off)
+  > accept
+  friends [Mem] Pal:1:110:3:0,F0:0:100:255:0,F1:0:100:255:0,F2:0:100:255:0,F3:0:100:255:0,F4:0:100:255:0,F5:0:100:255:0,F6:0:100:255:0,F7:0:100:255:0,F8:0:100:255:0,F9:0:100:255:0,F10:0:100:255:0,F11:0:100:255:0,F12:0:100:255:0,F13:0:100:255:0,F14:0:100:255:0,F15:0:100:255:0,F16:0:100:255:0,F17:0:100:…
+  friends [Off] Pal:1:110:3:0,Mem:1:104:3:0
+  notice [Mem] FriendAdded(Off)
+  notice [Off] FriendAdded(Mem)
+  store friendship Mem:104:3:0 Off:103:3:0
+  > later
+  > decline
+  notice [Str] RequestDeclined(Mem)
+

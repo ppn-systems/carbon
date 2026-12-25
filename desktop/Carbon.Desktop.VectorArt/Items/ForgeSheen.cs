@@ -28,15 +28,16 @@ internal static class ForgeSheen
     private static readonly float[] s_sparkleAlong = [1f, 0.62f, 0.3f];
 
     /// <summary>
-    /// Gets the quality gear effects are drawn at under <paramref name="settings"/>: with reduced flashes they stay
+    /// Gets the quality gear effects are drawn at under <paramref name="display"/>: with reduced flashes they stay
     /// still, as at Low.
     /// </summary>
-    /// <param name="settings">Interface settings.</param>
+    /// <param name="display">The display settings.</param>
+    /// <param name="inUse">The quality the renderer draws with.</param>
     /// <returns>The quality.</returns>
-    public static GraphicsQuality QualityFor(UiSettings settings)
+    public static GraphicsQuality QualityFor(DisplaySettings display, GraphicsQuality inUse)
     {
-        ArgumentNullException.ThrowIfNull(settings);
-        return settings.ReduceFlashes ? GraphicsQuality.Low : settings.EffectiveGraphicsQuality;
+        ArgumentNullException.ThrowIfNull(display);
+        return display.ReduceFlashes ? GraphicsQuality.Low : inUse;
     }
 
     /// <summary>Draws <paramref name="item"/> forged to <paramref name="level"/>.</summary>

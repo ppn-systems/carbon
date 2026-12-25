@@ -26,10 +26,10 @@ public sealed class SkillBarElement : HudElementView
     internal override HudElement Element => HudElement.SkillBar;
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _skillBar.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, _surface.Settings.ReduceMotion, hideBar: _surface.State.IsBuildPaletteShown);
+        _skillBar.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, _surface.Settings.Display.ReduceMotion, hideBar: _surface.State.IsBuildPaletteShown);
 
     internal override void DrawGeometry(in HudFrame f) =>
-        _hoveredSkill = _skillBar.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, hideBar: _surface.State.IsBuildPaletteShown, rings: _surface.Settings.EffectiveGraphicsQuality != GraphicsQuality.Low);
+        _hoveredSkill = _skillBar.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, hideBar: _surface.State.IsBuildPaletteShown, rings: _surface.QualityInUse != GraphicsQuality.Low);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
         _skillBar.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, _hoveredSkill, hideBar: _surface.State.IsBuildPaletteShown);

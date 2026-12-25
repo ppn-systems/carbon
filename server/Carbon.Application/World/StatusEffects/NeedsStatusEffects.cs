@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Combat.Statuses;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
@@ -16,11 +15,11 @@ namespace Carbon.Application.World.StatusEffects;
 /// The effects that are not applied but follow from the needs (ADR-029 D2): hungry, starving, tired and well fed. They
 /// have no timer and are never in a buffer. Called only from inside the world lock.
 /// </summary>
-internal sealed class NeedsStatusEffects(WorldSimulation simulation, Func<StatusEffectCatalog> catalog)
+internal sealed class NeedsStatusEffects(WorldSimulation simulation, StatusEffectService statusEffects)
 {
     /// <summary>Gets the health regeneration multiplier of the well-fed buff, 1 without it.</summary>
     public float HealthRegenMultiplier(Entity entity, NeedsConfig needsConfig) =>
-        catalog().GetDerived(StatusDerivation.WellFed) is { } wellFed &&
+        statusEffects.Catalog.GetDerived(StatusDerivation.WellFed) is { } wellFed &&
         simulation.Entities.TryGetComponent(entity, out NeedsComponent needs) &&
         IsWellFed(in needs, needsConfig)
             ? wellFed.HealthRegenMultiplier
@@ -84,7 +83,7 @@ internal sealed class NeedsStatusEffects(WorldSimulation simulation, Func<Status
             }
         }
 
-        if (IsWellFed(in needs, needsConfig) && catalog().GetDerived(StatusDerivation.WellFed) is { } wellFed)
+        if (IsWellFed(in needs, needsConfig) && statusEffects.Catalog.GetDerived(StatusDerivation.WellFed) is { } wellFed)
         {
             this.Add(output, StatusDerivation.WellFed, 1, wellFed.HealthRegenMultiplier);
         }
@@ -95,7 +94,7 @@ internal sealed class NeedsStatusEffects(WorldSimulation simulation, Func<Status
 
     private void Add(List<StatusEffectEntry> output, StatusDerivation derivation, byte stacks, float magnitude)
     {
-        if (catalog().GetDerived(derivation) is { } definition)
+        if (statusEffects.Catalog.GetDerived(derivation) is { } definition)
         {
             output.Add(new StatusEffectEntry(definition.Id, Math.Min(stacks, definition.MaxStacks), 0U, 0U, magnitude, (byte)StatusSource.Needs, 0));
         }
