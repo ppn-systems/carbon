@@ -119,6 +119,7 @@ public sealed partial class WorldSceneRenderer
                 if (prop.Destructibility.IsDestructible &&
                     prop.Destructibility.MaxDurability > 0f &&
                     inActivePropScope &&
+                    !_propImpacts.Falls.IsHeld(propWx, propWy) &&
                     (prop.Destructibility.HealthPercentage < 0.99f || hasRecentHit || isHovered))
                 {
                     float alpha = hasRecentHit

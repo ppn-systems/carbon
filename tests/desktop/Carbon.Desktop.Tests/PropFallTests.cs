@@ -474,6 +474,7 @@ public sealed class PropFallTests
                 CombatTextFeed.IsAlive(in scene.Feedback.Texts.FromOldest(CombatTextFeed.Capacity - 1)).Should().BeFalse("no number");
                 scene.Presenter.Falls[0].Age.Should().BeNegative("the tree stands");
                 scene.Loot.IsHeld(PropScene.Log).Should().BeTrue("no drop");
+                scene.Presenter.Falls.IsHeld(2, 4).Should().BeTrue("so the new stump shows no bar over it");
             }
             else if (heard)
             {

@@ -85,6 +85,20 @@ internal sealed class FallingProps
         }
     }
 
+    /// <summary>Gets whether a prop of the tile still stands, waiting for the blade: what the map has there is not shown yet.</summary>
+    public bool IsHeld(int tileX, int tileY)
+    {
+        for (int i = 0; i < _count; i++)
+        {
+            if (_props[i].Age < 0f && _props[i].TileX == tileX && _props[i].TileY == tileY)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Lets the held prop of a tile go, and gives it.</summary>
     public bool TryRelease(int tileX, int tileY, out FallingProp prop)
     {
