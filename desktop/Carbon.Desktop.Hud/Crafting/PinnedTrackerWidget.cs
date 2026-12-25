@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -204,10 +205,14 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
             {
                 PinnedIngredient ingredient = card.Ingredients[k];
                 RectangleF cell = CellRect(viewportWidth, y, k);
-                float scale = CountScale(font, ingredient.Count);
-                float textWidth = font.MeasureString(ingredient.Count, TextLayoutOptions.Default, scale).Width;
-                Vector2 at = new(MathF.Floor(cell.X + ((cell.Width - textWidth) * 0.5f)), cell.Y + IconSize + 1f);
-                spriteBatch.DrawOutlinedString(font, ingredient.Count, at, ingredient.Met ? HudCardColors.Good : UiPalette.TextPrimary, outline, 1, scale);
+                // The cell of the rest has no icon: its number stands where one would.
+                float down = ingredient.ItemId == 0 ? (IconSize - CountHeight) * 0.5f : IconSize + 1f;
+                ColorRgba color = ingredient.Met ? HudCardColors.Good : UiPalette.TextPrimary;
+                DrawCount(spriteBatch, font, ingredient.Count, in cell, down, color);
+                if (ingredient.Under.Length > 0)
+                {
+                    DrawCount(spriteBatch, font, ingredient.Under, in cell, down + CountHeight, color);
+                }
             }
 
             if (_hover.Pin == i && _hover.Cell < card.IngredientCount)
@@ -222,14 +227,36 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
         }
     }
 
+    private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, string count, in RectangleF cell, float down, ColorRgba color)
+    {
+        float scale = CountScale(font, count);
+        float width = font.MeasureString(count, TextLayoutOptions.Default, scale).Width;
+        Vector2 at = new(MathF.Floor(cell.X + ((cell.Width - width) * 0.5f)), MathF.Floor(cell.Y + down));
+        spriteBatch.DrawOutlinedString(font, count, at, color, UiPalette.TextOutline, 1, scale);
+    }
+
     // Left of the column, level with the hovered cell: nothing of the column is under it.
     private static RectangleF TooltipRect(BitmapFont font, string name, in RectangleF card, in RectangleF cell)
     {
-        float width = MathF.Ceiling(font.MeasureString(name, TextLayoutOptions.Default, TextScale).Width) + 16f;
-        return new RectangleF(card.X - TooltipGap - width, cell.Y, width, TooltipHeight);
+        TextMeasureOutcome size = font.MeasureString(name, TextLayoutOptions.Default, TextScale);
+        float width = MathF.Ceiling(size.Width) + 16f;
+        return new RectangleF(card.X - TooltipGap - width, cell.Y, width, MathF.Max(TooltipHeight, MathF.Ceiling(size.Height) + 8f));
     }
 
-    private static float HeightOf(Card card) => (2f * LineHeight) + (card.IngredientCount > 0 ? RowHeight : 0f) + 4f;
+    private static float HeightOf(Card card) => (2f * LineHeight) + (card.IngredientCount > 0 ? RowHeight : 0f) + (IsStacked(card) ? CountHeight : 0f) + 4f;
+
+    private static bool IsStacked(Card card)
+    {
+        for (int k = 0; k < card.IngredientCount; k++)
+        {
+            if (card.Ingredients[k].Under.Length > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // Freshness and durability move all the time and change nothing the card says.
     private static bool SameStacks(ReadOnlySpan<ItemSlot> left, ReadOnlySpan<ItemSlot> right)
@@ -283,17 +310,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
             card.Title = card.Ready ? GameText.Format("craft.tracker_ready", new TextArg("item", name)) : name;
             string station = GameText.Get(CraftingStationNames.Key(recipe.Station));
             card.Meta = feeKnown && fee > 0 ? MetaLine(station, fee) : station;
-            card.IngredientCount = Math.Min(recipe.Ingredients.Count, card.Ingredients.Length);
-            for (int k = 0; k < card.IngredientCount; k++)
-            {
-                RecipeIngredient ingredient = recipe.Ingredients[k];
-                int have = PlayerInventoryLayout.CountItem(slots, ingredient.ItemId);
-                card.Ingredients[k] = new PinnedIngredient(
-                    ingredient.ItemId,
-                    GameText.Format("craft.ingredient_count", new TextArg("have", have), new TextArg("need", ingredient.Quantity)),
-                    world.Items.GetDisplayName(ingredient.ItemId),
-                    have >= ingredient.Quantity);
-            }
+            this.FillCells(card, world, slots, recipe);
 
             for (int i = 0; i < known && synced && card.Ready; i++)
             {
@@ -303,6 +320,47 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
                 }
             }
         }
+    }
+
+    // Every ingredient has a cell; past the last one the rest share it, so that none is left out unsaid.
+    private void FillCells(Card card, IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
+    {
+        int total = recipe.Ingredients.Count;
+        card.IngredientCount = Math.Min(total, MaxCells);
+        int own = total > MaxCells ? MaxCells - 1 : total;
+        for (int k = 0; k < own; k++)
+        {
+            card.Ingredients[k] = CellOf(world, slots, recipe.Ingredients[k]);
+        }
+
+        if (own == total)
+        {
+            return;
+        }
+
+        StringBuilder names = new();
+        bool met = true;
+        for (int k = own; k < total; k++)
+        {
+            PinnedIngredient rest = CellOf(world, slots, recipe.Ingredients[k]);
+            _ = names.Append(k == own ? string.Empty : "\n").Append(rest.Name).Append(' ').Append(rest.Count).Append(rest.Under);
+            met &= rest.Met;
+        }
+
+        card.Ingredients[own] = new PinnedIngredient(0, "+" + (total - own).ToString(CultureInfo.InvariantCulture), string.Empty, names.ToString(), met);
+    }
+
+    private static PinnedIngredient CellOf(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, RecipeIngredient ingredient)
+    {
+        int have = PlayerInventoryLayout.CountItem(slots, ingredient.ItemId);
+        string count = GameText.Format("craft.ingredient_count", new TextArg("have", have), new TextArg("need", ingredient.Quantity));
+        bool stacked = count.Length > PinnedIngredient.OneLine;
+        return new PinnedIngredient(
+            ingredient.ItemId,
+            stacked ? have.ToString(CultureInfo.InvariantCulture) : count,
+            stacked ? "/" + ingredient.Quantity.ToString(CultureInfo.InvariantCulture) : string.Empty,
+            world.Items.GetDisplayName(ingredient.ItemId),
+            have >= ingredient.Quantity);
     }
 
     /// <summary>Gets the line under a card's title: the station and the fee.</summary>
