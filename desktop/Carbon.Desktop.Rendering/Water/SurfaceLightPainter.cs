@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Rendering.Water;
 internal static class SurfaceLightPainter
 {
     private const float GlintAlpha = 190f;
-    private const float MoonAlpha = 215f;
+    private const float MoonAlpha = 255f;
 
     // Water shallower than this is wet sand: nothing lies on it.
     private const float Wet = 0.004f;
@@ -80,17 +80,23 @@ internal static class SurfaceLightPainter
         }
 
         float px = PixelGround.Pixel(batch);
+
+        // The night darkens what lies on the water, so the lane is laid on halfway to white to read as the moon's colour.
+        ColorRgba moonlight = new((byte)((WaterInk.Moon.R + 255) / 2), (byte)((WaterInk.Moon.G + 255) / 2), (byte)((WaterInk.Moon.B + 255) / 2), 255);
         int rows = (int)MathF.Ceiling((viewer.Y - view.Y) / MoonLane.Step);
         for (int i = -(int)((view.Bottom - viewer.Y) / MoonLane.Step); i <= rows; i++)
         {
-            (Vector2 at, int length, float strength) = MoonLane.Run(viewer, i, world.TileSize, time, feel.Still);
-            if (strength <= 0.05f || !IsOpen(world, at, px * length))
+            for (int side = 0; side < MoonLane.RunsInARow; side++)
             {
-                continue;
-            }
+                (Vector2 at, int length, float strength) = MoonLane.Run(viewer, i, side, world.TileSize, time, feel.Still);
+                if (strength <= 0.05f || !IsOpen(world, at, px * length))
+                {
+                    continue;
+                }
 
-            ColorRgba colour = WaterInk.Moon.WithAlpha((byte)(MoonAlpha * strength * MathF.Min(1f, moon)));
-            PixelGround.Block(batch, px, (int)MathF.Round(at.X / px), (int)MathF.Round(at.Y / px), length, 1, colour);
+                ColorRgba colour = moonlight.WithAlpha((byte)(MoonAlpha * strength * MathF.Min(1f, moon)));
+                PixelGround.Block(batch, px, (int)MathF.Round(at.X / px), (int)MathF.Round(at.Y / px), length, 1, colour);
+            }
         }
     }
 

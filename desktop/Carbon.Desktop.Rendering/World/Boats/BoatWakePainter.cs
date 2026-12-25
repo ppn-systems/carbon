@@ -12,6 +12,9 @@ namespace Carbon.Desktop.Rendering.World.Boats;
 /// <summary>Paints the <see cref="WakeFoam"/> of the marks in <see cref="BoatWake"/>, where there is still water.</summary>
 internal static class BoatWakePainter
 {
+    // A cell of foam is two art pixels, so the wake is read as foam and not as scratches.
+    private const int CellPixels = 2;
+
     private static readonly ColorRgba s_foam = new(226, 244, 255, 235);
 
     // The shape of a cluster as column and row steps: ragged, longer than it is tall.
@@ -27,7 +30,7 @@ internal static class BoatWakePainter
     {
         ArgumentNullException.ThrowIfNull(wake);
         ArgumentNullException.ThrowIfNull(world);
-        float px = PixelGround.Pixel(batch);
+        float px = PixelGround.Pixel(batch) * CellPixels;
         for (int slot = 0; slot < BoatWake.Boats; slot++)
         {
             int count = wake.CountAt(slot, time);
@@ -41,13 +44,13 @@ internal static class BoatWakePainter
 
                 WakeFoam foam = WakeFoam.Of(in mark, wake.TravelledAt(slot) - mark.Travelled, time, still);
                 ColorRgba colour = s_foam.WithAlpha((byte)(s_foam.A * foam.Alpha));
-                Cluster(batch, px, world, foam.Port, mark.Heading, foam.Cells, colour);
-                Cluster(batch, px, world, foam.Starboard, mark.Heading, foam.Cells, colour);
+                Cluster(batch, px, world, foam.Port, mark.Heading, 1f, foam.Cells, colour);
+                Cluster(batch, px, world, foam.Starboard, mark.Heading, -1f, foam.Cells, colour);
             }
         }
     }
 
-    private static void Cluster(GeometryBatch batch, float px, ChunkWorld2D world, Vector2 at, Vector2 heading, int cells, ColorRgba colour)
+    private static void Cluster(GeometryBatch batch, float px, ChunkWorld2D world, Vector2 at, Vector2 heading, float outward, int cells, ColorRgba colour)
     {
         if (world.GetWaterDepthAt(at) <= 0f)
         {
@@ -55,7 +58,7 @@ internal static class BoatWakePainter
         }
 
         Vector2 ahead = heading * px;
-        Vector2 across = new(-heading.Y * px, heading.X * px);
+        Vector2 across = new Vector2(-heading.Y, heading.X) * (outward * px);
         for (int i = 0; i < cells; i++)
         {
             Vector2 cell = at - (ahead * s_cluster[i].Along) + (across * s_cluster[i].Across);

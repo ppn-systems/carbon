@@ -66,7 +66,7 @@ internal static class BoatWaterPainter
         for (int column = -half; column <= half; column++)
         {
             float x = column * px;
-            Vector2 at = new(centre.X + x, centre.Y + HullWaterline.Height(x, across, along));
+            Vector2 at = new(centre.X + x, centre.Y + HullWaterline.Height(scene.View, x, across, along));
             if (world.GetWaterDepthAt(at) <= 0f)
             {
                 continue;

@@ -20,7 +20,7 @@ internal readonly record struct SeaBedLight(Vector2 At, uint Seed, int Cells, fl
     public const float Drift = 6f;
     public const int FewestCells = 3;
     public const int MostCells = 7;
-    public const byte Alpha = 28;
+    public const byte Alpha = 64;
 
     private const float Seconds = 9f;
 

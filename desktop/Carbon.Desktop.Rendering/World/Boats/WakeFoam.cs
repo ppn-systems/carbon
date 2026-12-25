@@ -20,7 +20,7 @@ internal readonly record struct WakeFoam(Vector2 Port, Vector2 Starboard, int Ce
     public const int FewestCells = 2;
 
     /// <summary>World units of the way between two pairs.</summary>
-    public const float Every = 9f;
+    public const float Every = 7f;
 
     // The ground is seen at a tilt: depth on screen is foreshortened.
     private const float Depth = 0.65f;
