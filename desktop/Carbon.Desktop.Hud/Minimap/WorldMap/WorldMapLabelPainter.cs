@@ -54,7 +54,7 @@ internal sealed class WorldMapLabelPainter
             Under(spriteBatch, font, ping.SenderName, view.Project(ping.TileX + 0.5f, ping.TileY + 0.5f), 12f, PartyPingMarkers.ColorOf(ping.Kind), in plot);
         }
 
-        if (world is IWorldReadModel model && model.Quests.TryGetMarker(out QuestMarker quest))
+        if (world.Quests.TryGetMarker(out QuestMarker quest))
         {
             Under(spriteBatch, font, _questText.Describe(in quest), view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f), 12f, QuestGoalGlyph.Color, in plot);
         }

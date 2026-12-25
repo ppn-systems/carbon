@@ -321,6 +321,8 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Travel.ClearReceivedCalls();
         _session.Forge.ClearReceivedCalls();
         _session.Farming.ClearReceivedCalls();
+        _session.LuckyWheel.ClearReceivedCalls();
+        _session.Death.ClearReceivedCalls();
         Dictionary<string, string> before = this.ReadHud();
         this.Act(by, at, state is PressOn.PingHeld or PressOn.PingHeldPlacing or PressOn.PingHeldOverHotbar or PressOn.PingHeldOverSkillBar);
         return this.Read(at, before);
@@ -402,7 +404,9 @@ public sealed partial class WorldGameplaySceneInputTests
                      .Concat(_session.Tower.ReceivedCalls())
                      .Concat(_session.Travel.ReceivedCalls())
                      .Concat(_session.Forge.ReceivedCalls())
-                     .Concat(_session.Farming.ReceivedCalls()))
+                     .Concat(_session.Farming.ReceivedCalls())
+                     .Concat(_session.LuckyWheel.ReceivedCalls())
+                     .Concat(_session.Death.ReceivedCalls()))
         {
             string name = call.GetMethodInfo().Name;
             if ((!name.StartsWith("Try", StringComparison.Ordinal) || name.StartsWith("TryTake", StringComparison.Ordinal)) && name is not "SelectHotbarSlot" and not "SetLockedTarget")

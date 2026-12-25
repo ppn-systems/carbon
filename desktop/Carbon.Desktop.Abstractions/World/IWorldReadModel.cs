@@ -12,9 +12,11 @@ using Carbon.Desktop.Abstractions.World.Quests;
 namespace Carbon.Desktop.Abstractions.World;
 
 /// <summary>
-/// Strictly read-only composite world query port composing focused ISP sub-views:
+/// Composite world query port composing focused ISP sub-views:
 /// connection, character identity, NPC capabilities, terrain, combat, inventory, economy, and construction (CQRS / ISP).
-/// Renderers and HUD widgets depend on this interface or a narrower sub-view and cannot mutate network or gameplay state.
+/// Renderers and HUD widgets depend on this interface or a narrower sub-view. Its own members and views only read; a
+/// feature it hands out (<see cref="Quests"/>, <c>Forge</c>, <c>Rift</c>) also carries that feature's requests, so a
+/// window that asks for one gets that narrow interface and not the whole controller.
 /// </summary>
 public interface IWorldReadModel :
     IConnectionStatus,
@@ -29,7 +31,7 @@ public interface IWorldReadModel :
     IWorldDyingMonsterView
 {
     /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
-    ModAssetSyncProgress ModAssetSyncProgress => ModAssetSyncProgress.Idle;
+    ModAssetSyncProgress ModAssetSyncProgress { get; }
 
     /// <summary>Gets the guild tag drawn before a player's name (ADR-060), or empty.</summary>
     /// <param name="playerName">Character name.</param>

@@ -88,6 +88,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the NPC kinds a talk goal points at; a substitute cannot answer by a set.</summary>
     public global::System.Collections.Generic.HashSet<ushort> TalkGoals { get; } = [];
 
+    global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress global::Carbon.Desktop.Abstractions.World.IWorldReadModel.ModAssetSyncProgress => this.Inner.ModAssetSyncProgress;
+
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
         new global::Carbon.Desktop.Networking.Social.SocialSession(global::Carbon.Desktop.Tests.Fakes.Outbox.Offline, static () => { });

@@ -215,6 +215,8 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public string GetGuildTag(string playerName) => string.Empty;
 
+    public global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress ModAssetSyncProgress => global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress.Idle;
+
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => false;
     public void DrainHudNotifications(List<HudNotice> destination) => destination.Clear();
 

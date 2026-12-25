@@ -137,7 +137,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly BuildingSession _building;
     private readonly LocomotionSession _locomotion;
     private readonly StationSession _stations;
-    private readonly AnvilSession _anvil;
+    private readonly ForgeSession _forge;
+    private readonly LuckyWheelSession _luckyWheel;
     private readonly StatusEffectState _statusEffects = new();
     private readonly InventorySession _inventory;
     private readonly MovementSession _movement;
@@ -329,14 +330,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _connection, _commands, _feedback, () => this.BuildReachTiles);
         _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
-        _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback, ActHere);
-        _tower = new TowerSession(() => this.IsReady ? _connection.Tcp : null, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
-        _rift = new RiftSession(() => this.IsReady ? _connection.Tcp : null);
-        _travel = new TravelSession(() => this.IsReady ? _connection.Tcp : null, () => _world.Id, _feedback.Notify, ActAtTile);
+        _forge = new ForgeSession(() => _connection.Tcp, _world, _avatar, _local, _gameData.Items, _inventory, _feedback, ActHere);
+        _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world, _avatar, _gameData.Items, _inventory);
+        _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
+        _rift = new RiftSession(() => outbox.Ready);
+        _travel = new TravelSession(() => outbox.Ready, () => _world.Id, _feedback.Notify, ActAtTile);
         StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
         _entry = new WorldEntrySession(
             _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
-            _remotes, _action, statusEffects, _anvil, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
+            _remotes, _action, statusEffects, _forge, _luckyWheel, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
             () => Volatile.Read(ref _disposedFlag) != 0,
             () => Volatile.Write(ref _signedOutFlag, 1),
             () => _features!.OnZoneLeft(),
@@ -347,7 +349,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
         // bounties and then the sign-in all take SystemNotice. The config and mod assets come before everything.
         _features = new SessionFeatures(
-            _gameData, _refusals, _remotes, _inventory, _stats, statusEffects, _locomotion, _actions, _anvil, _zone, _building, _entry, _sky,
+            _gameData, _refusals, _remotes, _inventory, _stats, statusEffects, _locomotion, _actions, _forge, _luckyWheel, _zone, _building, _entry, _sky,
             _chat, _achievements, _bounties, _signIn, _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
@@ -596,10 +598,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public ulong LockedTargetNetworkId => _remotes.LockedTargetNetworkId;
 
     /// <inheritdoc/>
-    public IForgeSession Forge => _anvil;
+    public IForgeSession Forge => _forge;
 
     /// <inheritdoc/>
-    public ILuckyWheelSession LuckyWheel => _anvil;
+    public ILuckyWheelSession LuckyWheel => _luckyWheel;
 
     /// <inheritdoc/>
     public IRiftSession Rift => _rift;
@@ -783,7 +785,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         lock (_world.Gate)
         {
             _action.TickTimers(fdt);
-            _anvil.Forge.TickLocked(fdt);
+            _forge.TickLocked(fdt);
             _action.TickAction(fdt, _world.Simulation is { } running && running.Entities.HasVelocity(_avatar.Entity) &&
                 ActorGait.IsDrawnWalking(running.Entities.GetVelocity(_avatar.Entity).Linear));
             _inventory.AgePerishableSlotsLocked(fdt);

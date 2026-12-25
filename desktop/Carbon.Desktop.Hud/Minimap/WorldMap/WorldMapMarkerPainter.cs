@@ -176,7 +176,7 @@ internal sealed class WorldMapMarkerPainter
             }
         }
 
-        if (world is IWorldReadModel model && model.Quests.TryGetMarker(out QuestMarker quest))
+        if (world.Quests.TryGetMarker(out QuestMarker quest))
         {
             Vector2 goal = view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
             if (quest.Kind == QuestMarkerKind.Area)

@@ -54,7 +54,8 @@ internal sealed class WorldEntrySession : SessionFeature
     private readonly RemoteEntitySession _remotes;
     private readonly LocalActionState _action;
     private readonly StatusEffectSession _statusEffects;
-    private readonly AnvilSession _anvil;
+    private readonly ForgeSession _forge;
+    private readonly LuckyWheelSession _luckyWheel;
     private readonly SessionFeedback _feedback;
     private readonly EnvironmentSession _sky;
     private readonly AchievementSession _achievements;
@@ -83,7 +84,8 @@ internal sealed class WorldEntrySession : SessionFeature
     /// <param name="remotes">The other entities.</param>
     /// <param name="action">The player's pose.</param>
     /// <param name="statusEffects">The effects on the player.</param>
-    /// <param name="anvil">The anvil and wheel results.</param>
+    /// <param name="forge">The anvil's results.</param>
+    /// <param name="luckyWheel">The wheel's results.</param>
     /// <param name="feedback">Where events and notices go.</param>
     /// <param name="sky">Weather and time of day.</param>
     /// <param name="achievements">Titles and progress.</param>
@@ -111,7 +113,8 @@ internal sealed class WorldEntrySession : SessionFeature
         RemoteEntitySession remotes,
         LocalActionState action,
         StatusEffectSession statusEffects,
-        AnvilSession anvil,
+        ForgeSession forge,
+        LuckyWheelSession luckyWheel,
         SessionFeedback feedback,
         EnvironmentSession sky,
         AchievementSession achievements,
@@ -139,7 +142,8 @@ internal sealed class WorldEntrySession : SessionFeature
         _remotes = remotes ?? throw new ArgumentNullException(nameof(remotes));
         _action = action ?? throw new ArgumentNullException(nameof(action));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
-        _anvil = anvil ?? throw new ArgumentNullException(nameof(anvil));
+        _forge = forge ?? throw new ArgumentNullException(nameof(forge));
+        _luckyWheel = luckyWheel ?? throw new ArgumentNullException(nameof(luckyWheel));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _sky = sky ?? throw new ArgumentNullException(nameof(sky));
         _achievements = achievements ?? throw new ArgumentNullException(nameof(achievements));
@@ -250,8 +254,8 @@ internal sealed class WorldEntrySession : SessionFeature
         {
             _feedback.ClearLocked();
             this.ApplyLocalCharacterEntryLocked(enter);
-            _anvil.Forge.ResetLocked();
-            _anvil.LuckyWheel.ResetLocked();
+            _forge.ResetLocked();
+            _luckyWheel.ResetLocked();
             _inventory.ResetLocked(); // another character's bag, or none
             _action.Facing = new Vector2(0f, 1f);
             _action.Reset();
