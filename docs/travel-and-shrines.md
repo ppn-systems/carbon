@@ -12,7 +12,7 @@ The design and its reasons are in [ADR-126](adr/ADR-126-waystone-choice-crypt-re
   filter. Only its owner can rename it; an empty name clears it.
 - The home recall scroll goes to the home bed, or else to a waystone, or else to Skyhaven. It stays in the bag while
   the character cannot travel (a commit holds it, another world still owes its save, a duel or a guild war), and comes
-  back, to the bag or to the player's feet as their own, when the journey is refused after it was read.
+  back, to the bag or to the player's feet as their own, when the journey is refused after it was read. Either way the player is told why.
 
 ## Crypt chests
 
