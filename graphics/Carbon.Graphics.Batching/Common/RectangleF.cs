@@ -13,6 +13,11 @@ namespace Carbon.Graphics.Batching.Common;
 /// <param name="Height">The vertical size of the rectangle.</param>
 public readonly record struct RectangleF(float X, float Y, float Width, float Height)
 {
+    /// <summary>Gets whether this rectangle and <paramref name="other"/> share an area.</summary>
+    /// <param name="other">The other rectangle.</param>
+    public bool Overlaps(in RectangleF other) =>
+        this.X < other.X + other.Width && other.X < this.X + this.Width && this.Y < other.Y + other.Height && other.Y < this.Y + this.Height;
+
     /// <summary>
     /// Gets the X coordinate of the left edge.
     /// </summary>

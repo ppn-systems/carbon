@@ -26,9 +26,9 @@ public sealed class FriendListMemoryTests
         HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Befriend(Ann, Bob);
-        await desk.Social.FlushAsync().ConfigureAwait(true);
+        await desk.Social.Flushing.FlushAsync().ConfigureAwait(true);
         Block(store, held);
-        _ = desk.Social.FriendAsync(Bob, FriendAction.Remove, "Ann").AsTask();
+        _ = desk.Social.Requests.FriendAsync(Bob, FriendAction.Remove, "Ann").AsTask();
 
         desk.Reenter(Ann);
 
@@ -64,13 +64,13 @@ public sealed class FriendListMemoryTests
         HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Befriend(Ann, Bob);
-        await desk.Social.FlushAsync().ConfigureAwait(true);
+        await desk.Social.Flushing.FlushAsync().ConfigureAwait(true);
         desk.Leave(Ann);
         int before = desk.Sink.FriendListCount(Ann);
         TaskCompletionSource read = store.HoldNextRead();
         desk.Enter(Ann);
 
-        await desk.Social.FriendAsync(Bob, FriendAction.Remove, "Ann").ConfigureAwait(true);
+        await desk.Social.Requests.FriendAsync(Bob, FriendAction.Remove, "Ann").ConfigureAwait(true);
         read.SetResult();
 
         await Eventually.UntilAsync(() => desk.Sink.FriendListCount(Ann) > before, "Ann gets the list").ConfigureAwait(true);
@@ -83,7 +83,7 @@ public sealed class FriendListMemoryTests
         HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Befriend(Ann, Bob);
-        await desk.Social.FlushAsync().ConfigureAwait(true);
+        await desk.Social.Flushing.FlushAsync().ConfigureAwait(true);
         desk.Leave(Ann);
         int before = desk.Sink.FriendListCount(Ann);
         store.FailReads = true;
@@ -104,17 +104,17 @@ public sealed class FriendListMemoryTests
         HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Befriend(Ann, Bob);
-        await desk.Social.FlushAsync().ConfigureAwait(true);
+        await desk.Social.Flushing.FlushAsync().ConfigureAwait(true);
         desk.Leave(Ann);
         store.FailReads = true;
         desk.Enter(Ann);
 
-        await desk.Social.FriendAsync(Ann, FriendAction.Remove, "Bob").ConfigureAwait(true);
+        await desk.Social.Requests.FriendAsync(Ann, FriendAction.Remove, "Bob").ConfigureAwait(true);
         desk.Sink.NoticesTo(Ann).Should().EndWith(SystemNoticeKind.FriendsUnavailable)
             .And.NotContain(SystemNoticeKind.PlayerNotFound, "an unread list holds nobody to look for");
 
         store.FailReads = false;
-        await desk.Social.FriendAsync(Ann, FriendAction.Remove, "Bob").ConfigureAwait(true);
+        await desk.Social.Requests.FriendAsync(Ann, FriendAction.Remove, "Bob").ConfigureAwait(true);
 
         desk.Sink.LastFriendList(Ann).Should().BeEmpty();
         desk.Sink.NoticesTo(Ann).Should().Contain(SystemNoticeKind.FriendRemoved);
@@ -132,7 +132,7 @@ public sealed class FriendListMemoryTests
         TaskCompletionSource read = store.HoldNextRead();
         desk.Enter(Ann);
 
-        await desk.Social.FriendAsync(Ann, action, "Bob").ConfigureAwait(true);
+        await desk.Social.Requests.FriendAsync(Ann, action, "Bob").ConfigureAwait(true);
 
         desk.Sink.NoticesTo(Ann).Should().EndWith(SystemNoticeKind.FriendsUnavailable);
         read.SetResult();
@@ -147,9 +147,9 @@ public sealed class FriendListMemoryTests
         store.FailReads = true;
         desk.Enter(Bob);
 
-        await desk.Social.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
+        await desk.Social.Requests.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
         desk.Sink.NoticesTo(Ann).Should().EndWith(SystemNoticeKind.FriendsUnavailable);
-        await desk.Social.FriendAsync(Ann, FriendAction.Request, "Nobody").ConfigureAwait(true);
+        await desk.Social.Requests.FriendAsync(Ann, FriendAction.Request, "Nobody").ConfigureAwait(true);
         desk.Sink.NoticesTo(Ann).Should().EndWith(SystemNoticeKind.PlayerNotFound);
     }
 
@@ -158,7 +158,7 @@ public sealed class FriendListMemoryTests
     {
         HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
-        await desk.Social.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
+        await desk.Social.Requests.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
         desk.Leave(Ann);
         store.FailReads = true;
         desk.Enter(Ann);

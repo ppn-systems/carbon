@@ -199,7 +199,7 @@ public sealed class BoatAndRodReviewTests
         NameplateLayout layout = new();
         for (int frame = 1; frame <= 3; frame++)
         {
-            layout.Layout(world, HeroArt.Library, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * 0.1f, 0f, default, true, null, null, -1);
+            layout.Layout(world, HeroArt.Library, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * 0.1f, 0f, default, true, null, null, -1, default, false);
         }
 
         return layout.Plates.ToArray().Single(static plate => plate.Id == ulong.MaxValue);

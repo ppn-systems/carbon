@@ -1,0 +1,28 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Hosting;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.Application.World.Players;
+
+/// <summary>Where a character stands when they enter.</summary>
+internal sealed class ArrivalSpot(DebugArrival debug, WorldTraits traits, ChunkWorld2D chunkWorld, float tileSize)
+{
+    /// <summary>
+    /// The saved position, or the sanctuary for a character saved dead (ADR-031) and for a hub position that is empty or
+    /// inside something solid. A debug override wins.
+    /// </summary>
+    public Vector2 Choose(CharacterRecord character, bool diedBeforeLogout)
+    {
+        bool invalidHubPosition = traits.IsTown && (
+            (character.PositionX == 0f && character.PositionY == 0f) ||
+            chunkWorld.Generator.SampleTile(
+                (int)MathF.Floor(character.PositionX / tileSize),
+                (int)MathF.Floor(character.PositionY / tileSize)).IsSolid);
+        return debug.SpawnPosition
+            ?? (diedBeforeLogout || invalidHubPosition ? chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
+    }
+}

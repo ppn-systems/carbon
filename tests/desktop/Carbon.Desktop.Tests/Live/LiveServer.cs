@@ -49,7 +49,7 @@ internal sealed class LiveServer : IAsyncDisposable
     private PersistenceStores _stores = null!;
     private readonly PasswordHashGate _hashGate = new();
     private AuthService _auth = null!;
-    private SocialService _social = null!;
+    private SocialParts _social = null!;
     private NetworkApplication _app = null!;
     private ChatRoster _roster = null!;
     private readonly SessionTransportRegistry _transports = new();
@@ -99,14 +99,14 @@ internal sealed class LiveServer : IAsyncDisposable
     public async Task StepAsync()
     {
         this.Worlds.StepFixedTick();
-        await _social.FlushAsync().ConfigureAwait(true);
+        await _social.Flushing.FlushAsync().ConfigureAwait(true);
     }
 
     public async ValueTask DisposeAsync()
     {
         await _app.DeactivateAsync(CancellationToken.None).ConfigureAwait(true);
         await _app.DisposeAsync().ConfigureAwait(true);
-        await _social.FlushAllAsync().ConfigureAwait(true);
+        await _social.Flushing.FlushAllAsync().ConfigureAwait(true);
         _social.Dispose();
         _auth.Dispose();
         _hashGate.Dispose();
@@ -186,7 +186,7 @@ internal sealed class LiveServer : IAsyncDisposable
 
         ChatParts chat = new(chatRules, sink, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
         _roster = chat.Roster;
-        _social = new SocialService(
+        _social = new SocialParts(
             new SocialRules(),
             sink,
             chat.Notices,
@@ -214,8 +214,8 @@ internal sealed class LiveServer : IAsyncDisposable
         this.Worlds.AttachSystemMail(mail);
         this.Worlds.Notices = chat.Notices;
         this.Worlds.BlockList = chat.BlockLists;
-        ChatRouter chatRouter = chat.Router(this.Worlds, _social, party.Roster);
-        this.Worlds.Presence = new PlayerPresenceFanout(chat.Presence, _social, party.Presence);
+        ChatRouter chatRouter = chat.Router(this.Worlds, _social.GuildChannel, party.Roster);
+        this.Worlds.Presence = new PlayerPresenceFanout(chat.Presence, _social.Presence, party.Presence);
         await this.Worlds.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
         Pbkdf2PasswordHasher hasher = new();
@@ -226,7 +226,7 @@ internal sealed class LiveServer : IAsyncDisposable
             _stores.Accounts, hasher, _stores.RememberTokens, attempts, _hashGate, _auth.Kicked, transports);
         _app = Startup.Build(
             listeners, _auth, this.Worlds, transports, NullLogger.Instance, config,
-            chat: new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), social: _social, commandRoster: chat.Roster, auction: auction, party: party.Service, mail: mail, passwords: passwords, probe: this.Sent);
+            chat: new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), social: _social.Requests, commandRoster: chat.Roster, auction: auction, party: party.Service, mail: mail, passwords: passwords, probe: this.Sent);
         await _app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
     }
 }
