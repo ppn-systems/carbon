@@ -30,7 +30,7 @@ internal sealed class CavernCryptCoordinator
     private const int NoticeRadiusTiles = 30;
     private const string WardenId = "crypt_warden";
 
-    private readonly TreasureService _treasure;
+    private readonly MapSources _maps;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly PlayerRegistry _players;
     private readonly WorldChatService _notices;
@@ -50,7 +50,7 @@ internal sealed class CavernCryptCoordinator
 
     /// <summary>Initializes a new instance of the <see cref="CavernCryptCoordinator"/> class.</summary>
     public CavernCryptCoordinator(
-        TreasureService treasure,
+        MapSources maps,
         ChunkWorld2D chunkWorld,
         PlayerRegistry players,
         WorldChatService notices,
@@ -64,7 +64,7 @@ internal sealed class CavernCryptCoordinator
         IWorldClock clock,
         float tileSize)
     {
-        _treasure = treasure ?? throw new ArgumentNullException(nameof(treasure));
+        _maps = maps ?? throw new ArgumentNullException(nameof(maps));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _notices = notices ?? throw new ArgumentNullException(nameof(notices));
@@ -140,7 +140,7 @@ internal sealed class CavernCryptCoordinator
         long filledAt = _time.GetUtcNow().ToUnixTimeMilliseconds();
         Span<StoredItemSlot> loot = stackalloc StoredItemSlot[7];
         int count = CavernChestLootRoller.Roll(_entropy, _cachedTable, tileX, tileY, _clock.CurrentTick, filledAt, loot[..6]);
-        uint mapId = _treasure.RollCryptTreasureMapLocked(tileX, tileY, filledAt);
+        uint mapId = _maps.RollCryptChestMapLocked(tileX, tileY, filledAt);
         if (mapId != 0U)
         {
             loot[count++] = new StoredItemSlot((ushort)mapId, 1);

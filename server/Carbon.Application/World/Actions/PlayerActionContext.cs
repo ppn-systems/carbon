@@ -47,7 +47,7 @@ internal sealed class PlayerActionContext(
     PlayerUpdateReplicator updates,
     CombatService combat,
     PetTaming petTaming,
-    TreasureService treasure,
+    MapUse maps,
     CodexDiscoveries codex,
     BoutService bouts,
     SkillStatusService skillStatuses) : IPlayerActionContext
@@ -94,9 +94,9 @@ internal sealed class PlayerActionContext(
 
     public bool TryUseTamingTreat(PlayerState state, uint itemId) => petTaming.TryUseTreatLocked(state, itemId);
 
-    public bool TryUseTreasureMap(PlayerState state, uint itemId) => treasure.TryUseTreasureMapLocked(state, itemId);
+    public bool TryUseTreasureMap(PlayerState state, uint itemId) => maps.TryUseLocked(state, itemId);
 
-    public bool IsTreasureMapOutOfPlace(uint itemId) => treasure.IsMapOutOfPlace(itemId);
+    public bool IsTreasureMapOutOfPlace(uint itemId) => maps.IsOutOfPlace(itemId);
 
     public void RecordItemDiscovered(PlayerState state, uint itemId) => codex.RecordItemDiscoveredLocked(state, itemId);
 

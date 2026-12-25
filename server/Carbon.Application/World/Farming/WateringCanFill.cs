@@ -2,13 +2,13 @@
 
 using Carbon.Application.World.Hosting;
 using System;
-using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Farming;
 
@@ -16,14 +16,14 @@ namespace Carbon.Application.World.Farming;
 internal sealed class WateringCanFill
 {
     private readonly FarmingRules _rules;
-    private readonly FishingService _fishing;
+    private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldTables _tables;
     private readonly HandBag _bag;
 
-    public WateringCanFill(FarmingRules rules, FishingService fishing, WorldTables tables, HandBag bag)
+    public WateringCanFill(FarmingRules rules, ChunkWorld2D chunkWorld, WorldTables tables, HandBag bag)
     {
         _rules = rules;
-        _fishing = fishing;
+        _chunkWorld = chunkWorld;
         _tables = tables;
         _bag = bag;
     }
@@ -31,7 +31,7 @@ internal sealed class WateringCanFill
     public OpStatus Fill(PlayerState state, in HeldTool held, int tileX, int tileY)
     {
         if (!string.Equals(held.Code, _rules.WateringCan, StringComparison.Ordinal) ||
-            _fishing.TierAt(tileX, tileY) == WaterDepthTier.Dry ||
+            _chunkWorld.GetWaterTierAt(tileX, tileY) == WaterDepthTier.Dry ||
             !_tables.ItemRules.Items.TryGet(held.Stack.ItemId, out ItemArchetype? can))
         {
             return OpStatus.NotFound;
