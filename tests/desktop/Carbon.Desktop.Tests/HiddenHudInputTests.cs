@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Configuration.Modding;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -77,6 +78,33 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Hud.ShowSettingsModal.Should().BeTrue();
         this.Toasts().Should().Contain(GameText.Get("settings.mods_save_failed"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PauseMenu_LeavingThePackPageWithoutDone_SavesTheChoices(bool clickOutside)
+    {
+        string pack = Path.Combine(_modsDirectory, "off");
+        _ = Directory.CreateDirectory(pack);
+        File.WriteAllText(Path.Combine(pack, "mod.json"), """{"id":"off","name":"off","version":"1.0.0","enabled":false}""");
+        this.Press(Key.Escape);
+        this.Click(MouseButton.Left, Centre(SettingsModalWidget.GetMenuModsRectForTesting(1280, 720)));
+        (float x, float y, _, _) = SettingsModalLayout.Frame(SettingsPage.Mods, 1280, 720);
+        this.Click(MouseButton.Left, Centre(SettingsModsPage.GetAvailableEmblemRect(x, y, 0)));
+
+        if (clickOutside)
+        {
+            this.Click(MouseButton.Left, new Vector2(4f, 4f));
+            this.Hud.ShowSettingsModal.Should().BeFalse();
+            this.Press(Key.F13);
+        }
+        else
+        {
+            this.Press(Key.Escape);
+        }
+
+        ModToggleStore.Read(_modsDirectory).LoadOrder.Should().Equal("off");
     }
 
     [Fact]

@@ -261,6 +261,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _boundTextInput?.CharacterReceived -= this.OnCharacterReceived;
         _boundTextInput?.BackspaceTyped -= this.OnBackspaceTyped;
         _boundTextInput = null;
+        _modalRouter?.SaveModChoicesOnLeave(leavingWorld: true);
 
         base.Leave(context);
     }
@@ -346,6 +347,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _accountPassword!.Update(in input, (float)dt);
         bool wasSettingsOpen = _hudState.ShowSettingsModal;
         _hotkeys!.RouteEscape(in input);
+        _modalRouter!.SaveModChoicesOnLeave();
         if (!wasSettingsOpen && _hudState.ShowSettingsModal)
         {
             _hudRenderer.ModSettings.Load(
