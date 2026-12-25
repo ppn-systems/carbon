@@ -788,11 +788,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             riftLedger, _partyShare, _traits.IsRift, this.TileSize, this.TickRate, _arenas, _clock, _changes, _bagLocks, _revival, _aggro, _chat, _riftPayouts,
             new Rift.RiftItemRewards(_tables, _outbound, _changes, _bagLocks), _playerDeeds);
         _warfield = new War.WarfieldService(
-            _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _tradeTable, _guildVault,
-            _persistence, _clock, _playerDeeds, _baseDefence, () => this.Notices, _protection)
-        {
-            Doors = _shutdownDoors,
-        };
+            _gate,
+            new War.WarGround(_players, _simulation, _statusEffects, _protection, _outbound, new War.WarTicks(_clock, this.TickRate), this.TileSize),
+            _playerDeeds, _time, _logger, () => this.Notices, _shutdownDoors);
+        _warReadiness = new War.WarReadiness(_gate, _players, _tradeTable, _guildVault, _persistence, _baseDefence);
         Pets.LivingMonsters livingMonsters = new(_simulation);
         Pets.PetBag petBag = new(_bagLocks, _outbound);
         _petStable = new Pets.PetStable(_gate, _players, creatureContent.Pets, petBag, _changes);
@@ -2174,7 +2173,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _persistence.SnapshotOnLeave(state);
         _owed.Replace(state.SourceCharacter);
         // After the snapshot: it must hold the values from before the war (ADR-097).
-        this.War?.RemoveLocked(state);
+        this.War?.Fighters.RemoveLocked(state);
         _treasure.LeaveTreasureLocked(state.SourceCharacter.Id);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _codexSaver.OnPlayerRemovedLocked(state);
@@ -2383,7 +2382,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _playerTrade.FailPendingCommands();
         _duels.FailPendingCommands();
-        this.War?.FailPendingCommands();
+        this.War?.Inbox.FailPendingCommands();
         lock (_gate)
         {
             // No more ticks: end duels so the final flush saves restored players, and let the lingering leave.
