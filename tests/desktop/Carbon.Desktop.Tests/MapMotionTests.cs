@@ -48,8 +48,8 @@ public sealed class MapMotionTests : IDisposable
     [InlineData(false, false, GraphicsQuality.Low)]
     public void StillMap_HeroAndCloudsAreTheSameAtTwoTimes(bool reduceMotion, bool reduceFlashes, GraphicsQuality quality)
     {
-        UiSettings settings = new() { ReduceMotion = reduceMotion, ReduceFlashes = reduceFlashes, EffectiveGraphicsQuality = quality };
-        bool still = MapLook.IsStill(settings);
+        DisplaySettings display = new() { ReduceMotion = reduceMotion, ReduceFlashes = reduceFlashes };
+        bool still = MapLook.IsStill(display, quality);
         still.Should().BeTrue();
         MapLook early = new(0.3f, still);
         MapLook late = new(9.1f, still);

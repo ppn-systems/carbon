@@ -27,7 +27,7 @@ public sealed class ChatElement : HudElementView
     {
         if (!_surface.State.IsBuildPaletteShown)
         {
-            _chat.DrawSkin(spriteBatch, f.Skin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, _surface.Settings.ReduceMotion);
+            _chat.DrawSkin(spriteBatch, f.Skin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, _surface.Settings.Display.ReduceMotion);
         }
     }
 

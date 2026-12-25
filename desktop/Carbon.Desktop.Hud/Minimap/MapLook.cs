@@ -13,7 +13,7 @@ internal readonly record struct MapLook(float Seconds, bool Still, float Fade = 
     /// <summary>Gets the time that moving things are drawn at: none for a still map.</summary>
     public float Motion => this.Still ? 0f : this.Seconds;
 
-    /// <summary>Gets whether <paramref name="settings"/> ask for a map that holds still.</summary>
-    public static bool IsStill(UiSettings settings) =>
-        settings.ReduceMotion || settings.ReduceFlashes || settings.EffectiveGraphicsQuality == GraphicsQuality.Low;
+    /// <summary>Gets whether <paramref name="display"/> or the quality in use holds the map still.</summary>
+    public static bool IsStill(DisplaySettings display, GraphicsQuality quality) =>
+        display.ReduceMotion || display.ReduceFlashes || quality == GraphicsQuality.Low;
 }

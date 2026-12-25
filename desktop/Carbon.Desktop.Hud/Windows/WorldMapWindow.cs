@@ -37,7 +37,7 @@ public sealed class WorldMapWindow : HudWindow
         _widget.Render(
             f.SpriteBatch, f.Geometry, f.ScreenProj, f.Skin, f.Fonts, f.World, _exploration.Map.Chunks, _exploration.Map.Pins, _exploration.Map.Way, _surface.State.WorldMap,
             f.ViewportWidth, f.ViewportHeight, f.Mouse ?? new Vector2(-1f, -1f), _surface.State.PointerDown,
-            new MapLook(f.AnimTime, MapLook.IsStill(_surface.Settings), f.TransitionAlpha));
+            new MapLook(f.AnimTime, MapLook.IsStill(_surface.Settings.Display, _surface.QualityInUse), f.TransitionAlpha));
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => WorldMapLayout.Compute(width, height).CloseButton.Contains(mouse);

@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
@@ -53,7 +52,7 @@ public sealed class DuelHudTests : IDisposable
         StillWorld world = new();
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
-        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
         DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
         hud.State.Duel = new DuelView(DuelPhase.Fighting, true, 7UL, "Ann", Vector2.Zero, 384f, default, later, null);
         hud.Update(world, Width, Height, Step);
@@ -81,7 +80,7 @@ public sealed class DuelHudTests : IDisposable
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
         // The renderer stamps its frames with the real clock, so what must not run out ends far ahead of any run.
         DateTimeOffset now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
