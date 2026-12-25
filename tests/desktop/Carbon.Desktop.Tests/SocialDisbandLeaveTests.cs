@@ -10,6 +10,7 @@ using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Desktop.Tests;
 

@@ -21,6 +21,7 @@
   <Folder Name="/engine/">
     <Project Path="engine/Carbon.AI/Carbon.AI.csproj" />
     <Project Path="engine/Carbon.Combat/Carbon.Combat.csproj" />
+    <Project Path="engine/Carbon.Social/Carbon.Social.csproj" />
     <Project Path="engine/Carbon.Configuration/Carbon.Configuration.csproj" />
     <Project Path="engine/Carbon.Creatures/Carbon.Creatures.csproj" />
     <Project Path="engine/Carbon.Data/Carbon.Data.csproj" />
@@ -74,6 +75,7 @@
     <Project Path="tests/engine/Carbon.Primitives.Tests/Carbon.Primitives.Tests.csproj" />
     <Project Path="tests/engine/Carbon.Progression.Tests/Carbon.Progression.Tests.csproj" />
     <Project Path="tests/engine/Carbon.Simulation.Tests/Carbon.Simulation.Tests.csproj" />
+    <Project Path="tests/engine/Carbon.Social.Tests/Carbon.Social.Tests.csproj" />
     <Project Path="tests/engine/Carbon.Survival.Tests/Carbon.Survival.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/tools/">
