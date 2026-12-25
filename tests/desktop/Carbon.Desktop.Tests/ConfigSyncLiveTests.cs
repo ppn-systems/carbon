@@ -64,12 +64,13 @@ public sealed class ConfigSyncLiveTests
             using AuthService authService = new(accounts, characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
-            HostRuntimeOptions hostOptions = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
+            HostRuntimeOptions file = new();
+            ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
             {
-                WorldSeed = hostOptions.WorldSeed,
-                TileSize = hostOptions.TileSize,
-                Frequency = hostOptions.Frequency,
+                WorldSeed = file.WorldSeed,
+                TileSize = file.TileSize,
+                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
@@ -77,7 +78,7 @@ public sealed class ConfigSyncLiveTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             GameConfigStore config = GameConfigStore.Load(configDir);
-            NetworkApplication app = Startup.Build(hostOptions, authService, world, transportRegistry, NullLogger.Instance, config);
+            NetworkApplication app = Startup.Build(listeners, authService, world, transportRegistry, NullLogger.Instance, config);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions optionsA = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, ConfigCacheDirectory = cacheDir };

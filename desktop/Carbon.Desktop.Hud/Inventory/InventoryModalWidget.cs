@@ -418,10 +418,10 @@ internal sealed class InventoryModalWidget(HudUiState state)
     {
         UiButtonState button = UiButton.Resolve(in rect, mouse, state.PointerDown, enabled);
         RectangleF at = UiButton.LabelRect(in rect, button);
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             spriteBatch,
             font,
-            NineSliceUiSkin.TruncateToWidth(font, label, rect.Width - 8f, UiMetrics.BodyScale),
+            UiText.TruncateToWidth(font, label, rect.Width - 8f, UiMetrics.BodyScale),
             in at,
             UiButton.TextColor(button),
             UiPalette.TextOutline,

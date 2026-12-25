@@ -32,6 +32,6 @@ internal static class UiChip
 
     /// <summary>Draws the label in a text pass.</summary>
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, ReadOnlySpan<char> label, in RectangleF bounds, bool on) =>
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch, font, label, in bounds, bounds.Width - UiMetrics.Space2, on ? UiPalette.TextPrimary : UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
 }

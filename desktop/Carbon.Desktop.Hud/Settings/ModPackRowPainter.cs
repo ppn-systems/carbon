@@ -164,17 +164,17 @@ internal sealed class ModPackRowPainter(ModPackRowStyle style)
         float versionWidth = pack.VersionText.Length == 0 ? 0f : Measure(font, pack.VersionText, style.VersionScale);
         float nameRoom = MathF.Max(style.MinTextWidth, rightEdge - textX - (versionWidth > 0f ? versionWidth + style.VersionRoom : 0f));
         ColorRgba title = pack.IsLocked ? UiPalette.TextWarm : UiPalette.TextPrimary;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, pack.Name, new Vector2(textX, row.Y + style.NameY), nameRoom, title, black, style.NameScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, pack.Name, new Vector2(textX, row.Y + style.NameY), nameRoom, title, black, style.NameScale);
 
         if (versionWidth > 0f)
         {
             float nameWidth = MathF.Min(nameRoom, Measure(font, pack.Name, style.NameScale));
             Vector2 at = new(textX + nameWidth + style.VersionGap, row.Y + style.VersionY);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, pack.VersionText, at, versionWidth + 4f, UiPalette.TextMuted, black, style.VersionScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, pack.VersionText, at, versionWidth + 4f, UiPalette.TextMuted, black, style.VersionScale);
         }
 
         float descriptionRoom = MathF.Max(style.MinTextWidth, row.Right - style.EdgeInset - this.BadgesWidth(font, pack) - style.DescriptionGap - textX);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             pack.Description,
@@ -187,7 +187,7 @@ internal sealed class ModPackRowPainter(ModPackRowStyle style)
         if (pack.IsLocked)
         {
             RectangleF source = this.SourcePill(font, in row, pack);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, SourceLabel(pack), in source, UiPalette.TextPrimary, black, style.PillScale);
+            UiText.DrawCenteredText(spriteBatch, font, SourceLabel(pack), in source, UiPalette.TextPrimary, black, style.PillScale);
             return;
         }
 
@@ -276,6 +276,6 @@ internal sealed class ModPackRowPainter(ModPackRowStyle style)
     private void DrawBadge(SpriteBatch spriteBatch, BitmapFont font, in RectangleF row, string label, ref float cursor, ColorRgba color)
     {
         RectangleF pill = this.NextPill(font, in row, label, ref cursor);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in pill, color, UiPalette.TextOutline, style.PillScale);
+        UiText.DrawCenteredText(spriteBatch, font, label, in pill, color, UiPalette.TextOutline, style.PillScale);
     }
 }

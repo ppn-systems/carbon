@@ -84,7 +84,7 @@ internal sealed class ConnectionBannerWidget
 
         RectangleF box = this.Box(font, viewportWidth);
         ColorRgba color = _state == SessionLinkState.Reconnecting ? UiPalette.TextWarm : UiPalette.DangerText;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.Text, box, color, UiPalette.TextOutline, 1f);
+        UiText.DrawCenteredText(spriteBatch, font, this.Text, box, color, UiPalette.TextOutline, 1f);
     }
 
     private RectangleF Box(BitmapFont font, int viewportWidth)

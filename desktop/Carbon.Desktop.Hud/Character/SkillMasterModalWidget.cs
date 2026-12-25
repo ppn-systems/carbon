@@ -288,7 +288,7 @@ internal sealed class SkillMasterModalWidget
                 new TextArg("diamonds", PowerNumberFormatter.FormatCompact((ulong)Math.Max(0L, k.Diamonds)))));
         float statusWidth = MathF.Min(uiFont.MeasureString(statusText, scale: UiMetrics.BodyScale).Width, StatusWidth(in layout));
         RectangleF tabs = ClassSkillsLayout.GetTabBounds(in layout);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             uiFont,
             statusText,
@@ -310,7 +310,7 @@ internal sealed class SkillMasterModalWidget
             RectangleF btnRect = ClassSkillsLayout.GetTrainButtonRect(in layout, i);
             RectangleF text = ClassSkillsLayout.GetCardTextRect(in layout, i);
 
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch,
                 uiFont,
                 _rankLines[i].Format(
@@ -325,7 +325,7 @@ internal sealed class SkillMasterModalWidget
                 UiMetrics.BodyScale);
 
             // The hover card says the whole of it.
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch,
                 uiFont,
                 _skillSummaries.Text(skill.Code, skill.Summary),
@@ -356,7 +356,7 @@ internal sealed class SkillMasterModalWidget
                         new TextArg("tn", PowerNumberFormatter.FormatCompact(k.Potential)),
                         new TextArg("time", PowerNumberFormatter.FormatDuration(k.Seconds))));
                 bool lacks = LacksRequirement(world, cfg, skill, rank);
-                NineSliceUiSkin.DrawTruncatedOutlinedString(
+                UiText.DrawTruncatedOutlinedString(
                     spriteBatch,
                     uiFont,
                     reqLine,

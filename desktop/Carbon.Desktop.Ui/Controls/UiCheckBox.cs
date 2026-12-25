@@ -34,7 +34,7 @@ internal static class UiCheckBox
 
     /// <summary>Draws the label right of the box in a text pass.</summary>
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, ReadOnlySpan<char> label, in RectangleF row, bool on) =>
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             label,

@@ -110,7 +110,7 @@ internal sealed class MenuToggle
         for (int side = 0; side < 2; side++)
         {
             RectangleF half = this.Half(side);
-            string label = NineSliceUiSkin.TruncateToWidth(font, side == 0 ? this.First : this.Second, half.Width - 12f, 1f);
+            string label = UiText.TruncateToWidth(font, side == 0 ? this.First : this.Second, half.Width - 12f, 1f);
             TextMeasureOutcome m = font.MeasureString(label, TextLayoutOptions.Default, 1f);
             ColorRgba color = !this.IsEnabled ? MenuPalette.DisabledText : side == this.Selected ? UiPalette.TextWarm : UiPalette.TextMuted;
             spriteBatch.DrawOutlinedString(font, label, new Vector2(MathF.Floor(half.X + ((half.Width - m.Width) * 0.5f)), MathF.Floor(half.Y + ((half.Height - m.Height) * 0.5f))), color, UiPalette.TextOutline, 1, 1f);
