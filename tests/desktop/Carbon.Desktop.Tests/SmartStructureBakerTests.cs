@@ -55,21 +55,21 @@ public sealed class SmartStructureBakerTests
         // East-West corridor at y=4, door at (5,4)
         world.Buildings.ForcePlaceStructure(4, 4, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(6, 4, StructureKind.WoodWall);
-        SmartStructureBaker.IsVerticalDoor(world, 5, 4, StructureRotation.North).Should().BeFalse();
-        SmartStructureBaker.IsVerticalDoor(world, 5, 4, StructureRotation.East).Should().BeFalse("E-W walls snap door horizontally");
+        DoorBaker.IsVerticalDoor(world, 5, 4, StructureRotation.North).Should().BeFalse();
+        DoorBaker.IsVerticalDoor(world, 5, 4, StructureRotation.East).Should().BeFalse("E-W walls snap door horizontally");
 
         // North-South corridor at x=10, door at (10,5)
         world.Buildings.ForcePlaceStructure(10, 4, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(10, 6, StructureKind.WoodWall);
-        SmartStructureBaker.IsVerticalDoor(world, 10, 5, StructureRotation.North).Should().BeTrue("N-S walls snap door vertically");
+        DoorBaker.IsVerticalDoor(world, 10, 5, StructureRotation.North).Should().BeTrue("N-S walls snap door vertically");
 
         // Four-way junction at (15,15): explicit rotation chooses axis
         world.Buildings.ForcePlaceStructure(14, 15, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(16, 15, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(15, 14, StructureKind.WoodWall);
         world.Buildings.ForcePlaceStructure(15, 16, StructureKind.WoodWall);
-        SmartStructureBaker.IsVerticalDoor(world, 15, 15, StructureRotation.North).Should().BeFalse();
-        SmartStructureBaker.IsVerticalDoor(world, 15, 15, StructureRotation.East).Should().BeTrue();
+        DoorBaker.IsVerticalDoor(world, 15, 15, StructureRotation.North).Should().BeFalse();
+        DoorBaker.IsVerticalDoor(world, 15, 15, StructureRotation.East).Should().BeTrue();
     }
 
     [Fact]
@@ -131,10 +131,10 @@ public sealed class SmartStructureBakerTests
         {
             StructureTile closed = StructureTile.CreateDoor(door, StructureMaterial.Wood, 100f, 1);
             StructureTile open = closed.WithDoorState(DoorState.Open);
-            SmartStructureBaker.BakeDoor(builder, 6, 6, 192f, 192f, in closed, StructureRotation.North, world, 32f);
-            SmartStructureBaker.BakeDoor(builder, 6, 6, 192f, 192f, in closed, StructureRotation.East, world, 32f);
-            SmartStructureBaker.BakeDoor(builder, 6, 6, 192f, 192f, in open, StructureRotation.South, world, 32f);
-            SmartStructureBaker.BakeDoor(builder, 6, 6, 192f, 192f, in open, StructureRotation.West, world, 32f);
+            DoorBaker.Bake(builder, 6, 6, 192f, 192f, in closed, StructureRotation.North, world, 32f);
+            DoorBaker.Bake(builder, 6, 6, 192f, 192f, in closed, StructureRotation.East, world, 32f);
+            DoorBaker.Bake(builder, 6, 6, 192f, 192f, in open, StructureRotation.South, world, 32f);
+            DoorBaker.Bake(builder, 6, 6, 192f, 192f, in open, StructureRotation.West, world, 32f);
             builder.VertexCount.Should().BeGreaterThan(0);
             builder.Clear();
         }

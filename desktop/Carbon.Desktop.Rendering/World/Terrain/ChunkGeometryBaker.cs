@@ -98,7 +98,7 @@ internal sealed partial class ChunkGeometryBaker : CliffBaker.ISurroundings
                 break;
 
             case StructureCategory.Door:
-                SmartStructureBaker.BakeDoor(builder, wtx, wty, x, y, in structure, hasRecord ? record.Rotation : StructureRotation.North, world, s);
+                DoorBaker.Bake(builder, wtx, wty, x, y, in structure, hasRecord ? record.Rotation : StructureRotation.North, world, s);
                 break;
 
             case StructureCategory.Pillar:

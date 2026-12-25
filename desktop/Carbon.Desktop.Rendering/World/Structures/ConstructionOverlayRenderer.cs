@@ -126,7 +126,7 @@ internal sealed class ConstructionOverlayRenderer
             if (type is StructureKind.WoodDoor or StructureKind.StoneDoor or StructureKind.MetalDoor &&
                 world.ChunkWorld is { } chunkWorld)
             {
-                SmartStructureBaker.DrawDoorPreview(batch, chunkWorld, type, tx, ty, rotation, tileSize, isOpen: false, previewAlpha);
+                DoorBaker.DrawDoorPreview(batch, chunkWorld, type, tx, ty, rotation, tileSize, isOpen: false, previewAlpha);
             }
             else
             {

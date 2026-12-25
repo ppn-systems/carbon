@@ -437,7 +437,7 @@ public sealed class StructureQuadRecordTests
 
     private static void BakeDoor(
         ChunkMeshBuilder builder, int wtx, int wty, float x, float y, in StructureTile tile, StructureRotation rotation, ChunkWorld2D world, float s) =>
-        SmartStructureBaker.BakeDoor(builder, wtx, wty, x, y, in tile, rotation, world, s);
+        DoorBaker.Bake(builder, wtx, wty, x, y, in tile, rotation, world, s);
 
     private static void DrawDoorPreview(
         Carbon.Graphics.Batching.Geometry.GeometryBatch batch,
@@ -449,7 +449,7 @@ public sealed class StructureQuadRecordTests
         float s,
         bool isOpen,
         byte alpha) =>
-        SmartStructureBaker.DrawDoorPreview(batch, world, type, x, y, rotation, s, isOpen, alpha);
+        DoorBaker.DrawDoorPreview(batch, world, type, x, y, rotation, s, isOpen, alpha);
 
     private static void BakeFloor(ChunkMeshBuilder builder, int wtx, int wty, float x, float y, StructureKind type, ChunkWorld2D world, float s) =>
         SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, type, world, s);
