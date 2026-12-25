@@ -6,13 +6,11 @@ using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Desktop.VectorArt.Dtos.Biomes;
 
 namespace Carbon.Desktop.VectorArt.Compilation;
 
@@ -265,48 +263,6 @@ internal static class CvgBlueprintCompiler
             new Vector2(dto.CrownAnchor.X, dto.CrownAnchor.Y));
     }
 
-    public static CompiledBiomeArt CompileBiome(string filePath)
-    {
-        CvgBiomeBlueprintDto dto = ArtDocument.Read(filePath, "Biome", CvgJsonContext.Default.CvgBiomeBlueprintDto);
-
-        if (string.IsNullOrWhiteSpace(dto.DisplayName))
-        {
-            throw new InvalidDataException($"Biome '{dto.Id}' must define a non-empty displayName in {filePath}");
-        }
-
-        if (dto.DetailVariants.Count == 0)
-        {
-            throw new InvalidDataException($"Biome '{dto.Id}' must define detailVariants in {filePath}");
-        }
-
-        CompiledVectorShape[][] variants = new CompiledVectorShape[dto.DetailVariants.Count][];
-        for (int v = 0; v < dto.DetailVariants.Count; v++)
-        {
-            CvgBiomeDetailVariantDto dv = dto.DetailVariants[v];
-            if (dv.Shapes.Count == 0)
-            {
-                throw new InvalidDataException($"Biome '{dto.Id}' detailVariant[{v}] has no shapes in {filePath}");
-            }
-
-            variants[v] = CvgGeometryParser.CompileShapes(dv.Shapes, dto.Palette, filePath);
-        }
-
-        return new CompiledBiomeArt(
-            dto.BiomeId,
-            dto.Id,
-            dto.DisplayName,
-            CvgGeometryParser.ParseColor(dto.GroundColor, dto.Palette),
-            CvgGeometryParser.ParseColor(dto.MinimapColor, dto.Palette),
-            CvgGeometryParser.ParseColor(dto.CliffBase, dto.Palette),
-            CvgGeometryParser.ParseColor(dto.CliffStrata, dto.Palette),
-            CvgGeometryParser.ParseColor(dto.CliffHighlight, dto.Palette),
-            CvgGeometryParser.ParseColor(dto.CliffShadow, dto.Palette),
-            dto.DetailChancePercent,
-            variants,
-            CompileSurface(dto, filePath),
-            CompileDecalLayers(dto, filePath));
-    }
-
     /// <summary>
     /// Returns the rig's clips: those of the rig its <c>animationsFrom</c> names (ADR-042 D11), with its own on top. The
     /// source must define its own clips and borrow none (no chains).
@@ -399,92 +355,5 @@ internal static class CvgBlueprintCompiler
         }
 
         return result;
-    }
-
-    private static BiomeSurfaceStyle? CompileSurface(CvgBiomeBlueprintDto dto, string filePath)
-    {
-        if (dto.Surface is not { } surface)
-        {
-            return null;
-        }
-
-        if (!Enum.TryParse(surface.Pattern, ignoreCase: true, out BiomeSurfacePattern pattern) || !Enum.IsDefined(pattern))
-        {
-            throw new InvalidDataException($"Biome '{dto.Id}' has unknown surface pattern '{surface.Pattern}' in {filePath}");
-        }
-
-        if (surface.Colors.Count == 0)
-        {
-            throw new InvalidDataException($"Biome '{dto.Id}' surface must define at least one colour in {filePath}");
-        }
-
-        Vector3[] colors = new Vector3[surface.Colors.Count];
-        for (int i = 0; i < colors.Length; i++)
-        {
-            colors[i] = ToVector(CvgGeometryParser.ParseColor(surface.Colors[i], dto.Palette));
-        }
-
-        Vector3 accent = surface.Accent is { Length: > 0 } a
-            ? ToVector(CvgGeometryParser.ParseColor(a, dto.Palette))
-            : colors[0] * 0.8f;
-        return new BiomeSurfaceStyle(
-            pattern,
-            colors,
-            accent,
-            surface.Scale > 0f ? surface.Scale : 1f,
-            Math.Clamp(surface.Variation, 0f, 0.5f),
-            Math.Clamp(surface.Grain, 0f, 0.5f));
-
-        static Vector3 ToVector(ColorRgba c) => new(c.R, c.G, c.B);
-    }
-
-    private static BiomeDecalLayer[] CompileDecalLayers(CvgBiomeBlueprintDto dto, string filePath)
-    {
-        if (dto.Decals.Count == 0)
-        {
-            return BiomeDecalLayer.None;
-        }
-
-        BiomeDecalLayer[] layers = new BiomeDecalLayer[dto.Decals.Count];
-        for (int l = 0; l < layers.Length; l++)
-        {
-            CvgBiomeDecalLayerDto layer = dto.Decals[l];
-            if (layer.Variants.Count == 0)
-            {
-                throw new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' has no variants in {filePath}");
-            }
-
-            if (!Enum.TryParse(layer.Placement, ignoreCase: true, out BiomeDecalPlacement placement) || !Enum.IsDefined(placement))
-            {
-                throw new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' has unknown placement '{layer.Placement}' in {filePath}");
-            }
-
-            if (!Enum.TryParse(layer.Field, ignoreCase: true, out BiomeDecalField field) || !Enum.IsDefined(field))
-            {
-                throw new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' has unknown field '{layer.Field}' in {filePath}");
-            }
-
-            BiomeDecalVariant[] variants = new BiomeDecalVariant[layer.Variants.Count];
-            for (int v = 0; v < variants.Length; v++)
-            {
-                if (layer.Variants[v].Shapes.Count == 0)
-                {
-                    throw new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' variant {v} has no shapes in {filePath}");
-                }
-
-                variants[v] = BiomeDecalLayer.Measure(CvgGeometryParser.CompileShapes(layer.Variants[v].Shapes, dto.Palette, filePath));
-            }
-
-            layers[l] = new BiomeDecalLayer(
-                layer.Id,
-                Math.Clamp(layer.Chance, 0f, 1f),
-                Math.Clamp(layer.MaxCount, 1, 8),
-                placement,
-                layer.Jitter,
-                variants,
-                field);
-        }
-
-        return layers;
     }
 }

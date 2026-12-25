@@ -145,7 +145,7 @@ internal static class VectorArtCatalogLoader
         for (int i = 0; i < catalog.Biomes.Count; i++)
         {
             CvgBiomeCatalogDto entry = catalog.Biomes[i];
-            target.SetBiomeArt(entry.BiomeId, CvgBlueprintCompiler.CompileBiome(Path.Combine(artDirectory, entry.File)));
+            target.SetBiomeArt(entry.BiomeId, BiomeArtCompiler.Compile(Path.Combine(artDirectory, entry.File)));
         }
 
         for (int i = 0; i < catalog.Structures.Count; i++)
