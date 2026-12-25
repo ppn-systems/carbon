@@ -317,26 +317,25 @@ public sealed class SoundsOfTheWorldTests
     }
 
     [Fact]
-    public void Vignette_LowHealth_BeatsOnceASecond_TwiceWhenNearlyDead()
+    public void Vignette_LowHealth_BeatsBetweenNinetyAndOneHundredSeventy_EveryBeat()
     {
         DamageVignetteWidget widget = new();
-        float Alpha(float health, float time) => widget.Follow(Wounded(health), time, inMenu: false, reduceFlashes: false).Alpha;
+        float Alpha(float health, float time) => widget.Follow(Wounded(health), time, inMenu: false, steady: false).Alpha;
 
-        Alpha(20f, 1f).Should().Be(140f);
-        Alpha(20f, 1.5f).Should().Be(40f);
-        Alpha(5f, 1.5f).Should().Be(140f);
-        Alpha(5f, 1.25f).Should().Be(40f);
-        widget.Follow(Wounded(20f), 1f, inMenu: true, reduceFlashes: false).Alpha.Should().Be(0f);
-        Alpha(28f, 1f).Should().Be(0f, "after a menu it starts again below a quarter only");
+        Alpha(20f, 0f).Should().Be(90f);
+        Alpha(20f, LowHealthBeat.PeriodSeconds * 0.5f).Should().Be(170f);
+        Alpha(5f, LowHealthBeat.PeriodSeconds).Should().BeApproximately(90f, 0.01f);
+        widget.Follow(Wounded(20f), 0f, inMenu: true, steady: false).Alpha.Should().Be(0f);
+        Alpha(28f, 0f).Should().Be(0f, "after a menu it starts again below a quarter only");
     }
 
     [Fact]
-    public void Vignette_ReducedFlashes_IsSteadyAndFaint()
+    public void Vignette_ReducedFlashesOrMotion_IsSteady()
     {
         DamageVignetteWidget widget = new();
 
-        widget.Follow(Wounded(5f), 1f, inMenu: false, reduceFlashes: true).Alpha.Should().Be(45f);
-        widget.Follow(Wounded(5f), 1.25f, inMenu: false, reduceFlashes: true).Alpha.Should().Be(45f);
+        widget.Follow(Wounded(5f), 0f, inMenu: false, steady: true).Alpha.Should().Be(130f);
+        widget.Follow(Wounded(5f), 0.55f, inMenu: false, steady: true).Alpha.Should().Be(130f);
     }
 
     [Theory]
@@ -351,7 +350,7 @@ public sealed class SoundsOfTheWorldTests
         world.LocalDamageVignetteTimer.Returns(hit);
         world.LocalStatusEffects.Returns(effects);
 
-        (_, float drawn) = new DamageVignetteWidget().Follow(world, 0f, inMenu: false, reduceFlashes: false);
+        (_, float drawn) = new DamageVignetteWidget().Follow(world, 0f, inMenu: false, steady: false);
 
         float withoutLowHealth = DamageVignetteWidget.Resolve(world, 0f).Alpha;
         withoutLowHealth.Should().BePositive();

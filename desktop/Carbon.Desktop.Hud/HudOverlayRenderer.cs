@@ -647,7 +647,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         _resources.GeometryBatch.Begin(screenProj);
         _vignette.DrawGeometry(
-            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.Display.ReduceFlashes);
+            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal,
+            this.Settings.Display.ReduceFlashes || this.Settings.Display.ReduceMotion);
         _resources.GeometryBatch.End();
 
         HudWindowFrame windowFrame = new(
