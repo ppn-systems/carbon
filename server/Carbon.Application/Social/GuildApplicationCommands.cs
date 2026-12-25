@@ -19,6 +19,7 @@ internal sealed class GuildApplicationCommands
     private readonly SocialRules _rules;
     private readonly ISocialOutboundSink _sink;
     private readonly GuildRegistry _registry;
+    private readonly GuildActorGate _actors;
     private readonly GuildApplicationBook _applications;
     private readonly GuildBroadcast _broadcast;
     private readonly GuildDirectoryQueries _directory;
@@ -30,6 +31,7 @@ internal sealed class GuildApplicationCommands
         SocialRules rules,
         ISocialOutboundSink sink,
         GuildRegistry registry,
+        GuildActorGate actors,
         GuildApplicationBook applications,
         GuildBroadcast broadcast,
         GuildDirectoryQueries directory,
@@ -40,6 +42,7 @@ internal sealed class GuildApplicationCommands
         _rules = rules;
         _sink = sink;
         _registry = registry;
+        _actors = actors;
         _applications = applications;
         _broadcast = broadcast;
         _directory = directory;
@@ -204,7 +207,7 @@ internal sealed class GuildApplicationCommands
         GuildApplicationsView officerView;
         lock (_state.Gate)
         {
-            if (!_registry.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanManageApplications(rank), out GuildActor actor))
+            if (!_actors.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanManageApplications(rank), out GuildActor actor))
             {
                 return;
             }
@@ -263,7 +266,7 @@ internal sealed class GuildApplicationCommands
 
         lock (_state.Gate)
         {
-            if (!_registry.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanManageApplications(rank), out GuildActor actor))
+            if (!_actors.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanManageApplications(rank), out GuildActor actor))
             {
                 return;
             }

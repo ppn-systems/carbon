@@ -91,16 +91,17 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
         _registry = new GuildRegistry(_state, applications);
         _directory = new GuildDirectoryQueries(_state, _registry, applications);
         _broadcast = new GuildBroadcast(_state, _registry, applications, _directory, sink, createCostGold);
+        GuildActorGate actors = new(_state, _registry);
         _friends = new FriendCommands(_state, rules, sink, blocks, _time);
         _founding = new GuildFounding(_state, _registry, _broadcast, names, gold, createCostGold, _time);
-        _guilds = new GuildCommands(_state, rules, _registry, _broadcast, blocks, names, _time, vault);
+        _guilds = new GuildCommands(_state, rules, _registry, actors, _broadcast, blocks, names, _time, vault);
         if (vault is not null && vaultWorld is not null)
         {
             _vault = new GuildVaultCommands(_state, _registry, sink, vault, vaultWorld, vaultConfig ?? (static () => new GuildConfig()), _time);
         }
 
         ApplicantLastSeen lastSeen = new(characters, logger ?? NullLogger.Instance);
-        _applications = new GuildApplicationCommands(_state, rules, sink, _registry, applications, _broadcast, _directory, lastSeen, _time);
+        _applications = new GuildApplicationCommands(_state, rules, sink, _registry, actors, applications, _broadcast, _directory, lastSeen, _time);
     }
 
     /// <summary>Gets or sets where friends and guild membership are counted (ADR-108).</summary>

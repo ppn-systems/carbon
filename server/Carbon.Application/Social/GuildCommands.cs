@@ -19,6 +19,7 @@ internal sealed class GuildCommands(
     SocialState state,
     SocialRules rules,
     GuildRegistry registry,
+    GuildActorGate actors,
     GuildBroadcast broadcast,
     IChatBlockList? blocks,
     GuildNameRules names,
@@ -28,6 +29,7 @@ internal sealed class GuildCommands(
     private readonly SocialState _state = state;
     private readonly SocialRules _rules = rules;
     private readonly GuildRegistry _registry = registry;
+    private readonly GuildActorGate _actors = actors;
     private readonly GuildBroadcast _broadcast = broadcast;
     private readonly IChatBlockList? _blocks = blocks;
     private readonly GuildNameRules _names = names;
@@ -117,7 +119,7 @@ internal sealed class GuildCommands(
         Guild guild;
         lock (_state.Gate)
         {
-            if (!_registry.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanInvite(rank), out GuildActor actor))
+            if (!_actors.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanInvite(rank), out GuildActor actor))
             {
                 return ValueTask.CompletedTask;
             }
@@ -234,7 +236,7 @@ internal sealed class GuildCommands(
         bool disband;
         lock (_state.Gate)
         {
-            if (!_registry.TryGetActorLocked(connectionId, GuildPermissions.CanLeave, out GuildActor actor))
+            if (!_actors.TryGetActorLocked(connectionId, GuildPermissions.CanLeave, out GuildActor actor))
             {
                 return;
             }
@@ -294,7 +296,7 @@ internal sealed class GuildCommands(
         List<ulong> members = [];
         lock (_state.Gate)
         {
-            if (!_registry.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanEditNotice(rank), out GuildActor actor))
+            if (!_actors.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanEditNotice(rank), out GuildActor actor))
             {
                 return;
             }
@@ -332,7 +334,7 @@ internal sealed class GuildCommands(
         lock (_state.Gate)
         {
             // Which right is needed depends on the target, so it is checked below.
-            if (!_registry.TryGetActorLocked(connectionId, static (_, _) => true, out GuildActor mine))
+            if (!_actors.TryGetActorLocked(connectionId, static (_, _) => true, out GuildActor mine))
             {
                 return;
             }
@@ -456,7 +458,7 @@ internal sealed class GuildCommands(
         List<ulong> everyone = [];
         lock (_state.Gate)
         {
-            if (!_registry.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanDisband(rank), out GuildActor actor))
+            if (!_actors.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanDisband(rank), out GuildActor actor))
             {
                 return;
             }

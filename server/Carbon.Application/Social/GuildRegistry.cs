@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.Social;
@@ -72,34 +71,6 @@ internal sealed class GuildRegistry(SocialState state, GuildApplicationBook appl
 
     /// <summary>Gets whether a character is in a guild or founding one, so it cannot join another.</summary>
     public bool IsBoundLocked(Guid characterId) => _guildOf.ContainsKey(characterId) || _founding.Contains(characterId);
-
-    /// <summary>
-    /// Finds the online member behind a connection, their guild and whether <paramref name="may"/> allows their rank (given
-    /// the member count), and tells them why not.
-    /// </summary>
-    public bool TryGetActorLocked(ulong connectionId, Func<GuildRank, int, bool> may, out GuildActor actor)
-    {
-        actor = default;
-        if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? me))
-        {
-            return false;
-        }
-
-        if (!_guildOf.TryGetValue(me.CharacterId, out Guild? guild))
-        {
-            _state.Notices.Notify(connectionId, SystemNoticeKind.NotInGuild);
-            return false;
-        }
-
-        if (!may(guild.RankOf(me.CharacterId), guild.Members.Count))
-        {
-            _state.Notices.Notify(connectionId, SystemNoticeKind.GuildPermissionDenied);
-            return false;
-        }
-
-        actor = new GuildActor(me, guild);
-        return true;
-    }
 
     /// <summary>Holds a name, a tag and the founder while the founding is paid; <see langword="false"/> when taken.</summary>
     public bool TryReserveLocked(string nameKey, string tag, Guid founderId)
