@@ -22,9 +22,9 @@ using Carbon.Maps.Farming;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Achievements;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -127,23 +127,14 @@ public sealed class WorldDirectoryFaultTests
     {
         string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
-        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
-            OutboundSink = new NullOutboundSink(),
             Economy = farming ? GameEconomy.LoadFromDirectory(config) : null,
             Farming = farming ? FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json"))) : null,
             FarmingOdds = farming ? FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))) : null,
             FarmPlots = farming ? new MemoryFarmPlotStore() : null,
-            Logger = NullLogger.Instance,
         });
     }
 }

@@ -28,6 +28,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -50,8 +51,15 @@ public sealed class StructureRefreshBakeTests
             WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions options = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
-            AuthoritativeWorld world = new(
-                options.WorldSeed, options.TileSize, options.Frequency, options.TickRate, new SqliteChunkDeltaStore(database), characters, sink);
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                WorldSeed = options.WorldSeed,
+                TileSize = options.TileSize,
+                Frequency = options.Frequency,
+                TickRate = options.TickRate,
+                ChunkDeltaStore = new SqliteChunkDeltaStore(database),
+                CharacterStore = characters,
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             NetworkApplication app = Startup.Build(
                 options, auth, world, registry, NullLogger.Instance,

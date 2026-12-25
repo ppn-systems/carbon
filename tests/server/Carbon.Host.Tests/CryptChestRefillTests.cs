@@ -25,8 +25,8 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -159,16 +159,9 @@ public sealed class CryptChestRefillTests
                 Read("enhancement.json"),
                 Read("repair.json"),
                 treasureJson: Read("treasure.json"));
-            this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.Sink = new RecordingOutboundSink();
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = 30,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Economy = economy,
                 Creatures = _creatures,
                 Entropy = TestGameplayEntropy.Create(126UL),
@@ -189,7 +182,7 @@ public sealed class CryptChestRefillTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+        public RecordingOutboundSink Sink { get; }
 
         public SettableTimeProvider Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 

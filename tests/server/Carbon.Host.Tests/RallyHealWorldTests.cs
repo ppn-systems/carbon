@@ -16,8 +16,8 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -29,16 +29,9 @@ public sealed class RallyHealWorldTests
     [Fact]
     public void Rally_HealsAStillAlly_TheWatcherIsSentItsHealth()
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = sink,
             Creatures = TestCreatures.WithoutWanderers(),
             Entropy = TestGameplayEntropy.Create(4UL),
         });

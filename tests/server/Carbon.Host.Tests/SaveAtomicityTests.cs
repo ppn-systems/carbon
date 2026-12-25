@@ -24,6 +24,7 @@ using FluentAssertions;
 using Xunit;
 using Carbon.Contracts.Items;
 using Carbon.Maps.Props;
+using Carbon.Testing;
 using F = Carbon.Host.Tests.SaveAtomicityFixture;
 
 namespace Carbon.Host.Tests;
@@ -513,16 +514,11 @@ public sealed class SaveAtomicityTests
         _ = stored.TryDiscoverItem(999);
         FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(characterId, stored, DateTimeOffset.UnixEpoch)) { Fails = true };
         using F f = await F.CreateAsync().ConfigureAwait(true);
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
         {
             ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
             CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
             CodexStore = codex,
-            OutboundSink = new NullOutboundSink(),
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
         });
         CharacterRecord record = await f.CreateCharacterAsync("Alda", (0, f.Log, 3)).ConfigureAwait(true) with { Id = characterId };
         world.TryEnterWorld(ConnA, record).Status.Should().Be(OpStatus.Ok);
@@ -552,16 +548,11 @@ public sealed class SaveAtomicityTests
     {
         FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(Guid.NewGuid(), new PlayerCodexState(), DateTimeOffset.UnixEpoch)) { Fails = true };
         using F f = await F.CreateAsync().ConfigureAwait(true);
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
         {
             ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
             CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
             CodexStore = codex,
-            OutboundSink = new NullOutboundSink(),
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
         });
         world.TryEnterWorld(ConnA, await f.CreateCharacterAsync("Alda").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         world.TryEnterWorld(ConnB, await f.CreateCharacterAsync("Bren").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
