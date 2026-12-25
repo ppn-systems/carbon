@@ -140,7 +140,7 @@ public sealed partial class TreasureAndCatchRecordingTests
         leaving.StandFromTreasure(20f);
         await leaving.StepAsync(2, "stands far").ConfigureAwait(true);
         leaving.Note($"dig {leaving.Dig()}");
-        await leaving.StepAsync(DigTicks / 2, "digging").ConfigureAwait(true);
+        await leaving.StepAsync(DigTicks / 4, "digging").ConfigureAwait(true);
         await leaving.LeaveAndReturnAsync().ConfigureAwait(true);
         await leaving.StepAsync(DigTicks, "after").ConfigureAwait(true);
 
@@ -150,7 +150,7 @@ public sealed partial class TreasureAndCatchRecordingTests
         dying.StandFromTreasure(10f);
         await dying.StepAsync(2, "stands near").ConfigureAwait(true);
         dying.Note($"dig {dying.Dig()}");
-        await dying.StepAsync(DigTicks / 2, "digging").ConfigureAwait(true);
+        await dying.StepAsync(DigTicks / 4, "digging").ConfigureAwait(true);
         dying.Hero.IsDead = true;
         await dying.StepAsync(2, "dead").ConfigureAwait(true);
         dying.Note($"dig {dying.Dig()}");

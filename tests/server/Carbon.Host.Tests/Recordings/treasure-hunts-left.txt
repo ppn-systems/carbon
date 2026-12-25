@@ -54,9 +54,8 @@ SendTreasureStatus 71 Circle 1 -5 36 24
   ground
 > dig Ok
 SendTreasureStatus 71 Digging 1 -5 36 24
-SendTreasureStatus 71 Far 1 -5 36 24
 = digging
-  row none; hunt guards=0 guarded=False digging=False
+  row none; hunt guards=0 guarded=False digging=True
   bag [0]371x1/60 [1]385x2/0
   ground
 > leave True
@@ -102,11 +101,11 @@ SendTreasureStatus 71 Circle 1 -5 36 24
   ground
 > dig Ok
 SendTreasureStatus 71 Digging 1 -5 36 24
-SendTreasureStatus 71 Near 1 -5 36 24
 = digging
-  row none; hunt guards=0 guarded=False digging=False
+  row none; hunt guards=0 guarded=False digging=True
   bag [0]371x1/60 [1]385x2/0
   ground
+SendTreasureStatus 71 DigCancelled 1 -5 36 24
 = dead
   row none; hunt guards=0 guarded=False digging=False
   bag [0]371x1/60 [1]385x2/0
