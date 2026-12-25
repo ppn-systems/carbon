@@ -516,7 +516,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         _animTime += frameDt;
         _state.IsCreativeMode = world.IsLocalPlayerCreative;
-        _state.CreativeCatalog.SearchInput.Step(frameDt);
         this.ForgeWindow.Step(frameDt, world);
         HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: _state.HasActiveModal || _state.ModalTransition.IsVisible);
         _elements.Step(HudComposition.StepOrder, in step);
