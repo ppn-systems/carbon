@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Text;
 using Carbon.Contracts.Social.Commands;
@@ -12,6 +14,27 @@ internal static class CommandHintWriter
 {
     private const int MaxWordsAlone = 7;
     private const int MaxWordsBesideKind = 2;
+
+    // The arguments that have a name of their own in the locales; any other is called by its kind.
+    private static readonly FrozenDictionary<string, string> s_nameKeys = new Dictionary<string, string>
+    {
+        ["page"] = "cmd.arg.page",
+        ["seconds"] = "cmd.arg.seconds",
+        ["count"] = "cmd.arg.count",
+        ["amount"] = "cmd.arg.amount",
+        ["level"] = "cmd.arg.level",
+        ["rank"] = "cmd.arg.rank",
+        ["time"] = "cmd.arg.time",
+        ["ticks"] = "cmd.arg.ticks",
+        ["message"] = "cmd.arg.message",
+        ["reason"] = "cmd.arg.reason",
+        ["tag"] = "cmd.arg.tag",
+        ["name"] = "cmd.arg.name",
+        ["guild"] = "cmd.arg.guild",
+        ["phase"] = "cmd.arg.phase",
+        ["season"] = "cmd.arg.season",
+        ["roleId"] = "cmd.arg.role_id",
+    }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>Gets the argument tail of every form, as a row of the verb list shows it.</summary>
     public static string Arguments(CommandShape shape)
@@ -86,5 +109,5 @@ internal static class CommandHintWriter
     }
 
     private static string Named(string name, string fallback) =>
-        GameText.Current.TryGet("cmd.arg." + GameText.ToSnakeCase(name), out string text) ? text : fallback;
+        s_nameKeys.TryGetValue(name, out string? key) ? GameText.Get(key) : fallback;
 }

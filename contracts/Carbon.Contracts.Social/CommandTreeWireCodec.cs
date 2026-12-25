@@ -78,7 +78,9 @@ public static class CommandTreeWireCodec
 
     private static string Join(string name, ReadOnlySpan<string> aliases, string third)
     {
+        ArgumentNullException.ThrowIfNull(name);
         string aliasCsv = aliases.IsEmpty ? string.Empty : string.Join(',', aliases.ToArray());
-        return $"{name}|{aliasCsv}|{third}";
+        // A name is the only part another author writes freely; with a separator in it, the rest would be read as a shape.
+        return $"{name.Replace("|", string.Empty, StringComparison.Ordinal)}|{aliasCsv}|{third}";
     }
 }

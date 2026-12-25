@@ -382,6 +382,46 @@ public sealed class CommandUxTests
         ChatCommand.Parse("/say Hello world", ChatChannel.Nearby, whisperTarget: null).Kind.Should().Be(ChatCommandKind.ServerCommand);
     }
 
+    [Theory]
+    [InlineData("en", "/give [player] <item> [count]", "<item>")]
+    [InlineData("vi", "/give [người_chơi] <vật_phẩm> [số_lượng]", "<vật_phẩm>")]
+    public void CommandLine_NamesTheKindsInThePlayersLanguage_AndAccentsTheArgumentBeingTyped(string language, string line, string accent)
+    {
+        ILocalizer previous = GameText.Current;
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        _ = localizer.SetLanguage(language);
+        GameText.Current = localizer;
+
+        try
+        {
+            List<CommandSuggestion> suggestions = [];
+            List<CommandHintPart> hint = [];
+            CommandCompletionContext context = new(["Alice"], ["iron_sword"], [], [], [], []);
+
+            Populate("/give Alice ", ServerCommandTree.ForOwner(), context, suggestions, hint);
+
+            Line(hint).Should().Be(line);
+            hint.FindAll(static part => part.IsAccent).Should().ContainSingle().Which.Text.Should().Be(accent);
+        }
+        finally
+        {
+            GameText.Current = previous;
+        }
+    }
+
+    [Fact]
+    public void ModCommand_ShowsItsDescriptionAndCompletesNothing()
+    {
+        List<CommandTreeEntry> commands = [new("greet", [], Shape: null, Note: "Says hello to <everyone>")];
+        List<CommandSuggestion> suggestions = [];
+        List<CommandHintPart> hint = [];
+
+        Populate("/greet A", commands, new CommandCompletionContext(["Alice"], [], [], [], [], []), suggestions, hint);
+
+        suggestions.Should().BeEmpty();
+        Line(hint).Should().Be("Says hello to <everyone>");
+    }
+
     private static void Populate(
         string input,
         List<CommandTreeEntry> serverCommands,
