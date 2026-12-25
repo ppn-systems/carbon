@@ -159,10 +159,10 @@ public sealed class VillagerArtTests
         whole.Take(under.Length).Should().Equal(under, "everything but the hat, face and hair included, comes before the hat");
     }
 
-    // Vertices of the five villagers prompt 186 did not touch, south, east and north, as master drew them.
+    // Vertices of the five villagers prompt 186 did not touch, south, east and north.
     [Theory]
     [InlineData("elder", 726, 657, 649)]
-    [InlineData("master_blacksmith", 431, 431, 390)]
+    [InlineData("master_blacksmith", 419, 419, 378)] // 12 fewer: sparks on bones scaled to zero are no longer queued
     [InlineData("village_guard", 655, 528, 555)]
     [InlineData("fortune_teller", 389, 368, 274)]
     [InlineData("auctioneer", 569, 490, 486)]
