@@ -31,9 +31,17 @@ internal sealed class SkillBarWidget
     private const float GlyphScale = SlotSize / 34f;
 
     private const byte TintAlpha = 56;
-    private const float LabelClearance = 5f;
+
+    /// <summary>Scale of the one number of a waiting slot.</summary>
+    private const float NumberScale = 1.15f;
 
     private static readonly ColorRgba s_slotFill = new(255, 255, 255, 20);
+
+    // Over the icon of a waiting slot, so that it shows at 35 % of itself.
+    private static readonly ColorRgba s_waitingDim = new(8, 10, 18, 166);
+
+    // The sweep over that: light, since the dim already carries the wait.
+    private static readonly ColorRgba s_waitingSweep = new(6, 8, 14, 96);
 
     private readonly SkillTooltipBuilder _tooltip = new();
     private readonly ushort[] _slots = new ushort[SlotCount];
@@ -166,9 +174,8 @@ internal sealed class SkillBarWidget
                 hoveredX = sx;
             }
 
-            byte rank = world.GetSkillRank(skillId);
             ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
-            SkillSpec spec = skill.EvaluateRank(rank);
+            SkillSpec spec = skill.EvaluateRank(world.GetSkillRank(skillId));
             float cd = world.GetSkillCooldown(skillId);
             float gcdRem = world.SkillActionLockRemaining;
             float gcdDur = MathF.Max(0.1f, world.SkillActionLockDuration);
@@ -177,22 +184,18 @@ internal sealed class SkillBarWidget
             int slot = _visibleSlotIndices[i];
             // Pixel icons keep whole cells (docs/art/hud-ui.md), so a press sinks one by a unit instead of shrinking it.
             Vector2 sink = _reactions.IconScale(SlotReactions.Skill(slot), _reduceMotion) < 1f ? Vector2.UnitY : Vector2.Zero;
-            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, IconCenter(in rect) + sink, accent, ready || cd > 0.02f, spec.VisualTier, GlyphScale);
-
-            // Compact rank pips tucked bottom-left below icon, leaving bottom-right clear for mana cost %.
-            for (int r = 0; r < rank && r < skill.MaxRank; r++)
-            {
-                ColorRgba pipColor = spec.VisualTier >= 3
-                    ? new ColorRgba(250, 204, 21, 255)
-                    : (spec.VisualTier == 2 ? new ColorRgba(96, 165, 250, 255) : UiPalette.BorderActive);
-                batch.FillRectangle(new RectangleF(sx + 3.5f + (r * 3.5f), sy + SlotSize - 5f, 2.5f, 2f), pipColor);
-            }
+            bool waiting = SkillSlotFace.IsWaiting(cd);
+            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, IconCenter(in rect) + sink, accent, ready || waiting, spec.VisualTier, GlyphScale);
 
             // The clockwise veil of this skill's wait, else of the cast lock every skill shares.
             RectangleF veil = new(sx + 1f, sy + 1f, SlotSize - 2f, SlotSize - 2f);
-            if (cd > 0.02f && spec.CooldownSeconds > 0.1f)
+            if (waiting)
             {
-                CooldownSweep.Draw(batch, in veil, cd / spec.CooldownSeconds, UiPalette.CooldownVeil, UiPalette.CooldownHand);
+                batch.FillRectangle(in veil, s_waitingDim);
+                if (spec.CooldownSeconds > 0.1f)
+                {
+                    CooldownSweep.Draw(batch, in veil, cd / spec.CooldownSeconds, s_waitingSweep, UiPalette.CooldownHand);
+                }
             }
             else if (gcdRem > 0.02f)
             {
@@ -255,11 +258,23 @@ internal sealed class SkillBarWidget
         {
             RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             float sx = rect.X;
-            float sy = rect.Y;
             int origSlot = _visibleSlotIndices[i];
             ushort skillId = _visibleSkillIds[i];
             if (!skills.TryGet(skillId, out SkillDefinition? skill))
             {
+                continue;
+            }
+
+            if (skillId == hoveredSkillId)
+            {
+                hoveredDef = skill;
+                hoveredX = sx;
+            }
+
+            ReadOnlySpan<char> wait = SkillSlotFace.Number(world.GetSkillCooldown(skillId), labelBuf);
+            if (!wait.IsEmpty)
+            {
+                UiText.DrawCenteredText(spriteBatch, numericFont, wait, in rect, UiPalette.TextPrimary, black, NumberScale);
                 continue;
             }
 
@@ -269,25 +284,11 @@ internal sealed class SkillBarWidget
                 spriteBatch.DrawOutlinedString(
                     numericFont,
                     keyLabel,
-                    new Vector2(sx + 3f, sy + 2f),
+                    new Vector2(sx + 3f, rect.Y + 2f),
                     UiPalette.TextWarm,
                     black,
                     1,
                     0.72f);
-            }
-
-            if (skillId == hoveredSkillId)
-            {
-                hoveredDef = skill;
-                hoveredX = sx;
-            }
-
-            float cd = world.GetSkillCooldown(skillId);
-            if (cd > 0.05f)
-            {
-                ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
-                RectangleF below = new(rect.X, rect.Y + LabelClearance, rect.Width, rect.Height); // clear of the key label
-                UiText.DrawCenteredText(spriteBatch, numericFont, cdSpan, in below, UiPalette.TextPrimary, black, 0.92f);
             }
         }
 
@@ -295,7 +296,7 @@ internal sealed class SkillBarWidget
         for (int i = 0; i < visibleCount; i++)
         {
             ushort skillId = _visibleSkillIds[i];
-            if (!skills.TryGet(skillId, out SkillDefinition? skill) || world.GetSkillCooldown(skillId) > 0.05f)
+            if (!skills.TryGet(skillId, out SkillDefinition? skill) || SkillSlotFace.IsWaiting(world.GetSkillCooldown(skillId)))
             {
                 continue;
             }
@@ -367,23 +368,6 @@ internal sealed class SkillBarWidget
 
     private static DefinitionRegistry<ushort, SkillDefinition> ResolveSkills(IWorldCombatView world) =>
         world.Skills?.Current ?? SkillBookCatalog.Embedded;
-
-    private static ReadOnlySpan<char> FormatCooldownSpan(float cd, Span<char> buffer)
-    {
-        if (cd >= 10f)
-        {
-            int secs = (int)MathF.Ceiling(cd);
-            return secs.TryFormat(buffer, out int n, provider: CultureInfo.InvariantCulture) ? buffer[..n] : [];
-        }
-
-        if (cd.TryFormat(buffer, out int len, "F1", CultureInfo.InvariantCulture) && len < buffer.Length)
-        {
-            buffer[len] = 's';
-            return buffer[..(len + 1)];
-        }
-
-        return [];
-    }
 
     private static ReadOnlySpan<char> FormatManaCostSpan(in SkillSpec spec, Span<char> buffer)
     {
