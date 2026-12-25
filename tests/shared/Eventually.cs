@@ -27,12 +27,16 @@ internal static class Eventually
             .Should().BeTrue("{0}, within {1} seconds", because, Limit.TotalSeconds);
 
     /// <summary>The same for a test that asserts the outcome itself: <see langword="false"/> when the limit passed.</summary>
-    public static Task<bool> HoldsAsync(Func<bool> condition, Action? step = null, int pauseMilliseconds = 10) =>
+    /// <param name="condition">What is waited for.</param>
+    /// <param name="step">What drives the work, run once before each pause.</param>
+    /// <param name="pauseMilliseconds">How long the other side gets between two looks.</param>
+    /// <param name="limit">Another <see cref="Limit"/>, longer for the start of a real process.</param>
+    public static Task<bool> HoldsAsync(Func<bool> condition, Action? step = null, int pauseMilliseconds = 10, TimeSpan? limit = null) =>
         HoldsAsync(condition, () =>
         {
             step?.Invoke();
             return Task.CompletedTask;
-        }, pauseMilliseconds, Limit);
+        }, pauseMilliseconds, limit ?? Limit);
 
     /// <summary>The same as <see cref="UntilAsync(Func{bool}, string, Action?, int)"/> for work a step has to await.</summary>
     /// <param name="condition">What is waited for.</param>

@@ -40,7 +40,7 @@ internal sealed class LiveServer : IAsyncDisposable
     public const float TileSize = 32f;
 
     // An hour of ticks: the world boss turns up 90 minutes after the clock's start.
-    private const ulong ClockTicks = 60UL * 60UL * 30UL;
+    internal const ulong ClockTicks = 60UL * 60UL * 30UL;
 
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-live-{Guid.NewGuid():N}.db");
     private PersistenceStores _stores = null!;

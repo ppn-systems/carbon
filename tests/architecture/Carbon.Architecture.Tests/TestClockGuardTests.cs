@@ -73,6 +73,9 @@ public sealed class TestClockGuardTests
     [InlineData("class C { AuthoritativeWorldDependencies _d; C() => _d = new() { WorldSeed = 1UL }; }")]
     [InlineData("var d = new AuthoritativeWorldDependencies { Time = null };")]
     [InlineData("var d = TestWorld.Dependencies(sink) with { Time = null };")]
+    [InlineData("var d = TestWorld.Dependencies(sink) with { Time = null! };")]
+    [InlineData("var d = TestWorld.Dependencies(sink) with { Time = default! };")]
+    [InlineData("var d = TestWorld.Dependencies(sink) with { Time = default(TimeProvider)! };")]
     public void WorldClockRule_WhenAWorldHasNoClock_ReportsIt(string source) => FindWorldsWithoutClock(source).Should().ContainSingle();
 
     [Theory]
@@ -137,7 +140,14 @@ public sealed class TestClockGuardTests
     private static IEnumerable<AssignmentExpressionSyntax> Sets(InitializerExpressionSyntax? initializer) =>
         initializer?.Expressions.OfType<AssignmentExpressionSyntax>().Where(set => set.Left.ToString() == "Time") ?? [];
 
-    private static bool IsClock(ExpressionSyntax value) => !value.IsKind(SyntaxKind.NullLiteralExpression) && !value.IsKind(SyntaxKind.DefaultLiteralExpression);
+    // Nothing stays nothing behind a "!" or parentheses.
+    private static bool IsClock(ExpressionSyntax value) => value switch
+    {
+        PostfixUnaryExpressionSyntax forgiven => IsClock(forgiven.Operand),
+        ParenthesizedExpressionSyntax parenthesized => IsClock(parenthesized.Expression),
+        DefaultExpressionSyntax => false,
+        _ => !value.IsKind(SyntaxKind.NullLiteralExpression) && !value.IsKind(SyntaxKind.DefaultLiteralExpression),
+    };
 
     /// <summary>The type a <c>new(...)</c> builds, as far as the file says it: a declaration, a member or a return type.</summary>
     private static TypeSyntax? TargetType(SyntaxNode creation) => creation.Parent switch

@@ -159,9 +159,9 @@ public sealed class HostSignalShutdownTests
                 }
                 catch (Exception failure) when (failure is not OutOfMemoryException)
                 {
-                    // A host that lost the port is on its way out; the reason is in its log once it is gone.
-                    bool portTaken = running.Logged("Address already in use");
+                    // A host that lost the port is on its way out; its whole log is read once it is gone.
                     await running.DisposeAsync().ConfigureAwait(true);
+                    bool portTaken = running.Logged("Address already in use");
                     if (!portTaken || attempt == StartAttempts)
                     {
                         throw new InvalidOperationException($"the host did not start; its log:\n{running.Log}", failure);
@@ -179,9 +179,14 @@ public sealed class HostSignalShutdownTests
                 await this.Owner.DisposeAsync().ConfigureAwait(true);
             }
 
-            if (_started && !_process.HasExited)
+            if (_started)
             {
-                _process.Kill(entireProcessTree: true);
+                if (!_process.HasExited)
+                {
+                    _process.Kill(entireProcessTree: true);
+                }
+
+                // Also for one that left by itself: this is what reads the rest of its output.
                 await _process.WaitForExitAsync().ConfigureAwait(true);
             }
 
@@ -193,7 +198,8 @@ public sealed class HostSignalShutdownTests
             _started = _process.Start();
             _process.BeginOutputReadLine();
             _process.BeginErrorReadLine();
-            await Eventually.UntilAsync(() => this.Logged("Carbon.Host ready") || _process.HasExited, "the host starts", pauseMilliseconds: 50).ConfigureAwait(true);
+            (await Eventually.HoldsAsync(() => this.Logged("Carbon.Host ready") || _process.HasExited, pauseMilliseconds: 50, limit: s_timeout).ConfigureAwait(true))
+                .Should().BeTrue("the host starts, within {0} seconds", s_timeout.TotalSeconds);
             this.Owner = await EnterWorldAsync(this.Port, "sigtermowner").ConfigureAwait(true);
         }
 

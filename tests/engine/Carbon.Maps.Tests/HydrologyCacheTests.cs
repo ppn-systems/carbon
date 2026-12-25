@@ -217,7 +217,7 @@ public sealed class HydrologyCacheTests
         ConcurrentQueue<Exception> unobserved = [];
         void OnUnobserved(object? sender, UnobservedTaskExceptionEventArgs e)
         {
-            foreach (Exception failure in e.Exception.InnerExceptions.Where(IsStoppedBuild))
+            foreach (Exception failure in e.Exception.InnerExceptions.Where(IsOfThisCache))
             {
                 unobserved.Enqueue(failure);
             }
@@ -238,8 +238,8 @@ public sealed class HydrologyCacheTests
         }
     }
 
-    private static bool IsStoppedBuild(Exception failure) =>
-        failure is OperationCanceledException && failure.StackTrace?.Contains(typeof(RiverRegionCache).FullName!, StringComparison.Ordinal) == true;
+    private static bool IsOfThisCache(Exception failure) =>
+        failure.StackTrace?.Contains(typeof(RiverRegionCache).FullName!, StringComparison.Ordinal) == true;
 
     // Kept out of the test so that nothing still holds the network's tasks when they are collected.
     [MethodImpl(MethodImplOptions.NoInlining)]
