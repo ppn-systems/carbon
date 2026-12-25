@@ -13,7 +13,7 @@ using Carbon.Desktop.VectorArt;
 namespace Carbon.Desktop.Hud;
 
 /// <summary>
-/// Tracks world exploration history (<see cref="ExploredMapArchive"/>), arrival notifications,
+/// Tracks world exploration history (<see cref="ExploredMap"/>), arrival notifications,
 /// and airship world-transition cutscene timers.
 /// </summary>
 internal sealed class WorldExplorationTracker
@@ -24,7 +24,7 @@ internal sealed class WorldExplorationTracker
     private DeathLootTrail? _fallen;
     private string? _fallenCharacter;
 
-    public ExploredMapArchive Archive { get; } = new();
+    public ExploredMap Map { get; } = new();
 
     public float AirshipFlightRemaining { get; private set; }
 
@@ -44,11 +44,11 @@ internal sealed class WorldExplorationTracker
             return;
         }
 
-        this.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
-        this.Archive.RecordAroundPlayer(world.ChunkWorld, art, world.LocalPlayerInterpolatedPosition, frameDt, maxChunksToBake: maxChunksToBake);
+        this.Map.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
+        this.Map.RecordAroundPlayer(world.ChunkWorld, art, world.LocalPlayerInterpolatedPosition, frameDt, maxChunksToBake: maxChunksToBake);
         this.FollowDeath(world);
 
-        if (this.Archive.Way.CheckArrival(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize, 5f, out string arrivedLabel))
+        if (this.Map.Way.CheckArrival(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize, 5f, out string arrivedLabel))
         {
             toasts.Push(GameText.Format("world_map.arrived_toast", new TextArg("name", arrivedLabel)));
         }
@@ -60,7 +60,7 @@ internal sealed class WorldExplorationTracker
         ArgumentNullException.ThrowIfNull(world);
         if (world.IsReady)
         {
-            this.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
+            this.Map.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
             this.FollowDeath(world);
         }
     }
@@ -75,7 +75,7 @@ internal sealed class WorldExplorationTracker
                 _dead = true;
                 float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
                 Vector2 tile = world.LocalPlayerInterpolatedPosition / tileSize;
-                this.Archive.Way.RecordDeath(world.LocalPlayerInterpolatedPosition, tileSize);
+                this.Map.Way.RecordDeath(world.LocalPlayerInterpolatedPosition, tileSize);
                 _fallen = death.Loot is { } loot ? new DeathLootTrail(world.WorldId, tile.X, tile.Y, loot) : null;
                 _fallenCharacter = world.ActiveCharacterName;
             }
@@ -85,7 +85,7 @@ internal sealed class WorldExplorationTracker
 
         if (_fallen is { } trail && string.Equals(_fallenCharacter, world.ActiveCharacterName, StringComparison.Ordinal))
         {
-            this.Archive.Way.TrackLoot(trail);
+            this.Map.Way.TrackLoot(trail);
         }
 
         _fallen = null;
@@ -94,7 +94,7 @@ internal sealed class WorldExplorationTracker
 
     public void TrackWorldTransition(IWorldReadModel world)
     {
-        this.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
+        this.Map.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
         if (_lastObservedWorldId is not null &&
             !string.Equals(_lastObservedWorldId, world.WorldId, StringComparison.Ordinal) &&
             (_lastObservedWorldKind == WorldKind.TownHub || world.WorldKind == WorldKind.TownHub) &&

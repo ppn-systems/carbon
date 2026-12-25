@@ -31,7 +31,7 @@ public sealed class MinimapElement : HudElementView
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        MinimapNavigationBanner.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth, _surface.Settings.ShowMinimap, _exploration.Archive.Way, _surface.TopStack.SideTop);
+        MinimapNavigationBanner.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth, _surface.Settings.ShowMinimap, _exploration.Map.Way, _surface.TopStack.SideTop);
         if (_surface.Settings.ShowMinimap)
         {
             _minimap.DrawSkin(spriteBatch, f.Skin, f.World, f.Art, f.ViewportWidth);
@@ -42,10 +42,10 @@ public sealed class MinimapElement : HudElementView
     {
         if (_surface.Settings.ShowMinimap)
         {
-            _minimap.DrawGeometry(f.Geometry, f.World, f.World, f.World.LockedTargetNetworkId, f.Art, f.ViewportWidth, _exploration.Archive.Pins, _exploration.Archive.Way, f.AnimTime);
+            _minimap.DrawGeometry(f.Geometry, f.World, f.World, f.World.LockedTargetNetworkId, f.Art, f.ViewportWidth, _exploration.Map.Pins, _exploration.Map.Way, f.AnimTime);
         }
 
-        MinimapNavigationBanner.DrawGeometry(f.Geometry, f.World, _exploration.Archive.Way, f.ViewportWidth, _surface.Settings.ShowMinimap, f.AnimTime, f.PlayerCanvasPos, _surface.TopStack.SideTop);
+        MinimapNavigationBanner.DrawGeometry(f.Geometry, f.World, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.ShowMinimap, f.AnimTime, f.PlayerCanvasPos, _surface.TopStack.SideTop);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
@@ -55,7 +55,7 @@ public sealed class MinimapElement : HudElementView
             _minimap.DrawText(spriteBatch, f.Fonts, f.ViewportWidth);
         }
 
-        _banner.DrawText(spriteBatch, f.Fonts, f.World, _exploration.Archive.Way, f.ViewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop);
+        _banner.DrawText(spriteBatch, f.Fonts, f.World, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop);
     }
 
     /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
@@ -63,14 +63,14 @@ public sealed class MinimapElement : HudElementView
     {
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !_exploration.Archive.Way.TryGetTarget(out MapNavigationTarget target))
+        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !_exploration.Map.Way.TryGetTarget(out MapNavigationTarget target))
         {
             return false;
         }
 
         if (MinimapNavigationBanner.GetCloseRect(viewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop).Contains(mousePos))
         {
-            _exploration.Archive.Way.Stop();
+            _exploration.Map.Way.Stop();
             return true;
         }
 

@@ -76,8 +76,8 @@ public sealed class PlayerDataFolderTests : IDisposable
             Type store = abstractions.GetType("Carbon.Desktop.Abstractions.Configuration.UiSettingsStore", throwOnError: true)!;
             _ = store.GetMethod("Save")!.Invoke(null, [settings, null]);
 
-            Assembly hud = client.LoadFromAssemblyName(typeof(ExploredMapArchive).Assembly.GetName());
-            Type archiveType = hud.GetType(typeof(ExploredMapArchive).FullName!, throwOnError: true)!;
+            Assembly hud = client.LoadFromAssemblyName(typeof(ExploredMap).Assembly.GetName());
+            Type archiveType = hud.GetType(typeof(ExploredMap).FullName!, throwOnError: true)!;
             object archive = Activator.CreateInstance(archiveType, [null])!;
             string maps = (string)archiveType.GetField("_directory", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(archive)!;
 

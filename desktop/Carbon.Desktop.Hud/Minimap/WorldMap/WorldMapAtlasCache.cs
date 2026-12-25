@@ -28,7 +28,7 @@ internal sealed class WorldMapAtlasCache : IDisposable
     private readonly int[] _slotVersions = new int[RingSize * RingSize];
     private Texture2D? _atlas;
     private ChunkWorld2D? _boundWorld;
-    private int _boundArchiveResetVersion;
+    private int _boundMapVersion;
     private bool _disposed;
 
     public WorldMapAtlasCache(IGraphicsDevice device)
@@ -46,12 +46,12 @@ internal sealed class WorldMapAtlasCache : IDisposable
             return;
         }
 
-        if (!ReferenceEquals(_boundWorld, liveWorld) || _boundArchiveResetVersion != chunks.BindVersion)
+        if (!ReferenceEquals(_boundWorld, liveWorld) || _boundMapVersion != chunks.BindVersion)
         {
             Array.Fill(_slotKeys, NoChunk);
             Array.Clear(_slotVersions);
             _boundWorld = liveWorld;
-            _boundArchiveResetVersion = chunks.BindVersion;
+            _boundMapVersion = chunks.BindVersion;
         }
 
         (int minX, int minY, int maxX, int maxY) = view.VisibleChunks();

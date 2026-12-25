@@ -36,7 +36,7 @@ public sealed class WorldMapTests
             Vector2 origin = new(16f * TileSize, 16f * TileSize);
             world.UpdateAroundPosition(origin, chunkRadius: 2, evictionRadius: 4);
 
-            ExploredMapArchive archive = new(tempDir);
+            ExploredMap archive = new(tempDir);
             archive.BindWorld(9001UL, "Aria");
             archive.TakeLoadedMap(wait: true);
             archive.RecordAroundPlayer(world, null, origin, 0f, exploreRadiusChunks: 1);
@@ -55,7 +55,7 @@ public sealed class WorldMapTests
             archive.TrySave(force: true);
 
             // Reload from disk in a fresh archive instance.
-            ExploredMapArchive reloaded = new(tempDir);
+            ExploredMap reloaded = new(tempDir);
             reloaded.BindWorld(9001UL, "Aria");
             reloaded.TakeLoadedMap(wait: true);
             reloaded.Chunks.IsExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
@@ -67,7 +67,7 @@ public sealed class WorldMapTests
             // A map explored under another generator version is never drawn over the current world.
             string saved = Directory.GetFiles(tempDir, "*.cmap").Should().ContainSingle().Subject;
             File.Move(saved, saved.Replace($"_g{ProceduralWorldGenerator.GeneratorVersion}_", $"_g{ProceduralWorldGenerator.GeneratorVersion - 1}_", StringComparison.Ordinal));
-            ExploredMapArchive afterUpgrade = new(tempDir);
+            ExploredMap afterUpgrade = new(tempDir);
             afterUpgrade.BindWorld(9001UL, "Aria");
             afterUpgrade.TakeLoadedMap(wait: true);
             afterUpgrade.Chunks.Count.Should().Be(0, "the old generator's terrain is not this world's");
@@ -84,7 +84,7 @@ public sealed class WorldMapTests
     [Fact]
     public void Archive_PinWorkflow_ArmNameTrackArriveAndDelete()
     {
-        ExploredMapArchive archive = new(string.Empty);
+        ExploredMap archive = new(string.Empty);
         archive.BindWorld(77UL, "Hero");
 
         WorldMapUiState mapUi = new() { ArmedPinIcon = MapPinIconKind.Treasure };
@@ -127,7 +127,7 @@ public sealed class WorldMapTests
     [Fact]
     public void Archive_DeathMarker_TracksAndClears()
     {
-        ExploredMapArchive archive = new(string.Empty);
+        ExploredMap archive = new(string.Empty);
         archive.BindWorld(55UL, "Tester");
 
         archive.Way.RecordDeath(new Vector2(20f * TileSize, -12f * TileSize), TileSize);
@@ -291,21 +291,21 @@ public sealed class WorldMapTests
 
             ChunkWorld2D overworld = new(overworldGen, TileSize);
             overworld.UpdateAroundPosition(sitePos, chunkRadius: 2, evictionRadius: 4);
-            ExploredMapArchive overworldArchive = new(tempDir);
+            ExploredMap overworldArchive = new(tempDir);
             overworldArchive.BindWorld(1337UL, "Aria", "overworld");
             overworldArchive.TakeLoadedMap(wait: true);
             overworldArchive.RecordAroundPlayer(overworld, null, sitePos, 0f, exploreRadiusChunks: 1);
             overworldArchive.Chunks.Landmarks.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
             overworldArchive.TrySave(force: true);
 
-            ExploredMapArchive overworldReloaded = new(tempDir);
+            ExploredMap overworldReloaded = new(tempDir);
             overworldReloaded.BindWorld(1337UL, "Aria", "overworld");
             overworldReloaded.TakeLoadedMap(wait: true);
             overworldReloaded.Chunks.Landmarks.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
 
             ChunkWorld2D caverns = new(new CavernWorldGenerator(1337UL), TileSize);
             caverns.UpdateAroundPosition(sitePos, chunkRadius: 2, evictionRadius: 4);
-            ExploredMapArchive cavernArchive = new(tempDir);
+            ExploredMap cavernArchive = new(tempDir);
             cavernArchive.BindWorld(1337UL, "Aria", "caverns");
             cavernArchive.TakeLoadedMap(wait: true);
             cavernArchive.RecordAroundPlayer(caverns, null, sitePos, 0f, exploreRadiusChunks: 1);

@@ -24,7 +24,7 @@ public sealed class MapPinEntry
         this.Name = name ?? string.Empty;
     }
 
-    /// <summary>Unique identifier within the map archive.</summary>
+    /// <summary>Unique identifier within the map.</summary>
     public long Id { get; }
 
     /// <summary>World tile X coordinate.</summary>

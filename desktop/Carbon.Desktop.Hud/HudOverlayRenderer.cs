@@ -325,7 +325,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Sets where the world is played, so each server and local world keeps its own explored map (ADR-116).</summary>
-    public string PlayPlace { set => _exploration.Archive.Place = value; }
+    public string PlayPlace { set => _exploration.Map.Place = value; }
 
     /// <summary>Gets the inventory split/confirm dialog state (ADR-020).</summary>
     public InventoryDialogState InventoryDialog => this.InventoryTab.Widget.Dialog;
@@ -378,7 +378,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void InvalidateMinimapChunk(int chunkX, int chunkY)
     {
         _minimap.InvalidateChunk(chunkX, chunkY);
-        _exploration.Archive.Chunks.Invalidate(chunkX, chunkY);
+        _exploration.Map.Chunks.Invalidate(chunkX, chunkY);
     }
 
     /// <summary>Gets whether a chat offer still waits for an answer.</summary>
@@ -399,7 +399,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Gets the explored map (tests).</summary>
-    internal ExploredMapArchive Explored => _exploration.Archive;
+    internal ExploredMap Explored => _exploration.Map;
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     /// <param name="message">The localized line.</param>
@@ -755,7 +755,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         if (!_disposed)
         {
-            _exploration.Archive.TrySave(force: true);
+            _exploration.Map.TrySave(force: true);
             _modIconCache.Dispose();
             _worldMap.Dispose();
             _minimap.Dispose();

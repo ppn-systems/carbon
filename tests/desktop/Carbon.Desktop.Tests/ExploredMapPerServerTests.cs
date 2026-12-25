@@ -97,9 +97,9 @@ public sealed class ExploredMapPerServerTests : IDisposable
         flow.PlayPlace.Should().Be($"world:{flow.ActiveLocalWorld.Id}");
     }
 
-    private ExploredMapArchive Archive(string place)
+    private ExploredMap Archive(string place)
     {
-        ExploredMapArchive archive = new(_dir) { Place = place };
+        ExploredMap archive = new(_dir) { Place = place };
         archive.BindWorld(1337UL, "aria");
         archive.TakeLoadedMap(wait: true);
         return archive;
@@ -107,7 +107,7 @@ public sealed class ExploredMapPerServerTests : IDisposable
 
     private void SavePin(string place)
     {
-        ExploredMapArchive archive = this.Archive(place);
+        ExploredMap archive = this.Archive(place);
         _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Base");
         archive.TrySave(force: true);
     }

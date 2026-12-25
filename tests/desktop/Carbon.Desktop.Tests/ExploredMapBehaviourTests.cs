@@ -58,13 +58,13 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     [Fact]
     public void BindWorld_LeftBeforeTheSavedMapArrived_KeepsTheChunksAndPinsOfBothParts()
     {
-        ExploredMapArchive earlier = this.Bound(_directory);
+        ExploredMap earlier = this.Bound(_directory);
         this.Record(earlier, Vector2.Zero);
         _ = earlier.Pins.Add(1f, 2f, MapPinIconKind.Home, "Saved");
         earlier.TrySave(force: true);
 
         Vector2 far = new(40f * Tile * 10f, 0f);
-        ExploredMapArchive archive = new(_directory);
+        ExploredMap archive = new(_directory);
         lock (archive.FileWriteGate)
         {
             archive.BindWorld(Seed, "Aria");
@@ -75,7 +75,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
 
         archive.TrySave(force: true);
 
-        ExploredMapArchive saved = this.Bound(_directory);
+        ExploredMap saved = this.Bound(_directory);
         saved.Chunks.Count.Should().Be(18);
         saved.Pins.All.Select(p => p.Name).Should().Equal("Saved", "Seen");
     }
@@ -83,7 +83,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     [Fact]
     public async Task TrySave_WhileASaveRuns_WaitsForItAndSavesOnTheNextTurn()
     {
-        ExploredMapArchive archive = this.Bound(_directory);
+        ExploredMap archive = this.Bound(_directory);
         _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "First");
         Task first;
         lock (archive.FileWriteGate)
@@ -106,7 +106,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     [Fact]
     public void RecordAroundPlayer_ExploredChunks_AreSavedOnlyAfterEightSeconds()
     {
-        ExploredMapArchive archive = this.Bound(_directory);
+        ExploredMap archive = this.Bound(_directory);
         this.Record(archive, Vector2.Zero);
 
         archive.RecordAroundPlayer(_world, null, Vector2.Zero, 7.9f, exploreRadiusChunks: 1);
@@ -118,7 +118,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     [Fact]
     public void RecordAroundPlayer_AChangedPin_IsSavedAtOnce()
     {
-        ExploredMapArchive archive = this.Bound(_directory);
+        ExploredMap archive = this.Bound(_directory);
         _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Now");
 
         archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
@@ -129,7 +129,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     [Fact]
     public void CheckArrival_AtTheTrackedDeathMark_ClearsIt()
     {
-        ExploredMapArchive archive = this.Bound(string.Empty);
+        ExploredMap archive = this.Bound(string.Empty);
         archive.Way.RecordDeath(new Vector2(10f, 20f) * Tile, Tile);
         archive.Way.TrackDeath(true);
 
@@ -145,7 +145,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     [Fact]
     public void InvalidateChunk_WhileTheSavedMapIsStillBeingRead_RebakesItWhenItArrives()
     {
-        ExploredMapArchive earlier = this.Bound(_directory);
+        ExploredMap earlier = this.Bound(_directory);
         this.Record(earlier, Vector2.Zero);
         earlier.TrySave(force: true);
         byte[] before = Pixels(earlier);
@@ -157,7 +157,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
             }
         }
 
-        ExploredMapArchive archive = new(_directory);
+        ExploredMap archive = new(_directory);
         lock (archive.FileWriteGate)
         {
             archive.BindWorld(Seed, "Aria");
@@ -173,7 +173,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
     [Fact]
     public void Revision_StepsOnEveryChangeThatIsRedrawn()
     {
-        ExploredMapArchive archive = this.Bound(string.Empty);
+        ExploredMap archive = this.Bound(string.Empty);
         int start = archive.Revision;
 
         MapPinEntry pin = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Camp")!;
@@ -190,21 +190,21 @@ public sealed class ExploredMapBehaviourTests : IDisposable
         archive.Revision.Should().Be(start + 4);
     }
 
-    private static byte[] Pixels(ExploredMapArchive archive)
+    private static byte[] Pixels(ExploredMap archive)
     {
         archive.Chunks.TryGetSnapshot(0, 0, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
         return [.. snapshot!.RgbaPixels];
     }
 
-    private ExploredMapArchive Bound(string directory)
+    private ExploredMap Bound(string directory)
     {
-        ExploredMapArchive archive = new(directory);
+        ExploredMap archive = new(directory);
         archive.BindWorld(Seed, "Aria");
         archive.TakeLoadedMap(wait: true);
         return archive;
     }
 
-    private void Record(ExploredMapArchive archive, Vector2 at)
+    private void Record(ExploredMap archive, Vector2 at)
     {
         _world.UpdateAroundPosition(at, chunkRadius: 2, evictionRadius: 4);
         archive.RecordAroundPlayer(_world, null, at, 0f, exploreRadiusChunks: 1);
@@ -212,7 +212,7 @@ public sealed class ExploredMapBehaviourTests : IDisposable
 
     private void SavePin(string? worldId, string? character, string place)
     {
-        ExploredMapArchive archive = new(_directory) { Place = place };
+        ExploredMap archive = new(_directory) { Place = place };
         archive.BindWorld(Seed, character, worldId);
         archive.TakeLoadedMap(wait: true);
         _ = archive.Pins.Add(1f, 2f, MapPinIconKind.Home, "Base");

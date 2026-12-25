@@ -12,11 +12,11 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>
-/// Persistent per-world, per-character exploration archive storing every visited chunk's baked terrain snapshot,
-/// discovered permanent landmarks, last death marker, and player-named waypoint pins.
-/// Saved locally as a compact Deflate-compressed binary <c>.cmap</c> file (AOT-safe, no reflection).
+/// The explored map of the bound world and character: it binds a world and joins its <see cref="Chunks"/>, its
+/// <see cref="Pins"/> and its <see cref="Way"/> with the file they are kept in, a compact Deflate-compressed
+/// <c>.cmap</c> (AOT-safe, no reflection).
 /// </summary>
-public sealed class ExploredMapArchive
+public sealed class ExploredMap
 {
     private readonly ExploredMapWorker _worker = new();
     private readonly MapChanges _changes = new();
@@ -31,12 +31,13 @@ public sealed class ExploredMapArchive
     private string _boundWorldId = "overworld";
     private string _boundCharacter = string.Empty;
     private bool _isBound;
-    /// <summary>Initializes a new instance of the <see cref="ExploredMapArchive"/> class.</summary>
+
+    /// <summary>Initializes a new instance of the <see cref="ExploredMap"/> class.</summary>
     /// <param name="storageDirectory">
     /// Optional storage folder; pass <see langword="null"/> for default <c>%LOCALAPPDATA%/Carbon/maps</c>, or
     /// <see cref="string.Empty"/> for in-memory only (tests).
     /// </param>
-    public ExploredMapArchive(string? storageDirectory = null)
+    public ExploredMap(string? storageDirectory = null)
     {
         _directory = storageDirectory ?? PlayerDataFolder.Of("maps");
         this.Chunks = new ExploredChunks(_changes);
@@ -74,7 +75,7 @@ public sealed class ExploredMapArchive
     internal Task? PendingLoad => _loading;
 
     /// <summary>
-    /// Binds the archive to <paramref name="worldSeed"/>, <paramref name="characterName"/>, and <paramref name="worldId"/>.
+    /// Binds the map to <paramref name="worldSeed"/>, <paramref name="characterName"/>, and <paramref name="worldId"/>.
     /// The map left behind is written and the saved map of the new world is read on a worker; it appears once read, and
     /// what was seen meanwhile stays.
     /// </summary>

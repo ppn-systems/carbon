@@ -34,12 +34,12 @@ public sealed class DeathLootTrailTests
         // The respawn moves the player before the death screen closes.
         world.LocalPlayerInterpolatedPosition.Returns(Vector2.Zero);
         tracker.FollowDeath(world);
-        tracker.Archive.Way.LootTrail.Should().BeNull("a dead player is not being led anywhere yet");
+        tracker.Map.Way.LootTrail.Should().BeNull("a dead player is not being led anywhere yet");
 
         world.LocalDeath.Returns((DeathView?)null);
         tracker.FollowDeath(world);
 
-        tracker.Archive.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
+        tracker.Map.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
         (target.TileX, target.TileY, target.SecondsLeft, target.OtherWorldId).Should().Be((100f, 200f, 300, null));
     }
 
@@ -53,13 +53,13 @@ public sealed class DeathLootTrailTests
         world.LocalDeath.Returns((DeathView?)null);
         tracker.FollowDeath(world);
 
-        tracker.Archive.Way.LootTrail.Should().BeNull();
+        tracker.Map.Way.LootTrail.Should().BeNull();
     }
 
     [Fact]
     public void Arrival_WithinThreeTiles_EndsTheTrailAndTheTrackedPinComesBack()
     {
-        ExploredMapArchive archive = Bound("overworld");
+        ExploredMap archive = Bound("overworld");
         MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
         archive.Way.RecordDeath(new Vector2(100f, 200f) * Tile, Tile);
         archive.Way.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
@@ -76,7 +76,7 @@ public sealed class DeathLootTrailTests
     [Fact]
     public void Arrival_WhileStillOnTheSpotAfterTheRespawn_KeepsTheTrail()
     {
-        ExploredMapArchive archive = Bound("overworld");
+        ExploredMap archive = Bound("overworld");
         archive.Way.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
 
         // The respawn reply comes before the new position.
@@ -90,7 +90,7 @@ public sealed class DeathLootTrailTests
     [Fact]
     public void Expiry_EndsTheTrailAndTheTrackedPinComesBack()
     {
-        ExploredMapArchive archive = Bound("overworld");
+        ExploredMap archive = Bound("overworld");
         MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
         archive.Way.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
 
@@ -104,7 +104,7 @@ public sealed class DeathLootTrailTests
     [Fact]
     public void ClosingTheBanner_DropsOnlyTheTrail()
     {
-        ExploredMapArchive archive = Bound("overworld");
+        ExploredMap archive = Bound("overworld");
         MapPinEntry pin = archive.Pins.Add(900f, 900f, MapPinIconKind.Star, name: null, activateNavigation: true)!;
         archive.Way.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
 
@@ -116,7 +116,7 @@ public sealed class DeathLootTrailTests
     [Fact]
     public void AnotherWorld_IsNamedAndNeverReached()
     {
-        ExploredMapArchive archive = Bound("skyhaven");
+        ExploredMap archive = Bound("skyhaven");
         archive.Way.TrackLoot(new DeathLootTrail("overworld", 0f, 0f, this.Countdown()));
         MapNavigationTarget target = Target(archive);
 
@@ -127,15 +127,15 @@ public sealed class DeathLootTrailTests
             .Should().Be(GameText.Format("world_map.in_world", new TextArg("world", GameText.Get("party.world.overworld"))) + "  5:00");
     }
 
-    private static MapNavigationTarget Target(ExploredMapArchive archive)
+    private static MapNavigationTarget Target(ExploredMap archive)
     {
         archive.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
         return target;
     }
 
-    private static ExploredMapArchive Bound(string worldId)
+    private static ExploredMap Bound(string worldId)
     {
-        ExploredMapArchive archive = new(string.Empty);
+        ExploredMap archive = new(string.Empty);
         archive.BindWorld(1UL, "Hero", worldId);
         return archive;
     }

@@ -36,7 +36,7 @@ public sealed class WorldMapReadoutTests : IDisposable
         ChunkWorld2D chunks = new(new ProceduralWorldGenerator(9001UL), TileSize);
         Vector2 origin = new(16f * TileSize, 16f * TileSize);
         chunks.UpdateAroundPosition(origin, chunkRadius: 2, evictionRadius: 4);
-        ExploredMapArchive archive = new(string.Empty);
+        ExploredMap archive = new(string.Empty);
         archive.BindWorld(9001UL, "Aria");
         archive.RecordAroundPlayer(chunks, null, origin, 0f, exploreRadiusChunks: 1);
         IWorldTerrainView world = Substitute.For<IWorldTerrainView>();
