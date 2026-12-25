@@ -178,6 +178,9 @@ internal sealed class SpriteVfxLayer
     internal static float DrawScale(float scale, float shrink, float artPixel) =>
         artPixel > 0f ? VfxPixelSnap.SheetScale(scale * shrink, artPixel) : scale;
 
+    /// <summary>Gets the box in world units of the badges over the own character (<see cref="VfxBadges.HeroBox"/>).</summary>
+    internal RectangleF HeroBadgeBox => VfxBadges.HeroBox(_instances.AsSpan(0, _count));
+
     /// <summary>Gets the sheet effects in play, those still waiting to start included.</summary>
     internal int ActiveCount => _count;
 

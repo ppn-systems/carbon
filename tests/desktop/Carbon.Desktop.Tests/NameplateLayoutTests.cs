@@ -99,7 +99,7 @@ public sealed class NameplateLayoutTests
         // A second frame, past the 150 ms fade.
         for (int frame = 1; frame <= 3; frame++)
         {
-            layout.Layout(world, null, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * 0.1f, 0f, default, false, null, null, -1);
+            layout.Layout(world, null, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * 0.1f, 0f, default, false, null, null, -1, default, false);
         }
 
         return layout.Plates.ToArray();

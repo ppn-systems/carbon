@@ -22,10 +22,10 @@ public sealed class NameplateTests
         {
             // Deterministic scatter inside a space far too small for all of them.
             RectangleF rect = new(i * 37 % 160, i * 53 % 90, 60f + (i % 3 * 10f), 18f);
-            _ = placement.Add(in rect, (PlatePriority)(i % 3), i);
+            _ = placement.Add(in rect, rect.Y + 40f, (PlatePriority)(i % 3), i, PlateSeat.None);
         }
 
-        placement.Solve();
+        Solve(placement);
 
         placement.Count.Should().Be(NameplatePlacement.Capacity).And.Be(64);
         int shown = 0;
@@ -50,21 +50,23 @@ public sealed class NameplateTests
     }
 
     [Fact]
-    public void Solve_FourOnOneSpot_MovesTwoUpByTheirHeightAndHidesTheFourth()
+    public void Solve_PlatesOnOneSpot_TakeThePlacesInOrderAndHideTheLast()
     {
         NameplatePlacement placement = new();
         RectangleF rect = new(0f, 100f, 50f, 20f);
-        int farthest = placement.Add(in rect, PlatePriority.Other, 400f);
-        int near = placement.Add(in rect, PlatePriority.Other, 100f);
-        int player = placement.Add(in rect, PlatePriority.Player, 900f);
-        int target = placement.Add(in rect, PlatePriority.Target, 1000f);
+        int[] slots = new int[5];
+        for (int i = 0; i < slots.Length; i++)
+        {
+            slots[i] = placement.Add(in rect, 130f, PlatePriority.Near, i, PlateSeat.None);
+        }
 
-        placement.Solve();
+        Solve(placement);
 
-        placement.RectOf(target).Y.Should().Be(100f, "the target comes first");
-        placement.RectOf(player).Y.Should().Be(80f, "then players");
-        placement.RectOf(near).Y.Should().Be(60f, "then the nearest");
-        placement.IsShown(farthest).Should().BeFalse("a plate moves up at most twice");
+        placement.RectOf(slots[0]).Should().Be(rect);
+        placement.RectOf(slots[1]).Y.Should().Be(80f, "one row up");
+        placement.RectOf(slots[2]).Y.Should().Be(60f, "two rows up");
+        placement.RectOf(slots[3]).Y.Should().Be(134f, "beside its own place it would hit the first, so below the feet");
+        placement.IsShown(slots[4]).Should().BeFalse("no place is left");
     }
 
     [Fact]
@@ -74,16 +76,16 @@ public sealed class NameplateTests
         for (int i = 0; i < NameplatePlacement.Capacity; i++)
         {
             RectangleF rect = new(i * 100f, 0f, 50f, 20f);
-            _ = placement.Add(in rect, PlatePriority.Other, i);
+            _ = placement.Add(in rect, 30f, PlatePriority.Near, i, PlateSeat.None);
         }
 
         RectangleF extra = new(-500f, 0f, 50f, 20f);
-        placement.Add(in extra, PlatePriority.Other, 1000f).Should().Be(-1, "it is farther than every plate held");
-        placement.Add(in extra, PlatePriority.Target, 1000f).Should().Be(63, "it takes the slot of the farthest one");
+        placement.Add(in extra, 30f, PlatePriority.Near, 1000f, PlateSeat.None).Should().Be(-1, "it is farther than every plate held");
+        placement.Add(in extra, 30f, PlatePriority.Target, 1000f, PlateSeat.None).Should().Be(63, "it takes the slot of the farthest one");
     }
 
     [Fact]
-    public void Frame_PlacementAndFades_AllocateNothing()
+    public void Placing_64_plates_allocates_nothing()
     {
         NameplatePlacement placement = new();
         NameplateFades fades = new();
@@ -92,16 +94,23 @@ public sealed class NameplateTests
         {
             fades.BeginFrame();
             placement.Clear();
+            OverlayReserve reserve = default;
+            reserve.Add(new RectangleF(60f, 30f, 24f, 30f));
             for (int i = 0; i < 80; i++)
             {
                 RectangleF rect = new(i * 37 % 160, i * 53 % 90, 60f, 18f);
-                _ = placement.Add(in rect, PlatePriority.Other, i);
+                _ = placement.Add(in rect, rect.Y + 40f, PlatePriority.Near, i, fades.SeatOf((ulong)i));
             }
 
-            placement.Solve();
+            placement.Solve(in reserve, 0.016f);
             for (int i = 0; i < placement.Count; i++)
             {
                 _ = fades.Attacking((ulong)i, i % 2 == 0, 0.016f);
+                if (placement.IsShown(i))
+                {
+                    _ = fades.Move((ulong)i, placement.SeatOf(i), new Vector2(frame % 3, 0f), 0.016f, reduceMotion: false);
+                }
+
                 _ = fades.Step((ulong)i, wanted: true, placement.IsShown(i), 0.016f);
             }
         });
@@ -165,6 +174,12 @@ public sealed class NameplateTests
         fades.Attacking(3UL, attacksNow: false, 1.5f).Should().BeTrue();
         fades.BeginFrame();
         fades.Attacking(3UL, attacksNow: false, 0.6f).Should().BeFalse();
+    }
+
+    private static void Solve(NameplatePlacement placement)
+    {
+        OverlayReserve reserve = default;
+        placement.Solve(in reserve, 0.016f);
     }
 
     private static bool Overlap(RectangleF a, RectangleF b) =>

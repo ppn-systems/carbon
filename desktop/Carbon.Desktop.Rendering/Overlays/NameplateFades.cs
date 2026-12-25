@@ -2,11 +2,15 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
-/// <summary>The fade of every plate (150 ms) and the short memory that keeps an attacker's name from blinking.</summary>
+/// <summary>
+/// What is kept of every plate from frame to frame: its fade (150 ms), the short memory that keeps an attacker's name from
+/// blinking, the place it holds and the glide to it.
+/// </summary>
 internal sealed class NameplateFades
 {
     public const float FadeSeconds = 0.15f;
@@ -42,6 +46,39 @@ internal sealed class NameplateFades
     public float AlphaOf(ulong id) =>
         _plates.TryGetValue(id, out NameplateMemory memory) && _frame - memory.Frame <= 1U ? memory.Alpha : 0f;
 
+    /// <summary>Gets the place the plate of <paramref name="id"/> held last frame.</summary>
+    public PlateSeat SeatOf(ulong id) =>
+        _plates.TryGetValue(id, out NameplateMemory memory) && _frame - memory.Frame <= 1U && memory.Alpha > 0f
+            ? memory.Seat
+            : PlateSeat.None;
+
+    /// <summary>
+    /// Keeps the seat of the plate of <paramref name="id"/> and gets how far from its own place it stands this frame,
+    /// gliding to <paramref name="offset"/>. A plate that had no place appears where it belongs. Call it before
+    /// <see cref="Step"/>.
+    /// </summary>
+    public Vector2 Move(ulong id, PlateSeat seat, Vector2 offset, float dt, bool reduceMotion)
+    {
+        bool stood = this.SeatOf(id).Place != PlatePlace.None;
+        ref NameplateMemory memory = ref CollectionsMarshal.GetValueRefOrAddDefault(_plates, id, out _);
+        if (!stood)
+        {
+            memory.From = offset;
+            memory.Offset = offset;
+            memory.Moving = PlateGlide.Seconds;
+        }
+        else if (memory.Seat.Place != seat.Place)
+        {
+            memory.From = PlateGlide.At(memory.From, memory.Offset, memory.Moving, reduceMotion);
+            memory.Moving = 0f;
+        }
+
+        memory.Seat = seat;
+        memory.Offset = offset;
+        memory.Moving += dt;
+        return PlateGlide.At(memory.From, offset, memory.Moving, reduceMotion);
+    }
+
     /// <summary>Notes an attack or lets its memory run out; gets whether the actor counts as attacking.</summary>
     public bool Attacking(ulong id, bool attacksNow, float dt)
     {
@@ -73,6 +110,7 @@ internal sealed class NameplateFades
         float step = dt / FadeSeconds;
         float alpha = _frame - memory.Frame <= 1U ? memory.Alpha : 0f;
         memory.Alpha = !hasPlace ? 0f : Math.Clamp(wanted ? alpha + step : alpha - step, 0f, 1f);
+        memory.Seat = hasPlace ? memory.Seat : PlateSeat.None;
         memory.Frame = _frame;
         return memory.Alpha;
     }

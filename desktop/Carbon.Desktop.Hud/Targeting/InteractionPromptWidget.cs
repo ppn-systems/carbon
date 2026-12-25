@@ -16,7 +16,7 @@ using Carbon.Maps.Farming;
 namespace Carbon.Desktop.Hud.Targeting;
 
 /// <summary>
-/// Draws the interact-key prompt ("[F] Open") above the one target the key acts on. Text comes from the
+/// Draws the interact-key prompt ("[F] Open") by the one target the key acts on. Text comes from the
 /// <c>[interact]</c> locale section; nothing is allocated per frame.
 /// </summary>
 internal sealed class InteractionPromptWidget
@@ -26,6 +26,7 @@ internal sealed class InteractionPromptWidget
     private const float Padding = 6f;
     private const float KeyCapSize = 18f;
     private const float Gap = 6f;
+    private const float StackGap = 2f;
 
     /// <summary>Gets the locale key of the action label for <paramref name="kind"/>, or <c>null</c> for none.</summary>
     internal static string? LabelKey(InteractionKind kind) => kind switch
@@ -124,7 +125,7 @@ internal sealed class InteractionPromptWidget
     private string _status = string.Empty;
     private float _statusWidth;
 
-    // The line sits above the action box, or where the box would be when the key has nothing to do.
+    // The status line and the action box are one stack, placed as a whole; the line is on top.
     private bool TryLayoutStatus(BitmapFont font, in InteractionPrompt prompt, out RectangleF box, out string line)
     {
         if (prompt.Plot is not { } plot)
@@ -145,9 +146,24 @@ internal sealed class InteractionPromptWidget
         }
 
         line = _status;
-        float bottom = prompt.ScreenAnchor.Y - (LabelKey(prompt.Kind) is null ? 0f : Height + 2f);
-        box = new RectangleF(prompt.ScreenAnchor.X - (_statusWidth * 0.5f), bottom - StatusHeight, _statusWidth, StatusHeight);
+        RectangleF stack = this.Stack(font, in prompt);
+        box = new RectangleF(MathF.Floor(stack.X + ((stack.Width - _statusWidth) * 0.5f)), stack.Y, _statusWidth, StatusHeight);
         return true;
+    }
+
+    // The room the action box and the status line take together, where the prompt stands.
+    private RectangleF Stack(BitmapFont font, in InteractionPrompt prompt)
+    {
+        bool action = this.Measure(font, in prompt);
+        float width = action ? this.ActionWidth : 0f;
+        float height = action ? Height : 0f;
+        if (prompt.Plot is not null)
+        {
+            width = MathF.Max(width, _statusWidth);
+            height += StatusHeight + (action ? StackGap : 0f);
+        }
+
+        return prompt.Place(width, height);
     }
 
     private BitmapFont? _cachedFont;
@@ -158,13 +174,14 @@ internal sealed class InteractionPromptWidget
     private string _cachedKeyName = string.Empty;
     private float _cachedKeyCapWidth = KeyCapSize;
 
-    private bool TryLayout(BitmapFont font, in InteractionPrompt prompt, out RectangleF box, out RectangleF keyCap, out RectangleF labelBounds, out string label)
+    private float ActionWidth => Padding + _cachedKeyCapWidth + Gap + _cachedLabelWidth + Padding;
+
+    // Reads the words of the action once per change; false when the key does nothing here.
+    private bool Measure(BitmapFont font, in InteractionPrompt prompt)
     {
         string? key = LabelKey(prompt.Kind);
         if (key is null)
         {
-            box = keyCap = labelBounds = default;
-            label = string.Empty;
             return false;
         }
 
@@ -180,14 +197,26 @@ internal sealed class InteractionPromptWidget
             _cachedKeyCapWidth = MathF.Max(KeyCapSize, font.MeasureString(_cachedKeyName, TextLayoutOptions.Default, 1f).Width + 8f);
         }
 
+        return true;
+    }
+
+    internal bool TryLayout(BitmapFont font, in InteractionPrompt prompt, out RectangleF box, out RectangleF keyCap, out RectangleF labelBounds, out string label)
+    {
+        if (!this.Measure(font, in prompt))
+        {
+            box = keyCap = labelBounds = default;
+            label = string.Empty;
+            return false;
+        }
+
         label = _cachedLabel;
-        float labelWidth = _cachedLabelWidth;
-        float width = Padding + _cachedKeyCapWidth + Gap + labelWidth + Padding;
-        float x = prompt.ScreenAnchor.X - (width * 0.5f);
-        float y = prompt.ScreenAnchor.Y - Height;
+        RectangleF stack = this.Stack(font, in prompt);
+        float width = this.ActionWidth;
+        float x = MathF.Floor(stack.X + ((stack.Width - width) * 0.5f));
+        float y = stack.Y + stack.Height - Height;
         box = new RectangleF(x, y, width, Height);
         keyCap = new RectangleF(x + Padding, y + ((Height - KeyCapSize) * 0.5f), _cachedKeyCapWidth, KeyCapSize);
-        labelBounds = new RectangleF(keyCap.Right + Gap, y, labelWidth, Height);
+        labelBounds = new RectangleF(keyCap.Right + Gap, y, _cachedLabelWidth, Height);
         return true;
     }
 }

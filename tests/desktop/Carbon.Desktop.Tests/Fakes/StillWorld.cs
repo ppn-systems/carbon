@@ -81,8 +81,9 @@ internal sealed class StillWorld : IWorldReadModel
     public ChunkWorld2D ChunkWorld { get; }
     public WorldSimulation Simulation { get; }
     public Vector2 LocalPlayerInterpolatedPosition { get; set; }
-    public Vector2 LocalFacingDirection => Vector2.UnitX;
+    public Vector2 LocalFacingDirection { get; set; } = Vector2.UnitX;
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _entities;
+    public List<RemoteEntityView> Entities => _entities;
     public bool IsReady => true;
     public ulong WorldSeed => 1337UL;
     public string WorldId => "overworld";

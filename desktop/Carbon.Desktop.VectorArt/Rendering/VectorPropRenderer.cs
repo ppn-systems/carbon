@@ -53,7 +53,8 @@ internal static class VectorPropRenderer
         float swayX = 0f,
         bool underCanopyShade = false,
         float scaleY = 1f,
-        float shine = 0f)
+        float shine = 0f,
+        byte alpha = 255)
     {
         if (art is null)
         {
@@ -120,10 +121,10 @@ internal static class VectorPropRenderer
         int first = underCanopyShade && prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
         for (int i = first; i < shapes.Length; i++)
         {
-            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash);
+            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash, alpha);
         }
 
-        DamageMarks marks = new(origin, 0f, SnappedCell(batch.MinLineThickness, scale));
+        DamageMarks marks = new(origin, 0f, SnappedCell(batch.MinLineThickness, scale), alpha);
         DrawDamage(batch, in prop, propArt, in marks, scale, (leanRad + DamageLean(in prop)) * 26f);
         if (shine > 0f && prop.Category == PropCategory.Mineral)
         {
@@ -256,6 +257,77 @@ internal static class VectorPropRenderer
             CompiledVectorShape tinted = Tinted(in shapes[i], tint);
             RigShapePainter.DrawShapeAt(batch, in tinted, in pose, origin, sx, sy, hitFlash: 0f, alpha: alpha);
         }
+    }
+
+    /// <summary>Gets the box in world units the crown of <paramref name="prop"/> is drawn in, sway aside.</summary>
+    public static RectangleF CrownBox(in MapProp prop, IVectorArtLibrary? art)
+    {
+        if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt) || !propArt.HasCanopy)
+        {
+            return default;
+        }
+
+        uint h = Seed(in prop);
+        CompiledVectorShape[] shapes = propArt.CanopyCrowns[propArt.SelectCrownIndex(h)][propArt.SelectVariantIndex(h, out _)];
+        float trunkScale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
+        float scale = trunkScale * CanopyScale(in prop);
+        bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
+        Vector2 origin = prop.WorldPosition + CrownOffset(in prop, propArt, trunkScale, scale, mirror);
+        return BoxOf(shapes, 0, origin, mirror ? -scale : scale, scale);
+    }
+
+    /// <summary>Gets the box in world units the trunk of <paramref name="prop"/> is drawn in, its shadow aside.</summary>
+    public static RectangleF TrunkBox(in MapProp prop, IVectorArtLibrary? art)
+    {
+        if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt))
+        {
+            return default;
+        }
+
+        uint h = Seed(in prop);
+        CompiledVectorShape[] shapes = propArt.GroundVariants[propArt.SelectVariantIndex(h, out _)];
+        float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
+        bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
+        return BoxOf(shapes, IsContactShadow(shapes) ? 1 : 0, prop.WorldPosition, mirror ? -scale : scale, scale);
+    }
+
+    private static RectangleF BoxOf(CompiledVectorShape[] shapes, int first, Vector2 origin, float sx, float sy)
+    {
+        Vector2 min = new(float.MaxValue);
+        Vector2 max = new(float.MinValue);
+        for (int i = first; i < shapes.Length; i++)
+        {
+            ref readonly CompiledVectorShape shape = ref shapes[i];
+            if (shape.PolygonPoints is { } points)
+            {
+                foreach (Vector2 point in points)
+                {
+                    min = Vector2.Min(min, point);
+                    max = Vector2.Max(max, point);
+                }
+            }
+            else if (shape.Kind is VectorShapeKind.Ellipse)
+            {
+                min = Vector2.Min(min, shape.P0 - shape.P1);
+                max = Vector2.Max(max, shape.P0 + shape.P1);
+            }
+            else
+            {
+                Vector2 end = shape.Kind is VectorShapeKind.Rect ? shape.P0 + shape.P1 : shape.P1;
+                Vector2 half = new(shape.Thickness * 0.5f);
+                min = Vector2.Min(min, Vector2.Min(shape.P0, end) - half);
+                max = Vector2.Max(max, Vector2.Max(shape.P0, end) + half);
+            }
+        }
+
+        if (min.X > max.X)
+        {
+            return default;
+        }
+
+        Vector2 a = origin + new Vector2(min.X * sx, min.Y * sy);
+        Vector2 b = origin + new Vector2(max.X * sx, max.Y * sy);
+        return new RectangleF(MathF.Min(a.X, b.X), a.Y, MathF.Abs(b.X - a.X), b.Y - a.Y);
     }
 
     /// <summary>

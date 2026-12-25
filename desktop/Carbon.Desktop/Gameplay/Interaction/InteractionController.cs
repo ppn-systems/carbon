@@ -16,6 +16,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud.Targeting;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 
@@ -46,8 +47,6 @@ internal sealed class InteractionController(IWorldSession session)
     /// <summary>UI: distance in tiles from the player to a door's centre within which it can be opened or closed.</summary>
     private const float DoorRadiusTiles = 2.5f;
 
-    /// <summary>UI: height in screen pixels of the prompt box (it hangs below an entity target).</summary>
-    private const float PromptHeightPixels = 26f;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private FarmRepeat? _farmRepeat;
@@ -73,12 +72,13 @@ internal sealed class InteractionController(IWorldSession session)
     }
 
     /// <summary>
-    /// Builds the prompt for <see cref="Current"/>: under an NPC or a ground drop (so it never covers the name tag), just
-    /// above a door or an anvil. <see langword="null"/> when nothing is in reach.
+    /// Builds the prompt for <see cref="Current"/> from the box of the thing it names; the widget puts it where it covers
+    /// neither that nor the hero. <see langword="null"/> when nothing is in reach.
     /// </summary>
     /// <param name="worldToScreen">Projects a world position to the screen (the scene's camera).</param>
+    /// <param name="hero">The box of the hero in world units, from the feet to the hat.</param>
     /// <returns>The prompt, or <see langword="null"/>.</returns>
-    public InteractionPrompt? BuildPrompt(Func<Vector2, Vector2> worldToScreen)
+    public InteractionPrompt? BuildPrompt(Func<Vector2, Vector2> worldToScreen, RectangleF hero)
     {
         ArgumentNullException.ThrowIfNull(worldToScreen);
         InteractionTarget target = this.Current;
@@ -95,7 +95,7 @@ internal sealed class InteractionController(IWorldSession session)
         {
             float size = _session.ChunkWorld.TileSize;
             Vector2 centre = new((shown.TileX + 0.5f) * size, (shown.TileY + 0.5f) * size);
-            return new InteractionPrompt(InteractionKind.None, worldToScreen(centre + new Vector2(0f, -0.6f * size)), shown);
+            return new InteractionPrompt(InteractionKind.None, OnScreen(worldToScreen, PlotBox(centre, size)), OnScreen(worldToScreen, hero), shown);
         }
 
         if (!target.Exists)
@@ -104,9 +104,37 @@ internal sealed class InteractionController(IWorldSession session)
         }
 
         float tile = _session.ChunkWorld.TileSize;
-        bool entity = target.NetworkId != 0UL;
-        Vector2 screen = worldToScreen(target.Position + new Vector2(0f, entity ? 0.55f * tile : -0.6f * tile));
-        return new InteractionPrompt(target.Kind, entity ? screen + new Vector2(0f, PromptHeightPixels) : screen, plot);
+        return new InteractionPrompt(target.Kind, OnScreen(worldToScreen, ThingBox(in target, tile)), OnScreen(worldToScreen, hero), plot);
+    }
+
+    // The room a thing takes as it is drawn, in world units around its position: a drop lies low, a person stands tall,
+    // and what is built on a tile rises a little over it.
+    private static RectangleF ThingBox(in InteractionTarget target, float tile)
+    {
+        Vector2 at = target.Position;
+        if (target.Kind is InteractionKind.PickUp or InteractionKind.PickUpFull)
+        {
+            return new RectangleF(at.X - 10f, at.Y - 14f, 20f, 20f);
+        }
+
+        if (target.NetworkId != 0UL)
+        {
+            return new RectangleF(at.X - 12f, at.Y - 30f, 24f, 40f);
+        }
+
+        return target.Kind is InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill
+            or InteractionKind.FarmHarvest or InteractionKind.FarmClear
+            ? PlotBox(at, tile)
+            : new RectangleF(at.X - (tile * 0.5f), at.Y - (tile * 0.75f), tile, tile * 1.25f);
+    }
+
+    private static RectangleF PlotBox(Vector2 centre, float tile) => new(centre.X - (tile * 0.5f), centre.Y - (tile * 0.5f), tile, tile);
+
+    private static RectangleF OnScreen(Func<Vector2, Vector2> worldToScreen, RectangleF box)
+    {
+        Vector2 min = worldToScreen(new Vector2(box.X, box.Y));
+        Vector2 max = worldToScreen(new Vector2(box.X + box.Width, box.Y + box.Height));
+        return new RectangleF(min.X, min.Y, max.X - min.X, max.Y - min.Y);
     }
 
     /// <summary>Takes the cursor in world units: the plot under it is the one whose state shows.</summary>

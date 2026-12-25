@@ -1,0 +1,342 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Linq;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Graphics.Animation.Directions;
+using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Definitions;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Props;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>
+/// Nothing stands on the hero (prompt 277): plates keep clear of their head and hand, a name over loot stands over its
+/// icon, two numbers do not share a place, the prompt covers neither the thing nor the hero, and what is drawn over the
+/// hero lets them show through.
+/// </summary>
+public sealed class NothingOnTheHeroTests
+{
+    private const float Frame = 1f / 60f;
+
+    [Fact]
+    public void No_plate_covers_the_head_of_the_hero()
+    {
+        StillWorld world = new();
+        Vector2 hero = new(40f * 32f, 40f * 32f);
+        world.StandHero(hero);
+        world.Entities.Clear();
+        world.Entities.Add(Monster(1UL, hero + new Vector2(2f, 4f)));
+        world.Entities.Add(Monster(2UL, hero + new Vector2(-14f, 2f)));
+
+        NameplateLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
+
+        RectangleF box = HeroOutline.LocalBox(world, HeroArt.Library);
+        Vector2 top = camera.Camera.WorldToScreen(new Vector2(box.X, box.Y));
+        Vector2 chest = camera.Camera.WorldToScreen(new Vector2(box.X + box.Width, box.Y + (box.Height * 0.66f)));
+        RectangleF head = new(top.X, top.Y, chest.X - top.X, chest.Y - top.Y);
+        NameplatePlate[] shown = [.. layout.Plates.ToArray().Where(static p => p.Alpha > 0f && p.BarWidth > 0f)];
+        shown.Should().NotBeEmpty();
+        foreach (NameplatePlate plate in shown)
+        {
+            RectangleF bar = new(plate.CentreX - (plate.BarWidth * 0.5f), plate.Bottom - plate.BarHeight, plate.BarWidth, plate.BarHeight);
+            OverlayReserve.Overlap(in bar, in head).Should().BeFalse($"the plate of {plate.Id} covers the head of the hero");
+        }
+    }
+
+    [Fact]
+    public void The_plate_of_the_target_is_placed_first()
+    {
+        NameplatePlacement placement = new();
+        RectangleF own = new(0f, 100f, 50f, 20f);
+        int near = placement.Add(in own, 130f, PlatePriority.Near, 1f, PlateSeat.None);
+        int target = placement.Add(in own, 130f, PlatePriority.Target, 9000f, PlateSeat.None, mustShow: true);
+
+        OverlayReserve reserve = default;
+        placement.Solve(in reserve, Frame);
+
+        placement.RectOf(target).Should().Be(own, "the far target takes its own place before a near plate");
+        placement.RectOf(near).Y.Should().Be(80f);
+    }
+
+    [Fact]
+    public void A_plate_with_no_free_place_is_shown_only_for_the_target_and_the_hero()
+    {
+        NameplatePlacement placement = new();
+        RectangleF own = new(0f, 100f, 50f, 20f);
+        int other = placement.Add(in own, 130f, PlatePriority.Near, 1f, PlateSeat.None);
+        int hero = placement.Add(in own, 130f, PlatePriority.Near, 0f, PlateSeat.None, mustShow: true);
+        OverlayReserve reserve = default;
+        reserve.Add(new RectangleF(-100f, 0f, 300f, 300f));
+
+        placement.Solve(in reserve, Frame);
+
+        placement.IsShown(other).Should().BeFalse();
+        placement.IsShown(hero).Should().BeTrue();
+        placement.RectOf(hero).Y.Should().Be(134f, "it takes the last place");
+    }
+
+    [Fact]
+    public void A_plate_stays_until_a_better_place_was_free_for_400_ms()
+    {
+        PlateSeat seat = PlateSeat.None.Next(PlatePlace.Up, keptFree: false, Frame);
+        seat.Place.Should().Be(PlatePlace.Up, "a new plate takes the first free place");
+
+        seat = seat.Next(PlatePlace.Own, keptFree: true, 0.39f);
+        seat.Place.Should().Be(PlatePlace.Up);
+        seat = seat.Next(PlatePlace.Up, keptFree: true, Frame);
+        seat.BetterFor.Should().Be(0f, "the better place was taken again, so the wait starts over");
+        seat = seat.Next(PlatePlace.Own, keptFree: true, 0.39f);
+        seat.Place.Should().Be(PlatePlace.Up);
+        seat.Next(PlatePlace.Own, keptFree: true, 0.02f).Place.Should().Be(PlatePlace.Own);
+        seat.Next(PlatePlace.Left, keptFree: false, Frame).Place.Should().Be(PlatePlace.Left, "a place that was taken is left at once");
+    }
+
+    [Fact]
+    public void A_plate_glides_to_its_new_place_in_120_ms_and_jumps_with_reduced_motion()
+    {
+        PlateGlide.At(Vector2.Zero, new Vector2(0f, -20f), 0.06f, reduceMotion: false).Y.Should().BeInRange(-19f, -11f);
+        PlateGlide.At(Vector2.Zero, new Vector2(0f, -20f), 0.12f, reduceMotion: false).Should().Be(new Vector2(0f, -20f));
+        PlateGlide.At(Vector2.Zero, new Vector2(0f, -20f), 0f, reduceMotion: true).Should().Be(new Vector2(0f, -20f));
+    }
+
+    [Theory]
+    [InlineData(0f, -1f)]
+    [InlineData(0f, 1f)]
+    [InlineData(1f, 0f)]
+    [InlineData(-1f, 0f)]
+    public void A_plate_stands_clear_of_the_sail_in_every_view(float faceX, float faceY)
+    {
+        StillWorld world = new();
+        for (int y = 36; y <= 44; y++)
+        {
+            for (int x = 36; x <= 44; x++)
+            {
+                world.ChunkWorld.LayTile(x, y, new MapTile(
+                    BiomeKind.ShallowWater, WaterDepth.ToElevation(0.03f), 0.5f, 0.5f, false, 0));
+            }
+        }
+
+        Vector2 water = new(40.5f * 32f, 40.5f * 32f);
+        world.StandHero(water);
+        world.Entities.Clear();
+        world.Hold(404);
+        world.LocalFacingDirection = new Vector2(faceX, faceY);
+
+        NameplateLayout layout = LayOut(world, out CameraRig2D camera, frames: 3);
+
+        _ = HeroArt.Library.TryGetRide(404, out CompiledRideArt? boat);
+        RectangleF sail = SailOutline.World(boat!, water, DirectionExtensions.FromVector(world.LocalFacingDirection, Direction8.South));
+        sail.Width.Should().BeGreaterThan(0f);
+        float left = camera.Camera.WorldToScreen(new Vector2(sail.X, sail.Y)).X;
+        float right = camera.Camera.WorldToScreen(new Vector2(sail.X + sail.Width, sail.Y)).X;
+        NameplatePlate plate = layout.Plates.ToArray().Single(static p => p.Id == ulong.MaxValue);
+        float half = MathF.Max(plate.NameRowWidth, plate.Title!.RealmWidth) * 0.5f;
+        (plate.CentreX + half <= left || plate.CentreX - half >= right).Should().BeTrue("the plate touches the sail");
+    }
+
+    [Fact]
+    public void A_hat_lifts_the_plate()
+    {
+        _ = CharacterLookResolver.TryResolve(HeroArt.Library, new StillWorld().Races.Current, default, out CompiledVectorRig? rig, out _);
+        const ushort Helm = 17;
+
+        float bare = HeroOutline.Height(HeroArt.Library, rig, 0);
+        float hatted = HeroOutline.Height(HeroArt.Library, rig, Helm);
+
+        bare.Should().Be(rig!.WorldHeight);
+        hatted.Should().BeGreaterThan(bare + 3f);
+    }
+
+    [Fact]
+    public void Two_ticks_on_one_target_do_not_share_a_place()
+    {
+        CombatTextFeed feed = new();
+        CombatFeedbackEvent poison = new(Vector2.Zero, 7f, false, false, StatusEffectId: 1, IsLocalVictim: true, StatusEffectLevel: 2);
+        CombatFeedbackEvent bleed = poison with { Amount = 3f, StatusEffectId = 2, StatusEffectLevel = 3 };
+
+        feed.Add(in poison, ColorRgba.White);
+        feed.Update(0.05f);
+        feed.Add(in bleed, ColorRgba.White);
+
+        FloatingCombatText first = feed.FromOldest(CombatTextFeed.Capacity - 2);
+        FloatingCombatText second = feed.FromOldest(CombatTextFeed.Capacity - 1);
+        first.Slot.Should().Be(0);
+        second.Slot.Should().Be(1);
+        CombatTextFeed.SlotOffset(second.Slot).Should().Be(new Vector2(16f, -14f));
+        second.Side.Should().Be(1f, "it drifts away from the first");
+        CombatTextFeed.SlotOffset(2).X.Should().Be(-16f);
+        CombatTextFeed.SlotOffset(3).X.Should().Be(32f);
+    }
+
+    [Fact]
+    public void A_number_that_starts_later_takes_the_first_place_again()
+    {
+        CombatTextFeed feed = new();
+        CombatFeedbackEvent hit = new(Vector2.Zero, 7f, false, false, TargetNetworkId: 5UL);
+
+        feed.Add(in hit, ColorRgba.White);
+        feed.Update(0.3f);
+        feed.Add(in hit, ColorRgba.White);
+
+        feed.FromOldest(CombatTextFeed.Capacity - 1).Slot.Should().Be(0);
+    }
+
+    [Fact]
+    public void A_loot_name_has_the_colour_of_its_rarity_and_starts_above_the_icon()
+    {
+        LootLabelStack stack = new();
+        stack.Add(0, new Vector2(100f, 100f), new Vector2(200f, 300f), 60f, (int)ItemRarity.Common);
+        stack.Add(1, new Vector2(104f, 101f), new Vector2(208f, 296f), 90f, (int)ItemRarity.Epic);
+
+        stack.Solve();
+
+        LootLine[] lines = stack.Lines.ToArray();
+        lines.Select(static l => l.Source).Should().Equal(1, 0);
+        lines[0].Bottom.Should().Be(290f, "6 px over the higher icon, the rarest next to the heap");
+        lines[1].Bottom.Should().Be(290f - LootLabelStack.LineStep);
+        LootLabelRenderer.ColorOf(ItemRarity.Common).Should().Be(new ColorRgba(236, 240, 245));
+        LootLabelRenderer.ColorOf(ItemRarity.Uncommon).Should().Be(new ColorRgba(92, 184, 104));
+        LootLabelRenderer.ColorOf(ItemRarity.Rare).Should().Be(new ColorRgba(76, 146, 230));
+        LootLabelRenderer.ColorOf(ItemRarity.Epic).Should().Be(new ColorRgba(176, 104, 226));
+        LootLabelRenderer.ColorOf(ItemRarity.Legendary).Should().Be(new ColorRgba(238, 160, 52));
+    }
+
+    [Fact]
+    public void A_heap_names_four_drops_and_counts_the_rest()
+    {
+        LootLabelStack stack = new();
+        for (int i = 0; i < 7; i++)
+        {
+            stack.Add(i, new Vector2(100f + i, 100f), new Vector2(200f, 300f), 60f, 0);
+        }
+
+        stack.Solve();
+
+        stack.Lines.Length.Should().Be(5);
+        stack.Lines[4].Source.Should().Be(-1);
+        stack.Lines[4].More.Should().Be(3);
+        stack.Lines[4].Bottom.Should().BeLessThan(stack.Lines[3].Bottom);
+    }
+
+    [Fact]
+    public void Names_of_two_heaps_side_by_side_do_not_cross()
+    {
+        LootLabelStack stack = new();
+        stack.Add(0, new Vector2(100f, 100f), new Vector2(200f, 300f), 90f, 0);
+        stack.Add(1, new Vector2(140f, 100f), new Vector2(250f, 300f), 90f, 0);
+
+        stack.Solve();
+
+        MathF.Abs(stack.Lines[0].Bottom - stack.Lines[1].Bottom).Should().BeGreaterThanOrEqualTo(LootLabelStack.LineStep);
+    }
+
+    [Theory]
+    [InlineData(200f, 300f)] // The hero stands south of the thing.
+    [InlineData(200f, 180f)] // The hero stands north of it.
+    [InlineData(150f, 240f)] // The hero stands beside it.
+    public void A_prompt_covers_neither_the_thing_nor_the_hero(float heroX, float heroY)
+    {
+        RectangleF thing = new(188f, 230f, 24f, 40f);
+        RectangleF hero = new(heroX - 11f, heroY - 18f, 22f, 36f);
+        InteractionPrompt prompt = new(InteractionKind.Trade, thing, hero);
+
+        RectangleF placed = prompt.Place(110f, 24f);
+
+        OverlayReserve.Overlap(in placed, in thing).Should().BeFalse();
+        OverlayReserve.Overlap(in placed, in hero).Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_prompt_stands_eight_pixels_under_its_thing_when_nothing_is_there()
+    {
+        InteractionPrompt prompt = new(InteractionKind.Trade, new RectangleF(188f, 230f, 24f, 40f), default);
+
+        prompt.Place(100f, 24f).Should().Be(new RectangleF(150f, 278f, 100f, 24f));
+    }
+
+    [Fact]
+    public void A_crown_over_the_head_fades_though_the_feet_are_outside()
+    {
+        HeroSight sight = new();
+        // The feet are at y 120, far under the crown; only the head reaches into it.
+        RectangleF hero = new(0f, 85f, 22f, 35f);
+        RectangleF crown = new(-20f, 40f, 70f, 50f);
+        byte alpha = 255;
+
+        for (int i = 0; i < 4; i++)
+        {
+            sight.BeginFrame(0.04f, hero);
+            alpha = sight.Over(1UL, in crown);
+        }
+
+        alpha.Should().Be((byte)MathF.Round(HeroSight.Faded * 255f), "160 ms fade it to 35 percent");
+        sight.BeginFrame(0.16f, default);
+        sight.Over(1UL, in crown).Should().Be(255, "it comes back");
+    }
+
+    [Fact]
+    public void A_trunk_fades_only_while_the_feet_are_north_of_its_foot()
+    {
+        HeroSight sight = new();
+        RectangleF trunk = new(0f, 60f, 20f, 60f);
+
+        sight.BeginFrame(0.2f, new RectangleF(0f, 90f, 22f, 35f));
+        sight.Trunk(1UL, in trunk, footY: 120f).Should().Be(255, "the hero stands south of the foot");
+        sight.BeginFrame(0.2f, new RectangleF(0f, 70f, 22f, 35f));
+        sight.Trunk(2UL, in trunk, footY: 120f).Should().BeLessThan(255);
+    }
+
+    [Fact]
+    public void The_crown_of_an_oak_is_boxed_as_it_is_drawn()
+    {
+        MapProp oak = MapProp.Create(MapPropKind.OakTree, 0, 0, 100f, 100f, 24f, true, 0x166534FF, 0x78350FFF);
+
+        RectangleF crown = Carbon.Desktop.VectorArt.Rendering.VectorPropRenderer.CrownBox(in oak, HeroArt.Library);
+
+        crown.Width.Should().BeInRange(30f, 90f);
+        (crown.Y + crown.Height).Should().BeLessThan(oak.GroundFootprintY);
+    }
+
+    private static RemoteEntityView Monster(ulong id, Vector2 position) =>
+        new(id, EntityKind.Monster, "Slime", position, Vector2.Zero, 7f, 5f, 10f, Level: 2);
+
+    private static NameplateLayout LayOut(StillWorld world, out CameraRig2D camera, int frames)
+    {
+        CombatFeedbackTracker feedback = new();
+        camera = new(new Camera2D(1280, 720), false);
+        camera.SnapTo(world.LocalPlayerInterpolatedPosition);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using GameFontSet fonts = new(font);
+        NameplateLayout layout = new();
+        for (int frame = 1; frame <= frames; frame++)
+        {
+            layout.Layout(world, HeroArt.Library, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * Frame, 0f, default, true, null, null, -1, default, false);
+        }
+
+        return layout;
+    }
+}

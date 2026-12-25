@@ -132,7 +132,7 @@ public sealed class InteractionTargetingTests
                 session.Commands.Clear();
                 windows.Opened.Clear();
                 InteractionTarget target = interaction.Refresh();
-                InteractionPrompt? prompt = interaction.BuildPrompt(static p => p);
+                InteractionPrompt? prompt = interaction.BuildPrompt(static p => p, default);
                 bool acted = interaction.TryInteract(windows);
 
                 if (!target.Exists)
@@ -181,7 +181,7 @@ public sealed class InteractionTargetingTests
         InteractionController interaction = new(session);
 
         interaction.Refresh().Exists.Should().BeFalse();
-        interaction.BuildPrompt(static p => p).Should().BeNull();
+        interaction.BuildPrompt(static p => p, default).Should().BeNull();
         RecordingWindows windows = new();
         interaction.TryInteract(windows).Should().BeFalse();
         windows.Opened.Should().BeEmpty();
