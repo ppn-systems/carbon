@@ -310,6 +310,7 @@ internal sealed class ForgeAnvilModalWidget
         bool reduceMotion = false)
     {
         (float ox, float oy) = ComputeOrigin(viewportWidth, viewportHeight);
+        UiWindowFrame.DrawCloseGlyph(batch, GetWindowRect(ox, oy));
         int slot = this.ResolveTargetSlot(world);
         ItemSlot item = this.Item(slot);
         _gear.DrawGeometry(batch, world, art, _slots, ox, oy, animTime, quality);

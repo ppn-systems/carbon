@@ -287,6 +287,7 @@ internal sealed class CraftingModalWidget
         ArgumentNullException.ThrowIfNull(world);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
         this.Refresh(world);
+        UiWindowFrame.DrawCloseGlyph(batch, PlayerModalTabs.WindowRect(in layout));
         UiRowList rows = this.Rows(in layout);
         for (int i = _list.Range.First; i < _list.Range.First + rows.Drawn; i++)
         {

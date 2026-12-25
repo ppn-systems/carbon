@@ -40,6 +40,15 @@ internal sealed class RepairModalWidget
         return RepairLayout.Window(ox, oy).Contains(mouse);
     }
 
+    /// <summary>The geometry pass: the item art, inside a begun batch.</summary>
+    internal void DrawGeometry(in HudWindowFrame frame, RepairWindowState state, in RepairPlan full, ReadOnlySpan<RepairRequirement> requirements)
+    {
+        (float ox, float oy) = RepairLayout.Origin(frame.ViewportWidth, frame.ViewportHeight);
+        UiWindowFrame.DrawCloseGlyph(frame.Geometry, RepairLayout.Window(ox, oy));
+        RepairList.DrawGeometry(frame.Geometry, frame.World, frame.Art, state, _slots, ox, oy, frame.AnimTime, frame.Quality);
+        RepairDetail.DrawGeometry(frame.Geometry, frame.Art, state, in full, requirements, ox, oy, frame.AnimTime, frame.Quality);
+    }
+
     /// <summary>Draws the window in three passes (frames, art, text) and the card of the item under the pointer.</summary>
     public void Render(in HudWindowFrame frame, RepairWindowState state, IWorldEconomyView economy, bool pointerDown)
     {
@@ -82,8 +91,7 @@ internal sealed class RepairModalWidget
         sprites.End();
 
         frame.Geometry.Begin(frame.ScreenProj);
-        RepairList.DrawGeometry(frame.Geometry, frame.World, frame.Art, state, _slots, ox, oy, frame.AnimTime, frame.Quality);
-        RepairDetail.DrawGeometry(frame.Geometry, frame.Art, state, in full, requirements, ox, oy, frame.AnimTime, frame.Quality);
+        this.DrawGeometry(in frame, state, in full, requirements);
         frame.Geometry.End();
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
