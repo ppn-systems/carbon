@@ -12,8 +12,9 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
+using Carbon.Items.Creative;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Modes;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -101,30 +102,24 @@ internal sealed class CreativeModeService : IGameModes
         lock (_gate)
         {
             _singleplayerDefaultGameMode = defaultMode;
-            if (!allowCheats)
+            CreativeChange change = CreativeModeRule.OnChange(allowCheats, defaultMode, requestedMode);
+            if (change.Kind == CreativeChangeKind.Forbidden)
             {
-                if (requestedMode.HasValue && requestedMode.Value != defaultMode)
-                {
-                    return OpStatus.Forbidden;
-                }
+                return OpStatus.Forbidden;
+            }
 
-                bool forceCreative = defaultMode == GameMode.Creative;
+            if (change.Kind == CreativeChangeKind.Apply)
+            {
                 foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
                 {
                     PlayerState state = kvp.Value;
-                    state.IsGodMode = false;
-                    this.ApplyCreativeStateLocked(state, forceCreative, flying: forceCreative && state.IsCreativeFlying);
-                }
+                    if (change.EndsGodMode)
+                    {
+                        state.IsGodMode = false;
+                    }
 
-                return OpStatus.Ok;
-            }
-
-            if (requestedMode.HasValue)
-            {
-                bool targetCreative = requestedMode.Value == GameMode.Creative;
-                foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-                {
-                    this.ApplyCreativeStateLocked(kvp.Value, targetCreative, flying: false);
+                    CreativeStanding standing = change.StandingOf(state.IsCreativeFlying);
+                    this.ApplyCreativeStateLocked(state, standing.Creative, standing.Flying);
                 }
             }
 
@@ -142,42 +137,15 @@ internal sealed class CreativeModeService : IGameModes
 
     public void EnforceEntryGameModeLocked(ulong connectionId, PlayerState state)
     {
-        CharacterTraits saved = state.SourceCharacter.Flags;
-        bool creative;
-        bool flying;
-
-        if (_singleplayerMode)
-        {
-            bool allowCheats = _singleplayerCheatsOverride?.IsSingleplayerAllowCheatsEnabled ?? false;
-            if (!allowCheats)
-            {
-                creative = _singleplayerDefaultGameMode == GameMode.Creative;
-                flying = creative && (saved & CharacterTraits.CreativeFlying) != 0;
-            }
-            else if ((saved & CharacterTraits.StarterLoadoutGranted) == 0 && _singleplayerDefaultGameMode == GameMode.Creative)
-            {
-                creative = true;
-                flying = false;
-            }
-            else
-            {
-                creative = (saved & CharacterTraits.CreativeMode) != 0;
-                flying = creative && (saved & CharacterTraits.CreativeFlying) != 0;
-            }
-        }
-        else if (_roleTracker is not null &&
-                 !_roleTracker.ResolveConnectionRole(connectionId).HasPermission(CommandPermissions.GameMode))
-        {
-            creative = false;
-            flying = false;
-        }
-        else
-        {
-            creative = (saved & CharacterTraits.CreativeMode) != 0;
-            flying = creative && (saved & CharacterTraits.CreativeFlying) != 0;
-        }
-
-        this.ApplyCreativeStateLocked(state, creative, flying);
+        bool roleAllows = _singleplayerMode || _roleTracker is null ||
+            _roleTracker.ResolveConnectionRole(connectionId).HasPermission(CommandPermissions.GameMode);
+        CreativeStanding standing = CreativeModeRule.OnEntry(
+            _singleplayerMode,
+            _singleplayerCheatsOverride?.IsSingleplayerAllowCheatsEnabled ?? false,
+            _singleplayerDefaultGameMode,
+            roleAllows,
+            state.SourceCharacter.Flags);
+        this.ApplyCreativeStateLocked(state, standing.Creative, standing.Flying);
     }
 
     private void ApplyCreativeStateLocked(PlayerState state, bool creative, bool flying)
@@ -227,39 +195,16 @@ internal sealed class CreativeModeService : IGameModes
             _ = _simulation.Entities.RemoveComponent<CreativeModeComponent>(state.Entity);
         }
 
-        Collider2D baseCollider = _simulation.Entities.HasCollider(state.Entity)
-            ? _simulation.Entities.GetCollider(state.Entity) with { Mask = uint.MaxValue }
+        Collider2D current = _simulation.Entities.HasCollider(state.Entity)
+            ? _simulation.Entities.GetCollider(state.Entity)
             : new Collider2D(ColliderKind.Circle, _entityRadius, default, false, _playerLayer, uint.MaxValue);
-        Collider2D targetCollider = effectiveFlying
-            ? CreativeColliders.AsNoClip(baseCollider)
-            : SwimmingColliders.AsSwimmer(baseCollider);
-        _simulation.Entities.SetCollider(state.Entity, targetCollider);
+        _simulation.Entities.SetCollider(state.Entity, CreativeBody.ColliderFor(current, effectiveFlying));
 
         JumpComponent jump = _simulation.Entities.TryGetComponent(state.Entity, out JumpComponent existingJump)
             ? existingJump
             : default;
-        if (effectiveFlying)
+        if (CreativeBody.TryAdjustJump(ref jump, effectiveFlying))
         {
-            if (jump.IsAirborne ||
-                MathF.Abs(jump.VisualHeight - CreativeColliders.FlightVisualHeight) >= 0.01f ||
-                MathF.Abs(jump.PreviousVisualHeight - CreativeColliders.FlightVisualHeight) >= 0.01f)
-            {
-                float currentH = jump.IsAirborne && jump.DurationSeconds > 0f
-                    ? Carbon.Simulation.ECS.Systems.JumpSystem.EvaluateArcHeight(jump.ElapsedSeconds / jump.DurationSeconds, jump.PeakHeight)
-                    : jump.VisualHeight;
-                jump.ElapsedSeconds = 0f;
-                jump.PreviousElapsedSeconds = 0f;
-                jump.DurationSeconds = 0f;
-                jump.CooldownRemaining = 0f;
-                jump.PreviousVisualHeight = MathF.Max(0f, currentH);
-                jump.VisualHeight = CreativeColliders.FlightVisualHeight;
-                _simulation.Entities.SetComponent(state.Entity, in jump);
-            }
-        }
-        else if (!jump.IsAirborne && (jump.VisualHeight != 0f || jump.PreviousVisualHeight != 0f))
-        {
-            jump.PreviousVisualHeight = jump.VisualHeight;
-            jump.VisualHeight = 0f;
             _simulation.Entities.SetComponent(state.Entity, in jump);
         }
 
@@ -295,97 +240,44 @@ internal sealed class CreativeModeService : IGameModes
                 return OpStatus.Forbidden;
             }
 
-            _mutationSlotScratch.Clear();
+            Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
+            state.Inventory.Slots.CopyTo(before);
+            Span<ItemSlot> buffer = stackalloc ItemSlot[state.Inventory.Capacity];
+            InventoryDraft draft = InventoryDraft.Begin(before, buffer);
             switch (operation)
             {
                 case CreativeInventoryOp.ClearBackpack:
-                    for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-                    {
-                        if (!state.Inventory.GetSlot(i).IsEmpty)
-                        {
-                            state.Inventory.SetSlot(i, ItemSlot.Empty);
-                            _mutationSlotScratch.Add(((ushort)i, ItemSlot.Empty));
-                        }
-                    }
+                    CreativeBag.Clear(in draft);
                     break;
 
                 case CreativeInventoryOp.SetSlot:
-                    if (targetSlot >= state.Inventory.Capacity)
+                    if (!CreativeBag.TrySetSlot(_tables.ItemRules, in draft, targetSlot, itemId, quantity))
                     {
                         return OpStatus.Invalid;
                     }
 
-                    if (itemId == 0 || quantity == 0)
-                    {
-                        if (!state.Inventory.GetSlot(targetSlot).IsEmpty)
-                        {
-                            state.Inventory.SetSlot(targetSlot, ItemSlot.Empty);
-                            _mutationSlotScratch.Add((targetSlot, ItemSlot.Empty));
-                        }
-                    }
-                    else
-                    {
-                        if (!_tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? setDef))
-                        {
-                            return OpStatus.Invalid;
-                        }
-
-                        ItemSlot newSlot = BuildCreativeItemSlot(setDef, quantity);
-                        if (!PlayerInventoryLayout.CanAcceptSlotItem(_tables.ItemRules, targetSlot, in newSlot))
-                        {
-                            return OpStatus.Invalid;
-                        }
-
-                        state.Inventory.SetSlot(targetSlot, in newSlot);
-                        _mutationSlotScratch.Add((targetSlot, newSlot));
-                    }
                     break;
 
                 case CreativeInventoryOp.AddToBag:
-                    if (itemId == 0 || !_tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? addDef))
+                    if (!CreativeBag.TryAdd(_tables.ItemRules, in draft, itemId, quantity))
                     {
                         return OpStatus.Invalid;
                     }
 
-                    int maxStack = Math.Max(1, addDef.MaxStackSize);
-                    int remaining = Math.Clamp(quantity, 1, maxStack);
-                    ItemSlot template = BuildCreativeItemSlot(addDef, 1);
-
-                    if (maxStack > 1)
-                    {
-                        for (int i = 0; i < PlayerInventoryLayout.BagLimit && remaining > 0; i++)
-                        {
-                            ItemSlot cur = state.Inventory.GetSlot(i);
-                            if (cur.IsEmpty || cur.ItemId != itemId || cur.Quantity >= maxStack)
-                            {
-                                continue;
-                            }
-
-                            int add = Math.Min(remaining, maxStack - cur.Quantity);
-                            ItemSlot merged = cur with { Quantity = cur.Quantity + add };
-                            state.Inventory.SetSlot(i, in merged);
-                            _mutationSlotScratch.Add(((ushort)i, merged));
-                            remaining -= add;
-                        }
-                    }
-
-                    for (int i = 0; i < PlayerInventoryLayout.BagLimit && remaining > 0; i++)
-                    {
-                        if (!state.Inventory.GetSlot(i).IsEmpty)
-                        {
-                            continue;
-                        }
-
-                        int add = Math.Min(remaining, maxStack);
-                        ItemSlot placed = template with { Quantity = add };
-                        state.Inventory.SetSlot(i, in placed);
-                        _mutationSlotScratch.Add(((ushort)i, placed));
-                        remaining -= add;
-                    }
                     break;
 
                 default:
                     return OpStatus.Invalid;
+            }
+
+            draft.CommitTo(state.Inventory);
+            _mutationSlotScratch.Clear();
+            InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _mutationSlotScratch);
+
+            // A slot that was given a stack is told even when it held the same one.
+            if (operation == CreativeInventoryOp.SetSlot && itemId != 0 && quantity != 0 && _mutationSlotScratch.Count == 0)
+            {
+                _mutationSlotScratch.Add((targetSlot, state.Inventory.GetSlot(targetSlot)));
             }
 
             if (_mutationSlotScratch.Count == 0)
@@ -435,12 +327,5 @@ internal sealed class CreativeModeService : IGameModes
         }
 
         return OpStatus.Ok;
-    }
-
-    private static ItemSlot BuildCreativeItemSlot(ItemArchetype def, int requestedQuantity)
-    {
-        int qty = Math.Clamp(requestedQuantity, 1, Math.Max(1, def.MaxStackSize));
-        float durability = def.MaxDurability > 0f ? def.MaxDurability : 0f;
-        return new ItemSlot(def.Id, qty, Durability: durability, UpgradeLevel: 0, FreshnessSeconds: 0f);
     }
 }
