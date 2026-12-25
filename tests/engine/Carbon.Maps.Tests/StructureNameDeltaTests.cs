@@ -19,7 +19,8 @@ public sealed class StructureNameDeltaTests
         chest.SetSlot(0, new StoredItemSlot(362, 1));
         delta.SetChest(4, 9, chest);
 
-        ChunkDelta loaded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 0UL), currentTick: 0UL);
+        ChunkDelta loaded = ChunkDeltaCodec.Deserialize(
+            ChunkDeltaCodec.Serialize(delta, currentTick: 0UL), currentTick: 0UL, TestStructures.Shipped);
 
         loaded.StructureNameAt(5, 6).Should().Be("farm2");
         loaded.StructureNameAt(6, 5).Should().BeEmpty();
