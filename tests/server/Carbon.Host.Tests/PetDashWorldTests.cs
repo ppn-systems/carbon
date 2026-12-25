@@ -2,10 +2,13 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Pets;
+using Carbon.Application.World.Players;
 using Carbon.Creatures.Pets;
 using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -70,6 +73,23 @@ public sealed class PetDashWorldTests
         {
             most.Should().BeGreaterThan(10f);
         }
+    }
+
+    [Fact]
+    public void MoveLocked_APetRunningAheadAndBack_AllocatesNothing()
+    {
+        PetWorldFixture world = new();
+        world.GivePet();
+        world.Step(PetWorldFixture.TickRate * 2);
+        PetMovement movement = new(world.World.Simulation, world.World.Chunks, PetWorldFixture.TickRate);
+        PlayerState hero = world.Hero;
+        world.World.Simulation.Entities.GetVelocity(hero.Entity).Linear = new Vector2(WalkSpeed, 0f);
+
+        ulong tick = 0;
+        AllocationResult window = AllocationProbe.Measure(1800, warmupIterations: 1800, _ =>
+            movement.MoveLocked(hero.Companion, hero.Entity, Entity.Null, ++tick));
+
+        window.Bytes.Should().Be(0, window.ToString());
     }
 
     // Walks the hero east, or lets them stand, and gives the farthest the pet was east of them (the heel is west) and on how many ticks it was well ahead. After
