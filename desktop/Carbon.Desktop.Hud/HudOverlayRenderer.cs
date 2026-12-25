@@ -577,7 +577,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             Connection: _connection.CardOf(font, viewportWidth),
             ModSync: _modSync.CardOf(font, viewportWidth),
             Target: _target.Card,
-            Instance: tower.IsRunning ? TowerRunWidget.CardOf(in tower) : RiftRunWidget.CardOf(in rift),
+            Instance: RunCardFold.IsFolded(world) ? default : tower.IsRunning ? TowerRunWidget.CardOf(in tower) : RiftRunWidget.CardOf(in rift),
             Defence: DefenceBannerWidget.CardOf(world.LocalDefence),
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),

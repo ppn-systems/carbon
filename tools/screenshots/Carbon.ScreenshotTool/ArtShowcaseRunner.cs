@@ -314,6 +314,7 @@ internal static class ArtShowcaseRunner
                 BossShowcaseSheet.RenderCoreLandBosses(window, geom, sprites, font, art, vfx, ortho, Path.Combine(outputDir, "bosses_showcase_3.bmp"));
             }
 
+            ArrivalFilmSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
             RenderDayNightEliteSheet(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "monsters_day_night_elite.bmp"));
             ActFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));

@@ -3,6 +3,7 @@
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
@@ -60,6 +61,13 @@ internal static class ActTool
         uint itemId = act == PlayerAct.Drink ? heldItemId : 0U;
         return itemId != 0U && art.TryGetItem(itemId, out CompiledItemVectorArt? item) ? (item, itemId) : (null, 0U);
     }
+
+    /// <summary>
+    /// Gets <paramref name="worn"/> with the act's tool in the hand: it is not the weapon of the hotbar and has none of its
+    /// sheen or glow.
+    /// </summary>
+    public static VisualEquipmentLoadout Holding(VisualEquipmentLoadout worn, uint toolId) =>
+        worn with { WeaponId = (ushort)toolId, WeaponUpgradeLevel = 0, WeaponEnchantLines = 0 };
 
     // The head has the tier's colour; an actor whose bag is unknown builds with the wooden one.
     private static string HammerOf(ItemRules rules, uint hammer) =>

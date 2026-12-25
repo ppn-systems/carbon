@@ -165,9 +165,11 @@ public sealed class MonsterThinkingRateWorldTests
     {
         MonsterDefinition definition = s_creatures.Catalog.GetDefinition(0);
         ScaledMonsterStats stats = new MonsterScaling(s_creatures.Spawning).Compute(0f, false, definition);
-        Entity monster = MonsterFactory.Spawn(
-            f.World.Simulation, s_creatures.Catalog, 0, f.World.DefaultSpawnWorldPosition + fromSpawn, in stats,
-            s_creatures.Spawning.MonsterLayer, s_creatures.Spawning.TargetLayerMask, rankOverride: rank);
+        Entity monster = MonsterFactory.Spawn(f.World.Simulation, s_creatures.Catalog,
+            new MonsterBirth(
+                0, f.World.DefaultSpawnWorldPosition + fromSpawn, stats, s_creatures.Spawning.MonsterLayer,
+                s_creatures.Spawning.TargetLayerMask)
+            { Rank = rank });
         f.Step(1);
         return monster;
     }

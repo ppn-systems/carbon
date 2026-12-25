@@ -153,8 +153,8 @@ internal sealed class PetWorldFixture
         Vector2 at = this.Position(this.Hero.Entity) + new Vector2(tiles * 32f, 0f);
         ScaledMonsterStats stats = new MonsterScaling(_creatures.Spawning).Compute(0f, false, _creatures.Catalog.GetDefinition(index));
         Entity monster = MonsterFactory.Spawn(
-            this.World.Simulation, _creatures.Catalog, index, at, in stats,
-            _creatures.Spawning.MonsterLayer, _creatures.Spawning.TargetLayerMask, rankOverride: rank, traits: traits);
+            this.World.Simulation, _creatures.Catalog,
+            new MonsterBirth(index, at, stats, _creatures.Spawning.MonsterLayer, _creatures.Spawning.TargetLayerMask) { Rank = rank, Traits = traits });
         this.Step(1);
 
         // It stands still and harmless to the owner, so only the test decides what happens to it.

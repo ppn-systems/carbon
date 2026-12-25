@@ -111,6 +111,12 @@ internal static class VectorArtCatalogLoader
                 entry.Level,
                 entry.AccentColor,
                 entry.Elite);
+            if (compiled.Arrival is null)
+            {
+                throw new InvalidDataException(
+                    $"Monster rig '{entry.File}' names no arrival (rise, leap, gather or burn) in {Path.Combine(artDirectory, entry.File)}");
+            }
+
             target.SetMonsterRig(entry.ArchetypeId, compiled);
         }
 

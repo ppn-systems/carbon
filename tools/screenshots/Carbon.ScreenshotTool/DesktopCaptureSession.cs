@@ -87,6 +87,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly EquipArmorDriver _equip = new(session);
         private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
         private readonly NoticeCaptureDriver _notices = new(session);
+        private readonly ArrivalCaptureDriver _arrivals = new(session);
         private readonly TravelCaptureDriver _travel = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_TRAVEL"), Environment.GetEnvironmentVariable("CARBON_CAPTURE_FLIGHT_FRAME"));
         private readonly bool _reduceMotion = Environment.GetEnvironmentVariable("CARBON_CAPTURE_REDUCE_MOTION") == "1";
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
@@ -112,6 +113,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             _sample.Update(frame);
             _cast.Update(frame);
             _act.Update(frame);
+            _arrivals.Update(frame);
             _voyage.Update(frame);
             _fishing.Update(frame);
         }
@@ -170,6 +172,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _travel.IsCaptureWaiting(frame) ||
                 _cast.IsCaptureWaiting(frame) ||
                 _act.IsCaptureWaiting(frame) ||
+                _arrivals.IsCaptureWaiting ||
                 _voyage.IsCaptureWaiting(frame) ||
                 _fishing.IsCaptureWaiting(frame) ||
                 _sample.IsCaptureWaiting(frame) ||

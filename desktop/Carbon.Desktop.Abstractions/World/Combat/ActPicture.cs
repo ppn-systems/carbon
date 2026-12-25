@@ -67,4 +67,11 @@ public static class ActPicture
     /// <summary>Gets the contact of the clip an action plays: mending is two quick strokes and lands sooner.</summary>
     public static float ContactFraction(ActionAnimationKind kind, bool mends) =>
         mends && kind == ActionAnimationKind.Hammer ? 0.30f : ContactFraction(kind);
+
+    /// <summary>
+    /// Gets the seconds of a weapon swing another actor's arm is posed by: none while the action is drawn, and none for an
+    /// act that is not shown, which leaves the arm at rest.
+    /// </summary>
+    public static float SwingSeconds(ActionAnimationKind kind, bool shown, float remaining) =>
+        shown || IsAct(kind) ? 0f : remaining;
 }

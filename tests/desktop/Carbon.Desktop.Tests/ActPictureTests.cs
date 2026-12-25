@@ -14,6 +14,8 @@ using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Animation;
 using NSubstitute;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
@@ -148,6 +150,36 @@ public sealed class ActPictureTests
 
         rules.GetBestBuildTool(bag).Should().Be(221U);
         rules.GetBestBuildTool([]).Should().Be(0U);
+    }
+
+    [Fact]
+    public void AnActThatIsNotShown_GivesNoWeaponSwing()
+    {
+        ActPicture.SwingSeconds(ActionAnimationKind.Till, shown: false, 0.3f).Should().Be(0f);
+        ActPicture.SwingSeconds(ActionAnimationKind.SwordSlash, shown: false, 0.3f).Should().Be(0.3f);
+    }
+
+    [Fact]
+    public void TheActsTool_HasNoSheenAndNoGlow()
+    {
+        VisualEquipmentLoadout forged = new(HeadId: 17, WeaponId: 3, WeaponUpgradeLevel: 10, WeaponEnchantLines: 4);
+
+        ActTool.Holding(forged, 0U).Should().Be(new VisualEquipmentLoadout(HeadId: 17));
+    }
+
+    [Fact]
+    public void AMovingRider_KeepsTheSaddleClip()
+    {
+        CompiledVectorRig rig = HeroArt.Rig("base_hero.cvg.json");
+        rig.TryGetAnimation("ride_side", out CompiledVectorAnimation? saddle).Should().BeTrue();
+        string? seat = ActLegs.Seat("ride_side", aboard: false, sailorClip: null);
+
+        (CompiledVectorAnimation? legs, float _) = ActLegs.Of(
+            rig, new ActorAnimationTracker(), 1UL, ActionAnimationKind.Reach, seat, walks: true, new Vector2(120f, 0f), 1f);
+
+        legs.Should().BeSameAs(saddle);
+        ActLegs.Seat(null, aboard: true, sailorClip: null).Should().Be("idle", "a sailor stands");
+        ActLegs.Seat(null, aboard: false, sailorClip: null).Should().BeNull("on foot the legs may walk");
     }
 
     [Fact]
