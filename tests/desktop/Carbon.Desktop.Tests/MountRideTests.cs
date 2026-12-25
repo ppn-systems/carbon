@@ -143,7 +143,7 @@ public sealed class MountRideTests
 
         Error().Should().BeGreaterThan(5f, "the client still rides at the mount's speed");
         using StatusEffectSync sync = Unsaddled();
-        _ = typeof(MultiplayerSession).GetMethod("OnStatusEffectSync", Private)!.Invoke(client, [sync]);
+        client.Feature<StatusEffectSession>().OnStatusEffectSync(sync);
 
         // Every later tick the client receives the position the server had Latency ticks before.
         int corrections = 0;

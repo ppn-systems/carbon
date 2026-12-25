@@ -9,8 +9,10 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Achievements;
 
@@ -18,12 +20,12 @@ namespace Carbon.Desktop.Networking.Achievements;
 /// Client side of achievements and titles (ADR-108): sends intents and keeps what the server pushed. Packets arrive on
 /// the network thread; the HUD reads an immutable view.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class AchievementSession(Func<TcpSession?> tcp) : IAchievementSession
+/// <param name="outbox">Where it sends from.</param>
+internal sealed class AchievementSession(PacketOutbox outbox) : SessionFeature, IAchievementSession
 {
     private const int MaxQueuedBanners = 8;
 
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Lock _gate = new();
     private readonly Dictionary<string, string> _titles = new(StringComparer.OrdinalIgnoreCase);
     private readonly Queue<string> _earned = new();
@@ -135,7 +137,7 @@ public sealed class AchievementSession(Func<TcpSession?> tcp) : IAchievementSess
 
     private void Send(AchievementAction action, string titleId)
     {
-        if (_tcp() is { IsConnected: true } session)
+        if (_outbox.Ready is { IsConnected: true } session)
         {
             _ = SendAsync(session, action, titleId);
         }
@@ -155,4 +157,18 @@ public sealed class AchievementSession(Func<TcpSession?> tcp) : IAchievementSess
             // A dropped connection is reported by the session's own health check.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<SystemNotice>(this.OnNotice));
+        subscriptions.Add(tcp.On<AchievementStatus>(this.OnStatus));
+        subscriptions.Add(tcp.On<PlayerTitleSync>(this.OnTitles));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

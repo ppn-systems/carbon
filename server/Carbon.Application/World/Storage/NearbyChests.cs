@@ -367,7 +367,7 @@ internal sealed class NearbyChests
         chest = null;
         return _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) &&
                delta is not null &&
-               delta.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out chest) &&
+               delta.Contents.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out chest) &&
                chest is not null;
     }
 

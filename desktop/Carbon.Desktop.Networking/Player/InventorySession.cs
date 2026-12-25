@@ -21,6 +21,7 @@ using Carbon.Items.Sockets;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -28,7 +29,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// The local player's bag and hotbar: the server's slots, the published copy the HUD reads, the selected slot, and the
 /// requests that move, drop, split, sort, destroy and craft items. The server decides every one of them.
 /// </summary>
-internal sealed class InventorySession
+internal sealed class InventorySession : SessionFeature
 {
     private const float MinLocalFreshnessSeconds = 0.01f;
     private const int SnapshotTimeoutMs = 5000;
@@ -613,5 +614,12 @@ internal sealed class InventorySession
                 _ = InventorySlotApplier.Apply(pkt, this.Items);
             }
         }
+    }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<InventorySlotChanged>(this.OnSlotChanged));
+        subscriptions.Add(tcp.On<ItemDurabilityAlert>(this.OnDurabilityAlert));
     }
 }

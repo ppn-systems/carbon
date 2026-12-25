@@ -4,8 +4,11 @@ using System;
 using System.Threading;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Generators;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Replication;
 
@@ -14,7 +17,7 @@ namespace Carbon.Desktop.Networking.Replication;
 /// <param name="worldGate">The session's world lock, under which the clock moves.</param>
 /// <param name="farming">Told the weather, which waters the plots.</param>
 /// <param name="online">Whether a world is loaded and the connection is up; without it nothing is known.</param>
-internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, FarmingSession farming, Func<bool> online)
+internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, FarmingSession farming, Func<bool> online) : SessionFeature
 {
     private readonly ServerClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     private readonly Lock _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
@@ -176,4 +179,22 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
         NightEventKind ActiveNightEvent,
         NightEventPhase NightEventPhase,
         byte MoonPhaseOverride);
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
+        subscriptions.Add(tcp.On<WorldEnvironmentSync>(this.OnWorldEnvironmentSync));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Forget();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Forget();
+
+    private void Forget()
+    {
+        lock (worldGate)
+        {
+            this.Reset();
+        }
+    }
 }

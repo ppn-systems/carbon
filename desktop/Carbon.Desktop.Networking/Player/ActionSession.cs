@@ -26,7 +26,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// What the player does with the held item and skills: swings and shots, skill casts, harvesting and picking up loot.
 /// It predicts the pose and refuses what the server would, and the server decides the rest.
 /// </summary>
-internal sealed class ActionSession
+internal sealed class ActionSession : SessionFeature
 {
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
@@ -423,6 +423,21 @@ internal sealed class ActionSession
         lock (_world.Gate)
         {
             return _local.SkillActionLockRemaining > 0.02f;
+        }
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Forget();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Forget();
+
+    private void Forget()
+    {
+        lock (_world.Gate)
+        {
+            _action.Reset();
+            _action.ResetCombo();
         }
     }
 }

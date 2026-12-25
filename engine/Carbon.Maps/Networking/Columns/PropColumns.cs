@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
-using Carbon.Maps.Streaming;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Networking.Columns;
 
@@ -18,9 +18,9 @@ internal sealed class PropColumns
     private bool[] _destroyed = [];
     private byte[] _growthStages = [];
 
-    public void Fill(ChunkDelta delta)
+    public void Fill(PropChanges props)
     {
-        _count = delta.RawPropStates.Count;
+        _count = props.StateEntries.Count;
         if (_indices.Length < _count)
         {
             int capacity = ColumnCapacity.For(_count);
@@ -31,12 +31,12 @@ internal sealed class PropColumns
         }
 
         int i = 0;
-        foreach (KeyValuePair<int, PropDestructibility> prop in delta.RawPropStates)
+        foreach (KeyValuePair<int, PropDestructibility> prop in props.StateEntries)
         {
             _indices[i] = (ushort)prop.Key;
             _durabilities[i] = prop.Value.CurrentDurability;
             _destroyed[i] = prop.Value.IsDestroyed;
-            _growthStages[i] = (byte)delta.GrowthStageAt(prop.Key);
+            _growthStages[i] = (byte)props.GrowthStageAt(prop.Key);
             i++;
         }
     }
@@ -69,7 +69,7 @@ internal sealed class PropColumns
         }
     }
 
-    public static void ReadFrom(MapChunkDelta packet, ChunkDelta delta)
+    public static void ReadFrom(MapChunkDelta packet, PropChanges props)
     {
         ReadOnlySpan<ushort> indices = packet.PropIndices.Span;
         ReadOnlySpan<float> durabilities = packet.PropDurabilities.Span;
@@ -97,7 +97,7 @@ internal sealed class PropColumns
             }
 
             // The client keeps no growth timers or tree types: the server replicates every stage change.
-            delta.SetPropState(x, y, state, 0UL, new TreeGrowth(stage, MapPropKind.None));
+            props.SetPropState(x, y, state, 0UL, new TreeGrowth(stage, MapPropKind.None));
         }
     }
 }

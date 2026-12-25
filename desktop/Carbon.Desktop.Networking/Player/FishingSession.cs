@@ -13,6 +13,8 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -31,7 +33,7 @@ internal sealed class FishingSession(
     Func<Task<OpStatus>> sendReel,
     Action<string> refused,
     Func<ItemSlot[]>? bag = null,
-    Func<uint, int>? maxStack = null)
+    Func<uint, int>? maxStack = null) : SessionFeature
 {
     private const string OutOfReachKey = "fishing.out_of_reach";
     private const string RefusedKey = "fishing.refused";
@@ -160,4 +162,16 @@ internal sealed class FishingSession(
             _refused(key);
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FishingStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.Reset();
 }

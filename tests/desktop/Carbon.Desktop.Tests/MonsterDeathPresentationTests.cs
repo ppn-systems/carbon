@@ -1,18 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using System.Numerics;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Tests;
 
@@ -33,11 +34,11 @@ public sealed class MonsterDeathPresentationTests
         MultiplayerSession session = new(new DesktopOptions());
         using EntitySpawn alive = MonsterSpawn(id: 900, health: 40f, maxHealth: 40f);
         using EntitySpawn killed = MonsterSpawn(id: 901, health: 0f, maxHealth: 40f);
-        session.OnEntitySpawn(alive);
-        session.OnEntitySpawn(killed);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(alive);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(killed);
         using EntityDespawn despawn = new() { NetworkId = 901 };
 
-        session.OnEntityDespawn(despawn);
+        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(1);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -48,10 +49,10 @@ public sealed class MonsterDeathPresentationTests
     {
         MultiplayerSession session = new(new DesktopOptions());
         using EntitySpawn healthy = MonsterSpawn(id: 910, health: 40f, maxHealth: 40f);
-        session.OnEntitySpawn(healthy);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(healthy);
         using EntityDespawn despawn = new() { NetworkId = 910 };
 
-        session.OnEntityDespawn(despawn);
+        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -62,11 +63,11 @@ public sealed class MonsterDeathPresentationTests
     {
         MultiplayerSession session = new(new DesktopOptions());
         using EntitySpawn killed = MonsterSpawn(id: 920, health: 0f, maxHealth: 40f);
-        session.OnEntitySpawn(killed);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(killed);
         using EntityDespawn despawn = new() { NetworkId = 920 };
-        session.OnEntityDespawn(despawn);
+        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
 
-        session.AdvanceRemoteEntityPresentation(1.06f);
+        session.Feature<RemoteEntitySession>().Advance(1.06f);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -101,11 +102,11 @@ public sealed class MonsterDeathPresentationTests
         using EntitySpawn mob = MonsterSpawn(id: 930, health: 40f, maxHealth: 40f);
         mob.PositionX = 240f;
         mob.PositionY = 180f;
-        session.OnEntitySpawn(mob);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(mob);
 
         // Race 1: TCP EntityDespawn arrives before UDP CombatHit(isKilled: true) while client sees full health.
         using EntityDespawn despawn = new() { NetworkId = 930 };
-        session.OnEntityDespawn(despawn);
+        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0, "healthy-looking despawn waits briefly before deciding");
 
         using CombatHit killHit = new()
@@ -117,7 +118,7 @@ public sealed class MonsterDeathPresentationTests
             IsCritical = false,
             IsKilled = true,
         };
-        session.OnCombatHit(killHit);
+        session.Feature<RemoteEntitySession>().OnCombatHit(killHit);
 
         DyingMonsterView[] dying = new DyingMonsterView[32];
         session.CopyDyingMonstersTo(dying).Should().Be(1, "the delayed killing hit recovers the stashed monster for its death collapse");
@@ -138,7 +139,7 @@ public sealed class MonsterDeathPresentationTests
         using EntitySpawn mob = MonsterSpawn(id: 940, health: 40f, maxHealth: 40f);
         mob.PositionX = 320f;
         mob.PositionY = 120f;
-        session.OnEntitySpawn(mob);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(mob);
 
         // Moving monster hit kills it immediately; CombatHit arrives before stale delta & TCP despawn.
         using CombatHit killHit = new()
@@ -150,10 +151,10 @@ public sealed class MonsterDeathPresentationTests
             IsCritical = true,
             IsKilled = true,
         };
-        session.OnCombatHit(killHit);
+        session.Feature<RemoteEntitySession>().OnCombatHit(killHit);
 
         using EntityDespawn despawn = new() { NetworkId = 940UL };
-        session.OnEntityDespawn(despawn);
+        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
 
         DyingMonsterView[] dying = new DyingMonsterView[32];
         session.CopyDyingMonstersTo(dying).Should().Be(1, "monster dies immediately on CombatHit and is not duplicated on Despawn");
@@ -166,11 +167,11 @@ public sealed class MonsterDeathPresentationTests
     {
         MultiplayerSession session = new(new DesktopOptions());
         using EntitySpawn healthy = MonsterSpawn(id: 950, health: 40f, maxHealth: 40f);
-        session.OnEntitySpawn(healthy);
+        session.Feature<RemoteEntitySession>().OnEntitySpawn(healthy);
         using EntityDespawn despawn = new() { NetworkId = 950UL };
-        session.OnEntityDespawn(despawn);
+        session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
 
-        session.AdvanceRemoteEntityPresentation(2.0f);
+        session.Feature<RemoteEntitySession>().Advance(2.0f);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
         await session.DisposeAsync().ConfigureAwait(true);
