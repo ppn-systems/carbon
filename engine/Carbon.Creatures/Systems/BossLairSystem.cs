@@ -119,7 +119,6 @@ public sealed class BossLairSystem : ISimulationSystem
         ReadOnlySpan<Vector2> anchors = _anchors.AsSpan(0, anchorCount);
         ulong now = tick.TickIndex;
         float radius = _lairConfig.ActivationRadius;
-        float radiusSq = radius * radius;
         float cellSize = _lairs.CellSize;
 
         for (int a = 0; a < anchorCount; a++)
@@ -135,7 +134,7 @@ public sealed class BossLairSystem : ISimulationSystem
                 {
                     ref Lair lair = ref this.LairAt(cx, cy);
                     lair.ScanTick = now;
-                    if (lair.Exists && Vector2.DistanceSquared(p, lair.Anchor) <= radiusSq)
+                    if (lair.Exists && this.Wakes(p, lair.Anchor))
                     {
                         lair.LastNearTick = now;
                         lair.Near = true;
@@ -246,10 +245,9 @@ public sealed class BossLairSystem : ISimulationSystem
         }
 
         lair.Anchor = anchor;
-        float radiusSq = _lairConfig.ActivationRadius * _lairConfig.ActivationRadius;
         for (int i = 0; i < anchors.Length; i++)
         {
-            if (Vector2.DistanceSquared(anchors[i], anchor) <= radiusSq)
+            if (this.Wakes(anchors[i], anchor))
             {
                 lair.LastNearTick = lair.ScanTick;
                 return true;
@@ -258,6 +256,10 @@ public sealed class BossLairSystem : ISimulationSystem
 
         return false;
     }
+
+    // Whether a player standing there is near enough to the lair for its boss to rise and stay.
+    private bool Wakes(Vector2 player, Vector2 anchor) =>
+        Vector2.DistanceSquared(player, anchor) <= _lairConfig.ActivationRadius * _lairConfig.ActivationRadius;
 
     // A fight: the boss has a target or lost health since the last scan, and a player stands in its chunk.
     private bool IsFoughtInItsChunk(EntityRegistry entities, ref Lair lair, ReadOnlySpan<Vector2> anchors)
