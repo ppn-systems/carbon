@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
@@ -12,7 +13,6 @@ internal readonly record struct CodexCompendiumLayout(CodexModalLayout Modal)
 {
     public const int Filters = 4;
     public const int Columns = 8;
-    public const int Ingredients = 5;
     public const float CaptionHeight = 20f;
 
     private const float Pitch = ItemCell.Small + ItemCell.Gap;
@@ -67,17 +67,37 @@ internal readonly record struct CodexCompendiumLayout(CodexModalLayout Modal)
         }
     }
 
-    public RectangleF IngredientRect(int index)
+    /// <summary>Gets the area of the materials when <paramref name="sources"/> rows of sources stand below them.</summary>
+    public RectangleF IngredientBounds(int sources, bool scrolls)
     {
         RectangleF column = this.UsesColumn;
-        return new RectangleF(column.X, column.Y + (CaptionHeight * 2f) + (index * ItemRow.Pitch), column.Width, ItemRow.Height);
+        float top = column.Y + (CaptionHeight * 2f);
+        float below = sources > 0 ? UiMetrics.CardInset + CaptionHeight + (sources * ItemRow.CompactPitch) : 0f;
+        float width = column.Width - (scrolls ? UiScrollBar.Width + UiMetrics.Space1 : 0f);
+        return new RectangleF(column.X, top, width, Math.Max(0f, column.Bottom - below - top));
     }
 
-    /// <summary>Gets the row of source <paramref name="index"/> under a recipe of <paramref name="ingredients"/> rows.</summary>
-    public RectangleF SourceRect(int ingredients, int index)
+    /// <summary>Sizes <paramref name="range"/> for <paramref name="ingredients"/> materials over <paramref name="sources"/> sources.</summary>
+    public void FitIngredients(ScrollRange range, int ingredients, int sources) => range.Resize(
+        ingredients,
+        Math.Max(1, UiRowList.Fitting(this.IngredientBounds(sources, scrolls: false).Height, ItemRow.Height, ItemRow.Pitch)));
+
+    public UiRowList IngredientRows(ScrollRange range, int sources) =>
+        new(this.IngredientBounds(sources, range.IsScrollable), ItemRow.Height, ItemRow.Pitch, range);
+
+    public RectangleF IngredientTrack(ScrollRange range, int sources)
+    {
+        RectangleF bounds = this.IngredientBounds(sources, scrolls: true);
+        return new RectangleF(bounds.Right + UiMetrics.Space1, bounds.Y, UiScrollBar.Width, (range.Visible * ItemRow.Pitch) - (ItemRow.Pitch - ItemRow.Height));
+    }
+
+    /// <summary>Gets the row of source <paramref name="index"/> under <paramref name="rows"/> visible materials.</summary>
+    public RectangleF SourceRect(int rows, int index)
     {
         RectangleF column = this.UsesColumn;
-        float top = ingredients > 0 ? this.IngredientRect(ingredients - 1).Bottom + UiMetrics.CardInset : column.Y;
+        float top = rows > 0
+            ? this.IngredientBounds(sources: 0, scrolls: false).Y + ((rows - 1) * ItemRow.Pitch) + ItemRow.Height + UiMetrics.CardInset
+            : column.Y;
         return new RectangleF(column.X, top + CaptionHeight + (index * ItemRow.CompactPitch), column.Width, ItemRow.CompactHeight);
     }
 }

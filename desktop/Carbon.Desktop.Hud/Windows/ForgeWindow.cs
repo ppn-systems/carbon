@@ -34,12 +34,13 @@ public sealed class ForgeWindow : HudWindow
 
     internal void Step(float frameDt, IWorldReadModel world)
     {
-        if (!_surface.State.ShowForgeModal)
+        bool open = _surface.State.ShowForgeModal;
+        if (!open)
         {
             _widget.Forget();
         }
 
-        _widget.Update(frameDt, world);
+        _widget.Update(frameDt, world, open);
     }
 
     internal override void Render(in HudWindowFrame f)

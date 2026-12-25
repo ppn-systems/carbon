@@ -7,11 +7,11 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>The letters of the typed line: composing, the limit, deleting by grapheme.</summary>
+/// <summary>The letters of the typed line: composing, the limit, deleting by grapheme at the end.</summary>
 public sealed class ChatDraftTests
 {
     [Fact]
-    public void Append_VietnameseCombiningMarks_ComposeIntoPrecomposedLetters()
+    public void Insert_VietnameseCombiningMarks_ComposeIntoPrecomposedLetters()
     {
         ChatDraft draft = new();
 
@@ -21,11 +21,11 @@ public sealed class ChatDraftTests
     }
 
     [Fact]
-    public void Append_IgnoresControlCharacters_AndStopsAtTheLimit()
+    public void Insert_IgnoresControlCharacters_AndStopsAtTheLimit()
     {
         ChatDraft draft = new();
-        draft.Append('\r').Should().BeFalse();
-        draft.Append('\u0008').Should().BeFalse();
+        draft.Insert('\r').Should().BeFalse();
+        draft.Insert('\u0008').Should().BeFalse();
 
         Type(draft, new string('x', ChatLimits.MaxTextLength + 10));
 
@@ -34,17 +34,17 @@ public sealed class ChatDraftTests
     }
 
     [Fact]
-    public void RemoveLast_RemovesAWholeLetterWithItsMarks_OrASurrogatePair()
+    public void EraseBefore_RemovesAWholeLetterWithItsMarks_OrASurrogatePair()
     {
         ChatDraft draft = new();
         Type(draft, "ab\uD83D\uDE00");
 
-        draft.RemoveLast().Should().BeTrue();
+        draft.EraseBefore().Should().BeTrue();
         draft.Text.Should().Be("ab");
-        draft.RemoveLast().Should().BeTrue();
+        draft.EraseBefore().Should().BeTrue();
         draft.Text.Should().Be("a");
-        draft.RemoveLast().Should().BeTrue();
-        draft.RemoveLast().Should().BeFalse();
+        draft.EraseBefore().Should().BeTrue();
+        draft.EraseBefore().Should().BeFalse();
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class ChatDraftTests
     {
         foreach (char c in text)
         {
-            _ = draft.Append(c);
+            _ = draft.Insert(c);
         }
     }
 }

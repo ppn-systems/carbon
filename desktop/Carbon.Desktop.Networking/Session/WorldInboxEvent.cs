@@ -39,6 +39,8 @@ internal readonly struct WorldInboxEvent
 
     public bool IsDamaged { get; init; }
 
+    public bool NoRoof { get; init; }
+
     /// <summary>Gets whether the delta answers a structure push, so only what it changed is baked again.</summary>
     public bool IsStructureRefresh { get; init; }
 
@@ -120,7 +122,7 @@ internal readonly struct WorldInboxEvent
             GrowthStage = growthStage,
         };
 
-    public static WorldInboxEvent ForStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false) =>
+    public static WorldInboxEvent ForStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false, bool noRoof = false) =>
         new()
         {
             Kind = WorldInboxEventKind.MapStructureChanged,
@@ -129,6 +131,7 @@ internal readonly struct WorldInboxEvent
             StructureType = structureType,
             DoorState = doorState,
             IsDamaged = isDamaged,
+            NoRoof = noRoof,
         };
 
     public static WorldInboxEvent ForConstructionMarker(ConstructionMarker marker) =>

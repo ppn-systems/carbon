@@ -209,8 +209,8 @@ public sealed class MonsterFightWorldTests
         {
             ushort index = _content.Catalog.GetIndex(id);
             ScaledMonsterStats stats = this.World.Creatures.Spawner.Scaling.Compute(0f, isNight: false, _content.Catalog.GetDefinition(index));
-            Entity monster = MonsterFactory.Spawn(
-                this.World.Simulation, _content.Catalog, index, position, in stats, _content.Spawning.MonsterLayer, _content.Spawning.TargetLayerMask);
+            Entity monster = MonsterFactory.Spawn(this.World.Simulation, _content.Catalog,
+                new MonsterBirth(index, position, stats, _content.Spawning.MonsterLayer, _content.Spawning.TargetLayerMask));
             this.World.StepFixedTick();
             return monster;
         }

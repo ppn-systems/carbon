@@ -74,7 +74,7 @@ public sealed class ConstructionPhase2BuildTests
                 TileSize,
                 ReadOnlySpan<DoorActor>.Empty,
                 static (_, _) => false,
-                static (_, _, _) => { });
+                static (_, _) => { });
         }
 
         world.Chunks.Buildings.TryGetStructure(doorTx, doorTy, out StructureTile stillHeld).Should().BeTrue();
@@ -93,7 +93,7 @@ public sealed class ConstructionPhase2BuildTests
             TileSize,
             nearby,
             static (_, _) => false,
-            static (_, _, _) => { });
+            static (_, _) => { });
         world.Chunks.Buildings.TryGetStructure(autoDoorTx, autoDoorTy, out StructureTile autoOpened).Should().BeTrue();
         autoOpened.DoorState.Should().Be(DoorState.Open);
 
@@ -107,7 +107,7 @@ public sealed class ConstructionPhase2BuildTests
                 TileSize,
                 ReadOnlySpan<DoorActor>.Empty,
                 static (_, _) => false,
-                static (_, _, _) => { });
+                static (_, _) => { });
         }
 
         world.Chunks.Buildings.TryGetStructure(autoDoorTx, autoDoorTy, out StructureTile autoClosed).Should().BeTrue();
@@ -122,7 +122,7 @@ public sealed class ConstructionPhase2BuildTests
             TileSize,
             nearby,
             static (_, _) => false,
-            static (_, _, _) => { },
+            static (_, _) => { },
             isHostileNearDoor: (x, y) => x == autoDoorTx && y == autoDoorTy);
         world.Chunks.Buildings.TryGetStructure(autoDoorTx, autoDoorTy, out StructureTile guardedClosed).Should().BeTrue();
         guardedClosed.DoorState.Should().Be(DoorState.Closed);

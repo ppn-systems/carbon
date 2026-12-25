@@ -32,8 +32,8 @@ internal interface ICodexPage
 
     void HandleClick(Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world);
 
-    /// <summary>Moves the page's list; a positive count shows later rows.</summary>
-    void Scroll(int rows, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world);
+    /// <summary>Moves what the wheel is over at <paramref name="point"/>; a positive count shows later rows.</summary>
+    void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world);
 
     /// <summary>Follows a held scroll bar.</summary>
     void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state)

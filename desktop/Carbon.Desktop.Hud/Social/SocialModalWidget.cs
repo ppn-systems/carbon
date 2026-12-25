@@ -97,7 +97,13 @@ internal sealed class SocialModalWidget(SocialModalState state)
         return _answer;
     }
 
-    public void Update(ISocialSession social, string selfName, float frameDt, IChatSession? chatSession = null, long balance = 0L)
+    public void Update(
+        ISocialSession social,
+        ChatPanelState chat,
+        string selfName,
+        float frameDt,
+        IChatSession? chatSession = null,
+        long balance = 0L)
     {
         ArgumentNullException.ThrowIfNull(social);
         _social = social;
@@ -107,6 +113,11 @@ internal sealed class SocialModalWidget(SocialModalState state)
         _nowUtc = DateTimeOffset.UtcNow;
         _time += frameDt;
         _state.Step(frameDt);
+        if (_state.IsOpen)
+        {
+            this.Sync();
+            this.Page(social.Snapshot).Observe(this.Frame(social, chat));
+        }
 
         if (!social.Snapshot.InGuild && _state.DirectoryRefreshPending)
         {
@@ -379,7 +390,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
     };
 
     private SocialFrame Frame(ISocialSession social, ChatPanelState chat) =>
-        new(social, _state, chat, _pointer, _chatSession, _selfName, _balance, _nowUtc);
+        new(social, _state, chat, _pointer, _chatSession, _selfName, _balance, _nowUtc, _time);
 
     private void DrawTabLabels(SpriteBatch spriteBatch, BitmapFont font, in RectangleF window, SocialSnapshot snapshot, int invites)
     {

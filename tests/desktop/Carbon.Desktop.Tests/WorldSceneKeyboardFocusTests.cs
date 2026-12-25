@@ -71,6 +71,7 @@ public sealed partial class WorldGameplaySceneInputTests
         ItemSlot[] slots = new ItemSlot[27];
         slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 9);
         _session.Storage.Active.Returns(new ChestView((int)(_player.X / _world.TileSize), (int)(_player.Y / _world.TileSize), 27, slots));
+        _session.Items.Returns(new SyncedItemCatalog());
         this.Frame();
         RectangleF cell = ChestLayout.For(1280, 720, 27).SlotRect(0);
         Vector2 at = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));

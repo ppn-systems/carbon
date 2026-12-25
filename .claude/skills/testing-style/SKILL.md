@@ -34,6 +34,7 @@ Tests mirror the source layers; put a test in the project that matches the code.
 ## Budgets and guards
 
 - Allocation tests count in Release only. Never loosen a budget to get green.
+- Allocated bytes are read only through `tests/shared/AllocationProbe.cs` (`Measure`, or `Start`/`Stop` for work that cannot be repeated), after a warm-up that reaches steady state.
 - Before you delete or loosen a test, name the rule it protects. If the rule stands, show that the replacement fails when the rule is broken.
 - Allowlists only shrink.
 - A guard that scans source proves that it finds a violation.
