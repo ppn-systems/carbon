@@ -438,12 +438,12 @@ public sealed class MapMutationApplierTests
         _ = server.GetOrCreateChunk(0, 0);
         if (_world.TryGetDelta(0, 0, out ChunkDelta? held) && held is not null)
         {
-            _ = server.ImportDelta(ChunkDelta.Deserialize(held.Serialize(0UL), 0UL));
+            _ = server.ImportDelta(ChunkDelta.Deserialize(held.Serialize(0UL), 0UL, StructureCatalog.LoadEmbedded()));
         }
 
         change(server);
         server.TryGetDelta(0, 0, out ChunkDelta? delta).Should().BeTrue();
-        return ChunkDelta.Deserialize(delta!.Serialize(0UL), 0UL);
+        return ChunkDelta.Deserialize(delta!.Serialize(0UL), 0UL, StructureCatalog.LoadEmbedded());
     }
 
     private Dictionary<(int, int), VertexColor[]> BakeAround()

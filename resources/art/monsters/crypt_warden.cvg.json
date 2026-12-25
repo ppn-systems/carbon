@@ -30,7 +30,8 @@
     "cloakTrim": "#134E4A",
     "soul": "#2DD4BF",
     "soulCore": "#CCFBF1",
-    "blade": "#94A3B8"
+    "blade": "#94A3B8",
+    "eye": "#2DD4BF"
   },
   "shapes": [
     { "kind": "ellipse", "bone": "root", "facing": "any", "x": 0.0, "y": 0.3, "rx": 10.5, "ry": 3.4, "color": "#0A0E1782" },
@@ -43,12 +44,22 @@
     { "kind": "capsule", "bone": "legRight", "facing": "any", "x": 2.8, "y": -9.8, "x2": 3.2, "y2": -1.4, "thickness": 3.0, "color": "$armorDark", "outlineColor": "$outline", "outlineThickness": 1.0 },
     { "kind": "rect", "bone": "legRight", "facing": "any", "x": 1.2, "y": -7.2, "w": 3.4, "h": 3.8, "color": "$armor", "outlineColor": "$outline", "outlineThickness": 0.8 },
     { "kind": "rect", "bone": "legRight", "facing": "any", "x": 1.2, "y": -2.0, "w": 3.8, "h": 2.2, "color": "$armorHi", "outlineColor": "$outline", "outlineThickness": 0.8 },
+    { "kind": "polygon", "bone": "body", "facing": "any", "points": [[-9.5, -20.0], [-12.0, -28.0], [-5.5, -19.0]], "color": "$bone", "outlineColor": "$outline", "outlineThickness": 1.1, "tag": "rage" },
+    { "kind": "polygon", "bone": "body", "facing": "any", "points": [[5.5, -20.0], [12.0, -28.0], [9.5, -19.0]], "color": "$bone", "outlineColor": "$outline", "outlineThickness": 1.1, "tag": "rage" },
     { "kind": "polygon", "bone": "body", "facing": "any", "points": [[-5.8, -20.0], [5.8, -20.0], [4.4, -10.5], [-4.4, -10.5]], "color": "$armor", "outlineColor": "$outline", "outlineThickness": 1.0 },
     { "kind": "polygon", "bone": "body", "facing": "any", "points": [[-4.6, -19.0], [4.6, -19.0], [3.4, -12.5], [-3.4, -12.5]], "color": "$armorDark" },
     { "kind": "rect", "bone": "body", "facing": "any", "x": -4.8, "y": -11.6, "w": 9.6, "h": 2.0, "color": "$cloakTrim", "outlineColor": "$outline", "outlineThickness": 0.8 },
     { "kind": "rect", "bone": "body", "facing": "any", "x": -1.2, "y": -12.0, "w": 2.4, "h": 2.6, "color": "$soul" },
     { "kind": "ellipse", "bone": "body", "facing": "any", "x": 0.0, "y": -15.6, "rx": 2.2, "ry": 2.5, "color": "$soul" },
     { "kind": "ellipse", "bone": "body", "facing": "any", "x": 0.0, "y": -15.6, "rx": 1.0, "ry": 1.2, "color": "$soulCore" },
+    { "kind": "line", "bone": "body", "facing": "notNorth", "x": -4.5, "y": -19.0, "x2": -2.0, "y2": -16.0, "thickness": 1.1, "color": "$soul", "tag": "phase2" },
+    { "kind": "line", "bone": "body", "facing": "notNorth", "x": -2.0, "y": -16.0, "x2": -4.0, "y2": -13.0, "thickness": 1.1, "color": "$soul", "tag": "phase2" },
+    { "kind": "line", "bone": "body", "facing": "notNorth", "x": 4.5, "y": -14.0, "x2": 2.0, "y2": -13.0, "thickness": 1.1, "color": "$soul", "tag": "phase2" },
+    { "kind": "line", "bone": "body", "facing": "notNorth", "x": 2.0, "y": -13.0, "x2": 3.0, "y2": -10.5, "thickness": 1.1, "color": "$soul", "tag": "phase2" },
+    { "kind": "line", "bone": "body", "facing": "notNorth", "x": -2.0, "y": -16.0, "x2": 1.0, "y2": -15.0, "thickness": 1.1, "color": "$soulCore", "tag": "rage" },
+    { "kind": "line", "bone": "body", "facing": "notNorth", "x": 1.0, "y": -15.0, "x2": 0.0, "y2": -11.0, "thickness": 1.1, "color": "$soulCore", "tag": "rage" },
+    { "kind": "line", "bone": "body", "facing": "notNorth", "x": 4.5, "y": -19.0, "x2": 2.0, "y2": -17.0, "thickness": 1.1, "color": "$soulCore", "tag": "rage" },
+    { "kind": "line", "bone": "body", "facing": "notNorth", "x": 2.0, "y": -17.0, "x2": 3.5, "y2": -15.0, "thickness": 1.1, "color": "$soulCore", "tag": "rage" },
     { "kind": "capsule", "bone": "armBack", "facing": "any", "x": -5.6, "y": -18.5, "x2": -7.6, "y2": -11.2, "thickness": 2.6, "color": "$armorDark", "outlineColor": "$outline", "outlineThickness": 0.9 },
     { "kind": "ellipse", "bone": "armBack", "facing": "any", "x": -6.0, "y": -19.0, "rx": 3.0, "ry": 2.2, "color": "$armorHi", "outlineColor": "$outline", "outlineThickness": 0.9 },
     { "kind": "rect", "bone": "armBack", "facing": "any", "x": -8.8, "y": -12.2, "w": 2.6, "h": 2.8, "color": "$armor", "outlineColor": "$outline", "outlineThickness": 0.8 },
@@ -70,5 +81,9 @@
     { "kind": "ellipse", "bone": "aura", "facing": "any", "x": 0.0, "y": -22.0, "rx": 11.0, "ry": 13.5, "color": "#2DD4BF18" },
     { "kind": "circle", "bone": "aura", "facing": "any", "x": -6.5, "y": -24.0, "r": 1.1, "color": "$soulCore" }
   ],
+  "phasePalettes": {
+    "phase2": { "eye": "#FFB020", "soul": "#FFB020", "soulCore": "#FFE0A0" },
+    "rage": { "eye": "#FF3B30", "soul": "#FF3B30", "soulCore": "#FFD5A0" }
+  },
   "animationsFrom": "death_knight.cvg.json"
 }

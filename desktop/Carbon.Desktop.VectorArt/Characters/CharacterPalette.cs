@@ -28,8 +28,8 @@ public readonly record struct CharacterPalette(
     public static CharacterPalette Default { get; } = new(
         new ColorRgba(245, 198, 165, 255),
         new ColorRgba(212, 155, 120, 255),
-        new ColorRgba(28, 32, 46, 255),
-        new ColorRgba(68, 76, 102, 255),
+        new ColorRgba(43, 47, 69, 255),
+        new ColorRgba(90, 100, 136, 255),
         new ColorRgba(30, 58, 138, 255),
         0,
         0);

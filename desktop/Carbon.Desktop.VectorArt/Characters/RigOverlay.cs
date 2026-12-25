@@ -6,11 +6,11 @@ using Carbon.Desktop.VectorArt.Rendering;
 namespace Carbon.Desktop.VectorArt.Characters;
 
 /// <summary>
-/// Presentational overlays drawn on a monster rig by <see cref="VectorRigRenderer.DrawEntityRig"/>. They are painted
-/// geometry on the rig only; they never add scene lights.
+/// Presentational overlays on a monster rig drawn by <see cref="VectorRigRenderer.DrawEntityRig"/>. They are painted
+/// geometry and palette swaps on the rig only; they never add scene lights.
 /// </summary>
 [Flags]
-public enum RigOverlay : byte
+public enum RigOverlay : ushort
 {
     /// <summary>No overlay.</summary>
     None = 0,
@@ -18,18 +18,33 @@ public enum RigOverlay : byte
     /// <summary>Night empowerment: glowing eyes and a faint body aura.</summary>
     NightGlow = 1,
 
-    /// <summary>Elite variant: a gold crown pip above the head.</summary>
+    /// <summary>A gold crown above the head (elite ranks, elite rigs and bosses).</summary>
     EliteCrown = 2,
 
-    /// <summary>Enraged boss (<see cref="Carbon.Contracts.Entities.BossEnrage"/>): a pulsing crimson aura with flame tongues and rising embers.</summary>
-    EnrageAura = 4,
+    /// <summary>Enraged (<see cref="Carbon.Contracts.Entities.BossEnrage"/>): the rage palette and tags, and flames at the feet.</summary>
+    Rage = 4,
 
-    /// <summary>Boss phase 1 (above 70% health): a cold violet aura.</summary>
-    BossPhaseOne = 8,
-
-    /// <summary>Boss phase 2 (70% down to the enrage threshold): an amber aura.</summary>
-    BossPhaseTwo = 16,
+    /// <summary>Boss phase 2 (70% down to the enrage threshold): the phase 2 palette and tags.</summary>
+    BossPhaseTwo = 8,
 
     /// <summary>Hostile monster: glowing eyes at any hour (the night overlay already adds them after dark).</summary>
-    HostileEyes = 32,
+    HostileEyes = 16,
+
+    /// <summary>Veteran rank: the outline takes the veteran colour.</summary>
+    Veteran = 32,
+
+    /// <summary>Elite rank: the outline takes the elite colour.</summary>
+    Elite = 64,
+
+    /// <summary>Champion rank: the outline colour and two horns.</summary>
+    Champion = 128,
+
+    /// <summary>Mythic rank: the outline colour and a ring of shards.</summary>
+    Mythic = 256,
+
+    /// <summary>Reduced motion or reduced flashes: flames, shards and the crown stand still.</summary>
+    Still = 512,
+
+    /// <summary>A corpse: it keeps its palette and shapes, and nothing burns.</summary>
+    Fallen = 1024,
 }

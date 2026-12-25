@@ -17,6 +17,9 @@ public interface ILocalizer
     /// <summary>Gets the active locale entry (code, native name and font stack).</summary>
     LocaleInfo Locale { get; }
 
+    /// <summary>Gets the face of the game's name, which no language changes; <see langword="null"/> without resources.</summary>
+    LocaleFontFace? Wordmark { get; }
+
     /// <summary>Gets the selectable locales in display order.</summary>
     IReadOnlyList<LocaleInfo> Locales { get; }
 

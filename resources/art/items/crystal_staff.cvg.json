@@ -5,6 +5,7 @@
   "displayName": "Crystal Staff",
   "tier": 3,
   "categoryLabel": "Archmage Staff",
+  "heldRest": "staff",
   "accentColor": "#C084FC",
   "gripX": -2.5,
   "gripY": 2.5,

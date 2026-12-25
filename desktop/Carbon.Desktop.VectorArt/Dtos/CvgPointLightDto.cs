@@ -11,4 +11,10 @@ internal sealed class CvgPointLightDto
     public string Color { get; set; } = "#FFFFFF";
     public float Intensity { get; set; } = 0.7f;
     public bool RareOnly { get; set; }
+
+    /// <summary>Seconds of one slow swell and fade of a creature's light; 0 for a steady one.</summary>
+    public float BreathSeconds { get; set; }
+
+    /// <summary>What a creature's light is multiplied by through its attack wind-up.</summary>
+    public float WindupScale { get; set; } = 1f;
 }

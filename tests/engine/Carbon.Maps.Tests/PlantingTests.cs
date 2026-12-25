@@ -101,7 +101,7 @@ public sealed class PlantingTests
         Assert.True(source.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
 
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
-        world.ImportDelta(ChunkDelta.Deserialize(delta!.Serialize(currentTick: 0UL), currentTick: 0UL));
+        world.ImportDelta(ChunkDelta.Deserialize(delta!.Serialize(currentTick: 0UL), currentTick: 0UL, TestStructures.Shipped));
 
         Assert.True(world.TryGetPropAt(x, y, out MapProp reloaded));
         Assert.Equal(sapling, reloaded);
@@ -121,7 +121,7 @@ public sealed class PlantingTests
         using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
 
         ChunkWorld2D client = new(new ProceduralWorldGenerator(Seed));
-        client.ImportDelta(ChunkDeltaPacketMapper.FromPacket(received));
+        client.ImportDelta(ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped));
 
         Assert.True(client.TryGetPropAt(x, y, out MapProp seen));
         Assert.Equal(sapling.Type, seen.Type);

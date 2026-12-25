@@ -5,10 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Props;
@@ -28,19 +26,21 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     private readonly List<CombatFeedbackEvent> _combatScratch = new(16);
     private readonly List<PropImpactEvent> _propImpactScratch = new(16);
     private readonly List<ItemBreakEvent> _itemBreakScratch = new(4);
-    private readonly List<FloatingCombatText> _floatingTexts = new(32);
+    private readonly CombatTextFeed _texts = new();
     private readonly Dictionary<long, PropHitState> _propHits = new(32);
     private readonly List<long> _expiredPropHits = new(16);
     private readonly Dictionary<ulong, float> _entityGhostRatios = new(64);
     private readonly List<ulong> _ghostRemoveScratch = new(16);
     private readonly DebrisParticleEmitter _debris = new();
-    private readonly StatusLevelLabels _levels = new();
     private readonly VitalsDisplayState _vitals = new();
     private ulong _engagedTargetId;
     private float _engagedTargetTimer;
 
-    /// <summary>Gets active floating combat text items for screen-space rendering.</summary>
-    internal IReadOnlyList<FloatingCombatText> FloatingTexts => _floatingTexts;
+    /// <summary>Gets the floating combat texts for screen-space rendering.</summary>
+    internal CombatTextFeed Texts => _texts;
+
+    /// <summary>Gets where the pointer aimed at in the last update, so the plates know what is hovered.</summary>
+    internal Vector2? AimedWorldPosition { get; private set; }
 
     /// <summary>Gets how many debris and shatter particles are alive (tests and diagnostics).</summary>
     internal int LiveParticleCount => _debris.LiveParticleCount;
@@ -57,6 +57,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(terrain);
 
+        this.AimedWorldPosition = aimedWorldPos;
         if (_engagedTargetTimer > 0f)
         {
             _engagedTargetTimer = MathF.Max(0f, _engagedTargetTimer - frameDt);
@@ -120,87 +121,17 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
 
         _combatScratch.Clear();
         combat.DrainCombatEvents(_combatScratch);
-        int recentXpCount = 0;
-        for (int i = 0; i < _floatingTexts.Count; i++)
-        {
-            if (_floatingTexts[i].RemainingSeconds > 0.65f &&
-                _floatingTexts[i].Color.Equals(UiPalette.CombatXp))
-            {
-                recentXpCount++;
-            }
-        }
-
+        _texts.Update(frameDt);
         for (int i = 0; i < _combatScratch.Count; i++)
         {
             CombatFeedbackEvent ev = _combatScratch[i];
-            string text = ComposeText(ev, _levels);
             ColorRgba color = ev.StatusEffectId != 0 && !ev.IsHeal
                 ? StatusEffectTints.ForEffect(combat.StatusEffectDefinitions, ev.StatusEffectId)
-                : ColorFor(in ev);
-            float scale = ev.IsCritical || ev.IsHeal ? 1.25f : ev.StatusEffectId != 0 ? 0.9f : 1.0f;
-            float yOffset = ev.IsCritical ? -38f : -34f;
-            float xOffset = 0f;
-            if (color.Equals(UiPalette.CombatXp))
-            {
-                int slot = recentXpCount % 4;
-                xOffset = slot == 0 ? 0f : (slot % 2 == 1 ? 14f : -12f);
-                yOffset -= slot * 12f;
-                recentXpCount++;
-            }
-
-            _floatingTexts.Add(new FloatingCombatText(ev.WorldPosition + new Vector2(xOffset, yOffset), text, color, scale, 0.95f));
-        }
-
-        for (int i = _floatingTexts.Count - 1; i >= 0; i--)
-        {
-            FloatingCombatText ft = _floatingTexts[i];
-            float nextLife = ft.RemainingSeconds - frameDt;
-            if (nextLife <= 0f)
-            {
-                _floatingTexts.RemoveAt(i);
-            }
-            else
-            {
-                _floatingTexts[i] = ft with
-                {
-                    Position = ft.Position + new Vector2(0f, -26f * frameDt),
-                    RemainingSeconds = nextLife,
-                };
-            }
+                : CombatTextFeed.ColorFor(in ev);
+            _texts.Add(in ev, color);
         }
 
         this.UpdateRemoteGhostRatios(terrain.RemoteEntities, frameDt, aimedWorldPos);
-    }
-
-    /// <summary>
-    /// The colour of a floating combat number or label that is not a status effect pulse: experience, word labels, heals,
-    /// critical hits and plain damage, from the <see cref="UiPalette"/> combat tokens.
-    /// </summary>
-    internal static ColorRgba ColorFor(in CombatFeedbackEvent ev)
-    {
-        bool isXpPopup = ev.IsExperience ||
-                         (ev.Label is not null && ev.Label.StartsWith('+') && ev.Label.EndsWith(" XP", StringComparison.Ordinal));
-        return isXpPopup ? UiPalette.CombatXp
-            : ev.Label is not null && !ev.IsHeal ? UiPalette.CombatLabel
-            : ev.IsHeal ? UiPalette.CombatHeal
-            : ev.IsCritical ? UiPalette.CombatCritical
-            : UiPalette.CombatDamage;
-    }
-
-    /// <summary>
-    /// The floating text of a combat event: its label, or the signed amount. A pulse from a status effect of level II or
-    /// higher adds the level numeral ("-3 II"), so a stronger poison reads as stronger (ADR-036 D4).
-    /// </summary>
-    internal static string ComposeText(in CombatFeedbackEvent ev, StatusLevelLabels levels)
-    {
-        if (ev.Label is not null)
-        {
-            return ev.Label;
-        }
-
-        int amount = (int)MathF.Ceiling(ev.Amount);
-        string text = ev.IsCritical ? $"-{amount}!" : ev.IsHeal ? $"+{amount}" : $"-{amount}";
-        return ev.StatusEffectId != 0 && ev.StatusEffectLevel > 1 ? $"{text} {levels.Numeral(ev.StatusEffectLevel)}" : text;
     }
 
     /// <summary>Gets whether the tile at (<paramref name="tileX"/>, <paramref name="tileY"/>) has an active shake or bar timer.</summary>
@@ -245,32 +176,10 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
             }
         }
 
-        if (aimedWorldPos.HasValue)
+        if (TryResolveHovered(terrain, aimedWorldPos, out target))
         {
-            float bestDistSq = 56f * 56f;
-            int bestIdx = -1;
-            for (int i = 0; i < remotes.Count; i++)
-            {
-                RemoteEntityView r = remotes[i];
-                if (r.Kind is not (EntityKind.Monster or EntityKind.Npc))
-                {
-                    continue;
-                }
-
-                float dSq = Vector2.DistanceSquared(r.Position, aimedWorldPos.Value);
-                if (dSq < bestDistSq)
-                {
-                    bestDistSq = dSq;
-                    bestIdx = i;
-                }
-            }
-
-            if (bestIdx >= 0)
-            {
-                target = remotes[bestIdx];
-                ghostRatio = this.GetEntityGhostRatio(target.NetworkId, target.CurrentHealth, target.MaxHealth);
-                return true;
-            }
+            ghostRatio = this.GetEntityGhostRatio(target.NetworkId, target.CurrentHealth, target.MaxHealth);
+            return true;
         }
 
         if (_engagedTargetTimer > 0f && _engagedTargetId != 0UL)
@@ -291,6 +200,43 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         target = default;
         ghostRatio = 0f;
         return false;
+    }
+
+    /// <summary>Gets the monster or villager under the pointer: the nearest within <c>56</c> world units of it.</summary>
+    internal static bool TryResolveHovered(IWorldTerrainView terrain, Vector2? aimedWorldPos, out RemoteEntityView hovered)
+    {
+        hovered = default;
+        if (!aimedWorldPos.HasValue)
+        {
+            return false;
+        }
+
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
+        float bestDistSq = 56f * 56f;
+        int bestIdx = -1;
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            RemoteEntityView r = remotes[i];
+            if (r.Kind is not (EntityKind.Monster or EntityKind.Npc))
+            {
+                continue;
+            }
+
+            float dSq = Vector2.DistanceSquared(r.Position, aimedWorldPos.Value);
+            if (dSq < bestDistSq)
+            {
+                bestDistSq = dSq;
+                bestIdx = i;
+            }
+        }
+
+        if (bestIdx < 0)
+        {
+            return false;
+        }
+
+        hovered = remotes[bestIdx];
+        return true;
     }
 
     /// <inheritdoc/>

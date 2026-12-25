@@ -42,7 +42,7 @@ Sau khi hoàn thiện `engine/` và WorldGen v12 (ADR-002), dự án cần một
 - `Carbon.Desktop.Audio`: `GameAudio`, `WorldSoundDirector`, `AudioCueIds`; chỉ phụ thuộc `Abstractions` + `Carbon.Graphics.Audio`.
 - `Carbon.Desktop.VectorArt`: toàn bộ `.cvg` loader, compiler, rig/prop/biome/item vector renderers; chỉ phụ thuộc `Abstractions`.
 - `Carbon.Desktop.Ui`: `UiSkin/`, `Fonts/`, và shared `Menu/Widgets`, `Menu/Forms`, `Menu/Server`.
-- `Carbon.Desktop.Rendering`: world 2.5D, `Atmospherics/`, `Effects/`, `Feedback/`, `PostProcessing/`, `Camera/`, `Overlays/`, `UnderwaterLook`.
+- `Carbon.Desktop.Rendering`: world 2.5D, `Atmospherics/`, `Effects/`, `Feedback/`, `PostProcessing/`, `Camera/`, `Overlays/`, `Water/`.
 - `Carbon.Desktop.Hud`: in-game `HudOverlayRenderer` & toàn bộ HUD widgets/modals (`Inventory/`, `Crafting/`, `Character/`, `Minimap/`, `Chat/`, `Social/`, `Trade/`, `Repair/`, `Smelting/`, `Water/`).
 - `Carbon.Desktop`: composition root (`Program`, `DesktopApplication`), `Scenes/`, `Gameplay/`, `Input/`, `Diagnostics/`, `MenuFlow`/`Backdrop`, và interface `CaptureHooks/` (`ICaptureSession`) không phụ thuộc tool.
 - Công cụ vệ tinh [`tools/screenshots/Carbon.ScreenshotTool`](../../tools/screenshots/Carbon.ScreenshotTool/Carbon.ScreenshotTool.csproj) đảm nhiệm cả `--showcase` (`filmstrip.sh`) và automated in-game capture (`capture.sh`).

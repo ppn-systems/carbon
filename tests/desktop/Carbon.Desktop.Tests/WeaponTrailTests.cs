@@ -73,8 +73,9 @@ public sealed class WeaponTrailTests
         weapon.Should().BeSameAs(item);
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
         rig.EvaluatePose(HeroAttackPose.ClipName(style)!, "idle", action.Progress, isNormalized: true, bones);
+        float restWeight = RigPoser.Pose(rig, bones, RigView.Side, HeroAttackPose.ClipName(style)!, item, in action, 0f);
         HeldItemPose drawn = EquippedItemPose.Compute(
-            rig, item, foot + WorldSceneRenderer.AttackLean(in action), Direction8.East, rig.WorldHeight / rig.DesignHeight, mirrorX: false, in bones[(int)VectorBoneId.ArmFront], in action, 0f);
+            rig, item, foot + WorldSceneRenderer.AttackLean(in action), Direction8.East, rig.WorldHeight / rig.DesignHeight, mirrorX: false, in bones[(int)VectorBoneId.ArmFront], in action, 0f, restWeight);
         Vector2.Distance(outer[^1], drawn.ToWorld(item.TipPoint)).Should().BeLessThan(1e-3f, "the ribbon ends exactly at the tip drawn this frame");
 
         float travelled = 0f;

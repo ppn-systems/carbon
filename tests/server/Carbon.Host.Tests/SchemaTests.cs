@@ -10,6 +10,8 @@ using System.Net.Sockets;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Persistence;
+using Carbon.Infrastructure.Persistence.Postgres;
+using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -27,7 +29,7 @@ public sealed class SchemaTests
     private const string OtherProgramSql = "CREATE TABLE invoices (id INTEGER PRIMARY KEY);";
 
     private const string NewerBuildSql =
-        "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (4);";
+        "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (5);";
 
     /// <summary>
     /// The files under <c>Schema/</c> were first read from a database that the 45 migrations had built, less the
@@ -46,7 +48,7 @@ public sealed class SchemaTests
         string expected = Path.Combine(AppContext.BaseDirectory, "Schema", provider == DatabaseProvider.Sqlite ? "sqlite.txt" : "postgres.txt");
         (await SchemaDescription.ReadAsync(database).ConfigureAwait(true))
             .Should().Equal(await File.ReadAllLinesAsync(expected).ConfigureAwait(true));
-        (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version WHERE version = 3;").ConfigureAwait(true)).Should().Be(1);
+        (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version WHERE version = " + (provider == DatabaseProvider.Sqlite ? SqliteSchema.Version : PostgresSchema.Version) + ";").ConfigureAwait(true)).Should().Be(1);
         (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version;").ConfigureAwait(true)).Should().Be(1);
     }
 
@@ -73,7 +75,7 @@ public sealed class SchemaTests
     [Theory]
     [OnEachProvider(OlderBuildSql, "no Carbon schema version")]
     [OnEachProvider(OtherProgramSql, "no Carbon schema version")]
-    [OnEachProvider(NewerBuildSql, "schema version 4")]
+    [OnEachProvider(NewerBuildSql, "schema version 5")]
     public async Task Ensure_DatabaseOfAnotherVersion_IsRefusedAndKept(DatabaseProvider provider, string made, string found)
     {
         using TestDatabase database = TestDatabase.Create(provider);

@@ -2,7 +2,6 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Progression.Quests;
 using Carbon.Progression.Achievements;
 using System.Collections.Generic;
@@ -235,8 +234,8 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         }
 
         f.Raise();
-        f.Player(1UL).Quest = new CharacterQuest(boss, true, 0L, false);
-        f.Player(2UL).Quest = new CharacterQuest(boss, true, 0L, false);
+        f.Player(1UL).Quest = QuestWorldFixture.QuestAt(boss);
+        f.Player(2UL).Quest = QuestWorldFixture.QuestAt(boss);
         float max = f.BossMaxHealth;
         f.World.LandBlowOnWorldBoss(2UL, 1f);
         f.World.LandBlowOnWorldBoss(1UL, max);
@@ -588,4 +587,20 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
     private static bool Paid(WorldBossFixture f, ulong connection) => f.Player(connection).Wallet.Gold > 0L;
 
     private static string[] AnyArgs() => Arg.Any<string[]>();
+
+    [Fact]
+    public void Share_CountsForTheWorldBossQuest_OnlyForThoseWhoQualified()
+    {
+        WorldBossFixture f = new(players: 2);
+        f.Raise();
+        f.Player(1UL).Quest = QuestWorldFixture.QuestAt("together_boss");
+        f.Player(2UL).Quest = QuestWorldFixture.QuestAt("together_boss");
+        float max = f.BossMaxHealth;
+        f.World.LandBlowOnWorldBoss(2UL, 1f);
+        f.World.LandBlowOnWorldBoss(1UL, max);
+        f.Step();
+
+        f.Player(1UL).Quest.Progress.Should().Be(1L);
+        f.Player(2UL).Quest.Progress.Should().Be(0L);
+    }
 }

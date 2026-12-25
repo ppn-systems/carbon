@@ -511,6 +511,7 @@
   "armorVisual": {
     "primaryColor": "#57534E",
     "secondaryColor": "#A3E635",
-    "trimColor": "#FACC15"
+    "trimColor": "#FACC15",
+    "style": "horned"
   }
 }

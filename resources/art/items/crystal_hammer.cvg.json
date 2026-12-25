@@ -5,6 +5,7 @@
   "displayName": "Crystal Builder's Hammer",
   "tier": 3,
   "categoryLabel": "Builder Tool",
+  "heldRest": "shoulder",
   "accentColor": "#22D3EE",
   "gripX": -4.5,
   "gripY": 4.5,

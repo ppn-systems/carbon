@@ -37,6 +37,7 @@ internal sealed class HotbarKeys(IWorldSession session, InventoryTab inventoryTa
                 }
 
                 session.SelectHotbarSlot(slotIdx);
+                hudState.PressHotbarSlot(slotIdx);
             }
         }
     }

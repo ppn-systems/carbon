@@ -205,6 +205,10 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Show (<c>Arg0</c> = 1) or hide the quest tracker line.</summary>
     QuestTrack = 118,
+
+    /// <summary>Pass over the current quest, when it needs other players (ADR-121).</summary>
+    QuestSkip = 119,
+
     /// <summary>Trade event tokens at the festival keeper (ADR-109).</summary>
     SeasonExchange = 121,
 

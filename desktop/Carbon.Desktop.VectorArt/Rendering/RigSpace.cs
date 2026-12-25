@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.VectorArt.Rendering;
 
@@ -36,49 +35,5 @@ internal static class RigSpace
         float rx = bonePivot.X + (lx * cosB) - (ly * sinB) + bone.Dx;
         float ry = bonePivot.Y + (lx * sinB) + (ly * cosB) + bone.Dy;
         return origin + RigTilt.Rotate(new Vector2(rx * sx, ry * sy), bone.TiltRadians);
-    }
-
-    internal static void DrawOutlinedPoly(GeometryBatch batch, Span<Vector2> pts, ColorRgba fill, ColorRgba outline, float stroke, float hitFlash)
-    {
-        for (int i = 0; i < pts.Length; i++)
-        {
-            batch.DrawLine(pts[i], pts[(i + 1) % pts.Length], outline, stroke);
-        }
-
-        batch.FillConvexPolygon(pts, HitFlash.Apply(fill, hitFlash));
-    }
-
-    internal static void FillQuad(
-        Span<Vector2> quad,
-        Vector2 pivot,
-        in BonePose bone,
-        Vector2 origin,
-        float sx,
-        float sy,
-        (float X, float Y) p0,
-        (float X, float Y) p1,
-        (float X, float Y) p2,
-        (float X, float Y) p3)
-    {
-        quad[0] = Transform(new Vector2(p0.X, p0.Y), pivot, in bone, origin, sx, sy);
-        quad[1] = Transform(new Vector2(p1.X, p1.Y), pivot, in bone, origin, sx, sy);
-        quad[2] = Transform(new Vector2(p2.X, p2.Y), pivot, in bone, origin, sx, sy);
-        quad[3] = Transform(new Vector2(p3.X, p3.Y), pivot, in bone, origin, sx, sy);
-    }
-
-    internal static void FillTri(
-        Span<Vector2> tri,
-        Vector2 pivot,
-        in BonePose bone,
-        Vector2 origin,
-        float sx,
-        float sy,
-        (float X, float Y) p0,
-        (float X, float Y) p1,
-        (float X, float Y) p2)
-    {
-        tri[0] = Transform(new Vector2(p0.X, p0.Y), pivot, in bone, origin, sx, sy);
-        tri[1] = Transform(new Vector2(p1.X, p1.Y), pivot, in bone, origin, sx, sy);
-        tri[2] = Transform(new Vector2(p2.X, p2.Y), pivot, in bone, origin, sx, sy);
     }
 }

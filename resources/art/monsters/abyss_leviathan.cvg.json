@@ -4,6 +4,11 @@
   "designHeight": 40.0,
   "worldHeight": 64.0,
   "impactMaterial": "flesh",
+  "lights": [
+    { "offsetX": 14, "offsetY": -19, "radius": 260, "color": "#7FE9FF", "intensity": 0.35, "breathSeconds": 3.2, "windupScale": 2 },
+    { "offsetX": 18, "offsetY": -21, "radius": 30, "color": "#7FE9FF", "intensity": 0.8, "breathSeconds": 3.2, "windupScale": 2 },
+    { "offsetX": 11, "offsetY": -21.6, "radius": 24, "color": "#7FE9FF", "intensity": 0.8, "breathSeconds": 3.2, "windupScale": 2 }
+  ],
   "windupTremble": 0.8,
   "deathStyle": "topple",
   "headTopOffset": 37.0,
@@ -249,6 +254,75 @@
       "outlineThickness": 1.0
     },
     {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          -13.6,
+          -21.0
+        ],
+        [
+          -15.0,
+          -36.0
+        ],
+        [
+          -8.4,
+          -20.0
+        ]
+      ],
+      "color": "$belly",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          -7.6,
+          -21.0
+        ],
+        [
+          -9.0,
+          -36.0
+        ],
+        [
+          -2.4,
+          -20.0
+        ]
+      ],
+      "color": "$belly",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          -1.6,
+          -21.0
+        ],
+        [
+          -3.0,
+          -36.0
+        ],
+        [
+          3.6,
+          -20.0
+        ]
+      ],
+      "color": "$belly",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
       "kind": "ellipse",
       "bone": "body",
       "facing": "any",
@@ -402,6 +476,102 @@
       "rx": 1.1,
       "ry": 1.1,
       "color": "$glow"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -13.0,
+      "y": -19.0,
+      "x2": -9.0,
+      "y2": -15.0,
+      "thickness": 1.5,
+      "color": "$glow",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -9.0,
+      "y": -15.0,
+      "x2": -12.0,
+      "y2": -10.0,
+      "thickness": 1.5,
+      "color": "$glow",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 5.0,
+      "y": -19.0,
+      "x2": 1.0,
+      "y2": -15.0,
+      "thickness": 1.5,
+      "color": "$glow",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 1.0,
+      "y": -15.0,
+      "x2": 3.0,
+      "y2": -11.0,
+      "thickness": 1.5,
+      "color": "$glow",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -9.0,
+      "y": -15.0,
+      "x2": -4.0,
+      "y2": -18.0,
+      "thickness": 1.5,
+      "color": "$glow",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -4.0,
+      "y": -18.0,
+      "x2": -2.0,
+      "y2": -9.0,
+      "thickness": 1.5,
+      "color": "$glow",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 1.0,
+      "y": -15.0,
+      "x2": -4.0,
+      "y2": -11.0,
+      "thickness": 1.5,
+      "color": "$glow",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -4.0,
+      "y": -11.0,
+      "x2": -6.0,
+      "y2": -7.0,
+      "thickness": 1.5,
+      "color": "$glow",
+      "tag": "rage"
     },
     {
       "kind": "polygon",
@@ -898,6 +1068,16 @@
       "color": "#22D3EE38"
     }
   ],
+  "phasePalettes": {
+    "phase2": {
+      "eye": "#FFB020",
+      "glow": "#FFB020"
+    },
+    "rage": {
+      "eye": "#FF3B30",
+      "glow": "#FFD5A0"
+    }
+  },
   "animations": {
     "idle": {
       "duration": 1.8,
