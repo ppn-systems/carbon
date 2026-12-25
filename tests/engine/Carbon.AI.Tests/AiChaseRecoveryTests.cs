@@ -105,6 +105,28 @@ public sealed class AiChaseRecoveryTests
         maze.Ai.PathSearchesLastTick.Should().Be(searches ? 1 : 0);
     }
 
+    [Fact]
+    public void Repath_OneTickInTheOpen_KeepsTheWaitAfterAFailedSearch()
+    {
+        Maze maze = new();
+        Entity prey = maze.SpawnPrey(30, 5);
+        maze.Seal(30, 5);
+        _ = maze.SpawnChaser(20, 5, prey, moves: false);
+        List<int> searchTicks = [];
+        for (int tick = 1; tick <= 21; tick++)
+        {
+            // In plain sight on the second tick only.
+            maze.World.Entities.SetTransform(prey, new Transform2D(tick == 2 ? Maze.Centre(24, 5) : Maze.Centre(30, 5)));
+            maze.Step(1);
+            if (maze.Ai.PathSearchesLastTick > 0)
+            {
+                searchTicks.Add(tick);
+            }
+        }
+
+        searchTicks.Should().Equal(1, 21);
+    }
+
     private sealed class Maze : ITileWalkabilityGrid
     {
         private readonly TileObstacleGrid _walls = new(64, 40, Tile);

@@ -42,10 +42,13 @@ internal sealed class PathFollower
         return path.TryGetSteeringDirection(context.Position, _tileSize, _tileSize * WaypointArrivalShare, out direction);
     }
 
-    /// <summary>Drops a path the actor no longer needs.</summary>
+    /// <summary>
+    /// Drops a path the actor no longer needs. A buffer without one is left alone, so it keeps the wait after a
+    /// failed search.
+    /// </summary>
     public static void Drop(in AiStepContext context)
     {
-        if (context.Entities.GetAttachmentStore<PathWaypointBuffer>().TryGet(context.Entity, out PathWaypointBuffer? path))
+        if (context.Entities.GetAttachmentStore<PathWaypointBuffer>().TryGet(context.Entity, out PathWaypointBuffer? path) && path.HasPath)
         {
             path.Clear();
         }
