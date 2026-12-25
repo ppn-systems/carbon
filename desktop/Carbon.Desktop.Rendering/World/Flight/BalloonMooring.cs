@@ -17,11 +17,11 @@ internal static class BalloonMooring
     private const int FrontStakeRow = 5;
 
     private static readonly ColorRgba s_shadow = new(0x12, 0x16, 0x28, 110);
-    private static readonly ColorRgba s_rope = BalloonColors.Of(BalloonMaterial.Rope, 1, lit: false, night: false);
-    private static readonly ColorRgba s_ropeShade = BalloonColors.Of(BalloonMaterial.Rope, 0, lit: false, night: false);
-    private static readonly ColorRgba s_outline = BalloonColors.Of(BalloonMaterial.Outline, 0, lit: false, night: false);
-    private static readonly ColorRgba s_stake = BalloonColors.Of(BalloonMaterial.Wicker, 1, lit: false, night: false);
-    private static readonly ColorRgba s_stakeLight = BalloonColors.Of(BalloonMaterial.Wicker, 2, lit: false, night: false);
+    private static readonly ColorRgba s_rope = BalloonColors.Of(BalloonMaterial.Rope, 1, glow: 0, night: false);
+    private static readonly ColorRgba s_ropeShade = BalloonColors.Of(BalloonMaterial.Rope, 0, glow: 0, night: false);
+    private static readonly ColorRgba s_outline = BalloonColors.Of(BalloonMaterial.Outline, 0, glow: 0, night: false);
+    private static readonly ColorRgba s_stake = BalloonColors.Of(BalloonMaterial.Wicker, 1, glow: 0, night: false);
+    private static readonly ColorRgba s_stakeLight = BalloonColors.Of(BalloonMaterial.Wicker, 2, glow: 0, night: false);
 
     /// <summary>Paints the shadow of a balloon that stands <paramref name="bob"/> cells above its rest.</summary>
     public static void PaintShadow(ICellCanvas canvas, int bob) => canvas.Ellipse(1, 1, 17 - bob, 5 - (bob / 2), s_shadow);

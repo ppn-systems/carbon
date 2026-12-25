@@ -109,10 +109,10 @@ internal sealed class FlightStage : IFlightStage, IDisposable
     }
 
     /// <inheritdoc/>
-    public void Passenger(int x, int row, float time)
+    public void Passenger(int x, int row, float time, int look, bool burning)
     {
         this.OpenFilm();
-        _passenger.Draw(_cells.Painter, x, row, time);
+        _passenger.Draw(_cells.Painter, x, row, time, look, burning);
     }
 
     /// <inheritdoc/>

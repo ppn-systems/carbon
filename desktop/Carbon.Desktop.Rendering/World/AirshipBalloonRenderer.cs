@@ -29,7 +29,8 @@ internal sealed class AirshipBalloonRenderer
     // Cells from the ground to the top of the pennant at the highest bob: how far below the view a balloon still shows.
     private const int RowsAboveGround = Hover + DockedBalloonMotion.Travel + BalloonShape.PennantRows - BalloonShape.CrownRow;
 
-    private static readonly ColorRgba s_burnerLight = new(255, 176, 86, 255);
+    // A warm pool on the grass: orange enough that green ground is not turned lime.
+    private static readonly ColorRgba s_burnerLight = new(255, 138, 82, 255);
 
     private GeometryCellCanvas? _canvas;
     private GeometryBatch? _batch;
@@ -100,6 +101,6 @@ internal sealed class AirshipBalloonRenderer
         BurnerFlame.Draw(batch, mouth, cell, time, burning, still);
         BalloonPainter.PaintFront(canvas, 0, foot, in pose);
         BalloonMooring.PaintFront(canvas, foot);
-        lights.Add(new PointLight(mouth, 130f + (60f * night), s_burnerLight, (0.55f + (0.55f * night)) * (burning ? 1f : 0.75f)));
+        lights.Add(new PointLight(mouth, 105f + (15f * night), s_burnerLight, (0.42f + (0.16f * night)) * (burning ? 1f : 0.72f)));
     }
 }

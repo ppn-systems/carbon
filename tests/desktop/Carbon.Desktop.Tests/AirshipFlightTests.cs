@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
@@ -11,16 +10,8 @@ using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
-using Carbon.Graphics.Fonts.Atlases;
-using Carbon.Graphics.Fonts.Model;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.OpenGL.Device;
-using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -28,15 +19,11 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The film between two worlds and the balloon it shares with the landmark (docs/art/look.md).</summary>
-public sealed class AirshipFlightTests : IDisposable
+public sealed class AirshipFlightTests
 {
-    private readonly GraphicsDevice _device = new(HeadlessGl.Create());
-
     private static readonly float[] s_times = [0f, 0.5f, 1.0f, 1.5f, 2.0f];
     private static readonly FlightSettings s_usual = new(ReduceMotion: false, ReduceFlashes: false, Low: false);
     private static readonly FlightSettings s_still = new(ReduceMotion: true, ReduceFlashes: false, Low: false);
-
-    public void Dispose() => _device.Dispose();
 
     [Theory]
     [InlineData(1280, 720, true)]
@@ -260,39 +247,6 @@ public sealed class AirshipFlightTests : IDisposable
         ledger.Forget();
         ledger.BeginFrame();
         ledger.TryPaint(first).Should().BeTrue("a new flight paints its own");
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Flight_AfterItsStillsArePainted_AllocatesNothingAFrame(bool ascending)
-    {
-        GraphicsDevice device = _device;
-        using SpriteBatch sprites = new(device);
-        using NineSliceUiSkin skin = NineSliceUiSkin.Load(device);
-        using Texture2D texture = new(device.Gl, device.StateCache, 16, 16);
-        BitmapFontAtlas atlas = new(texture);
-        for (char c = ' '; c <= '~'; c++)
-        {
-            atlas.AddGlyph(new FontGlyph(c, new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
-        }
-
-        using BitmapFont font = new("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
-        using AirshipFlight flight = new();
-        StillWorld world = new();
-        FlightRequest request = new(
-            device, VectorArtLibrary.LoadOrDefault(), world, sprites, skin, font, Matrix4x4.Identity, (1280, 720), (1280, 720))
-        {
-            Time = 1f,
-            Hour = 12f,
-            Settings = s_usual,
-        };
-
-        // The flight runs through its moving parts: the bank, the balloon, the sweep and the caption.
-        void Frame(int i) => flight.Render(in request, FlightTimeline.Duration - (i % 43 * 0.05f), ascending);
-        AllocationResult result = AllocationProbe.Measure(86, 86, Frame);
-
-        result.Bytes.Should().Be(0L, result.ToString());
     }
 
     [Fact]

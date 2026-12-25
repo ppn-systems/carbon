@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 /// </summary>
 internal static class DistantIslandPainter
 {
-    private const float Haze = 0.42f;
+    private const float Haze = 0.46f;
 
     private static readonly ColorRgba s_top = new(0x6E, 0xB0, 0x5E);
     private static readonly ColorRgba s_rock = new(0x66, 0x4E, 0x6E);
@@ -24,26 +24,26 @@ internal static class DistantIslandPainter
     private static readonly IslandForm[] s_forms =
     [
         new(
-            [(17, 19), (20, 21), (18, 20), (15, 18), (14, 13), (11, 12), (10, 8), (7, 8), (5, 7), (4, 4), (2, 4), (1, 3), (0, 2), (-1, 2)],
+            [(17, 19), (20, 21), (19, 20), (17, 18), (17, 14), (13, 15), (12, 10), (11, 10), (7, 9), (8, 5), (4, 6), (2, 5), (1, 3), (-1, 3)],
             [(-12, 7), (-8, 10), (-3, 6), (10, 8), (14, 5)],
             5),
         new(
-            [(10, 11), (12, 13), (11, 11), (8, 10), (8, 6), (5, 5), (3, 5), (2, 3), (1, 1)],
+            [(10, 11), (12, 13), (11, 11), (11, 8), (7, 9), (7, 4), (3, 5), (3, 2), (0, 2)],
             [(-6, 6), (3, 8), (7, 5)],
             -4),
     ];
 
     public static void Paint(ICellCanvas canvas, in FlightView view, float travel, bool ascending)
     {
-        ColorRgba top = view.Palette.Lit(s_top, Haze);
-        ColorRgba rock = view.Palette.Lit(s_rock, Haze);
-        ColorRgba water = view.Palette.Lit(s_water, Haze);
         for (int i = 0; i < DistantIslandPath.Count; i++)
         {
             Vector2 at = DistantIslandPath.Place(in view, i, travel, ascending);
             IslandForm form = s_forms[i];
             int x = (int)MathF.Floor(at.X);
             int y = (int)MathF.Floor(at.Y);
+            ColorRgba top = SkyHaze.At(in view, view.Palette.Lit(s_top), y, Haze);
+            ColorRgba rock = SkyHaze.At(in view, view.Palette.Lit(s_rock), y, Haze);
+            ColorRgba water = SkyHaze.At(in view, view.Palette.Lit(s_water), y, Haze);
             foreach ((int offset, int height) in form.Pines)
             {
                 for (int row = 0; row < height; row++)
@@ -64,7 +64,11 @@ internal static class DistantIslandPainter
                 }
             }
 
-            canvas.Fill(x + form.Water, y + 2, 1, form.Rows.Length + 3, water);
+            // A thread of water in broken lengths, ending a little below the rock's point.
+            for (int drop = 2; drop < form.Rows.Length - 2; drop += 4)
+            {
+                canvas.Fill(x + form.Water, y + drop, 1, 3, water);
+            }
         }
     }
 

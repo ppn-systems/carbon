@@ -35,10 +35,6 @@ internal sealed class FlightScene
         if (!settings.Low)
         {
             _banks.Paint(stage.Cells, in view, FlightBankLayer.Far, FlightBankLayer.Far, travel, ascending);
-        }
-
-        if (!settings.Low)
-        {
             DistantIslandPainter.Paint(stage.Cells, in view, travel, ascending);
         }
 
@@ -53,6 +49,11 @@ internal sealed class FlightScene
         if (birds)
         {
             FlockPainter.Paint(stage.Cells, in view, travel, ascending);
+        }
+
+        if (view.Palette != SkyPalette.Rain && !settings.Low && !settings.ReduceMotion)
+        {
+            WindPainter.Paint(stage.Cells, in view, travel, ascending);
         }
 
         Balloon(stage, in view, in moment, ascending, in settings, time);
@@ -105,11 +106,12 @@ internal sealed class FlightScene
         int x = (view.Columns / 2) + moment.Vessel.Sway;
         int foot = (int)MathF.Round(moment.Vessel.Height * view.Rows) + MiddleToFoot + moment.Vessel.Dip;
         bool burning = BurnerRhythm.Burns(time, ascending, settings.ReduceFlashes);
-        BalloonPose pose = new(moment.Vessel.Lean, burning, settings.ReduceMotion ? 0 : (int)(time * 9f) % 3, view.LampsLit);
+        BalloonPose pose = new(
+            moment.Vessel.Lean, burning, settings.ReduceMotion ? 0 : (int)(time * 9f) % 3, view.LampsLit, moment.Vessel.Trail);
 
         BalloonPainter.PaintBack(stage.Cells, x, foot, in pose);
         stage.Flame(x, foot + BalloonShape.BurnerRow, time, burning, settings.ReduceMotion);
-        stage.Passenger(x, foot, time);
+        stage.Passenger(x, foot, time, FlightHeading.Look(ascending), burning);
         BalloonPainter.PaintFront(stage.Cells, x, foot, in pose);
     }
 }

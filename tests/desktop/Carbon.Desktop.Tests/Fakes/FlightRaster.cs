@@ -105,7 +105,7 @@ internal sealed class FlightRaster(FlightView view) : IFlightStage
     {
     }
 
-    public void Passenger(int x, int row, float time)
+    public void Passenger(int x, int row, float time, int look, bool burning)
     {
     }
 

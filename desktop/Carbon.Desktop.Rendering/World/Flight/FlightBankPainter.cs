@@ -45,21 +45,14 @@ internal sealed class FlightBankPainter
             return;
         }
 
-        // What lies far off takes the colour of the sky behind it, in opaque cells.
         SkyPalette palette = view.Palette;
-        int row = Math.Clamp((int)middle.Y, 0, view.Rows - 1);
-        ColorRgba sky = palette.Sky(SkyBands.At(0, row, view.Rows));
+        int row = (int)middle.Y;
         Span<ColorRgba> tones =
         [
-            Toward(palette.CloudLit, sky, layer.Haze),
-            Toward(palette.CloudBody, sky, layer.Haze),
-            Toward(palette.CloudUnder, sky, layer.Haze),
+            SkyHaze.At(in view, palette.CloudLit, row, layer.Haze),
+            SkyHaze.At(in view, palette.CloudBody, row, layer.Haze),
+            SkyHaze.At(in view, palette.CloudUnder, row, layer.Haze),
         ];
         bank.Paint(canvas, x, y, tones);
     }
-
-    private static ColorRgba Toward(ColorRgba color, ColorRgba sky, float share) => new(
-        (byte)(color.R + ((sky.R - color.R) * share)),
-        (byte)(color.G + ((sky.G - color.G) * share)),
-        (byte)(color.B + ((sky.B - color.B) * share)));
 }
