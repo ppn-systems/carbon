@@ -101,7 +101,7 @@ public sealed class AiModuleTests
         // HP-11: 160 players ring the mob inside its aggro radius, more than its 64 aggro candidates; the nearest is the
         // last spawned, so a scratch filled in grid order would leave it out.
         WorldSimulation world = new(tickRate: 20);
-        world.RegisterSystem(new AiBehaviorSystem());
+        world.RegisterSystem(new AiBehaviorSystem(new TestAiBody()));
         for (int i = 0; i < 160; i++)
         {
             float angle = i * (MathF.Tau / 160f);
@@ -136,7 +136,7 @@ public sealed class AiModuleTests
     public void AiBehaviorSystem_AggroAttackAndLeashReturnHome_RestoresHealthAndResetsIdle()
     {
         WorldSimulation world = new(tickRate: 20);
-        world.RegisterSystem(new AiBehaviorSystem());
+        world.RegisterSystem(new AiBehaviorSystem(new TestAiBody()));
 
         Entity player = world.SpawnEntity(new Vector2(60f, 0f), radius: 5f);
         world.Entities.SetCollider(player, new Collider2D(ColliderKind.Circle, Radius: 5f, Layer: 2));
@@ -188,7 +188,7 @@ public sealed class AiModuleTests
     public void AiBehaviorSystem_UntargetablePlayerInAggroRange_IsNotChasedUntilTheMarkIsGone()
     {
         WorldSimulation world = new(tickRate: 20);
-        world.RegisterSystem(new AiBehaviorSystem());
+        world.RegisterSystem(new AiBehaviorSystem(new TestAiBody()));
         Entity mob = world.SpawnEntity(new Vector2(48f, 48f), radius: 8f);
         world.Entities.SetVelocity(mob, new Velocity2D(0f, 0f));
         world.Entities.SetComponent(mob, new AiBrainComponent(
@@ -229,7 +229,7 @@ public sealed class AiModuleTests
         {
             WorldPhysics = grid
         };
-        world.RegisterSystem(new AiBehaviorSystem());
+        world.RegisterSystem(new AiBehaviorSystem(new TestAiBody()));
 
         Entity mob = world.SpawnEntity(new Vector2(48f, 48f), radius: 8f);
         world.Entities.SetVelocity(mob, new Velocity2D(0f, 0f));
@@ -265,7 +265,7 @@ public sealed class AiModuleTests
     {
         CliffWalkabilityStub grid = new(cliffColumnX: 2, tileSize: 32f);
         WorldSimulation world = new(tickRate: 30);
-        world.RegisterSystem(new AiBehaviorSystem(grid, tileSize: 32f));
+        world.RegisterSystem(new AiBehaviorSystem(new TestAiBody(), grid, tileSize: 32f));
 
         // Lowland monster at column 1 (x = 56, right before cliff at x = 64) chasing plateau target at column 3 (x = 112).
         Entity mob = world.SpawnEntity(new Vector2(56f, 48f), radius: 8f);
@@ -290,10 +290,10 @@ public sealed class AiModuleTests
     }
 
     [Fact]
-    public void IsMovementBlocked_StopsChasingEntityImmediately()
+    public void Update_HeldActor_StopsChasingImmediately()
     {
         WorldSimulation world = new(tickRate: 30);
-        AiBehaviorSystem ai = new() { IsMovementBlocked = static (_, _) => true };
+        AiBehaviorSystem ai = new(new TestAiBody { Held = static _ => true });
         world.RegisterSystem(ai);
 
         Entity mob = world.SpawnEntity(Vector2.Zero, radius: 8f);
@@ -316,7 +316,7 @@ public sealed class AiModuleTests
     public void ReturnHome_WhileWalkingHome_RegainsOneEighthOfMaxHealthPerSecond()
     {
         WorldSimulation world = new(tickRate: 30);
-        world.RegisterSystem(new AiBehaviorSystem());
+        world.RegisterSystem(new AiBehaviorSystem(new TestAiBody()));
 
         Entity mob = world.SpawnEntity(new Vector2(1000f, 0f), radius: 8f);
         world.Entities.SetHealth(mob, new HealthComponent(20f, 100f));
@@ -342,7 +342,7 @@ public sealed class AiModuleTests
     public void ReturnHome_WhenStuckFor120Ticks_ResetsToHomeAndHeals()
     {
         WorldSimulation world = new(tickRate: 30);
-        world.RegisterSystem(new AiBehaviorSystem());
+        world.RegisterSystem(new AiBehaviorSystem(new TestAiBody()));
 
         Entity mob = world.SpawnEntity(new Vector2(100f, 0f), radius: 8f);
         world.Entities.SetHealth(mob, new HealthComponent(20f, 100f));

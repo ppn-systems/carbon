@@ -77,6 +77,7 @@ internal static class CvgBlueprintCompiler
         {
             IsElite = isElite,
             Markers = markers,
+            Look = RigLookCompiler.Compile(dto, filePath),
             DrawnTop = DrawnTop(dto),
             SecondPhaseArt = phases.Phase(RigPhase.Second, markers.EyeGlow),
             RageArt = phases.Phase(RigPhase.Rage, markers.EyeGlow),
@@ -415,19 +416,14 @@ internal static class CvgBlueprintCompiler
     }
 
     /// <summary>
-    /// Returns the rig's own clips, or those of the rig its <c>animationsFrom</c> names (ADR-042 D11). The source must
-    /// define its own clips (no chains), and a rig may not do both.
+    /// Returns the rig's clips: those of the rig its <c>animationsFrom</c> names (ADR-042 D11), with its own on top. The
+    /// source must define its own clips and borrow none (no chains).
     /// </summary>
     private static Dictionary<string, CvgAnimationDto> ResolveAnimations(CvgEntityRigDto dto, string filePath)
     {
         if (string.IsNullOrWhiteSpace(dto.AnimationsFrom))
         {
             return dto.Animations;
-        }
-
-        if (dto.Animations.Count > 0)
-        {
-            throw new InvalidDataException($"Rig '{dto.Id}' declares both 'animations' and 'animationsFrom' in {filePath}");
         }
 
         string sourcePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(filePath) ?? string.Empty, dto.AnimationsFrom));
@@ -443,7 +439,13 @@ internal static class CvgBlueprintCompiler
             throw new InvalidDataException($"Rig '{dto.Id}' animationsFrom '{dto.AnimationsFrom}' must name a rig with its own clips");
         }
 
-        return source.Animations;
+        Dictionary<string, CvgAnimationDto> clips = new(source.Animations, StringComparer.OrdinalIgnoreCase);
+        foreach ((string name, CvgAnimationDto own) in dto.Animations)
+        {
+            clips[name] = own;
+        }
+
+        return clips;
     }
 
     private static RigMarkers CompileMarkers(CvgEntityRigDto dto, ColorRgba accent)

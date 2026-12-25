@@ -11,6 +11,7 @@ using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
@@ -127,7 +128,7 @@ public sealed class ClasslessStartTests : IDisposable
     {
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
-            ChunkDeltaStore = new SqliteChunkDeltaStore(_factory),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_factory)),
             CharacterStore = _characters,
             Entropy = TestGameplayEntropy.Create(1337UL),
         });

@@ -5,9 +5,16 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 ## 1. Pipeline & State Machine
 
 - `AiBehaviorSystem` (`Carbon.AI`): `Idle/Patrol → Chase → Attack → Flee → ReturnHome` (leash + 12.5% HP/s regen while walking home, full heal on arrival). A chase that makes no progress for 160 ticks gives up and walks home; only a walk home that itself stalls for 120 ticks teleports.
-- The brain decides where, the attack system decides when: `AiStateMachine` enters `Attack` with the target in reach and sight and leaves it beyond 1.18 × the attack range or out of sight. A wind-up that is under way holds it in `Attack` (`AiBehaviorSystem.IsWindingUp`, wired to `AttackStateComponent` by `CreatureSystems`).
+- One class per state (`Carbon.AI/States`); what the body lets the mind do is `IAiBody`, which `CreatureAiBody` implements for creatures.
+- The brain decides where, the attack system decides when: a chaser enters `Attack` with the target in reach and sight and leaves it beyond 1.18 × the attack range or out of sight. A wind-up that is under way holds it in `Attack` (`IAiBody.IsWindingUp`, read from `AttackStateComponent`).
 - `MonsterBrainSystem` (`Carbon.Creatures`): Owns positioning and attack selection while in `Attack`.
-- `AttackSystem` (`Carbon.Combat`) & `CombatService`: Resolves timelines and adds player-hit threat + pack alerts.
+- `AttackSystem` (`Carbon.Combat`) & `CombatService`: Resolves timelines; `CombatService` says who struck whom and how hard, and `Carbon.AI/Threat` decides what the monster makes of it.
+
+## Enemies
+
+- **Struck** (`BlowResponse`): 2 threat per damage. A monster standing about goes after the attacker; one walking home turns round only within 85% of its leash.
+- **Call for help** (`HelpCall`): a pack calls its own within `assistRadius`; a monster without one is heard by every monster within 160 units when struck. Whoever hears answers alike: the dead, the fleeing and those walking home are left alone.
+- **Losing an enemy** (`EnemyLoss`): who goes down is forgotten; the monster turns to the next in its threat table and gives up when none is left. A marcher then marches on.
 
 ## 2. Tactical Keys (`monsters.json → behavior`)
 
