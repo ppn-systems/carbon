@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
@@ -10,9 +11,8 @@ using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
-/// The shader of the baked chunk meshes. A vertex's z is never a depth but a mark: <see cref="Ground"/> and
-/// <see cref="WaterGround"/> fragments are quantised to flat brightness steps with a 4x4 Bayer seam fixed to the
-/// world, 0 is drawn as baked, and a value above 0 is how far the vertex bends in the wind.
+/// The shader of the baked chunk meshes, which reads <see cref="GroundVertex.Mark"/>: ground fragments are quantised to
+/// flat brightness steps with a 4x4 Bayer seam fixed to the world, and a bending vertex sways with the wind.
 /// </summary>
 internal static class TerrainShader
 {
@@ -30,8 +30,9 @@ internal static class TerrainShader
 
     private const string Vertex = """
         #version 330 core
-        layout(location = 0) in vec3 aPosition;
+        layout(location = 0) in vec2 aPosition;
         layout(location = 1) in vec4 aColor;
+        layout(location = 2) in float aMark;
 
         uniform mat4 uViewProjection;
         uniform vec3 uWind;
@@ -43,13 +44,13 @@ internal static class TerrainShader
         void main()
         {
             vColor = aColor;
-            vGround = aPosition.z < -1.5 ? 2 : (aPosition.z < -0.5 ? 1 : 0);
-            vec2 position = aPosition.xy;
+            vGround = aMark < -1.5 ? 2 : (aMark < -0.5 ? 1 : 0);
+            vec2 position = aPosition;
             vWorld = position;
-            if (aPosition.z > 0.0 && uWind.y > 0.0)
+            if (aMark > 0.0 && uWind.y > 0.0)
             {
                 float flutter = 0.5 * sin((uWind.x * 2.3) + (position.x * 0.031) + (position.y * 0.017));
-                float sway = aPosition.z * 2.4 * ((0.7 * uWind.y) + flutter);
+                float sway = aMark * 2.4 * ((0.7 * uWind.y) + flutter);
                 position.x += clamp(floor((sway / uWind.z) + 0.5), -2.0, 2.0) * uWind.z;
             }
 

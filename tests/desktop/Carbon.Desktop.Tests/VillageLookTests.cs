@@ -9,7 +9,6 @@ using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -227,7 +226,7 @@ public sealed class VillageLookTests : IDisposable
 
         SmartStructureBaker.BakeContactShade(builder, 0f, 0f, Tile, 1, 1);
 
-        ReadOnlySpan<VertexColor> vertices = builder.Vertices;
+        ReadOnlySpan<GroundVertex> vertices = builder.Vertices;
         vertices.Length.Should().Be(8);
         (vertices[1].Position.X - vertices[0].Position.X).Should().BeApproximately(0.9f * Tile, 0.01f);
         ((int)(vertices[0].Color >> 24), vertices[0].Position.Y).Should().Be((90, Tile - 4f));

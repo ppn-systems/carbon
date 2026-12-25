@@ -212,10 +212,10 @@ public sealed class SpriteBatch : IDisposable
         ref SpriteBatchItem item = ref _items[_itemCount++];
         uint packedColor = color.PackedValue;
 
-        item.VertexTL = new Vertex2D(position.X + p0x, position.Y + p0y, 0f, packedColor, u0, v0);
-        item.VertexTR = new Vertex2D(position.X + p1x, position.Y + p1y, 0f, packedColor, u1, v0);
-        item.VertexBR = new Vertex2D(position.X + p2x, position.Y + p2y, 0f, packedColor, u1, v1);
-        item.VertexBL = new Vertex2D(position.X + p3x, position.Y + p3y, 0f, packedColor, u0, v1);
+        item.VertexTL = new Vertex2D(position.X + p0x, position.Y + p0y, packedColor, u0, v0);
+        item.VertexTR = new Vertex2D(position.X + p1x, position.Y + p1y, packedColor, u1, v0);
+        item.VertexBR = new Vertex2D(position.X + p2x, position.Y + p2y, packedColor, u1, v1);
+        item.VertexBL = new Vertex2D(position.X + p3x, position.Y + p3y, packedColor, u0, v1);
         item.Texture = texture;
 
         item.FootY = footY == 0f ? position.Y + p2y : footY;

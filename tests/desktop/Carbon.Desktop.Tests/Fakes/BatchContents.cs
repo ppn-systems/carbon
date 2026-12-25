@@ -31,8 +31,8 @@ internal static class BatchContents
         List<RectangleF> bounds = new(items.Length);
         foreach (ref readonly SpriteBatchItem item in items)
         {
-            Vector3 topLeft = item.VertexTL.Position;
-            Vector3 bottomRight = item.VertexBR.Position;
+            Vector2 topLeft = item.VertexTL.Position;
+            Vector2 bottomRight = item.VertexBR.Position;
             bounds.Add(new RectangleF(topLeft.X, topLeft.Y, bottomRight.X - topLeft.X, bottomRight.Y - topLeft.Y));
         }
 

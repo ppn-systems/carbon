@@ -34,7 +34,7 @@ internal sealed class ShapeBuffer
         _vertexCount + vertices <= MaxVertices && _indexCount + indices <= MaxIndices;
 
     /// <summary>Queues a vertex.</summary>
-    public void AddVertex(float x, float y, uint color) => _vertices[_vertexCount++] = new VertexColor(x, y, 0f, color);
+    public void AddVertex(float x, float y, uint color) => _vertices[_vertexCount++] = new VertexColor(x, y, color);
 
     /// <summary>Queues a triangle over three queued vertices.</summary>
     public void AddTriangle(int first, int second, int third)
