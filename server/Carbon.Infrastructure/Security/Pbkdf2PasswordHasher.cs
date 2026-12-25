@@ -6,7 +6,6 @@ using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Options;
 using Nalix.Codec.Security.Hashing;
 using Nalix.Codec.Security.Primitives;
-using Nalix.Environment.Configuration;
 
 namespace Carbon.Infrastructure.Security;
 
@@ -18,25 +17,12 @@ public sealed class Pbkdf2PasswordHasher : IPasswordHasher
     private const int MinSaltBytes = 8;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Pbkdf2PasswordHasher"/> class with the iteration count of
-    /// <see cref="SecurityOptions"/> (<c>[Security]</c> in <c>server.ini</c>). The count is not stored with a hash, so
+    /// Initializes a new instance of the <see cref="Pbkdf2PasswordHasher"/> class. The iteration count is the server's
+    /// setting, <see cref="SecurityOptions"/> (<c>[Security]</c> in <c>server.ini</c>). It is not stored with a hash, so
     /// changing it locks every account out.
     /// </summary>
     public Pbkdf2PasswordHasher()
     {
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="Pbkdf2PasswordHasher"/> class with an explicit
-    /// PBKDF2 iteration count.
-    /// </summary>
-    /// <param name="iterations">Number of PBKDF2 iterations to configure in <see cref="SecurityOptions"/>.</param>
-    public Pbkdf2PasswordHasher(int iterations)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(iterations);
-        SecurityOptions security = ConfigurationManager.Instance.Get<SecurityOptions>();
-        security.Pbkdf2Iterations = iterations;
-        ConfigurationManager.Instance.MarkManuallyConfigured<SecurityOptions>();
     }
 
     /// <inheritdoc/>

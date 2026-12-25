@@ -19,9 +19,8 @@ namespace Carbon.BalanceSim;
 
 /// <summary>
 /// Party rifts (ADR-106): the reward of a tier against 20 minutes of hunting at its level, and whether two members, the
-/// smallest party, can clear it under the slowest pair of rules before the clock runs out. The fighting time is checked on
-/// every tier. Deaths are estimated without potions, food or dodging by the player, far harsher than play: they are counted
-/// against the clock on the first tier only, where no pair of rules may be a wall, and reported for the rest.
+/// smallest party, clear it under the slowest pair of rules with time to spare. The clock with deaths is an upper bound:
+/// they are estimated without potions, food or dodging, so only beginners are held to it.
 /// </summary>
 internal static class RiftRewardModel
 {
@@ -33,6 +32,9 @@ internal static class RiftRewardModel
 
     /// <summary>The most a paid run's shards may sell for, as a share of its gold (ADR-120 D6).</summary>
     public const double ShardShareLimit = 0.6d;
+
+    /// <summary>The share of the clock the fighting of a tier must leave.</summary>
+    public const double ClockMargin = 0.05d;
 
     /// <summary>Seconds lost walking from one monster to the next.</summary>
     private const double SecondsBetweenTargets = 3d;
@@ -104,9 +106,15 @@ internal static class RiftRewardModel
                 violations.Add(new Violation(Severity.Critical, "rift-shards", subject, string.Create(CultureInfo.InvariantCulture, $"the shards of a paid run sell for {row.ShardValue:N0}, over {ShardShareLimit:P0} of its {row.Gold:N0} gold")));
             }
 
-            if ((row.Tier == 1 ? row.WorstSeconds : row.FightSeconds) > row.LimitSeconds)
+            double fightLimit = row.LimitSeconds * (1d - ClockMargin);
+            if (row.FightSeconds > fightLimit)
             {
-                violations.Add(new Violation(Severity.Critical, "rift-clock", subject, string.Create(CultureInfo.InvariantCulture, $"two members under {row.First} and {row.Second} need {(row.Tier == 1 ? row.WorstSeconds : row.FightSeconds):0} s, limit {row.LimitSeconds} s")));
+                violations.Add(new Violation(Severity.Critical, "rift-clock", subject, string.Create(CultureInfo.InvariantCulture, $"two members fight for {row.FightSeconds:0} s under the slowest pair of rules, over {fightLimit:0} s of the {row.LimitSeconds} s clock")));
+            }
+
+            if (row.Tier == 1 && row.WorstSeconds > row.LimitSeconds)
+            {
+                violations.Add(new Violation(Severity.Critical, "rift-clock", subject, string.Create(CultureInfo.InvariantCulture, $"two members under {row.First} and {row.Second} need {row.WorstSeconds:0} s with their deaths, over the {row.LimitSeconds} s clock")));
             }
         }
     }

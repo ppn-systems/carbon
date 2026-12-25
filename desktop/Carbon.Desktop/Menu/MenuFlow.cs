@@ -60,6 +60,7 @@ internal sealed class MenuFlow : IDisposable
     private SyncedServerModAssets? _pendingServerAssets;
     private int _pendingServerAssetsDirty;
     private readonly SharedVectorArt _vectorArt;
+    private RaceCatalog? _shippedRaces;
 
     public MenuFlow(
         IWorldSession session,
@@ -95,7 +96,8 @@ internal sealed class MenuFlow : IDisposable
         this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort)
             ?? (options.AutoLogin ? new GameServer(ServerDirectory.CustomId, string.Empty, options.ServerHost, options.ServerTcpPort) : servers.Servers[0]);
         _vectorArt = new SharedVectorArt(this.ModAssets.Art);
-        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator, _vectorArt);
+        this.Backdrop = new MenuBackdrop(options.MenuMotion, _vectorArt);
+        _ = _vectorArt.WarmAsync();
         session.ServerModAssetsChanged += this.OnServerModAssetsChanged;
     }
 
@@ -151,7 +153,7 @@ internal sealed class MenuFlow : IDisposable
     /// </summary>
     public UiScaleState Ui { get; }
 
-    /// <summary>Gets the living world behind the menus; shared so it keeps panning across screen changes.</summary>
+    /// <summary>Gets the camp behind the menus; shared so it keeps its time across screen changes.</summary>
     public MenuBackdrop Backdrop { get; }
 
     /// <summary>Gets or sets the server Login, Register and Continue connect to.</summary>
@@ -310,6 +312,21 @@ internal sealed class MenuFlow : IDisposable
             this.Tell(GameText.Get("login.status.account_not_removed"));
             return false;
         }
+    }
+
+    /// <summary>
+    /// Gives the backdrop the hero's saved look and the player's comfort and graphics settings, from
+    /// <paramref name="inHand"/> when the caller holds them, else from disk.
+    /// </summary>
+    public void RefreshBackdrop(UiSettings? inHand = null)
+    {
+        UiSettings profile = inHand ?? this.LoadProfileSettings();
+        this.Backdrop.Apply(
+            profile.GetCharacterLook(),
+            this.Session.Races?.Current ?? (_shippedRaces ??= RaceCatalog.LoadShippedDefaults()),
+            profile.ReduceMotion,
+            profile.ReduceFlashes,
+            profile.EffectiveGraphicsQuality == GraphicsQuality.Low);
     }
 
     /// <summary>Loads the user's saved settings and profile (overridable in tests).</summary>

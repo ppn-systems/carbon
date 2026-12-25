@@ -324,7 +324,7 @@ public sealed class SharedAddressLiveTests
 
     private sealed class CountingHasher : IPasswordHasher
     {
-        private readonly Pbkdf2PasswordHasher _inner = new(1_000);
+        private readonly Pbkdf2PasswordHasher _inner = new();
         private int _verifications;
 
         public int Verifications => Volatile.Read(ref _verifications);

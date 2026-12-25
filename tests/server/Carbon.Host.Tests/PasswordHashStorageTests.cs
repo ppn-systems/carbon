@@ -118,7 +118,7 @@ public sealed class PasswordHashStorageTests
         {
             _database = database;
             _stores = stores;
-            this.Auth = new AuthService(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(1_000));
+            this.Auth = new AuthService(database.Accounts, database.Characters, new Pbkdf2PasswordHasher());
         }
 
         public AuthService Auth { get; }

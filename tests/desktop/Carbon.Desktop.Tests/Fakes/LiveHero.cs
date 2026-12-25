@@ -69,7 +69,7 @@ internal sealed class LiveHero : IAsyncDisposable
         SqliteCharacterStore characters = new(database);
         SqliteAccountStore accounts = new(database);
         SqliteRememberTokenStore tokens = new(database);
-        Pbkdf2PasswordHasher hasher = new(1_000);
+        Pbkdf2PasswordHasher hasher = new();
         LoginAttemptGate attempts = new(new LoginRateLimiter(), TimeProvider.System);
         PasswordHashGate hashGate = new();
         AuthService auth = new(accounts, characters, hasher, rememberTokens: tokens, attempts: attempts, hashGate: hashGate);

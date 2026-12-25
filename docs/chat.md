@@ -4,9 +4,12 @@ Talking to other players and reading server events ([ADR-058](adr/ADR-058-chat.m
 
 ## The panel
 
-The chat panel sits at the bottom-left of the screen, beside the hotbar, and is always there. Its background fades
-after a few seconds without activity and comes back when you hover it, when a line arrives or when you press
-**Enter**. The text stays readable while faded.
+The chat sits at the bottom-left of the screen, beside the hotbar. Closed, it has no box: the newest five rows stand
+over the world, each on a strip of shade, and fade eight seconds after they arrive; a row stands at the height it has in
+the box, so a faded row leaves a gap. One chip with a speech bubble counts the unread lines and shows the key that opens
+the chat (as you bound it, **/** by default; **Enter** on the Whisper tab). Clicks there go to the world. The box, with its
+tabs, scrollbar and input line, comes while you hover it or type, is only as tall as its lines, and leaves again. An offer stays on screen until it is
+answered or expires.
 
 - **Tabs**: All, World, Nearby, Whisper, Guild, System. Party lines and answers to what you did (a command, a request,
   a refusal) show on every tab. A tab shows a count of lines you have not seen. Clicking
@@ -18,14 +21,15 @@ after a few seconds without activity and comes back when you hover it, when a li
   under the line until they are answered or expire. A `!` on the **All** tab stays while one is open. Friend, guild,
   party and war offers are also listed in the [Social Hub](social.md)'s Invites tab.
 
-| Active (typing on World: diamond fee, red when the balance cannot pay) | Idle (faded) |
-| :---: | :---: |
-| ![Chat panel, active](screenshots/chat_panel_active.png) | ![Chat panel, idle](screenshots/chat_panel_idle.png) |
+Typing on World (the diamond fee, red when the balance cannot pay), before and after:
 
-Vietnamese UI: ![Chat panel, Vietnamese](screenshots/chat_panel_vi.png)
+![Chat panel, typing](screenshots/hud-bars/chat_active_en.jpg)
 
-Captured with `tools/screenshots/capture.sh` scenarios `chat_active` and `chat_idle` (`CARBON_UI_PREVIEW=chat|chat-idle`
-shows sample lines; nothing is sent).
+Closed, with fresh lines: [English](screenshots/hud-bars/chat_quiet_en.jpg). Vietnamese:
+[typing](screenshots/hud-bars/chat_active_vi.jpg).
+
+Captured with `tools/screenshots/capture.sh` scenarios `chat_active`, `chat_quiet` and `chat_idle`
+(`CARBON_UI_PREVIEW=chat|chat-quiet|chat-idle` shows sample lines; nothing is sent).
 
 ## Typing
 

@@ -40,6 +40,12 @@ public sealed class ImpactPresenter
     /// <summary>Size of a killing hit's burst, against a plain hit's.</summary>
     public const float KillBurstScale = 1.6f;
 
+    /// <summary>World units a critical hit pushes the camera along the swing.</summary>
+    public const float StrongPush = 4f;
+
+    /// <summary>World units a kill pushes the camera along the swing.</summary>
+    public const float KillPush = 6f;
+
     private readonly ImpactStains _stains = new();
     private int _otherBursts;
     private readonly PendingImpact[] _pending = new PendingImpact[MaxPending];
@@ -270,6 +276,11 @@ public sealed class ImpactPresenter
 
             this.Flash(hit.DefenderNetworkId, FlashSeconds);
             _shake.Add(0.22f + (share * 0.9f) + (hit.IsCritical ? 0.15f : 0f) + (hit.IsKilled ? 0.1f : 0f));
+            if (!options.ReduceMotion && (hit.IsKilled || hit.IsCritical))
+            {
+                _shake.Push(swingDirection, hit.IsKilled ? KillPush : StrongPush);
+            }
+
             float intensity = hit.IsKilled ? KillBurstScale : hit.IsCritical ? 1.4f : 1f;
             particles?.SpawnStrikeBurst(hit.WorldPosition, swingDirection, pending.Material, intensity, options.ReduceFlashes);
             if (hit.IsKilled && pending.IsMonster && this.AlliesAndStains)

@@ -5,6 +5,7 @@
   "displayName": "Iron Sword",
   "tier": 2,
   "categoryLabel": "Melee Weapon",
+  "heldRest": "sword",
   "accentColor": "#38BDF8",
   "gripX": -4.5,
   "gripY": 4.5,

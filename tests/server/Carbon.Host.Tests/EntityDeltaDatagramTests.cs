@@ -67,7 +67,7 @@ public sealed class EntityDeltaDatagramTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={database}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher(1_000));
+            using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher());
 
             SessionTransportRegistry registry = new();
             HostRuntimeOptions options = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };

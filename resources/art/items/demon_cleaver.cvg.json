@@ -5,6 +5,7 @@
   "displayName": "Demon Cleaver",
   "tier": 3,
   "categoryLabel": "Heavy Weapon",
+  "heldRest": "shoulder",
   "accentColor": "#EF4444",
   "gripX": -4.8,
   "gripY": 4.8,

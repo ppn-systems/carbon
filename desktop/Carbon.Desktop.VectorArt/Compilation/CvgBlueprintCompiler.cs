@@ -46,8 +46,8 @@ internal static class CvgBlueprintCompiler
             throw new InvalidDataException($"Rig '{dto.Id}' must define non-empty shapes and animations in {filePath}");
         }
 
-        CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
-        CelBandSelection.FlattenSmallShapes(shapes);
+        RigPhaseCompiler phases = new(dto, filePath);
+        CompiledVectorShape[] shapes = phases.Calm();
         Dictionary<string, CompiledVectorAnimation> anims = CvgGeometryParser.CompileAnimations(animations);
         Vector2[] pivots = CvgGeometryParser.CompilePivots(dto.BonePivots, dto.DesignHeight);
 
@@ -58,6 +58,7 @@ internal static class CvgBlueprintCompiler
             !string.IsNullOrWhiteSpace(dto.AccentColor) ? dto.AccentColor : fallbackAccentHex,
             dto.Palette);
 
+        RigMarkers markers = CompileMarkers(dto, accent);
         return new CompiledVectorRig(
             dto.Id,
             title,
@@ -75,9 +76,13 @@ internal static class CvgBlueprintCompiler
             dto.SupportsModularHuman)
         {
             IsElite = isElite,
-            Markers = CompileMarkers(dto, accent),
+            Markers = markers,
+            DrawnTop = DrawnTop(dto),
+            SecondPhaseArt = phases.Phase(RigPhase.Second, markers.EyeGlow),
+            RageArt = phases.Phase(RigPhase.Rage, markers.EyeGlow),
             CapeSpring = CompileSpring(dto.Secondary?.Cape),
             TailSpring = CompileSpring(dto.Secondary?.Tail),
+            Lights = CompileRigLights(dto, filePath),
             MeleeClip = string.IsNullOrWhiteSpace(dto.MeleeClip) || anims.ContainsKey(dto.MeleeClip)
                 ? dto.MeleeClip
                 : throw new InvalidDataException($"Rig '{dto.Id}' meleeClip '{dto.MeleeClip}' names no clip in {filePath}"),
@@ -91,6 +96,35 @@ internal static class CvgBlueprintCompiler
                 ? dto.TorsoWidthScale
                 : throw new InvalidDataException($"Rig '{dto.Id}' torsoWidthScale must be in (0.5, 1.5] in {filePath}"),
         };
+    }
+
+    private static CompiledRigLight[] CompileRigLights(CvgEntityRigDto dto, string filePath)
+    {
+        if (dto.Lights is null)
+        {
+            return [];
+        }
+
+        CompiledRigLight[] lights = new CompiledRigLight[dto.Lights.Count];
+        for (int i = 0; i < lights.Length; i++)
+        {
+            CvgPointLightDto light = dto.Lights[i];
+            if (light.Radius <= 0f || light.Intensity is <= 0f or > 1f || light.BreathSeconds < 0f || light.WindupScale < 1f)
+            {
+                throw new InvalidDataException(
+                    $"Rig '{dto.Id}' light {i} needs radius > 0, intensity in (0, 1], breathSeconds >= 0 and windupScale >= 1 in {filePath}");
+            }
+
+            lights[i] = new CompiledRigLight(
+                new Vector2(light.OffsetX, light.OffsetY),
+                light.Radius,
+                CvgGeometryParser.ParseColor(light.Color, dto.Palette),
+                light.Intensity,
+                light.BreathSeconds,
+                light.WindupScale);
+        }
+
+        return lights;
     }
 
     private static ImpactMaterial ParseImpactMaterial(CvgEntityRigDto dto, string filePath)
@@ -185,7 +219,35 @@ internal static class CvgBlueprintCompiler
             dto.HeldVisible,
             primaryArmor,
             secondaryArmor,
-            trimArmor);
+            trimArmor)
+        {
+            HeldRest = ParseHeldRest(dto.HeldRest, dto.Id, filePath),
+            ArmorStyle = dto.ArmorVisual is null ? ArmourStyle.None : ParseArmourStyle(dto.ArmorVisual.Style, dto.Id, filePath),
+            ArmorCapeColor = dto.ArmorVisual?.CapeColor is { } cape ? CvgGeometryParser.ParseColor(cape, dto.Palette) : default,
+        };
+    }
+
+    private static HeldRestStyle ParseHeldRest(string? name, string id, string filePath) => name switch
+    {
+        null => HeldRestStyle.Free,
+        "sword" => HeldRestStyle.Sword,
+        "shoulder" => HeldRestStyle.Shoulder,
+        "staff" => HeldRestStyle.Staff,
+        "bow" => HeldRestStyle.Bow,
+        _ => throw new InvalidDataException($"Item '{id}' heldRest '{name}' is none of sword, shoulder, staff, bow in {filePath}"),
+    };
+
+    private static ArmourStyle ParseArmourStyle(string name, string id, string filePath)
+    {
+        foreach (ArmourStyle style in Enum.GetValues<ArmourStyle>())
+        {
+            if (style != ArmourStyle.None && string.Equals(ToSnakeCase(style.ToString()), name, StringComparison.Ordinal))
+            {
+                return style;
+            }
+        }
+
+        throw new InvalidDataException($"Item '{id}' armorVisual style '{name}' names no armour style in {filePath}");
     }
 
     public static CompiledPropArt CompileProp(string filePath)
@@ -400,6 +462,38 @@ internal static class CvgBlueprintCompiler
             ? accent
             : CvgGeometryParser.ParseColor(m.EyeGlowColor, dto.Palette);
         return new RigMarkers(eyes, eyesSide, crown, glow);
+    }
+
+    // Weapons and staffs ride the arm bones and may tower over a head mark; the body's own parts may not be covered.
+    private static float DrawnTop(CvgEntityRigDto dto)
+    {
+        float top = 0f;
+        foreach (CvgShapeDto shape in dto.Shapes)
+        {
+            if (shape.Bone is not ("head" or "headgear" or "body" or "cape"))
+            {
+                continue;
+            }
+
+            float y = shape.Kind switch
+            {
+                "ellipse" or "ring" => shape.Y - shape.Ry,
+                "line" or "capsule" => MathF.Min(shape.Y, shape.Y2) - (shape.Thickness * 0.5f),
+                _ => shape.Y,
+            };
+            if (shape.Points is { Count: > 0 } points)
+            {
+                y = points[0][1];
+                foreach (float[] point in points)
+                {
+                    y = MathF.Min(y, point[1]);
+                }
+            }
+
+            top = MathF.Min(top, y);
+        }
+
+        return top;
     }
 
     private static Vector2[] ToVector2Array(List<CvgPointDto> points)

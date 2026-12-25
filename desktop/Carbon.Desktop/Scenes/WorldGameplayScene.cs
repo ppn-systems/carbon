@@ -480,6 +480,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
     }
 
+    /// <summary>Gets what the world renderer honours of the player's settings.</summary>
+    internal static ImpactFeelOptions FeelOf(UiSettings settings) =>
+        new(settings.ScreenShake, settings.ReduceFlashes, settings.ReduceMotion);
+
     /// <inheritdoc/>
     public override void Render(SceneContext context, SpriteBatch spriteBatch, double dt)
     {
@@ -493,8 +497,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _worldRenderer.EnsureWorldBound(_session);
-        _worldRenderer.Feel = new ImpactFeelOptions(
-            _hudRenderer.Settings.ScreenShake, _hudRenderer.Settings.ReduceFlashes, _hudRenderer.Settings.ReduceMotion);
+        _worldRenderer.Feel = FeelOf(_hudRenderer.Settings);
         _worldRenderer.QualityChoice = _hudRenderer.Settings.GraphicsQuality; // cosmetic only (ADR-041)
         _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
         _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;
@@ -538,7 +541,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             playerScreen,
             _worldRenderer.TimeOfDayHour,
             _worldRenderer.NightFactor,
-            _worldRenderer.RainIntensity);
+            _worldRenderer.RainIntensity,
+            _worldRenderer.NightDepth);
         LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);

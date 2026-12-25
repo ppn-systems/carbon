@@ -136,6 +136,7 @@ internal sealed class WorldInteractionInput
             else if (hudShown && _hud.Hotbar.TryHitTestHotbar(mouseScreen, width, height, out byte hotbarSlot))
             {
                 _session.SelectHotbarSlot(hotbarSlot);
+                _hud.State.PressHotbarSlot(hotbarSlot);
             }
             else if (hudShown && _hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out ushort skillFromClick))
             {

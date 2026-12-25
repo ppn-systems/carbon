@@ -58,7 +58,7 @@ public sealed class EnterWorldWalletResetTests
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
             await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqliteCharacterStore characters = new(dbFactory);
-            using AuthService authService = new(new SqliteAccountStore(dbFactory), characters, new Pbkdf2PasswordHasher(1_000));
+            using AuthService authService = new(new SqliteAccountStore(dbFactory), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transports = new();
             HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TickRate = 30, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
