@@ -87,10 +87,9 @@ internal static class LocalHostShutdown
         string path = Path.Combine(run.WorldDirectory, OutputFileName);
         try
         {
-            string ending = killed ? "killed after the time limit" : FormattableString.Invariant($"exit code {run.Process.ExitCode}");
-            File.WriteAllText(
-                path,
-                $"Carbon.Host {ending}{Environment.NewLine}{LocalHostReadinessProbe.FormatFailureDetail(run.StderrTail, run.StdoutTail)}{Environment.NewLine}");
+            // For whoever reads the file, not the player: how the host ended, then what it wrote last.
+            string ending = killed ? nameof(LocalWorldSave.Killed) : FormattableString.Invariant($"ExitCode={run.Process.ExitCode}");
+            File.WriteAllLines(path, [ending, LocalHostReadinessProbe.FormatFailureDetail(run.StderrTail, run.StdoutTail)]);
             return new LocalWorldStop(save, path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)

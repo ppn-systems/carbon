@@ -53,7 +53,7 @@ public sealed class LocalWorldStopTests : IDisposable
         stop.Save.Should().Be(LocalWorldSave.NotSaved);
         stop.OutputPath.Should().Be(Path.Combine(_dir, "host-shutdown.log"));
         string output = await File.ReadAllTextAsync(stop.OutputPath!).ConfigureAwait(true);
-        output.Should().Contain("exit code 6").And.Contain("Final persistence flush failed");
+        output.Should().Contain("ExitCode=6").And.Contain("Final persistence flush failed");
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class LocalWorldStopTests : IDisposable
             stop.Should().Be(new LocalWorldStop(LocalWorldSave.Killed, log));
         }
 
-        (await File.ReadAllTextAsync(log).ConfigureAwait(true)).Should().Contain("killed after the time limit");
+        (await File.ReadAllTextAsync(log).ConfigureAwait(true)).Should().StartWith("Killed");
     }
 
     [Fact]
