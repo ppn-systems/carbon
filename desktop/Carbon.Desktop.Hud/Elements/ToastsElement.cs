@@ -21,12 +21,19 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     /// <summary>Sets the top-centre cards the toasts start under while one shows.</summary>
     internal void MakeRoomFor(params ITopBanner[] banners) => _banners = banners;
 
-    internal override void Step(in HudStep step)
+    /// <summary>
+    /// Ages the notices and tells the new ones; once a frame, with the HUD hidden too, so that none shows long after its
+    /// time.
+    /// </summary>
+    internal void Age(IWorldReadModel world, float frameDt)
     {
-        (_training ??= new TrainingWatch(surface.Heroes, this.Feed)).Step(step.World);
-        (_chatRefusals ??= new ChatRefusalWatch(surface.State.Chat, this.Feed)).Step();
         this.Feed.ReduceMotion = surface.Settings.Display.ReduceMotion;
-        this.Feed.Step(step.FrameDt);
+        this.Feed.Step(frameDt);
+        if (world.IsReady)
+        {
+            (_training ??= new TrainingWatch(surface.Heroes, this.Feed)).Step(world);
+            (_chatRefusals ??= new ChatRefusalWatch(surface.State.Chat, this.Feed)).Step();
+        }
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)

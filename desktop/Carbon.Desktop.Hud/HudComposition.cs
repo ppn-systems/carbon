@@ -51,7 +51,7 @@ internal static class HudComposition
     // the mod sync banner makes room for the connection banner stepped before it.
     private static readonly HudElement[] s_stepOrder =
     [
-        HudElement.PlayerFrame, HudElement.PetFrame, HudElement.Toasts, HudElement.WorldEventBanner, HudElement.ConnectionBanner,
+        HudElement.PlayerFrame, HudElement.PetFrame, HudElement.WorldEventBanner, HudElement.ConnectionBanner,
         HudElement.ModAssetSyncBanner, HudElement.LevelUpBanner, HudElement.AchievementBanner, HudElement.PinnedRecipes, HudElement.DeathScreen,
     ];
 

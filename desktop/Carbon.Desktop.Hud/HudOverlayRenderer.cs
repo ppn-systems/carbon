@@ -551,6 +551,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
 
         _townFlight.Watch(world, _state.IsVisible);
+        _toasts.Age(world, frameDt);
         if (!_state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;
