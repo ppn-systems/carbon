@@ -46,7 +46,8 @@ and costs ignored the item tier. The owner wants Forge to be a long MMORPG grind
   The outcome odds are unchanged. The ladder tests currently compare weapons 1→3 and 2→4 and armour 1→3 only: enhanceable
   weapons exist at tiers 1–4 and armour at 1, 2, 3 and 5. They will cover new tiers automatically when gear is added.
 - **D11 — Visuals.** Forge recolours the item itself by band (edge, steel-blue, violet + sweep, amber, gold + sweep +
-  sparkles); the slot keeps only a corner frame and the badge. The enchant aura (ADR-052) is an outline and motes around
+  sparkles); a cell adds no frame and no badge box, only `+N` in the tier's colour (amended 2026-12-25, prompt #175:
+  the colour of the item, `+N` and the rarity bar already say it). The enchant aura (ADR-052) is an outline and motes around
   the item, coloured by the dominant category. Worn armour on the local player's rig takes the same forge tint and an
   aura-coloured outline. What other players receive for the aura is decided in
   [ADR-054](ADR-054-enchant-glow-replication-byte.md).

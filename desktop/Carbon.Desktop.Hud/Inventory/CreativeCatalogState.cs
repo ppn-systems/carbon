@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Social;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
@@ -25,17 +25,27 @@ internal sealed class CreativeCatalogState
     private string _cachedQuery = string.Empty;
     private int _cachedLocaleVersion = -1;
 
+    /// <summary>Creates the catalogue's state; a new search starts at the top.</summary>
+    public CreativeCatalogState() => this.SearchInput.Typed += () => this.ScrollRow = 0;
+
     /// <summary>Gets the Vietnamese-capable search input box for filtering items.</summary>
-    public SocialTextInput SearchInput { get; } = new(maxLength: 36);
+    public TextFieldBuffer SearchInput { get; } = new(maxLength: 36);
 
     /// <summary>Gets or sets the active tab (<see cref="CreativeCatalogCategory.All"/> by default).</summary>
     public CreativeCatalogCategory ActiveCategory { get; set; } = CreativeCatalogCategory.All;
 
-    /// <summary>Gets or sets the top visible grid row index.</summary>
-    public int ScrollRow { get; set; }
+    /// <summary>Gets which grid rows of the filtered items show.</summary>
+    internal ScrollRange Rows { get; } = new();
 
-    /// <summary>Gets or sets whether the user is currently dragging the vertical catalog scrollbar thumb.</summary>
-    public bool IsDraggingScrollbar { get; set; }
+    /// <summary>Gets the catalog's scroll bar, which keeps what it drags.</summary>
+    internal UiScrollBar ScrollBar { get; } = new();
+
+    /// <summary>Gets or sets the top visible grid row index.</summary>
+    public int ScrollRow
+    {
+        get => this.Rows.First;
+        set => _ = this.Rows.MoveTo(value);
+    }
 
     /// <summary>Gets whether the active tab is the 42-slot Survival Inventory view.</summary>
     public bool IsSurvivalTab => this.ActiveCategory == CreativeCatalogCategory.SurvivalInventory;
@@ -60,8 +70,7 @@ internal sealed class CreativeCatalogState
     }
 
     /// <summary>Clamps <see cref="ScrollRow"/> within valid bounds.</summary>
-    public void ScrollBy(int deltaRows) =>
-        this.ScrollRow = Math.Clamp(this.ScrollRow + deltaRows, 0, this.MaxScrollRow);
+    public void ScrollBy(int deltaRows) => _ = this.Rows.Step(deltaRows);
 
     /// <summary>Returns the cached filtered catalog items, rebuilding only when catalog, category, query, or locale changes.</summary>
     public IReadOnlyList<ItemCatalogEntry> GetFilteredItems(ItemCatalog catalog)
@@ -85,7 +94,7 @@ internal sealed class CreativeCatalogState
 
         if (this.ActiveCategory == CreativeCatalogCategory.SurvivalInventory)
         {
-            this.ScrollRow = 0;
+            this.Rows.Resize(0, GridRows);
             return _filtered;
         }
 
@@ -112,7 +121,7 @@ internal sealed class CreativeCatalogState
             _filtered.Add(entry);
         }
 
-        this.ScrollRow = Math.Clamp(this.ScrollRow, 0, this.MaxScrollRow);
+        this.Rows.Resize(this.TotalRows, GridRows);
         return _filtered;
     }
 

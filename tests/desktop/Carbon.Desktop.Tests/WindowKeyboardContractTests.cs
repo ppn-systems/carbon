@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -275,6 +276,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 _fake,
                 _fake,
                 Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(),
+                Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(),
                 input.MouseScreenPosition,
                 input.LeftClickPressed,
                 Width,
@@ -340,7 +342,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
 
     // What the scene does with a click while a pointer-only window is open.
     private bool RouteWindowClick(in DesktopInputFrame input) =>
-        _hud.Input.RouteWindowClick(_fake, _fake, Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(), input.MouseScreenPosition, input.LeftClickPressed, Width, Height);
+        _hud.Input.RouteWindowClick(_fake, _fake, Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), input.MouseScreenPosition, input.LeftClickPressed, Width, Height);
 
     [Fact]
     public void Enter_InTheTower_StartsTheFocusedFloorOnce()
@@ -436,7 +438,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
         this.Open(HudModalKind.Social);
         _state.Social.OpenConfirm(kind, "Friend");
 
-        _ = _hud.SocialWindow.HandleSocialEnter(_fake.Inner.Social, localBalance: 0L);
+        HudPointer pointer = new(
+            _fake, _fake, Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(), _fake.Inner.Social, default, Width, Height);
+        _hud.Input.DeliverConfirm(in pointer);
 
         _state.Social.HasConfirmDialog.Should().Be(!confirms);
     }

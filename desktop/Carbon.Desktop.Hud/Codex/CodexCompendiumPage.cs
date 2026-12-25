@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Codex;
-using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -30,7 +31,9 @@ namespace Carbon.Desktop.Hud.Codex;
 internal sealed class CodexCompendiumPage
 {
     private readonly List<ItemCatalogEntry> _compendiumItems = new(256);
-    private readonly List<ItemTooltipLine> _detailLines = new(16);
+    private ItemRules? _rules; // of the world Prepare last saw, for the cells' rarity bars
+    private readonly ItemCard _detailCard = new();
+    private readonly List<UiTextLine> _detailLines = new(16);
 
     // Built when an input changes, not on every frame.
     private readonly ItemSlot[] _detailBag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -41,6 +44,7 @@ internal sealed class CodexCompendiumPage
 
     public void Prepare(IWorldReadModel world, CodexModalState state)
     {
+        _rules = world.Items.Rules;
         _compendiumItems.Clear();
         ReadOnlySpan<ItemCatalogEntry> all = world.Items.Rules.ItemCatalog.All;
         for (int i = 0; i < all.Length; i++)
@@ -83,7 +87,7 @@ internal sealed class CodexCompendiumPage
             RectangleF cell = layout.GetCompendiumCellRect(i);
             bool selected = item.Id == selectedItem?.Id;
             bool hover = mouse.HasValue && cell.Contains(mouse.Value);
-            UiSurface.DrawSlot(spriteBatch, skin, in cell, empty: false, hover, selected ? UiPalette.Ember : default);
+            ItemCell.Draw(spriteBatch, skin, in cell, (_rules is { } rules ? ItemCellState.OfStack(rules, item.Id) : new ItemCellState { ItemId = item.Id }) with { Hover = hover, Chosen = selected });
         }
     }
 
@@ -252,7 +256,7 @@ internal sealed class CodexCompendiumPage
         TextLayoutOptions wrapOpts = new(maxWidth: layout.RightPane.Width - MathF.Round(32f * s), wordWrap: true, lineSpacing: MathF.Round(3f * s));
         for (int l = 2; l < _detailLines.Count && bodyY < maxBodyY; l++)
         {
-            ItemTooltipLine line = _detailLines[l];
+            UiTextLine line = _detailLines[l];
             spriteBatch.DrawOutlinedString(font, line.Text, new Vector2(bodyX, bodyY), in wrapOpts, line.Color, outline, 1, UiMetrics.BodyScale);
             float h = font.MeasureString(line.Text, in wrapOpts, UiMetrics.BodyScale).Height;
             bodyY += h + MathF.Round(6f * s);
@@ -287,7 +291,7 @@ internal sealed class CodexCompendiumPage
 
             if (tip is not null)
             {
-                TwoLineText.DrawTip(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
+                TextTip.Draw(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
             }
         }
     }
@@ -306,7 +310,8 @@ internal sealed class CodexCompendiumPage
 
         float maxDur = rules.Items.TryGet(itemId, out ItemArchetype? arch) && arch is not null ? arch.MaxDurability : 0f;
         ItemSlot syntheticSlot = new(itemId, 1, Durability: maxDur);
-        ItemTooltipBuilder.Build(world.Items, in syntheticSlot, slotIndex: 0, ushort.MaxValue, _detailLines, world.Foods, carried);
+        _detailCard.Fill(world.Items, world.Foods, in syntheticSlot, -1, carried, heldSlot: -1);
+        _detailCard.Content.CopyLines(_detailLines);
         carried.CopyTo(_detailBag);
         _detailKey = key;
     }

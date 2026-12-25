@@ -21,12 +21,10 @@ using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Clock;
-using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
@@ -66,18 +64,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HotbarWidget _hotbar;
     private readonly SkillBarWidget _skillBar;
     private readonly HudUiState _state;
-    private readonly InventoryModalWidget _bagModal;
-    private readonly CharacterSheetModalWidget _characterModal = new();
-    private readonly CraftingModalWidget _craftModal = new();
-    private readonly ClassSkillsModalWidget _skillsModal = new();
-    private readonly ForgeAnvilModalWidget _forgeModal = new();
-    private readonly SettingsModalWidget _settingsModal = new();
     private readonly BuildPaletteWidget _buildPalette = new();
     private readonly ModPackIconCache _modIconCache = new();
     private readonly StatusEffectStripWidget _statusStrip = new();
     private readonly DamageVignetteWidget _vignette = new();
     private readonly ChatPanelWidget _chat;
-    private readonly SocialModalWidget _social;
     private readonly PlayerTargetElement _playerTarget;
     private readonly ToastsElement _toasts;
     private readonly WorldEventBannerElement _worldEvent;
@@ -114,13 +105,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ui.Choice = this.Settings.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
-        _settingsModal.AccountForm = _state.AccountForm;
         _hotbar = new HotbarWidget(_state.Reactions);
         _skillBar = new SkillBarWidget(_state.Reactions);
         _modalLayer = new ModalLayerRenderer(_state, _windows);
         _chat = new ChatPanelWidget(_state.Chat);
-        _social = new SocialModalWidget(_state.Social);
-        _bagModal = new InventoryModalWidget(_state);
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
         _worldMap = new WorldMapModalWidget(device);
@@ -169,16 +157,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.DeathScreenPanel = _elements.Register(new DeathScreenElement(_surface));
 
         // Every window is registered here, once, under its HudModalKind; HudComposition says which one is on top.
-        this.InventoryTab = new InventoryTab(_surface, _bagModal);
-        this.CharacterTab = new CharacterTab(_surface, _characterModal);
-        this.CraftingTab = new CraftingTab(_surface, _craftModal);
-        this.SkillsTab = new SkillsTab(_surface, _skillsModal);
+        this.InventoryTab = new InventoryTab(_surface);
+        this.CharacterTab = new CharacterTab(_surface);
+        this.CraftingTab = new CraftingTab(_surface);
+        this.SkillsTab = new SkillsTab(_surface);
         _ = _windows.Register(new PlayerWindow(_surface, this.InventoryTab, this.CharacterTab, this.CraftingTab, this.SkillsTab));
-        this.SettingsWindow = _windows.Register(new SettingsWindow(_surface, _settingsModal, _modIconCache));
+        this.SettingsWindow = _windows.Register(new SettingsWindow(_surface, _modIconCache));
         this.TradeWindow = _windows.Register(new TradeWindow(_surface));
-        this.ForgeWindow = _windows.Register(new ForgeWindow(_surface, _forgeModal));
+        this.ForgeWindow = _windows.Register(new ForgeWindow(_surface));
         _ = _windows.Register(this.WorldMapWindow);
-        this.SocialWindow = _windows.Register(new SocialWindow(_surface, _social, _playerTarget));
+        this.SocialWindow = _windows.Register(new SocialWindow(_surface, _playerTarget));
         this.CodexWindow = _windows.Register(new CodexWindow(_surface));
         this.PetsWindow = _windows.Register(new PetsWindow(_surface));
         this.SkillMasterWindow = _windows.Register(new SkillMasterWindow(_surface));
@@ -312,7 +300,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public HudUiState State => _state;
 
     /// <summary>Gets the server/local community mod list state bound to Settings &gt; Mods (ADR-071).</summary>
-    public SettingsModState ModSettings => _settingsModal.ModState;
+    public SettingsModState ModSettings => this.SettingsWindow.Widget.ModState;
 
     /// <summary>Replaces the shared vector-art repository after a live client mod asset reload (ADR-071).</summary>
     public void UpdateVectorArt(IVectorArtLibrary? art)
@@ -340,7 +328,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public string PlayPlace { set => _exploration.Archive.Place = value; }
 
     /// <summary>Gets the inventory split/confirm dialog state (ADR-020).</summary>
-    public InventoryDialogState InventoryDialog => _bagModal.Dialog;
+    public InventoryDialogState InventoryDialog => this.InventoryTab.Widget.Dialog;
 
     /// <inheritdoc/>
     public CharacterMarks Marks => _state.Marks;
@@ -362,7 +350,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.InventoryTab.HitTestInventoryDialog(mousePos, viewportWidth, viewportHeight);
 
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
-    internal SettingsPage CurrentSettingsPage => _settingsModal.CurrentPage;
+    internal SettingsPage CurrentSettingsPage => this.SettingsWindow.Widget.CurrentPage;
 
     /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
     public IGameWindow? Window
@@ -374,7 +362,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Sets the audio output devices the Settings Audio page cycles through (ADR-057).</summary>
     public IReadOnlyList<string> AudioDevices
     {
-        set => _settingsModal.AudioDevices = value;
+        set => this.SettingsWindow.Widget.AudioDevices = value;
     }
 
     /// <summary>Opens the Settings modal on <paramref name="page"/>.</summary>
@@ -382,7 +370,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void OpenSettings(SettingsPage page = SettingsPage.Menu)
     {
         _state.OpenSettings();
-        _settingsModal.SelectTab(page);
+        this.SettingsWindow.Widget.SelectTab(page);
     }
 
     /// <summary>Marks a terrain chunk for a minimap &amp; explored-map re-bake (forwarded from the session's dirty-chunk feed).</summary>
@@ -438,38 +426,45 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public SessionLinkState LinkState => _connection.State;
 
     /// <summary>Gets the forge hammer animation (outcome VFX and SFX cues, ADR-020).</summary>
-    public ForgeEnhancementVfx ForgeVfx => _forgeModal.Vfx;
+    public ForgeEnhancementVfx ForgeVfx => this.ForgeWindow.Widget.Vfx;
 
     /// <summary>Gives the protection scroll the next forge attempt spends; <see langword="false"/> while the picked one is missing.</summary>
-    public bool TryResolveForgeProtection(IWorldReadModel world, out ushort scrollItemId) => _forgeModal.TryResolveProtection(world, out scrollItemId);
+    public bool TryResolveForgeProtection(IWorldReadModel world, out ushort scrollItemId) => this.ForgeWindow.Widget.TryResolveProtection(world, out scrollItemId);
 
     /// <summary>Gets the window-pixel centre of inventory slot <paramref name="slotIndex"/> (screenshot previews).</summary>
     public Vector2 GetInventorySlotCenter(int slotIndex, int viewportWidth, int viewportHeight)
     {
         (_, viewportWidth, viewportHeight) = this.ToCanvas(Vector2.Zero, viewportWidth, viewportHeight);
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(viewportWidth, viewportHeight);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: false);
         RectangleF rect = InventoryModalWidget.GetSlotRectForTesting(in layout, slotIndex);
         return _resources.UiScale.ToWindow(new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)));
     }
 
     /// <summary>Starts the Enchant tab's weaving effect after a request was sent.</summary>
-    public void BeginEnchantPending() => _forgeModal.Enchanting.BeginPending();
+    public void BeginEnchantPending() => this.ForgeWindow.Widget.Enchanting.BeginPending();
+
+    /// <summary>Gets or sets a value indicating whether the forge window shows its gem sockets tab (ADR-093).</summary>
+    public bool ForgeSocketMode
+    {
+        get => this.ForgeWindow.Widget.SocketMode;
+        set => this.ForgeWindow.Widget.SocketMode = value;
+    }
 
     /// <summary>Gets or sets a value indicating whether the forge window shows its Enchant tab (ADR-052).</summary>
     public bool ForgeEnchantMode
     {
-        get => _forgeModal.EnchantMode;
-        set => _forgeModal.EnchantMode = value;
+        get => this.ForgeWindow.Widget.EnchantMode;
+        set => this.ForgeWindow.Widget.EnchantMode = value;
     }
 
     /// <summary>Picks a scroll choice on the Enchant tab (screenshot previews).</summary>
-    public void PickEnchantScroll(int choice) => _forgeModal.Enchanting.Pick(choice);
+    public void PickEnchantScroll(int choice) => this.ForgeWindow.Widget.Enchanting.Pick(choice);
 
     /// <summary>Resolves the selected upgradable gear slot inside the Forge Anvil modal.</summary>
     public int ResolveForgeTargetSlot(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        return _forgeModal.ResolveTargetSlot(world);
+        return this.ForgeWindow.Widget.ResolveTargetSlot(world);
     }
 
     /// <summary>Gets the screen centre of status icon <paramref name="index"/> (screenshot previews).</summary>
@@ -629,6 +624,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.ReduceFlashes);
         _resources.GeometryBatch.End();
 
+        HudWindowFrame windowFrame = new(
+            world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, screenProj,
+            viewportWidth, viewportHeight, this.Input.WindowPointer(mouseScreenPos), _animTime, TransitionAlpha: 1f,
+            this.Settings.EffectiveGraphicsQuality, this.Settings.ReduceMotion);
         HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: nightDepth);
         if (!_state.HasActiveModal && !_state.ModalTransition.IsVisible)
         {
@@ -638,12 +637,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             {
                 _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
             }
+
+            // The pointer is a background one, so a card never opens under the chat's menu.
+            this.Hotbar.DrawCard(windowFrame with { Mouse = bgMouse });
         }
 
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
-        HudWindowFrame windowFrame = new(
-            world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, screenProj,
-            viewportWidth, viewportHeight, mouseScreenPos, _animTime, TransitionAlpha: 1f);
         _modalLayer.Render(in windowFrame);
 
         // The death screen covers everything else while the player is dead (ADR-031).

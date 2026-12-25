@@ -7,9 +7,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
-using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Items.Definitions;
@@ -19,7 +18,6 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
@@ -53,8 +51,8 @@ public sealed class ItemCardTests
         {
             ItemSlot sword = new(Sword, 1, Durability: 100f);
 
-            string[] full = [.. new ItemCard().Fill(world, in sword).Select(line => line.Text)];
-            string[] beside = [.. new ItemCard(showValue: false).Fill(world, in sword).Select(line => line.Text)];
+            string[] full = CardText.Of(new ItemCard(), world, in sword);
+            string[] beside = CardText.Of(new ItemCard(showValue: false), world, in sword);
 
             world.Items.Rules.ItemCatalog.TryGet(Sword, out ItemCatalogEntry? entry).Should().BeTrue();
             entry!.BasePrice.Should().BePositive();
@@ -116,7 +114,7 @@ public sealed class ItemCardTests
             ItemSlot hovered = new(other, 1, Durability: 100f);
 
             (ItemSlot item, int slot) = Hover(window, world, in hovered);
-            string[] lines = [.. new ItemCard().Fill(world, in item, slot).Select(line => line.Text)];
+            string[] lines = CardText.Of(new ItemCard(), world, in item, slot);
 
             item.ItemId.Should().Be(other);
             lines.Should().Contain(GameText.Format("tooltip.compare.header", new TextArg("name", NameOf(world, Sword))));
@@ -144,7 +142,7 @@ public sealed class ItemCardTests
 
             item.ItemId.Should().Be(Sword);
             slot.Should().Be(0);
-            new ItemCard().Fill(world, in item, slot).Select(line => line.Text).Should().NotContain(header);
+            CardText.Of(new ItemCard(), world, in item, slot).Should().NotContain(header);
         }
         finally
         {
@@ -160,7 +158,7 @@ public sealed class ItemCardTests
         {
             uint id = world.Items.Rules.ItemCatalog.All.ToArray().First(item => item.Id >= PlayerInventoryLayout.BagLimit).Id;
 
-            string[] lines = [.. new CreativeCatalogPanel(new HudUiState()).FillCard(world, id).Select(line => line.Text)];
+            string[] lines = CardText.Of(new ItemCard(), world, new ItemSlot(id, 1));
 
             lines.Should().NotBeEmpty();
             lines.Should().NotContain(line => line.Contains(GameText.Get("tooltip.equipped")));

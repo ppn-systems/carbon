@@ -6,10 +6,11 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -17,7 +18,6 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Hud.Storage;
@@ -34,7 +34,7 @@ public static class ChestModalWidget
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,
         NineSliceUiSkin skin,
-        BitmapFont font,
+        GameFontSet fonts,
         IVectorArtLibrary? art,
         Matrix4x4 screenProj,
         IWorldInventoryView inventory,
@@ -45,12 +45,14 @@ public static class ChestModalWidget
         int viewportHeight,
         Vector2? mouse,
         float backdropFade = 1f,
-        bool pointerDown = false)
+        bool pointerDown = false,
+        float time = 0f,
+        GraphicsQuality quality = GraphicsQuality.High)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(font);
+        ArgumentNullException.ThrowIfNull(fonts);
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(chest);
 
@@ -68,11 +70,11 @@ public static class ChestModalWidget
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, art, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse);
+        DrawGeometry(geometryBatch, art, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, time, quality);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawText(spriteBatch, font, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, pointerDown);
+        DrawText(spriteBatch, skin, fonts, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, pointerDown);
         spriteBatch.End();
     }
 
@@ -139,23 +141,19 @@ public static class ChestModalWidget
         {
             RectangleF rect = ChestLayout.ChestSlotRect(ox, oy, i, capacity);
             bool hover = mouse.HasValue && rect.Contains(mouse.Value) && (!chest.Slots[i].IsEmpty || dragBagSlot >= 0);
-            DrawSlot(spriteBatch, skin, inventory, in rect, chest.Slots[i], hover, i == dragChestSlot);
+            ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, chest.Slots[i], hover, i == dragChestSlot));
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             RectangleF rect = ChestLayout.BagRect(ox, oy, i, capacity);
             bool hover = mouse.HasValue && rect.Contains(mouse.Value) && (!bag[i].IsEmpty || dragChestSlot >= 0);
-            DrawSlot(spriteBatch, skin, inventory, in rect, bag[i], hover, i == dragBagSlot);
+            ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, bag[i], hover, i == dragBagSlot));
         }
     }
 
-    private static void DrawSlot(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView inventory, in RectangleF rect, in ItemSlot slot, bool hover, bool dragged)
-    {
-        ItemRarity rarity = slot.IsEmpty ? ItemRarity.Common : ItemRarityColors.GetRarity(inventory.Items.Rules, slot.ItemId);
-        ColorRgba accent = dragged ? UiPalette.Ember : rarity != ItemRarity.Common ? ItemRarityColors.GetBorder(rarity) : default;
-        UiSurface.DrawSlot(spriteBatch, skin, in rect, slot.IsEmpty || dragged, hover, accent);
-    }
+    private static ItemCellState Cell(IWorldInventoryView inventory, in ItemSlot slot, bool hover = false, bool carried = false) =>
+        (carried ? ItemCellState.Carried : ItemCellState.Of(inventory.Items.Rules, in slot)) with { Hover = hover };
 
     private static RectangleF WindowRect(float ox, float oy, int capacity) =>
         new(ox, oy, ChestLayout.PanelW, ChestLayout.PanelHeight(capacity));
@@ -163,13 +161,16 @@ public static class ChestModalWidget
     private static void DrawGeometry(
         GeometryBatch batch,
         IVectorArtLibrary? art,
+        IWorldInventoryView inventory,
         ChestView chest,
         ReadOnlySpan<ItemSlot> bag,
         int dragBagSlot,
         int dragChestSlot,
         float ox,
         float oy,
-        Vector2? mouse)
+        Vector2? mouse,
+        float time,
+        GraphicsQuality quality)
     {
         if (art is not null && art.TryGetStructure((byte)StructureKind.WoodChest, out CompiledStructureArt? chestArt) && chestArt.Shapes.Length > 0)
         {
@@ -180,48 +181,31 @@ public static class ChestModalWidget
         UiWindowFrame.DrawCloseGlyph(batch, WindowRect(ox, oy, chest.Capacity));
 
         int capacity = chest.Capacity;
-        float iconSize = chest.IsDouble ? 28f : 32f;
         int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
         for (int i = 0; i < chestSlots; i++)
         {
-            if (i != dragChestSlot && !chest.Slots[i].IsEmpty)
-            {
-                DrawSlotItem(batch, art, ChestLayout.ChestSlotRect(ox, oy, i, capacity), chest.Slots[i].ItemId, iconSize);
-            }
+            ItemCell.DrawIcon(batch, art, ChestLayout.ChestSlotRect(ox, oy, i, capacity), Cell(inventory, chest.Slots[i], carried: i == dragChestSlot), time, quality);
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            if (i != dragBagSlot && !bag[i].IsEmpty)
-            {
-                DrawSlotItem(batch, art, ChestLayout.BagRect(ox, oy, i, capacity), bag[i].ItemId, iconSize);
-            }
+            ItemCell.DrawIcon(batch, art, ChestLayout.BagRect(ox, oy, i, capacity), Cell(inventory, bag[i], carried: i == dragBagSlot), time, quality);
         }
 
-        uint draggedItemId = dragBagSlot >= 0 && dragBagSlot < bag.Length ? bag[dragBagSlot].ItemId
-            : dragChestSlot >= 0 && dragChestSlot < chest.Slots.Length ? chest.Slots[dragChestSlot].ItemId
-            : 0u;
-        if (draggedItemId != 0u && mouse.HasValue && art is not null && art.TryGetItem(draggedItemId, out CompiledItemVectorArt? dragged))
+        ItemSlot carried = dragBagSlot >= 0 && dragBagSlot < bag.Length ? bag[dragBagSlot]
+            : dragChestSlot >= 0 && dragChestSlot < chest.Slots.Length ? chest.Slots[dragChestSlot]
+            : ItemSlot.Empty;
+        if (mouse.HasValue)
         {
-            VectorRigRenderer.DrawItemIcon(batch, dragged, mouse.Value, 34f, alpha: 220);
+            DragGhost.DrawIcon(batch, art, Cell(inventory, in carried), mouse.Value, time, quality);
         }
-    }
-
-    private static void DrawSlotItem(GeometryBatch batch, IVectorArtLibrary? art, RectangleF slot, uint itemId, float size)
-    {
-        if (itemId == 0 || art is null || !art.TryGetItem(itemId, out CompiledItemVectorArt? icon))
-        {
-            return;
-        }
-
-        Vector2 center = new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
-        ItemTierBackdrop.Draw(batch, icon, center, slot.Width);
-        VectorRigRenderer.DrawItemIcon(batch, icon, center, size);
     }
 
     private static void DrawText(
         SpriteBatch spriteBatch,
-        BitmapFont font,
+        NineSliceUiSkin skin,
+        GameFontSet fonts,
+        IWorldInventoryView inventory,
         ChestView chest,
         ReadOnlySpan<ItemSlot> bag,
         int dragBagSlot,
@@ -231,7 +215,7 @@ public static class ChestModalWidget
         Vector2? mouse,
         bool pointerDown)
     {
-        ColorRgba black = UiPalette.TextOutline;
+        BitmapFont font = fonts.Ui;
         RectangleF takeAll = ChestLayout.TakeAllRect(ox, oy);
         UiButton.DrawLabel(spriteBatch, font, GameText.Get("chest.take_all"), in takeAll, UiButton.Resolve(in takeAll, mouse, pointerDown));
         RectangleF store = ChestLayout.StoreMatchingRect(ox, oy);
@@ -243,18 +227,20 @@ public static class ChestModalWidget
         int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
         for (int i = 0; i < chestSlots; i++)
         {
-            if (i != dragChestSlot && !chest.Slots[i].IsEmpty && chest.Slots[i].Quantity > 1)
-            {
-                StackCountLabel.Draw(spriteBatch, font, chest.Slots[i].Quantity, ChestLayout.ChestSlotRect(ox, oy, i, capacity), black);
-            }
+            ItemCell.DrawText(spriteBatch, skin, fonts, ChestLayout.ChestSlotRect(ox, oy, i, capacity), Cell(inventory, chest.Slots[i], carried: i == dragChestSlot));
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            if (i != dragBagSlot && !bag[i].IsEmpty && bag[i].Quantity > 1)
-            {
-                StackCountLabel.Draw(spriteBatch, font, bag[i].Quantity, ChestLayout.BagRect(ox, oy, i, capacity), black);
-            }
+            ItemCell.DrawText(spriteBatch, skin, fonts, ChestLayout.BagRect(ox, oy, i, capacity), Cell(inventory, bag[i], carried: i == dragBagSlot));
+        }
+
+        ItemSlot held = dragBagSlot >= 0 && dragBagSlot < bag.Length ? bag[dragBagSlot]
+            : dragChestSlot >= 0 && dragChestSlot < chest.Slots.Length ? chest.Slots[dragChestSlot]
+            : ItemSlot.Empty;
+        if (mouse.HasValue && !held.IsEmpty)
+        {
+            DragGhost.DrawText(spriteBatch, fonts.NumericCaption, held.Quantity, mouse.Value);
         }
     }
 }

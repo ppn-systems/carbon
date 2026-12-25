@@ -132,6 +132,9 @@ minimap when it should not means its spawn override did not apply; check the hos
 
 ## Hero attack filmstrips
 
+`CARBON_UI_PREVIEW=inventory-destroy:N` asks to destroy the stack of slot `N`, and `focus:N` presses Tab `N` times.
+The showcase also writes `item_cells.png`, every mark of an item cell in its three sizes.
+
 `tools/screenshots/filmstrip.sh [out_dir]` runs the offline art showcase (`Carbon.ScreenshotTool --showcase`, no server) under
 xvfb. It writes its pages as PNG, including `hero_attacks.png`: one row per hero attack, sampled through the swing at
 world scale x2, with the same clip mapping, rig renderer and swing VFX as the world. `hero_impact.png` runs the real impact presenter for a

@@ -59,6 +59,12 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
             active = null;
         }
 
+        // Only a window this session opened is put away here: a capture shows sample contents the server never sent.
+        if (active is null && !_shown)
+        {
+            return;
+        }
+
         _hud.State.GuildVault = active;
         _shown = active is not null;
         if (active is null)
