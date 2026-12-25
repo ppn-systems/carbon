@@ -21,9 +21,11 @@ using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Creatures.Definitions;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
+using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
 
 namespace Carbon.Host.Tests;
@@ -60,6 +62,9 @@ internal static class WorldProbe
     public static RiftService Rift(AuthoritativeWorld world) => Field<RiftService>(world, "_rift");
 
     public static PetService Pets(AuthoritativeWorld world) => Field<PetService>(world, "_pets");
+
+    public static bool HasStatus(AuthoritativeWorld world, Entity entity, string key) =>
+        Field<StatusEffectService>(world, "_statusEffects").HasActiveKey(entity, key);
 
     public static void OnPlayerDeed(AuthoritativeWorld world, PlayerState state, PlayerDeed deed, uint subject, int count) =>
         PlayerDeeds(world)(state, deed, subject, count);
