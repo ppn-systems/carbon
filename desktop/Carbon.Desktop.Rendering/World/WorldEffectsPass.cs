@@ -37,7 +37,7 @@ internal sealed class WorldEffectsPass
         ChunkWorld2D chunkWorld,
         CameraRig2D cameraRig,
         GraphicsQuality quality,
-        Atmosphere atmosphere,
+        in SkyFrame sky,
         List<PointLight> lights,
         RoofRenderer? roofs,
         CombatFeedbackTracker feedback,
@@ -52,20 +52,20 @@ internal sealed class WorldEffectsPass
         float tileSize = chunkWorld.TileSize;
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
         _ = _structureEffects.Refresh(chunkWorld);
-        bool collectLights = atmosphere.Gloom > 0.02f;
+        bool collectLights = sky.Gloom > 0.02f;
 
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
-            SkyCloudRenderer.DrawSkyForegroundAtmosphere(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain, petalDrift);
+            SkyCloudRenderer.DrawSkyForegroundAtmosphere(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, sky.Night, sky.Rain, petalDrift);
         }
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
-        this.DrawBiomeParticles(batch, world, chunkWorld, cameraRig, quality, atmosphere, lights, roofs, frameDt, animTime, minX, minY, maxX, maxY);
+        this.DrawBiomeParticles(batch, world, chunkWorld, cameraRig, quality, in sky, lights, roofs, frameDt, animTime, minX, minY, maxX, maxY);
 
         feedback.DrawDebrisParticles(batch);
         WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
-        AirshipBalloonRenderer.DrawVisibleBalloons(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain);
+        AirshipBalloonRenderer.DrawVisibleBalloons(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, sky.Night, sky.Rain);
         FishingLineRenderer.Draw(batch, world.LocalFishing, playerPos, tileSize, animTime);
     }
 
@@ -75,7 +75,7 @@ internal sealed class WorldEffectsPass
         ChunkWorld2D chunkWorld,
         CameraRig2D cameraRig,
         GraphicsQuality quality,
-        Atmosphere atmosphere,
+        in SkyFrame sky,
         List<PointLight> lights,
         RoofRenderer? roofs,
         float frameDt,
@@ -90,7 +90,7 @@ internal sealed class WorldEffectsPass
         bool suppressed = !WorldSceneRenderer.HasBiomeLook(world.WorldKind) ||
             water.SwimState == SwimState.Diving ||
             outdoorOpacity < 0.02f;
-        bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(animTime, atmosphere.Rain));
+        bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(animTime, sky.Rain));
         if (suppressed)
         {
             return;
@@ -105,6 +105,6 @@ internal sealed class WorldEffectsPass
             _biomeParticles.Fade.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
         }
 
-        _biomeParticles.Draw(batch, animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), quality, atmosphere.Night, lights, outdoorOpacity, chunkWorld.Buildings, tileSize, roofs, atmosphere.Rain);
+        _biomeParticles.Draw(batch, animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), quality, sky.Night, lights, outdoorOpacity, chunkWorld.Buildings, tileSize, roofs, sky.Rain);
     }
 }

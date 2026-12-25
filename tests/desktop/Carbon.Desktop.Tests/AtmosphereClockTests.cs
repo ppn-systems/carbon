@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
@@ -33,22 +32,22 @@ public sealed class AtmosphereClockTests : IDisposable
     [Fact]
     public void AdvanceAtmosphere_ServerOwnsTheHour_StillAnimates()
     {
-        Atmosphere atmosphere = new(23f, 1440f, forcedRain: null);
+        WorldSky atmosphere = new(23f, 1440f, forcedRain: null);
 
         for (int frame = 0; frame < 60; frame++)
         {
-            WorldSceneRenderer.AdvanceAtmosphere(atmosphere, authoritativeHour: 23f, frameDt: 1f / 60f, timeScale: 1f);
+            atmosphere.Advance(new ServerSky(Hour: 23f), frameDt: 1f / 60f, timeScale: 1f);
         }
 
-        atmosphere.AnimationTime.Should().BeApproximately(1f, 1e-3f, "a second of frames moves rain, clouds and fireflies by a second");
-        atmosphere.Hour.Should().Be(23f, "the hour stays the server's");
+        atmosphere.Clock.AnimationTime.Should().BeApproximately(1f, 1e-3f, "a second of frames moves rain, clouds and fireflies by a second");
+        atmosphere.Clock.Hour.Should().Be(23f, "the hour stays the server's");
     }
 
     [Fact]
     public void AdvanceAtmosphere_ServerOwnsTheHour_FirefliesMove()
     {
-        Atmosphere atmosphere = new(23f, 1440f, forcedRain: false);
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 23f, 1f / 60f, 1f);
+        WorldSky atmosphere = new(23f, 1440f, forcedRain: false);
+        atmosphere.Advance(new ServerSky(23f), 1f / 60f, 1f);
         using GeometryBatch batch = new(_device);
         ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL));
         Vector2 forest = new(-48f * chunks.TileSize, -6f * chunks.TileSize);
@@ -62,13 +61,13 @@ public sealed class AtmosphereClockTests : IDisposable
         // Each fly flashes on its own time: three seconds of frames see the group light up and move.
         for (int frame = 0; frame < 180; frame++)
         {
-            WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 23f, 1f / 60f, 1f);
+            atmosphere.Advance(new ServerSky(23f), 1f / 60f, 1f);
             batch.Begin();
-            atmosphere.DrawGroundLife(
-                batch, world, chunks, chunks.TileSize, [], rich: true, forest.X - 600f, forest.Y - 340f, forest.X + 600f, forest.Y + 340f);
+            atmosphere.Ground.Draw(
+                batch, world, chunks, chunks.TileSize, [], atmosphere.Frame(rich: true), forest.X - 600f, forest.Y - 340f, forest.X + 600f, forest.Y + 340f);
             batch.End();
             lit.Clear();
-            atmosphere.CollectFireflyLights(lit);
+            atmosphere.Wilds.CollectLights(lit, atmosphere.Frame(rich: true));
             lit.RemoveAll(light => light.Radius != 20f); // the eyes in a bush are not fireflies
             if (lit.Count > 0)
             {
@@ -84,29 +83,29 @@ public sealed class AtmosphereClockTests : IDisposable
     [Fact]
     public void AdvanceAtmosphere_ServerOwnsTheHour_RainFalls()
     {
-        Atmosphere atmosphere = new(11f, 1440f, forcedRain: true);
+        WorldSky atmosphere = new(11f, 1440f, forcedRain: true);
         RectangleF window = new(0f, 0f, 4096f, 4096f);
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
-        Vector2 before = atmosphere.Falling.HeadOf(7, in window);
+        atmosphere.Advance(new ServerSky(11f), 1f / 60f, 1f);
+        Vector2 before = atmosphere.Overhead.Rain.HeadOf(7, in window);
 
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
-        Vector2 after = atmosphere.Falling.HeadOf(7, in window);
+        atmosphere.Advance(new ServerSky(11f), 1f / 60f, 1f);
+        Vector2 after = atmosphere.Overhead.Rain.HeadOf(7, in window);
 
-        atmosphere.Rain.Should().Be(0.7f, "a forced rain is the server's rain");
+        atmosphere.Scene.Light.Rain.Should().Be(0.7f, "a forced rain is the server's rain");
         after.Y.Should().BeGreaterThan(before.Y, "a rain streak falls between two online frames");
     }
 
     [Fact]
     public void AdvanceAtmosphere_ServerOwnsTheHour_CloudShadeDrifts()
     {
-        Atmosphere atmosphere = new(11f, 1440f, forcedRain: true);
+        WorldSky atmosphere = new(11f, 1440f, forcedRain: true);
         using GeometryCapture capture = new();
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
+        atmosphere.Advance(new ServerSky(11f), 1f / 60f, 1f);
         Vector2[] before = Shade(capture, atmosphere);
 
         for (int frame = 0; frame < 600; frame++)
         {
-            WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 11f, 1f / 60f, 1f);
+            atmosphere.Advance(new ServerSky(11f), 1f / 60f, 1f);
         }
 
         before.Should().NotBeEmpty("an overcast sky casts shade around the view");
@@ -116,47 +115,48 @@ public sealed class AtmosphereClockTests : IDisposable
     [Fact]
     public void AdvanceAtmosphere_ServerOwnsTheHour_KeepsTheWeatherWhereItWas()
     {
-        Atmosphere atmosphere = new(12f, 1440f, forcedRain: null);
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 12f, 1f / 60f, 1f);
-        float rain = atmosphere.Rain;
+        WorldSky atmosphere = new(12f, 1440f, forcedRain: null);
+        atmosphere.Advance(new ServerSky(12f), 1f / 60f, 1f);
+        float rain = atmosphere.Scene.Light.Rain;
 
         for (int frame = 0; frame < 6000; frame++)
         {
-            WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 12f, 1f / 60f, 1f);
+            atmosphere.Advance(new ServerSky(12f), 1f / 60f, 1f);
         }
 
-        atmosphere.Rain.Should().Be(rain, "online weather is unchanged by this fix (each client would otherwise roll its own rain)");
+        atmosphere.Scene.Light.Rain.Should().Be(rain, "online weather is unchanged by this fix (each client would otherwise roll its own rain)");
     }
 
     [Fact]
     public void AdvanceAtmosphere_Offline_RunsTheDayCycleAtTheTimeScale()
     {
-        Atmosphere atmosphere = new(6f, 1440f, forcedRain: false);
+        WorldSky atmosphere = new(6f, 1440f, forcedRain: false);
 
-        WorldSceneRenderer.AdvanceAtmosphere(atmosphere, authoritativeHour: null, frameDt: 1f, timeScale: 60f);
+        atmosphere.Advance(new ServerSky(), frameDt: 1f, timeScale: 60f);
 
-        atmosphere.Hour.Should().BeApproximately(7f, 1e-3f, "60 s of a 1440 s day is one hour");
-        atmosphere.AnimationTime.Should().BeApproximately(60f, 1e-3f);
+        atmosphere.Clock.Hour.Should().BeApproximately(7f, 1e-3f, "60 s of a 1440 s day is one hour");
+        atmosphere.Clock.AnimationTime.Should().BeApproximately(60f, 1e-3f);
     }
 
     [Fact]
     public void CollectPlayerLantern_NightButNotNoon_AddsAWarmLightAtThePlayer()
     {
-        Atmosphere night = new(23f, 1440f, forcedRain: false);
-        WorldSceneRenderer.AdvanceAtmosphere(night, 23f, 1f / 60f, 1f);
-        Atmosphere noon = new(12f, 1440f, forcedRain: false);
-        WorldSceneRenderer.AdvanceAtmosphere(noon, 12f, 1f / 60f, 1f);
+        WorldSky night = new(23f, 1440f, forcedRain: false);
+        night.Advance(new ServerSky(23f), 1f / 60f, 1f);
+        WorldSky noon = new(12f, 1440f, forcedRain: false);
+        noon.Advance(new ServerSky(12f), 1f / 60f, 1f);
         List<PointLight> nightLights = new();
         List<PointLight> noonLights = new();
 
-        night.CollectPlayerLantern(nightLights, new Vector2(100f, 100f));
-        noon.CollectPlayerLantern(noonLights, new Vector2(100f, 100f));
+        PlayerLightProfile passive = new(110f, new ColorRgba(255, 206, 150), 0.4f, Flicker: false, HasNightVision: false);
+        HeroLantern.Collect(nightLights, new Vector2(100f, 100f), in passive, coreless: false, night.Frame(rich: true));
+        HeroLantern.Collect(noonLights, new Vector2(100f, 100f), in passive, coreless: false, noon.Frame(rich: true));
 
         nightLights.Should().ContainSingle("the hero carries a lantern at night");
         Vector2.Distance(nightLights[0].Position, new Vector2(100f, 100f)).Should().BeLessThan(32f);
         noonLights.Should().BeEmpty("no lantern by day");
     }
 
-    private static Vector2[] Shade(GeometryCapture capture, Atmosphere atmosphere) =>
-        [.. capture.Draw(batch => atmosphere.DrawCloudShadows(batch, -1000f, -600f, 1000f, 600f)).Select(v => v.Position)];
+    private static Vector2[] Shade(GeometryCapture capture, WorldSky atmosphere) =>
+        [.. capture.Draw(batch => SkyShadows.Draw(batch, atmosphere.Frame(rich: true), -1000f, -600f, 1000f, 600f)).Select(v => v.Position)];
 }

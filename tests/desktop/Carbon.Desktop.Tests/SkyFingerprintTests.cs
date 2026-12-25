@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Feedback;
 using FluentAssertions;
 using Xunit;
 
@@ -171,37 +172,38 @@ public sealed class SkyFingerprintTests
     // What a fingerprint reads and sets of the sky; only this adapter follows the shape of the classes.
     private sealed class Sky(float hour, bool? forcedRain)
     {
-        private readonly Atmosphere _atmosphere = new(hour, 1440f, forcedRain);
+        private readonly WorldSky _sky = new(hour, 1440f, forcedRain);
 
-        public float Flash => _atmosphere.LightningFlash;
+        public float Flash => _sky.Storm.Flash;
 
-        public void ReduceFlashes() => _atmosphere.ReduceFlashes = true;
+        public void ReduceFlashes() => _sky.Feel = new ImpactFeelOptions(ReduceFlashes: true);
 
-        public void World(WorldKind kind) => _atmosphere.SetWorldKind(kind);
+        public void World(WorldKind kind) => _sky.Enter(kind);
 
-        public void NightVision(bool active) => _atmosphere.SetNightVision(active);
+        public void NightVision(bool active) => _sky.Scene.NightVisionActive = active;
 
-        public void Weather(WeatherKind weather, float rain) => _atmosphere.SyncWeather(weather, rain);
+        public void Weather(WeatherKind weather, float rain) => _sky.Report.Hear(new ServerSky(Weather: weather, RainIntensity: rain));
 
         public void Lunar(MoonPhase moon, NightEventKind nightEvent, NightEventPhase phase) =>
-            _atmosphere.SyncLunarAndEvent(moon, nightEvent, phase);
+            _sky.Report.Hear(new ServerSky(Moon: moon, NightEvent: nightEvent, NightEventPhase: phase));
 
-        public void Update(float dt) => _atmosphere.Update(dt);
+        public void Update(float dt) => _sky.Update(dt);
 
-        public void Animate(float dt) => _atmosphere.Animate(dt);
+        public void Animate(float dt) => _sky.Animate(dt);
 
         public void AddTo(Fingerprint print)
         {
-            print.Add(_atmosphere.Ambient);
-            print.Add(_atmosphere.Night);
-            print.Add(_atmosphere.NightDepth);
-            print.Add(_atmosphere.EffectiveMoonIllumination);
-            print.Add(_atmosphere.BloodMoonStrength);
-            print.Add(_atmosphere.BloodWarningStrength);
-            print.Add(_atmosphere.Rain);
-            print.Add(_atmosphere.DarknessFactor);
-            print.Add(_atmosphere.Gloom);
-            print.Add(_atmosphere.Hour);
+            SkyLight light = _sky.Scene.Light;
+            print.Add(light.Ambient);
+            print.Add(light.Night);
+            print.Add(light.NightDepth);
+            print.Add(light.Moon);
+            print.Add(light.BloodMoon);
+            print.Add(light.BloodWarning);
+            print.Add(light.Rain);
+            print.Add(light.Darkness);
+            print.Add(_sky.Scene.Gloom);
+            print.Add(_sky.Clock.Hour);
         }
     }
 

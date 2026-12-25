@@ -138,19 +138,19 @@ public sealed class CommandUxTests
     [Fact]
     public void Atmosphere_SyncWeather_OverridesRainAndTriggersThunderLightning()
     {
-        Atmosphere atmo = new(12f, 600f, null);
-        atmo.SyncWeather(WeatherKind.Thunder, 1f);
+        WorldSky atmo = new(12f, 600f, null);
+        atmo.Report.Hear(new ServerSky(Weather: WeatherKind.Thunder, RainIntensity: 1f));
         atmo.Update(0.1f);
 
-        atmo.Rain.Should().Be(1f);
+        atmo.Scene.Light.Rain.Should().Be(1f);
 
         float maxFlash = 0f;
         for (int i = 0; i < 120; i++)
         {
             atmo.Animate(0.1f);
-            if (atmo.LightningFlash > maxFlash)
+            if (atmo.Storm.Flash > maxFlash)
             {
-                maxFlash = atmo.LightningFlash;
+                maxFlash = atmo.Storm.Flash;
             }
         }
 
