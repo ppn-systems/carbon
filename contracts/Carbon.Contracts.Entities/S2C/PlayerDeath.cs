@@ -34,4 +34,11 @@ public sealed partial class PlayerDeath : PacketBase<PlayerDeath>, IPacketStatic
     /// <summary>How long the dropped gold stays on the ground, in seconds; 0 when nothing dropped.</summary>
     [SerializeOrder(3)]
     public ushort LootLifetimeSeconds { get; set; }
+
+    /// <summary>
+    /// Diamonds a revival where the player fell costs (<see cref="C2S.RespawnRequest"/> with
+    /// <see cref="RespawnMode.InPlaceWithDiamond"/>); 0 when it is free.
+    /// </summary>
+    [SerializeOrder(4)]
+    public int ReviveDiamonds { get; set; }
 }

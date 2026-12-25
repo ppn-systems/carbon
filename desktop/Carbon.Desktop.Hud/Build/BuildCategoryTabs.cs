@@ -54,7 +54,7 @@ internal sealed class BuildCategoryTabs
         }
         else
         {
-            state.SelectOrderTool(state.IsOrdersTabSelected ? state.ToolMode : BuildToolMode.Demolish);
+            state.ShowOrdersTab();
         }
 
         return true;
