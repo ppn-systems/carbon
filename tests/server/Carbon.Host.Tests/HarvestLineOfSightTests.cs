@@ -64,6 +64,85 @@ public sealed class HarvestLineOfSightTests
         f.World.TryHarvestProp(RegrowthWorldFixture.Conn, x, y).Status.Should().Be(OpStatus.Ok);
     }
 
+    public static TheoryData<MapPropKind, int, int> EverySide()
+    {
+        TheoryData<MapPropKind, int, int> sides = [];
+        foreach (MapPropKind kind in (MapPropKind[])[MapPropKind.OakTree, MapPropKind.Boulder, MapPropKind.Bush])
+        {
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if (dx != 0 || dy != 0)
+                    {
+                        sides.Add(kind, dx, dy);
+                    }
+                }
+            }
+        }
+
+        return sides;
+    }
+
+    [Theory]
+    [MemberData(nameof(EverySide))]
+    public async Task TryHarvestProp_WithinTwoTilesOnAnySide_IsInSight(MapPropKind kind, int dx, int dy)
+    {
+        (int x, int y) = FindPropInTheOpen(kind);
+        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, ItemSlot.Empty).ConfigureAwait(true);
+        foreach (int tiles in (int[])[1, 2])
+        {
+            StandAt(f.World, x + (dx * tiles), y + (dy * tiles));
+
+            f.World.TryHarvestProp(RegrowthWorldFixture.Conn, x, y).Status.Should().NotBe(OpStatus.OutOfRange, $"{tiles} tiles away");
+        }
+    }
+
+    private static (int X, int Y) FindPropInTheOpen(MapPropKind kind)
+    {
+        ChunkWorld2D mirror = new(new ProceduralWorldGenerator(RegrowthWorldFixture.Seed), RegrowthWorldFixture.TileSize, 0.0008f);
+        (int sx, int sy) = mirror.SpawnTile;
+        for (int y = sy - 90; y <= sy + 90; y++)
+        {
+            for (int x = sx - 90; x <= sx + 90; x++)
+            {
+                if (mirror.TryGetPropAt(x, y, out MapProp prop) && prop.Type == kind && (prop.HasCollision || kind == MapPropKind.Bush) &&
+                    prop.Destructibility.IsDestructible && IsOpenAround(mirror, x, y))
+                {
+                    return (x, y);
+                }
+            }
+        }
+
+        throw new InvalidOperationException($"No {kind} with open ground around it near spawn.");
+    }
+
+    private static bool IsOpenAround(ChunkWorld2D mirror, int x, int y)
+    {
+        for (int dy = -2; dy <= 2; dy++)
+        {
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                MapTile tile = mirror.GetTileAtWorld(x + dx, y + dy);
+                if ((dx != 0 || dy != 0) &&
+                    (tile.IsSolid || tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean || mirror.HasActivePropAt(x + dx, y + dy)))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static void StandAt(AuthoritativeWorld world, int tileX, int tileY)
+    {
+        world.TryGetSessionByConnection(RegrowthWorldFixture.Conn, out ConnectedPlayerSession? session).Should().BeTrue();
+        world.Simulation.TryGetEntityByNetworkId(session!.PlayerNetworkId, out Entity player).Should().BeTrue();
+        Vector2 at = new((tileX + 0.5f) * RegrowthWorldFixture.TileSize, (tileY + 0.5f) * RegrowthWorldFixture.TileSize);
+        world.Simulation.Entities.SetTransform(player, new Transform2D(at));
+    }
+
     private static (int X, int Y) FindBushWithClearEastLine()
     {
         ChunkWorld2D mirror = new(new ProceduralWorldGenerator(RegrowthWorldFixture.Seed), RegrowthWorldFixture.TileSize, 0.0008f);
