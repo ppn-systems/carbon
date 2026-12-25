@@ -96,9 +96,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
 
         _stack.Solve();
         _count = named;
-        _lineHeight = MathF.Max(
-            font.MeasureString("Ag", TextLayoutOptions.Default, 1f).Height,
-            (fontSet?.Arcane ?? font).MeasureString("Ag", TextLayoutOptions.Default, 1f).Height);
+        _lineHeight = MathF.Max(font.Metrics.LineHeight, (fontSet?.Arcane ?? font).Metrics.LineHeight);
     }
 
     public void DrawGeometry(GeometryBatch batch, BitmapFont font, GameFontSet? fontSet, IWorldReadModel world)
