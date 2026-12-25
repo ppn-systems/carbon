@@ -211,11 +211,12 @@ internal sealed class Bot : IAsyncDisposable
         string step = "sign-in";
         bool failed = false;
         using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(s_joinDeadline);
         CancellationToken limit = deadline.Token;
         try
         {
-            await _pacer.WaitAsync(limit).ConfigureAwait(false);
+            // The queue for a turn is the tool's own, so the join's time starts after it.
+            await _pacer.WaitAsync(ct).ConfigureAwait(false);
+            deadline.CancelAfter(s_joinDeadline);
             AuthenticationOutcome signIn = _login
                 ? await session.LoginAsync(_host, _port, _name, Password, limit).WaitAsync(limit).ConfigureAwait(false)
                 : await session.RegisterAsync(_host, _port, _name, Password, limit).WaitAsync(limit).ConfigureAwait(false);
