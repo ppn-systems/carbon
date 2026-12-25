@@ -83,6 +83,7 @@ internal sealed partial class RoofRenderer
         _buildingOf.Clear();
         _buildings.Clear();
         _buildingIsSingleRect.Clear();
+        _buildingSnowed.Clear();
         for (int i = 0; i < _rooms.Count; i++)
         {
             _buildingOf.Add(-1);
@@ -120,6 +121,7 @@ internal sealed partial class RoofRenderer
 
             _buildings.Add(box);
             _buildingIsSingleRect.Add(roomCount == 1 && firstIsRect);
+            _buildingSnowed.Add(RoofSnow.LiesOn(_ground.SampleTile((box.MinX + box.MaxX) >> 1, (box.MinY + box.MaxY) >> 1).Biome));
         }
     }
 
@@ -248,7 +250,7 @@ internal sealed partial class RoofRenderer
 
     private static RoofStyle ResolveStyle(StructureKind wall, StructureKind floor) =>
         wall == StructureKind.SandstoneWall ? RoofStyle.FlatClay :
-        wall == StructureKind.StoneWall ? RoofStyle.SnowSlate :
+        wall == StructureKind.StoneWall ? RoofStyle.Slate :
         wall == StructureKind.MetalWall ? RoofStyle.Metal :
         floor == StructureKind.PlankDeck ? RoofStyle.Thatch :
         RoofStyle.Shingle;

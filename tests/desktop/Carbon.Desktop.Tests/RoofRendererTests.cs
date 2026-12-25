@@ -184,7 +184,7 @@ public sealed class RoofRendererTests
         }
 
         float tile = world.TileSize;
-        RoofRenderer roofs = new(tile);
+        RoofRenderer roofs = new(tile, world.Generator);
         roofs.Refresh(grid, 0f, 0f, 40f * tile, 30f * tile);
         return (roofs, grid, tile);
     }

@@ -250,7 +250,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
         {
             _landmarks = world.ChunkWorld.Generator.Landmarks;
-            _roofs = new RoofRenderer(world.ChunkWorld.TileSize);
+            _roofs = new RoofRenderer(world.ChunkWorld.TileSize, world.ChunkWorld.Generator);
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
             _structureEffects.Reset();

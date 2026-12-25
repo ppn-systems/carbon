@@ -8,14 +8,15 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
 /// Draws roofs over enclosed rooms of the building grid, for village houses and player builds alike (ADR-025). Rooms are
 /// found from their walls, cached until <see cref="BuildingGrid.Revision"/> changes, and roofed in the style of their
-/// walls: timber shingles, swamp thatch, tundra slate under snow, or a flat desert roof with a parapet. Rooms that share a
-/// wall form one building. Dynamic cutaway (ADR-027 revision 3): the whole roof of the building the local player
+/// walls: timber shingles, swamp thatch, dark slate over stone, or a flat desert roof with a parapet, and snow lies on
+/// any of them on cold ground (<see cref="RoofSnow"/>). Rooms that share a wall form one building. Dynamic cutaway (ADR-027 revision 3): the whole roof of the building the local player
 /// stands in is lifted off, and the roofs of buildings near the player fade with distance, so interiors show when you are
 /// inside or next to them. Stoves get a chimney; a forge or a row of shelves gets a shop sign. Steady-state frames do not
 /// allocate.
@@ -40,10 +41,12 @@ internal sealed partial class RoofRenderer
     private static readonly (int X, int Y)[] s_cardinal = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 
     private readonly float _tileSize;
+    private readonly ITileSource _ground;
     private readonly List<RoofRoom> _rooms = new(64);
     private readonly List<int> _buildingOf = new(64);
     private readonly List<(int MinX, int MinY, int MaxX, int MaxY)> _buildings = new(32);
     private readonly List<bool> _buildingIsSingleRect = new(32);
+    private readonly List<bool> _buildingSnowed = new(32);
     private readonly Queue<int> _roomQueue = new(16);
     private readonly List<(int X, int Y)> _roomTiles = new(1024);
     private readonly List<int> _lightsUsed = new(32);
@@ -63,8 +66,10 @@ internal sealed partial class RoofRenderer
 
     /// <summary>Initializes a new instance of the <see cref="RoofRenderer"/> class.</summary>
     /// <param name="tileSize">Tile edge in world pixels.</param>
-    public RoofRenderer(float tileSize)
+    /// <param name="ground">The terrain the houses stand on.</param>
+    public RoofRenderer(float tileSize, ITileSource ground)
     {
+        _ground = ground ?? throw new ArgumentNullException(nameof(ground));
         _tileSize = tileSize;
         _surface = new RoofSurfaceRenderer(tileSize);
         _layout = new HouseFrontLayout(tileSize);
@@ -343,7 +348,7 @@ internal sealed partial class RoofRenderer
     {
         Shingle,
         Thatch,
-        SnowSlate,
+        Slate,
         FlatClay,
         Metal,
     }

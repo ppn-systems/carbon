@@ -55,6 +55,7 @@ internal sealed partial class RoofRenderer
             }
 
             RoofRoom room = _rooms[i];
+            bool snowed = _buildingSnowed[_buildingOf[i]];
 
             // The rooms of one house share its quad budget.
             int share = MaxQuadsPerHouse / _roomsInBuilding[_buildingOf[i]];
@@ -63,11 +64,11 @@ internal sealed partial class RoofRenderer
             {
                 _surface.DrawRect(
                     batch, in room, room.MinX * _tileSize, room.MinY * _tileSize, (room.MaxX + 1) * _tileSize, (room.MaxY + 1) * _tileSize,
-                    smokeTime, alpha, share - used - 2, joints: moving);
+                    smokeTime, alpha, share - used - 2, joints: moving, snowed);
             }
             else
             {
-                _surface.DrawRuns(batch, i, room.Style, alpha, share - used - 2, joints: moving);
+                _surface.DrawRuns(batch, i, room.Style, alpha, share - used - 2, joints: moving, snowed);
             }
         }
     }

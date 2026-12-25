@@ -93,7 +93,7 @@ public sealed class VillageLookTests : IDisposable
             }
         }
 
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         using GeometryBatch batch = new(this._device);
         FieldInfo count = typeof(GeometryBatch).GetField("_vertexCount", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -180,7 +180,7 @@ public sealed class VillageLookTests : IDisposable
             Walls(grid, 10 + (i % 8 * 12), 10 + (i / 8 * 8), 9, 5, doorColumn: 4);
         }
 
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 120f * Tile, 60f * Tile);
         FacadeRenderer facade = new(Tile, roofs.Fronts);
         List<PointLight> lights = [];
@@ -207,7 +207,7 @@ public sealed class VillageLookTests : IDisposable
         BuildingGrid grid = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
         Walls(grid, 10, 10, 7, 5, doorColumn: 3);
         Walls(grid, 16, 10, 7, 5, doorColumn: 3);
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 30f * Tile);
 
         HashSet<int> columns = [];
@@ -249,7 +249,7 @@ public sealed class VillageLookTests : IDisposable
             Place(grid, StructureKind.ForgeAnvil, 12, 11);
         }
 
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         return (roofs, grid);
     }
