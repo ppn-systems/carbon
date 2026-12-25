@@ -5,6 +5,7 @@
   "displayName": "Emberite Saber",
   "tier": 5,
   "categoryLabel": "Melee Weapon",
+  "heldRest": "sword",
   "accentColor": "#F97316",
   "gripX": -4.5,
   "gripY": 4.5,

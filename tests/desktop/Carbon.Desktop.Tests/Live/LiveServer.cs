@@ -1,0 +1,207 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.Auction;
+using Carbon.Application.Chat;
+using Carbon.Application.Identity;
+using Carbon.Application.Mail;
+using Carbon.Application.Parties;
+using Carbon.Application.Social;
+using Carbon.Application.World;
+using Carbon.Creatures;
+using Carbon.Economy;
+using Carbon.Host;
+using Carbon.Host.Configuration;
+using Carbon.Host.Networking;
+using Carbon.Infrastructure.Config;
+using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence;
+using Carbon.Infrastructure.Security;
+using Carbon.Maps.Worlds;
+using Carbon.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Hosting;
+
+namespace Carbon.Desktop.Tests.Live;
+
+/// <summary>
+/// The server as <c>Carbon.Host</c> composes it for two players (worlds, chat, friends and guilds, parties, mail,
+/// auction), listening on a loopback port over a temporary database.
+/// </summary>
+internal sealed class LiveServer : IAsyncDisposable
+{
+    public const float TileSize = 32f;
+
+    // An hour of ticks: the world boss turns up 90 minutes after the clock's start.
+    private const ulong ClockTicks = 60UL * 60UL * 30UL;
+
+    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-live-{Guid.NewGuid():N}.db");
+    private PersistenceStores _stores = null!;
+    private AuthService _auth = null!;
+    private SocialService _social = null!;
+    private NetworkApplication _app = null!;
+
+    private LiveServer()
+    {
+    }
+
+    public WorldDirectory Worlds { get; private set; } = null!;
+
+    public GameEconomy Economy { get; private set; } = null!;
+
+    public ICharacterStore Characters => _stores.Characters;
+
+    public ushort TcpPort { get; private set; }
+
+    /// <summary>Gets the packets that reached a handler.</summary>
+    public SentPackets Sent { get; } = new();
+
+    public static async Task<LiveServer> StartAsync()
+    {
+        LiveServer server = new();
+        await server.BuildAsync().ConfigureAwait(true);
+        return server;
+    }
+
+    /// <summary>Runs one world tick and writes what it queued.</summary>
+    public async Task StepAsync()
+    {
+        this.Worlds.StepFixedTick();
+        await _social.FlushAsync().ConfigureAwait(true);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DeactivateAsync(CancellationToken.None).ConfigureAwait(true);
+        await _app.DisposeAsync().ConfigureAwait(true);
+        await _social.FlushAllAsync().ConfigureAwait(true);
+        _social.Dispose();
+        _auth.Dispose();
+        _stores.Dispose();
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(_dbPath))
+        {
+            File.Delete(_dbPath);
+        }
+    }
+
+    internal static ushort FreeTcpPort()
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        return (ushort)((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    internal static ushort FreeUdpPort()
+    {
+        using UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 0));
+        return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
+    }
+
+    private async Task BuildAsync()
+    {
+        _stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={_dbPath}");
+        await _stores.Schema.EnsureAsync().ConfigureAwait(true);
+        SessionTransportRegistry transports = new();
+        WorldOutboundSink sink = new(transports, NullLogger<WorldOutboundSink>.Instance);
+        this.TcpPort = FreeTcpPort();
+        HostRuntimeOptions options = new()
+        {
+            WorldSeed = 1337UL,
+            TileSize = TileSize,
+            Frequency = 0.0008f,
+            TickRate = 30,
+            WebSocketPort = 0,
+            TcpPort = this.TcpPort,
+            UdpPort = FreeUdpPort(),
+        };
+        string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+        GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Host.Program.ServerOnlyDocuments);
+        ServerGameConfig data = ServerGameConfig.Load(config.Catalog);
+        this.Economy = data.Economy;
+        // No wandering monsters: a scenario is about what two players see, and one beside a hero takes their actions.
+        CreatureContent creatures = data.Creatures;
+        creatures.Spawning.PlayerBudget = 0;
+        WorldTemplateCatalog templates = WorldTemplateCatalog.LoadFromFileOrEmbedded(Path.Combine(configDir, "worlds.json"));
+        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(Path.Combine(configDir, "chat.json"));
+        ChatProfanityMask nameMask = new(chatRules.MaskedWords);
+        this.Worlds = new WorldDirectory(templates, template => new AuthoritativeWorldDependencies
+        {
+            WorldId = template.WorldId,
+            WorldKind = template.WorldKind,
+            GeneratorKind = template.GeneratorKind,
+            WorldSeed = template.WorldSeed,
+            TileSize = TileSize,
+            Frequency = template.Frequency,
+            TickRate = options.TickRate,
+            ChunkDeltaStore = _stores.ChunkDeltas,
+            CharacterStore = _stores.Characters,
+            OutboundSink = sink,
+            NeedsConfig = data.Needs,
+            FoodCatalog = data.Food,
+            Economy = data.Economy,
+            StructureCatalog = ServerGameConfig.LoadStructures(config.Catalog),
+            Creatures = creatures,
+            Progression = data.Progression,
+            TraderStock = _stores.TraderStocks,
+            BuildPermissions = _stores.BuildPermissions,
+            StatusEffects = data.StatusEffects,
+            Stamina = data.Stamina,
+            BountyStore = _stores.Bounties,
+            CodexStore = _stores.Codex,
+            Skills = data.Skills,
+            Npcs = data.Npcs,
+            Weather = data.Weather,
+            Quests = data.Quests,
+            NameMask = nameMask,
+            ClosedArrivalGround = true,
+            // 12:30 and moving with the ticks: the countdowns of a scenario end, and no world event falls into it.
+            Time = new TickClock(ManualClock.DefaultStart, options.TickRate, () => this.Worlds.CurrentTick, ClockTicks),
+        });
+
+        ChatService chat = new(chatRules, sink, this.Worlds, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
+        _social = new SocialService(
+            new SocialRules(),
+            sink,
+            chat,
+            nameMask,
+            _stores.Social,
+            () => this.Worlds.DefaultWorld.GuildCreateGold,
+            blocks: chat,
+            gold: this.Worlds,
+            vault: _stores.GuildVault,
+            vaultWorld: this.Worlds,
+            vaultConfig: () => this.Worlds.DefaultWorld.GuildConfig);
+        PartyService party = new(new PartyRules(), sink, chat, blocks: chat);
+        this.Worlds.AttachParties(party);
+        AuctionService auction = new(_stores.Auction, this.Worlds, sink, () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
+        MailService mail = new(
+            _stores.Mail,
+            this.Worlds,
+            sink,
+            _stores.ChatModeration,
+            chatRules.MaskedWords,
+            () => this.Worlds.DefaultWorld.MailTerms,
+            name => chat.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
+            NullLogger.Instance);
+        this.Worlds.AttachSystemMail(mail);
+        this.Worlds.Notices = chat;
+        chat.GuildChannel = _social;
+        chat.Parties = party;
+        this.Worlds.Presence = new PlayerPresenceFanout(chat, _social, party);
+        await this.Worlds.InitializeAllFromStoreAsync().ConfigureAwait(true);
+
+        _auth = new AuthService(_stores.Accounts, _stores.Characters, new Pbkdf2PasswordHasher());
+        _app = Startup.Build(
+            options, _auth, this.Worlds, transports, NullLogger.Instance, config,
+            chat: chat, social: _social, commandRoster: chat, auction: auction, party: party, mail: mail, probe: this.Sent);
+        await _app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
+    }
+}

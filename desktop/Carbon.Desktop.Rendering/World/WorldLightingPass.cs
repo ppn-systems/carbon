@@ -46,7 +46,8 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
     public void Draw(GeometryBatch geometry, in PostPassPlan plan, WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale, in BiomeMood mood)
     {
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
-        atmosphere.CollectPlayerLantern(lights, playerPos, in playerLightProfile);
+        // Under water without a light map the lamp's bright middle would veil its own carrier.
+        atmosphere.CollectPlayerLantern(lights, playerPos, in playerLightProfile, coreless: post is null && atmosphere.Depth.IsSubmerged);
         if (post is not null)
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.

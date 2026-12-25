@@ -404,6 +404,11 @@ internal sealed class GuildVaultFixture : IDisposable
 
         public bool LoseTheAnswer { get; set; }
 
+        /// <summary>The character whose withdrawal count cannot be read.</summary>
+        public Guid FailCountOf { get; set; }
+
+        public bool FailLogReads { get; set; }
+
         public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
         {
             _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -413,10 +418,13 @@ internal sealed class GuildVaultFixture : IDisposable
 
         public Task<GuildVaultRecord> LoadAsync(Guid guildId, CancellationToken ct = default) => inner.LoadAsync(guildId, ct);
 
-        public Task<IReadOnlyList<GuildVaultLogEntry>> LoadLogAsync(Guid guildId, int limit, CancellationToken ct = default) => inner.LoadLogAsync(guildId, limit, ct);
+        public Task<IReadOnlyList<GuildVaultLogEntry>> LoadLogAsync(Guid guildId, int limit, CancellationToken ct = default) =>
+            this.FailLogReads ? throw new IOException("The log cannot be read.") : inner.LoadLogAsync(guildId, limit, ct);
 
         public Task<int> CountWithdrawalsAsync(Guid guildId, Guid characterId, long sinceUnixMs, CancellationToken ct = default) =>
-            inner.CountWithdrawalsAsync(guildId, characterId, sinceUnixMs, ct);
+            characterId == this.FailCountOf
+                ? throw new IOException("The count cannot be read.")
+                : inner.CountWithdrawalsAsync(guildId, characterId, sinceUnixMs, ct);
 
         public Task<bool> HasItemsAsync(Guid guildId, CancellationToken ct = default) => inner.HasItemsAsync(guildId, ct);
 

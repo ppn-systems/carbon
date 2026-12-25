@@ -20,9 +20,6 @@ public sealed partial class MultiplayerSession
 
     internal ProceduralWorldGenerator CreateWorldGenerator(ulong seed) => _zone.CreateWorldGenerator(seed);
 
-    /// <inheritdoc/>
-    public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) => _zone.TryCreateWorldGenerator(seed);
-
     internal IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize) =>
         _zone.CreateZoneGenerator(generatorKind, seed, frequency, tileSize);
 

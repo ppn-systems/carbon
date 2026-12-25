@@ -17,6 +17,7 @@ using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Treasure;
@@ -83,6 +84,7 @@ internal sealed class FarmingService
     private readonly IPlayerVehicles _vehicles;
     private readonly ISystemNotices _systemNotices;
     private readonly IGatedSaves _saves;
+    private readonly IPlayerDeeds _deeds;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly SprinklerCoverage _sprinklers;
@@ -129,8 +131,10 @@ internal sealed class FarmingService
         IPlayerVehicles vehicles,
         ISystemNotices systemNotices,
         IGatedSaves saves,
-        Func<int, int, (int Offset, int Count)> appendTileRecipients)
+        Func<int, int, (int Offset, int Count)> appendTileRecipients,
+        IPlayerDeeds deeds)
     {
+        _deeds = deeds;
         _farmingRules = dependencies.Farming;
         _farmingOdds = dependencies.FarmingOdds;
         _farmStore = dependencies.FarmPlots;
@@ -389,6 +393,11 @@ internal sealed class FarmingService
 
         draft.CommitTo(state.Inventory);
         _codex.RecordItemDiscoveredLocked(state, crops.ItemId);
+        // ADR-121 D2: a guest harvesting somebody else's plot is not the goal.
+        if (_construction.IsOwnedBy(plot.TileX, plot.TileY, StructureOwners.OwnerIdOf(state.SourceCharacter.Id)))
+        {
+            _deeds.RecordQuestDeed(state, PlayerDeed.Harvest, 0U);
+        }
         plot.Crop = CropKind.None;
         plot.GrownSeconds = 0;
         return OpStatus.Ok;
@@ -680,7 +689,7 @@ internal sealed class FarmingService
     }
 
     /// <summary>
-    /// Sets the coverage after the rights are read at boot, without closing any growth: nothing changed while the server
+    /// Sets the coverage once the plots are loaded at boot, without closing any growth: nothing changed while the server
     /// was down. Only a plot that no standing sprinkler served is different: one built again after the restart watered
     /// nothing while it lay in ruins.
     /// </summary>

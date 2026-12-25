@@ -5,6 +5,7 @@
   "displayName": "Leviathan Tide Staff",
   "tier": 6,
   "categoryLabel": "Mage Staff",
+  "heldRest": "staff",
   "accentColor": "#22D3EE",
   "gripX": -2.5,
   "gripY": 2.5,

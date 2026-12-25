@@ -28,6 +28,7 @@ public sealed class TestClockGuardTests
         ["tests/server/Carbon.Host.Tests/OperatorHostProcessTests.cs"] = "a real host process stamps its own start",
         ["tests/server/Carbon.Host.Tests/OperatorStatusTests.cs"] = "a real file's write time",
         ["tests/desktop/Carbon.Desktop.Tests/OfferClosingTests.cs"] = "ChatSession stamps a notice with the machine's clock and takes no other",
+        ["tests/desktop/Carbon.Desktop.Tests/Live/TradeLiveTests.cs"] = "the client's session opens Confirm on the machine's clock and takes no other",
         ["tests/desktop/Carbon.Desktop.Tests/SkillMasterWindowTests.cs"] = "the training window counts down on the machine's clock and takes no other",
     };
 

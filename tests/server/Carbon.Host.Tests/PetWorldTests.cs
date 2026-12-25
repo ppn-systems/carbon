@@ -51,6 +51,7 @@ public sealed class PetWorldTests
     public void Treat_OnAWeakenedBeast_TamesItWithoutLootOrPower()
     {
         Fixture f = new(tameChance: "1");
+        f.Hero.Quest = QuestWorldFixture.QuestAt("mastery_pet");
         Entity slime = f.SpawnMonster("wild_slime", health: 0.2f);
         ulong power = f.Hero.Power;
 
@@ -64,6 +65,7 @@ public sealed class PetWorldTests
         f.World.GroundLoot.Count.Should().Be(0);
         f.Hero.Power.Should().Be(power);
         f.Kills.Should().Be(0);
+        f.Hero.Quest.Progress.Should().Be(1L, "the taming quest counts it");
     }
 
     [Fact]
@@ -160,6 +162,21 @@ public sealed class PetWorldTests
         bites.Should().NotBeEmpty();
         bites.Max().Should().BeLessThan(strike * 0.1f);
         bites.Min().Should().BeGreaterThan(0f);
+    }
+
+    [Fact]
+    public void Kill_MonsterSharingALootTable_TheModEventNamesTheMonster()
+    {
+        Fixture f = new();
+        _ = f.GivePet();
+        Entity target = f.SpawnMonster("frost_wolf", health: 1f, maxHealth: 40f);
+        f.Hero.Companion.Attacker = target;
+        f.Hero.Companion.AttackerUntil = ulong.MaxValue;
+        f.World.Simulation.Entities.SetHealth(target, new HealthComponent(0.5f, 40f));
+
+        f.Step(6 * TickRate);
+
+        f.KilledIds.Should().Equal("frost_wolf");
     }
 
     [Fact]
@@ -295,7 +312,7 @@ public sealed class PetWorldTests
 
         Entity target = f.SpawnMonster(QuestCatalog.Embedded[quest].Target, health: 1f, maxHealth: 1f);
         f.World.Simulation.Entities.SetHealth(target, new HealthComponent(0.001f, 100f));
-        f.Hero.Quest = new CharacterQuest(quest, true, 0L, false);
+        f.Hero.Quest = QuestWorldFixture.QuestAt(quest);
         f.Hero.Companion.OwnerTarget = target;
         f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
 
@@ -515,11 +532,14 @@ public sealed class PetWorldTests
     {
         public int Kills { get; private set; }
 
+        public List<string?> Ids { get; } = [];
+
         public void OnWorldEvent(in WorldLifecycleEvent worldEvent)
         {
             if (worldEvent.Kind == WorldLifecycleEventKind.MonsterKilled)
             {
                 this.Kills++;
+                this.Ids.Add(worldEvent.MonsterId);
             }
         }
     }
@@ -609,6 +629,8 @@ public sealed class PetWorldTests
         public List<Entity> Spawned { get; } = [];
 
         public int Kills => _observer.Kills;
+
+        public List<string?> KilledIds => _observer.Ids;
 
         public PlayerState Hero => this.Player(Conn);
 

@@ -304,11 +304,13 @@ internal sealed class DefenceWorldFixture : IDisposable
         this.Sink.Spawns.Where(s => s.ConnectionId == connectionId && s.Snapshot.Kind == EntityKind.LootDrop)
             .Select(s => s.Snapshot.NetworkId).Distinct().Count();
 
-    public async Task RestartAsync()
+    /// <summary>Stops the world and starts the next one in the order of the host: the build rights, then the stored state.</summary>
+    public async Task RestartAsync((ulong OwnerId, ulong GuestId)[]? grants = null)
     {
         await this.World.FlushDirtyPersistenceAsync().ConfigureAwait(false);
         this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
         this.World = this.CreateWorld(WorldKind.Overworld);
+        this.World.LoadBuildPermissions(grants ?? []);
         await this.World.InitializeFromStoreAsync().ConfigureAwait(false);
     }
 

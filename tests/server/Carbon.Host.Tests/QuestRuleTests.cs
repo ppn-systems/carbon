@@ -93,6 +93,12 @@ public sealed class QuestRuleTests
             case QuestGoalKind.Fish:
             case QuestGoalKind.Enhance:
             case QuestGoalKind.Boss:
+            case QuestGoalKind.TowerFloor:
+            case QuestGoalKind.RiftTier:
+            case QuestGoalKind.WorldBoss:
+            case QuestGoalKind.Socket:
+            case QuestGoalKind.Harvest:
+            case QuestGoalKind.Tame:
             default:
                 throw new InvalidOperationException($"{quest.Kind} has nothing to have done before");
         }
@@ -174,7 +180,7 @@ public sealed class QuestRuleTests
     public void Elder_StandsInSkyhaven_AndHearsTheTalkQuestOut()
     {
         QuestWorldFixture f = new(
-            QuestWorldFixture.NewHero(s_economy, 1, -3, new CharacterQuest(IndexOf("meet_elder"), true, 0L, false)),
+            QuestWorldFixture.NewHero(s_economy, 1, -3, QuestWorldFixture.QuestAt("meet_elder")),
             worldId: "skyhaven");
         ulong elder = f.Sink.Spawns.First(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == 215).Snapshot.NetworkId;
 
@@ -204,7 +210,7 @@ public sealed class QuestRuleTests
         ICharacterStore characters = database.Characters;
         Guid account = Guid.NewGuid();
         (await accounts.TryCreateAsync(new AccountRecord(account, "quester", "QUESTER", Nalix.Abstractions.Primitives.Bytes32.Zero, [1], ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
-        CharacterRecord hero = QuestWorldFixture.NewHero(s_economy, 0, 0, new CharacterQuest(2, true, 0L, false)) with { AccountId = account };
+        CharacterRecord hero = QuestWorldFixture.NewHero(s_economy, 0, 0, QuestWorldFixture.QuestAt(2)) with { AccountId = account };
         (await characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
 
         QuestWorldFixture first = new(hero, characters: characters);
@@ -213,7 +219,7 @@ public sealed class QuestRuleTests
         first.World.TryTrackQuest(Conn, tracked: false).Should().Be(OpStatus.Ok);
         await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         CharacterRecord saved = (await characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
-        saved.Quest.Should().Be(new CharacterQuest(2, true, 2L, true));
+        saved.Quest.Should().Be(QuestWorldFixture.QuestAt(2, progress: 2L, hidden: true));
 
         QuestWorldFixture second = new(saved, characters: characters);
         for (int i = 0; i < 3; i++)
@@ -224,7 +230,7 @@ public sealed class QuestRuleTests
         second.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.Ok);
         await second.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         CharacterRecord paid = (await characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
-        paid.Quest.Should().Be(new CharacterQuest(3, false, 0L, true));
+        paid.Quest.Should().Be(QuestWorldFixture.QuestAt(3, accepted: false, hidden: true));
 
         QuestWorldFixture third = new(paid, characters: characters);
         third.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.NotFound);
@@ -264,9 +270,10 @@ public sealed class QuestRuleTests
         QuestCatalog chain = QuestCatalog.Embedded;
         QuestRules rules = Compile(chain);
 
-        chain.Count.Should().Be(25);
+        // Five chapters of five, then five of six (ADR-121 D1).
+        chain.Count.Should().Be(55);
         Enumerable.Range(0, chain.Count).Select(i => chain[i].Chapter).Should().Equal(
-            Enumerable.Range(0, 25).Select(i => (i / 5) + 1));
+            Enumerable.Range(0, 25).Select(i => (i / 5) + 1).Concat(Enumerable.Range(0, 30).Select(i => (i / 6) + 6)));
         Enumerable.Range(0, chain.Count).Should().OnlyContain(i => rules.NoticeArgs(i).Length == 1);
         foreach (string language in new[] { "en", "vi" })
         {
@@ -296,15 +303,15 @@ public sealed class QuestRuleTests
     }
 
     [Fact]
-    public void Rewards_AreWorthAboutThreeHoursOfHunting()
+    public void Rewards_OfTheFirstFiveChapters_AreWorthAboutThreeHoursOfHunting()
     {
-        // Each chapter is worth 0.6 hours at its level (ADR-107 D5).
+        // Each of them is worth 0.6 hours at its level (ADR-107 D5).
         int[] chapterLevels = [2, 5, 8, 12, 16];
         QuestCatalog chain = QuestCatalog.Embedded;
         double budget = chapterLevels.Sum(level => 0.6d * s_economy.EstimateBandKillGoldPerHour(level, level));
 
         double value = 0d;
-        for (int i = 0; i < chain.Count; i++)
+        for (int i = 0; i < chain.Count && chain[i].Chapter <= chapterLevels.Length; i++)
         {
             value += chain[i].Gold;
             foreach (QuestRewardItem reward in chain[i].Items)
@@ -334,7 +341,7 @@ public sealed class QuestRuleTests
         Enumerable.Range(0, QuestCatalog.Embedded.Count).Single(i => QuestCatalog.Embedded[i].Id == questId);
 
     private static QuestWorldFixture At(string questId, bool accepted = true) =>
-        new(quest: new CharacterQuest(IndexOf(questId), accepted, 0L, false));
+        new(quest: QuestWorldFixture.QuestAt(questId, accepted));
 
     private static QuestWorldFixture Ready(string questId)
     {
@@ -393,6 +400,12 @@ public sealed class QuestRuleTests
             case QuestGoalKind.Gather:
             case QuestGoalKind.Talk:
             case QuestGoalKind.Realm:
+            case QuestGoalKind.TowerFloor:
+            case QuestGoalKind.RiftTier:
+            case QuestGoalKind.WorldBoss:
+            case QuestGoalKind.Socket:
+            case QuestGoalKind.Harvest:
+            case QuestGoalKind.Tame:
             default:
                 throw new InvalidOperationException($"no single event for {quest.Kind}");
         }

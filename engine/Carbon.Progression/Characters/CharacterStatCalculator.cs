@@ -47,12 +47,12 @@ public static class CharacterStatCalculator
 
     /// <summary>
     /// Sums the bonuses of equipped armor and accessories (slots <c>36..41</c>) and the held weapon, enhancement and
-    /// enchant lines (ADR-052) and armor set bonuses (ADR-087) included. Items above the character's level give nothing, enchants included.
+    /// enchant lines (ADR-052) and armor set bonuses (ADR-087) included. Gear has no level requirement (ADR-080): every equipped item counts.
     /// </summary>
     /// <param name="rules">Item rules.</param>
     /// <param name="inventory">Inventory with equipment slots.</param>
     /// <param name="selectedHotbarSlot">Held hotbar slot (<see cref="byte.MaxValue"/> = none).</param>
-    /// <param name="level">Character level; items whose required level exceeds it contribute no stats.</param>
+    /// <param name="level">Character level; not read, since gear has no level requirement (ADR-080).</param>
     /// <returns>The summed gear bonuses.</returns>
     public static GearStatBonus SumGear(ItemRules rules, InventoryContainer inventory, byte selectedHotbarSlot, ushort level)
     {

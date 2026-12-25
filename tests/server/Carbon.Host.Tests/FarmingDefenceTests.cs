@@ -151,8 +151,7 @@ public sealed class FarmingDefenceTests
         f.Break(x - 1, y);
         f.Clock.Now = f.Clock.Now.AddSeconds(2 * Grown);
 
-        await f.RestartAsync().ConfigureAwait(true);
-        f.World.LoadBuildPermissions(grants);
+        await f.RestartAsync(grants).ConfigureAwait(true);
         f.Reenter(Conn, bag);
 
         Sync(f, x, y).Grown.Should().Be(grown);

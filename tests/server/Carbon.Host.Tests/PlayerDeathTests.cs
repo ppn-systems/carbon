@@ -6,6 +6,10 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Simulation.ECS;
+using Carbon.Application.World.Hosting;
+using Carbon.AI.Threat;
+using Carbon.AI.Components;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -98,6 +102,47 @@ public sealed class PlayerDeathTests
             world.TileSize * 2f, "the dead player is moved to the sanctuary, not left where they fell");
         Vector2.Distance(respawnedAt, new Vector2(mob.PositionX, mob.PositionY)).Should().BeGreaterThan(
             world.TileSize * 4f, "respawning next to the monster that killed you would be a death loop");
+    }
+
+    [Fact]
+    public void DropAggro_OneOfTwoAttackersGoesDown_TheMonsterTurnsToTheOtherAndGoesHomeWhenNoneIsLeft()
+    {
+        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = new(
+            1337UL, 32f, 0.0008f, 30, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), sink,
+            entropy: TestGameplayEntropy.Create(EntropyLabel), time: new ManualClock());
+        EntitySpawnSnapshot snapshot = FindMonster(world, sink);
+        world.Simulation.TryGetEntityByNetworkId(snapshot.NetworkId, out Entity mob).Should().BeTrue();
+        Vector2 at = new(snapshot.PositionX, snapshot.PositionY);
+        Entity first = Join(world, 901UL, "First", at + new Vector2(20f, 0f));
+        Entity second = Join(world, 902UL, "Second", at + new Vector2(-20f, 0f));
+        ThreatTable threats = world.Simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(mob, out ThreatTable? table) ? table : null!;
+        threats.Clear();
+        threats.AddThreat(first, 50f);
+        threats.AddThreat(second, 10f);
+        threats.Taunt(first, ulong.MaxValue);
+        ref AiBrainComponent brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
+        brain = brain with { State = AiState.Attack, TargetEntity = first };
+
+        ((IPlayerFates)world).DropAggro(first, at);
+
+        threats.GetThreat(first).Should().Be(0f);
+        threats.GetThreat(second).Should().Be(10f);
+        brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
+        (brain.State, brain.TargetEntity).Should().Be((AiState.Chase, second));
+
+        ((IPlayerFates)world).DropAggro(second, at);
+
+        brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
+        (brain.State, brain.TargetEntity).Should().Be((AiState.ReturnHome, Entity.Null));
+    }
+
+    private static Entity Join(AuthoritativeWorld world, ulong connectionId, string name, Vector2 at)
+    {
+        EnterWorldOutcome entered = world.TryEnterWorld(connectionId, Character(name) with { PositionX = at.X, PositionY = at.Y });
+        entered.Status.Should().Be(OpStatus.Ok);
+        world.Simulation.TryGetEntityByNetworkId(entered.PlayerNetworkId, out Entity entity).Should().BeTrue();
+        return entity;
     }
 
     private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink)
