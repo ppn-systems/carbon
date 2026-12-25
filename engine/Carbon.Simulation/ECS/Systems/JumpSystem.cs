@@ -174,7 +174,7 @@ public static class JumpSystem
                 jump.CooldownRemaining = MathF.Max(0f, jump.CooldownRemaining - dt);
             }
 
-            if (hasCollider && collider.Mask != 0U && TerrainMask.IsJumping(collider.Mask))
+            if (hasCollider && !collider.IsNoClip && TerrainMask.IsJumping(collider.Mask))
             {
                 collider = collider with { Mask = collider.Mask | TerrainMask.Grounded };
             }
@@ -188,7 +188,7 @@ public static class JumpSystem
             jump.ElapsedSeconds = 0f;
             jump.DurationSeconds = 0f;
             jump.VisualHeight = 0f;
-            if (hasCollider && collider.Mask != 0U && TerrainMask.IsJumping(collider.Mask))
+            if (hasCollider && !collider.IsNoClip && TerrainMask.IsJumping(collider.Mask))
             {
                 collider = collider with { Mask = collider.Mask | TerrainMask.Grounded };
             }

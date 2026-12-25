@@ -100,7 +100,7 @@ public sealed class EntityOverlaps
             }
 
             ref readonly Collider2D col = ref _entities.GetCollider(candidate);
-            if (col.Kind == ColliderKind.None || (!includeTriggers && col.IsTrigger) || (col.Layer & layerMask) == 0)
+            if (!Collider2DMath.IsSeenBy(in col, layerMask, includeTriggers))
             {
                 continue;
             }
