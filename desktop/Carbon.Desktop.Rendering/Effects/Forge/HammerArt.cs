@@ -26,6 +26,9 @@ internal static class HammerArt
     // Degrees on the screen (zero east, a quarter turn south) from the hand to the head.
     private static readonly PixelSprite[] s_poses = [Cut(101f), Cut(244f), Cut(221f), Cut(180f), Cut(197f)];
 
+    /// <summary>The highest row of <paramref name="pose"/>, from the hand.</summary>
+    public static int TopOf(HammerPose pose) => s_poses[(int)pose].Top;
+
     /// <summary>Paints <paramref name="pose"/> with the hand at a cell.</summary>
     public static void Paint(in StageCanvas canvas, HammerPose pose, int handColumn, int handRow) =>
         s_poses[(int)pose].Paint(in canvas, handColumn, handRow);

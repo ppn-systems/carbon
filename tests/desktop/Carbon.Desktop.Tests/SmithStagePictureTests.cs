@@ -64,6 +64,21 @@ public sealed class SmithStagePictureTests
     }
 
     [Fact]
+    public void RowFor_TheHammerOverEveryItem_StaysUnderTheTopOfTheStage()
+    {
+        ItemCells cells = new();
+        foreach ((uint id, CompiledItemVectorArt item) in SmithStageShots.Items())
+        {
+            ItemRasterizer.Rasterize(cells, item, SmithStageShots.Level);
+            int contact = SmithAnchors.For(cells).ContactRow;
+            foreach (HammerPose pose in Enum.GetValues<HammerPose>())
+            {
+                (SmithHand.RowFor(pose, contact) + HammerArt.TopOf(pose)).Should().BeGreaterThanOrEqualTo(0, $"item {id}, {pose}");
+            }
+        }
+    }
+
+    [Fact]
     public void Draw_EveryPhaseInSteadyState_AllocatesNothing()
     {
         using HeadlessGeometry geometry = new();

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+
 namespace Carbon.Desktop.Rendering.Effects.Forge;
 
 /// <summary>
@@ -8,13 +10,18 @@ namespace Carbon.Desktop.Rendering.Effects.Forge;
 /// </summary>
 internal static class SmithHand
 {
-    public static void Paint(in StageCanvas canvas, HammerPose pose, int contactRow)
-    {
-        bool rest = pose == HammerPose.Rest;
+    /// <summary>
+    /// The hand's row for <paramref name="pose"/> over an item whose top is at <paramref name="contactRow"/>. Over a tall
+    /// item the swing is shorter, so the head never leaves the top of the stage.
+    /// </summary>
+    public static int RowFor(HammerPose pose, int contactRow) => pose == HammerPose.Rest
+        ? SmithAnchors.Floor - 4 - (HammerArt.HaftLength - 2)
+        : Math.Max(contactRow - HammerArt.HalfHead, 1 - HammerArt.TopOf(pose));
+
+    public static void Paint(in StageCanvas canvas, HammerPose pose, int contactRow) =>
         HammerArt.Paint(
             in canvas,
             pose,
-            rest ? SmithAnchors.ImpactColumn + HammerArt.HaftLength + 4 : SmithAnchors.ImpactColumn + HammerArt.HaftLength,
-            rest ? SmithAnchors.Floor - 4 - (HammerArt.HaftLength - 2) : contactRow - HammerArt.HalfHead);
-    }
+            SmithAnchors.ImpactColumn + HammerArt.HaftLength + (pose == HammerPose.Rest ? 4 : 0),
+            RowFor(pose, contactRow));
 }
