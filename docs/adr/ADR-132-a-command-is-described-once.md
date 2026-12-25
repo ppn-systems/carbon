@@ -23,9 +23,9 @@ Tham số của một lệnh chat đang được viết ở ba nơi. Máy chủ 
 
   Trong `tên` và `từ`, các ký tự `\ | $ < > [ ] ; :` và khoảng trắng được thoát bằng `\`, nên một từ không bao giờ đọc nhầm thành loại. `"#"` đứng trước mô tả của lệnh mod: phần sau nó không bao giờ được phân tích. Chuỗi hỏng cho ra không có shape, không ném ngoại lệ.
 - **D3 — Loại giá trị:** `player`, `players` (selector), `name` (tên nhân vật, không selector), `account`, `item`, `monster`, `effect`, `enchantment`, `world`, `destination` (người chơi hoặc thế giới), `targets` (người chơi hoặc sinh vật, gồm `@e`), `place`, `coordinate`, `number`, `text`.
-- **D4 — Máy chủ đọc tham số ở một nơi.** `CommandBinder` đặt các từ đã gõ lên các dạng và đưa cho thân lệnh một `CommandArguments` hỏi theo tên. Usage, thừa từ, số ngoài khoảng và "console phải nêu người chơi" được trả lời tại đó bằng các mã feedback hiện có. Quy tắc giá trị (khoảng số, từ được chấp nhận) chỉ ở máy chủ.
+- **D4 — Máy chủ đọc tham số ở một nơi.** `CommandBinder` đặt các từ đã gõ lên các dạng và đưa cho thân lệnh một `CommandArguments` hỏi theo tên. Usage, thừa từ, số ngoài khoảng và "console phải nêu người chơi" được trả lời tại đó bằng các mã feedback hiện có. Quy tắc giá trị (khoảng số, từ được chấp nhận) chỉ ở máy chủ. Cách viết một tham số cho người đọc (`<tên>`, `[tên]`, khi nào liệt kê các từ) chỉ có ở `CommandUsageText`; client chỉ cho biết tên gọi theo ngôn ngữ của người chơi.
 - **D5 — Mỗi bảng từ thuộc về kiểu đọc nó**, nên shape không thể mời một từ máy chủ từ chối. Tên role lấy từ role catalog lúc dựng cây lệnh; tên địa điểm lấy từ một danh sách trong `Carbon.Maps`.
-- **D6 — Client không biết động từ nào của máy chủ.** Gợi ý suy ra từ các dạng còn khớp; mỗi loại có một nguồn giá trị. Lệnh riêng của client cũng có shape. Lệnh mod hiện mô tả và không gợi ý.
+- **D6 — Client không biết động từ nào của máy chủ.** Gợi ý suy ra từ các dạng còn khớp; mỗi loại có một nguồn giá trị. Lệnh riêng của client cũng có shape. Lệnh mod hiện mô tả và không gợi ý. Phía trên ô chat, mỗi dạng còn khớp chiếm một dòng riêng; popup không cao thêm, danh sách gợi ý bên dưới ngắn lại.
 - **D7 — Hai đầu đổi cùng lúc.** Không có đường lùi cho client hay server cũ.
 
 ## Alternatives considered
