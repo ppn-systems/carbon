@@ -241,9 +241,9 @@ public static class Program
             new Carbon.Application.Parties.PartyRules(),
             outboundSink,
             chat.Notices,
-            blocks: chat.BlockLists,
-            worldOf: connectionId => world.ResolveForConnection(connectionId).WorldId);
-        world.AttachParties(party);
+            connectionId => world.ResolveForConnection(connectionId).WorldId,
+            chat.BlockLists);
+        world.AttachParties(party.Roster, party.Heartbeat);
 
         // ADR-086: the auction house keeps its state in the store; only its world steps run on the tick.
         Carbon.Application.Auction.AuctionService auction = new(

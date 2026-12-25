@@ -13,20 +13,21 @@ public sealed class PartyParts
     /// <param name="rules">Party numbers.</param>
     /// <param name="sink">Outbound party sink.</param>
     /// <param name="notices">The system lines and offers.</param>
+    /// <param name="worldOf">Which world a connection is in: a ping reaches the sender's world only.</param>
     /// <param name="blocks">Block lists; <see langword="null"/> blocks nobody.</param>
     /// <param name="time">Clock (tests pass a fake).</param>
-    /// <param name="worldOf">Which world a connection is in; without it every member counts as in the sender's world.</param>
     public PartyParts(
         PartyRules rules,
         IPartyOutboundSink sink,
         ISystemNoticeService notices,
+        Func<ulong, string> worldOf,
         IChatBlockList? blocks = null,
-        TimeProvider? time = null,
-        Func<ulong, string>? worldOf = null)
+        TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(sink);
         ArgumentNullException.ThrowIfNull(notices);
+        ArgumentNullException.ThrowIfNull(worldOf);
         time ??= TimeProvider.System;
 
         System.Threading.Lock gate = new();

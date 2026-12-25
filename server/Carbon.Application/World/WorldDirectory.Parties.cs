@@ -14,15 +14,15 @@ public sealed partial class WorldDirectory
     private int _partyPulseTicks;
 
     /// <summary>Starts parties (boot, before players connect).</summary>
-    public void AttachParties(PartyParts parties)
+    public void AttachParties(PartyRoster roster, PartyHeartbeat heartbeat)
     {
-        ArgumentNullException.ThrowIfNull(parties);
-        _partyHeartbeat = parties.Heartbeat;
+        ArgumentNullException.ThrowIfNull(roster);
+        _partyHeartbeat = heartbeat ?? throw new ArgumentNullException(nameof(heartbeat));
         _readPartyVitals = this.TryReadPartyVitals;
-        _riftOffers?.Parties = parties.Roster;
+        _riftOffers?.Parties = roster;
         for (int i = 0; i < _worldList.Count; i++)
         {
-            _worldList[i].Parties = parties.Roster;
+            _worldList[i].Parties = roster;
         }
     }
 

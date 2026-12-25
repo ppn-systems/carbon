@@ -24,7 +24,7 @@ public sealed class PartyMessageOrderTests
     public void Invite_Accept_Relog_Leave_SayEverythingInOrder()
     {
         Recorder said = new();
-        PartyParts parties = new(new PartyRules(), said, said);
+        PartyParts parties = new(new PartyRules(), said, said, static _ => "skyhaven");
         parties.Presence.OnPlayerEntered(An, s_anId, "An", 101UL);
         parties.Presence.OnPlayerEntered(Binh, s_binhId, "Binh", 102UL);
         said.Log.Should().Equal("status 1 [] leader 0 you 0", "status 2 [] leader 0 you 0");

@@ -46,7 +46,7 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
     public async Task PlayAsync(ICollection<string> marks)
     {
         ScriptNotices notices = new(_services);
-        PartyParts parties = new(new PartyRules(), _services, notices, time: clock);
+        PartyParts parties = new(new PartyRules(), _services, notices, static _ => "skyhaven", time: clock);
         AchievementLedger achievements = new(
             AchievementCatalog.Embedded, new InMemoryAchievementStore(), _services, notices, static power => (int)(power / 100UL));
         AuthoritativeWorld world = TestWorld.Create(text, d => d with

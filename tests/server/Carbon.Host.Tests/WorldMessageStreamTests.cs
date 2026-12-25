@@ -511,7 +511,7 @@ public sealed partial class WorldMessageStreamTests
         private WorldDirectory Directory(out PartyParts parties, out PartyFixture.FakeNotices notices)
         {
             PartyFixture.FakeNotices said = new();
-            PartyParts service = new(new PartyRules(), new PartyFixture.FakeSink(), said, time: _clock);
+            PartyParts service = new(new PartyRules(), new PartyFixture.FakeSink(), said, static _ => "skyhaven", time: _clock);
             InMemoryRiftStore rifts = new();
             InMemoryTowerStore towers = new();
             WorldDirectory directory = TestWorld.CreateDirectory(this.Sink, d => d with
@@ -523,7 +523,7 @@ public sealed partial class WorldMessageStreamTests
                 TowerStore = towers,
                 Time = _clock,
             });
-            directory.AttachParties(service);
+            directory.AttachParties(service.Roster, service.Heartbeat);
             _ = directory.TryGetWorld("rift", out AuthoritativeWorld? rift);
             rift!.Notices = said;
             parties = service;

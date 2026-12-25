@@ -291,7 +291,7 @@ internal sealed class RiftWorldFixture : IDisposable
     private void Build()
     {
         this.Notices = new PartyFixture.FakeNotices();
-        this.Parties = new PartyParts(new PartyRules(), new PartyFixture.FakeSink(), this.Notices, time: this.Time);
+        this.Parties = new PartyParts(new PartyRules(), new PartyFixture.FakeSink(), this.Notices, static _ => "skyhaven", time: this.Time);
         this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
         {
             TickRate = TickRate,
@@ -300,7 +300,7 @@ internal sealed class RiftWorldFixture : IDisposable
             RiftStore = this.Store,
             Time = template.WorldId == "rift" && _riftTime is not null ? _riftTime : this.Time,
         });
-        this.Directory.AttachParties(this.Parties);
+        this.Directory.AttachParties(this.Parties.Roster, this.Parties.Heartbeat);
         _ = this.Directory.TryGetWorld("rift", out AuthoritativeWorld? rift);
         _ = this.Directory.TryGetWorld("skyhaven", out AuthoritativeWorld? town);
         rift!.Notices = this.Notices;

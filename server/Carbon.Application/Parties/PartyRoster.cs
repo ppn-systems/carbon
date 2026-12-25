@@ -46,8 +46,10 @@ public sealed class PartyRoster : IPartyRoster, IPartyChannel
                 return false;
             }
 
-            foreach (PartySeat seat in party.Seats)
+            // By index: enumerating the list through its interface would box on every call.
+            for (int i = 0; i < party.Seats.Count; i++)
             {
+                PartySeat seat = party.Seats[i];
                 if (seat.IsOnline)
                 {
                     output.Add(seat.ConnectionId);

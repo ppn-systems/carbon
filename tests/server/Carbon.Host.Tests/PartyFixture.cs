@@ -28,8 +28,8 @@ internal sealed class PartyFixture : IDisposable
     {
         this.Game = game;
         this.Parties = new PartyParts(
-            new PartyRules(), this.Sink, this.Notices, this.Blocks, game.Time, connection => game.Directory.ResolveForConnection(connection).WorldId);
-        game.Directory.AttachParties(this.Parties);
+            new PartyRules(), this.Sink, this.Notices, connection => game.Directory.ResolveForConnection(connection).WorldId, this.Blocks, game.Time);
+        game.Directory.AttachParties(this.Parties.Roster, this.Parties.Heartbeat);
         game.Directory.Presence = this.Parties.Presence;
     }
 

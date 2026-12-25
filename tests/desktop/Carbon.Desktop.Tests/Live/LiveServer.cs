@@ -179,8 +179,8 @@ internal sealed class LiveServer : IAsyncDisposable
             vaultWorld: this.Worlds,
             vaultConfig: () => this.Worlds.DefaultWorld.GuildConfig);
         PartyParts party = new(
-            new PartyRules(), sink, chat.Notices, chat.BlockLists, worldOf: connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId);
-        this.Worlds.AttachParties(party);
+            new PartyRules(), sink, chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
+        this.Worlds.AttachParties(party.Roster, party.Heartbeat);
         AuctionService auction = new(_stores.Auction, this.Worlds, sink, () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
         MailService mail = new(
             _stores.Mail,

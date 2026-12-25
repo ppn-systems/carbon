@@ -22,7 +22,7 @@ public sealed class PartyService : IPartyService
     private readonly PartyMessages _messages;
     private readonly IPartyOutboundSink _sink;
     private readonly IChatBlockList? _blocks;
-    private readonly Func<ulong, string>? _worldOf;
+    private readonly Func<ulong, string> _worldOf;
     private readonly TimeProvider _time;
 
     internal PartyService(
@@ -34,7 +34,7 @@ public sealed class PartyService : IPartyService
         PartyMessages messages,
         IPartyOutboundSink sink,
         IChatBlockList? blocks,
-        Func<ulong, string>? worldOf,
+        Func<ulong, string> worldOf,
         TimeProvider time)
     {
         _gate = gate;
@@ -121,8 +121,10 @@ public sealed class PartyService : IPartyService
             }
 
             name = me.Name;
-            foreach (PartySeat seat in party.Seats)
+            // By index: enumerating the list through its interface would box on every call.
+            for (int i = 0; i < party.Seats.Count; i++)
             {
+                PartySeat seat = party.Seats[i];
                 if (seat.IsOnline)
                 {
                     members[count++] = seat.ConnectionId;
@@ -131,12 +133,12 @@ public sealed class PartyService : IPartyService
         }
 
         // Outside the gate: the world lookup and the block list are the world's and the chat's.
-        string? world = _worldOf?.Invoke(connectionId);
+        string world = _worldOf(connectionId);
         int kept = 0;
         for (int i = 0; i < count; i++)
         {
             ulong member = members[i];
-            if (string.Equals(_worldOf?.Invoke(member), world, StringComparison.Ordinal) &&
+            if (string.Equals(_worldOf(member), world, StringComparison.Ordinal) &&
                 (member == connectionId || _blocks?.IsBlocking(member, name) != true))
             {
                 members[kept++] = member;

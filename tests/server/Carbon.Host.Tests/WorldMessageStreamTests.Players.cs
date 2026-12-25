@@ -58,7 +58,7 @@ public sealed partial class WorldMessageStreamTests
             CreatureContent creatures = TestCreatures.WithoutWanderers();
             AchievementProbe achievements = new();
             PartyFixture.FakeNotices notices = new();
-            PartyParts parties = new(new PartyRules(), new PartyFixture.FakeSink(), notices, time: _clock);
+            PartyParts parties = new(new PartyRules(), new PartyFixture.FakeSink(), notices, static _ => "skyhaven", time: _clock);
             static string Config(string file) => File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, file));
             Carbon.Survival.Config.NeedsConfig needsConfig = Carbon.Survival.Config.NeedsConfig.LoadFromJson(Config("needs.json"));
             AuthoritativeWorld world = TestWorld.Create(this.Sink, d => d with
