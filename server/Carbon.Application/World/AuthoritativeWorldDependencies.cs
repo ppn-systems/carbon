@@ -20,6 +20,9 @@ using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Config;
+using Carbon.Progression.Races;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Props;
 
 namespace Carbon.Application.World;
 
@@ -99,6 +102,15 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets the natural prop regrowth rules (<c>props.json</c>).</summary>
     public required PropRegrowthRules PropRegrowth { get; init; }
+
+    /// <summary>Gets the playable races (<c>races.json</c>, ADR-042).</summary>
+    public required RaceCatalog Races { get; init; }
+
+    /// <summary>Gets the water movement and oxygen rules (<c>water.json</c>, ADR-032).</summary>
+    public required WaterRules Water { get; init; }
+
+    /// <summary>Gets what a harvested prop gives (<c>props.json</c> <c>harvest</c>).</summary>
+    public required PropHarvestTable PropHarvest { get; init; }
 
     /// <summary>Gets the optional build/door permission repository.</summary>
     public required IBuildPermissionStore? BuildPermissions { get; init; }

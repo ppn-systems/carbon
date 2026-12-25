@@ -16,13 +16,22 @@ namespace Carbon.Application.World.Hosting;
 /// </summary>
 internal sealed class WorldTables
 {
-    public WorldTables(ItemRules itemRules, GameEconomy? economy, DefinitionRegistry<ushort, SkillDefinition> skills)
+    public WorldTables(
+        ItemRules itemRules,
+        GameEconomy? economy,
+        DefinitionRegistry<ushort, SkillDefinition> skills,
+        RaceCatalog races,
+        PropHarvestTable propHarvest)
     {
+        ArgumentNullException.ThrowIfNull(races);
+        ArgumentNullException.ThrowIfNull(propHarvest);
         ArgumentNullException.ThrowIfNull(itemRules);
         ArgumentNullException.ThrowIfNull(skills);
         this.ItemRules = itemRules;
         this.Economy = economy;
         this.Skills = skills;
+        this.Races = races;
+        this.PropHarvest = propHarvest;
     }
 
     public ItemRules ItemRules { get; private set; }
@@ -33,10 +42,10 @@ internal sealed class WorldTables
     public DefinitionRegistry<ushort, SkillDefinition> Skills { get; private set; }
 
     /// <summary>The playable races (ADR-042).</summary>
-    public RaceCatalog Races { get; private set; } = RaceCatalog.LoadShippedDefaults();
+    public RaceCatalog Races { get; private set; }
 
     /// <summary>What a harvested prop gives (<c>props.json</c> <c>harvest</c>).</summary>
-    public PropHarvestTable PropHarvest { get; private set; } = PropHarvestTable.LoadEmbedded();
+    public PropHarvestTable PropHarvest { get; private set; }
 
     /// <summary>A missing economy keeps the item rules of the last one.</summary>
     public void SwapEconomy(GameEconomy? economy)

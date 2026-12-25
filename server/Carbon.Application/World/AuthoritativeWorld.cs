@@ -57,7 +57,6 @@ using Carbon.Contracts.Maps;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures;
-using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -69,9 +68,7 @@ using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props.Growth;
-using Carbon.Maps.Props;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
@@ -217,6 +214,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly WorldTables _tables;
 
+    private readonly WorldReload _reload;
+
     private readonly PlayerRegistry _players = new();
 
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
@@ -313,10 +312,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _outboundSink = dependencies.OutboundSink;
         _time = dependencies.Time;
         _tables = new WorldTables(
-            dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults(), dependencies.Economy, dependencies.Skills);
+            dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults(), dependencies.Economy, dependencies.Skills,
+            dependencies.Races, dependencies.PropHarvest);
 
         StructureCatalog structures = dependencies.StructureCatalog;
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
+        _chunkWorld.WaterRules = dependencies.Water;
         Farming.FarmPlotBook farmBook = new();
         Construction.BuildRights buildRights = dependencies.SharedBuildRights;
         CharacterWriteLedger characterWrites = _characterWrites = dependencies.CharacterWrites;
@@ -430,7 +431,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression, _creatureCatalog, _tables,
             _clock, state => _changes.MarkDirty(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
         _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects, _entropy, _clock, this.ResolveMonsterArchetypeLocked);
-        _enchantHooks.Configure(_tables.ItemRules, BuildArchetypeByMonsterId(_creatureCatalog));
+        Dictionary<string, ushort> archetypeByMonsterId = BuildArchetypeByMonsterId(_creatureCatalog);
+        _enchantHooks.Configure(_tables.ItemRules, archetypeByMonsterId);
         _combat = new CombatService(_simulation, _chunkWorld, WorldLayers.Monster, _outbound, _area.CollectViewers,
             // The rewards are built further down, so these bind when they run.
             monster => _deaths!.Die(monster), _clock, _enchantHooks,
@@ -866,6 +868,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _logger);
         saves.Set(_saves);
 
+        _reload = new WorldReload(
+            _tables, _enchantHooks, archetypeByMonsterId, _needs, _players, _progressionService, _statusEffects, _monsterHits,
+            _stamina, _chunkWorld, _propRegrowth, _codexMetadata, _creatureCatalog);
         _worldBoss.PrepareSites();
     }
 
@@ -879,118 +884,17 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public string GeneratorKind => _traits.GeneratorKind;
 
     /// <summary>
-    /// Switches the running server domains to tables rebuilt from a <see cref="WorldCatalogSnapshot"/> (ADR-014, ADR-069).
+    /// Switches the running server domains to tables rebuilt from a new config snapshot (ADR-014 hot reload, ADR-069).
+    /// Runs under the world lock between ticks, so a tick sees either the old or the new tables, never a mix.
     /// </summary>
     public void ApplyGameData(WorldCatalogSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        this.ApplyGameData(
-            snapshot.Economy,
-            snapshot.NeedsConfig,
-            snapshot.FoodCatalog,
-            snapshot.Progression,
-            snapshot.StatusEffects,
-            snapshot.Stamina,
-            snapshot.Water,
-            snapshot.PropRegrowth,
-            snapshot.Races,
-            snapshot.PropHarvest,
-            snapshot.Skills);
-    }
-
-    /// <summary>
-    /// Switches the running server domains to tables rebuilt from a new config snapshot (ADR-014 hot reload).
-    /// Runs under the world lock between ticks, so a tick sees either the old or the new tables, never a mix.
-    /// Meals in progress are remapped to the new food catalog (or cancelled when their food is gone). Existing players
-    /// keep their current needs values and wallet caps; new limits apply to new state.
-    /// </summary>
-    /// <param name="economy">New economy (items, recipes, loot, tunables), or <see langword="null"/> to keep none.</param>
-    /// <param name="needsConfig">New needs tuning.</param>
-    /// <param name="foodCatalog">New edible items.</param>
-    /// <param name="progression">New progression tuning (players are re-evaluated, ADR-021 D7), or <see langword="null"/> to keep it.</param>
-    /// <param name="statusEffects">New status effect definitions (ADR-029), or <see langword="null"/> to keep them.</param>
-    /// <param name="stamina">New stamina tuning (ADR-033), or <see langword="null"/> to keep it; meters keep their values.</param>
-    /// <param name="water">New water movement and oxygen rules (<c>water.json</c>, ADR-032), or <see langword="null"/> to keep them.</param>
-    /// <param name="propRegrowth">
-    /// New prop regrowth rules (<c>props.json</c>, ADR-040), or <see langword="null"/> to keep them; props already
-    /// waiting keep their scheduled tick.
-    /// </param>
-    /// <param name="races">
-    /// New race catalog (<c>races.json</c>, ADR-042), or <see langword="null"/> to keep it; connected players' race stat
-    /// changes are re-read and their stats recomputed.
-    /// </param>
-    /// <param name="propHarvest">New prop harvest table (<c>props.json</c> <c>harvest</c>), or <see langword="null"/> to keep it.</param>
-    /// <param name="skills">Optional new skill registry (<c>skills.json</c>, ADR-069).</param>
-    public void ApplyGameData(
-        GameEconomy? economy,
-        NeedsConfig needsConfig,
-        FoodCatalog foodCatalog,
-        ProgressionConfig? progression = null,
-        StatusEffectCatalog? statusEffects = null,
-        StaminaConfig? stamina = null,
-        WaterRules? water = null,
-        PropRegrowthRules? propRegrowth = null,
-        RaceCatalog? races = null,
-        PropHarvestTable? propHarvest = null,
-        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
-    {
-        ArgumentNullException.ThrowIfNull(needsConfig);
-        ArgumentNullException.ThrowIfNull(foodCatalog);
+        ArgumentNullException.ThrowIfNull(snapshot.NeedsConfig);
+        ArgumentNullException.ThrowIfNull(snapshot.FoodCatalog);
         lock (_gate)
         {
-            if (skills is not null)
-            {
-                _tables.SwapSkills(skills);
-            }
-            _tables.SwapEconomy(economy);
-            _enchantHooks.Configure(_tables.ItemRules, BuildArchetypeByMonsterId(_creatureCatalog));
-            _needs.Reconfigure(needsConfig, foodCatalog);
-            if (races is not null)
-            {
-                _tables.SwapRaces(races);
-                foreach (PlayerState player in _players.Values)
-                {
-                    player.RaceModifiers = races.GetStatModifiers(player.SourceCharacter.Look);
-                    _progressionService.RecomputeDerivedStats(player);
-                    player.IsStatsDirty = true;
-                }
-            }
-
-            if (progression is not null)
-            {
-                _progressionService.Reconfigure(progression, _players.Values);
-            }
-            else
-            {
-                _progressionService.Reconfigure(null, _players.Values);
-            }
-            if (statusEffects is not null)
-            {
-                _statusEffects.Reconfigure(statusEffects);
-                _monsterHits.RebuildProcTable();
-            }
-
-            if (stamina is not null)
-            {
-                _stamina.Reconfigure(stamina);
-            }
-
-            if (water is not null)
-            {
-                _chunkWorld.WaterRules = water;
-            }
-
-            if (propRegrowth is not null)
-            {
-                _propRegrowth.Rules = propRegrowth;
-            }
-
-            if (propHarvest is not null)
-            {
-                _tables.SwapPropHarvest(propHarvest);
-            }
-
-            _codexMetadata.Rebuild(_creatureCatalog, _tables.Economy);
+            _reload.ApplyLocked(snapshot);
         }
     }
 

@@ -778,7 +778,7 @@ public sealed class PlayerActionServiceTests
         public Harness(DefinitionRegistry<ushort, SkillDefinition>? skills = null, Dictionary<string, float>? itemSwingCosts = null)
         {
             ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
-            WorldTables tables = new(this.Rules, null, skills ?? SkillBookCatalog.Embedded);
+            WorldTables tables = TestTables.Of(this.Rules, skills: skills);
             GroundLootService loot = new(this.Simulation, tables, _ids, this.Clock, _ => { });
             HashSet<long> dirty = [];
             ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, tables, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
