@@ -12,7 +12,7 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 6;
+    private const byte FormatVersion = 7;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
 
     public static byte[] Serialize(ChunkDelta delta, ulong currentTick)

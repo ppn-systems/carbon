@@ -57,7 +57,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
     private readonly Action<int, int> _markChunkDirty;
-    private readonly Action<int, int, StructureTile> _onLitChanged;
+    private readonly Action<int, int> _onLitChanged;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagFrozen;
     private readonly List<long> _active = new(64);
@@ -93,7 +93,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
         Action<int, int> markChunkDirty,
-        Action<int, int, StructureTile> onLitChanged,
+        Action<int, int> onLitChanged,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool>? isBagFrozen = null)
     {
@@ -636,7 +636,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     {
         if (_chunkWorld.Buildings.SetFurnaceLit(tileX, tileY, lit, out StructureTile updated))
         {
-            _onLitChanged(tileX, tileY, updated);
+            _onLitChanged(tileX, tileY);
         }
     }
 

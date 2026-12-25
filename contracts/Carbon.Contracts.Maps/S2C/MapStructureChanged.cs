@@ -8,7 +8,7 @@ namespace Carbon.Contracts.Maps.S2C;
 
 /// <summary>
 /// Pushed to every client whose area of interest contains the tile when a structure is placed, damaged,
-/// toggled or removed. <see cref="StructureType"/> zero means the tile is now empty.
+/// toggled, marked or removed. <see cref="StructureType"/> zero means the tile is now empty.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -37,4 +37,8 @@ public sealed partial class MapStructureChanged : PacketBase<MapStructureChanged
     /// <summary>Whether the update was caused by damage rather than placement, repair, or toggle (ADR-067).</summary>
     [SerializeOrder(4)]
     public bool IsDamaged { get; set; }
+
+    /// <summary>Whether the tile is marked as open to the sky (ADR-136), with a structure on it or without.</summary>
+    [SerializeOrder(5)]
+    public bool NoRoof { get; set; }
 }
