@@ -686,8 +686,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
 
-    // Codex (its boss achievements with it) and the contracts that name the event boss's kind (ADR-102).
-
     // The auction house (ADR-086): the rules live in AuctionWorldService.
 
     /// <summary>Gets the auction house terms of the active economy.</summary>
@@ -770,10 +768,6 @@ public sealed partial class AuthoritativeWorld :
         this.DispatchTowerOutputs();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
-
-    // The engine's seams into the world, invoked inside the locked simulation tick.
-
-    // Handed to a service that is built before the one that answers.
 
     // Pets.
 

@@ -41,8 +41,6 @@ internal sealed class LuckyWheelService
     private readonly ConcurrentDictionary<ulong, int> _pendingLuckyWheelByConnection = new();
     private ulong _luckyWheelSpinNonce;
 
-    /// <summary>The most slot changes held on the stack for an immediate reply.</summary>
-
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;

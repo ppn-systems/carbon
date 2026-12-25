@@ -101,6 +101,7 @@ internal sealed class WorldBossService
     private readonly PlayerDeeds _deeds;
     private readonly PowerAwardService _power;
     private readonly NoticeBoard _notices;
+    private readonly BossKindCredit _kindCredit;
     private readonly WorldChatService _playerNotices;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
@@ -158,7 +159,8 @@ internal sealed class WorldBossService
         PowerAwardService power,
         NoticeBoard notices,
         WorldChatService playerNotices,
-        AreaOfInterest viewers)
+        AreaOfInterest viewers,
+        BossKindCredit kindCredit)
     {
         _playerNotices = playerNotices;
         _viewers = viewers;
@@ -191,6 +193,7 @@ internal sealed class WorldBossService
         _deeds = deeds;
         _power = power;
         _notices = notices;
+        _kindCredit = kindCredit;
     }
 
     /// <summary>The unpaid claims; the directory gives all its worlds the same board.</summary>
@@ -203,9 +206,6 @@ internal sealed class WorldBossService
 
     /// <summary>Sends a line to every player of every world; without it only this world hears.</summary>
     internal Action<SystemNoticeKind, string[]>? Broadcast { get; set; }
-
-    /// <summary>Counts a paid share as a kill of the boss's kind for the codex and the bounty board.</summary>
-    internal Action<PlayerState, ushort>? CountedAsKind { get; set; }
 
     /// <summary>Test seams.</summary>
     internal WorldBossPhase WorldBossPhase => _bossPhase;
@@ -899,7 +899,7 @@ internal sealed class WorldBossService
         _deeds.RecordDeed(state, AchievementDeed.WorldBossWon);
         _deeds.RecordQuestDeed(state, PlayerDeed.Kill, claim.Archetype);
         _deeds.RecordQuestDeed(state, PlayerDeed.WorldBoss, claim.Archetype);
-        this.CountedAsKind?.Invoke(state, claim.Archetype);
+        _kindCredit.CountLocked(state, claim.Archetype);
         _changes.MarkDirty(state, inventoryChanged: _slotScratch.Count > 0);
 
         if (claim.Turn == _bossTurn)

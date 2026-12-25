@@ -639,7 +639,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, _tables, _entropy, _groundLoot, _outbound, _time, _logger,
             this.WorldKind, _traits.IsArena, _traits.IsWar, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks,
-            _playerDeeds, _power, _notices, _chat, _area);
+            _playerDeeds, _power, _notices, _chat, _area, new WorldBoss.BossKindCredit(_codex, _worldBounties));
         _weather = new Weather.WeatherService(
             _weatherRules, _players, _simulation, _chunkWorld, _environment, _statusEffects, _combat, _actorsByNetworkId, _entropy,
             _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, WorldLayers.Player | WorldLayers.Monster, _clock, _area, _worldBoss, _treasure);
@@ -825,7 +825,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, _playerDeeds, _changes,
             _claims, _partyRewards, _spoils, _petAttention, _tameClaims, _petGrowth, this.WorldId, _traits.IsArena);
-        _worldBoss.CountedAsKind = _rewards.CountKindLocked;
         _deaths = new Combat.MonsterDeathService(
             _simulation, _players, _actorsByNetworkId, _treasure.TryTakeKilledGuardLocked, _worldBoss.TryTakeKilledLocked,
             _rewards, _traits.IsArena, _rift.OnRiftMonsterKilledLocked, _crypts.OnMonsterDiedLocked);

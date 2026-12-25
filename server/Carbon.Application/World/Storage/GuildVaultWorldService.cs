@@ -77,9 +77,6 @@ internal sealed class GuildVaultWorldService
     /// <summary>Gets the tile of the guild chest in Skyhaven.</summary>
     public static (int X, int Y) ChestTile => s_tile.Value;
 
-    /// <summary>Gets whether the tile is this world's guild chest (it is not an ordinary storage chest).</summary>
-    public bool IsGuildChest(int tileX, int tileY) => _hasChest && (tileX, tileY) == ChestTile;
-
     /// <summary>Gets whether the tile holds the guild vault chest in the world <paramref name="worldId"/>.</summary>
     public static bool IsGuildChest(string worldId, int tileX, int tileY) => HasChest(worldId) && (tileX, tileY) == ChestTile;
 

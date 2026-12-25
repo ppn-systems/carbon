@@ -116,13 +116,6 @@ internal sealed class MonsterRewardService
         _isArenaWorld = isArenaWorld;
     }
 
-    /// <summary>Counts a kill that pays by its own rules (a world boss) as a kill of its kind for the Codex and the bounties.</summary>
-    public void CountKindLocked(PlayerState state, ushort archetype)
-    {
-        _codex.RecordMonsterKillLocked(state, archetype);
-        _worldBounties.OnMonsterKilledLocked(state, archetype);
-    }
-
     /// <summary>Grants per-hit experience from the monster's finite pool without paying again on the kill.</summary>
     public void OnDamaged(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
