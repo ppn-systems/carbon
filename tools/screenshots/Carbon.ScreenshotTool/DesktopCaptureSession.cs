@@ -87,6 +87,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly EquipArmorDriver _equip = new(session);
         private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
         private readonly NoticeCaptureDriver _notices = new(session);
+        private readonly ArrivalCaptureDriver _arrivals = new(session);
         private readonly TravelCaptureDriver _travel = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_TRAVEL"));
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
         private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
@@ -101,6 +102,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             _travel.Update(frame);
             _sample.Update(frame);
             _cast.Update(frame);
+            _arrivals.Update(frame);
         }
 
         public Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame)
@@ -156,6 +158,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _notices.IsCaptureWaiting(frame) ||
                 _travel.IsCaptureWaiting(frame) ||
                 _cast.IsCaptureWaiting(frame) ||
+                _arrivals.IsCaptureWaiting ||
                 _sample.IsCaptureWaiting(frame) ||
                 _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown),
                 this.Missing);
