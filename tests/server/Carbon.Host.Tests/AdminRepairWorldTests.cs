@@ -14,6 +14,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -41,12 +42,13 @@ public sealed class AdminRepairWorldTests
             OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1UL),
+            Time = new ManualClock(),
         });
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(sword, 1, Durability: 1f, UpgradeLevel: 10));
         CharacterRecord record = new(
             Guid.NewGuid(), Guid.NewGuid(), "Smith", 100UL, default, world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
-            100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow, Flags: CharacterTraits.StarterLoadoutGranted);
+            100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart, Flags: CharacterTraits.StarterLoadoutGranted);
         world.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);
         world.StepFixedTick();
 

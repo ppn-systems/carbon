@@ -19,7 +19,7 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed class TestClockGuardTests
 {
-    private const string SharedClocks = "use Carbon.Testing.ManualClock (moved by hand), TickClock (moves with a world's ticks) or SkippingClock (ends every wait at once)";
+    private const string SharedClocks = "use Carbon.Testing.ManualClock (moved by hand), TickClock (moves with a world's ticks), SkippingClock (ends every wait at once) or TimerClock (ends a delay when moved past it)";
 
     /// <summary>The files that read the machine's clock, each with the reason no clock of the test can stand in.</summary>
     private static readonly Dictionary<string, string> s_machineClock = new(StringComparer.Ordinal)
@@ -29,6 +29,7 @@ public sealed class TestClockGuardTests
         ["tests/server/Carbon.Host.Tests/OperatorStatusTests.cs"] = "a real file's write time",
         ["tests/desktop/Carbon.Desktop.Tests/OfferClosingTests.cs"] = "ChatSession stamps a notice with the machine's clock and takes no other",
         ["tests/desktop/Carbon.Desktop.Tests/Live/TradeLiveTests.cs"] = "the client's session opens Confirm on the machine's clock and takes no other",
+        ["tests/desktop/Carbon.Desktop.Tests/WindowAllocationTests.cs"] = "the social window words how long ago on the machine's clock and takes no other",
         ["tests/desktop/Carbon.Desktop.Tests/SkillMasterWindowTests.cs"] = "the training window counts down on the machine's clock and takes no other",
     };
 

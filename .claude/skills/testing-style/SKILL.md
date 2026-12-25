@@ -20,7 +20,7 @@ Tests mirror the source layers; put a test in the project that matches the code.
 ## Determinism
 
 - Step ticks or inject time. No sleeps; wait on a signal with a bounded timeout.
-- Clocks come from `tests/shared`: `ManualClock` (moved by hand), `TickClock` (moves with a world's ticks), `SkippingClock` (ends every wait at once). Never derive another `TimeProvider`.
+- Clocks come from `tests/shared`: `ManualClock` (moved by hand), `TickClock` (moves with a world's ticks), `SkippingClock` (ends every wait at once), `TimerClock` (ends a delay when moved past it). Never derive another `TimeProvider`.
 - A world in a test always has a clock, and its start keeps scheduled events out of the test unless the event is the subject. The machine's clock is read only in the files `TestClockGuardTests` lists, each with its reason.
 - What another thread, a socket or a process brings about is waited for with `Eventually` (30 seconds of real time and a reason), never with a fixed number of rounds. Stepping a world in the test's own thread is not waiting.
 - Fixed keys for rolls. No dependence on test order, fixed ports or external services.

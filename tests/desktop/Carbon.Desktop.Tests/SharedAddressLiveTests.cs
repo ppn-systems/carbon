@@ -28,6 +28,7 @@ using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -181,6 +182,8 @@ public sealed class SharedAddressLiveTests
                 OutboundSink = new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance),
                 Economy = GameEconomy.LoadFromDirectory(config),
                 Creatures = creatures,
+                // Moves with the ticks, from 12:30: no world event falls into an hour of them.
+                Time = new TickClock(ManualClock.DefaultStart, options.TickRate, () => host._world.CurrentTick, 60UL * 60UL * 30UL),
             });
             await host._world.InitializeFromStoreAsync().ConfigureAwait(true);
             host._app = Startup.Build(options, host._auth, host._world, transports, NullLogger.Instance, GameConfigStore.Load(config));

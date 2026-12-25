@@ -162,7 +162,7 @@ public sealed class CodexAndWardrobeServerTests
         {
             TileSize = 32f,
             TickRate = 30,
-            Time = new FixedClock(now),
+            Time = new ManualClock(now),
             ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
             CharacterStore = Substitute.For<ICharacterStore>(),
             CodexStore = codexStore,
@@ -180,11 +180,6 @@ public sealed class CodexAndWardrobeServerTests
         world.LeaveWorld(9UL).Should().BeTrue();
         await world.FlushDirtyPersistenceAsync();
         (await codexStore.LoadAsync(starter.Id))!.UpdatedAtUtc.Should().Be(now);
-    }
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 
     [Fact]

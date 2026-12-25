@@ -41,6 +41,7 @@
         <Compile Include="$(MSBuildThisFileDirectory)shared/Eventually.cs" Link="shared/Eventually.cs" />
         <Compile Include="$(MSBuildThisFileDirectory)shared/ManualClock.cs" Link="shared/ManualClock.cs" />
         <Compile Include="$(MSBuildThisFileDirectory)shared/SkippingClock.cs" Link="shared/SkippingClock.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)shared/TimerClock.cs" Link="shared/TimerClock.cs" />
         <Compile Include="$(MSBuildThisFileDirectory)shared/TickClock.cs" Link="shared/TickClock.cs" />
     </ItemGroup>
 </Project>

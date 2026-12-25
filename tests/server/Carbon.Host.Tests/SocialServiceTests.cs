@@ -692,7 +692,7 @@ public sealed class SocialServiceTests
         await h.Social.GuildAsync(Bob, GuildAction.Apply, null, null, "KN").ConfigureAwait(true);
         long applied = h.Time.Now.ToUnixTimeSeconds();
         h.Leave(Bob);
-        h.Time.Advance(3600);
+        h.Time.Advance(TimeSpan.FromHours(1));
 
         await h.Social.GuildAsync(Ann, GuildAction.AcceptApplication, "Bob", null, null).ConfigureAwait(true);
 
