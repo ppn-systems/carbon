@@ -51,6 +51,9 @@ public sealed class ChatPanelState
     /// <summary>Gets or sets whether the player's rank may invite to the guild (ADR-060).</summary>
     internal bool CanInviteToGuild { get; set; }
 
+    /// <summary>Gets or sets whether the player's rank may answer a guild war, which the war panel's buttons ask (ADR-097).</summary>
+    internal bool CanAnswerGuildWar { get; set; }
+
     /// <summary>
     /// Gets whether the box is wanted: the player types, hovers the chat or uses its menu. Otherwise only the newest lines
     /// stand over the world and clicks pass through.

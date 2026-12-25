@@ -5,7 +5,7 @@ using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Social;
@@ -93,7 +93,8 @@ public sealed class SocialWindow : HudWindow
 
         SocialSnapshot snapshot = social.Snapshot;
         _surface.State.Chat.InGuild = snapshot.InGuild;
-        _surface.State.Chat.CanInviteToGuild = snapshot.MyRank >= GuildRank.Officer;
+        _surface.State.Chat.CanInviteToGuild = GuildPermissions.CanInvite(snapshot.MyRank);
+        _surface.State.Chat.CanAnswerGuildWar = GuildPermissions.CanAnswerWar(snapshot.MyRank);
         _playerTarget.UpdateActions(social);
     }
 
