@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
-using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching;
 
 namespace Carbon.Desktop.Hud.Windows;
@@ -13,8 +12,12 @@ namespace Carbon.Desktop.Hud.Windows;
 /// <summary>The player window's Crafting tab.</summary>
 public sealed class CraftingTab : HudPlayerTab
 {
+    // A frame further from the last one than this is the window opening again.
+    private const float ReopenedAfter = 0.25f;
+
     private readonly HudSurface _surface;
     private readonly CraftingModalWidget _widget;
+    private float _lastDrawn = float.NegativeInfinity;
 
     internal CraftingTab(HudSurface surface)
     {
@@ -24,17 +27,23 @@ public sealed class CraftingTab : HudPlayerTab
 
     internal override void Render(in HudWindowFrame f)
     {
+        if (f.AnimTime - _lastDrawn > ReopenedAfter)
+        {
+            _widget.Open();
+        }
+
+        _lastDrawn = f.AnimTime;
         bool pointerDown = _surface.State.PointerDown;
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
+        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown, f.AnimTime, f.ReduceMotion);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.Font, f.ViewportWidth, f.ViewportHeight);
+        _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, f.Quality);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Skin, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
+        _widget.DrawText(f.SpriteBatch, f.Skin, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
         f.SpriteBatch.End();
 
         _widget.DrawCard(in f);
@@ -52,6 +61,8 @@ public sealed class CraftingTab : HudPlayerTab
         return true;
     }
 
+    internal override void HandleDrag(in HudPointer p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
+
     internal override void HandleConfirm(in HudPointer p) => _surface.State.CraftingSearch.IsFocused = false;
 
     internal override bool HandlePointer(in HudPointer p)
@@ -66,7 +77,7 @@ public sealed class CraftingTab : HudPlayerTab
         {
             _surface.State.ShowPlayerModal = false;
         }
-        else if (_widget.TryHandleClick(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out ushort recipe, out ushort quantity) &&
+        else if (_widget.TryHandleClick(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out ushort recipe, out ushort quantity, p.Shift) &&
                  recipe != 0 && quantity != 0)
         {
             _ = p.Controller.TryCraftRecipe(recipe, quantity);
@@ -75,25 +86,6 @@ public sealed class CraftingTab : HudPlayerTab
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
-    {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(width, height);
-        for (int i = 0; i < CraftingModalWidget.FilterTabCount; i++)
-        {
-            targets.Add(CraftingModalLayout.GetFilterTabRect(in layout, i));
-        }
-
-        targets.Add(CraftingModalLayout.GetCraftableFilterRect(in layout));
-        targets.Add(CraftingModalLayout.GetSearchRect(in layout));
-        for (int i = 0; i < CraftingModalWidget.MaxVisibleCards; i++)
-        {
-            targets.Add(CraftingModalLayout.GetRecipeRowRect(in layout, i));
-        }
-
-        targets.Add(CraftingModalLayout.GetPinRect(in layout));
-        targets.Add(CraftingModalLayout.GetMinusRect(in layout));
-        targets.Add(CraftingModalLayout.GetPlusRect(in layout));
-        targets.Add(CraftingModalLayout.GetMaxRect(in layout));
-        targets.Add(CraftingModalLayout.GetCraftButtonRect(in layout));
-    }
+    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
+        _widget.CollectFocus(targets, world, width, height);
 }
