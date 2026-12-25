@@ -524,6 +524,9 @@ internal sealed class PlayerActionService
         return MathF.Max(5f, baseTicks / speed);
     }
 
+    private void StartConsumableWait(Entity entity, ConsumableUseKind use) =>
+        this.StartCooldown(entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * ConsumableCooldown.SecondsAfter(use))));
+
     private bool TryUseConsumable(PlayerState state, in ItemSlot activeSlot)
     {
         if (_host.TryBeginEating(state, in activeSlot))
@@ -551,7 +554,7 @@ internal sealed class PlayerActionService
 
         if (_host.TryUseTamingTreat(state, def.Id))
         {
-            this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)_tickRate);
+            this.StartConsumableWait(state.Entity, ConsumableUseKind.TamingTreat);
             return true;
         }
 
@@ -564,7 +567,7 @@ internal sealed class PlayerActionService
         if (_host.TryUseTreasureMap(state, def.Id))
         {
             // The map leaves the bag when a hiding place is found, not here (ADR-088).
-            this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * ConsumableCooldown.PotionSeconds)));
+            this.StartConsumableWait(state.Entity, ConsumableUseKind.TreasureMap);
             return true;
         }
 
@@ -603,7 +606,7 @@ internal sealed class PlayerActionService
             }
         }
 
-        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * ConsumableCooldown.PotionSeconds)));
+        this.StartConsumableWait(state.Entity, ConsumableUseKind.Dose);
         state.IsStatsDirty = true;
 
         if (!state.IsCreative || !def.ResetsAttributes)
@@ -799,7 +802,7 @@ internal sealed class PlayerActionService
         _host.RecomputeDerivedStats(state);
         state.IsStatsDirty = true;
 
-        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 0.75f)));
+        this.StartConsumableWait(state.Entity, ConsumableUseKind.SkillScroll);
         _host.RecordItemDiscovered(state, def.Id);
         _host.MarkDirty(state, inventoryChanged: !state.IsCreative);
 

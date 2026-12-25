@@ -4760,7 +4760,7 @@
       "basePrice": 12,
       "maxDurability": 0,
       "vendorBuyable": false,
-      "tags": ["beast"],
+      "tags": ["beast", "taming_treat"],
       "actionHint": "Bait | Use within 3 tiles of a weakened beast to tame it"
     },
     {
