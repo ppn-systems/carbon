@@ -22,10 +22,10 @@ internal sealed class SprinklerCoverage
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
-    private readonly FarmingRules? _rules;
+    private readonly FarmingRules _rules;
     private readonly SprinklerBook _sprinklers = new();
 
-    public SprinklerCoverage(ChunkWorld2D chunkWorld, ConstructionService construction, DefenceGrounds defence, FarmingRules? rules)
+    public SprinklerCoverage(ChunkWorld2D chunkWorld, ConstructionService construction, DefenceGrounds defence, FarmingRules rules)
     {
         _chunkWorld = chunkWorld;
         _construction = construction;
@@ -42,7 +42,7 @@ internal sealed class SprinklerCoverage
         if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) && FarmingRules.IsSprinkler(tile.Type) && !tile.IsDestroyed)
         {
             ulong owner = _chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0;
-            now = new Sprinkler(owner, _rules!.SprinklerRadiusOf(tile.Type));
+            now = new Sprinkler(owner, _rules.SprinklerRadiusOf(tile.Type));
         }
         else if (_chunkWorld.Construction.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite site) && FarmingRules.IsSprinkler(site.Type))
         {
@@ -60,11 +60,6 @@ internal sealed class SprinklerCoverage
     /// <summary>Reads every sprinkler and blueprint of the saved chunks.</summary>
     public void Import()
     {
-        if (_rules is null)
-        {
-            return;
-        }
-
         ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
         foreach (ChunkDelta delta in deltas)
         {
