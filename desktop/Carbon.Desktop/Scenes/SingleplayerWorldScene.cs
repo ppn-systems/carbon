@@ -582,10 +582,11 @@ internal sealed class SingleplayerWorldScene : MenuScene
             _lastQuery = string.Empty;
         }
 
+        // Cleared before the list is read, so a folder that cannot be read stays reported.
+        this.SetStatus(string.Empty, isError: false);
         this.ReloadWorlds(selectId: world.Id);
         if (!created)
         {
-            this.SetStatus(string.Empty, isError: false);
             return;
         }
 

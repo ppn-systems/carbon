@@ -71,6 +71,31 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     }
 
     [Fact]
+    public void Worlds_ThatCannotBeReadAfterAnEdit_StayReported()
+    {
+        LocalWorldEntry world = new("w", "World", 1UL, default, default, "w", "w.db");
+        ILocalWorldStore worlds = Substitute.For<ILocalWorldStore>();
+        worlds.List().Returns(_ => [world], _ => [world], _ => throw new IOException("gone"));
+        worlds.Update(default!, default!, default, default).ReturnsForAnyArgs(world);
+        using MenuFlow flow = new(
+            _session,
+            new DesktopOptionsForWorlds(_dir).Value,
+            _context.Camera,
+            Substitute.For<IRememberedAccountStore>(),
+            _servers,
+            _probe,
+            worlds: worlds,
+            localWorld: _localWorld);
+        using SingleplayerWorldScene scene = new(flow);
+        scene.Enter(_context);
+        scene.OpenEditMode(world);
+
+        scene.SubmitCreateWorld();
+
+        scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.read_failed"));
+    }
+
+    [Fact]
     public async Task SignIn_ThatCannotBeRememberedOrForgotten_IsReported()
     {
         IRememberedAccountStore accounts = Substitute.For<IRememberedAccountStore>();
