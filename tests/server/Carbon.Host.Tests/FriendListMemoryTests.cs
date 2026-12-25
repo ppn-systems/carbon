@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Achievements;
 using Carbon.Contracts.Social;
@@ -117,6 +118,24 @@ public sealed class FriendListMemoryTests
         desk.Sink.LastFriendList(Ann).Should().BeEmpty();
         desk.Sink.NoticesTo(Ann).Should().Contain(SystemNoticeKind.FriendRemoved);
         (await store.RowsAsync(desk.Id(Ann)).ConfigureAwait(true)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Accept_WhileTheRequestersListIsUnread_MakesNoFriendship()
+    {
+        HeldSocialStore store = new();
+        SocialDesk desk = new SocialDesk(store).EnterAll();
+        await desk.Social.FriendAsync(Ann, FriendAction.Request, "Bob").ConfigureAwait(true);
+        uint offer = desk.Sink.Notices.Last(n => n.Kind == SystemNoticeKind.FriendInvite).NoticeId;
+        desk.Leave(Ann);
+        store.FailReads = true;
+        desk.Enter(Ann);
+
+        desk.Chat.Answers.Answer(Bob, offer, accept: true);
+        await desk.Social.FlushAsync().ConfigureAwait(true);
+
+        desk.Sink.NoticesTo(Bob).Should().EndWith(SystemNoticeKind.OfferExpired);
+        (await store.RowsAsync(desk.Id(Bob)).ConfigureAwait(true)).Should().BeEmpty("a list that was not read cannot be counted");
     }
 
     private static void Block(HeldSocialStore store, bool held)
