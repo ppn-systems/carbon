@@ -43,7 +43,6 @@ public sealed class DesktopArchitectureTests
         "Crafting/EnchantingPanel.cs",
         "Crafting/ForgeAnvilModalWidget.cs",
         "Crafting/SocketPanel.cs",
-        "Festivals/FestivalShopWidget.cs",
         "LuckyWheel/LuckyWheelModalWidget.cs",
         "Repair/RepairModalWidget.cs",
     ];

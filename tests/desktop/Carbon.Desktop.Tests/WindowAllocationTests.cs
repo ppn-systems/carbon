@@ -7,6 +7,10 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Networking.Commerce;
+using Carbon.Economy.Seasons;
+using Carbon.Desktop.Hud.Festivals;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Hud.Auction;
@@ -356,6 +360,27 @@ public sealed class WindowAllocationTests : IDisposable
             HudWindowFrame frame = new(
                 _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, contents, view, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void FestivalShop_AllocatesNothing_WithAPointerOnGoods()
+    {
+        using SeasonStatus christmas = new() { Season = SeasonKind.Christmas };
+        SeasonSession season = (SeasonSession)typeof(MultiplayerSession)
+            .GetField("_season", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
+        season.OnStatus(christmas);
+        FestivalShopWidget widget = new();
+        using GameFontSet fonts = new(_font);
+        int rows = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!.Offers.Length;
+        RectangleF panel = FestivalWindowLayout.Panel(Width, Height, rows);
+        Vector2 pointer = FestivalWindowLayout.Row(in panel, 0).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, pointerDown: false, visit: 1);
         }).Should().Be(0L);
     }
 
