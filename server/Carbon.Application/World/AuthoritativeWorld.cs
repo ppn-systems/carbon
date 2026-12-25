@@ -997,7 +997,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _players, _playerTrade, _duels, _record,
             new DepartureCleanup(_warfield, _mapStudy, _hunts, _worldBounties, _codexSaver, _petSpawner), release, _simulation);
         _linger = new LingerService(
-            _players, new LingerExit(_departure, _playerTrade, _duels, _survival, _simulation, release, _chunkWorld),
+            _players, new LingerDetach(_playerTrade, _duels, _survival, _simulation, release, _chunkWorld), _departure,
             !_traits.IsArena && !_traits.IsWar, this.TickRate, _clock);
         _transferExit = new PlayerTransferExit(
             _players, _travel, _duels, _simulation, _departure, _record, new ArenaAbandon(_traits, _arenas, _tower, _rift));
