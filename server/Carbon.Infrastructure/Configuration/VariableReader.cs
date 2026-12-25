@@ -10,16 +10,18 @@ namespace Carbon.Infrastructure.Configuration;
 /// The one reader of words: a variable is read as text, a number in a range, a switch or a word of a list. A variable
 /// that is unset or blank is not set; one that holds anything else than it may refuses the start (ADR-128).
 /// </summary>
-internal sealed class VariableReader(Func<string, string?> readEnv)
+public sealed class VariableReader(Func<string, string?> readEnv)
 {
+    private readonly Func<string, string?> _readEnv = readEnv ?? throw new ArgumentNullException(nameof(readEnv));
+
     /// <summary>The trimmed text, or <see langword="null"/> when the variable is not set.</summary>
-    public string? Text(string name) => readEnv(name) is { } raw && !string.IsNullOrWhiteSpace(raw) ? raw.Trim() : null;
+    public string? Text(string name) => _readEnv(name) is { } raw && !string.IsNullOrWhiteSpace(raw) ? raw.Trim() : null;
 
     /// <summary>
     /// The trimmed text of a secret, or <see langword="null"/> when it is unset or empty. Blank text is returned as empty,
     /// so that the secret's own rule refuses it instead of another secret being taken in its place.
     /// </summary>
-    public string? SecretText(string name) => readEnv(name) is { Length: > 0 } raw ? raw.Trim() : null;
+    public string? SecretText(string name) => _readEnv(name) is { Length: > 0 } raw ? raw.Trim() : null;
 
     /// <summary>A whole number from <paramref name="min"/> to <paramref name="max"/>.</summary>
     public ulong? Number(string name, ulong min, ulong max) =>

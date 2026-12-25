@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Linq;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Seasons;
+using Carbon.Items.Rift;
 #endif
 
 namespace Carbon.Infrastructure.Configuration;
@@ -41,13 +42,13 @@ internal static class DebugVariables
             WornGearPercents = wornPercents,
             ArmorFxLevel = armorLevel,
             ArmorFxLines = armorLines,
-            StatusEffects = DebugStatusWords.Read(variables, "CARBON_DEBUG_STATUS_EFFECTS"),
+            StatusEffects = variables.Text("CARBON_DEBUG_STATUS_EFFECTS") ?? string.Empty,
             UseTreeStages = variables.Switch("CARBON_DEBUG_TREE_STAGES") ?? false,
             UsePlantedGrove = variables.Switch("CARBON_DEBUG_PLANTED_GROVE") ?? false,
             UseFarmField = variables.Switch("CARBON_DEBUG_FARM") ?? false,
             UseFurnace = variables.Switch("CARBON_DEBUG_FURNACE") ?? false,
             Season = Season(variables, "CARBON_DEBUG_SEASON"),
-            RiftClearRooms = (byte)(variables.Number("CARBON_DEBUG_RIFT_CLEAR", 0UL, 4UL) ?? 0UL),
+            RiftClearRooms = (byte)(variables.Number("CARBON_DEBUG_RIFT_CLEAR", 0UL, RiftRules.Rooms) ?? 0UL),
         };
 #else
         return new WorldDebugOverrides();

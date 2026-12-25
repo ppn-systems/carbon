@@ -63,8 +63,8 @@ Developer variables, read by Debug builds only ([screenshot tool](../tools/scree
 | `CARBON_DEBUG_START_HOUR` | From 0 to below 24. |
 | `CARBON_DEBUG_START_LEVEL` | 1 to 65535; 1 changes nothing. |
 | `CARBON_DEBUG_ARMOR_FX` | `level[:lines]`, level 0 to 10 and lines 0 to 4. |
-| `CARBON_DEBUG_STARTER_ITEMS` | `id[xQty][+Level]` entries separated by commas, level 0 to 10. |
-| `CARBON_DEBUG_STATUS_EFFECTS` | `v1;key:ms:stacks:level;...` or `key:ms:stacks;...`. |
+| `CARBON_DEBUG_STARTER_ITEMS` | `id[xQty][+Level]` entries separated by commas, level 0 to 10; an item the game does not have stops the start. |
+| `CARBON_DEBUG_STATUS_EFFECTS` | `v1;key:ms:stacks:level;...` or `key:ms:stacks;...`; an unknown effect stops the start. |
 | `CARBON_DEBUG_WORN_GEAR` | A switch, or percents from 1 to 100 separated by commas. |
 | `CARBON_DEBUG_SEASON` | `none`, `tet`, `hung_kings`, `mid_autumn`, `halloween` or `christmas`. |
 | `CARBON_DEBUG_RIFT_CLEAR` | 0 to 4. |

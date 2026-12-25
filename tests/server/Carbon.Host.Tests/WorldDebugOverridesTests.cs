@@ -12,6 +12,12 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+#if DEBUG
+using Carbon.Economy;
+using Carbon.Host.Composition;
+using Carbon.Host.Configuration;
+using Carbon.Infrastructure.Config;
+#endif
 using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
@@ -94,10 +100,9 @@ public sealed class WorldDebugOverridesTests
     [InlineData("CARBON_DEBUG_STARTER_ITEMS", "3,nope", "nope")]
     [InlineData("CARBON_DEBUG_STARTER_ITEMS", "3+11", "3+11")]
     [InlineData("CARBON_DEBUG_STARTER_ITEMS", "5x0", "5x0")]
-    [InlineData("CARBON_DEBUG_STATUS_EFFECTS", "poisoned:0:1", "poisoned:0:1")]
-    [InlineData("CARBON_DEBUG_STATUS_EFFECTS", "v1;poisoned:100:1", "v1;poisoned:100:1")]
     [InlineData("CARBON_DEBUG_SEASON", "teet", "teet")]
     [InlineData("CARBON_DEBUG_RIFT_CLEAR", "5", "5")]
+    [InlineData("CARBON_DEBUG_WORN_GEAR", "yes", "yes")]
     public void ReadDebugOverrides_AWrongValue_RefusesTheStartNamingTheVariable(string variable, string value, string stood)
     {
         Action read = () => Read(name => name == variable ? value : null);
@@ -112,10 +117,50 @@ public sealed class WorldDebugOverridesTests
         Read(name => name == variable ? value : null).UseForgeKit.Should().Be(expected);
 
     [Theory]
+    [InlineData("CARBON_DEBUG_SPAWN_POI", " RiverVillage:Smithy ", "SpawnPoi", "RiverVillage:Smithy")]
+    [InlineData("CARBON_DEBUG_SPAWN_WORLD", "skyhaven", "SpawnWorld", "skyhaven")]
+    [InlineData("CARBON_DEBUG_PETS", "1", "Pets", "True")]
+    [InlineData("CARBON_DEBUG_WORN_GEAR", "1", "WornGear", "True:")]
+    [InlineData("CARBON_DEBUG_WORN_GEAR", "60,20,8", "WornGear", "False:60,20,8")]
+    [InlineData("CARBON_DEBUG_ARMOR_FX", "10:3", "ArmorFx", "10:3")]
+    [InlineData("CARBON_DEBUG_ARMOR_FX", "2", "ArmorFx", "2:0")]
+    [InlineData("CARBON_DEBUG_STATUS_EFFECTS", " v1;poisoned:110000:2:2 ", "StatusEffects", "v1;poisoned:110000:2:2")]
+    [InlineData("CARBON_DEBUG_TREE_STAGES", "1", "TreeStages", "True")]
+    [InlineData("CARBON_DEBUG_PLANTED_GROVE", "1", "PlantedGrove", "True")]
+    [InlineData("CARBON_DEBUG_FARM", "1", "Farm", "True")]
+    [InlineData("CARBON_DEBUG_FURNACE", "1", "Furnace", "True")]
+    [InlineData("CARBON_DEBUG_SEASON", "tet", "Season", "tet")]
+    [InlineData("CARBON_DEBUG_RIFT_CLEAR", "4", "RiftClear", "4")]
+    public void ReadDebugOverrides_SetRightly_IsTaken(string variable, string value, string setting, string expected)
+    {
+        WorldDebugOverrides overrides = Read(name => name == variable ? value : null);
+
+        object? taken = setting switch
+        {
+            "SpawnPoi" => overrides.SpawnPoi,
+            "SpawnWorld" => overrides.SpawnWorld,
+            "Pets" => overrides.UsePetKit,
+            "WornGear" => $"{overrides.UseWornGear}:{string.Join(',', overrides.WornGearPercents)}",
+            "ArmorFx" => $"{overrides.ArmorFxLevel}:{overrides.ArmorFxLines}",
+            "StatusEffects" => overrides.StatusEffects,
+            "TreeStages" => overrides.UseTreeStages,
+            "PlantedGrove" => overrides.UsePlantedGrove,
+            "Farm" => overrides.UseFarmField,
+            "Furnace" => overrides.UseFurnace,
+            "Season" => overrides.Season,
+            "RiftClear" => overrides.RiftClearRooms,
+            _ => throw new ArgumentOutOfRangeException(nameof(setting), setting, "unknown setting"),
+        };
+        $"{taken}".Should().Be(expected);
+    }
+
+    [Theory]
     [InlineData("scenarios.txt")]
     [InlineData("smoke_scenes.txt")]
     public void ReadDebugOverrides_EveryScenarioOfTheScreenshotTool_IsUnderstood(string file)
     {
+        ServerGameConfig content = ServerGameConfig.Load(
+            GameConfigStore.Load(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, Program.ServerOnlyDocuments).Catalog);
         foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "screenshots", file)))
         {
             string[] columns = line.Split('|');
@@ -127,7 +172,7 @@ public sealed class WorldDebugOverridesTests
             Dictionary<string, string> env = columns[1].Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .Select(static word => word.Split('=', 2))
                 .ToDictionary(static pair => pair[0], static pair => pair[1]);
-            Action read = () => Read(env.GetValueOrDefault);
+            Action read = () => DebugContentCheck.Apply(Read(env.GetValueOrDefault), content.StatusEffects, content.Economy.ItemRules);
 
             read.Should().NotThrow("the scenario {0} has to start", columns[0].Trim());
         }

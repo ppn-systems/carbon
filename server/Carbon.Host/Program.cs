@@ -156,6 +156,7 @@ public static class Program
         HostModdingComposition.LogLoadedConfigAndMods(config, logger);
 
         ServerGameConfig gameData = ServerGameConfig.Load(config.Catalog);
+        DebugContentCheck.Apply(launch.Debug, gameData.StatusEffects, gameData.Economy.ItemRules);
         CreatureContent creatureContent = gameData.Creatures;
         StructureCatalog structureCatalog = ServerGameConfig.LoadStructures(config.Catalog);
         WorldTemplateCatalog worldCatalog = WorldTemplateCatalogLoader.Load(config.Catalog);
