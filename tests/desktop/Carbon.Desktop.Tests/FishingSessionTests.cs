@@ -122,6 +122,19 @@ public sealed class FishingSessionTests
     }
 
     [Fact]
+    public void OnStatus_Caught_KeepsTheFishThePacketNames()
+    {
+        FishingSession fishing = this.Session();
+        Push(fishing, FishingPhase.Waiting);
+
+        using FishingStatus status = new() { Phase = FishingPhase.Caught, TileX = 1, TileY = 0, ItemId = 374 };
+        fishing.OnStatus(status);
+
+        fishing.View.ItemId.Should().Be(374U);
+        fishing.View.IsActive.Should().BeFalse();
+    }
+
+    [Fact]
     public void Reset_WithALineOut_ForgetsIt()
     {
         FishingSession fishing = this.Session();

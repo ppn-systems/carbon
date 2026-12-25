@@ -40,7 +40,7 @@ internal sealed class MountChange
         public bool Used;
         public ulong Key;
         public MountChangeKind Kind;
-        public CompiledMountArt Mount;
+        public CompiledRideArt Mount;
         public Vector2 Foot;
         public Direction8 Facing;
         public float Start;
@@ -65,7 +65,7 @@ internal sealed class MountChange
     }
 
     /// <summary>Begins a change for <paramref name="rider"/>; the oldest one gives way when the table is full.</summary>
-    public void Begin(ulong rider, MountChangeKind kind, CompiledMountArt mount, Vector2 foot, Direction8 facing, float now)
+    public void Begin(ulong rider, MountChangeKind kind, CompiledRideArt mount, Vector2 foot, Direction8 facing, float now)
     {
         ArgumentNullException.ThrowIfNull(mount);
         int slot = this.SlotFor(rider);

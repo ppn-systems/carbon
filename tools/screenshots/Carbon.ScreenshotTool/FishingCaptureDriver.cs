@@ -1,0 +1,124 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Session;
+
+namespace Carbon.ScreenshotTool;
+
+/// <summary>
+/// Screenshot driver for the rod and the line (<c>CARBON_CAPTURE_FISHING=cast|wait|bite|catch,shore|shallow</c>): walks to
+/// the water's edge, casts east with the REAL request the primary action sends and holds the capture until the server has
+/// said what the shot shows.
+/// </summary>
+/// <param name="session">World session.</param>
+/// <param name="plan">The plan; empty or <see langword="null"/> when the scenario does not fish.</param>
+internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
+{
+    private const int FirstFrame = 30;
+    private const int WaitFrames = 30;
+    private const int BiteFrames = 3;
+    private const int GiveUpFrame = 20000;
+    private const float ReachTiles = 3f;
+
+    // A step on the way there would call the cast off: the player has to have stood still this long.
+    private const int SettleFrames = 45;
+
+    private readonly string _plan = plan ?? string.Empty;
+    private int _frame;
+    private Vector2 _stand;
+    private bool _found;
+    private bool _arrived;
+    private Vector2 _last;
+    private int _still;
+    private int _cast = -1;
+    private int _bit = -1;
+    private int _reeled = -1;
+    private bool _ready;
+
+    public string? Failure => _plan.Length > 0 && !_ready ? $"the fishing shot '{_plan}'" : null;
+
+    private string Stage => _plan.Split(',')[0];
+
+    public bool IsCaptureWaiting(int frame) => _plan.Length > 0 && !_ready && frame < GiveUpFrame;
+
+    public void Update(int frame)
+    {
+        _frame = frame;
+        if (_plan.Length == 0 || frame < FirstFrame || !session.IsReady || !_arrived || _ready)
+        {
+            return;
+        }
+
+        FishingPhase phase = session.LocalFishing.Phase;
+        _still = Vector2.DistanceSquared(_last, session.LocalPlayerInterpolatedPosition) < 0.01f ? _still + 1 : 0;
+        _last = session.LocalPlayerInterpolatedPosition;
+        // Something that walks into the angler calls the cast off: cast again once they stand still.
+        if (_cast >= 0 && _reeled < 0 && frame > _cast + SettleFrames && phase is FishingPhase.Cancelled or FishingPhase.Missed)
+        {
+            (_cast, _bit) = (-1, -1);
+        }
+
+        if (_cast < 0 && _still < SettleFrames)
+        {
+            return;
+        }
+
+        if (_cast < 0)
+        {
+            session.SelectHotbarSlot(0);
+            _ = session.TryTriggerPrimaryAction(this.Water(), out _);
+            _cast = frame;
+            return;
+        }
+
+        bool waiting = phase == FishingPhase.Waiting;
+        switch (this.Stage)
+        {
+            case "cast":
+                _ready = waiting;
+                break;
+            case "wait":
+                _ready = waiting && frame >= _cast + WaitFrames;
+                break;
+            case "bite":
+                _bit = _bit < 0 && phase == FishingPhase.Bite ? frame : _bit;
+                _ready = _bit >= 0 && frame >= _bit + BiteFrames;
+                break;
+            default:
+                if (_reeled < 0 && phase == FishingPhase.Bite)
+                {
+                    _ = session.TryTriggerPrimaryAction(this.Water(), out _);
+                    _reeled = frame;
+                }
+
+                _ready = _reeled >= 0 && phase != FishingPhase.Bite && !waiting;
+                break;
+        }
+    }
+
+    public Vector2 Steer(Vector2 move)
+    {
+        if (_plan.Length == 0 || !session.IsReady || _frame < FirstFrame)
+        {
+            return _plan.Length == 0 ? move : Vector2.Zero;
+        }
+
+        Vector2 player = session.LocalPlayerInterpolatedPosition;
+        if (!_found)
+        {
+            bool shallow = _plan.EndsWith(",shallow", StringComparison.Ordinal);
+            _found = ShoreSearch.TryFind(
+                session.ChunkWorld,
+                player,
+                shallow ? ShoreSearch.IsShallowFacingEast : ShoreSearch.IsShoreFacingEast,
+                out _stand);
+        }
+
+        _arrived |= _found && Vector2.DistanceSquared(_stand, player) < 36f;
+        return _found && !_arrived ? Vector2.Normalize(_stand - player) : Vector2.Zero;
+    }
+
+    private Vector2 Water() => _stand + new Vector2(session.ChunkWorld.TileSize * ReachTiles, 0f);
+}

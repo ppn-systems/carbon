@@ -39,7 +39,7 @@ public static class VectorArtValidator
             lib.PropCount,
             lib.BiomeCount,
             lib.StructureCount,
-            lib.MountCount,
+            lib.RideCount,
             rasterCount);
     }
 }

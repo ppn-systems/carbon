@@ -35,7 +35,7 @@ internal static class HeldRest
 
     /// <summary>Gets whether the item is drawn under the head: on the shoulder, or a sword on the back.</summary>
     internal static bool GoesBehindHead(HeldRestStyle style, RigView view) =>
-        style == HeldRestStyle.Shoulder || (style == HeldRestStyle.Sword && view == RigView.Back);
+        style is HeldRestStyle.Shoulder or HeldRestStyle.Rod || (style == HeldRestStyle.Sword && view == RigView.Back);
 
     /// <summary>Gets the item's rotation at rest, in radians, for a rig facing east (or <paramref name="mirrored"/>).</summary>
     internal static float Rotation(HeldRestStyle style, RigView view, bool mirrored)
@@ -53,6 +53,7 @@ internal static class HeldRest
             // Up and forward, clear of the body; on the back when seen from behind.
             HeldRestStyle.Sword => view == RigView.Back ? -118f : -62f,
             HeldRestStyle.Shoulder => front ? -66f : -142f,
+            HeldRestStyle.Rod => front ? -56f : view == RigView.Back ? -124f : -128f,
             HeldRestStyle.Free or HeldRestStyle.Staff or HeldRestStyle.Bow or _ => -90f,
         };
         if (mirrored)
@@ -79,12 +80,12 @@ internal static class HeldRest
             return;
         }
 
-        if (style is not (HeldRestStyle.Shoulder or HeldRestStyle.Staff) || weight <= 0f)
+        if (style is not (HeldRestStyle.Shoulder or HeldRestStyle.Staff or HeldRestStyle.Rod) || weight <= 0f)
         {
             return;
         }
 
-        float height = style == HeldRestStyle.Shoulder ? -16.5f : -15f;
+        float height = style == HeldRestStyle.Shoulder ? -16.5f : style == HeldRestStyle.Rod ? -15.5f : -15f;
         Vector2 target = new(view == RigView.Side ? 5f : 8.4f, height);
         Vector2 to = target - shoulder;
         Vector2 from = hand - shoulder;

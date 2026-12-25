@@ -48,7 +48,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
         bool moving = ActorGait.IsDrawnWalking(rider.Velocity);
         MountScene scene = new(null, _bones, RigView.Front, false, rider.Foot, 1f, 0f, 255, rider.Foot, null, 0f, false, -1f, -1f, -1f);
         bool changing = _changes.TrySample(rider.Key, animTime, moving || rider.Acting, feel.ReduceMotion, out MountChangeSample change);
-        CompiledMountArt? mount = rider.Ridden ?? (changing && change.Kind != MountChangeKind.Mount ? change.Mount : null);
+        CompiledRideArt? mount = rider.Ridden ?? (changing && change.Kind != MountChangeKind.Mount ? change.Mount : null);
         if (mount is null)
         {
             return scene;
@@ -159,7 +159,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
         {
             _changes.Begin(rider.Key, MountChangeKind.Mount, mounted, rider.Foot, rider.Direction, animTime);
         }
-        else if (art is not null && art.TryGetMount(before, out CompiledMountArt? left))
+        else if (art is not null && art.TryGetRide(before, out CompiledRideArt? left))
         {
             MountChangeKind kind = (rider.Effects & ActorVisualEffectMask.Unsaddled) != 0 ? MountChangeKind.Thrown : MountChangeKind.Dismount;
             _changes.Begin(rider.Key, kind, left, rider.Foot, rider.Direction, animTime);
