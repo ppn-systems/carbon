@@ -84,8 +84,10 @@ public sealed class InteractionTargetingTests
         InteractionController interaction = new(session);
 
         InteractionTarget target = interaction.Refresh();
-        bool acted = interaction.TryInteract(() => throw new InvalidOperationException("no forge here"));
+        RecordingWindows windows = new();
+        bool acted = interaction.TryInteract(windows);
 
+        windows.Opened.Should().BeEmpty("no forge here");
         target.Kind.Should().Be(InteractionKind.OpenDoor, "the door is one tile away, the villager more than two");
         acted.Should().BeTrue();
         session.Commands.Should().Equal(["Door(10,5)"], "E must open the adjacent door, not talk to the villager");
@@ -101,7 +103,7 @@ public sealed class InteractionTargetingTests
         InteractionController interaction = new(session);
 
         _ = interaction.Refresh();
-        _ = interaction.TryInteract(() => false);
+        _ = interaction.TryInteract(new RecordingWindows(opens: false));
 
         session.Commands.Should().Equal([$"Trade({TraderId})"], "the villager is one tile away, the door (also in reach) two");
     }
@@ -119,7 +121,7 @@ public sealed class InteractionTargetingTests
         session.Remotes.Add(Loot(79UL, TileCentre(11, 7, tile), locked: false));
         session.Remotes.Add(Loot(80UL, TileCentre(13, 6, tile), locked: true));
         InteractionController interaction = new(session);
-        int forgeOpened = 0;
+        RecordingWindows windows = new();
         int seen = 0;
 
         for (float y = 0f; y <= 12f; y += 0.5f)
@@ -128,10 +130,10 @@ public sealed class InteractionTargetingTests
             {
                 session.PlayerPosition = new Vector2(x * tile, y * tile);
                 session.Commands.Clear();
-                forgeOpened = 0;
+                windows.Opened.Clear();
                 InteractionTarget target = interaction.Refresh();
                 InteractionPrompt? prompt = interaction.BuildPrompt(static p => p);
-                bool acted = interaction.TryInteract(() => ++forgeOpened > 0);
+                bool acted = interaction.TryInteract(windows);
 
                 if (!target.Exists)
                 {
@@ -154,7 +156,7 @@ public sealed class InteractionTargetingTests
                 };
                 if (target.Kind == InteractionKind.Forge)
                 {
-                    forgeOpened.Should().Be(1, "E opens the forge the prompt shows");
+                    windows.Opened.Should().Equal([target], "E opens the forge the prompt shows");
                     session.Commands.Should().BeEmpty();
                 }
                 else
@@ -180,7 +182,9 @@ public sealed class InteractionTargetingTests
 
         interaction.Refresh().Exists.Should().BeFalse();
         interaction.BuildPrompt(static p => p).Should().BeNull();
-        interaction.TryInteract(() => throw new InvalidOperationException("no forge here")).Should().BeFalse();
+        RecordingWindows windows = new();
+        interaction.TryInteract(windows).Should().BeFalse();
+        windows.Opened.Should().BeEmpty();
         session.Commands.Should().BeEmpty();
     }
 

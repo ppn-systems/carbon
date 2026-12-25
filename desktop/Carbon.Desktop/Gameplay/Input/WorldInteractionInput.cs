@@ -9,6 +9,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
@@ -36,8 +37,7 @@ internal sealed class WorldInteractionInput
     private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
     private readonly TradeInteraction _trade;
-    private readonly Func<bool> _openForge;
-    private readonly Func<int, int, bool>? _openBountyBoard;
+    private readonly IWindowOpener _windows;
     private readonly List<(int X, int Y)> _dragTiles = new(32);
     private readonly PressOwner _press = new();
     private bool _hadTheFrame;
@@ -49,17 +49,15 @@ internal sealed class WorldInteractionInput
     /// <param name="inventoryInput">Inventory input, whose drag ends outside the inventory.</param>
     /// <param name="interaction">Interact and door keys.</param>
     /// <param name="trade">Trader clicks.</param>
-    /// <param name="openForge">Opens the forge window; returns whether it opened.</param>
-    /// <param name="openBountyBoard">Optional callback opening the bounty board modal at <c>(tileX, tileY)</c>.</param>
-    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InventoryInputController inventoryInput, InteractionController interaction, TradeInteraction trade, Func<bool> openForge, Func<int, int, bool>? openBountyBoard = null)
+    /// <param name="windows">Opens the window an NPC or a structure offers.</param>
+    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InventoryInputController inventoryInput, InteractionController interaction, TradeInteraction trade, IWindowOpener windows)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
         _inventoryInput = inventoryInput ?? throw new ArgumentNullException(nameof(inventoryInput));
         _interaction = interaction ?? throw new ArgumentNullException(nameof(interaction));
         _trade = trade ?? throw new ArgumentNullException(nameof(trade));
-        _openForge = openForge ?? throw new ArgumentNullException(nameof(openForge));
-        _openBountyBoard = openBountyBoard;
+        _windows = windows ?? throw new ArgumentNullException(nameof(windows));
     }
 
     /// <summary>Remembers the last walking direction, which the space strike aims along.</summary>
@@ -201,64 +199,19 @@ internal sealed class WorldInteractionInput
                     if (entity.Kind == EntityKind.Npc)
                     {
                         NpcCapabilities npcCaps = _session.GetNpcCapabilities(entity.ArchetypeId);
-                        if ((npcCaps & NpcCapabilities.Auction) != 0 &&
-                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
-                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
+                        InteractionKind window = NpcServices.WindowOf(npcCaps, _session.IsQuestGoalNpc(entity.ArchetypeId));
+                        if (window == InteractionKind.None && (npcCaps & NpcCapabilities.ForgeArtisan) != 0)
                         {
-                            openedForgeNpc = _session.Auction.TryOpen();
-                            break;
+                            window = InteractionKind.Forge;
                         }
 
-                        if ((npcCaps & NpcCapabilities.LuckyWheel) != 0 &&
+                        if (window != InteractionKind.None &&
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
-                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
+                            (window == InteractionKind.Forge
+                                ? _session.IsNearForgeStation()
+                                : Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx)))
                         {
-                            _hud.LuckyWheelWindow.Open(_session, entity.NetworkId);
-                            openedForgeNpc = true;
-                            break;
-                        }
-
-                        if (((npcCaps & NpcCapabilities.Quest) != 0 || _session.IsQuestGoalNpc(entity.ArchetypeId)) &&
-                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
-                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
-                        {
-                            _hud.State.OpenQuests(entity.NetworkId);
-                            openedForgeNpc = true;
-                            break;
-                        }
-
-                        if ((npcCaps & NpcCapabilities.Festival) != 0 &&
-                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
-                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
-                        {
-                            _hud.State.OpenFestival(entity.NetworkId);
-                            openedForgeNpc = true;
-                            break;
-                        }
-
-                        if ((npcCaps & NpcCapabilities.Rift) != 0 &&
-                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
-                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
-                        {
-                            _hud.RiftWindow.Open(_session, entity.NetworkId);
-                            openedForgeNpc = true;
-                            break;
-                        }
-
-                        if ((npcCaps & NpcCapabilities.Tower) != 0 &&
-                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
-                            Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
-                        {
-                            _hud.TowerWindow.Open(_session, entity.NetworkId);
-                            openedForgeNpc = true;
-                            break;
-                        }
-
-                        if ((npcCaps & NpcCapabilities.ForgeArtisan) != 0 &&
-                            Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
-                            _session.IsNearForgeStation())
-                        {
-                            openedForgeNpc = _openForge();
+                            openedForgeNpc = _windows.TryOpen(new InteractionTarget(window, entity.Position, entity.NetworkId, 0, 0));
                             break;
                         }
                     }
@@ -356,45 +309,7 @@ internal sealed class WorldInteractionInput
         _interaction.UpdateHold(input.InteractHeld, Stopwatch.GetElapsedTime(0).TotalSeconds);
         if (input.InteractOrPickupPressed)
         {
-            _ = _interaction.TryInteract(
-                _openForge,
-                _openBountyBoard,
-                npcId =>
-                {
-                    _hud.State.SkillMasterNpcNetworkId = npcId;
-                    _hud.State.ShowSkillMasterModal = true;
-                    return true;
-                },
-                npcId =>
-                {
-                    _hud.LuckyWheelWindow.Open(_session, npcId);
-                    return true;
-                },
-                npcId =>
-                {
-                    _hud.TowerWindow.Open(_session, npcId);
-                    return true;
-                },
-                npcId =>
-                {
-                    _hud.State.OpenQuests(npcId);
-                    return true;
-                },
-                npcId =>
-                {
-                    _hud.State.OpenFestival(npcId);
-                    return true;
-                },
-                npcId =>
-                {
-                    _hud.RiftWindow.Open(_session, npcId);
-                    return true;
-                },
-                (tileX, tileY) =>
-                {
-                    _hud.WaystoneWindow.Open(_session, _session.WorldId, tileX, tileY);
-                    return true;
-                });
+            _ = _interaction.TryInteract(_windows);
         }
 
         if (input.HarvestPressed)

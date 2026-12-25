@@ -60,16 +60,10 @@ public sealed class LuckyWheelHudTests
             target.NetworkId.Should().Be(555UL);
             InteractionPromptWidget.LabelKey(target.Kind).Should().Be("interact.lucky_wheel");
 
-            ulong openedNpc = 0UL;
-            bool handled = controller.TryInteract(
-                openForge: static () => false,
-                openLuckyWheel: id =>
-                {
-                    openedNpc = id;
-                    return true;
-                });
-            handled.Should().BeTrue();
-            openedNpc.Should().Be(555UL);
+            RecordingWindows windows = new();
+            controller.TryInteract(windows).Should().BeTrue();
+            windows.Opened.Should().ContainSingle().Which.NetworkId.Should().Be(555UL);
+            windows.Opened[0].Kind.Should().Be(InteractionKind.LuckyWheel);
         }
     }
 

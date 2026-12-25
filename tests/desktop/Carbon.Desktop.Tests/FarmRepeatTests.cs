@@ -34,7 +34,7 @@ public sealed class FarmRepeatTests
     public void Held_PlantsTheNextPlot_OneAnswerAtATime()
     {
         (RecordingWorldSession session, InteractionController interaction) = NewFarm(CropKind.None, CropKind.None);
-        interaction.TryInteract(static () => false).Should().BeTrue();
+        interaction.TryInteract(new RecordingWindows(opens: false)).Should().BeTrue();
         interaction.UpdateHold(held: true, now: 1.0);
 
         interaction.UpdateHold(held: true, now: AfterHold);
@@ -50,7 +50,7 @@ public sealed class FarmRepeatTests
     public void Tapped_ActsOnce()
     {
         (RecordingWorldSession session, InteractionController interaction) = NewFarm(CropKind.None, CropKind.None);
-        interaction.TryInteract(static () => false).Should().BeTrue();
+        interaction.TryInteract(new RecordingWindows(opens: false)).Should().BeTrue();
         session.FarmPlots!.NoteAnswer(accepted: true);
         interaction.UpdateHold(held: true, now: 1.0);
 
@@ -64,7 +64,7 @@ public sealed class FarmRepeatTests
     public void Held_StopsAtARefusal()
     {
         (RecordingWorldSession session, InteractionController interaction) = NewFarm(CropKind.None, CropKind.None);
-        interaction.TryInteract(static () => false).Should().BeTrue();
+        interaction.TryInteract(new RecordingWindows(opens: false)).Should().BeTrue();
         interaction.UpdateHold(held: true, now: 1.0);
         session.FarmPlots!.NoteAnswer(accepted: false);
 
@@ -79,7 +79,7 @@ public sealed class FarmRepeatTests
         (RecordingWorldSession session, InteractionController interaction) = NewFarm(CropKind.Wheat, CropKind.Wheat);
         session[0] = Held("hoe", session);
         _ = interaction.Refresh();
-        interaction.TryInteract(static () => false).Should().BeTrue();
+        interaction.TryInteract(new RecordingWindows(opens: false)).Should().BeTrue();
         interaction.UpdateHold(held: true, now: 1.0);
         session.FarmPlots!.NoteAnswer(accepted: true);
 
