@@ -14,6 +14,8 @@ internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView,
     private readonly LevelUpBannerWidget _widget = new();
     private byte _lastSeenRealmTier;
 
+    private bool IsWaiting => surface.TopStack.IsHeld(TopBanner.LevelUp);
+
     public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
 
     internal override HudElement Element => HudElement.LevelUpBanner;
@@ -21,7 +23,7 @@ internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView,
     public float GetVisibleBottom(IWorldReadModel world)
     {
         _widget.Top = surface.TopStack.LevelUp;
-        return _widget.VisibleBottom;
+        return this.IsWaiting ? 0f : _widget.VisibleBottom;
     }
 
     public void Show(byte tier, string code, bool hold = false) => _widget.Show(tier, code, hold);
@@ -40,18 +42,27 @@ internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView,
 
         _widget.ReduceMotion = surface.Settings.ReduceMotion;
         _widget.ShowMotes = surface.Settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
-        _widget.Step(step.FrameDt, step.Covered);
+        _widget.Step(step.FrameDt, step.Covered || surface.TopStack.IsHeld(TopBanner.LevelUp));
+        if (surface.TopStack.IsEvicted(TopBanner.LevelUp))
+        {
+            _widget.Dismiss();
+        }
     }
 
     internal override void DrawGeometry(in HudFrame f)
     {
-        if (_widget.IsVisible)
+        if (_widget.IsVisible && !this.IsWaiting)
         {
             _widget.Top = surface.TopStack.LevelUp;
             _widget.DrawGeometry(f.Geometry, f.Font, f.Fonts.Display, f.ViewportWidth);
         }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawText(spriteBatch, f.Font, f.Fonts.Display, f.ViewportWidth, 0, 0);
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        if (!this.IsWaiting)
+        {
+            _widget.DrawText(spriteBatch, f.Font, f.Fonts.Display, f.ViewportWidth, 0, 0);
+        }
+    }
 }

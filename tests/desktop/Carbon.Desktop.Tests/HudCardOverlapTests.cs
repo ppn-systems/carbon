@@ -71,7 +71,16 @@ public sealed class HudCardOverlapTests
 
                 stack.Arrange(
                     new TopCards(cards[0], cards[1], cards[2], cards[3], cards[4], cards[5], cards[6], cards[7], cards[8]),
-                    bannerOwn.X - (width * 0.5f));
+                    bannerOwn.X - (width * 0.5f), height, 0f);
+                // A banner that found no room is not drawn.
+                for (int i = 6; i <= 8; i++)
+                {
+                    if (stack.IsHeld((TopBanner)(i - 6)))
+                    {
+                        cards[i] = default;
+                    }
+                }
+
                 float[] tops = [HudColumnLayout.TopMargin, stack.Connection, stack.ModSync, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
                 List<RectangleF> rects =
                 [
@@ -108,9 +117,9 @@ public sealed class HudCardOverlapTests
     public void TopCards_KeepTheirOwnPlace_WhenNothingIsAboveThem()
     {
         HudTopStack stack = new();
-        stack.Arrange(new TopCards(default, default, default, s_targetCard, default, default, default, default, default), 248f);
+        stack.Arrange(new TopCards(default, default, default, s_targetCard, default, default, default, default, default), 248f, 720, 0f);
 
-        stack.Target.Should().Be(HudTopStack.TargetTop);
+        stack.Target.Should().Be(HudTopStack.TopMargin);
         stack.SideTop.Should().Be(0f, "the target card does not reach the route banner");
     }
 
@@ -120,7 +129,7 @@ public sealed class HudCardOverlapTests
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
         IWorldReadModel world = Substitute.For<IWorldReadModel>();
-        hud.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f);
+        hud.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f, 720, 0f);
 
         float top = hud.GetToastAnchor(world, 1280).Top;
 

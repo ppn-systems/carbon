@@ -549,7 +549,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state.StepModalTransition(frameDt);
         HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
         _elements.Prepare(HudComposition.LayoutOrder, in layout);
-        this.ArrangeTopStack(world, viewportWidth);
+        this.ArrangeTopStack(world, viewportWidth, frameDt);
         this.ArrangeLeftColumn(world, viewportWidth);
     }
 
@@ -577,7 +577,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public HudLeftColumn LeftColumn => _surface.LeftColumn;
 
     // Heights of the cards centred at the top, so none covers another.
-    private void ArrangeTopStack(IWorldReadModel world, int viewportWidth)
+    private void ArrangeTopStack(IWorldReadModel world, int viewportWidth, float frameDt)
     {
         TowerView tower = world.Tower;
         RiftView rift = world.Rift;
@@ -594,7 +594,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             Achievement: _achievement.CardOf(font, viewportWidth),
             Duel: _duelBanner.CardOf());
         RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, this.Settings.ShowMinimap);
-        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f));
+        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f), _resources.UiScale.CanvasHeight, frameDt);
     }
 
     /// <summary>

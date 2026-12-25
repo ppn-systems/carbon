@@ -31,7 +31,7 @@ internal sealed class RiftRunWidget
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftRules.MaxMembers);
     private readonly CachedLabel<(int Seconds, int Version)> _respawn = new();
 
-    public static RectangleF Panel(int viewportWidth, int rows, float top = HudTopStack.InstanceTop) =>
+    public static RectangleF Panel(int viewportWidth, int rows, float top = HudTopStack.TopMargin) =>
         new(MathF.Round((viewportWidth - PanelW) * 0.5f), top, PanelW, HeadH + (Math.Min(rows, RiftRules.MaxMembers) * RowH) + 8f);
 
     /// <summary>The rows under the rules: one for each member who is down or away.</summary>
@@ -49,13 +49,13 @@ internal sealed class RiftRunWidget
     public static string ClockKey(int room, int monstersLeft) =>
         monstersLeft > 0 ? "rift.run.clock" : room >= RiftRules.Rooms ? "rift.run.rift_cleared" : "rift.run.room_cleared";
 
-    public static RectangleF LeaveButton(int viewportWidth, float top = HudTopStack.InstanceTop)
+    public static RectangleF LeaveButton(int viewportWidth, float top = HudTopStack.TopMargin)
     {
         RectangleF panel = Panel(viewportWidth, 0, top);
         return new RectangleF(panel.X + PanelW - 96f, panel.Y + 8f, 88f, 26f);
     }
 
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RiftView view, int viewportWidth, Vector2? mouse, bool pointerDown, float top = HudTopStack.InstanceTop)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RiftView view, int viewportWidth, Vector2? mouse, bool pointerDown, float top = HudTopStack.TopMargin)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
@@ -71,7 +71,7 @@ internal sealed class RiftRunWidget
         UiButton.Draw(spriteBatch, skin, in leave, UiButtonKind.Danger, UiButton.Resolve(in leave, mouse, pointerDown));
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RiftView view, int viewportWidth, bool askingToLeave = false, float top = HudTopStack.InstanceTop)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RiftView view, int viewportWidth, bool askingToLeave = false, float top = HudTopStack.TopMargin)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);

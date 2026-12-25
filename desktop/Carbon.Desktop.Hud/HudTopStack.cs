@@ -5,22 +5,21 @@ using System;
 namespace Carbon.Desktop.Hud;
 
 /// <summary>
-/// Where each top-centre card starts, so no two cover each other: a card keeps its own place and moves down only as far
-/// as the cards above it reach. The navigation banner at the right goes under whatever is wide enough to reach it.
+/// Where each top-centre card starts, so no two cover each other and the hero stays clear: a card moves up as far as the
+/// cards above it allow. A banner that would end lower than <see cref="LowestShare"/> of the screen waits
+/// (<see cref="TopBannerQueue"/>). The navigation banner at the right goes under whatever is wide enough to reach it.
 /// </summary>
 internal sealed class HudTopStack
 {
     private const float Gap = 6f;
 
     internal const float ConnectionTop = 8f;
-    internal const float DuelTop = 14f;
-    internal const float TargetTop = 14f;
-    internal const float InstanceTop = 96f;
-    internal const float DefenceTop = 96f;
-    internal const float LevelUpTop = 96f;
-    internal const float WorldEventTop = 168f;
-    internal const float AchievementTop = 240f;
+    internal const float TopMargin = 14f;
 
+    /// <summary>How far down the screen the stack reaches at most, as a share of its height.</summary>
+    internal const float LowestShare = 0.32f;
+
+    private readonly TopBannerQueue _banners = new();
     private float _cursor;
     private float _reach;
     private float _sideBottom;
@@ -29,20 +28,20 @@ internal sealed class HudTopStack
 
     public float ModSync { get; private set; } = ConnectionTop;
 
-    public float Target { get; private set; } = TargetTop;
+    public float Target { get; private set; } = TopMargin;
 
-    public float Instance { get; private set; } = InstanceTop;
+    public float Instance { get; private set; } = TopMargin;
 
-    public float Defence { get; private set; } = DefenceTop;
+    public float Defence { get; private set; } = TopMargin;
 
-    public float LevelUp { get; private set; } = LevelUpTop;
+    public float LevelUp { get; private set; } = TopMargin;
 
-    public float WorldEvent { get; private set; } = WorldEventTop;
+    public float WorldEvent { get; private set; } = TopMargin;
 
-    public float Achievement { get; private set; } = AchievementTop;
+    public float Achievement { get; private set; } = TopMargin;
 
     /// <summary>Gets where the duel's banner starts.</summary>
-    public float Duel { get; private set; } = DuelTop;
+    public float Duel { get; private set; } = TopMargin;
 
     /// <summary>Gets the foot of the lowest card (0 when none shows).</summary>
     public float Bottom { get; private set; }
@@ -50,23 +49,63 @@ internal sealed class HudTopStack
     /// <summary>Gets the highest a card at the side may start, clear of the wide centre cards (0 when none reaches it).</summary>
     public float SideTop => _sideBottom > 0f ? _sideBottom + Gap : 0f;
 
+    /// <summary>Gets whether <paramref name="banner"/> waits for room.</summary>
+    public bool IsHeld(TopBanner banner) => _banners.IsHeld(banner);
+
+    /// <summary>Gets whether <paramref name="banner"/> gave its place to one that waited long enough.</summary>
+    public bool IsEvicted(TopBanner banner) => _banners.IsEvicted(banner);
+
     /// <summary>Places the cards. <paramref name="sideReach"/> is the half width from which a card reaches the side card.</summary>
-    public void Arrange(in TopCards cards, float sideReach)
+    public void Arrange(in TopCards cards, float sideReach, int viewportHeight, float frameDt)
     {
         _cursor = 0f;
         _sideBottom = 0f;
         this.Bottom = 0f;
         _reach = sideReach;
         _ = this.Place(cards.War, HudColumnLayout.TopMargin);
-        this.Duel = this.Place(cards.Duel, DuelTop);
+        this.Duel = this.Place(cards.Duel, TopMargin);
         this.Connection = this.Place(cards.Connection, ConnectionTop);
         this.ModSync = this.Place(cards.ModSync, ConnectionTop);
-        this.Target = this.Place(cards.Target, TargetTop);
-        this.Instance = this.Place(cards.Instance, InstanceTop);
-        this.Defence = this.Place(cards.Defence, DefenceTop);
-        this.LevelUp = this.Place(cards.LevelUp, LevelUpTop);
-        this.WorldEvent = this.Place(cards.WorldEvent, WorldEventTop);
-        this.Achievement = this.Place(cards.Achievement, AchievementTop);
+        this.Target = this.Place(cards.Target, TopMargin);
+        this.Instance = this.Place(cards.Instance, TopMargin);
+        this.Defence = this.Place(cards.Defence, TopMargin);
+        this.PlaceBanners(in cards, viewportHeight * LowestShare, frameDt);
+    }
+
+    private void PlaceBanners(in TopCards cards, float lowest, float frameDt)
+    {
+        ReadOnlySpan<TopCard> banners = [cards.LevelUp, cards.WorldEvent, cards.Achievement];
+        Span<bool> present = stackalloc bool[3];
+        for (int i = 0; i < banners.Length; i++)
+        {
+            present[i] = banners[i].Height > 0f;
+            if (!present[i])
+            {
+                _banners.Leave((TopBanner)i);
+            }
+        }
+
+        Span<TopBanner> order = stackalloc TopBanner[3];
+        int count = _banners.Order(present, order);
+        Span<float> tops = [TopMargin, TopMargin, TopMargin];
+        for (int i = 0; i < count; i++)
+        {
+            TopBanner banner = order[i];
+            TopCard card = banners[(int)banner];
+            float top = MathF.Max(TopMargin, _cursor);
+            if (top + card.Height > lowest && !_banners.IsOverdue(banner))
+            {
+                _banners.Hold(banner, frameDt);
+                continue;
+            }
+
+            tops[(int)banner] = this.Place(card, TopMargin);
+            _banners.Show(banner, frameDt);
+        }
+
+        this.LevelUp = tops[(int)TopBanner.LevelUp];
+        this.WorldEvent = tops[(int)TopBanner.WorldEvent];
+        this.Achievement = tops[(int)TopBanner.Achievement];
     }
 
     private float Place(TopCard card, float own)

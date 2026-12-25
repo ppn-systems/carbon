@@ -38,7 +38,7 @@ internal sealed class WorldEventBannerWidget
     private bool _isWarning;
 
     /// <summary>Gets or sets where the banner starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.WorldEventTop;
+    public float Top { get; set; } = HudTopStack.TopMargin;
 
     /// <summary>Gets the banner's place in the top stack.</summary>
     public TopCard CardOf(BitmapFont font, int viewportWidth) =>
@@ -49,6 +49,9 @@ internal sealed class WorldEventBannerWidget
 
     /// <summary>Gets the bottom edge of the banner, or <c>0</c> while it is hidden.</summary>
     public float VisibleBottom => this.IsVisible ? this.Top + Height : 0f;
+
+    /// <summary>Gives the place up: another banner waited long enough for it.</summary>
+    public void Dismiss() => _remaining = 0f;
 
     /// <summary>Detects server night-event state transitions and advances the banner timer.</summary>
     public void Update(NightEventKind activeEvent, NightEventPhase phase, float frameDt, bool covered = false)
@@ -144,7 +147,7 @@ internal sealed class WorldEventBannerWidget
 
     private static ColorRgba WithAlpha(ColorRgba color, byte alpha) => new(color.R, color.G, color.B, alpha);
 
-    internal static RectangleF Box(BitmapFont font, int viewportWidth, string title, string subtitle, float top = HudTopStack.WorldEventTop)
+    internal static RectangleF Box(BitmapFont font, int viewportWidth, string title, string subtitle, float top = HudTopStack.TopMargin)
     {
         float titleW = font.MeasureString(title, TextLayoutOptions.Default, TitleScale).Width;
         float subW = font.MeasureString(subtitle, TextLayoutOptions.Default, 0.94f).Width;
