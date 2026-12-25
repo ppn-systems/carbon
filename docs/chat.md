@@ -90,7 +90,7 @@ offers from other features.
 
 ## For developers
 
-Other server features talk to the player through `ISystemNoticeService` (implemented by `ChatService`):
+Other server features talk to the player through `ISystemNoticeService` (implemented by `SystemNotices`; `ChatParts` builds the parts of chat):
 
 ```csharp
 notices.Notify(connectionId, SystemNoticeKind.Blocked, "Ann");

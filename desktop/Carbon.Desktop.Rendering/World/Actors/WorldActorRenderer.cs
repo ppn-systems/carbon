@@ -30,9 +30,9 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker loot)
 {
     private readonly JumpDustVfx _jumpDust = new();
-    private readonly DyingMonsterPresenter _dyingMonsters = new();
     private readonly ActorAnimationTracker _animStates = new();
     private readonly JumpMotionTracker _jumpMotion = new();
+    private DyingMonsterPresenter? _dyingMonsters;
     private LocalActorPresenter? _local;
     private MountChoreography? _mounts;
     private RemoteActorPresenter? _remote;
@@ -53,28 +53,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
     public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
 
-    /// <summary>Takes this frame's collapsing monsters (see <see cref="DyingMonsterPresenter"/>) and returns how many.</summary>
-    public int CollectDyingMonsters(IWorldDyingMonsterView dying, float animTime) =>
-        art is null ? 0 : _dyingMonsters.Collect(dying, _jumpDust, animTime);
-
-    /// <summary>Gets where collected monster <paramref name="index"/> touches the ground, for depth sorting.</summary>
-    public float DyingMonsterFootY(int index) => _dyingMonsters.FootOf(index).Y;
-
-    /// <summary>Where collected monster <paramref name="index"/> touches the ground.</summary>
-    public Vector2 DyingMonsterFoot(int index) => _dyingMonsters.FootOf(index);
-
-    /// <summary>The network id of collected monster <paramref name="index"/>.</summary>
-    public ulong DyingMonsterId(int index) => _dyingMonsters.IdOf(index);
-
-    /// <summary>Draws collected monster <paramref name="index"/> in its place among the Y-sorted actors.</summary>
-    public void DrawDyingMonster(GeometryBatch batch, int index)
-    {
-        if (art is not null)
-        {
-            _dyingMonsters.Draw(batch, art, index);
-        }
-    }
-
+    /// <summary>The monsters that are dying.</summary>
+    public DyingMonsterPresenter Dying => _dyingMonsters ??= new DyingMonsterPresenter(art, _animStates, _jumpDust);
 
     public void DrawLocalEntity(
         GeometryBatch batch,
@@ -102,7 +82,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         bool isNight) =>
         this.Remote.Draw(batch, world, in remote, impact, feel, lights, animTime, plain, isNight);
 
-    public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos)
+    public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos, bool reduceMotion)
     {
         ActionState activeAction = combat.CurrentAction;
         if (activeAction.IsActive)
@@ -117,7 +97,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                     localVfx,
                     activeAction.ComboStep,
                     activeAction.EquippedItemId,
-                    activeAction.ImpactDistance);
+                    activeAction.ImpactDistance,
+                    reduceMotion);
             }
         }
         else if (combat.AttackSwingTimer > 0f)
@@ -128,7 +109,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                 ActionAnimationKind.SwordSlash,
                 combat.LastAttackDirection,
                 1f - Math.Clamp(combat.AttackSwingTimer / 0.24f, 0f, 1f),
-                0);
+                0,
+                reduceMotion: reduceMotion);
         }
 
         IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
@@ -151,7 +133,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                         remoteVfx,
                         r.ComboStep,
                         r.EquippedWeaponId,
-                        r.ImpactDistance);
+                        r.ImpactDistance,
+                        reduceMotion);
                 }
             }
         }

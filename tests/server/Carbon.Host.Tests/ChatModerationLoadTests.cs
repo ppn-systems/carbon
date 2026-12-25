@@ -32,12 +32,12 @@ public sealed class ChatModerationLoadTests
         Harness h = new();
         PendingLoad load = await h.Store.NextLoadAsync().ConfigureAwait(true);
 
-        await h.Chat.SetBlockedAsync(Ann, "Bob", block: true).ConfigureAwait(true);
-        await h.Chat.SubmitAsync(Ann, ChatChannel.World, null, "hello").ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: true).ConfigureAwait(true);
+        await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "hello").ConfigureAwait(true);
 
         h.Store.Saved.Should().BeEmpty("the stored list was not read yet");
         h.Sink.Lines.Should().Be(1, "no message waits for the load");
-        h.Chat.IsBlocking(Ann, "Bob").Should().BeTrue();
+        h.Chat.BlockLists.IsBlocking(Ann, "Bob").Should().BeTrue();
 
         await load.SucceedAsync(Row(["Cid"])).ConfigureAwait(true);
         ChatModerationRecord saved = await h.Store.NextSaveAsync().ConfigureAwait(true);
@@ -51,12 +51,12 @@ public sealed class ChatModerationLoadTests
         Harness h = new();
         PendingLoad load = await h.Store.NextLoadAsync().ConfigureAwait(true);
 
-        await h.Chat.SetBlockedAsync(Ann, "Bob", block: false).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: false).ConfigureAwait(true);
         await load.SucceedAsync(Row(["Bob", "Cid"])).ConfigureAwait(true);
         ChatModerationRecord saved = await h.Store.NextSaveAsync().ConfigureAwait(true);
 
         saved.BlockedNames.Should().Equal("Cid");
-        h.Chat.IsBlocking(Ann, "Bob").Should().BeFalse();
+        h.Chat.BlockLists.IsBlocking(Ann, "Bob").Should().BeFalse();
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class ChatModerationLoadTests
         Harness h = new();
         PendingLoad load = await h.Store.NextLoadAsync().ConfigureAwait(true);
 
-        (await h.Chat.UnmutePlayerAsync("Ann").ConfigureAwait(true)).Should().BeTrue();
+        (await h.Chat.Moderator.UnmutePlayerAsync("Ann").ConfigureAwait(true)).Should().BeTrue();
         h.Store.Saved.Should().BeEmpty("the stored row was not read yet");
         await load.SucceedAsync(new ChatModerationRecord(s_annId, [], h.Time.GetUtcNow().AddHours(1), 2)).ConfigureAwait(true);
         ChatModerationRecord saved = await h.Store.NextSaveAsync().ConfigureAwait(true);
@@ -82,9 +82,9 @@ public sealed class ChatModerationLoadTests
 
         await first.FailAsync().ConfigureAwait(true);
         await h.Time.NextTimerAsync().ConfigureAwait(true);
-        await h.Chat.SetBlockedAsync(Ann, "Bob", block: true).ConfigureAwait(true);
+        await h.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: true).ConfigureAwait(true);
         h.Store.Saved.Should().BeEmpty();
-        h.Chat.IsBlocking(Ann, "Bob").Should().BeTrue("memory protects the player meanwhile");
+        h.Chat.BlockLists.IsBlocking(Ann, "Bob").Should().BeTrue("memory protects the player meanwhile");
 
         h.Time.Advance(TimeSpan.FromMinutes(1));
         PendingLoad second = await h.Store.NextLoadAsync().ConfigureAwait(true);
@@ -100,8 +100,8 @@ public sealed class ChatModerationLoadTests
         Harness h = new();
         PendingLoad load = await h.Store.NextLoadAsync().ConfigureAwait(true);
 
-        await h.Chat.SetBlockedAsync(Ann, "Bob", block: true).ConfigureAwait(true);
-        h.Chat.OnPlayerLeft(Ann);
+        await h.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: true).ConfigureAwait(true);
+        h.Chat.Presence.OnPlayerLeft(Ann);
         await load.SucceedAsync(Row(["Cid"])).ConfigureAwait(true);
         ChatModerationRecord saved = await h.Store.NextSaveAsync().ConfigureAwait(true);
 
@@ -114,13 +114,14 @@ public sealed class ChatModerationLoadTests
     {
         public Harness()
         {
-            this.Chat = new ChatService(new ChatRules(), this.Sink, new NoNearby(), this.Store, () => 1UL, this.Time);
+            this.Chat = new ChatParts(new ChatRules(), this.Sink, this.Store, () => 1UL, this.Time);
+            this.Router = this.Chat.Router(new NoNearby());
 
             // Ann alone is read through the gate; the others have nothing stored.
             this.Store.Gated = s_annId;
-            this.Chat.OnPlayerEntered(Bob, Guid.NewGuid(), "Bob", 102UL);
-            this.Chat.OnPlayerEntered(Cid, Guid.NewGuid(), "Cid", 103UL);
-            this.Chat.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
+            this.Chat.Presence.OnPlayerEntered(Bob, Guid.NewGuid(), "Bob", 102UL);
+            this.Chat.Presence.OnPlayerEntered(Cid, Guid.NewGuid(), "Cid", 103UL);
+            this.Chat.Presence.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
         }
 
         public GatedStore Store { get; } = new();
@@ -129,7 +130,9 @@ public sealed class ChatModerationLoadTests
 
         public CountingSink Sink { get; } = new();
 
-        public ChatService Chat { get; }
+        public ChatParts Chat { get; }
+
+        public ChatRouter Router { get; }
     }
 
     private sealed class PendingLoad

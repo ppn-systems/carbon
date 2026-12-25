@@ -51,7 +51,7 @@ public sealed class BiomeAndHitAllocationTests
     {
         public bool TryResolve(in StrikeImpactEvent hit, out ImpactTarget target)
         {
-            target = new ImpactTarget(ImpactMaterial.Slime, Vector2.UnitX);
+            target = new ImpactTarget(ImpactMaterial.Slime, Vector2.UnitX, 8f);
             return true;
         }
     }

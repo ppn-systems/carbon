@@ -17,7 +17,7 @@ namespace Carbon.Application.World.WorldChat;
 
 /// <summary>
 /// Chat (ADR-058): answers Nearby lookups, charges World-line diamond fees (and the guild founding gold, ADR-060) on the
-/// tick and stages the system lines the tick itself produces. Chat routing lives in ChatService, outside the world lock.
+/// tick and stages the system lines the tick itself produces. Chat routing lives in ChatRouter, outside the world lock.
 /// </summary>
 internal sealed class WorldChatService
 {
