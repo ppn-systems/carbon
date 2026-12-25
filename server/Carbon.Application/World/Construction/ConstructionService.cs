@@ -771,12 +771,12 @@ internal sealed class ConstructionService
         }
 
         // ADR-096 D4: chests never break in a battle.
-        if (tile.Type is StructureKind.WoodChest or StructureKind.CryptChest)
+        if (SiegeRules.NeverBreaks(tile.Type))
         {
             return false;
         }
 
-        if (damage >= tile.CurrentDurability && tile.Type is not (StructureKind.SpikeTrap or StructureKind.GuardPost))
+        if (damage >= tile.CurrentDurability && SiegeRules.IsRebuilt(tile.Type))
         {
             _ = _building.TryCaptureRuin(tileX, tileY, out anchorX, out anchorY, out ruin);
         }

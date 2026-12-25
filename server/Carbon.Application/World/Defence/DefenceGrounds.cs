@@ -16,7 +16,8 @@ namespace Carbon.Application.World.Defence;
 /// ends, and the record of what broke. The record lives in the chunk delta, so a restart cannot lose it. Called only
 /// under the world lock; queries allocate nothing.
 /// </summary>
-internal sealed class DefenceGrounds(ChunkWorld2D chunkWorld, BuildPermissionTable permissions, Action<int, int> markDirty)
+internal sealed class DefenceGrounds(
+    ChunkWorld2D chunkWorld, BuildPermissionTable permissions, Action<int, int> markDirty, DefenceRules rules)
 {
     private readonly HashSet<(int X, int Y)> _locked = new();
 
@@ -40,10 +41,9 @@ internal sealed class DefenceGrounds(ChunkWorld2D chunkWorld, BuildPermissionTab
             return null;
         }
 
-        int radius = this.RadiusTiles;
         foreach (DefenceBattle battle in this.Battles)
         {
-            if (Math.Abs(tileX - battle.PostX) <= radius && Math.Abs(tileY - battle.PostY) <= radius &&
+            if (DefencePlots.InPlot(rules, battle.PostX, battle.PostY, tileX, tileY) &&
                 this.AreLinked(record.OwnerId, battle.OwnerId))
             {
                 return battle;
@@ -53,15 +53,8 @@ internal sealed class DefenceGrounds(ChunkWorld2D chunkWorld, BuildPermissionTab
         return null;
     }
 
-    /// <summary>
-    /// Gets whether two owners share plots: the same owner, or each has granted the other. A grant alone is one-sided
-    /// and needs no consent, so it must not put anybody's house under attack.
-    /// </summary>
-    public bool AreLinked(ulong first, ulong second) =>
-        first == second || (permissions.CanModify(first, second) && permissions.CanModify(second, first));
-
-    /// <summary>Gets or sets the plot radius in tiles.</summary>
-    public int RadiusTiles { get; set; } = DefenceRules.Default.PlotRadiusTiles;
+    /// <summary>Gets whether two owners share plots.</summary>
+    public bool AreLinked(ulong first, ulong second) => DefencePlots.AreLinked(permissions, first, second);
 
     /// <summary>Records a structure the battle destroyed: its content moves into the record and its tiles lock.</summary>
     public void Record(DefenceBattle battle, int anchorX, int anchorY, DefenceRuin ruin)

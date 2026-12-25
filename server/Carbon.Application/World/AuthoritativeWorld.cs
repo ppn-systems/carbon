@@ -607,10 +607,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Action<int, int> structureRemoved = _chests.OnStructureRemovedLocked;
         structureRemoved += furnaceSpill.OnStructureRemovedLocked;
         _construction.SetStructureLifecycleCallbacks(structureRemoved, this.OnStructureCompletedLocked);
-        _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
-        {
-            RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,
-        };
+        _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty, _construction.Catalog.Rules.Defence);
         _construction.Grounds = _defence;
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.LoadEmbedded(_construction.Catalog), _construction.Catalog);
         _villageSites = new VillageSiteBuilder(

@@ -211,10 +211,9 @@ internal sealed class BaseDefenceService : IBaseDefenders
             }
         }
 
-        int samePlot = this.DefenceRules.PlotRadiusTiles * 2;
         foreach (DefenceBattle running in _defence.Battles)
         {
-            if (_defence.AreLinked(running.OwnerId, ownerId) && Math.Abs(running.PostX - postX) <= samePlot && Math.Abs(running.PostY - postY) <= samePlot)
+            if (_defence.AreLinked(running.OwnerId, ownerId) && DefencePlots.Overlap(this.DefenceRules, postX, postY, running.PostX, running.PostY))
             {
                 return this.RefuseDefenceLocked(connectionId, DefencePhase.Busy, postX, postY);
             }
@@ -222,8 +221,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
 
         foreach (KeyValuePair<(int X, int Y, ulong OwnerId), DefenceMark> mark in _defenceMarks)
         {
-            if (mark.Value.CooldownUntilTick > _clock.CurrentTick && _defence.AreLinked(mark.Key.OwnerId, ownerId) &&
-                Math.Abs(mark.Key.X - postX) <= samePlot && Math.Abs(mark.Key.Y - postY) <= samePlot)
+            if (mark.Value.IsCoolingAt(_clock.CurrentTick) && _defence.AreLinked(mark.Key.OwnerId, ownerId) &&
+                DefencePlots.Overlap(this.DefenceRules, postX, postY, mark.Key.X, mark.Key.Y))
             {
                 ulong seconds = (mark.Value.CooldownUntilTick - _clock.CurrentTick) / _tickRate;
                 return this.RefuseDefenceLocked(connectionId, DefencePhase.Cooldown, postX, postY, (ushort)Math.Min(seconds, ushort.MaxValue));
@@ -260,29 +259,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
         return false;
     }
 
-    private bool TryFindGuardPostLocked(int tileX, int tileY, out int postX, out int postY)
-    {
-        int reach = this.DefenceRules.HornReachTiles;
-        for (int ring = 0; ring <= reach; ring++)
-        {
-            for (int dy = -ring; dy <= ring; dy++)
-            {
-                for (int dx = -ring; dx <= ring; dx++)
-                {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == ring && this.PostStandsLocked(tileX + dx, tileY + dy))
-                    {
-                        postX = tileX + dx;
-                        postY = tileY + dy;
-                        return true;
-                    }
-                }
-            }
-        }
-
-        postX = tileX;
-        postY = tileY;
-        return false;
-    }
+    private bool TryFindGuardPostLocked(int tileX, int tileY, out int postX, out int postY) =>
+        PostSearch.TryFind(this.DefenceRules.HornReachTiles, tileX, tileY, this.PostStandsLocked, out postX, out postY);
 
     private bool PostStandsLocked(int tileX, int tileY) =>
         _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
@@ -313,9 +291,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
         }
 
         Vector2 position = _simulation.Entities.GetTransform(player.Entity).Position;
-        int radius = this.DefenceRules.PresenceRadiusTiles;
-        return Math.Abs((int)MathF.Floor(position.X / _tileSize) - postX) <= radius &&
-            Math.Abs((int)MathF.Floor(position.Y / _tileSize) - postY) <= radius;
+        return DefencePlots.IsPresent(
+            this.DefenceRules, postX, postY, (int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize));
     }
 
     public void StepDefenceLocked()
@@ -464,7 +441,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
             int tileX = (int)MathF.Floor(position.X / _tileSize);
             int tileY = (int)MathF.Floor(position.Y / _tileSize);
             float damage = MathF.Max(10f, meta.AttackDamage);
-            if (Math.Abs(tileX - battle.PostX) <= 1 && Math.Abs(tileY - battle.PostY) <= 1)
+            if (DefencePlots.IsBeside(battle.PostX, battle.PostY, tileX, tileY))
             {
                 _ = _construction.DamageStructureFromMonster(battle.PostX, battle.PostY, damage);
                 continue;
@@ -492,9 +469,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
 
     private bool TryStrikePlotLocked(int tileX, int tileY, float damage) =>
         _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
-        !tile.IsDestroyed &&
-        (tile.IsSolid || tile.Category == StructureCategory.Door) &&
-        tile.Type is not (StructureKind.WoodChest or StructureKind.CryptChest) &&
+        SiegeRules.MayBeStruck(in tile) &&
         _defence.PlotAt(tileX, tileY) is not null &&
         _construction.DamageStructureFromMonster(tileX, tileY, damage) == BuildOutcomeCode.Ok;
 
