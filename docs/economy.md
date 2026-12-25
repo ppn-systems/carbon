@@ -82,7 +82,8 @@ The sheet is drawn from the art files as SVG, not captured from the client.
 Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):
 - **Stations**: `none` (hand), `workbench`, `forge` (anvil / blacksmith), `stove` (or campfire), `alchemy` (alchemy bench / Shrine Keeper). Reach: 5 tiles.
 - **No player level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Any player with the station, materials, and fee can craft and equip any tier; `unlockLevel` / `requiredLevel` serve solely as tier-band metadata.
-- **Multi-output**: `outputs[0]` primary + optional byproducts; never consumes forge-upgraded gear.
+- **Multi-output**: `outputs[0]` primary + optional byproducts.
+- **Plain goods only**: ingredients, fees and materials are counted and taken from plain slots, those without a forge level, enchantment, gem or identity of their own (`ItemSlot.IsPlain`). The order of the slots does not matter.
 - **Nearby chests ([ADR-123](adr/ADR-123-craft-from-nearby-chests.md))**: the bag pays first, then wooden chests within 8 tiles that the player may open, or within 16 tiles of the station for a chest in a Storeroom; only plain stacks, never a crypt, village, faction or guild chest, or one another player has open. Nothing is taken while the bag is locked or the output does not fit. The crafting window shows `bag + storage`.
 - **Quick stack**: the bag window's button moves bag stacks (not the hotbar, not favourites) into chests in reach that already hold that item.
 - **Furnace ([ADR-053](adr/ADR-053-smelting-furnace.md))**: `furnace` recipes smelt `1 → 1` over time using fuel units instead of gold fees ([smelting.md](smelting.md)). `SmeltingArbitrageTests` guarantees no trader buy→smelt→sell arbitrage while keeping ingot sell value ≥ ore sell value:
@@ -146,6 +147,8 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 | Melee (dmg) | Copper Sword 26 | Iron Sword 34 | — | Ember Blade 58 | Emberite Saber 78 | Starfall Greatsword 99 |
 | Bow (dmg) | Hunting Bow 26 | Bone Bow 30 | Crystal Bow 38 | — | Heartwood Longbow 68 | Stormcaller Bow 90 |
 | Staff (dmg) | — | Arcane Staff 31 | Crystal Staff 44 | — | Amberroot Staff 70 | Stormscale Scepter 93 |
+
+The accessory row names one crafted piece per tier. `slime_ring` (tier 2, 2/14/0, 11) and `blood_amulet` (tier 4, 0/44/0, 22) are crafted side choices just below it. Every accessory gives defence, health, mana or light (`EveryShippedAccessory_GivesDefenceHealthManaOrLight`).
 
 **Material reachability & sinks**: `Loot_EveryDroppedResource_HasTwoRecipeUses` and `Loot_EveryDroppedResource_IsSellableToATrader` verify that every dropped resource feeds at least two crafting/alchemy recipes (including late-game alchemy transmutations for capped biome reagents) and sells to a tagged village trader (`traders.json`). End-to-end lifetime material consumption is tracked in [`docs/balance/materials.csv`](balance/materials.csv).
 

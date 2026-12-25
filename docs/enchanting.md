@@ -101,6 +101,8 @@ Summed over every worn piece, ward lines shorten a status by at most 60% (never 
 | `lightweight` | 29 | utility | any | `staminaCostPercent` | 2 / 3 / 4 / 5 / 6 | 1.5 | 60 | 1 | - |
 | `wind_stride` | 30 | utility | armor (Feet) | `moveSpeedPercent` | 4 / 7 / 10 / 14 / 18 | 1 | 55 | 2 | `swift_boots` |
 
+An enchant only rolls where its effect can work (`EnchantmentCatalog.FitsItem`): the two durability effects need an item that wears out, so no accessory takes them.
+
 Where each effect lands: weapon damage and harvest power in `ToolUsagePolicy`; crit, attack speed, move speed, armor,
 health and mana in `CharacterStatCalculator`; durability loss in `DurabilityWear`; bane, executioner, lifesteal, mana on
 hit and the bleed proc on basic weapon hits (melee swings and weapon shots, not skills) in `EnchantStrikeHooks`; reflect
