@@ -12,6 +12,7 @@ using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -73,6 +74,24 @@ public sealed class HomeBedTests
         (int X, int Y) arrived = await after.RecallAsync(Conn, s_sleeper).ConfigureAwait(true);
 
         after.ShouldBeBeside(arrived, s_second);
+    }
+
+    [Fact]
+    public void Sleeping_TellsThePlayerOnlyWhenTheHomeChanges()
+    {
+        using Home home = new(stores: null);
+        home.Build(s_first, s_sleeper);
+        home.Build(s_second, s_sleeper);
+        home.Enter(Conn, home.NewCharacter(s_sleeper, "Sleeper"));
+
+        home.SleepBeside(Conn, s_first);
+        home.HomesTold.Should().Be(1);
+
+        home.SleepBeside(Conn, s_first);
+        home.HomesTold.Should().Be(1, "the same bed again is no news");
+
+        home.SleepBeside(Conn, s_second);
+        home.HomesTold.Should().Be(2);
     }
 
     [Fact]
@@ -171,7 +190,8 @@ public sealed class HomeBedTests
     {
         public Home(PersistenceStores? stores)
         {
-            this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
+            this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(
+                template, template.WorldId == "overworld" ? _sink : new RecordingOutboundSink()) with
             {
                 ChunkDeltaStore = stores?.ChunkDeltas ?? NSubstitute.Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = stores?.Characters ?? NSubstitute.Substitute.For<ICharacterStore>(),
@@ -181,7 +201,12 @@ public sealed class HomeBedTests
             this.SpawnY = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.Y / Tile);
         }
 
+        private readonly RecordingOutboundSink _sink = new();
+
         public WorldDirectory Directory { get; }
+
+        /// <summary>How often the overworld told the player of a new home.</summary>
+        public int HomesTold => _sink.SystemNotices.Count(notice => notice.Kind == SystemNoticeKind.HomeSet);
 
         public AuthoritativeWorld World { get; }
 

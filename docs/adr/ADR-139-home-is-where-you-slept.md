@@ -3,7 +3,7 @@
 - **Date**: 2026-12-25
 - **Status**: Accepted
 - **Builds on**: [ADR-046](ADR-046-construction-upgrades.md), [ADR-119](ADR-119-no-readers-for-old-data.md), [ADR-126](ADR-126-waystone-choice-crypt-refill-and-shrines.md)
-- **Scope**: `server/`, `engine/`, `desktop/`; schema version 9
+- **Scope**: `contracts/`, `server/`, `engine/`, `desktop/`, `resources/`; schema version 9
 
 ## Context
 
@@ -11,7 +11,7 @@ Nhà của cuộn giấy hồi hương và của đá dẫn đường là chiế
 
 ## Decision
 
-- **D1 — Nhà là chiếc giường ngủ lần cuối.** Nằm xuống giường của mình, hay giường của người đã cho mình quyền trên nhà (`build_permissions`, ADR-046), thì giường đó thành nhà. Giường không ai xây không bao giờ là nhà. Nhà được lưu cùng nhân vật: thế giới và ô neo của giường (`characters.home_world`, `home_x`, `home_y`).
+- **D1 — Nhà là chiếc giường ngủ lần cuối.** Nằm xuống giường của mình, hay giường của người đã cho mình quyền trên nhà (`build_permissions`, ADR-046), thì giường đó thành nhà. Giường không ai xây không bao giờ là nhà. Khi nhà đổi, người chơi được báo một dòng hệ thống (`SystemNoticeKind.HomeSet = 110`). Nhà được lưu cùng nhân vật: thế giới và ô neo của giường (`characters.home_world`, `home_x`, `home_y`).
 - **D2 — Giường ấy mất thì đi theo thứ tự cố định.** Giường bị phá, hay quyền bị lấy lại, thì nhà là giường của chính người chơi có thế giới, hàng, cột nhỏ nhất; không còn giường nào thì như cũ (đá dẫn đường, rồi Skyhaven). Thứ tự của tập hợp hay của kho dữ liệu không quyết định gì nữa.
 - **D3 — Đến bên cạnh, không đến bên trong.** Thế giới đến tìm ô trống gần giường hay đá nhất (tối đa 3 ô mỗi chiều) mà không tường, cửa nào che, trước khi đặt người đến. Không có ô nào thì người đó đến quảng trường Skyhaven.
 - **D4 — Tường che thì đồ nằm yên.** Nhặt theo lệnh, tự nhặt và thú đi nhặt đều hỏi cùng đường nhìn như rương và cửa.

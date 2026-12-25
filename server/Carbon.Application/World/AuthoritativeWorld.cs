@@ -681,7 +681,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, _actions,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
             _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishing, _vehicles,
-            new Needs.HomeClaim(homeBeds, _changes, this.WorldId));
+            new Needs.HomeClaim(homeBeds, _changes, _chat, this.WorldId));
 
         _revival = new Death.PlayerRevival(_simulation, _chunkWorld, this.WorldKind, _survival, _changes);
         _farming = new Farming.FarmingService(

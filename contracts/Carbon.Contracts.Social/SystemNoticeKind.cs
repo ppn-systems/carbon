@@ -273,4 +273,7 @@ public enum SystemNoticeKind : byte
     /// The hero was entered from another connection (ADR-138); this one is closed after the notice. Args: none.
     /// </summary>
     EnteredElsewhere = 108,
+
+    /// <summary>The bed the player lay down in is their home from now on (ADR-139). Args: none.</summary>
+    HomeSet = 110,
 }

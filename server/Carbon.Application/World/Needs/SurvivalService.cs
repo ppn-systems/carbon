@@ -373,7 +373,7 @@ internal sealed class SurvivalService
                 state.RestMode = _needs.IsRoofed(bedX, bedY) ? RestMode.SleepingComfortable : RestMode.Sleeping;
                 state.RestBedTileX = bedX;
                 state.RestBedTileY = bedY;
-                _ = _home.ClaimLocked(state, bedX, bedY);
+                _home.ClaimLocked(state, bedX, bedY);
                 _deeds.RecordQuestDeed(state, PlayerDeed.Sleep, 0U);
             }
             else

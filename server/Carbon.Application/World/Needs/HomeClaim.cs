@@ -5,31 +5,33 @@ using Carbon.Application.World.Construction;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.WorldChat;
+using Carbon.Contracts.Social;
 
 namespace Carbon.Application.World.Needs;
 
 /// <summary>Makes the bed a player lies down in their home (ADR-139). Call under the world lock.</summary>
-internal sealed class HomeClaim(HomeBedRule rule, ICharacterChanges characters, string worldId)
+internal sealed class HomeClaim(HomeBedRule rule, ICharacterChanges characters, WorldChatService notices, string worldId)
 {
     /// <summary>
-    /// Makes the bed on the tile the home of <paramref name="state"/> when it may be one. Answers whether the home
-    /// changed.
+    /// Makes the bed on the tile the home of <paramref name="state"/> when it may be one, and tells the player when that
+    /// changed their home.
     /// </summary>
-    public bool ClaimLocked(PlayerState state, int tileX, int tileY)
+    public void ClaimLocked(PlayerState state, int tileX, int tileY)
     {
         if (!rule.TryResolve(ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, out int anchorX, out int anchorY))
         {
-            return false;
+            return;
         }
 
         CharacterHome home = new(worldId, anchorX, anchorY);
         if (state.Home == home)
         {
-            return false;
+            return;
         }
 
         state.Home = home;
         characters.MarkDirty(state, inventoryChanged: false);
-        return true;
+        notices.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.HomeSet, []);
     }
 }

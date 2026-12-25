@@ -12,7 +12,7 @@ place of arrival in [ADR-139](adr/ADR-139-home-is-where-you-slept.md).
 - The window also names the stone you used: at most 24 lower case letters and digits, checked by the chat word
   filter. Only its owner can rename it; an empty name clears it.
 - Your home bed is the one you slept in last: your own, or one in the house of a player who gave you the right to it. It
-  is saved with your character. When it is gone or the right is taken back, home is your own bed with the lowest world,
+  is saved with your character, and you are told when it changes. When it is gone or the right is taken back, home is your own bed with the lowest world,
   row and column.
 - A traveller to a bed or a waystone arrives on the nearest free tile beside it that no wall or door hides, at most three
   tiles away. With no such tile they arrive in Skyhaven.
