@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 
-namespace Carbon.Infrastructure.Persistence.InMemory;
+namespace Carbon.Testing.Persistence;
 
-/// <summary>In-memory <see cref="IRiftStore"/> (tests and stores without a database).</summary>
+/// <summary>In-memory <see cref="IRiftStore"/> of the tests.</summary>
 public sealed class InMemoryRiftStore : IRiftStore
 {
     private readonly Dictionary<Guid, RiftProgressRecord> _rows = new();

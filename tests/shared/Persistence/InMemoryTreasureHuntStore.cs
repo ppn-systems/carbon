@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 
-namespace Carbon.Infrastructure.Persistence.InMemory;
+namespace Carbon.Testing.Persistence;
 
-/// <summary>In-memory <see cref="ITreasureHuntStore"/> (tests and stores without a database).</summary>
+/// <summary>In-memory <see cref="ITreasureHuntStore"/> of the tests.</summary>
 public sealed class InMemoryTreasureHuntStore : ITreasureHuntStore
 {
     private readonly ConcurrentDictionary<Guid, TreasureHuntRecord> _rows = new();

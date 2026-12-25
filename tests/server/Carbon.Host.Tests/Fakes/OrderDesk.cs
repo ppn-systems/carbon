@@ -15,7 +15,6 @@ using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Common;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;

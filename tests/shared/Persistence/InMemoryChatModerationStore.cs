@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 
-namespace Carbon.Infrastructure.Persistence.InMemory;
+namespace Carbon.Testing.Persistence;
 
-/// <summary>In-memory <see cref="IChatModerationStore"/> (tests and stores without a database).</summary>
+/// <summary>In-memory <see cref="IChatModerationStore"/> of the tests.</summary>
 public sealed class InMemoryChatModerationStore : IChatModerationStore
 {
     private readonly Dictionary<Guid, ChatModerationRecord> _rows = new();

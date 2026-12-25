@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 
-namespace Carbon.Infrastructure.Persistence.InMemory;
+namespace Carbon.Testing.Persistence;
 
-/// <summary>In-memory <see cref="ISocialStore"/> (tests and stores without a database).</summary>
+/// <summary>In-memory <see cref="ISocialStore"/> of the tests.</summary>
 public sealed class InMemorySocialStore : ISocialStore
 {
     private readonly Dictionary<Guid, Dictionary<Guid, FriendRecord>> _friends = [];

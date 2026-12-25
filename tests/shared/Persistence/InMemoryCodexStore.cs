@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 
-namespace Carbon.Infrastructure.Persistence.InMemory;
+namespace Carbon.Testing.Persistence;
 
-/// <summary>In-memory <see cref="ICodexStore"/> for tests and ephemeral worlds (ADR-079).</summary>
+/// <summary>In-memory <see cref="ICodexStore"/> of the tests.</summary>
 public sealed class InMemoryCodexStore : ICodexStore
 {
     private readonly ConcurrentDictionary<Guid, CharacterCodexRecord> _records = new();

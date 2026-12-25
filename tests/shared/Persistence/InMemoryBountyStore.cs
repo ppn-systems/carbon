@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 
-namespace Carbon.Infrastructure.Persistence.InMemory;
+namespace Carbon.Testing.Persistence;
 
-/// <summary>In-memory <see cref="IBountyStore"/> (tests and stores without a database).</summary>
+/// <summary>In-memory <see cref="IBountyStore"/> of the tests.</summary>
 public sealed class InMemoryBountyStore : IBountyStore
 {
     private readonly Dictionary<(Guid CharacterId, int DayNumber, byte SlotIndex), BountyProgressRecord> _rows = new();

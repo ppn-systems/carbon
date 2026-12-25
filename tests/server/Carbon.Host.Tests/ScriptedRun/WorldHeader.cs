@@ -9,7 +9,6 @@ using Carbon.Application.World.Actors;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Testing;
 
 namespace Carbon.Host.Tests.ScriptedRun;

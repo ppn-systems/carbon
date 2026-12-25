@@ -136,7 +136,7 @@ internal sealed class CharacterPersistenceService
     {
         ArgumentNullException.ThrowIfNull(character);
         CharacterProgressionState progression = new();
-        if (!CharacterProgressionBinaryCodec.TryDeserializeInto(character.ProgressionBlob ?? [], progression))
+        if (!CharacterProgressionBinaryCodec.TryDeserializeInto(character.ProgressionBlob, progression))
         {
             progression.Clear();
         }
