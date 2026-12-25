@@ -68,7 +68,7 @@ internal static class MenuCaptureScenes
         {
             "language" => () => new LanguageScene(flow),
             "options" => () => new MenuSettingsScene(flow),
-            "profile" => () => new ProfileScene(flow, settings: ProfileFor(flow)),
+            "profile" => () => Profile(flow),
             "singleplayer" => () => new SingleplayerWorldScene(flow),
             "server" => () => new ServerSelectScene(flow),
             "world_list" => () => Worlds(flow),
@@ -100,17 +100,16 @@ internal static class MenuCaptureScenes
     }
 
     // CARBON_CHARACTER_BODY picks the body the profile screen shows (ADR-042).
-    private static UiSettings ProfileFor(MenuFlow flow)
+    private static ProfileScene Profile(MenuFlow flow)
     {
-        UiSettings settings = flow.LoadProfileSettings();
         if (flow.Options.CharacterBodyCode is { } body)
         {
             // No server has sent its catalog yet, so the profile screen reads the shipped one.
             RaceCatalog races = flow.Session.Races.Current ?? RaceCatalog.LoadShippedDefaults();
-            settings.SetCharacterLook(SignInSession.StarterLook(races, body));
+            flow.Files.Heroes.Profile.Look = SignInSession.StarterLook(races, body);
         }
 
-        return settings;
+        return new ProfileScene(flow);
     }
 
     private static ServerJoinScene Join(MenuFlow flow)
@@ -126,15 +125,15 @@ internal static class MenuCaptureScenes
         return new ServerJoinScene(flow);
     }
 
-    // The join gate asks a player who still has the default name to choose one first. The settings file is the
+    // The join gate asks a player who still has the default name to choose one first. The hero's file is the
     // scenario's own (capture.sh gives each its XDG_DATA_HOME), and a chosen name is never replaced.
     private static void ChooseName(MenuFlow flow)
     {
-        UiSettings settings = flow.LoadProfileSettings();
-        if (string.Equals(settings.CharacterName, UiSettings.DefaultCharacterName, StringComparison.OrdinalIgnoreCase))
+        HeroStore heroes = flow.Files.Heroes;
+        if (string.Equals(heroes.Profile.Name, HeroProfile.DefaultName, StringComparison.OrdinalIgnoreCase))
         {
-            settings.CharacterName = flow.Options.CharacterName;
-            settings.Save();
+            heroes.Profile.Name = flow.Options.CharacterName;
+            heroes.Save(heroes.Profile);
         }
     }
 
@@ -142,7 +141,7 @@ internal static class MenuCaptureScenes
     // waits here: this is screenshot tooling against its own throwaway server.
     private static async Task CreateAccount(MenuFlow flow)
     {
-        _ = await flow.Session.RegisterAsync(flow.Target.SelectedServer.Host, flow.Target.SelectedServer.Port, flow.LoadProfileSettings().CharacterName, flow.Options.Password).ConfigureAwait(false);
+        _ = await flow.Session.RegisterAsync(flow.Target.SelectedServer.Host, flow.Target.SelectedServer.Port, flow.Files.Heroes.Profile.Name, flow.Options.Password).ConfigureAwait(false);
         await flow.Session.LogoutAsync().ConfigureAwait(false);
     }
 }

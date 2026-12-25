@@ -40,19 +40,20 @@ internal sealed class CellPicture(int columns, int rows) : ICellCanvas
 
     public bool IsOpaque(int x, int y) => _opaque[(y * this.Columns) + x];
 
-    /// <summary>Lays <paramref name="layer"/> over this picture with its upper left corner at (x, y).</summary>
-    public void Lay(CellPicture layer, int x, int y)
+    /// <summary>Lays <paramref name="layer"/> over this picture, stretched to the box by the nearest cell.</summary>
+    public void Lay(CellPicture layer, int x, int y, int width, int height)
     {
-        for (int row = 0; row < layer.Rows; row++)
+        for (int row = Math.Max(0, y); row < Math.Min(this.Rows, y + height); row++)
         {
-            for (int column = 0; column < layer.Columns; column++)
+            int from = (int)((row - y + 0.5f) * layer.Rows / height);
+            for (int column = Math.Max(0, x); column < Math.Min(this.Columns, x + width); column++)
             {
-                if (layer._color[(row * layer.Columns) + column] != 0 &&
-                    column + x >= 0 && column + x < this.Columns && row + y >= 0 && row + y < this.Rows)
+                int source = (from * layer.Columns) + (int)((column - x + 0.5f) * layer.Columns / width);
+                if (layer._color[source] != 0)
                 {
-                    int i = ((row + y) * this.Columns) + column + x;
-                    _color[i] = layer._color[(row * layer.Columns) + column];
-                    _opaque[i] |= layer._opaque[(row * layer.Columns) + column];
+                    int i = (row * this.Columns) + column;
+                    _color[i] = layer._color[source];
+                    _opaque[i] |= layer._opaque[source];
                 }
             }
         }
@@ -83,7 +84,7 @@ internal sealed class FlightRaster(FlightView view) : IFlightStage
         this.Shown = default;
     }
 
-    public void Still(IFlightPainting painting, int row)
+    public void Still(IFlightPainting painting, in StillBox box)
     {
         if (!_ledger.IsPainted(painting))
         {
@@ -97,14 +98,14 @@ internal sealed class FlightRaster(FlightView view) : IFlightStage
             _stills[painting] = picture;
         }
 
-        this.Film.Lay(_stills[painting], -CellGrid.Margin, row);
+        this.Film.Lay(_stills[painting], box.X, box.Y, box.Width, box.Height);
     }
 
     public void Flame(int x, int row, float time, bool burning, bool still)
     {
     }
 
-    public void Passenger(int x, int row, float time)
+    public void Passenger(int x, int row, float time, int look, bool burning)
     {
     }
 

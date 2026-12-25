@@ -104,7 +104,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [InlineData(true, 0)]
     public void HeldAttackKey_FollowsTheSameRule(bool pressedUnderAWindow, int expected)
     {
-        _ = _scene.Settings.Keys.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
+        _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
         if (pressedUnderAWindow)
         {
             this.Press(Key.E);

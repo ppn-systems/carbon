@@ -254,7 +254,7 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.TalkGoalAuction, "quests=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.TalkGoal, "quests=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Player, "targets=41", Strike, Demolish, "", Strike, StrikeAndDemolish },
-        { PressOn.Opponent, "TryTriggerPrimaryAction(cursor) toasts=1", "TryTriggerPrimaryAction(cursor) toasts=1", "TryDemolishStructure(cursor) toasts=1", "toasts=1", "TryTriggerPrimaryAction(cursor) toasts=1", "TryTriggerPrimaryAction(cursor) TryDemolishStructure(cursor) toasts=1" },
+        { PressOn.Opponent, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.Monster, "SetLockedTarget(41) TryTriggerPrimaryAction(cursor)", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.MonsterThenPlayer, "SetLockedTarget(41) TryTriggerPrimaryAction(cursor)", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.PlayerThenMonster, "targets=42", Strike, Demolish, "", Strike, StrikeAndDemolish },
@@ -296,11 +296,11 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         if (by == By.AttackKey)
         {
-            _ = _scene.Settings.Keys.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
+            _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
         }
 
-        _ = _scene.Settings.Keys.Assign(GameAction.Ping, InputBinding.Of(InputKey.Y));
-        _scene.Settings.ShowMinimap = true;
+        _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Ping, InputBinding.Of(InputKey.Y));
+        _scene.Settings.Display.ShowMinimap = true;
         _session.Items.Returns(new Abstractions.Configuration.Synced.SyncedItemCatalog());
         _session.Foods.Returns(new Abstractions.Configuration.Synced.SyncedFoodCatalog());
         _session.Skills.Returns(new Abstractions.Configuration.Synced.SyncedSkillCatalog());
@@ -556,7 +556,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 _session.Auction.TryOpen().Returns(true);
                 return this.Stand(NpcCapabilities.Auction, far: false);
             case PressOn.PingButtonOnRadar:
-                _ = _scene.Settings.Keys.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
+                _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
                 return this.FindPoint(p => hud.MinimapPanel.TryHitTestMinimap(p, 1280));
             case PressOn.CreativeOnRadar:
                 _session.IsLocalPlayerCreative.Returns(true);
@@ -579,7 +579,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 _fake.TalkGoals.Add(NpcArchetype);
                 return this.Stand(NpcCapabilities.Trader, far: false);
             case PressOn.PingButtonOnWall:
-                _ = _scene.Settings.Keys.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
+                _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
                 _session.IsLocalPlayerCreative.Returns(true);
                 this.Wall(aim);
                 return s_ground;
