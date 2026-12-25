@@ -11,6 +11,7 @@ using Carbon.Application.Commands.Orders;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Social;
 using Carbon.Host.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -90,7 +91,7 @@ public sealed class CommandOrdersTests
     [InlineData("/backup", "backup")]
     public async Task SlowOrder_SaysAfterTwoSecondsThatItHasBegun(string line, string name)
     {
-        TimerClock clock = new();
+        TimerClock clock = new(new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero));
         ICommandOutboundSink sink = Substitute.For<ICommandOutboundSink>();
         TaskCompletionSource written = new(TaskCreationOptions.RunContinuationsAsynchronously);
         OrderDesk desk = new(time: clock, sink: sink, backup: written.Task);
@@ -109,11 +110,7 @@ public sealed class CommandOrdersTests
         sink.DidNotReceiveWithAnyArgs().SendCommandFeedback(default, default, default, default!, default);
         clock.Advance(TimeSpan.FromSeconds(0.2));
         // The notice follows the clock on another thread.
-        using CancellationTokenSource deadline = new(s_patience);
-        while (!sink.ReceivedCalls().Any())
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(5), deadline.Token).ConfigureAwait(true);
-        }
+        await Eventually.UntilAsync(() => sink.ReceivedCalls().Any(), "the notice is sent", pauseMilliseconds: 5).ConfigureAwait(true);
 
         sink.Received(1).SendCommandFeedback(
             1UL, CommandFeedbackCode.CommandStarted, false, Arg.Is<string[]>(a => a.Single() == name), 100UL);

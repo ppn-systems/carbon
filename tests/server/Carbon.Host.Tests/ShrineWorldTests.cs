@@ -16,9 +16,9 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Props;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -232,7 +232,7 @@ public sealed class ShrineWorldTests
 
         public RecordingOutboundSink Sink { get; }
 
-        public SettableTimeProvider Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
+        public ManualClock Time { get; } = new(new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
 
         public int ShrineX { get; }
 

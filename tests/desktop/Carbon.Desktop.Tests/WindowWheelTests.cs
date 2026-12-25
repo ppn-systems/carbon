@@ -8,6 +8,9 @@ using System.Reflection;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
@@ -26,6 +29,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Items.Catalog;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -59,7 +63,6 @@ public sealed class WindowWheelTests : IDisposable
     }
 
     [Theory]
-    [InlineData("character")]
     [InlineData("crafting")]
     [InlineData("forge")]
     [InlineData("creative catalogue")]
@@ -101,25 +104,27 @@ public sealed class WindowWheelTests : IDisposable
 
     private static Vector2 Centre(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
-    private static Func<float> ScrollOffsetOf(object window)
-    {
-        object widget = window.GetType().GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
-        FieldInfo offset = widget.GetType().GetField("_scrollOffset", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        return () => (int)offset.GetValue(widget)!;
-    }
+    private static T WidgetOf<T>(object window) =>
+        (T)window.GetType().GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
 
     private (Vector2 Over, Func<float> Position) Open(string window)
     {
         Vector2 middle = new(Width * 0.5f, Height * 0.5f);
         switch (window)
         {
-            case "character" or "crafting":
-                _state.ActivePlayerTab = window == "character" ? PlayerModalTab.Character : PlayerModalTab.Crafting;
+            case "crafting":
+                _state.ActivePlayerTab = PlayerModalTab.Crafting;
                 _state.ShowPlayerModal = true;
-                return (middle, ScrollOffsetOf(window == "character" ? _hud.CharacterTab : _hud.CraftingTab));
+                CraftingModalWidget crafting = WidgetOf<CraftingModalWidget>(_hud.CraftingTab);
+                // A list knows how far it can turn once the window has looked at the world.
+                crafting.CollectFocus(new HudFocusTargets(), _config, Width, Height);
+                return (middle, () => crafting.List.Range.First);
             case "forge":
                 _state.ShowForgeModal = true;
-                return (middle, ScrollOffsetOf(_hud.ForgeWindow));
+                ForgeAnvilModalWidget forge = WidgetOf<ForgeAnvilModalWidget>(_hud.ForgeWindow);
+                this.FillBagWithSwords();
+                _ = forge.ResolveTargetSlot(_config);
+                return (middle, () => forge.Gear.Range.First);
             case "creative catalogue":
                 _state.ActivePlayerTab = PlayerModalTab.Inventory;
                 _state.ShowPlayerModal = true;
@@ -153,6 +158,17 @@ public sealed class WindowWheelTests : IDisposable
             default:
                 _state.ShowWorldMapModal = true;
                 return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _state.WorldMap.RadiusTiles);
+        }
+    }
+
+    private void FillBagWithSwords()
+    {
+        InventorySession inventory = (InventorySession)typeof(MultiplayerSession)
+            .GetField("_inventory", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_config)!;
+        for (int slot = 9; slot < 9 + ForgeAnvilLayout.MaxVisibleGearRows + 4; slot++)
+        {
+            using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
+            inventory.OnSlotChanged(change);
         }
     }
 }

@@ -51,12 +51,12 @@ public sealed class WorldJourneyTests
     [Fact]
     public async Task Journey_WhenTheTargetThrowsWhileThePlayerEnters_LeavesThePlayerWhereTheyWere()
     {
-        FaultyTime time = new();
+        ManualClock time = new();
         WorldDirectory directory = Create(overworldTime: time);
         CharacterRecord traveller = Record(Guid.NewGuid(), "Traveller", "skyhaven");
         directory.TryEnterWorld(Conn, traveller).Status.Should().Be(OpStatus.Ok);
         long writes = directory.GetCharacterSaveStamp(traveller.Id);
-        time.Fails = true;
+        time.Reading = static () => throw new InvalidOperationException("the world cannot take anyone");
 
         WorldTransferOutcome outcome = await directory.SubmitAdminWorldTransferAsync(Conn, "overworld");
 
@@ -154,15 +154,7 @@ public sealed class WorldJourneyTests
         {
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
-            Time = template.WorldId == "overworld" && overworldTime is not null ? overworldTime : TimeProvider.System,
+            Time = template.WorldId == "overworld" && overworldTime is not null ? overworldTime : new ManualClock(),
         });
-    }
-
-    private sealed class FaultyTime : TimeProvider
-    {
-        public bool Fails { get; set; }
-
-        public override DateTimeOffset GetUtcNow() =>
-            this.Fails ? throw new InvalidOperationException("the world cannot take anyone") : base.GetUtcNow();
     }
 }

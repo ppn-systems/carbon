@@ -15,9 +15,9 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -63,7 +63,7 @@ public sealed class MealEffectWorldTests
             100f,
             0,
             InventoryBinaryCodec.Serialize(bag),
-            DateTimeOffset.UtcNow,
+            ManualClock.DefaultStart,
             NeedsFood: 20f,
             StatusEffects: "v1;unsaddled:30000:1:1");
         world.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);

@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
@@ -91,7 +92,7 @@ public sealed partial class ServerJoinSceneTests
         byte[] bytes = new byte[32];
         bytes[0] = 7;
         Bytes32 token = new(bytes);
-        _accounts.Save(new RememberedAccount(name, "127.0.0.1", 57207, token, DateTimeOffset.UtcNow.AddDays(7)));
+        _accounts.Save(new RememberedAccount(name, "127.0.0.1", 57207, token, ManualClock.DefaultStart.AddDays(7)));
         return token;
     }
 

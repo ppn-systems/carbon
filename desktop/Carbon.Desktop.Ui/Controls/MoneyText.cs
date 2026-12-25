@@ -45,6 +45,17 @@ internal static class MoneyText
             Color(diamond, affordable));
     }
 
+    /// <summary>Keeps the sign for after a text pass that writes the price.</summary>
+    public static void QueueSign(UiGlyphQueue signs, NineSliceUiSkin skin, Vector2 leftMiddle, bool diamond, bool affordable = true)
+    {
+        ArgumentNullException.ThrowIfNull(signs);
+        ArgumentNullException.ThrowIfNull(skin);
+        signs.Add(
+            diamond ? UiPixelGlyph.Diamond : UiPixelGlyph.Coin,
+            new Vector2(leftMiddle.X + (UiPixelGlyphs.Side(skin.PixelScale) * 0.5f), leftMiddle.Y),
+            Color(diamond, affordable));
+    }
+
     /// <summary>Draws the number right of the sign in a text pass.</summary>
     public static void DrawText(
         SpriteBatch spriteBatch,

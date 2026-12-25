@@ -60,7 +60,7 @@ internal sealed class PetWorldFixture
         }
 
         _creatures = _creatures with { Pets = PetRules.LoadFromJson(pets, _creatures.Catalog) };
-        this.Time = new AdjustableTime();
+        this.Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
         this.Sink = new RecordingOutboundSink();
         this.World = TestWorld.Create(this.Sink, d => d with
         {
@@ -89,7 +89,7 @@ internal sealed class PetWorldFixture
 
     public GameEconomy Economy { get; }
 
-    public AdjustableTime Time { get; }
+    public ManualClock Time { get; }
 
     public RecordingOutboundSink Sink { get; }
 
@@ -230,13 +230,6 @@ internal sealed class PetWorldFixture
         this.Step(1);
         this.Hero.IsGodMode = true;
         return saved!;
-    }
-
-    public sealed class AdjustableTime : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
     }
 
     private sealed class CountingObserver : IWorldLifecycleObserver

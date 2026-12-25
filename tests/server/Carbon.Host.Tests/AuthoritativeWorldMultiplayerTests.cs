@@ -69,7 +69,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Vector2 position = world.DefaultSpawnWorldPosition + (new Vector2(offsetTilesX, offsetTilesY) * 32f);
-            CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Newcomer", 1, default, position.X, position.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+            CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Newcomer", 1, default, position.X, position.Y, 100f, 100f, 0, [], ManualClock.DefaultStart);
             world.TryEnterWorld(connectionId: 77UL, hero).Status.Should().Be(OpStatus.Ok);
 
             // One second at 30 Hz: the entry scan must populate the heartland immediately, not after spawn intervals.
@@ -112,7 +112,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
-            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DateTimeOffset now = ManualClock.DefaultStart;
             InventoryContainer builderBag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(builderBag);
             CharacterRecord charA = new(
@@ -262,7 +262,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             _ = PlayerInventoryLayout.TryAddBagItem(seededBag, new ItemSlot(TestItemIds.IronIngot, 4), 99); // the iron sword forges with iron ingots
             byte[] bagBytes = InventoryBinaryCodec.Serialize(seededBag);
 
-            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DateTimeOffset now = ManualClock.DefaultStart;
             CharacterRecord scout = new(
                 Guid.NewGuid(),
                 Guid.NewGuid(),
@@ -477,7 +477,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             seeded.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 50));
             seeded.SetSlot(13, new ItemSlot(TestItemIds.IronIngot, 50)); // tier-2 forge ingot
 
-            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DateTimeOffset now = ManualClock.DefaultStart;
             CharacterRecord hero = new(
                 Guid.NewGuid(),
                 Guid.NewGuid(),
@@ -575,7 +575,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             CharacterRecord Make(string name) => new(
                 Guid.NewGuid(), Guid.NewGuid(), name, 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0,
-                bytes, DateTimeOffset.UtcNow, Gold: 5_000);
+                bytes, ManualClock.DefaultStart, Gold: 5_000);
 
             EnterWorldOutcome smith = world.TryEnterWorld(connectionId: 801UL, Make("Smith"));
             world.TryEnterWorld(connectionId: 802UL, Make("Watcher")).Status.Should().Be(OpStatus.Ok);
@@ -642,7 +642,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             CharacterRecord Make(string name) => new(
                 Guid.NewGuid(), Guid.NewGuid(), name, 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0,
-                bytes, DateTimeOffset.UtcNow, Gold: 5_000);
+                bytes, ManualClock.DefaultStart, Gold: 5_000);
 
             EnterWorldOutcome smith = world.TryEnterWorld(connectionId: 801UL, Make("Smith"));
             world.TryEnterWorld(connectionId: 802UL, Make("Watcher")).Status.Should().Be(OpStatus.Ok);
@@ -705,7 +705,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             scoutInv.SetSlot(13, new ItemSlot(ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId("copper_ingot"), 10)); // tier-1 forge ingot
             byte[] rangerBytes = InventoryBinaryCodec.Serialize(scoutInv);
 
-            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DateTimeOffset now = ManualClock.DefaultStart;
             ulong hunterConn = 0UL;
             float hunterX = 0f;
             float hunterY = 0f;
@@ -995,7 +995,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
-            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DateTimeOffset now = ManualClock.DefaultStart;
             Guid accountId = Guid.NewGuid();
             AccountRecord account = new(accountId, "tester", "TESTER", new PasswordVerifier(string.Empty), now, false);
             (await accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
@@ -1131,7 +1131,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
             CharacterRecord template = new(
-                Guid.NewGuid(), Guid.NewGuid(), "Hunter", 1, default, 0f, 0f, 100f, 100f, 2, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow);
+                Guid.NewGuid(), Guid.NewGuid(), "Hunter", 1, default, 0f, 0f, 100f, 100f, 2, InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart);
 
             // Probe wilderness chunks until a monster backed by a loot table enters AoI.
             EntitySpawnSnapshot? mob = null;
@@ -1217,7 +1217,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
             CharacterRecord template = new(
-                Guid.NewGuid(), Guid.NewGuid(), "Hunter", 1, default, 0f, 0f, 30f, 100f, 2, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow);
+                Guid.NewGuid(), Guid.NewGuid(), "Hunter", 1, default, 0f, 0f, 30f, 100f, 2, InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart);
 
             EntitySpawnSnapshot? mob = null;
             for (int probeX = 1; probeX <= 12 && mob is null; probeX++)
@@ -1298,7 +1298,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
             CharacterRecord template = new(
-                Guid.NewGuid(), Guid.NewGuid(), "Striker", 1, default, 0f, 0f, 100f, 100f, 2, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow);
+                Guid.NewGuid(), Guid.NewGuid(), "Striker", 1, default, 0f, 0f, 100f, 100f, 2, InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart);
 
             EntitySpawnSnapshot? mob = null;
             for (int probeX = 1; probeX <= 12 && mob is null; probeX++)
@@ -1367,7 +1367,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(), Guid.NewGuid(), "Glutton", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, SelectedHotbarSlot: 0, InventoryBlob: InventoryBinaryCodec.Serialize(inv),
-                UpdatedAtUtc: DateTimeOffset.UtcNow);
+                UpdatedAtUtc: ManualClock.DefaultStart);
             world.TryEnterWorld(connectionId: 700UL, hero).Status.Should().Be(OpStatus.Ok);
 
             world.StepFixedTick();
@@ -1421,7 +1421,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             CharacterRecord hero = new(
                 Guid.NewGuid(), Guid.NewGuid(), "Faster", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
-                100f, 100f, 0, [], DateTimeOffset.UtcNow);
+                100f, 100f, 0, [], ManualClock.DefaultStart);
             EnterWorldOutcome enter = world.TryEnterWorld(connectionId: 701UL, hero);
             enter.Status.Should().Be(OpStatus.Ok);
 
@@ -1473,7 +1473,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
             Guid accountId = Guid.NewGuid();
-            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DateTimeOffset now = ManualClock.DefaultStart;
             (await accounts.TryCreateAsync(new AccountRecord(accountId, "hungry", "HUNGRY", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
 
             RecordingOutboundSink sink = new();
@@ -1561,7 +1561,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             CharacterRecord hero = new(
                 Guid.NewGuid(), Guid.NewGuid(), "Hoarder", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
-                100f, 100f, 0, InventoryBinaryCodec.Serialize(inv), DateTimeOffset.UtcNow);
+                100f, 100f, 0, InventoryBinaryCodec.Serialize(inv), ManualClock.DefaultStart);
             world.TryEnterWorld(920UL, hero).Status.Should().Be(OpStatus.Ok);
 
             StepTicks(world, 30);
@@ -1616,7 +1616,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(), Guid.NewGuid(), "Cook", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, SelectedHotbarSlot: 1, InventoryBlob: InventoryBinaryCodec.Serialize(inv),
-                UpdatedAtUtc: DateTimeOffset.UtcNow, Gold: 100);
+                UpdatedAtUtc: ManualClock.DefaultStart, Gold: 100);
             EnterWorldOutcome enter = world.TryEnterWorld(930UL, cook);
             enter.Status.Should().Be(OpStatus.Ok);
 
@@ -1688,7 +1688,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Guid accountId = Guid.NewGuid();
-            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
 
             // Starter loadout: a tier-1 axe in hotbar slot 0 (beds need tier 1 to build), plus logs and planks.
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -1698,7 +1698,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             CharacterRecord sleeper = new(
                 Guid.NewGuid(), accountId, "Sleeper", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
-                100f, 100f, 0, InventoryBinaryCodec.Serialize(inv), DateTimeOffset.UtcNow, NeedsRest: 50f);
+                100f, 100f, 0, InventoryBinaryCodec.Serialize(inv), ManualClock.DefaultStart, NeedsRest: 50f);
             (await characters.TryCreateAsync(sleeper).ConfigureAwait(true)).Should().BeTrue();
             EnterWorldOutcome enter = world.TryEnterWorld(940UL, sleeper);
             enter.Status.Should().Be(OpStatus.Ok);
@@ -1817,7 +1817,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
-            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DateTimeOffset now = ManualClock.DefaultStart;
             Guid accountId = Guid.NewGuid();
             (await accounts.TryCreateAsync(new AccountRecord(accountId, "merchant", "MERCHANT", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
 
@@ -1914,7 +1914,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 5000f,
                 2,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow);
+                ManualClock.DefaultStart);
 
             EntitySpawnSnapshot? mob = null;
             for (int probeX = 1; probeX <= 6 && mob is null; probeX++)
@@ -2006,7 +2006,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             CharacterRecord smith = new(
                 Guid.NewGuid(), Guid.NewGuid(), "Smith", (ushort)copper!.UnlockLevel, default,
                 (fx + 0.5f) * 32f, (fy + 0.5f) * 32f,
-                100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow, Gold: 100);
+                100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart, Gold: 100);
             world.TryEnterWorld(990UL, smith).Status.Should().Be(OpStatus.Ok);
             StepTicks(world, 12); // builds village and spawns the smithy blacksmith beside the forge
 
