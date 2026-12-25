@@ -16,7 +16,7 @@ internal sealed class ItemCardLayout
     public const float SidePad = 12f;
     public const float Well = 48f;
     public const float IconSide = 40f;
-    public const float StatHeight = 20f;
+    public const float RowHeight = 20f;
     public const float DeltaWidth = 56f;
     public const float RuleHeight = 17f;
     public const float LineGap = 4f;
@@ -75,7 +75,7 @@ internal sealed class ItemCardLayout
             y += row.Kind switch
             {
                 ItemCardRowKind.Rule => RuleHeight,
-                ItemCardRowKind.Stat => StatHeight,
+                ItemCardRowKind.Stat => RowHeight,
                 ItemCardRowKind.Note => Wrapped(font, row.Text, UiMetrics.CaptionScale),
                 ItemCardRowKind.Text or _ => Wrapped(font, row.Text, UiMetrics.BodyScale),
             };

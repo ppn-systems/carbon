@@ -43,7 +43,7 @@ internal static class ItemCardPainter
                     spriteBatch,
                     skin,
                     row.Sign > 0 ? UiPixelGlyph.ArrowUp : UiPixelGlyph.ArrowDown,
-                    new Vector2(box.Right - ItemCardLayout.SidePad - ItemCardLayout.DeltaWidth + 14f, top + (ItemCardLayout.StatHeight * 0.5f)),
+                    new Vector2(box.Right - ItemCardLayout.SidePad - ItemCardLayout.DeltaWidth + 14f, top + (ItemCardLayout.RowHeight * 0.5f)),
                     (row.Better ? s_better : s_worse).WithAlphaFactor(alpha));
             }
         }
@@ -109,7 +109,7 @@ internal static class ItemCardPainter
                     spriteBatch.DrawOutlinedString(font, row.Text, new Vector2(left, top), in wrap, row.Color.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
                     break;
                 case ItemCardRowKind.Stat:
-                    float y = MathF.Floor(top + ((ItemCardLayout.StatHeight - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
+                    float y = MathF.Floor(top + ((ItemCardLayout.RowHeight - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
                     spriteBatch.DrawOutlinedString(font, row.Text, new Vector2(left, y), UiPalette.TextMuted.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
                     float width = fonts.Numeric.MeasureString(row.Value, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
                     spriteBatch.DrawOutlinedString(
