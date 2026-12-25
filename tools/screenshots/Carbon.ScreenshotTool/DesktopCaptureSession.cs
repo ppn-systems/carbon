@@ -92,6 +92,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly bool _reduceMotion = Environment.GetEnvironmentVariable("CARBON_CAPTURE_REDUCE_MOTION") == "1";
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
         private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
+        private readonly ActCaptureDriver _act = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_ACT"));
         private Func<string?>? _missing;
         private readonly VoyageCaptureDriver _voyage = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_VOYAGE"));
         private readonly FishingCaptureDriver _fishing = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_FISHING"));
@@ -111,6 +112,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
             _sample.Update(frame);
             _cast.Update(frame);
+            _act.Update(frame);
             _arrivals.Update(frame);
             _voyage.Update(frame);
             _fishing.Update(frame);
@@ -169,6 +171,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _notices.IsCaptureWaiting(frame) ||
                 _travel.IsCaptureWaiting(frame) ||
                 _cast.IsCaptureWaiting(frame) ||
+                _act.IsCaptureWaiting(frame) ||
                 _arrivals.IsCaptureWaiting ||
                 _voyage.IsCaptureWaiting(frame) ||
                 _fishing.IsCaptureWaiting(frame) ||
@@ -179,6 +182,6 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         private string? Missing() =>
             SceneCheck.Missing(options, hud.State, session, hud.HasOpenChatOffer) ??
-            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _travel.Failure ?? _sample.Failure ?? _cast.Failure ?? _voyage.Failure ?? _fishing.Failure;
+            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _travel.Failure ?? _sample.Failure ?? _cast.Failure ?? _act.Failure ?? _voyage.Failure ?? _fishing.Failure;
     }
 }

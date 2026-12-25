@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 
@@ -76,6 +77,11 @@ internal sealed class ActorVoices
         actor.Boss = entity.Rank == MonsterRank.Boss;
         actor.Phase = entity.Attack.Phase;
         actor.Swing = entity.AttackAnimRemaining;
+        // An act sounds when it lands, a swing as it starts (ADR-135).
+        float landsAt = entity.AttackAnimDuration * (1f - ActPicture.ContactFraction(entity.ActiveActionKind));
+        bool heard = ActPicture.IsAct(entity.ActiveActionKind)
+            ? swingBefore > landsAt && entity.AttackAnimRemaining <= landsAt && entity.AttackAnimRemaining > 0f && !ActorGait.IsDrawnWalking(entity.Velocity)
+            : entity.AttackAnimRemaining > swingBefore;
         actor.SeenFrame = _frame;
         if (!known)
         {
@@ -84,8 +90,8 @@ internal sealed class ActorVoices
 
         if (entity.Kind == EntityKind.Player)
         {
-            // Skills, meals and building are heard through their own effects or not at all: only weapon swings here.
-            if (entity.AttackAnimRemaining > swingBefore && _now >= actor.ReadyAt &&
+            // Skills and meals are heard through their own effects or not at all: only weapon swings and the hammer here.
+            if (heard && _now >= actor.ReadyAt &&
                 WorldSoundCues.OtherSwingCue(entity.ActiveActionKind) is { } swing)
             {
                 actor.Voice = _audio.Start(swing, entity.Position);
