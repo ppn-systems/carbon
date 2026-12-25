@@ -14,8 +14,6 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 /// <summary>Guild war results and renown in SQL (ADR-097 D9, table <c>guild_war_results</c>).</summary>
 public sealed class SqlGuildWarStore : IGuildWarStore
 {
-    private readonly SqlDatabase _database;
-
     private const string LoadSql = """
         SELECT war_id, first_guild_id, second_guild_id, ended_at_ms, first_score, second_score, first_renown, second_renown
         FROM guild_war_results
@@ -29,6 +27,8 @@ public sealed class SqlGuildWarStore : IGuildWarStore
         """;
 
     private const string RenownSql = "UPDATE guilds SET renown = renown + @renown WHERE guild_id = @guild;";
+
+    private readonly SqlDatabase _database;
 
     /// <summary>Initializes a new instance of the <see cref="SqlGuildWarStore"/> class.</summary>
     /// <param name="database">The database the store runs on.</param>

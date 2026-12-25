@@ -12,8 +12,6 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 /// <summary>Achievement progress in SQL (ADR-108 D7, table <c>character_achievements</c>).</summary>
 public sealed class SqlAchievementStore : IAchievementStore
 {
-    private readonly SqlDatabase _database;
-
     private const string LoadSql = "SELECT counters, earned, title_id FROM character_achievements WHERE character_id = @character;";
 
     private const string UpsertSql = """
@@ -22,6 +20,8 @@ public sealed class SqlAchievementStore : IAchievementStore
         ON CONFLICT (character_id)
         DO UPDATE SET counters = excluded.counters, earned = excluded.earned, title_id = excluded.title_id;
         """;
+
+    private readonly SqlDatabase _database;
 
     /// <summary>Initializes a new instance of the <see cref="SqlAchievementStore"/> class.</summary>
     /// <param name="database">The database the store runs on.</param>
