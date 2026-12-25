@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 namespace Carbon.Maps.Farming;
 
 /// <summary>Native-AOT source-generated JSON metadata for the farming documents.</summary>
-[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
+[JsonSourceGenerationOptions(RespectNullableAnnotations = true, PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(FarmingDocument))]
 [JsonSerializable(typeof(FarmingOddsDocument))]
 internal sealed partial class FarmingJsonContext : JsonSerializerContext;

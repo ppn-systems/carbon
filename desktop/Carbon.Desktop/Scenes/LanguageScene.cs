@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -27,13 +28,16 @@ internal sealed class LanguageScene : MenuScene
 {
     private const int VisibleRows = 6;
     private const float RowPitch = 52f;
+    private const float RowHeight = 44f;
     private const float ListWidth = 520f;
 
     private readonly Func<GameScene> _returnFactory;
     private readonly UiSettings _settings;
     private readonly bool _isFirstStart;
     private readonly List<LocaleInfo> _filtered = [];
-    private readonly List<MenuButton> _rowButtons = [];
+    private readonly ScrollRange _rows = new();
+    private readonly UiScrollBar _scrollBar = new();
+    private readonly MenuRowPointer _rowPointer = new();
     private readonly MenuTextField _searchField = new(
         string.Empty,
         GameText.Get("menu.language.search_hint"),
@@ -47,7 +51,9 @@ internal sealed class LanguageScene : MenuScene
 
     private int _selectedIndex;
     private Focus _focus = Focus.List;
-    private int _scrollOffset;
+    private UiRowList _list;
+    private RectangleF _scrollTrack;
+    private Vector2 _pointer;
     private string _lastQuery = string.Empty;
 
     private enum Focus
@@ -63,11 +69,6 @@ internal sealed class LanguageScene : MenuScene
         _returnFactory = returnFactory ?? (() => new StartScene(this.Flow));
         _settings = settings ?? UiSettings.LoadOrDefault();
         _isFirstStart = isFirstStart;
-        for (int i = 0; i < VisibleRows; i++)
-        {
-            _rowButtons.Add(new MenuButton(string.Empty));
-        }
-
         this.RebuildFilteredList();
     }
 
@@ -100,11 +101,6 @@ internal sealed class LanguageScene : MenuScene
     {
         base.Enter(context);
         this.AttachSounds(_doneButton);
-        foreach (MenuButton row in _rowButtons)
-        {
-            this.AttachSounds(row);
-        }
-
         this.RebuildFilteredList();
         _searchField.IsFocused = false;
         _focus = Focus.List;
@@ -121,21 +117,9 @@ internal sealed class LanguageScene : MenuScene
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
         float startY = bandTop + 18f;
 
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _filtered.Count - _scrollOffset));
-        for (int i = 0; i < VisibleRows; i++)
-        {
-            if (i < visibleCount)
-            {
-                int idx = _scrollOffset + i;
-                bool active = string.Equals(_filtered[idx].Code, GameText.Current.Language, StringComparison.Ordinal);
-                _rowButtons[i].Bounds = new RectangleF(listX, startY + (i * RowPitch), ListWidth, RowPitch - 8f);
-                _rowButtons[i].IsSelected = active;
-            }
-            else
-            {
-                _rowButtons[i].Bounds = default;
-            }
-        }
+        float listHeight = (VisibleRows * RowPitch) - (RowPitch - RowHeight);
+        _list = new UiRowList(new RectangleF(listX, startY, ListWidth, listHeight), RowHeight, RowPitch, _rows);
+        _scrollTrack = new RectangleF(listX + ListWidth + 10f, startY, UiScrollBar.Width, listHeight);
 
         float doneW = 240f;
         float doneY = bandBottom + 28f;
@@ -151,6 +135,7 @@ internal sealed class LanguageScene : MenuScene
         bool leftDown = mouse.IsButtonDown(MouseButton.Left);
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
         Vector2 mousePos = this.PointerPosition(in mouse);
+        _pointer = mousePos;
 
         bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
         _doneButton.IsFocused = _focus == Focus.Done;
@@ -178,9 +163,9 @@ internal sealed class LanguageScene : MenuScene
             this.RebuildFilteredList();
         }
 
-        if (_filtered.Count > VisibleRows && Math.Abs(mouse.ScrollDelta.Y) > 0.01f)
+        if (Math.Abs(mouse.ScrollDelta.Y) > 0.01f)
         {
-            _scrollOffset = MenuListScrollbar.StepWheel(mouse.ScrollDelta.Y, _filtered.Count, VisibleRows, _scrollOffset);
+            _ = _rows.Step(mouse.ScrollDelta.Y > 0f ? -1 : 1);
         }
 
         if (_filtered.Count > 0)
@@ -197,17 +182,13 @@ internal sealed class LanguageScene : MenuScene
             }
         }
 
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _filtered.Count - _scrollOffset));
-        for (int i = 0; i < visibleCount; i++)
+        bool barUsedPointer = _scrollBar.HandlePointer(in _scrollTrack, _rows, mousePos, leftPressed, leftDown);
+        int clicked = _rowPointer.Update(_list, mousePos, leftPressed && !barUsedPointer, this.Flow.Audio);
+        if (clicked >= 0)
         {
-            int idx = _scrollOffset + i;
-            _rowButtons[i].IsFocused = _focus == Focus.List && idx == _selectedIndex;
-            if (_rowButtons[i].Update(mousePos, leftDown, leftPressed, dt))
-            {
-                _selectedIndex = idx;
-                this.SelectLocale(_filtered[idx]);
-                return;
-            }
+            _selectedIndex = clicked;
+            this.SelectLocale(_filtered[clicked]);
+            return;
         }
 
         if (_filtered.Count > 0 && enter)
@@ -274,12 +255,13 @@ internal sealed class LanguageScene : MenuScene
     protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         _searchField.DrawSkin(spriteBatch, skin);
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _filtered.Count - _scrollOffset));
-        for (int i = 0; i < visibleCount; i++)
+        for (int i = _rows.First; i < _rows.First + _list.Drawn; i++)
         {
-            _rowButtons[i].DrawSkin(spriteBatch, skin);
+            _ = _list.TryGetRect(i, out RectangleF row);
+            UiRow.Draw(spriteBatch, skin, in row, hover: i == _rowPointer.Hovered, chosen: this.IsActive(_filtered[i]));
         }
 
+        _scrollBar.Draw(spriteBatch, skin, in _scrollTrack, _rows, _pointer);
         _doneButton.DrawSkin(spriteBatch, skin);
     }
 
@@ -287,14 +269,17 @@ internal sealed class LanguageScene : MenuScene
     protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
     {
         _searchField.DrawCursorGeometry(geometry, font);
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _filtered.Count - _scrollOffset));
-        for (int i = 0; i < visibleCount; i++)
+        for (int i = _rows.First; i < _rows.First + _list.Drawn; i++)
         {
-            MenuButton row = _rowButtons[i];
-            row.DrawOverlay(geometry);
-            if (string.Equals(_filtered[_scrollOffset + i].Code, GameText.Current.Language, StringComparison.Ordinal))
+            _ = _list.TryGetRect(i, out RectangleF row);
+            if (this.IsActive(_filtered[i]))
             {
-                MenuIcons.DrawCheck(geometry, new Vector2(row.Bounds.X + 24f, row.Bounds.Y + (row.Bounds.Height * 0.5f)), UiPalette.BorderActive);
+                MenuIcons.DrawCheck(geometry, new Vector2(row.X + 24f, row.Y + (row.Height * 0.5f)), UiPalette.BorderActive);
+            }
+
+            if (_focus == Focus.List && i == _selectedIndex)
+            {
+                MenuButton.DrawFocusRing(geometry, in row, this.Elapsed);
             }
         }
 
@@ -306,14 +291,11 @@ internal sealed class LanguageScene : MenuScene
     {
         _searchField.DrawText(spriteBatch, font);
         ColorRgba black = UiPalette.TextOutline;
-        int visibleCount = Math.Min(VisibleRows, Math.Max(0, _filtered.Count - _scrollOffset));
-        for (int i = 0; i < visibleCount; i++)
+        for (int i = _rows.First; i < _rows.First + _list.Drawn; i++)
         {
-            int idx = _scrollOffset + i;
-            LocaleInfo locale = _filtered[idx];
-            RectangleF b = _rowButtons[i].Bounds;
-            bool active = string.Equals(locale.Code, GameText.Current.Language, StringComparison.Ordinal);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, locale.NativeName, in b, active ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
+            _ = _list.TryGetRect(i, out RectangleF row);
+            ColorRgba color = this.IsActive(_filtered[i]) ? UiPalette.TextWarm : UiPalette.TextPrimary;
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, _filtered[i].NativeName, in row, color, black, 1f);
         }
 
         RectangleF noteRect = new(0f, this.BandBottom(this.CanvasHeight) + 4f, this.CanvasWidth, 22f);
@@ -353,10 +335,18 @@ internal sealed class LanguageScene : MenuScene
             }
         }
 
-        _scrollOffset = 0;
+        _rows.Resize(_filtered.Count, VisibleRows);
+        _ = _rows.MoveTo(0);
         this.EnsureSelectedVisible();
     }
 
-    private void EnsureSelectedVisible() =>
-        _scrollOffset = MenuListScrollbar.EnsureVisible(_selectedIndex, _filtered.Count, VisibleRows, _scrollOffset);
+    private bool IsActive(LocaleInfo locale) => string.Equals(locale.Code, GameText.Current.Language, StringComparison.Ordinal);
+
+    private void EnsureSelectedVisible()
+    {
+        if (_selectedIndex < _filtered.Count)
+        {
+            _ = _rows.Reveal(_selectedIndex);
+        }
+    }
 }

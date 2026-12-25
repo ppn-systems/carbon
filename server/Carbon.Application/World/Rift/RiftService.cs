@@ -5,7 +5,6 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Economy;
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Arenas;
@@ -35,6 +34,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Microsoft.Extensions.Logging;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Rift;
 
@@ -44,8 +44,6 @@ namespace Carbon.Application.World.Rift;
 /// </summary>
 internal sealed class RiftService
 {
-    private const int RiftBreakSeconds = 3;
-
     private readonly RiftRun?[] _riftRuns = new RiftRun?[RiftArenaLayout.ZoneCount];
     private readonly RiftPayouts _payouts;
     private readonly RiftItemRewards _rewards;
@@ -58,7 +56,7 @@ internal sealed class RiftService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly NpcCatalog _npcs;
     private readonly StatusEffectService _statusEffects;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -72,7 +70,7 @@ internal sealed class RiftService
     private readonly ICharacterChanges _characters;
     private readonly IBagLocks _bags;
     private readonly IPlayerFates _fates;
-    private readonly ISystemNotices _notices;
+    private readonly WorldChatService _notices;
 
     public RiftService(
         Lock gate,
@@ -81,7 +79,7 @@ internal sealed class RiftService
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         NpcCatalog npcs,
         StatusEffectService statusEffects,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         TimeProvider time,
@@ -96,7 +94,7 @@ internal sealed class RiftService
         ICharacterChanges characters,
         IBagLocks bags,
         IPlayerFates fates,
-        ISystemNotices notices,
+        WorldChatService notices,
         RiftPayouts payouts,
         RiftItemRewards rewards,
         IPlayerDeeds deeds)
@@ -114,7 +112,7 @@ internal sealed class RiftService
         _actorsByNetworkId = actorsByNetworkId;
         _npcs = npcs;
         _statusEffects = statusEffects;
-        _economy = economy;
+        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _time = time;
@@ -140,7 +138,7 @@ internal sealed class RiftService
         {
             lock (_gate)
             {
-                return _economy()?.Rift;
+                return _tables.Economy?.Rift;
             }
         }
     }
@@ -247,16 +245,14 @@ internal sealed class RiftService
                 member.IsGone |= !here;
             }
 
-            if (run.ActiveCount < RiftRules.MinMembers || _economy()?.Rift is not { } table)
+            if (run.ActiveCount < RiftRules.MinMembers || _tables.Economy?.Rift is not { } table)
             {
                 this.ReadRiftConnectionsLocked(run);
                 this.EndRiftLocked(run, RiftEndReason.Cancelled);
                 return;
             }
 
-            run.IsStarted = true;
-            run.DeadlineTick = _clock.CurrentTick + ((ulong)table.RunSeconds * _tickRate);
-            run.NextRoomTick = _clock.CurrentTick;
+            run.Begin(_clock.CurrentTick, table.RunSeconds, _tickRate);
         }
     }
 
@@ -318,8 +314,8 @@ internal sealed class RiftService
         }
 
         member.IsGone = true;
-        member.GoneReason = RiftEndReason.Left;
-        this.QueueRiftEndLocked(run!, member, RiftEndReason.Left, reward: default);
+        member.GoneReason = run!.Stage == RiftStage.Farewell ? RiftEndReason.Completed : RiftEndReason.Left;
+        this.QueueRiftEndLocked(run, member, member.GoneReason, member.Reward);
         if (run!.ActiveCount == 0)
         {
             this.FreeRiftZoneLocked(run);
@@ -330,7 +326,7 @@ internal sealed class RiftService
     public void DieInRiftLocked(PlayerState victim)
     {
         RiftMember? member = this.FindRiftMemberLocked(victim.SourceCharacter.Id, out RiftRun? run);
-        if (member is null || !run!.IsStarted || member.IsLeaving || _economy()?.Rift is not { } table)
+        if (member is null || !run!.IsStarted || run.Stage == RiftStage.Farewell || member.IsLeaving || _tables.Economy?.Rift is not { } table)
         {
             HealthComponent hp = _simulation.Entities.GetHealth(victim.Entity);
             _simulation.Entities.SetHealth(victim.Entity, new HealthComponent(hp.Max, hp.Max));
@@ -340,8 +336,7 @@ internal sealed class RiftService
         }
 
         member.RespawnTick = _clock.CurrentTick + ((ulong)table.RespawnSeconds * _tickRate);
-        ulong penalty = (ulong)table.DeathPenaltySeconds * _tickRate;
-        run.DeadlineTick = run.DeadlineTick > _clock.CurrentTick + penalty ? run.DeadlineTick - penalty : _clock.CurrentTick;
+        run.Penalize((ulong)table.DeathPenaltySeconds * _tickRate, _clock.CurrentTick);
         this.LayDownLocked(victim);
     }
 
@@ -505,12 +500,13 @@ internal sealed class RiftService
 
     private void StepRiftRunLocked(RiftRun run, bool second)
     {
-        if (_economy()?.Rift is not { } table)
+        if (_tables.Economy?.Rift is not { } table)
         {
             return;
         }
 
         this.ReadRiftConnectionsLocked(run);
+        bool won = run.Stage == RiftStage.Farewell;
         foreach (RiftMember member in run.Members)
         {
             if (member.IsGone)
@@ -531,15 +527,15 @@ internal sealed class RiftService
 
             if (member.IsLeaving)
             {
-                this.RemoveRiftMemberLocked(run, member, RiftEndReason.Left);
+                this.RemoveRiftMemberLocked(run, member, won ? RiftEndReason.Completed : RiftEndReason.Left, member.Reward);
             }
-            else if (member.ConnectionId == 0UL && _clock.CurrentTick - member.AbsentSinceTick > (ulong)table.ReconnectSeconds * _tickRate)
+            else if (!won && member.ConnectionId == 0UL && _clock.CurrentTick - member.AbsentSinceTick > (ulong)table.ReconnectSeconds * _tickRate)
             {
                 this.RemoveRiftMemberLocked(run, member, RiftEndReason.Disconnected);
             }
         }
 
-        if (!run.OutlivedParty && _partyShare.Roster is { } roster && !roster.Exists(run.PartyId))
+        if (!won && !run.OutlivedParty && _partyShare.Roster is { } roster && !roster.Exists(run.PartyId))
         {
             if (!roster.TryGetLapse(run.PartyId, out Guid lapsed) || !WasDisconnectedOut(run, lapsed))
             {
@@ -556,7 +552,7 @@ internal sealed class RiftService
             return;
         }
 
-        if (_clock.CurrentTick >= run.DeadlineTick)
+        if (run.IsTimedOut(_clock.CurrentTick))
         {
             this.EndRiftLocked(run, RiftEndReason.TimedOut);
             return;
@@ -565,9 +561,30 @@ internal sealed class RiftService
         bool anyPresent = false;
         foreach (RiftMember member in run.Members)
         {
+            anyPresent |= !member.IsGone && _players.ContainsConnection(member.ConnectionId);
+        }
+
+        // Ahead of the members: on the tick the boss falls, its blast and the floor already hurt nobody.
+        switch (run.Advance(_clock.CurrentTick, anyPresent))
+        {
+            case RiftDue.OpenRoom:
+                this.StartRiftRoomLocked(run, table);
+                break;
+            case RiftDue.Settle:
+                this.CompleteRiftLocked(run, table);
+                break;
+            case RiftDue.SendHome:
+                this.EndRiftLocked(run, RiftEndReason.Completed);
+                return;
+            case RiftDue.Nothing:
+            default:
+                break;
+        }
+
+        foreach (RiftMember member in run.Members)
+        {
             if (!member.IsGone && member.ConnectionId != 0UL && _players.TryGetByConnection(member.ConnectionId, out PlayerState? state))
             {
-                anyPresent = true;
                 this.StepRiftMemberLocked(run, member, state, second);
             }
         }
@@ -580,31 +597,22 @@ internal sealed class RiftService
             this.ClearRiftZoneLocked(run.Zone);
         }
 
-        if (run.NextRoomTick != 0UL)
-        {
-            if (_clock.CurrentTick >= run.NextRoomTick && anyPresent)
-            {
-                this.StartRiftRoomLocked(run, table);
-            }
-        }
-        else if (run.MonstersLeft == 0 && anyPresent)
-        {
-            if (run.Room + 1 >= RiftRules.Rooms)
-            {
-                this.CompleteRiftLocked(run, table);
-                return;
-            }
-
-            run.Room++;
-            run.NextRoomTick = _clock.CurrentTick + ((ulong)RiftBreakSeconds * _tickRate);
-        }
-
         this.PushRiftStatusLocked(run);
     }
 
     private void StepRiftMemberLocked(RiftRun run, RiftMember member, PlayerState state, bool second)
     {
-        if (member.RespawnTick != 0UL)
+        bool won = run.Stage == RiftStage.Farewell;
+        if (won && (state.IsDead || member.RespawnTick != 0UL))
+        {
+            member.RespawnTick = 0UL;
+            member.LastHealth = -1f;
+            if (state.IsDead)
+            {
+                _fates.Respawn(state, teleportToSanctuary: false);
+            }
+        }
+        else if (member.RespawnTick != 0UL)
         {
             if (_clock.CurrentTick >= member.RespawnTick)
             {
@@ -629,7 +637,7 @@ internal sealed class RiftService
             return;
         }
 
-        if (state.IsDead)
+        if (state.IsDead || won)
         {
             member.LastHealth = -1f;
             return;
@@ -749,7 +757,6 @@ internal sealed class RiftService
     private void StartRiftRoomLocked(RiftRun run, RiftTable table)
     {
         this.ClearRiftZoneLocked(run.Zone);
-        run.NextRoomTick = 0UL;
         RiftBandEntry band = table.GetBand(run.Tier);
         int level = RiftRules.LevelOf(run.Tier);
         bool boss = run.Room + 1 >= RiftRules.Rooms;
@@ -794,10 +801,11 @@ internal sealed class RiftService
             speedScale: run.Has(RiftModifier.Swift) ? RiftRules.SwiftSpeed : 1f);
     }
 
-    // ADR-106 D6: each member still in the run when the boss falls is paid, at most the day's limit.
+    // ADR-106 D6: each member still in the run when the boss falls is paid, at most the day's limit. Those who are here
+    // stay seated until the farewell is over.
     private void CompleteRiftLocked(RiftRun run, RiftTable table)
     {
-        int secondsLeft = (int)((run.DeadlineTick - _clock.CurrentTick) / _tickRate);
+        int secondsLeft = (int)(run.TicksLeft(_clock.CurrentTick) / _tickRate);
         long gold = table.GetGold(run.Tier, secondsLeft);
         int day = RiftRules.DayOf(_time.GetUtcNow());
         RiftLedger ledger = this.RiftLedger!;
@@ -831,7 +839,7 @@ internal sealed class RiftService
             RiftClear clear = ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards);
             if (!clear.Paid)
             {
-                _notices.Queue(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
+                _notices.QueueSystemNoticeLocked(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
             }
             else if (!WalletRoom.Fits(state, gold, 0L))
             {
@@ -847,10 +855,8 @@ internal sealed class RiftService
             }
 
             (int shards, int scrolls, bool mailed) = this.GiveItemsLocked(run, member, state, clear);
-            this.RemoveRiftMemberLocked(run, member, RiftEndReason.Completed, new RiftReward((int)Math.Min(paid, int.MaxValue), shards, scrolls, mailed));
+            member.Reward = new RiftReward((int)Math.Min(paid, int.MaxValue), shards, scrolls, mailed);
         }
-
-        this.EndRiftLocked(run, RiftEndReason.Disconnected);
     }
 
     // ADR-120 D1, D2: the paid clear's shards, and the first clear's on top, the day's limit or not.
@@ -885,7 +891,7 @@ internal sealed class RiftService
         {
             if (!member.IsGone)
             {
-                this.RemoveRiftMemberLocked(run, member, reason);
+                this.RemoveRiftMemberLocked(run, member, reason, member.Reward);
             }
         }
 
@@ -903,7 +909,7 @@ internal sealed class RiftService
 
     private RiftStatusSnapshot RiftRunStatusLocked(RiftRun run, int self)
     {
-        ulong left = run.DeadlineTick > _clock.CurrentTick ? run.DeadlineTick - _clock.CurrentTick : 0UL;
+        ulong left = run.TicksLeft(_clock.CurrentTick);
         int down = 0;
         int away = 0;
         for (int i = 0; i < run.Members.Length; i++)
@@ -921,7 +927,7 @@ internal sealed class RiftService
             Level = (byte)RiftRules.LevelOf(run.Tier),
             FirstModifier = run.First,
             SecondModifier = run.Second,
-            Room = (byte)(run.Room + 1),
+            Room = (byte)(run.NamedRoom + 1),
             MonstersLeft = (byte)Math.Min(run.MonstersLeft, byte.MaxValue),
             SecondsLeft = (ushort)Math.Min((left + _tickRate - 1UL) / _tickRate, ushort.MaxValue),
             SelfIndex = (byte)self,

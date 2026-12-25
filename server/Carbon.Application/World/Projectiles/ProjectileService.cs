@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -22,7 +23,7 @@ internal sealed class ProjectileService
     private readonly WorldSimulation _simulation;
     private readonly IWorldPhysics2D _worldPhysics;
     private readonly uint _monsterLayer;
-    private readonly Func<ulong> _allocateNetworkId;
+    private readonly NetworkIds _ids;
     private readonly IProjectileHitHandler _hits;
     private readonly Dictionary<ulong, ProjectileState> _byNetworkId = new();
     private readonly List<(ulong NetworkId, ProjectileState State)> _tickScratch = new(32);
@@ -34,13 +35,13 @@ internal sealed class ProjectileService
         WorldSimulation simulation,
         IWorldPhysics2D worldPhysics,
         uint monsterLayer,
-        Func<ulong> allocateNetworkId,
+        NetworkIds ids,
         IProjectileHitHandler hits)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _worldPhysics = worldPhysics ?? throw new ArgumentNullException(nameof(worldPhysics));
         _monsterLayer = monsterLayer;
-        _allocateNetworkId = allocateNetworkId ?? throw new ArgumentNullException(nameof(allocateNetworkId));
+        _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _hits = hits ?? throw new ArgumentNullException(nameof(hits));
     }
 
@@ -71,7 +72,7 @@ internal sealed class ProjectileService
         uint boutId = 0U,
         Carbon.Progression.Characters.DamageKind damageKind = Carbon.Progression.Characters.DamageKind.Physical)
     {
-        ulong netId = _allocateNetworkId();
+        ulong netId = _ids.Next();
         Entity proj = _simulation.SpawnNetworkEntity(netId, origin, 4f);
         _simulation.Entities.SetCollider(proj, new Collider2D(ColliderKind.Circle, 4f, default, true, WorldLayers.Projectile, 0U));
         _simulation.Entities.SetVelocity(proj, new Velocity2D(velocity.X, velocity.Y, 0f));

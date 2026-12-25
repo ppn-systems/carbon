@@ -28,3 +28,7 @@ Previously, all destroyed props respawned in memory after a hardcoded 30 s, losi
   - Format 5: appends growth stage and tree type per prop state.
   - Format 6: appends planted tree `(tileIndex, treeType)` records (dropped on `GeneratorVersion` migration).
 - **D8 — Wire (`WireProtocol.Version = 7`, no new opcodes)**: `MapChunkDelta` appends `PropGrowthStages` (`[30]`), `PlantedIndices` (`[31]`), and `PlantedTypes` (`[32]`); `MapPropChanged` appends `GrowthStage` (`[5]`). `GeneratorVersion` is unchanged.
+
+## Note (prompt 229)
+
+`props.json` holds the harvest table, chances included, so it is a server-only document now and is not synced. No client code read it; the copy built into `Carbon.Maps` for the shipped defaults remains.

@@ -21,6 +21,7 @@ using Carbon.Items.Crafting;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Streaming;
 using Carbon.Application.World.Quests;
+using Carbon.Application.World.Fishing;
 
 namespace Carbon.Application.World.Inventory;
 
@@ -37,15 +38,15 @@ internal sealed class InventoryCommandService
     private readonly AreaOfInterest _area;
     private readonly OutboundTickBuffer _outbound;
     private readonly IWorldOutboundSink _sink;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
     private readonly IWorldClock _clock;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly WorldCodexCoordinator _codex;
-    private readonly IPowerRewards _power;
+    private readonly CodexDiscoveries _codex;
+    private readonly PowerAwardService _power;
     private readonly IPlayerDeeds _deeds;
-    private readonly ICasts _fishing;
+    private readonly FishingService _fishing;
     private readonly float _tileSize;
     private readonly bool _isArena;
     private readonly ChestService _storage;
@@ -60,15 +61,15 @@ internal sealed class InventoryCommandService
         AreaOfInterest area,
         OutboundTickBuffer outbound,
         IWorldOutboundSink sink,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         CharacterProgressionService progression,
         ICharacterChanges changes,
         IWorldClock clock,
         ChunkWorld2D chunkWorld,
-        WorldCodexCoordinator codex,
-        IPowerRewards power,
+        CodexDiscoveries codex,
+        PowerAwardService power,
         IPlayerDeeds deeds,
-        ICasts fishing,
+        FishingService fishing,
         float tileSize,
         bool isArena,
         ChestService storage)
@@ -81,7 +82,7 @@ internal sealed class InventoryCommandService
         _area = area;
         _outbound = outbound;
         _sink = sink;
-        _itemRules = itemRules;
+        _tables = tables;
         _progression = progression;
         _changes = changes;
         _clock = clock;
@@ -146,7 +147,7 @@ internal sealed class InventoryCommandService
 
                 if (state.Session.SelectedHotbarSlot != slotIndex)
                 {
-                    _fishing.CancelCast(state);
+                    _fishing.CancelCastLocked(state);
                 }
 
                 byte tier = _inventory.ResolveHarvestTier(state.Inventory, slotIndex);
@@ -169,7 +170,7 @@ internal sealed class InventoryCommandService
                 {
                     statsSnap = _updates.BuildStats(state, clearLevelUpPending: false);
                     _updates.SnapshotCooldowns(state, ref cooldownBuffer);
-                    look = EquipmentLook.Of(state, _itemRules().Enchantments);
+                    look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
                     _area.SnapshotNearby(state, ref recipientBuffer);
                     dispatchImmediate = true;
                 }
@@ -218,7 +219,7 @@ internal sealed class InventoryCommandService
         {
             lock (_gate)
             {
-                if (!_itemRules().Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
+                if (!_tables.ItemRules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
                 {
                     return OpStatus.NotFound;
                 }
@@ -398,7 +399,7 @@ internal sealed class InventoryCommandService
                         statsSnap = _updates.BuildStats(state, clearLevelUpPending: false);
                         _updates.SnapshotCooldowns(state, ref cooldownBuffer);
                         hasStats = true;
-                        look = EquipmentLook.Of(state, _itemRules().Enchantments);
+                        look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
                         _area.SnapshotNearby(state, ref recipientBuffer);
                     }
 

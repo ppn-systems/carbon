@@ -8,6 +8,7 @@ using Carbon.Abstractions.Identity;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Progression.Races;
@@ -24,15 +25,15 @@ public sealed class ProfileStatusTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-profile-status-{Guid.NewGuid():N}.db");
     private readonly SqliteConnectionFactory _factory;
-    private readonly SqliteAccountStore _accounts;
-    private readonly SqliteCharacterStore _characters;
+    private readonly SqlAccountStore _accounts;
+    private readonly SqlCharacterStore _characters;
 
     public ProfileStatusTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
         new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
-        _accounts = new SqliteAccountStore(_factory);
-        _characters = new SqliteCharacterStore(_factory);
+        _accounts = new SqlAccountStore(new SqliteDatabase(_factory));
+        _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
     }
 
     public void Dispose()

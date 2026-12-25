@@ -38,8 +38,9 @@ internal sealed class PlayerDamageService
     private readonly CharacterProgressionService _progression;
     private readonly CombatService _combat;
     private readonly DuelService _duels;
-    private readonly PlayerActionService _actions;
+    private readonly EquipmentWearService _wear;
     private readonly StatusEffectService _statusEffects;
+    private readonly MonsterHitStatuses _monsterHits;
     private readonly CreatureSystems _creatures;
     private readonly MonsterCatalog _creatureCatalog;
     private readonly ProjectileService _projectiles;
@@ -59,8 +60,9 @@ internal sealed class PlayerDamageService
         CharacterProgressionService progression,
         CombatService combat,
         DuelService duels,
-        PlayerActionService actions,
+        EquipmentWearService wear,
         StatusEffectService statusEffects,
+        MonsterHitStatuses monsterHits,
         CreatureSystems creatures,
         MonsterCatalog creatureCatalog,
         ProjectileService projectiles,
@@ -76,8 +78,9 @@ internal sealed class PlayerDamageService
         _progression = progression;
         _combat = combat;
         _duels = duels;
-        _actions = actions;
+        _wear = wear;
         _statusEffects = statusEffects;
+        _monsterHits = monsterHits;
         _creatures = creatures;
         _creatureCatalog = creatureCatalog;
         _projectiles = projectiles;
@@ -194,7 +197,7 @@ internal sealed class PlayerDamageService
             _duels.CancelLocked(victim);
             victim.LastCombatDamageTick = _clock.CurrentTick;
             victim.IsStatsDirty = true;
-            _actions.WearArmor(victim, 0.5f);
+            _wear.WearArmor(victim, 0.5f);
             _reactions.Lands(victim);
         }
 
@@ -246,7 +249,7 @@ internal sealed class PlayerDamageService
                 }
 
                 // ADR-036 D8 + ADR-048: proc level scales with monster level, night, and elite rank.
-                _ = _statusEffects.OnMonsterHit(
+                _ = _monsterHits.OnMonsterHit(
                     targetEntity,
                     targetNetId,
                     attackerEntity,

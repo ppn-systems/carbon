@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
 using Carbon.Application.Achievements;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.InMemory;
@@ -15,18 +16,23 @@ using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>A real ledger over an in-memory store, recording what it sends, to attach to a test world (ADR-108).</summary>
+/// <summary>A real ledger and its parts over an in-memory store, recording what it sends, to attach to a test world (ADR-108).</summary>
 internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNoticeService
 {
-    public AchievementProbe(IAchievementStore? store = null, IAchievementHistory? history = null)
+    public AchievementProbe(IAchievementStore? store = null, IAchievementHistory? history = null, IGuildChannel? guild = null)
     {
         this.Store = store ?? new InMemoryAchievementStore();
-        this.Ledger = new AchievementLedger(AchievementCatalog.Embedded, this.Store, this, this, static power => (int)(power / 100UL), history);
+        AchievementBook book = new(AchievementCatalog.Embedded);
+        AchievementAnnouncer announcer = new(this, this, guild);
+        this.Storage = new AchievementStorage(book, announcer, AchievementCatalog.Embedded, this.Store, history);
+        this.Ledger = new AchievementLedger(book, this.Storage, announcer, static power => (int)(power / 100UL));
     }
 
     public IAchievementStore Store { get; }
 
     public AchievementLedger Ledger { get; }
+
+    public AchievementStorage Storage { get; }
 
     public List<(ulong Connection, bool IsReply, AchievementResult Result, string Title, uint[] Counters, string[] Earned)> Statuses { get; } = [];
 
@@ -34,23 +40,36 @@ internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNotice
 
     public List<(ulong Connection, SystemNoticeKind Kind, string[] Args)> Notices { get; } = [];
 
+    /// <summary>Gets everything sent, one line per message, in the order it was sent.</summary>
+    public List<string> Sent { get; } = [];
+
     /// <summary>Saves and returns the stored counter of a character.</summary>
     public async Task<uint> CountAsync(Guid characterId, AchievementCounter counter)
     {
-        await this.Ledger.FlushAsync().ConfigureAwait(false);
+        await this.Storage.FlushAsync().ConfigureAwait(false);
         CharacterAchievementRecord? record = await this.Store.LoadAsync(characterId).ConfigureAwait(false);
         string prefix = counter.ToString() + "=";
         string? pair = record?.Counters.Split(';').FirstOrDefault(p => p.StartsWith(prefix, StringComparison.Ordinal));
         return pair is null ? 0U : uint.Parse(pair.AsSpan(prefix.Length), CultureInfo.InvariantCulture);
     }
 
-    public void SendAchievementStatus(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds) =>
+    public void SendAchievementStatus(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
+    {
         this.Statuses.Add((connectionId, isReply, result, titleId, counters, earnedIds));
+        this.Sent.Add($"status {connectionId} reply={isReply} {result} title={titleId}");
+    }
 
-    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds) =>
+    public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds)
+    {
         this.Titles.Add((connectionIds.ToArray(), replace, names, titleIds));
+        this.Sent.Add($"titles {string.Join(',', connectionIds.ToArray())} replace={replace} {string.Join(',', names)}={string.Join(',', titleIds)}");
+    }
 
-    public void Notify(ulong connectionId, SystemNoticeKind kind, params string[] args) => this.Notices.Add((connectionId, kind, args));
+    public void Notify(ulong connectionId, SystemNoticeKind kind, params string[] args)
+    {
+        this.Notices.Add((connectionId, kind, args));
+        this.Sent.Add($"notice {connectionId} {kind} {string.Join(',', args)}");
+    }
 
     public uint Offer(ulong connectionId, SystemNoticeKind kind, TimeSpan lifetime, Action<bool> answer, params string[] args) =>
         throw new NotSupportedException("Achievements make no offers.");

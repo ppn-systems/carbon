@@ -32,7 +32,7 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 
 ## 3. Mechanics & Constraints
 
-- **Kiting & Steering**: Below `retreatRange` monsters back off at 80% speed using `AiSteering.TryFindOpenDirection` (0°, ±45°, ±90° wall-sliding).
+- **Kiting & Steering**: Below `retreatRange` monsters back off at 80% speed using `OpenDirection.TryFind` (0°, ±45°, ±90° wall-sliding).
 - **Thinking Rate** ([ADR-112](adr/ADR-112-thinking-rate-of-distant-monsters.md)): a monster with no living player within the view radius plus 8 tiles thinks every 4th tick, in turns by entity id, with four ticks of time and timers. It stays on every tick while it has a target or threat, is hurt, returns or marches, and always when it is a boss, a tower, rift or defence monster, or a treasure guard. Pets and village NPCs never slow down.
 - **Melee Surround**: `AiSteering.ComputeSurroundPoint` spreads chasers around the target; ties break by entity id.
 - **Pathing Budget**: `MaxPathSearchesPerTick` (8) and `MaxPathNodesPerSearch` (768) time-slice A* across ticks. A chase searches every 10 ticks and a walk home every 15; a search that finds no path waits twice that, unless the goal has moved more than 4 tiles. A chaser stuck for 35 ticks, and every 35 after, searches at once.

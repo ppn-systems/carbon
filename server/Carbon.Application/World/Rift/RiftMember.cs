@@ -34,5 +34,8 @@ internal sealed class RiftMember(Guid characterId, string name)
     /// <summary>Health after the last rift step, to judge heals; negative when unknown.</summary>
     public float LastHealth { get; set; } = -1f;
 
+    /// <summary>What the won run gave them; told when they go home.</summary>
+    public RiftReward Reward { get; set; }
+
     public RiftStatusSnapshot LastSent { get; set; }
 }

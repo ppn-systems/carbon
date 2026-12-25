@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -9,9 +10,9 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -246,14 +247,16 @@ public sealed class CharacterPersistenceTests
 
     private sealed class Harness
     {
-        private ulong _nextNetworkId = 600UL;
+        private readonly NetworkIds _ids = new(600UL);
 
         public Harness()
         {
             ItemRules rules = ItemRules.LoadShippedDefaults();
-            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, () => rules, () => null, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
-            StatusEffectService statusEffects = new(this.Simulation, 30, null, CreatureContent.LoadDefault().Catalog, TestGameplayEntropy.Create(1UL));
-            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, TimeProvider.System);
+            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestTables.Of(rules), new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
+            StatusEffectService? statusEffects = null;
+            StatusSaveCodec savedStatuses = new(() => statusEffects!.Catalog, 30);
+            statusEffects = new StatusEffectService(this.Simulation, 30, null, savedStatuses);
+            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, savedStatuses, TimeProvider.System);
         }
 
         public WorldSimulation Simulation { get; } = new();
@@ -264,7 +267,7 @@ public sealed class CharacterPersistenceTests
 
         public PlayerState Join(Vector2 position)
         {
-            ulong netId = ++_nextNetworkId;
+            ulong netId = _ids.Next();
             CharacterRecord character = Character() with { PositionX = position.X, PositionY = position.Y };
             ConnectedPlayerSession session = new(netId, character.AccountId, character.Id, character.Name, netId, 0, 0);
             PlayerState state = new(session, this.Simulation.SpawnNetworkEntity(netId, position, 7f), character, new InventoryContainer(4))

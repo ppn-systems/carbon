@@ -4,7 +4,6 @@ using Carbon.Application.Persistence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Economy;
 using Carbon.Simulation.World;
 using System;
 using Carbon.Application.World.Hosting;
@@ -58,8 +57,7 @@ internal sealed class TowerService
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly NpcCatalog _npcs;
     private readonly StatusEffectService _statusEffects;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -81,8 +79,7 @@ internal sealed class TowerService
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         NpcCatalog npcs,
         StatusEffectService statusEffects,
-        Func<ItemRules> itemRules,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         TimeProvider time,
@@ -103,8 +100,7 @@ internal sealed class TowerService
         _actorsByNetworkId = actorsByNetworkId;
         _npcs = npcs;
         _statusEffects = statusEffects;
-        _itemRules = itemRules;
-        _economy = economy;
+        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _time = time;
@@ -173,7 +169,7 @@ internal sealed class TowerService
         lock (_gate)
         {
             TowerRun? run = this.FindTowerRunLocked(characterId);
-            if (run is null || _economy()?.Tower is null || !_players.TryGetByConnection(connectionId, out _))
+            if (run is null || _tables.Economy?.Tower is null || !_players.TryGetByConnection(connectionId, out _))
             {
                 this.ReleaseTowerRunLocked(characterId);
                 return false;
@@ -208,7 +204,7 @@ internal sealed class TowerService
         if (this.FindTowerRunLocked(characterId) is { ConnectionId: not 0UL } run)
         {
             _outbound.Pending.TowerStatuses.Add((run.ConnectionId, new TowerStatusSnapshot(
-                OpStatus.Ok, TowerError.None, IsReply: false, TowerPhase.Ended, TowerEndReason.Left, (byte)run.Floor, 0, 0)));
+                OpStatus.Ok, TowerError.None, IsReply: false, TowerPhase.Ended, run.LeaveReason, (byte)run.Floor, 0, 0)));
         }
 
         this.ReleaseTowerRunLocked(characterId);
@@ -237,7 +233,7 @@ internal sealed class TowerService
 
             if (run.PendingEnd == TowerEndReason.None)
             {
-                run.PendingEnd = TowerEndReason.Left;
+                run.PendingEnd = run.LeaveReason;
             }
 
             return true;
@@ -266,16 +262,16 @@ internal sealed class TowerService
         _statusEffects.Clear(victim.Entity);
         victim.HasPendingAttack = false;
         victim.IsStatsDirty = true;
-        if (this.FindTowerRunLocked(victim.SourceCharacter.Id) is { PendingEnd: TowerEndReason.None } run)
+        if (this.FindTowerRunLocked(victim.SourceCharacter.Id) is { PendingEnd: TowerEndReason.None, IsFarewell: false } run)
         {
             run.PendingEnd = TowerEndReason.Died;
         }
     }
 
-    /// <summary>Whether the climber's run is over and they only wait to be moved: nothing hurts them any more.</summary>
+    /// <summary>Whether the climber's run is won or over and they only wait to be moved: nothing hurts them any more.</summary>
     public bool IsLeavingTowerLocked(PlayerState victim) =>
         _isTowerWorld &&
-        (this.FindTowerRunLocked(victim.SourceCharacter.Id) is not { } run || run.PendingEnd != TowerEndReason.None);
+        (this.FindTowerRunLocked(victim.SourceCharacter.Id) is not { } run || run.PendingEnd != TowerEndReason.None || run.IsFarewell);
 
     public void StepTowerLocked()
     {
@@ -285,7 +281,7 @@ internal sealed class TowerService
             return;
         }
 
-        TowerTable? table = _economy()?.Tower;
+        TowerTable? table = _tables.Economy?.Tower;
         bool anyRun = false;
         for (int arena = 0; arena < _towerRuns.Length; arena++)
         {
@@ -354,13 +350,20 @@ internal sealed class TowerService
             return;
         }
 
-        if (!present && _clock.CurrentTick - run.AbsentSinceTick > (ulong)table.ReconnectSeconds * _tickRate)
+        if (run.IsFarewell)
+        {
+            if (_clock.CurrentTick >= run.DeadlineTick)
+            {
+                this.EndTowerRunLocked(run, TowerEndReason.Completed);
+                return;
+            }
+        }
+        else if (!present && _clock.CurrentTick - run.AbsentSinceTick > (ulong)table.ReconnectSeconds * _tickRate)
         {
             this.EndTowerRunLocked(run, TowerEndReason.Disconnected);
             return;
         }
-
-        if (run.Phase == TowerPhase.Fighting)
+        else if (run.Phase == TowerPhase.Fighting)
         {
             if (run.MonstersLeft == 0 && present)
             {
@@ -370,14 +373,9 @@ internal sealed class TowerService
                     _deeds.RecordQuestDeed(climber, PlayerDeed.TowerFloor, 0U, run.Floor);
                 }
 
-                if (run.Floor >= TowerRules.FloorCount)
-                {
-                    this.EndTowerRunLocked(run, TowerEndReason.Completed);
-                    return;
-                }
-
                 run.Phase = TowerPhase.Break;
-                run.DeadlineTick = _clock.CurrentTick + ((ulong)table.BreakSeconds * _tickRate);
+                int rest = run.IsFarewell ? TowerRules.FarewellSeconds : table.BreakSeconds;
+                run.DeadlineTick = _clock.CurrentTick + ((ulong)rest * _tickRate);
             }
             else if (_clock.CurrentTick >= run.DeadlineTick)
             {
@@ -565,7 +563,7 @@ internal sealed class TowerService
 
     private TowerError ValidateTowerKeeperLocked(ulong connectionId, ulong npcNetworkId, out PlayerState? state)
     {
-        if (_towerStore is null || _economy()?.Tower is null ||
+        if (_towerStore is null || _tables.Economy?.Tower is null ||
             !_players.TryGetByConnection(connectionId, out state) ||
             state.IsDead ||
             !_simulation.Entities.HasTransform(state.Entity) ||
@@ -589,7 +587,7 @@ internal sealed class TowerService
         TowerTable? table;
         lock (_gate)
         {
-            table = _economy()?.Tower;
+            table = _tables.Economy?.Tower;
         }
 
         if (table is null || _towerStore is null)
@@ -667,7 +665,7 @@ internal sealed class TowerService
             }
 
             characterId = state!.SourceCharacter.Id;
-            table = _economy()!.Tower!;
+            table = _tables.Economy!.Tower!;
             band = table.Bands[index];
             error = this.PayTowerRewardLocked(connectionId, state, band, commit: false);
             if (error != TowerError.None)
@@ -784,9 +782,9 @@ internal sealed class TowerService
         for (int i = 0; i < band.Items.Count; i++)
         {
             TowerReward reward = band.Items[i];
-            float durability = _itemRules().Items.TryGet(reward.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
+            float durability = _tables.ItemRules.Items.TryGet(reward.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
             ItemSlot prize = new(reward.ItemId, reward.Count, Durability: durability);
-            if (draft.Add(in prize, _itemRules().GetMaxStackSize(reward.ItemId)) > 0)
+            if (draft.Add(in prize, _tables.ItemRules.GetMaxStackSize(reward.ItemId)) > 0)
             {
                 return TowerError.InventoryFull;
             }

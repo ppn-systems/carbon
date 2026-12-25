@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.IO;
-using System.Text.Json;
 using System.Threading;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
@@ -39,7 +36,6 @@ internal static class HostCommandComposition
         IRememberTokenStore rememberTokens,
         SessionTransportRegistry transportRegistry,
         GameConfigStore config,
-        string rolesConfigPath,
         CancellationTokenSource shutdownCts,
         ILogger logger,
         HostModdingRuntime? modding = null,
@@ -49,7 +45,8 @@ internal static class HostCommandComposition
         IServerBackupPort? backup = null,
         IChatEvidence? evidence = null)
     {
-        ServerLifecyclePort lifecycle = new(authorization, config, rolesConfigPath, shutdownCts, logger);
+        RoleCatalogLoader.BindHotReload(config, authorization, roleTracker);
+        ServerLifecyclePort lifecycle = new(new ConfigReloader(config, logger), shutdownCts);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
@@ -73,6 +70,7 @@ internal static class HostCommandComposition
             ModCatalog = modding?.ModCatalog ?? config,
             ModScripts = modding?.Scripts,
             ModScriptContext = modding?.Context,
+            ModScriptRolls = modding?.Rolls,
         });
 
         SingleplayerControlChannel? controlChannel = options.Singleplayer
@@ -88,43 +86,21 @@ internal static class HostCommandComposition
         return (commandDispatcher, parentWatchdog);
     }
 
-    internal sealed class ServerLifecyclePort(
-        RoleCommandAuthorization authorization,
-        GameConfigStore config,
-        string rolesConfigPath,
-        CancellationTokenSource shutdownCts,
-        ILogger logger) : IServerLifecyclePort
+    internal sealed class ServerLifecyclePort(ConfigReloader reloader, CancellationTokenSource shutdownCts) : IServerLifecyclePort
     {
         // What fits a chat line; the log has the whole message.
         private const int MaxRefusedLength = 160;
 
         public (bool Ok, uint ManifestVersion, string Refused) ReloadConfig()
         {
-            // Roles are read first and taken over last: both change, or neither does.
-            RoleCatalog reloadedRoles;
-            try
+            ConfigReloadResult result = reloader.Reload();
+            if (result.Refusal is not { } refusal)
             {
-                reloadedRoles = RoleCatalogLoader.LoadFromFileOrDefault(rolesConfigPath);
-            }
-            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException
-                or JsonException or ArgumentException or InvalidOperationException)
-            {
-                logger.LogWarning(ex, "Reload rejected: roles.json. Previous roles and config kept.");
-                return (false, config.ManifestVersion, "roles.json");
+                return (true, result.Outcome.ManifestVersion, string.Empty);
             }
 
-            try
-            {
-                _ = config.Reload();
-            }
-            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or JsonException)
-            {
-                logger.LogWarning(ex, "Reload rejected: config. Previous roles and config kept.");
-                return (false, config.ManifestVersion, ex.Message.Length > MaxRefusedLength ? ex.Message[..MaxRefusedLength] : ex.Message);
-            }
-
-            authorization.UpdateCatalog(reloadedRoles);
-            return (true, config.ManifestVersion, string.Empty);
+            string refused = $"{refusal.File}: {refusal.Reason}";
+            return (false, result.Outcome.ManifestVersion, refused.Length > MaxRefusedLength ? refused[..MaxRefusedLength] : refused);
         }
 
         public void RequestShutdown() => shutdownCts.Cancel();

@@ -569,7 +569,7 @@ public sealed partial class WorldMessageStreamTests
 
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             this.NoteSaved();
-            await achievements.Ledger.FlushAsync().ConfigureAwait(true);
+            await achievements.Storage.FlushAsync().ConfigureAwait(true);
             foreach (CharacterRecord record in records)
             {
                 CharacterAchievementRecord? stored = await achievements.Store.LoadAsync(record.Id).ConfigureAwait(true);

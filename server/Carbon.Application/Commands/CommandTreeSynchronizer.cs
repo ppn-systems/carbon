@@ -42,7 +42,7 @@ public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
         for (int i = 0; i < ordered.Count; i++)
         {
             CommandDescriptor desc = ordered[i].Descriptor;
-            if (_authorization.CanExecute(caller, desc.PermissionNode))
+            if (desc.IsOpenTo(caller, _authorization))
             {
                 entries.Add(desc.ToWireEntry());
             }

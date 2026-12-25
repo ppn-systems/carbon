@@ -1,5 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <!-- FrameGl: a Silk GL over a stub native context whose entry points are [UnmanagedCallersOnly] recorders. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- The triangles RecordedFrameTests compares with. -->
+        <EmbeddedResource Include="Recorded\*.txt" />
     </ItemGroup>
 </Project>

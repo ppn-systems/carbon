@@ -158,7 +158,7 @@ public sealed class ConstructionServiceTests
                 (_, _) => false,
                 this.Simulation,
                 TileSize,
-                () => _rules,
+                TestTables.Of(_rules),
                 this.Outbound,
                 this.DirtyChunks,
                 (_, _) => (0, 1),
