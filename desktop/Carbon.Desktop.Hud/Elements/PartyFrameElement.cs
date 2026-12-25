@@ -16,15 +16,7 @@ internal sealed class PartyFrameElement(HudSurface surface) : HudElementView
     {
         if (!surface.State.IsSingleplayer && surface.State.Party is { } party)
         {
-            PartyFrameWidget.DrawSkin(spriteBatch, f.Skin, party, f.BackgroundMouse);
-        }
-    }
-
-    internal override void DrawGeometry(in HudFrame f)
-    {
-        if (!surface.State.IsSingleplayer && surface.State.Party is { } party)
-        {
-            PartyFrameWidget.DrawGeometry(f.Geometry, party);
+            PartyFrameWidget.DrawSkin(spriteBatch, f.Skin, party, surface.LeftColumn.Party, f.BackgroundMouse);
         }
     }
 
@@ -32,7 +24,7 @@ internal sealed class PartyFrameElement(HudSurface surface) : HudElementView
     {
         if (!surface.State.IsSingleplayer && surface.State.Party is { } party)
         {
-            _widget.DrawText(spriteBatch, f.Fonts.Ui, party, f.World.Progression?.Current);
+            _widget.DrawText(spriteBatch, f.Fonts.Ui, party, surface.LeftColumn.Party, f.World.Progression?.Current);
         }
     }
 }

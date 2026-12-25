@@ -74,6 +74,7 @@ internal static class SocialConfirmDialog
     public static void DrawTopOverlayText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
+        CachedText bodyText,
         SocialModalState state,
         int viewportWidth,
         int viewportHeight,
@@ -86,7 +87,7 @@ internal static class SocialConfirmDialog
         }
 
         ComputeRects(viewportWidth, viewportHeight, out _, out RectangleF boxRect, out RectangleF confirmRect, out RectangleF cancelRect);
-        (string title, string body, string confirmLabel) = Describe(state.ConfirmKind, state.ConfirmTarget);
+        (string title, string body, string confirmLabel) = Describe(bodyText, state.ConfirmKind, state.ConfirmTarget);
 
         BitmapFont uiFont = fonts.Ui;
         float pad = 16f;
@@ -115,21 +116,19 @@ internal static class SocialConfirmDialog
         UiButton.DrawLabel(spriteBatch, uiFont, GameText.Get("social.confirm.cancel"), in cancelRect, UiButton.Resolve(in cancelRect, mousePos, pointerDown));
     }
 
-    private static readonly CachedText s_bodyText = new();
-
-    private static (string Title, string Body, string ConfirmLabel) Describe(SocialConfirmKind kind, string target) => kind switch
+    private static (string Title, string Body, string ConfirmLabel) Describe(CachedText bodyText, SocialConfirmKind kind, string target) => kind switch
     {
         SocialConfirmKind.RemoveFriend => (
             GameText.Get("social.confirm.remove_friend.title"),
-            s_bodyText.Format("social.confirm.remove_friend.body", new TextArg("name", target)),
+            bodyText.Format("social.confirm.remove_friend.body", new TextArg("name", target)),
             GameText.Get("social.action.remove_friend")),
         SocialConfirmKind.KickMember => (
             GameText.Get("social.confirm.kick.title"),
-            s_bodyText.Format("social.confirm.kick.body", new TextArg("name", target)),
+            bodyText.Format("social.confirm.kick.body", new TextArg("name", target)),
             GameText.Get("social.action.kick")),
         SocialConfirmKind.TransferLeader => (
             GameText.Get("social.confirm.transfer.title"),
-            s_bodyText.Format("social.confirm.transfer.body", new TextArg("name", target)),
+            bodyText.Format("social.confirm.transfer.body", new TextArg("name", target)),
             GameText.Get("social.action.make_leader")),
         SocialConfirmKind.LeaveGuild => (
             GameText.Get("social.confirm.leave.title"),
