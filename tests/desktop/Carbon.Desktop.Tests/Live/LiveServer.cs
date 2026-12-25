@@ -45,6 +45,7 @@ internal sealed class LiveServer : IAsyncDisposable
     private AuthService _auth = null!;
     private SocialService _social = null!;
     private NetworkApplication _app = null!;
+    private ChatService _chat = null!;
 
     private LiveServer()
     {
@@ -57,6 +58,12 @@ internal sealed class LiveServer : IAsyncDisposable
     public ICharacterStore Characters => _stores.Characters;
 
     public ushort TcpPort { get; private set; }
+
+    /// <summary>Gets the connection of the online hero named <paramref name="name"/>.</summary>
+    public ulong ConnectionOf(string name) =>
+        _chat.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found)
+            ? found.ConnectionId
+            : throw new InvalidOperationException($"{name} is not online");
 
     /// <summary>Gets the packets that reached a handler.</summary>
     public SentPackets Sent { get; } = new();
@@ -159,6 +166,7 @@ internal sealed class LiveServer : IAsyncDisposable
         });
 
         ChatService chat = new(chatRules, sink, this.Worlds, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
+        _chat = chat;
         _social = new SocialService(
             new SocialRules(),
             sink,
