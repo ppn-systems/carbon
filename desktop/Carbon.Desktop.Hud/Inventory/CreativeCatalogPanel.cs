@@ -1,484 +1,65 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Graphics.Batching;
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Hud.Windows;
-using Carbon.Desktop.Hud.ItemCells;
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
-using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>
-/// Renders the Minecraft-style Creative Inventory: 8 protruding top icon tabs (6 categories + Search + Survival
-/// Inventory), a <c>9x5</c> scrollable catalog grid aligned over the <c>1x9</c> hotbar, a draggable scrollbar,
-/// a red Destroy-Item slot, and hover tooltips without any missing Unicode glyphs (ADR-078).
+/// The Minecraft-style creative catalog (ADR-078): its tabs, search field, <c>9x5</c> grid over the hotbar and Destroy-Item
+/// slot, in the order each pass draws them.
 /// </summary>
-internal sealed class CreativeCatalogPanel(HudUiState state)
+internal sealed class CreativeCatalogPanel(CreativeCatalogState catalog)
 {
-    private static readonly ColorRgba s_trashHoverFill = new(115, 28, 32, 240);
-    private static readonly ColorRgba s_trashBorder = new(210, 76, 76, 230);
-    private static readonly ColorRgba s_trashCrossFill = new(244, 96, 96, 255);
-    private static readonly ColorRgba s_tabRest = new(255, 255, 255, 8);
-    private static readonly ColorRgba s_tabHover = new(255, 255, 255, 24);
-    private static readonly ColorRgba s_tabActive = new(255, 255, 255, 36);
-    private static readonly ColorRgba s_chestWood = new(156, 102, 52, 255);
-    private static readonly ColorRgba s_chestLid = new(126, 80, 38, 255);
-    private static readonly ColorRgba s_chestTrim = new(56, 36, 18, 255);
-    private static readonly ColorRgba s_chestLock = new(244, 200, 76, 255);
+    /// <summary>Gets the tabs on top.</summary>
+    public CatalogTabs Tabs { get; } = new(catalog);
 
-    private const float ActiveTabLine = 3f;
+    /// <summary>Gets the search field.</summary>
+    public CatalogSearchLine SearchLine { get; } = new(catalog);
 
-    private readonly ItemCardPopup _card = new(comparesHeld: false);
-    private readonly List<UiTextLine> _simpleTipLines = new(2);
+    /// <summary>Gets the grid of items.</summary>
+    public CatalogGrid Grid { get; } = new(catalog);
 
-    public bool TryHitTestSearchBox(Vector2 mousePos, in PlayerModalLayout layout, out bool clearClicked)
+    /// <summary>Draws what goes over the window's frame; <see cref="CatalogTabs.DrawInactiveSkin"/> goes under it.</summary>
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, in PlayerModalLayout layout, Vector2? mouse)
     {
-        if (state.CreativeCatalog.IsSurvivalTab)
-        {
-            clearClicked = false;
-            return false;
-        }
-
-        RectangleF searchRect = CreativeCatalogLayout.GetSearchBoxRect(in layout);
-        if (!searchRect.Contains(mousePos))
-        {
-            clearClicked = false;
-            return false;
-        }
-
-        clearClicked = state.CreativeCatalog.SearchInput.Text.Length > 0 &&
-                       CreativeCatalogLayout.GetClearSearchRect(in layout).Contains(mousePos);
-        return true;
-    }
-
-    public bool TryHitTestTrashButton(Vector2 mousePos, in PlayerModalLayout layout) =>
-        CreativeCatalogLayout.GetDestroySlotRect(in layout).Contains(mousePos);
-
-    public bool TryHitTestCategoryTab(Vector2 mousePos, in PlayerModalLayout layout, out CreativeCatalogCategory category)
-    {
-        int active = (int)state.CreativeCatalog.ActiveCategory;
-        for (int i = 0; i < CreativeCatalogLayout.TabCount; i++)
-        {
-            if (CreativeCatalogLayout.GetTabRect(in layout, i, active == i).Contains(mousePos))
-            {
-                category = (CreativeCatalogCategory)i;
-                return true;
-            }
-        }
-
-        category = CreativeCatalogCategory.All;
-        return false;
-    }
-
-    public bool TryHitTestCatalogItem(
-        Vector2 mousePos,
-        in PlayerModalLayout layout,
-        ItemCatalog catalog,
-        out ItemCatalogEntry? entry)
-    {
-        if (state.CreativeCatalog.IsSurvivalTab)
-        {
-            entry = null;
-            return false;
-        }
-
-        IReadOnlyList<ItemCatalogEntry> items = state.CreativeCatalog.GetFilteredItems(catalog);
-        int startIndex = state.CreativeCatalog.ScrollRow * CreativeCatalogState.GridColumns;
-        for (int slot = 0; slot < CreativeCatalogState.VisibleSlots; slot++)
-        {
-            int itemIdx = startIndex + slot;
-            if (itemIdx >= items.Count)
-            {
-                break;
-            }
-
-            if (CreativeCatalogLayout.GetGridSlotRect(in layout, slot).Contains(mousePos))
-            {
-                entry = items[itemIdx];
-                return true;
-            }
-        }
-
-        entry = null;
-        return false;
-    }
-
-    public void DrawInactiveTabsSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        in PlayerModalLayout layout,
-        Vector2? mouseScreenPos)
-    {
-        int active = (int)state.CreativeCatalog.ActiveCategory;
-        for (int t = 0; t < CreativeCatalogLayout.TabCount; t++)
-        {
-            if (t == active)
-            {
-                continue;
-            }
-
-            RectangleF tabRect = CreativeCatalogLayout.GetTabRect(in layout, t, active: false);
-            DrawTab(spriteBatch, skin, in tabRect, active: false, mouseScreenPos is { } point && tabRect.Contains(point));
-        }
-    }
-
-    public void DrawSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        IWorldReadModel world,
-        in PlayerModalLayout layout,
-        Vector2? mouseScreenPos)
-    {
-        int active = (int)state.CreativeCatalog.ActiveCategory;
-        RectangleF activeTab = CreativeCatalogLayout.GetTabRect(in layout, active, active: true);
-        DrawTab(spriteBatch, skin, in activeTab, active: true, hovered: false);
-
-        // Always draw the red Destroy-Item slot in the bottom-right gutter across all 8 tabs.
-        RectangleF trash = CreativeCatalogLayout.GetDestroySlotRect(in layout);
-        bool hoverTrash = mouseScreenPos.HasValue && trash.Contains(mouseScreenPos.Value);
-        skin.DrawSlot(
-            spriteBatch,
-            in trash,
-            hoverTrash ? s_trashHoverFill : UiPalette.DangerFill,
-            hoverTrash ? UiPalette.BorderActive : s_trashBorder);
-
-        if (state.CreativeCatalog.IsSurvivalTab)
+        this.Tabs.DrawActiveSkin(spriteBatch, skin, in layout);
+        CatalogDestroySlot.DrawSkin(spriteBatch, skin, in layout, mouse);
+        if (catalog.IsSurvivalTab)
         {
             return;
         }
 
-        RectangleF search = CreativeCatalogLayout.GetSearchBoxRect(in layout);
-        bool hoverSearch = mouseScreenPos.HasValue && search.Contains(mouseScreenPos.Value);
-        UiTextField.Draw(spriteBatch, skin, in search, state.CreativeCatalog.SearchInput, hoverSearch, magnifier: true, clearable: true);
-
-        IReadOnlyList<ItemCatalogEntry> items = state.CreativeCatalog.GetFilteredItems(world.Items.Rules.ItemCatalog);
-        int startIdx = state.CreativeCatalog.ScrollRow * CreativeCatalogState.GridColumns;
-        for (int s = 0; s < CreativeCatalogState.VisibleSlots; s++)
-        {
-            RectangleF slotRect = CreativeCatalogLayout.GetGridSlotRect(in layout, s);
-            int idx = startIdx + s;
-            bool hasItem = idx < items.Count;
-            bool hovered = hasItem && mouseScreenPos.HasValue && slotRect.Contains(mouseScreenPos.Value);
-            ItemCellState cell = hasItem ? ItemCellState.OfStack(world.Items.Rules, items[idx].Id) : new ItemCellState { Empty = true };
-            ItemCell.Draw(spriteBatch, skin, in slotRect, cell with { Hover = hovered });
-        }
-
-        RectangleF divider = CreativeCatalogLayout.GetHotbarDividerRect(in layout);
-        skin.DrawEdge(spriteBatch, in divider, UiSide.Top, 1f, UiPalette.Hairline);
-        RectangleF track = CreativeCatalogLayout.GetScrollbarTrackRect(in layout);
-        state.CreativeCatalog.ScrollBar.Draw(spriteBatch, skin, in track, state.CreativeCatalog.Rows, mouseScreenPos);
+        this.SearchLine.DrawSkin(spriteBatch, skin, in layout, mouse);
+        this.Grid.DrawSkin(spriteBatch, skin, world, in layout, mouse);
     }
 
-    private static void DrawTab(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF tab, bool active, bool hovered)
+    public void DrawGeometry(
+        GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
     {
-        skin.DrawFill(spriteBatch, in tab, UiPalette.GlassWindow);
-        skin.DrawFill(spriteBatch, in tab, active ? s_tabActive : hovered ? s_tabHover : s_tabRest);
-        if (active)
+        this.Tabs.DrawIcons(batch, world, art, in layout, animTime, quality);
+        CatalogDestroySlot.DrawCross(batch, in layout);
+        if (!catalog.IsSurvivalTab)
         {
-            skin.DrawEdge(spriteBatch, in tab, UiSide.Top, ActiveTabLine, UiPalette.Ember);
+            this.Grid.DrawIcons(batch, world, art, in layout, animTime, quality);
         }
     }
 
-    public int DrawGeometry(
-        GeometryBatch batch,
-        IWorldReadModel world,
-        IVectorArtLibrary? art,
-        in PlayerModalLayout layout,
-        float animTime,
-        GraphicsQuality quality)
+    public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, in PlayerModalLayout layout)
     {
-        float s = layout.Scale;
-        int drawn = 0;
-        int active = (int)state.CreativeCatalog.ActiveCategory;
-
-        // Draw protruding tab icons for all 8 tabs.
-        float tabIconSize = MathF.Round(24f * s);
-        for (int t = 0; t < CreativeCatalogLayout.TabCount; t++)
-        {
-            RectangleF tabRect = CreativeCatalogLayout.GetTabRect(in layout, t, active == t);
-            Vector2 center = new(tabRect.X + (tabRect.Width * 0.5f), tabRect.Y + (tabRect.Height * 0.5f) - MathF.Round(1f * s));
-            CreativeCatalogCategory cat = (CreativeCatalogCategory)t;
-            if (cat == CreativeCatalogCategory.All)
-            {
-                DrawMagnifierIcon(batch, center, 7f, UiPalette.TextPrimary, 2f);
-                continue;
-            }
-
-            if (cat == CreativeCatalogCategory.SurvivalInventory)
-            {
-                if (art is not null &&
-                    world.Items.Rules.ItemCatalog.TryGetByCode("wooden_chest", out ItemCatalogEntry? chestEntry) &&
-                    chestEntry is not null &&
-                    art.TryGetItem(chestEntry.Id, out CompiledItemVectorArt? chestArt) &&
-                    chestArt is not null)
-                {
-                    GearIcon.Draw(batch, chestArt, center, tabIconSize, 0, EnchantGlow.None, animTime, quality);
-                }
-                else
-                {
-                    DrawChestIcon(batch, center, tabIconSize);
-                }
-
-                continue;
-            }
-
-            if (art is not null)
-            {
-                uint iconItemId = ResolveRepresentativeItemId(world.Items.Rules.ItemCatalog, cat);
-                if (iconItemId != 0U &&
-                    art.TryGetItem(iconItemId, out CompiledItemVectorArt? tabArt) &&
-                    tabArt is not null)
-                {
-                    GearIcon.Draw(batch, tabArt, center, tabIconSize, 0, EnchantGlow.None, animTime, quality);
-                }
-            }
-        }
-
-        // Draw thick vector Red X inside Destroy-Item slot.
-        RectangleF trash = CreativeCatalogLayout.GetDestroySlotRect(in layout);
-        DrawCrossIcon(
-            batch,
-            new Vector2(trash.X + (trash.Width * 0.5f), trash.Y + (trash.Height * 0.5f)),
-            MathF.Round(10f * s),
-            s_trashCrossFill,
-            MathF.Max(2.5f, 3.2f * s));
-
-        if (state.CreativeCatalog.IsSurvivalTab)
-        {
-            return drawn;
-        }
-
-        IReadOnlyList<ItemCatalogEntry> items = state.CreativeCatalog.GetFilteredItems(world.Items.Rules.ItemCatalog);
-        int startIdx = state.CreativeCatalog.ScrollRow * CreativeCatalogState.GridColumns;
-        for (int slot = 0; slot < CreativeCatalogState.VisibleSlots && startIdx + slot < items.Count; slot++)
-        {
-            RectangleF rect = CreativeCatalogLayout.GetGridSlotRect(in layout, slot);
-            ItemCellState cell = ItemCellState.OfStack(world.Items.Rules, items[startIdx + slot].Id);
-            ItemCell.DrawIcon(batch, art, in rect, in cell, animTime, quality);
-            drawn += art is null ? 0 : 1;
-        }
-
-        return drawn;
-    }
-
-    public void DrawText(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        BitmapFont font,
-        BitmapFont captionFont,
-        in PlayerModalLayout layout,
-        ColorRgba outline)
-    {
-        if (state.CreativeCatalog.IsSurvivalTab)
+        if (catalog.IsSurvivalTab)
         {
             return;
         }
 
-        RectangleF search = CreativeCatalogLayout.GetSearchBoxRect(in layout);
-        UiTextField.DrawText(
-            spriteBatch, skin, font, in search, state.CreativeCatalog.SearchInput, GameText.Get("creative.search_placeholder"), magnifier: true, clearable: true);
-
-        RectangleF footer = CreativeCatalogLayout.GetFooterHintRect(in layout);
-        string hint = UiText.TruncateToWidth(captionFont, GameText.Get("creative.footer_hint"), footer.Width, UiMetrics.CaptionScale);
-        UiText.DrawCenteredText(spriteBatch, captionFont, hint, in footer, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
-    }
-
-    /// <summary>Draws the icon of the catalog stack under the pointer while it is carried.</summary>
-    public void DrawCarriedIcon(
-        GeometryBatch batch, IVectorArtLibrary? art, IWorldReadModel world, Vector2? mouse, float time, GraphicsQuality quality)
-    {
-        if (state.CreativeCatalog.CarriedItemId != 0 && mouse is { } pointer)
-        {
-            ItemCellState carried = ItemCellState.OfStack(world.Items.Rules, state.CreativeCatalog.CarriedItemId);
-            DragGhost.DrawIcon(batch, art, in carried, pointer, time, quality);
-        }
-    }
-
-    public void DrawCarriedText(SpriteBatch spriteBatch, GameFontSet fonts, Vector2 pointer)
-    {
-        if (state.CreativeCatalog.CarriedItemId != 0)
-        {
-            DragGhost.DrawText(spriteBatch, fonts.Numeric, state.CreativeCatalog.CarriedQuantity, pointer);
-        }
-    }
-
-    public void HideCard() => _card.Hide();
-
-    /// <summary>Gets what the card of the catalog item under the pointer says.</summary>
-    internal ItemCardContent CardContent => _card.Content;
-
-    /// <summary>Draws the tip of the hovered tab or destroy slot, or the card of the hovered catalog item.</summary>
-    public void DrawCard(in HudWindowFrame frame, in PlayerModalLayout layout)
-    {
-        if (frame.Mouse is not { } mouse)
-        {
-            _card.Hide();
-            return;
-        }
-
-        if (this.TryHitTestCategoryTab(mouse, in layout, out CreativeCatalogCategory hoveredTab))
-        {
-            this.DrawTip(in frame, GameText.Get(CategoryKey(hoveredTab)), hint: null, UiPalette.BorderActive, this.HoveredRect(mouse, in layout));
-            return;
-        }
-
-        if (this.TryHitTestTrashButton(mouse, in layout))
-        {
-            this.DrawTip(
-                in frame, GameText.Get("creative.destroy_item"), GameText.Get("creative.destroy_item_hint"), s_trashBorder, this.HoveredRect(mouse, in layout));
-            return;
-        }
-
-        if (!state.CreativeCatalog.IsSurvivalTab &&
-            this.TryHitTestCatalogItem(mouse, in layout, frame.World.Items.Rules.ItemCatalog, out ItemCatalogEntry? entry) &&
-            entry is not null)
-        {
-            // A catalog item sits in no inventory slot, so its card says nothing of being equipped.
-            float durability = frame.World.Items.Rules.Items.TryGet(entry.Id, out ItemArchetype? def) ? def.MaxDurability : 0f;
-            ItemSlot preview = new(entry.Id, 1, Durability: durability);
-            _card.Render(in frame, in preview, this.HoveredRect(mouse, in layout));
-            return;
-        }
-
-        _card.Hide();
-    }
-
-    private void DrawTip(in HudWindowFrame frame, string title, string? hint, ColorRgba bar, in RectangleF anchor)
-    {
-        _card.Hide();
-        _simpleTipLines.Clear();
-        _simpleTipLines.Add(new UiTextLine(title, UiPalette.TextWarm));
-        if (!string.IsNullOrWhiteSpace(hint))
-        {
-            _simpleTipLines.Add(new UiTextLine(hint, UiPalette.TextMuted));
-        }
-
-        RectangleF box = UiLineCard.Place(_simpleTipLines, frame.Fonts, in anchor, frame.ViewportWidth, frame.ViewportHeight);
-        frame.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
-        UiLineCard.Draw(frame.SpriteBatch, frame.Skin, in box, bar);
-        UiLineCard.DrawText(frame.SpriteBatch, frame.Fonts, _simpleTipLines, in box);
-        frame.SpriteBatch.End();
-    }
-
-    // The tab, trash slot or catalog cell under the mouse, for the tooltip's anchor.
-    private RectangleF HoveredRect(Vector2 mouse, in PlayerModalLayout layout)
-    {
-        if (this.TryHitTestCategoryTab(mouse, in layout, out CreativeCatalogCategory tab))
-        {
-            return CreativeCatalogLayout.GetTabRect(in layout, (int)tab, (int)state.CreativeCatalog.ActiveCategory == (int)tab);
-        }
-
-        if (this.TryHitTestTrashButton(mouse, in layout))
-        {
-            return CreativeCatalogLayout.GetDestroySlotRect(in layout);
-        }
-
-        for (int slot = 0; slot < CreativeCatalogState.VisibleSlots; slot++)
-        {
-            RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, slot);
-            if (cell.Contains(mouse))
-            {
-                return cell;
-            }
-        }
-
-        return default;
-    }
-
-    internal static string CategoryKey(CreativeCatalogCategory category) => category switch
-    {
-        CreativeCatalogCategory.BuildingAndStations => "creative.tab.building",
-        CreativeCatalogCategory.WeaponsAndTools => "creative.tab.weapons",
-        CreativeCatalogCategory.ArmorAndAccessories => "creative.tab.armor",
-        CreativeCatalogCategory.MaterialsAndOres => "creative.tab.materials",
-        CreativeCatalogCategory.FoodAndAlchemy => "creative.tab.consumables",
-        CreativeCatalogCategory.TomesAndSpecial => "creative.tab.special",
-        CreativeCatalogCategory.All => "creative.tab.all",
-        CreativeCatalogCategory.SurvivalInventory => "creative.tab.survival",
-        _ => "creative.tab.all",
-    };
-
-    private static uint ResolveRepresentativeItemId(ItemCatalog catalog, CreativeCatalogCategory cat)
-    {
-        string preferred = cat switch
-        {
-            CreativeCatalogCategory.BuildingAndStations => "wooden_chest",
-            CreativeCatalogCategory.WeaponsAndTools => "iron_sword",
-            CreativeCatalogCategory.ArmorAndAccessories => "iron_chestplate",
-            CreativeCatalogCategory.MaterialsAndOres => "gold_ingot",
-            CreativeCatalogCategory.FoodAndAlchemy => "minor_health_potion",
-            CreativeCatalogCategory.TomesAndSpecial => "enchant_scroll_greater",
-            CreativeCatalogCategory.All or CreativeCatalogCategory.SurvivalInventory => string.Empty,
-            _ => string.Empty,
-        };
-
-        if (preferred.Length > 0 && catalog.TryGetByCode(preferred, out ItemCatalogEntry? hit) && hit is not null)
-        {
-            return hit.Id;
-        }
-
-        ReadOnlySpan<ItemCatalogEntry> all = catalog.All;
-        for (int i = 0; i < all.Length; i++)
-        {
-            if (CreativeCatalogState.MatchesCategory(all[i], cat))
-            {
-                return all[i].Id;
-            }
-        }
-
-        return 0U;
-    }
-
-    private static void DrawMagnifierIcon(GeometryBatch batch, Vector2 center, float radius, ColorRgba color, float thickness)
-    {
-        Vector2 lens = center - new Vector2(radius * 0.25f, radius * 0.25f);
-        batch.DrawCircle(lens, radius, color, 14, thickness);
-        Vector2 handle = Vector2.Normalize(Vector2.One);
-        batch.DrawLine(lens + (handle * (radius * 0.85f)), lens + (handle * (radius * 2f)), color, thickness * 1.15f);
-    }
-
-    private static void DrawCrossIcon(GeometryBatch batch, Vector2 center, float halfSpan, ColorRgba color, float thickness)
-    {
-        batch.DrawLine(
-            new Vector2(center.X - halfSpan, center.Y - halfSpan),
-            new Vector2(center.X + halfSpan, center.Y + halfSpan),
-            color,
-            thickness);
-        batch.DrawLine(
-            new Vector2(center.X + halfSpan, center.Y - halfSpan),
-            new Vector2(center.X - halfSpan, center.Y + halfSpan),
-            color,
-            thickness);
-    }
-
-    private static void DrawChestIcon(GeometryBatch batch, Vector2 center, float size)
-    {
-        float w = size * 0.82f;
-        float h = size * 0.72f;
-        RectangleF body = new(center.X - (w * 0.5f), center.Y - (h * 0.5f), w, h);
-        batch.FillRectangle(in body, s_chestWood);
-        batch.FillRectangle(new RectangleF(body.X, body.Y, body.Width, h * 0.36f), s_chestLid);
-        batch.DrawRectangle(in body, s_chestTrim, 1.5f);
-        float lockW = MathF.Max(3f, w * 0.2f);
-        float lockH = MathF.Max(4f, h * 0.28f);
-        batch.FillRectangle(new RectangleF(center.X - (lockW * 0.5f), body.Y + (h * 0.24f), lockW, lockH), s_chestLock);
+        this.SearchLine.DrawText(spriteBatch, skin, fonts.Ui, in layout);
+        CatalogGrid.DrawHint(spriteBatch, fonts.Caption, in layout);
     }
 }

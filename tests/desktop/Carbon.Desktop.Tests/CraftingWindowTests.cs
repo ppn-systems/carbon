@@ -2,31 +2,33 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>What the crafting list shows first, when it reorders and where it scrolls to.</summary>
+/// <summary>What the crafting list shows first, what its filters leave, when it reorders and where it scrolls to.</summary>
 public sealed class CraftingWindowTests : IDisposable
 {
     private readonly SubstituteWorldSession _world = new();
     private readonly SyncedItemCatalog _items = new();
-    private readonly CraftingModalWidget _widget = new();
+    private readonly CraftRecipePane _pane = new();
+    private readonly RecipeBrowser _browser;
 
     public CraftingWindowTests()
     {
         _items.Apply(CraftingExplainTests.Catalog("items", "recipes", "enhancement", "repair", "crafting_fees")).Should().BeTrue();
         _world.Inner.Items.Returns(_items);
         _world.Inner.LocalPlayerGold.Returns(1_000_000L);
+        _browser = new RecipeBrowser(_pane, new CraftPlanner(), new TextFieldBuffer(maxLength: 32));
     }
 
     public void Dispose() => ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -40,7 +42,7 @@ public sealed class CraftingWindowTests : IDisposable
         this.Open();
 
         this.Listed(0).Id.Should().Be(recipe.Id);
-        _widget.SelectedRecipeId.Should().Be((ushort)recipe.Id);
+        _pane.RecipeId.Should().Be((ushort)recipe.Id);
     }
 
     [Fact]
@@ -59,50 +61,152 @@ public sealed class CraftingWindowTests : IDisposable
     public void ChangingAFilter_StartsTheNewListAtTheTop()
     {
         this.Open();
-        _widget.Scroll(5);
-        _widget.List.Range.First.Should().Be(5);
+        _ = _browser.List.Range.Step(5);
+        _browser.List.Range.First.Should().Be(5);
 
-        this.Click(CraftingModalLayout.GetFilterTabRect(this.Layout, 1));
+        _browser.Show(CraftingCategory.Weapons);
+        this.Draw();
 
-        _widget.List.Range.First.Should().Be(0);
+        _browser.List.Range.First.Should().Be(0);
     }
 
     [Fact]
     public void Select_ARecipeBelowTheFirstPage_ScrollsToItsRow()
     {
         this.Open();
-        CraftingRecipe last = this.Listed(_widget.List.Count - 1);
+        CraftingRecipe last = this.Listed(_browser.List.Count - 1);
 
-        _widget.Select((ushort)last.Id);
+        _browser.Select((ushort)last.Id);
         this.Draw();
 
-        int row = _widget.List.RowOf(_items.Rules.Recipes.All.IndexOf(last));
-        row.Should().BeInRange(_widget.List.Range.First, _widget.List.Range.First + CraftingModalLayout.VisibleRows - 1);
+        int row = _browser.List.RowOf(_items.Rules.Recipes.All.IndexOf(last));
+        row.Should().BeInRange(_browser.List.Range.First, _browser.List.Range.First + CraftingModalLayout.VisibleRows - 1);
     }
 
-    private PlayerModalLayout Layout => PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+    [Theory]
+    [InlineData((byte)CraftingCategory.Weapons, ItemCategory.Weapon)]
+    [InlineData((byte)CraftingCategory.Armor, ItemCategory.Armor)]
+    [InlineData((byte)CraftingCategory.Potions, ItemCategory.Consumable)]
+    public void Category_ListsOnlyItsOwnKindOfOutput(byte category, ItemCategory kind)
+    {
+        this.Open();
+
+        _browser.Show((CraftingCategory)category);
+        this.Draw();
+
+        _browser.List.Count.Should().BeGreaterThan(0);
+        for (int row = 0; row < _browser.List.Count; row++)
+        {
+            _items.Rules.Items.TryGet(this.Listed(row).Output.ItemId, out ItemArchetype? def).Should().BeTrue();
+            def!.Category.Should().Be(kind);
+        }
+    }
+
+    [Fact]
+    public void ReadyOnly_ListsWhatCanBeMadeFromTheBag_AndTheSearchNarrowsByName()
+    {
+        CraftingRecipe recipe = this.HandRecipeBelowTheFirstPage();
+        this.Give(recipe);
+        this.Open();
+
+        _browser.ToggleReadyOnly();
+        this.Draw();
+
+        this.Order().Should().Contain(recipe.Id);
+        for (int row = 0; row < _browser.List.Count; row++)
+        {
+            CraftStock.CanCraft(_world, _world.Inventory, this.Listed(row)).Should().BeTrue();
+        }
+
+        _browser.ToggleReadyOnly();
+        _browser.SearchInput.SetText(_items.GetDisplayName(recipe.Output.ItemId));
+        this.Draw();
+
+        this.Order().Should().Contain(recipe.Id);
+        _browser.List.Count.Should().BeLessThan(RecipeBrowser.Total(_items.Rules));
+    }
+
+    [Fact]
+    public void Total_CountsEveryRecipeButTheFurnaceOnes()
+    {
+        this.Open();
+
+        int furnace = 0;
+        foreach (CraftingRecipe recipe in _items.Rules.Recipes.All)
+        {
+            furnace += recipe.Station == CraftingStation.Furnace ? 1 : 0;
+        }
+
+        furnace.Should().BeGreaterThan(0);
+        RecipeBrowser.Total(_items.Rules).Should().Be(_items.Rules.Recipes.All.Length - furnace).And.Be(_browser.List.Count);
+    }
+
+    [Fact]
+    public void AFilterThatHidesTheChosenRecipe_ShowsTheFirstOneLeftInItsStead()
+    {
+        CraftingRecipe hand = this.HandRecipeBelowTheFirstPage();
+        this.Open();
+        _browser.Select((ushort)hand.Id);
+        this.Draw();
+
+        _browser.SearchInput.SetText(_items.GetDisplayName(this.Listed(0).Output.ItemId));
+        this.Draw();
+
+        _browser.List.Count.Should().BeGreaterThan(0);
+        this.Order().Should().NotContain(hand.Id);
+        _pane.RecipeId.Should().Be((ushort)this.Listed(0).Id);
+    }
+
+    [Fact]
+    public void SelectRecipeOf_AnIngredient_ClearsTheFiltersAndScrollsToItsRecipe()
+    {
+        CraftingRecipe made = this.MadeIngredient();
+        this.Open();
+        _browser.Show(CraftingCategory.Potions);
+        _browser.ToggleReadyOnly();
+        _browser.SearchInput.SetText("nothing is called this");
+        this.Draw();
+
+        _browser.SelectRecipeOf(_world, made.Output.ItemId);
+
+        _browser.Category.Should().Be(CraftingCategory.All);
+        _browser.ReadyOnly.Should().BeFalse();
+        _browser.SearchInput.Text.Should().BeEmpty();
+        _pane.RecipeId.Should().Be((ushort)made.Id);
+        int row = _browser.List.RowOf(_items.Rules.Recipes.All.IndexOf(made));
+        row.Should().BeInRange(_browser.List.Range.First, _browser.List.Range.First + CraftingModalLayout.VisibleRows - 1);
+    }
+
+    [Fact]
+    public void SelectRecipeOf_WhatOnlyAFurnaceMakes_ChangesNothing()
+    {
+        uint smelted = this.FurnaceOnlyOutput();
+        this.Open();
+        _browser.Show(CraftingCategory.Weapons);
+        this.Draw();
+        ushort chosen = _pane.RecipeId;
+
+        _browser.SelectRecipeOf(_world, smelted);
+
+        _browser.Category.Should().Be(CraftingCategory.Weapons);
+        _pane.RecipeId.Should().Be(chosen);
+    }
 
     private void Open()
     {
-        _widget.Open();
+        _browser.Open();
         this.Draw();
     }
 
-    // A click on the empty header rebuilds the list exactly as a frame does.
-    private void Draw() => this.Click(new Carbon.Graphics.Batching.Common.RectangleF(this.Layout.ContentX, this.Layout.Oy, 1f, 1f));
+    // What every pass of a frame does first.
+    private void Draw() => _browser.Refresh(_world);
 
-    private void Click(Carbon.Graphics.Batching.Common.RectangleF rect)
-    {
-        Vector2 point = CraftingModalLayout.Center(in rect);
-        _ = _widget.TryHandleClick(point, _world, 1280, 720, out _, out _);
-    }
-
-    private CraftingRecipe Listed(int row) => _items.Rules.Recipes.All[_widget.List[row]];
+    private CraftingRecipe Listed(int row) => _items.Rules.Recipes.All[_browser.List[row]];
 
     private uint[] Order()
     {
         List<uint> ids = [];
-        for (int i = 0; i < _widget.List.Count; i++)
+        for (int i = 0; i < _browser.List.Count; i++)
         {
             ids.Add(this.Listed(i).Id);
         }
@@ -123,6 +227,42 @@ public sealed class CraftingWindowTests : IDisposable
         }
 
         throw new InvalidOperationException("The shipped recipes hold none crafted by hand.");
+    }
+
+    // The first recipe, made here, of something another recipe takes.
+    private CraftingRecipe MadeIngredient()
+    {
+        foreach (CraftingRecipe parent in _items.Rules.Recipes.All)
+        {
+            foreach (CraftingRecipe child in _items.Rules.Recipes.All)
+            {
+                if (child.Station != CraftingStation.Furnace && child.Output.ItemId == parent.Ingredients[0].ItemId)
+                {
+                    return child;
+                }
+            }
+        }
+
+        throw new InvalidOperationException("The shipped recipes hold no ingredient that is crafted.");
+    }
+
+    private uint FurnaceOnlyOutput()
+    {
+        foreach (CraftingRecipe smelted in _items.Rules.Recipes.All)
+        {
+            bool elsewhere = false;
+            foreach (CraftingRecipe other in _items.Rules.Recipes.All)
+            {
+                elsewhere |= other.Output.ItemId == smelted.Output.ItemId && other.Station != CraftingStation.Furnace;
+            }
+
+            if (smelted.Station == CraftingStation.Furnace && !elsewhere)
+            {
+                return smelted.Output.ItemId;
+            }
+        }
+
+        throw new InvalidOperationException("The shipped recipes hold nothing only a furnace makes.");
     }
 
     private void Give(CraftingRecipe recipe)
