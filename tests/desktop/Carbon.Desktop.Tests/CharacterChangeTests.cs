@@ -177,7 +177,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Shrines,
             static c =>
             {
-                using ShrineStatus status = new() { Day = 2, TileXs = [1], TileYs = [1] };
+                using ShrineStatus status = new() { TileXs = [1], TileYs = [1] };
                 Feed(c, "_travel", "OnShrineStatus", status);
             }),
         ["TreasureSession"] = new(

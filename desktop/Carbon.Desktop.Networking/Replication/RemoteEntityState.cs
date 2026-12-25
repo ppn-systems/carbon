@@ -33,6 +33,9 @@ internal sealed class RemoteEntityState
     /// <summary>Gets where a villager looks while it stands; <see langword="null"/> for every other entity.</summary>
     public VillagerGaze? Gaze { get; init; }
     public float AttackAnimTimer { get; set; }
+
+    /// <summary>Seconds in which hits of this entity's announced cast still land; they start no swing of their own.</summary>
+    public float CastLandingTimer { get; set; }
     public float AttackAnimDuration { get; set; } = 0.30f;
     public float HitFlashTimer { get; set; }
     /// <summary>Seconds since this entity first entered the Area of Interest (preserved across re-entry updates).</summary>
