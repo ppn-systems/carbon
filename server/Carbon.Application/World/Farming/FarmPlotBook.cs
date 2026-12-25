@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
 using Carbon.Maps.Data;
+using Carbon.Maps.Farming;
 
 namespace Carbon.Application.World.Farming;
 
