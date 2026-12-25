@@ -136,10 +136,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     internal ReplicatedWorld ReplicatedWorld => _world;
 
-    private readonly SessionTransport _connection;
-
     /// <summary>The transports and sign-in state.</summary>
     internal SessionTransport Connection => _connection;
+
+    private readonly SessionTransport _connection;
     private readonly Action _onConnectionLost;
     private readonly Func<Task> _fullReconnect;
     private readonly ReplicatedWorld _world = new();

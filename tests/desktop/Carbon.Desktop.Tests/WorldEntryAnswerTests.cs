@@ -127,6 +127,22 @@ public sealed class WorldEntryAnswerTests
     }
 
     [Fact]
+    public async Task EnterWorld_TheStoreThrows_IsAnsweredAndNotLeftToTheClientsLimit()
+    {
+        LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
+        MultiplayerSession client = Client(host.TcpPort);
+        await using ConfiguredAsyncDisposable playing = client.ConfigureAwait(true);
+        Guid characterId = await SignUpAsync(client, host.TcpPort, "broken").ConfigureAwait(true);
+        host.Characters.Break();
+
+        (bool entered, string message) = await client.EnterWorldAsync(characterId).WaitAsync(s_noEnd).ConfigureAwait(true);
+
+        entered.Should().BeFalse();
+        message.Should().NotBe(GameText.Get("auth.no_answer"), "the server itself says that entering failed");
+    }
+
+    [Fact]
     public async Task EnterWorld_ClientGoneWhileItsCharacterIsRead_LeavesNobodyInTheWorld()
     {
         LiveHost host = await LiveHost.StartAsync().ConfigureAwait(true);
@@ -185,8 +201,18 @@ public sealed class WorldEntryAnswerTests
 
         public void Release() => _release.TrySetResult();
 
+        private bool _broken;
+
+        /// <summary>Makes every later read of a character throw.</summary>
+        public void Break() => _broken = true;
+
         public async Task<CharacterRecord?> FindByIdAsync(Guid characterId, CancellationToken ct = default)
         {
+            if (_broken)
+            {
+                throw new InvalidOperationException("The store is broken.");
+            }
+
             CharacterRecord? record = await inner.FindByIdAsync(characterId, ct).ConfigureAwait(false);
             if (record is not null)
             {

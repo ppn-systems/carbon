@@ -187,9 +187,7 @@ internal sealed class WorldEntrySession
         }
         catch (RequestRejectedException ex)
         {
-            return (false, RequestRejections.IsTooFast(ex)
-                ? GameText.Get(RequestRejections.TooFastKey)
-                : GameText.Format("auth.enter_failed", new TextArg("status", ex.Reason.ToString())));
+            return (false, RequestRejections.EnterFailureText(ex));
         }
         catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {

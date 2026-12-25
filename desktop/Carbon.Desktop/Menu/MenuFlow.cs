@@ -24,6 +24,7 @@ using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Progression.Races;
 using Nalix.SDK.Options;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Menu;
@@ -333,9 +334,9 @@ internal sealed class MenuFlow : IDisposable
             // The character list is a stream; entering and creating report their own silence.
             return new WorldEntryOutcome(false, GameText.Get("auth.no_answer"));
         }
-        catch (RequestRejectedException)
+        catch (RequestRejectedException ex)
         {
-            return new WorldEntryOutcome(false, GameText.Get("net.rate_limited"));
+            return new WorldEntryOutcome(false, RequestRejections.EnterFailureText(ex));
         }
     }
 
