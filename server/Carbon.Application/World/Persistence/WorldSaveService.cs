@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.War;
 using Carbon.Economy.Trading;
 using System;
 using System.Collections.Generic;
@@ -31,12 +32,12 @@ internal sealed class WorldSaveService
     private readonly WorldPersistenceFlusher _flusher;
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly CodexSaver _codex;
-    private readonly TowerService _tower;
+    private readonly TowerBests _towerBests;
     private readonly RiftService _rift;
     private readonly FarmingService _farming;
     private readonly IWorldClock _clock;
     private readonly TimeProvider _time;
-    private readonly Func<Task?> _warSaves;
+    private readonly WarfieldService _warfield;
     private readonly ILogger _logger;
     private Task _exchangeSave = Task.CompletedTask;
     private bool _exchangeSaveQueued;
@@ -51,12 +52,12 @@ internal sealed class WorldSaveService
         WorldPersistenceFlusher flusher,
         WorldBountyCoordinator worldBounties,
         CodexSaver codex,
-        TowerService tower,
+        TowerBests towerBests,
         RiftService rift,
         FarmingService farming,
         IWorldClock clock,
         TimeProvider time,
-        Func<Task?> warSaves,
+        WarfieldService warfield,
         ILogger logger)
     {
         _gate = gate;
@@ -67,12 +68,12 @@ internal sealed class WorldSaveService
         _flusher = flusher;
         _worldBounties = worldBounties;
         _codex = codex;
-        _tower = tower;
+        _towerBests = towerBests;
         _rift = rift;
         _farming = farming;
         _clock = clock;
         _time = time;
-        _warSaves = warSaves;
+        _warfield = warfield;
         _logger = logger;
     }
 
@@ -262,7 +263,7 @@ internal sealed class WorldSaveService
     public async Task FlushAsync(CancellationToken ct)
     {
         List<Exception>? failures = null;
-        await _tower.SaveTowerBestAsync(ct).ConfigureAwait(false);
+        await _towerBests.SaveAsync(ct).ConfigureAwait(false);
 
         // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
@@ -297,7 +298,7 @@ internal sealed class WorldSaveService
         Task? pendingWarSaves;
         lock (_gate)
         {
-            pendingWarSaves = _warSaves();
+            pendingWarSaves = _warfield.War?.Saves;
         }
 
         if (pendingWarSaves is { } warSaves)
