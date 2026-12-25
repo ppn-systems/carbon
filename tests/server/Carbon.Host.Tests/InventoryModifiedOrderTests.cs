@@ -7,6 +7,7 @@ using Carbon.Application.World.Inventory;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -23,7 +24,7 @@ public sealed class InventoryModifiedOrderTests
     {
         InventoryServiceTests.Harness h = new();
         h.Player.Inventory.SetSlot(14, new ItemSlot(StarterGameCatalog.WoodLog, 5));
-        h.Player.Inventory.SetSlot(3, new ItemSlot(StarterGameCatalog.StoneChunk, 2));
+        h.Player.Inventory.SetSlot(3, new ItemSlot(TestItemIds.StoneChunk, 2));
 
         Run(h, new InventorySlotCommand(InventorySlotCommandKind.Move, 14, 3), out List<(ushort SlotIndex, ItemSlot Slot)> modified).Should().Be(OpStatus.Ok);
 
@@ -50,7 +51,7 @@ public sealed class InventoryModifiedOrderTests
         InventoryServiceTests.Harness h = new();
         h.Player.Inventory.SetSlot(30, new ItemSlot(StarterGameCatalog.WoodLog, 4));
         h.Player.Inventory.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 4));
-        h.Player.Inventory.SetSlot(20, new ItemSlot(StarterGameCatalog.StoneChunk, 1));
+        h.Player.Inventory.SetSlot(20, new ItemSlot(TestItemIds.StoneChunk, 1));
 
         Run(h, new InventorySlotCommand(InventorySlotCommandKind.Sort, 0), out List<(ushort SlotIndex, ItemSlot Slot)> modified).Should().Be(OpStatus.Ok);
 

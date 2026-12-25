@@ -33,6 +33,17 @@ public readonly record struct PropDestructibility(
         new(true, durability, durability, harvestTier, false);
 
     /// <summary>
+    /// Creates what a chunk packet says of a damaged prop: what is left of it, with no maximum and no harvest tier of
+    /// its own. <see cref="MapProp.WithRemaining"/> puts it over the prop the seed made.
+    /// </summary>
+    /// <param name="durability">Durability left.</param>
+    /// <param name="isDestroyed">Whether nothing is left standing.</param>
+    public static PropDestructibility Remaining(float durability, bool isDestroyed) => new(true, 0f, durability, 0, isDestroyed);
+
+    /// <summary>Gets a value indicating whether this says only what is left of a prop (see <see cref="Remaining"/>).</summary>
+    public bool IsRemainderOnly => this.IsDestructible && this.MaxDurability <= 0f;
+
+    /// <summary>
     /// Gets the remaining health percentage between 0.0 and 1.0.
     /// </summary>
     public float HealthPercentage =>

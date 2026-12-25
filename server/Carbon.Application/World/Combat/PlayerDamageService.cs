@@ -313,7 +313,6 @@ internal sealed class PlayerDamageService
                     {
                         State = next.IsValid ? AiState.Chase : AiState.ReturnHome,
                         TargetEntity = next,
-                        WindupRemainingTicks = 0,
                         RepathCooldownTicks = 0,
                     };
                 }

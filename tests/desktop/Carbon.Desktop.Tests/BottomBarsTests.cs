@@ -24,6 +24,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Skills;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

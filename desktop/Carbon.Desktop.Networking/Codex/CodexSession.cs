@@ -26,6 +26,19 @@ public sealed class CodexSession
     /// <summary>Gets the latest immutable Codex snapshot.</summary>
     public CodexView CurrentView => Volatile.Read(ref _currentView);
 
+    /// <summary>Forgets the character: the server sends another one's codex on entry.</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _biomeMask = 0U;
+            _killsByArchetype.Clear();
+            _discoveredItems.Clear();
+            _dropsByArchetype.Clear();
+            Volatile.Write(ref _currentView, CodexView.Empty);
+        }
+    }
+
     /// <summary>Applies an incoming <see cref="CodexStatusSync"/> packet (network thread).</summary>
     public void OnStatus(CodexStatusSync pkt)
     {

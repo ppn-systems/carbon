@@ -86,7 +86,7 @@ internal sealed class PartyFixture : IDisposable
         ulong netId = ++_nextMonster;
         _ = world.Simulation.SpawnNetworkEntity(netId, position, 8f);
         WorldProbe.Actors(world)[netId] =
-            new NpcActorProfile(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", level, position, 100f, 1f, 8f, 1f, 1U, reward);
+            new NpcActorProfile(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", level, position, 100f, 1f, 8f, 1f, reward);
         world.Rewards.OnDamaged(player, netId, 40f, false);
         world.Rewards.OnDamaged(player, netId, 60f, true);
         world.Rewards.OnKilled(player, netId, position);

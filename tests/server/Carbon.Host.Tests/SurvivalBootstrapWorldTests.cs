@@ -21,11 +21,11 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Carbon.Maps.Props.Growth;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -177,10 +177,10 @@ public sealed class SurvivalBootstrapWorldTests
 
             ushort pickSlot = Inventory(world).Single(s => s.Slot.ItemId == pickaxe).SlotIndex;
             world.TrySelectHotbarSlot(Connection, (byte)pickSlot).Should().Be(OpStatus.Ok);
-            int stoneBefore = Count(world, StarterGameCatalog.StoneChunk);
+            int stoneBefore = Count(world, TestItemIds.StoneChunk);
             StrikeUntilGone(world, boulder).Should().BePositive("the wood pickaxe mines a boulder");
             PickUpNewLoot(world, sink);
-            Count(world, StarterGameCatalog.StoneChunk).Should().BeGreaterThan(stoneBefore, "a mined boulder drops stone for the stone tier");
+            Count(world, TestItemIds.StoneChunk).Should().BeGreaterThan(stoneBefore, "a mined boulder drops stone for the stone tier");
         }
         finally
         {

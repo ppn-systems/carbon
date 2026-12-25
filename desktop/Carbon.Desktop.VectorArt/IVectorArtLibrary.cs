@@ -50,7 +50,4 @@ public interface IVectorArtLibrary
 
     /// <summary>Resolves a compiled structure blueprint by <c>StructureKind</c> (<c>1..8</c>).</summary>
     bool TryGetStructure(byte structureType, [NotNullWhen(true)] out CompiledStructureArt? structureArt);
-
-    /// <summary>Gets the human-readable localized/standardized display name for <paramref name="biomeId"/>.</summary>
-    string GetBiomeDisplayName(byte biomeId);
 }

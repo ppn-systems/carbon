@@ -23,6 +23,7 @@ using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -210,7 +211,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
                 },
             ],
         };
-        ScriptRuntime runtime = ScriptRuntime.LoadFromDocuments([("test_mod", doc, "mem")]);
+        ScriptRuntime runtime = TestScripts.Load("test_mod", doc);
         RecordingScriptContext ctx = new();
         WorldScriptObserver adapter = new(runtime, ctx, () => 10UL, 77UL);
 
