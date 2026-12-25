@@ -1,13 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
-using Carbon.Configuration.Modding.Scripting.Model;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Scenes;
 
 namespace Carbon.Desktop.Menu;
 
@@ -24,13 +21,13 @@ internal static class LocalStartFailure
         IReadOnlyList<ModPack> packs = ModDiscovery.DiscoverAvailable(modsDirectory, leftOut);
         if (leftOut.Count > 0)
         {
-            return ModsScene.Describe(leftOut);
+            return LeftOutWording.Describe(leftOut);
         }
 
         return DescribeSharedCommand(packs) ?? GameText.Get("singleplayer.error.start_failed");
     }
 
-    // Whether the scripts are refused is the engine's rule; only the names of the two mods are looked for here.
+    // The engine refuses the scripts and says who shares what; only the words are the menu's.
     private static string? DescribeSharedCommand(IReadOnlyList<ModPack> packs)
     {
         try
@@ -38,38 +35,15 @@ internal static class LocalStartFailure
             _ = ScriptRuntime.LoadFromMods(packs);
             return null;
         }
-        catch (InvalidDataException)
+        catch (InvalidDataException ex)
         {
-            Dictionary<string, string> owners = new(StringComparer.OrdinalIgnoreCase);
-            foreach (ModPack pack in packs)
-            {
-                foreach (ScriptCommandDefinition command in CommandsOf(pack))
-                {
-                    if (!owners.TryAdd(command.Command, command.ModId))
-                    {
-                        return GameText.Format(
-                            "singleplayer.error.shared_command",
-                            new TextArg("first", owners[command.Command]),
-                            new TextArg("second", command.ModId),
-                            new TextArg("command", command.Command));
-                    }
-                }
-            }
-
-            return null;
-        }
-    }
-
-    // A pack whose own scripts are refused owns nothing; the refusal then has another reason.
-    private static IReadOnlyList<ScriptCommandDefinition> CommandsOf(ModPack pack)
-    {
-        try
-        {
-            return ScriptRuntime.LoadFromMods([pack]).RegisteredCommands;
-        }
-        catch (InvalidDataException)
-        {
-            return [];
+            return SharedScriptCommand.In(ex) is { } shared
+                ? GameText.Format(
+                    "singleplayer.error.shared_command",
+                    new TextArg("first", shared.FirstModId),
+                    new TextArg("second", shared.SecondModId),
+                    new TextArg("command", shared.Command))
+                : null;
         }
     }
 }
