@@ -65,8 +65,12 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
         }
 
         this.Remember(purpose);
-        _ = SendAsync<StorageWatchRequest>(session, p => p.Purpose = purpose);
+        SendWatch(session, purpose);
     }
+
+    // Apart from WatchStorage, which runs every frame: a lambda that captures its parameter would allocate on entry.
+    private static void SendWatch(TcpSession session, StorageWatchPurpose purpose) =>
+        _ = SendAsync<StorageWatchRequest>(session, p => p.Purpose = purpose);
 
     // What the server was last asked for.
     internal void Remember(StorageWatchPurpose purpose)

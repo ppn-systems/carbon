@@ -334,7 +334,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _itemRules,
             () => ++_nextNetworkId,
             () => _currentTick,
-            this.QueueLootVisualRefreshLocked,
+            this.QueueLootSpawnRefreshLocked,
             _players.GetNetworkIdOfCharacter,
             () => _economy?.Config.GroundLoot);
         _construction = new ConstructionService(
@@ -588,6 +588,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.GrantPowerAndPotentialLocked,
             (pos, drop, owner) => this.SpawnOwnedRewardLocked(pos, in drop, owner),
             _logger,
+            _commands,
+            this,
             defaultBounties,
             dependencies.SharedBountyProgress)
         {
@@ -648,7 +650,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, () => _economy, () => _itemRules, _entropy, _groundLoot, _outbound, _time, _logger,
             this.WorldKind, this.IsArenaWorld, this.IsWarWorld, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, this, this, this,
-            this, this, () => this.Notices, this)
+            this, this, () => this.Notices, this, this)
         {
             CountedAsKind = this.CountBossKindLocked,
         };

@@ -24,6 +24,8 @@ A character qualifies by damage (a share of the boss's maximum health) or by lan
 
 A qualified player is paid within a few seconds in Skyhaven, the Overworld or the caverns, whichever they are in. In the tower, a rift or the war field, or while the bag is locked (a trade, a duel), the share waits until they are free. The five minutes count only while the character is offline: a disconnected player is paid on return within them. Unpaid shares are lost on a server restart.
 
+With no room in the wallet for the most the share can pay, the whole share waits in the same way, and a notice tells the player once. It is rolled when it is paid.
+
 ## On the client
 
 The server pushes `WorldBossStatus` (`0x1137`) once a second: phase, species, position, time left, the player's own contribution and the result. The client shows a card in the right-hand column, a marker on the minimap and on the world map, and chat lines for the announcement and the end.
