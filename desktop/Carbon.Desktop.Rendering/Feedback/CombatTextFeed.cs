@@ -35,7 +35,7 @@ internal sealed class CombatTextFeed
     private const float SlotRise = 14f;
 
     // World units within which two numbers without a known target are over the same one.
-    private const float SameTargetReach = 24f;
+    private const float SameTargetSpan = 24f;
 
     private readonly FloatingCombatText[] _ring = new FloatingCombatText[Capacity];
     private readonly StatusLevelLabels _levels = new();
@@ -186,7 +186,7 @@ internal sealed class CombatTextFeed
 
             bool same = target != 0UL && text.TargetNetworkId != 0UL
                 ? text.TargetNetworkId == target
-                : Vector2.DistanceSquared(text.Position, position) <= SameTargetReach * SameTargetReach;
+                : Vector2.DistanceSquared(text.Position, position) <= SameTargetSpan * SameTargetSpan;
             if (same)
             {
                 taken |= 1 << text.Slot;

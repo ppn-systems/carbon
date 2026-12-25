@@ -26,7 +26,7 @@ internal sealed class LootLabelStack
     public const float IconGap = 6f;
 
     // World units within which a drop belongs to the heap of another.
-    private const float HeapReach = 22f;
+    private const float HeapSpan = 22f;
 
     // How often a heap may move up to clear another one.
     private const int MaxLifts = 10;
@@ -99,7 +99,7 @@ internal sealed class LootLabelStack
         for (int n = from; n < _drop; n++)
         {
             int other = _order[n];
-            if (_heaped[other] || Vector2.DistanceSquared(centre, _drops[other].World) > HeapReach * HeapReach)
+            if (_heaped[other] || Vector2.DistanceSquared(centre, _drops[other].World) > HeapSpan * HeapSpan)
             {
                 continue;
             }
@@ -173,10 +173,3 @@ internal sealed class LootLabelStack
 
     private readonly record struct Drop(int Source, Vector2 World, Vector2 Icon, float Width, int Rank);
 }
-
-/// <summary>One line over a heap: the name of a drop, or how many more lie there.</summary>
-/// <param name="Source">What was handed to <see cref="LootLabelStack.Add"/>, or -1 for the count.</param>
-/// <param name="More">How many drops have no name of their own, for the count.</param>
-/// <param name="CentreX">Screen x the line is centred on.</param>
-/// <param name="Bottom">Screen y the line ends at.</param>
-internal readonly record struct LootLine(int Source, int More, float CentreX, float Bottom);

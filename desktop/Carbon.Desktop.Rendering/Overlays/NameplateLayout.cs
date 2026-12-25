@@ -149,7 +149,7 @@ internal sealed class NameplateLayout
                 BesideSail(ref plate, art, r.EquippedWeaponId, ActorClipResolver.Facing(in r), r.Position, cameraRig);
             }
 
-            float radius = r.Radius > 0f ? r.Radius : HeroOutline.FootDrop;
+            float radius = r.Radius > 0f ? r.Radius : HeroOutline.FootOffset;
             Vector2 feet = new(r.Position.X, r.Position.Y + radius);
             float feetY = cameraRig.Camera.WorldToScreen(in feet).Y;
 

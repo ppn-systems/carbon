@@ -21,7 +21,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 internal static class HeroOutline
 {
     /// <summary>World units from a character's position down to their feet.</summary>
-    public const float FootDrop = 7f;
+    public const float FootOffset = 7f;
 
     // Half the width of a person's body with arms and cape, in world units.
     private const float HalfWidth = 11f;
@@ -79,7 +79,7 @@ internal static class HeroOutline
     public static Vector2 LocalFeet(IWorldReadModel world, IVectorArtLibrary? art)
     {
         ArgumentNullException.ThrowIfNull(world);
-        Vector2 feet = world.LocalPlayerInterpolatedPosition + new Vector2(0f, FootDrop);
+        Vector2 feet = world.LocalPlayerInterpolatedPosition + new Vector2(0f, FootOffset);
         if (BoatAboard.IsLocal(world) && BoatAboard.ArtOf(art, HeldItemId(world)) is { } boat)
         {
             feet += BoatSeat.Of(boat, DirectionExtensions.FromVector(world.LocalFacingDirection, Direction8.South));
