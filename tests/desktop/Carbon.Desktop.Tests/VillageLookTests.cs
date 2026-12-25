@@ -142,14 +142,14 @@ public sealed class VillageLookTests : IDisposable
         {
             for (int cx = -130; cx < 130; cx++)
             {
-                SmartStructureBaker.Slab slab = SmartStructureBaker.SlabAt(cx, cy);
+                PavingBaker.Slab slab = PavingBaker.SlabAt(cx, cy);
                 _ = sizes.Add((slab.Width, slab.Height));
                 cx.Should().BeInRange(slab.X, slab.X + slab.Width - 1);
                 cy.Should().BeInRange(slab.Y, slab.Y + slab.Height - 1);
 
                 // Its own cells agree on it, so the tiles and chunks that share it bake the same colour.
-                SmartStructureBaker.SlabAt(slab.X, slab.Y).Should().Be(slab);
-                SmartStructureBaker.SlabAt(slab.X + slab.Width - 1, slab.Y + slab.Height - 1).Should().Be(slab);
+                PavingBaker.SlabAt(slab.X, slab.Y).Should().Be(slab);
+                PavingBaker.SlabAt(slab.X + slab.Width - 1, slab.Y + slab.Height - 1).Should().Be(slab);
             }
         }
 
