@@ -62,7 +62,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
     private readonly FurnaceService _furnaces;
-    private readonly FarmingService _farming;
+    private readonly BuiltPlots? _plots;
     private readonly CharacterProgressionService _progressionService;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly EconomyService _commerce;
@@ -96,7 +96,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         ConstructionService construction,
         DefenceGrounds defence,
         FurnaceService furnaces,
-        FarmingService farming,
+        BuiltPlots? plots,
         CharacterProgressionService progressionService,
         WorldPersistenceFlusher flusher,
         EconomyService commerce,
@@ -123,7 +123,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         _construction = construction;
         _defence = defence;
         _furnaces = furnaces;
-        _farming = farming;
+        _plots = plots;
         _progressionService = progressionService;
         _flusher = flusher;
         _commerce = commerce;
@@ -550,7 +550,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         }
         else
         {
-            _farming.DropBrokenPlotLocked(anchorX, anchorY);
+            _plots?.DropBroken(anchorX, anchorY);
         }
 
         return restored;

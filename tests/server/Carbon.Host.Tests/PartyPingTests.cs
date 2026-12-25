@@ -12,7 +12,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>Who a party ping reaches, and which pings are dropped (ADR-122 D4).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class PartyPingTests
 {
     [Fact]

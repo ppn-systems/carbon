@@ -95,6 +95,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private PlayerTradeInteraction? _playerTrade;
     private readonly TreasureInteraction _treasure = new();
     private DuelInteraction? _duels;
+    private ArenaGroundFeed? _arenaGround;
     private GuildWarInteraction? _guildWars;
     private PartyInteraction? _party;
     private RepairInteraction? _repair;
@@ -200,6 +201,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _playerTrade.SfxCue += _sound.OnPlayerTradeCue;
         }
         _duels = new DuelInteraction(_session, _hudRenderer, _options);
+        _arenaGround = new ArenaGroundFeed(_session, _hudState);
+        if (_sound is not null)
+        {
+            _duels.FightStarted += _sound.OnNotification;
+        }
+
         _guildWars = new GuildWarInteraction(_session, _hudRenderer, _options);
         _party = new PartyInteraction(_session, _hudRenderer, _options);
         _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
@@ -207,7 +214,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudRenderer.ForgeVfx, _hudState, _inventoryInput, _options);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, _forge.Toggle);
-        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow, _bountyBoard.Open);
+        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade,
+            new InteractionWindows(_session, _hudRenderer, this.OpenForgeWindow, _bountyBoard.Open));
         _modalRouter = new WorldModalInputRouter(
             _session,
             _hudRenderer,
@@ -535,8 +543,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldRenderer.QualityChoice = _hudRenderer.Settings.GraphicsQuality; // cosmetic only (ADR-041)
         _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
         _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;
-        _worldRenderer.DuelRing = _hudState.Duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } ring ? (ring.Center, ring.Radius) : null;
-        _worldRenderer.WarFlags = _hudState.GuildWar is { OnField: true } war ? (war.Arena, war.CentreFlag, war.NorthFlag, war.SouthFlag) : null;
+        _arenaGround?.Show(_worldRenderer.DuelRing, _worldRenderer.WarFlags);
         _worldRenderer.Render(
             _session,
             _cameraRig,
@@ -771,6 +778,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _playerTrade?.HandleHudClick(in input, width, height) == true)) ||
         this.HandleTreasureClick(in input, width, height));
 
+    // The server's countdown: the ring draws itself over it.
     // A click on the hunt's card must not also swing at the world behind it.
     private bool HandleTreasureClick(in DesktopInputFrame input, int width, int height)
     {
