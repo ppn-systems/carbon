@@ -78,6 +78,7 @@ menu scenario that entered the world instead. `filmstrip.sh` is not a scenario a
 | `CARBON_DEBUG_SEASON=tet\|hung_kings\|mid_autumn\|halloween\|christmas` | The event is forced on, whatever the date (ADR-109); the `season_*` scenarios use it, `season_shop` with `CARBON_CAPTURE_MODAL=festival`. |
 | `CARBON_DEBUG_FURNACE=1` | A burning furnace loaded with copper ore, coal and two finished ingots starts two tiles east of the spawn (ADR-053 furnace review). |
 | `CARBON_DEBUG_FARM=1` | A field of farm plots starts north of the spawn, one column per crop and one row per stage, the ripe row next to the player (ADR-103 review). |
+| `CARBON_DEBUG_MEETING=1` | The elder and the fortune teller stand two tiles apart, six tiles and more west of the spawn, so that they look at each other (prompt 293 review). |
 | `CARBON_DEBUG_TREE_STAGES=1` | The trees nearest the spawn (out to 14 tiles) start at stump, sapling, young and mature in turn and do not grow on (ADR-040 stage art review). |
 | `CARBON_DEBUG_WORN_GEAR=1` or `=p1,p2,...` | Gear from the other Debug kits starts worn to 40 % durability (blacksmith repair review; new characters otherwise start with nothing, ADR-030). A list of percents wears the durable items in slot order to those shares of their maximum, the last one repeating (durability warning review, ADR-035). |
 
