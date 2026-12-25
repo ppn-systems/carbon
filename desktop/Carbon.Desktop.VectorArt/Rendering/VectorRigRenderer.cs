@@ -93,6 +93,26 @@ public static class VectorRigRenderer
             CompiledVectorRig.BlendFrom(bones, from, layers.FromWeight);
         }
 
+        if (layers.LegsClip is { } legs)
+        {
+            Span<BonePose> walking = stackalloc BonePose[(int)VectorBoneId.Count];
+            CompiledVectorRig.SampleClip(legs, layers.LegsTime, isNormalized: false, walking);
+            bones[(int)VectorBoneId.LegLeft] = walking[(int)VectorBoneId.LegLeft];
+            bones[(int)VectorBoneId.LegRight] = walking[(int)VectorBoneId.LegRight];
+        }
+
+        if (layers.Upright)
+        {
+            for (int b = (int)VectorBoneId.Body; b <= (int)VectorBoneId.Headgear; b++)
+            {
+                if (b != (int)VectorBoneId.ArmBack)
+                {
+                    bones[b].RotRad = 0f;
+                    bones[b].Dx = 0f;
+                }
+            }
+        }
+
         if (layers.HurtWeight > 0f)
         {
             Span<BonePose> hurt = stackalloc BonePose[(int)VectorBoneId.Count];

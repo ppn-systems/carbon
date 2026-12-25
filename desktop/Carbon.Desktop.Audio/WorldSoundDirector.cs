@@ -288,11 +288,24 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         }
     }
 
+    // A meal and a swing are heard as they start; the hammer when it lands (ADR-135).
+    private static bool IsHeard(in ActionState action, in ActionState before)
+    {
+        bool fresh = IsNewAction(in action, in before);
+        if (ActAnimations.ActOf(action.Kind) != PlayerAct.Hammer)
+        {
+            return fresh;
+        }
+
+        float contact = ActPicture.ContactFraction(action.Kind, action.Mends);
+        return action.IsActive && action.Progress >= contact && (fresh || before.Progress < contact);
+    }
+
     private void UpdateEdges(in WorldSoundFrame frame)
     {
         ActionState action = frame.Action;
         ActionState before = _previous.Action;
-        if (IsNewAction(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Consumed, action.OnTile) is string actionCue)
+        if (IsHeard(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Consumed, action.OnTile) is string actionCue)
         {
             _audio.Play(actionCue);
         }

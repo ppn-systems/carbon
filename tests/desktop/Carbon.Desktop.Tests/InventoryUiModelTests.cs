@@ -223,21 +223,21 @@ public sealed class InventoryUiModelTests
         List<RectangleF> rects = [];
         for (int i = 0; i < PlayerInventoryLayout.TotalCapacity; i++)
         {
-            rects.Add(InventoryModalWidget.GetSlotRectForTesting(in layout, i));
+            rects.Add(InventoryModalLayout.GetSlotRect(in layout, i));
         }
 
-        RectangleF head = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.HeadSlot);
-        RectangleF chest = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.ChestSlot);
-        RectangleF ring1 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory1Slot);
-        RectangleF ring2 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory2Slot);
-        RectangleF feet = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.FeetSlot);
+        RectangleF head = InventoryModalLayout.GetSlotRect(in layout, PlayerInventoryLayout.HeadSlot);
+        RectangleF chest = InventoryModalLayout.GetSlotRect(in layout, PlayerInventoryLayout.ChestSlot);
+        RectangleF ring1 = InventoryModalLayout.GetSlotRect(in layout, PlayerInventoryLayout.Accessory1Slot);
+        RectangleF ring2 = InventoryModalLayout.GetSlotRect(in layout, PlayerInventoryLayout.Accessory2Slot);
+        RectangleF feet = InventoryModalLayout.GetSlotRect(in layout, PlayerInventoryLayout.FeetSlot);
         feet.Y.Should().Be(head.Y, "the fourth column starts level with the helmet");
         ring1.Y.Should().Be(chest.Y, "the boots stand on top of the fourth column, the first ring beside the chest");
         ring2.Y.Should().BeGreaterThan(ring1.Y);
 
         rects.Add(InventoryModalLayout.GetPaperDollRect(in layout));
         RectangleF summary = InventoryModalLayout.GetSummaryCardRect(in layout);
-        RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
+        RectangleF detailsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
         rects.Add(summary);
 
         (detailsBtn.X >= summary.X && detailsBtn.Y >= summary.Y && detailsBtn.Right <= summary.Right && detailsBtn.Bottom <= summary.Bottom)
