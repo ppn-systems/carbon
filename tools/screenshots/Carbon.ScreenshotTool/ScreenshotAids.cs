@@ -34,6 +34,7 @@ namespace Carbon.ScreenshotTool;
 /// </summary>
 internal sealed class ScreenshotAids(DesktopOptions options)
 {
+    private readonly HudSayingPreview _sayings = new();
     private bool _titleSent;
     private bool _stackedPreviewed;
     private bool _openedPanel;
@@ -260,11 +261,11 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
     }
 
-    // CARBON_UI_PREVIEW=chat-whisper | chat-answers | chat-menu | offers | social-answer | war-offer | party-confirm
+    // CARBON_UI_PREVIEW=chat-whisper | chat-answers | chat-menu | offers | social-answer | war-offer | party-confirm | party-away
     // (prompt 91): sample state for the chat, social, war and party screens. Visual only; nothing is sent.
     private bool ApplySocialRepairPreview(HudOverlayRenderer hud, IWorldSession session, string preview)
     {
-        if (preview is not ("chat-whisper" or "chat-answers" or "chat-menu" or "offers" or "social-answer" or "war-offer" or "party-confirm"))
+        if (preview is not ("chat-whisper" or "chat-answers" or "chat-menu" or "offers" or "social-answer" or "war-offer" or "party-confirm" or "party-away"))
         {
             return false;
         }
@@ -333,7 +334,8 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             using Carbon.Contracts.Social.S2C.PartyStatus status = new()
             {
                 Names = [session.ActiveCharacterName, "Bao", "Cid"],
-                Online = [true, true, true],
+                // party-away: one member lost the connection, so the frame says so in words.
+                Online = [true, preview != "party-away", true],
                 LeaderIndex = 0,
                 SelfIndex = 0,
             };
@@ -431,6 +433,11 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
 
         if (hud is not null && options.UiPreview is { } socialRepairPreview && this.ApplySocialRepairPreview(hud, session, socialRepairPreview))
+        {
+            return null;
+        }
+
+        if (hud is not null && options.UiPreview is { } saying && _sayings.Apply(hud, session, saying))
         {
             return null;
         }
