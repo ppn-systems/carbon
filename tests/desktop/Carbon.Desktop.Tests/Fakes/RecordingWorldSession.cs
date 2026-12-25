@@ -146,6 +146,8 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public int? AuthoritativeDayNumber { get; set; }
 
+    public int? BountyClockDay { get; set; }
+
     public BountyBoardView BountyBoard { get; set; } = BountyBoardView.Empty;
 
     public bool TryPickupLoot(ulong lootNetworkId) => this.Record($"PickUp({lootNetworkId})");

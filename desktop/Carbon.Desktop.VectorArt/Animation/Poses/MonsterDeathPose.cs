@@ -86,21 +86,6 @@ public static class MonsterDeathPose
         return new MonsterDeathFrame(flash, scale, tilt, PushUnits, lift, tremble, Steps(t, leaveFrom, timeline.EndSeconds), light);
     }
 
-    /// <summary>Parses a <c>deathStyle</c> value (case-insensitive; missing is <see cref="MonsterDeathStyle.Collapse"/>).</summary>
-    /// <param name="name">Style name.</param>
-    /// <param name="style">The style.</param>
-    /// <returns><see langword="false"/> for an unknown name.</returns>
-    public static bool TryParseStyle(string? name, out MonsterDeathStyle style)
-    {
-        style = MonsterDeathStyle.Collapse;
-        if (string.IsNullOrEmpty(name))
-        {
-            return true;
-        }
-
-        return Enum.TryParse(name, ignoreCase: true, out style) && Enum.IsDefined(style);
-    }
-
     private static float Progress(float t, float from, float to) =>
         to <= from ? (t >= to ? 1f : 0f) : Math.Clamp((t - from) / (to - from), 0f, 1f);
 

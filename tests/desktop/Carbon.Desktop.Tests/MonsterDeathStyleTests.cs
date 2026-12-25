@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.IO;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using FluentAssertions;
@@ -76,15 +78,32 @@ public sealed class MonsterDeathStyleTests
     [Theory]
     [InlineData(null, MonsterDeathStyle.Collapse, true)]
     [InlineData("splat", MonsterDeathStyle.Splat, true)]
-    [InlineData("Topple", MonsterDeathStyle.Topple, true)]
+    [InlineData("topple", MonsterDeathStyle.Topple, true)]
+    [InlineData("Topple", MonsterDeathStyle.Collapse, false)]
     [InlineData("melt", MonsterDeathStyle.Collapse, false)]
     [InlineData("7", MonsterDeathStyle.Collapse, false)]
-    public void TryParseStyle_Name_ParsesKnownStylesOnly(string? name, MonsterDeathStyle expected, bool ok)
+    public void CompileRig_DeathStyle_ReadsKnownWordsOnly(string? name, MonsterDeathStyle expected, bool ok)
     {
-        MonsterDeathPose.TryParseStyle(name, out MonsterDeathStyle style).Should().Be(ok);
-        if (ok)
+        string file = Path.GetTempFileName();
+        string style = name is null ? string.Empty : $",\"deathStyle\":\"{name}\"";
+        try
         {
-            style.Should().Be(expected);
+            File.WriteAllText(file, "{\"id\":\"t\",\"shapes\":[{\"kind\":\"rect\"}],\"animations\":{\"idle\":{}}" + style + "}");
+
+            Func<CompiledVectorRig> compile = () => RigCompiler.Compile(file, "t", 1, "#FFFFFF");
+
+            if (ok)
+            {
+                compile().DeathStyle.Should().Be(expected);
+            }
+            else
+            {
+                compile.Should().Throw<InvalidDataException>().WithMessage($"*deathStyle '{name}'*");
+            }
+        }
+        finally
+        {
+            File.Delete(file);
         }
     }
 

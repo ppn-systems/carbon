@@ -12,19 +12,25 @@ namespace Carbon.Abstractions.Persistence;
 /// </summary>
 public interface IBountyStore
 {
-    /// <summary>Loads all bounty slot records for <paramref name="characterId"/> on <paramref name="dayNumber"/>.</summary>
+    /// <summary>
+    /// Loads the rows of the board <paramref name="characterId"/> stands on: those of the newest day that holds an accepted
+    /// or unclaimed contract, else those of <paramref name="today"/>.
+    /// </summary>
     /// <param name="characterId">Character identifier.</param>
-    /// <param name="dayNumber">World day number.</param>
+    /// <param name="today">The server's day number.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>The character's persisted slot records for that day.</returns>
-    Task<IReadOnlyList<BountyProgressRecord>> LoadByCharacterDayAsync(Guid characterId, int dayNumber, CancellationToken ct = default);
+    /// <returns>The persisted rows of that one day, ordered by slot.</returns>
+    Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(Guid characterId, int today, CancellationToken ct = default);
 
     /// <summary>Inserts or updates a single bounty slot record.</summary>
     /// <param name="record">Progress record to persist.</param>
     /// <param name="ct">Cancellation token.</param>
     Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default);
 
-    /// <summary>Deletes stale bounty records from days strictly earlier than <paramref name="minDayNumber"/>.</summary>
+    /// <summary>
+    /// Deletes the rows of days strictly earlier than <paramref name="minDayNumber"/>. The board of a character's day that
+    /// holds an accepted or unclaimed contract is kept whole.
+    /// </summary>
     /// <param name="minDayNumber">Exclusive upper bound on <c>day_number</c> to purge.</param>
     /// <param name="ct">Cancellation token.</param>
     Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default);
