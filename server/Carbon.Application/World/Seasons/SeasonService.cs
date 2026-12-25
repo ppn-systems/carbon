@@ -16,9 +16,11 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Seasons;
+using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Settlements;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -38,8 +40,7 @@ internal sealed class SeasonService
 
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly SettlementNpcSpawner _spawner;
-    private readonly Dictionary<ulong, NpcActorProfile> _actors;
+    private readonly VillagerStaffing _staffing;
     private readonly bool _hub;
     private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
@@ -63,8 +64,7 @@ internal sealed class SeasonService
     public SeasonService(
         PlayerRegistry players,
         WorldSimulation simulation,
-        SettlementNpcSpawner spawner,
-        Dictionary<ulong, NpcActorProfile> actors,
+        VillagerStaffing staffing,
         bool hub,
         WorldTables tables,
         OutboundTickBuffer outbound,
@@ -88,8 +88,7 @@ internal sealed class SeasonService
         _characters = characters;
         _players = players;
         _simulation = simulation;
-        _spawner = spawner;
-        _actors = actors;
+        _staffing = staffing;
         _hub = hub;
         _outbound = outbound;
         _time = time;
@@ -185,17 +184,13 @@ internal sealed class SeasonService
         {
             if (_keeper == 0UL && _tables.Economy?.Festivals is { } festivals)
             {
-                _keeper = _spawner.TrySpawnFestivalKeeper(festivals.KeeperTileX, festivals.KeeperTileY);
+                SettlementOrigin square = new(festivals.KeeperTileX, festivals.KeeperTileY, (byte)VillageStyle.Temperate);
+                _keeper = _staffing.TryFill(SettlementCast.FestivalKeeper, in square);
             }
         }
         else if (_keeper != 0UL)
         {
-            if (_simulation.TryGetEntityByNetworkId(_keeper, out Entity npc))
-            {
-                _simulation.DespawnEntity(npc);
-            }
-
-            _ = _actors.Remove(_keeper);
+            _staffing.Dismiss(_keeper);
             _keeper = 0UL;
         }
     }

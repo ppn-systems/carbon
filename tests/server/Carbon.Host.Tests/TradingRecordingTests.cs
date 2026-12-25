@@ -14,7 +14,6 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -286,7 +285,7 @@ public sealed class TradingRecordingTests
         int window = 2 * 60 * 60;
         long index = after / window;
         long arrives;
-        while (!WanderingSchedule.TryGetVisit(key, WanderingTraderService.KeyOf(in village), index, window, out arrives))
+        while (!WanderingSchedule.TryGetVisit(key, TraderKey.Of(village.TileX, village.TileY, TraderKey.WandererPost), index, window, out arrives))
         {
             index++;
         }

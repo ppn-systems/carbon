@@ -13,9 +13,8 @@ using Carbon.Contracts.Social;
 using Carbon.Economy.Trading;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
-using Carbon.Maps.Settlements.Buildings;
+using Carbon.Maps.Settlements;
 using Carbon.Primitives.Random;
-using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Commerce;
@@ -37,8 +36,8 @@ internal sealed class WanderingTraderService
     private readonly GameplayKey _key;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly SettlementNpcSpawner _spawner;
-    private readonly Dictionary<ulong, NpcActorProfile> _actors;
+    private readonly VillageSiteBuilder _villages;
+    private readonly VillagerStaffing _staffing;
     private readonly PointOfInterestResolver? _landmarks;
     private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
@@ -52,8 +51,8 @@ internal sealed class WanderingTraderService
         GameplayKey key,
         PlayerRegistry players,
         WorldSimulation simulation,
-        SettlementNpcSpawner spawner,
-        Dictionary<ulong, NpcActorProfile> actors,
+        VillageSiteBuilder villages,
+        VillagerStaffing staffing,
         PointOfInterestResolver? landmarks,
         WorldTables tables,
         OutboundTickBuffer outbound,
@@ -63,8 +62,8 @@ internal sealed class WanderingTraderService
         _key = key;
         _players = players;
         _simulation = simulation;
-        _spawner = spawner;
-        _actors = actors;
+        _villages = villages;
+        _staffing = staffing;
         _landmarks = landmarks;
         _tables = tables;
         _outbound = outbound;
@@ -72,14 +71,11 @@ internal sealed class WanderingTraderService
         _tileSize = tileSize;
     }
 
-    /// <summary>Gets the stable trader key of a village's wandering trader (its schedule, stock and sales).</summary>
-    public static ulong KeyOf(in PointOfInterest poi) => SettlementNpcSpawner.TraderKeyOf(in poi, (VillageBuildingRole)32);
-
     /// <summary>Removes departed traders, then notifies and spawns around every player. Run about once a second.</summary>
     public void UpdateLocked(ulong tick)
     {
         if (_landmarks is null || _tables.Economy?.Traders is not { } traders ||
-            !traders.TryGet(WanderingSchedule.ProfileId, out TraderProfile profile) ||
+            !traders.TryGet(TraderProfiles.Wanderer, out TraderProfile profile) ||
             profile.RestockSeconds < WanderingSchedule.VisitSeconds)
         {
             return;
@@ -122,7 +118,7 @@ internal sealed class WanderingTraderService
                     this.Notify(village, state, now, tick);
                     if (village.NetworkId == 0UL)
                     {
-                        village.NetworkId = _spawner.TrySpawnWanderer(village.Poi, village.Key, village.DepartsAt);
+                        village.NetworkId = this.TryArrive(village);
                         if (village.NetworkId != 0UL)
                         {
                             _present.Add(village);
@@ -131,6 +127,19 @@ internal sealed class WanderingTraderService
                 }
             }
         }
+    }
+
+    // Beside the village well (ADR-089 D1); 0 while the village's centre chunk is not loaded or no tile there is free.
+    private ulong TryArrive(Village village)
+    {
+        PointOfInterest poi = village.Poi;
+        if (!_villages.TryEnsureBuiltAt(poi.TileX, poi.TileY))
+        {
+            return 0UL;
+        }
+
+        SettlementOrigin origin = new(poi.TileX, poi.TileY, (byte)VillageStyles.Of(poi.Type));
+        return _staffing.TryFill(SettlementCast.WanderingTrader, in origin, village.DepartsAt);
     }
 
     private static int SiteOf(float tile) => (int)MathF.Floor(tile / PointOfInterestResolver.SiteSize);
@@ -145,9 +154,8 @@ internal sealed class WanderingTraderService
 
         budget--;
         PointOfInterest poi = _landmarks!.GetSite(siteX, siteY);
-        village = poi.Type is PointOfInterestKind.RiverVillage or PointOfInterestKind.DesertVillage or
-            PointOfInterestKind.SnowVillage or PointOfInterestKind.SwampVillage
-            ? new Village(poi, KeyOf(in poi))
+        village = SettlementCast.IsVillage(poi.Type)
+            ? new Village(poi, TraderKey.Of(poi.TileX, poi.TileY, TraderKey.WandererPost))
             : null;
         _sites[site] = village;
         return village;
@@ -198,12 +206,7 @@ internal sealed class WanderingTraderService
                 continue;
             }
 
-            if (_simulation.TryGetEntityByNetworkId(village.NetworkId, out Entity npc))
-            {
-                _simulation.DespawnEntity(npc);
-            }
-
-            _ = _actors.Remove(village.NetworkId);
+            _staffing.Dismiss(village.NetworkId);
             village.NetworkId = 0UL;
             _present.RemoveAt(i);
         }
