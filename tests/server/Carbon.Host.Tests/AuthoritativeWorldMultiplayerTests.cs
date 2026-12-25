@@ -1226,7 +1226,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.TryEnterWorld(probeConn, template with { Id = Guid.NewGuid(), PositionX = ((probeX * 32) + 16) * 32f, PositionY = 16f * 32f }).Status.Should().Be(OpStatus.Ok);
                 world.StepFixedTick();
                 mob = sink.Spawns
-                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && TestGround.IsFightable(world, x.Snapshot))
+                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && FightableMonster.IsFightable(world, x.Snapshot))
                     .Select(x => (EntitySpawnSnapshot?)x.Snapshot)
                     .FirstOrDefault();
             }

@@ -67,7 +67,7 @@ public sealed class DawnCombatGuardTests
             CharacterRecord scout = new(Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, frontier.X, frontier.Y, 100f, 100f, 0, [], ManualClock.DefaultStart);
             world.TryEnterWorld(ScoutConnection, scout).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
-            EntitySpawnSnapshot mob = sink.Spawns.Find(s => s.ConnectionId == ScoutConnection && s.Snapshot.Kind == EntityKind.Monster && TestGround.IsFightable(world, s.Snapshot)).Snapshot;
+            EntitySpawnSnapshot mob = sink.Spawns.Find(s => s.ConnectionId == ScoutConnection && s.Snapshot.Kind == EntityKind.Monster && FightableMonster.IsFightable(world, s.Snapshot)).Snapshot;
             mob.NetworkId.Should().NotBe(0UL, "the frontier populates monsters on the first scan");
 
             TestCreatures.Isolate(world, creatures, mob.NetworkId);
