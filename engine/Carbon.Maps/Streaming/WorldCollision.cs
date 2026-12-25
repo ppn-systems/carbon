@@ -6,7 +6,6 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Topography;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
 
@@ -29,6 +28,7 @@ internal sealed class WorldCollision
 
     private readonly ChunkWorld2D _world;
     private readonly float _tileSize;
+    private readonly TrunkCollision _trunks;
     private readonly BuildingCollision _buildings;
 
     /// <summary>Initializes a new instance of the <see cref="WorldCollision"/> class.</summary>
@@ -37,6 +37,7 @@ internal sealed class WorldCollision
     {
         _world = world;
         _tileSize = world.TileSize;
+        _trunks = new TrunkCollision(world);
         _buildings = new BuildingCollision(world.Buildings, world.TileSize);
     }
 
@@ -136,39 +137,7 @@ internal sealed class WorldCollision
         // 1b. Align grounded high-ground traversal with the 2.5D South/diagonal cliff faces drawn on elevated tiles.
         this.ResolveHighGroundCliffLips(ref position, radius, terrainMask, waterBound, ref pushNormal, ref collided);
 
-        // 2. Physical prop collision (tree trunks, mineral ore boulders, walls)
-        // Free passage is permitted underneath tree canopies; collision applies only against the trunk footprint.
-        float searchRadius = radius + 48f;
-        float chunkSizeWorld = Chunk2D.Size * _tileSize;
-        int minChunkX = (int)MathF.Floor((position.X - searchRadius) / chunkSizeWorld);
-        int maxChunkX = (int)MathF.Floor((position.X + searchRadius) / chunkSizeWorld);
-        int minChunkY = (int)MathF.Floor((position.Y - searchRadius) / chunkSizeWorld);
-        int maxChunkY = (int)MathF.Floor((position.Y + searchRadius) / chunkSizeWorld);
-
-        for (int cy = minChunkY; cy <= maxChunkY; cy++)
-        {
-            for (int cx = minChunkX; cx <= maxChunkX; cx++)
-            {
-                if (!_world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk == null)
-                {
-                    continue;
-                }
-
-                ReadOnlySpan<PropCircle> circles = chunk.SolidCircles;
-                for (int i = 0; i < circles.Length; i++)
-                {
-                    PropCircle prop = circles[i];
-                    float minDist = prop.Radius + radius;
-                    Vector2 diff = position - prop.Center;
-                    if (MathF.Abs(diff.X) >= minDist || MathF.Abs(diff.Y) >= minDist)
-                    {
-                        continue;
-                    }
-
-                    collided |= CirclePush.Away(ref position, minDist, prop.Center, Vector2.UnitX, ref pushNormal);
-                }
-            }
-        }
+        collided |= _trunks.Push(ref position, radius, ref pushNormal);
 
         // 3. Resolve continuous collision against constructed building structures (walls, closed doors, pillars, furniture)
         if (_buildings.Push(ref position, radius, out Vector2 buildingPushNormal))
@@ -183,144 +152,6 @@ internal sealed class WorldCollision
         }
 
         return collided;
-    }
-
-    /// <summary>
-    /// Casts a ray against solid terrain tiles, cliffs, constructed buildings, and resident natural props.
-    /// Allocation-free on the hot path.
-    /// </summary>
-    /// <param name="ray">The 2D testing ray.</param>
-    /// <param name="hit">Output hit information if an obstacle was intersected.</param>
-    /// <returns><see langword="true"/> if an obstacle was hit; otherwise, <see langword="false"/>.</returns>
-    public bool Raycast(in Ray2D ray, out RaycastHit2D hit)
-    {
-        float maxDist = float.IsInfinity(ray.MaxDistance) ? (128f * _tileSize) : MathF.Min(ray.MaxDistance, 512f * _tileSize);
-        if (maxDist <= 0f)
-        {
-            hit = RaycastHit2D.None;
-            return false;
-        }
-
-        Ray2D boundedRay = new(ray.Origin, ray.Direction, maxDist);
-        bool found = false;
-        RaycastHit2D bestHit = RaycastHit2D.None;
-        float bestDist = maxDist;
-
-        // 1. 2D DDA traversal across tiles (terrain, cliff barriers, constructed buildings)
-        int tx = (int)MathF.Floor(boundedRay.Origin.X / _tileSize);
-        int ty = (int)MathF.Floor(boundedRay.Origin.Y / _tileSize);
-        int prevTx = tx;
-        int prevTy = ty;
-
-        int stepX = boundedRay.Direction.X > 0f ? 1 : (boundedRay.Direction.X < 0f ? -1 : 0);
-        int stepY = boundedRay.Direction.Y > 0f ? 1 : (boundedRay.Direction.Y < 0f ? -1 : 0);
-
-        float tDeltaX = stepX != 0 ? _tileSize / MathF.Abs(boundedRay.Direction.X) : float.PositiveInfinity;
-        float tDeltaY = stepY != 0 ? _tileSize / MathF.Abs(boundedRay.Direction.Y) : float.PositiveInfinity;
-
-        float nextBoundaryX = (tx + (stepX > 0 ? 1 : 0)) * _tileSize;
-        float nextBoundaryY = (ty + (stepY > 0 ? 1 : 0)) * _tileSize;
-
-        float tMaxX = stepX != 0 ? (nextBoundaryX - boundedRay.Origin.X) / boundedRay.Direction.X : float.PositiveInfinity;
-        float tMaxY = stepY != 0 ? (nextBoundaryY - boundedRay.Origin.Y) / boundedRay.Direction.Y : float.PositiveInfinity;
-
-        const int maxDdaSteps = 512;
-        for (int step = 0; step < maxDdaSteps; step++)
-        {
-            bool blocked = _world.PeekTileAtWorld(tx, ty).IsSolid || _world.Buildings.IsSolidAt(tx, ty);
-            if (!blocked && (tx != prevTx || ty != prevTy))
-            {
-                if (!_world.NavGrid.CanTraverse(prevTx, prevTy, tx, ty))
-                {
-                    blocked = true;
-                }
-            }
-
-            if (blocked)
-            {
-                Aabb2D tileBox = new(
-                    new Vector2(tx * _tileSize, ty * _tileSize),
-                    new Vector2((tx + 1) * _tileSize, (ty + 1) * _tileSize));
-                if (Raycaster2D.IntersectAabb(in boundedRay, in tileBox, out RaycastHit2D tileHit) && tileHit.Distance <= bestDist)
-                {
-                    bestHit = tileHit;
-                    bestDist = tileHit.Distance;
-                    found = true;
-                }
-
-                break;
-            }
-
-            prevTx = tx;
-            prevTy = ty;
-
-            if (tMaxX < tMaxY)
-            {
-                if (tMaxX > bestDist)
-                {
-                    break;
-                }
-
-                tx += stepX;
-                tMaxX += tDeltaX;
-            }
-            else
-            {
-                if (tMaxY > bestDist)
-                {
-                    break;
-                }
-
-                ty += stepY;
-                tMaxY += tDeltaY;
-            }
-        }
-
-        // 2. Resident chunk solid props along the ray bounding box
-        Vector2 rayEnd = boundedRay.GetPoint(bestDist);
-        float minWorldX = MathF.Min(boundedRay.Origin.X, rayEnd.X) - 48f;
-        float maxWorldX = MathF.Max(boundedRay.Origin.X, rayEnd.X) + 48f;
-        float minWorldY = MathF.Min(boundedRay.Origin.Y, rayEnd.Y) - 48f;
-        float maxWorldY = MathF.Max(boundedRay.Origin.Y, rayEnd.Y) + 48f;
-
-        float chunkSizeWorld = Chunk2D.Size * _tileSize;
-        int minChunkX = (int)MathF.Floor(minWorldX / chunkSizeWorld);
-        int maxChunkX = (int)MathF.Floor(maxWorldX / chunkSizeWorld);
-        int minChunkY = (int)MathF.Floor(minWorldY / chunkSizeWorld);
-        int maxChunkY = (int)MathF.Floor(maxWorldY / chunkSizeWorld);
-
-        for (int cy = minChunkY; cy <= maxChunkY; cy++)
-        {
-            for (int cx = minChunkX; cx <= maxChunkX; cx++)
-            {
-                if (!_world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null)
-                {
-                    continue;
-                }
-
-                ReadOnlySpan<PropCircle> circles = chunk.SolidCircles;
-                for (int i = 0; i < circles.Length; i++)
-                {
-                    (Vector2 propCenter, float propRadius) = circles[i];
-                    if (propCenter.X + propRadius < minWorldX || propCenter.X - propRadius > maxWorldX ||
-                        propCenter.Y + propRadius < minWorldY || propCenter.Y - propRadius > maxWorldY)
-                    {
-                        continue;
-                    }
-
-                    Circle2D propCircle = new(propCenter, propRadius);
-                    if (Raycaster2D.IntersectCircle(in boundedRay, in propCircle, out RaycastHit2D propHit) && propHit.Distance < bestDist)
-                    {
-                        bestHit = propHit;
-                        bestDist = propHit.Distance;
-                        found = true;
-                    }
-                }
-            }
-        }
-
-        hit = bestHit;
-        return found;
     }
 
     /// <summary>

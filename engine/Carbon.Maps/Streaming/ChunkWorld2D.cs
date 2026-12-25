@@ -44,6 +44,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly ChunkWorldWaterQueries _waterQueries;
     private readonly TileWalkabilityGrid _navGrid;
     private readonly WorldCollision _collision;
+    private readonly WorldRaycast _ray;
     private readonly Lazy<(int X, int Y)> _spawn;
 
     /// <summary>
@@ -165,6 +166,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
         _navGrid = new TileWalkabilityGrid(this);
         _collision = new WorldCollision(this);
+        _ray = new WorldRaycast(this);
     }
 
     /// <summary>
@@ -503,5 +505,5 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
     /// <inheritdoc/>
     public bool Raycast(in Ray2D ray, out RaycastHit2D hit) =>
-        _collision.Raycast(in ray, out hit);
+        _ray.Cast(in ray, out hit);
 }
