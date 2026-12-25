@@ -9,7 +9,6 @@ using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -92,16 +91,12 @@ public sealed class BuildReachTests
 
     private static (AuthoritativeWorld World, Vector2 At) Enter(StructureCatalog? catalog)
     {
-        AuthoritativeWorld world = new(
-            1337UL,
-            TileSize,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1337UL),
-            structureCatalog: catalog);
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            TileSize = TileSize,
+            Entropy = TestGameplayEntropy.Create(1337UL),
+            StructureCatalog = catalog ?? d.StructureCatalog,
+        });
         Vector2 at = world.DefaultSpawnWorldPosition;
         CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Mason", 1, default, at.X, at.Y, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
         EnterWorldOutcome entered = world.TryEnterWorld(Builder, hero);

@@ -71,6 +71,20 @@ public sealed class SpatialAoiTracker
     public void UntrackConnection(ulong connectionId) =>
         _ = _visibleByConnection.Remove(connectionId);
 
+    /// <summary>Fills <paramref name="output"/> with the connections that hold <paramref name="networkId"/> in their view.</summary>
+    public void CollectKnowers(ulong networkId, List<ulong> output)
+    {
+        ArgumentNullException.ThrowIfNull(output);
+        output.Clear();
+        foreach (KeyValuePair<ulong, HashSet<ulong>> view in _visibleByConnection)
+        {
+            if (view.Value.Contains(networkId))
+            {
+                output.Add(view.Key);
+            }
+        }
+    }
+
     /// <summary>
     /// Evaluates visible network entities around <paramref name="observerPosition"/>, populating
     /// newly entered network IDs, still-visible network IDs, and departed network IDs. <paramref name="radiusScale"/>

@@ -401,8 +401,10 @@ internal sealed class MapMutationApplier
 
         // The rooms around are only known before the change that opens them, so they are read first.
         _roomTiles.Clear();
-        bool replaced = !world.Buildings.TryGetStructure(tileX, tileY, out StructureTile before) || before.Type != (StructureKind)structureType;
-        if (replaced)
+        bool stood = world.Buildings.TryGetStructure(tileX, tileY, out StructureTile before);
+        _ = world.Construction.TryGetRecord(tileX, tileY, out StructureRecord recordBefore);
+        (StructureKind, DoorState, bool, StructureKind, StructureRotation, byte, byte) pictureBefore = Picture(stood && before.IsOccupied, in before, in recordBefore);
+        if (!stood || before.Type != (StructureKind)structureType)
         {
             world.Buildings.CollectRoomsBeside(tileX, tileY, _roomTiles);
         }
@@ -420,8 +422,14 @@ internal sealed class MapMutationApplier
             _ = world.Buildings.SetFurnaceLit(tileX, tileY, doorState == (byte)DoorState.Open, out _);
         }
 
-        bool alongRuns = IsReadAlongRuns(before.Type) || IsReadAlongRuns((StructureKind)structureType);
-        this.QueueMeshes(world, tileX, tileY, wasBoundary, wasSupport, alongRuns);
+        // A repair sends the structure again for every step of its health: a picture that stays needs no new mesh.
+        bool stands = world.Buildings.TryGetStructure(tileX, tileY, out StructureTile after) && after.IsOccupied;
+        _ = world.Construction.TryGetRecord(tileX, tileY, out StructureRecord recordAfter);
+        if (Picture(stands, in after, in recordAfter) != pictureBefore)
+        {
+            bool alongRuns = IsReadAlongRuns(before.Type) || IsReadAlongRuns((StructureKind)structureType);
+            this.QueueMeshes(world, tileX, tileY, wasBoundary, wasSupport, alongRuns);
+        }
 
         if (isDamaged)
         {
