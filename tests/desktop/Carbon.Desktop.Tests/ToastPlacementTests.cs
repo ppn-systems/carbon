@@ -17,7 +17,6 @@ using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;
@@ -160,10 +159,7 @@ public sealed class ToastPlacementTests
     private static BitmapFont Bake()
     {
         LocaleInfo vi = GameText.Current.Locales.Single(static locale => locale.Code == "vi");
-        return TrueTypeFontLoader.CreateFont(
-            TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(vi, GameFontLoader.TryFindFontsDirectory()!), UnicodeGlyphRanges.LatinFull, 1f),
-            Substitute.For<ITexture>(),
-            1f);
+        return TestFonts.Bake(GameFontLoader.LoadFaces(vi, GameFontLoader.TryFindFontsDirectory()!));
     }
 
     private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap) =>

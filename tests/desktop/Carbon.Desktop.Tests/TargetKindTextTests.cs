@@ -10,11 +10,9 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Fonts.TrueType;
-using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Actors;
+using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -135,9 +133,6 @@ public sealed class TargetKindTextTests
     private static BitmapFont Bake(string code)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
-        return TrueTypeFontLoader.CreateFont(
-            TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(locale, GameFontLoader.TryFindFontsDirectory()!), UnicodeGlyphRanges.LatinFull, 1f),
-            Substitute.For<ITexture>(),
-            1f);
+        return TestFonts.Bake(GameFontLoader.LoadFaces(locale, GameFontLoader.TryFindFontsDirectory()!));
     }
 }

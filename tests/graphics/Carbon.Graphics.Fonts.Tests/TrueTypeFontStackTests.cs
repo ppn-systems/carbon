@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.IO;
-using System.Linq;
+using Carbon.Graphics.Fonts.Model;
+using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.TrueType;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -49,32 +49,28 @@ public sealed class TrueTypeFontStackTests
             new("inter_semibold.ttf", ReadFont("inter_semibold.ttf"), 16f),
         ];
 
-        TrueTypeRasterizedFont font = TrueTypeFontLoader.Rasterize("display", faces, UnicodeGlyphRanges.LatinFull);
-        TrueTypeRasterizedFont primaryOnly = TrueTypeFontLoader.RasterizeAscii("CinzelBold", faces[0].Data, 16f);
+        using BitmapFont font = TestFonts.Bake(faces);
+        using BitmapFont primaryOnly = TestFonts.Bake([faces[0]], ranges: UnicodeGlyphRanges.Ascii);
 
         foreach (char ch in VietnameseSample)
         {
-            RasterizedGlyphInfo glyph = font.Glyphs.Should().ContainSingle(g => g.CodePoint == ch, $"'{ch}' comes from the Inter fallback face").Which;
-            glyph.Bounds.Width.Should().BeGreaterThan(0f);
+            FontGlyph glyph = TestFonts.Glyph(font, ch);
+            glyph.Bounds.Width.Should().BeGreaterThan(0f, $"'{ch}' comes from the Inter fallback face");
             glyph.Bounds.Height.Should().BeGreaterThan(0f);
         }
 
         font.Metrics.LineHeight.Should().Be(primaryOnly.Metrics.LineHeight, "the primary face defines line metrics");
         font.Metrics.BaseLine.Should().Be(primaryOnly.Metrics.BaseLine);
-        font.AtlasWidth.Should().BeGreaterThanOrEqualTo(512u, "more than 256 glyphs widen the atlas");
-        font.Glyphs.Select(g => g.CodePoint).Should().OnlyHaveUniqueItems();
+        font.Texture.Width.Should().BeGreaterThanOrEqualTo(512u, "more than 256 glyphs widen the atlas");
     }
 
     [Fact]
     public void Rasterize_VietnameseStack_DrawsDiacriticsAboveTheBaseLetter()
     {
-        TrueTypeRasterizedFont font = TrueTypeFontLoader.Rasterize(
-            "vi",
-            [new FontFaceSource("inter_medium.ttf", ReadFont("inter_medium.ttf"), 16f)],
-            UnicodeGlyphRanges.LatinFull);
+        using BitmapFont font = TestFonts.Bake([new FontFaceSource("inter_medium.ttf", ReadFont("inter_medium.ttf"), 16f)]);
 
-        RasterizedGlyphInfo plain = font.Glyphs.Single(g => g.CodePoint == 'e');
-        RasterizedGlyphInfo toned = font.Glyphs.Single(g => g.CodePoint == 'ế');
+        FontGlyph plain = TestFonts.Glyph(font, 'e');
+        FontGlyph toned = TestFonts.Glyph(font, 'ế');
 
         toned.Bounds.Height.Should().BeGreaterThan(plain.Bounds.Height, "the circumflex and acute add height");
         toned.YOffset.Should().BeLessThan(plain.YOffset, "marks extend above the x-height");
@@ -83,12 +79,11 @@ public sealed class TrueTypeFontStackTests
     [Fact]
     public void Rasterize_PreFillsTransparentPixelsWithWhiteRgbToAvoidLinearFilterDarkHalos()
     {
-        TrueTypeRasterizedFont font = TrueTypeFontLoader.Rasterize(
-            "ui",
+        using BitmapFont font = TestFonts.BakeWithPixels(
             [new FontFaceSource("inter_medium.ttf", ReadFont("inter_medium.ttf"), 16f)],
-            UnicodeGlyphRanges.Ascii);
+            out byte[] px,
+            ranges: UnicodeGlyphRanges.Ascii);
 
-        byte[] px = font.RgbaPixels;
         px.Length.Should().BeGreaterThan(0);
 
         bool sawTransparent = false;
@@ -115,15 +110,15 @@ public sealed class TrueTypeFontStackTests
     [Fact]
     public void Rasterize_ConcaveAndHollowGlyphs_PreservesCountersAndSolidStrokes()
     {
-        TrueTypeRasterizedFont font = TrueTypeFontLoader.Rasterize(
-            "counters",
+        using BitmapFont font = TestFonts.BakeWithPixels(
             [new FontFaceSource("inter_medium.ttf", ReadFont("inter_medium.ttf"), 32f)],
-            UnicodeGlyphRanges.LatinFull);
+            out byte[] pixels);
+        int atlasWidth = (int)font.Texture.Width;
 
         // 'O', '8', and Vietnamese glyphs 'Ệ', 'Đ' have counters and stacked curves that exercise non-zero winding.
         foreach (char ch in new[] { 'O', '8', 'Ệ', 'Đ' })
         {
-            RasterizedGlyphInfo info = font.Glyphs.Single(g => g.CodePoint == ch);
+            FontGlyph info = TestFonts.Glyph(font, ch);
             int gx = (int)info.Bounds.X;
             int gy = (int)info.Bounds.Y;
             int gw = (int)info.Bounds.Width;
@@ -137,7 +132,7 @@ public sealed class TrueTypeFontStackTests
             {
                 for (int px = 0; px < gw; px++)
                 {
-                    byte a = font.RgbaPixels[((((gy + py) * (int)font.AtlasWidth) + gx + px) * 4) + 3];
+                    byte a = pixels[((((gy + py) * atlasWidth) + gx + px) * 4) + 3];
                     if (a == 255)
                     {
                         opaque++;
@@ -154,24 +149,14 @@ public sealed class TrueTypeFontStackTests
         }
 
         // Specifically verify the center of 'O' is hollow (alpha == 0).
-        RasterizedGlyphInfo o = font.Glyphs.Single(g => g.CodePoint == 'O');
+        FontGlyph o = TestFonts.Glyph(font, 'O');
         int centerX = (int)o.Bounds.X + ((int)o.Bounds.Width / 2);
         int centerY = (int)o.Bounds.Y + ((int)o.Bounds.Height / 2);
-        byte centerAlpha = font.RgbaPixels[(((centerY * (int)font.AtlasWidth) + centerX) * 4) + 3];
+        byte centerAlpha = pixels[(((centerY * atlasWidth) + centerX) * 4) + 3];
         centerAlpha.Should().Be(0, "the interior counter of 'O' must remain empty");
     }
 
     private static bool HasGlyph(byte[] font, int codePoint) => TrueTypeFontLoader.HasGlyph(font, codePoint);
 
-    private static byte[] ReadFont(string fileName)
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "resources", "fonts")))
-        {
-            dir = dir.Parent;
-        }
-
-        dir.Should().NotBeNull("test must locate repository resources/fonts directory");
-        return File.ReadAllBytes(Path.Combine(dir.FullName, "resources", "fonts", fileName));
-    }
+    private static byte[] ReadFont(string fileName) => TestFonts.Read(fileName);
 }
