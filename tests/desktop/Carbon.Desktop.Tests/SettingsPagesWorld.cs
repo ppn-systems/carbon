@@ -25,12 +25,10 @@ internal sealed class SettingsPagesWorld : IDisposable
     private readonly UiScaleState _ui = new(static () => null);
     private readonly HudOverlayRenderer _hud;
     private readonly bool _inRun;
-    private readonly SettingsPage _page;
     private readonly bool _solo;
 
     public SettingsPagesWorld(SettingsPagesStage stage, SettingsPage page, bool solo, bool inRun)
     {
-        _page = page;
         _solo = solo;
         this.Path = stage.PathOf($"world-{Guid.NewGuid():N}.ini");
         PlayerFiles files = SettingsFiles.At(this.Path);
@@ -90,22 +88,6 @@ internal sealed class SettingsPagesWorld : IDisposable
             (sprites, skin) => widget.DrawSkin(sprites, skin, width, height, null, context),
             (geometry, font) => widget.DrawGeometry(geometry, font, width, height, null, context),
             (sprites, font) => widget.DrawText(sprites, font, width, height, context));
-    }
-
-    /// <summary>The rows that are not keyboard stops: the five volume sliders.</summary>
-    public IReadOnlyList<RectangleF> Sliders()
-    {
-        List<RectangleF> rects = [];
-        if (_page == SettingsPage.Audio)
-        {
-            (float ox, float oy, _, _) = SettingsModalLayout.Frame(_page, SettingsPagesStage.Width, SettingsPagesStage.Height);
-            for (int i = 0; i < 5; i++)
-            {
-                rects.Add(SettingsModalLayout.GetOptionButtonRect(ox, oy, i / 2, i % 2));
-            }
-        }
-
-        return rects;
     }
 
     public void Dispose()

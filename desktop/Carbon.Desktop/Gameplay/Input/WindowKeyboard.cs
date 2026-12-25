@@ -54,6 +54,12 @@ internal sealed class WindowKeyboard
             return input with { ChatTabPressed = false, CycleTargetPressed = false };
         }
 
+        // A slider takes its value from the pointer or from Left and Right; Enter has none to give it.
+        if (input.ConfirmPressed && hud.Input.IsFocusOnSlider)
+        {
+            return input with { ConfirmPressed = false };
+        }
+
         if (input.ConfirmPressed &&
             (hud.Input.TryGetFocusPoint(session, windowWidth, windowHeight, out Vector2 point) ||
              hud.Input.TryGetDefaultConfirmPoint(windowWidth, windowHeight, out point)))

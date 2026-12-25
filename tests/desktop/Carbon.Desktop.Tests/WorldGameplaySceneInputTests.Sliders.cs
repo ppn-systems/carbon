@@ -96,6 +96,48 @@ public sealed partial class WorldGameplaySceneInputTests
         }
     }
 
+    [Fact]
+    public void VolumeSlider_OverAWorld_IsReachedByTabAndMovedByLeftAndRight()
+    {
+        using MenuFlow flow = this.BuildFlow();
+        using WorldGameplayScene scene = new(flow);
+        scene.Load(_context);
+        scene.Enter(_context);
+        AudioSettings audio = flow.Files.Settings.Settings.Audio;
+        audio.MasterVolume = 50;
+        scene.HudState.OpenSettings();
+        this.Pointer(scene, Middle(SettingsRects.MenuAudio(1280, 720)), down: true, wasDown: false);
+        this.Pointer(scene, Middle(SettingsRects.MenuAudio(1280, 720)), down: false, wasDown: true);
+
+        this.Tap(scene, Key.Tab);
+        this.Typed(scene, EditingKey.Left);
+        audio.MasterVolume.Should().Be(45, "Left moves the focused slider by the menu's step");
+        this.Typed(scene, EditingKey.Right);
+        this.Typed(scene, EditingKey.Right);
+        audio.MasterVolume.Should().Be(55);
+
+        this.Tap(scene, Key.Enter);
+
+        audio.MasterVolume.Should().Be(55, "Enter has no value to give a slider");
+        scene.HudState.ShowSettingsModal.Should().BeTrue();
+    }
+
+    private void Tap(WorldGameplayScene scene, Key key)
+    {
+        bool[] keys = new bool[512];
+        keys[(int)key] = true;
+        _keyboard = new KeyboardSnapshot(keys, new bool[512]);
+        scene.Update(_context, 0.016);
+        _keyboard = new KeyboardSnapshot(new bool[512], new bool[512]);
+        scene.Update(_context, 0.016);
+    }
+
+    private void Typed(WorldGameplayScene scene, EditingKey key)
+    {
+        _input.EditingKeyTyped += Raise.Event<Action<EditingKeyPress>>(new EditingKeyPress(key));
+        scene.Update(_context, 0.016);
+    }
+
     private static Vector2 Middle(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
     private void Pointer(WorldGameplayScene scene, Vector2 at, bool down, bool wasDown)
