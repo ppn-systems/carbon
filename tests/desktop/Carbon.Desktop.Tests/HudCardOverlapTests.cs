@@ -117,7 +117,8 @@ public sealed class HudCardOverlapTests
     [Fact]
     public void Toasts_StartUnderTheFootOfTheTopStack()
     {
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
         IWorldReadModel world = Substitute.For<IWorldReadModel>();
         hud.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f);
 

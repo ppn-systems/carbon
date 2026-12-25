@@ -463,7 +463,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     {
         HudUiState state = new() { IsSingleplayer = true };
         using HudOverlayRenderer hud = new(
-            Substitute.For<IGraphicsDevice>(),
+            Substitute.For<IGraphicsDevice>(), string.Empty,
             Carbon.Desktop.VectorArt.VectorArtLibrary.LoadOrDefault(),
             state,
             _flow.Ui);
