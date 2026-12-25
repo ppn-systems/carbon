@@ -7,8 +7,14 @@ using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Building;
 using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Desktop.Rendering.Feedback;
 
@@ -17,7 +23,7 @@ namespace Carbon.Desktop.Rendering.Feedback;
 /// the tool's reach and within 60 degrees of the aim; it waits until the swing reaches its contact picture, and then lean,
 /// flash, chips, number and sound start in one frame and the swing holds. Blows of others are shown as they arrive.
 /// </summary>
-internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, ImpactPresenter swing)
+internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, ImpactPresenter swing, IVectorArtLibrary? art, LootDropTracker loot)
 {
     /// <summary>Seconds the swing holds on a blow.</summary>
     public const float HoldSeconds = 0.04f;
@@ -32,6 +38,18 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     private const float AimCone = 0.5f;
 
     private const float BarSeconds = 3.5f;
+    private const float ThudTrauma = 0.18f;
+    private const float ThudTraumaUnits = 192f;
+    private const float FallenCrownUnits = 34f;
+    private const float LeafStepSeconds = 0.0667f;
+    private const float CrackSeconds = 0.133f;
+    private const ulong TreeLootKey = 0x8000000000000000UL;
+
+    private static readonly ColorRgba s_dust = new(200, 184, 148, 255);
+    private static readonly ColorRgba s_dustShade = new(143, 127, 98, 255);
+
+    private readonly PropChipColors _colors = new(art);
+    private readonly FallingProps _falls = new();
 
     private readonly ContactQueue<PropImpactEvent> _own = new();
     private readonly List<PropImpactEvent> _drained = new(16);
@@ -42,17 +60,34 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     private float _remaining;
     private ActionAnimationKind _kind;
     private byte _combo;
+    private ImpactFeelOptions _feel;
+    private bool _low;
 
     /// <summary>Gets or sets the audio sink told about every blow as it is shown (ADR-057), or <see langword="null"/>.</summary>
     public IWorldSoundSink? SoundSink { get; set; }
 
+    /// <summary>Gets the props that are gone from the map and still on their way out of the picture.</summary>
+    public FallingProps Falls => _falls;
+
+    /// <summary>Gets the colours a struck prop throws.</summary>
+    public PropChipColors Colors => _colors;
+
     /// <summary>Drains this frame's blows, shows those that reached contact and ages the marks of earlier ones.</summary>
-    public void Update(IWorldReadModel combat, IWorldTerrainView terrain, float dt, float animTime)
+    /// <param name="combat">The hero's swing and the blows.</param>
+    /// <param name="terrain">The world struck.</param>
+    /// <param name="dt">Frame seconds.</param>
+    /// <param name="animTime">The renderer's clock.</param>
+    /// <param name="feel">ReduceMotion keeps a tree standing; Screen Shake off keeps the view still.</param>
+    /// <param name="low">Whether the Low preset leaves out what falls and flies.</param>
+    public void Update(IWorldReadModel combat, IWorldTerrainView terrain, float dt, float animTime, ImpactFeelOptions feel = default, bool low = false)
     {
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(terrain);
 
+        _feel = feel;
+        _low = low;
         this.Age(dt);
+        _falls.Update(dt);
         this.FollowSwing(combat);
         _drained.Clear();
         combat.DrainPropImpactEvents(_drained);
@@ -60,21 +95,40 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
         for (int i = 0; i < _drained.Count; i++)
         {
             PropImpactEvent impact = _drained[i];
-            if (this.Claims(in impact, combat, terrain))
+            bool own = this.Claims(in impact, combat, terrain);
+            float wait = own ? ContactQueue<PropImpactEvent>.SecondsUntilContact(in action, ownBlow: true) : 0f;
+            if (impact.IsDestroyed)
             {
-                _own.Add(in impact, ContactQueue<PropImpactEvent>.SecondsUntilContact(in action, ownBlow: true));
+                this.StartLeaving(in impact, own, wait, terrain, animTime);
+            }
+
+            if (own)
+            {
+                _own.Add(in impact, wait);
             }
             else
             {
-                this.Show(in impact, own: false, combat, animTime);
+                this.Show(in impact, own: false, combat, terrain, animTime);
             }
         }
 
         _own.Advance(dt);
         while (_own.TryTakeDue(out PropImpactEvent due))
         {
-            this.Show(in due, own: true, combat, animTime);
+            this.Show(in due, own: true, combat, terrain, animTime);
         }
+
+        while (_falls.TryTakeThud(out FallingProp landed))
+        {
+            this.Land(in landed, terrain);
+        }
+    }
+
+    /// <summary>Forgets everything, as on entering another world.</summary>
+    public void Clear()
+    {
+        _falls.Clear();
+        _hits.Clear();
     }
 
     /// <summary>Gets whether the tile at (<paramref name="tileX"/>, <paramref name="tileY"/>) was just struck.</summary>
@@ -123,15 +177,21 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
         return true;
     }
 
-    private void Show(in PropImpactEvent impact, bool own, IWorldCombatView combat, float animTime)
+    private void Show(in PropImpactEvent impact, bool own, IWorldCombatView combat, IWorldTerrainView terrain, float animTime)
     {
-        _hits[Key(impact.TileX, impact.TileY)] = new PropHitState(ShakeSeconds, impact.IsDestroyed ? 0f : BarSeconds);
-        feedback.Debris.SpawnImpactDebris(in impact, animTime);
+        _hits[Key(impact.TileX, impact.TileY)] = new PropHitState(ShakeSeconds, impact.IsDestroyed ? 0f : BarSeconds, AwayFrom(in impact, own, terrain));
+        bool structure = impact.Category == PropCategory.Structure;
+        feedback.Debris.SpawnImpactDebris(in impact, animTime, _colors);
         this.SoundSink?.OnPropImpact(in impact, own);
-        if (impact.Category != PropCategory.Structure && !impact.WasTierBlocked && impact.DamageDealt > 0.5f)
+        if (!structure && !impact.WasTierBlocked && impact.DamageDealt > 0.5f)
         {
             CombatFeedbackEvent number = new(impact.WorldPosition, impact.DamageDealt, IsCritical: false, IsHeal: false);
             feedback.Texts.Add(in number, CombatTextFeed.ColorFor(in number));
+        }
+
+        if (!impact.IsDestroyed && !impact.WasTierBlocked && !_low && !_feel.ReduceMotion && impact.Previous.HasCanopy)
+        {
+            this.ShakeLeavesOff(in impact);
         }
 
         if (!own || impact.WasTierBlocked)
@@ -149,6 +209,121 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
         swing.HoldSwing(in action, impact.IsDestroyed ? LastHoldSeconds : HoldSeconds);
     }
 
+    // The map has let go of the prop already: it is held in the picture until the blade arrives, and then leaves.
+    private void StartLeaving(in PropImpactEvent impact, bool own, float wait, IWorldTerrainView terrain, float animTime)
+    {
+        MapProp prop = impact.Previous;
+        if (impact.Category == PropCategory.Structure || prop.Type == MapPropKind.None || KindOf(in prop) is not PropFallKind kind)
+        {
+            return;
+        }
+
+        bool tree = PropFallPose.ThudSeconds(kind) > 0f;
+        if (_low)
+        {
+            // Low shows the stump at once, so it is heard at once too.
+            if (tree)
+            {
+                this.SoundSink?.OnTreeLanded(prop.WorldPosition);
+            }
+
+            return;
+        }
+
+        Vector2 fromStriker = own ? prop.WorldPosition - terrain.LocalPlayerInterpolatedPosition : Vector2.Zero;
+        BuildingGrid buildings = terrain.ChunkWorld.Buildings;
+        bool wallLeft = buildings.IsSolidAt(impact.TileX - 1, impact.TileY) || buildings.IsSolidAt(impact.TileX - 2, impact.TileY);
+        bool wallRight = buildings.IsSolidAt(impact.TileX + 1, impact.TileY) || buildings.IsSolidAt(impact.TileX + 2, impact.TileY);
+        uint hash = unchecked((uint)((impact.TileX * 73856093) ^ (impact.TileY * 19349663)));
+        int side = FallingProps.SideFor(fromStriker, wallLeft, wallRight, hash);
+        _falls.Add(in prop, impact.TileX, impact.TileY, kind, side, -wait);
+
+        if (tree)
+        {
+            // The logs start their arc when the tree meets the ground.
+            loot.NoteDeath(TreeLootKey | (ulong)Key(impact.TileX, impact.TileY), prop.WorldPosition, animTime + wait + PropFallPose.ThudSeconds(kind));
+        }
+
+        if (_feel.ReduceMotion)
+        {
+            return;
+        }
+
+        switch (kind)
+        {
+            case PropFallKind.Rock:
+                feedback.Debris.SpawnRubble(prop.Type, prop.WorldPosition, wait + PropFallPose.EndSeconds(kind), _colors);
+                break;
+            case PropFallKind.Pressed:
+                feedback.Debris.SpawnCells(prop.WorldPosition, 8, _colors.Of(prop.Type, 0), _colors.Of(prop.Type, 1), wait, hash);
+                break;
+            case PropFallKind.Tree:
+            case PropFallKind.YoungTree:
+            default:
+                this.DropLeavesAlongTheFall(in prop, kind, side, wait, hash);
+                break;
+        }
+    }
+
+    private void ShakeLeavesOff(in PropImpactEvent impact)
+    {
+        uint seed = unchecked((uint)((impact.TileX * 19349663) ^ (impact.TileY * 83492791)));
+        MapPropKind kind = impact.Previous.Type;
+        feedback.Debris.SpawnCells(impact.Previous.WorldPosition, 3 + (int)(seed % 3U), _colors.Of(kind, 0), _colors.Of(kind, 1),
+            PropStrikeMotion.CrownDelaySeconds, seed, height: -impact.Previous.CanopyOffsetY);
+    }
+
+    // One leaf cell for each step of the topple, from where the crown is then.
+    private void DropLeavesAlongTheFall(in MapProp prop, PropFallKind kind, int side, float wait, uint hash)
+    {
+        float stretch = PropFallPose.ThudSeconds(kind) / PropFallPose.ThudSeconds(PropFallKind.Tree);
+        for (int step = 1; step <= 7; step++)
+        {
+            float t = (CrackSeconds + (step * LeafStepSeconds)) * stretch;
+            float radians = PropFallPose.Sample(kind, t, reduceMotion: false).Radians;
+            float reach = -prop.CanopyOffsetY * (kind == PropFallKind.YoungTree ? 0.6f : 1f);
+            Vector2 under = prop.WorldPosition + new Vector2(side * MathF.Sin(radians) * reach, 0f);
+            feedback.Debris.SpawnCells(under, 1, _colors.Of(prop.Type, step), _colors.Of(prop.Type, 0), wait + t, hash + (uint)step, height: MathF.Cos(radians) * reach);
+        }
+    }
+
+    private void Land(in FallingProp fallen, IWorldTerrainView terrain)
+    {
+        Vector2 foot = fallen.Prop.WorldPosition;
+        Vector2 crown = foot + new Vector2(fallen.Side * FallenCrownUnits * (fallen.Kind == PropFallKind.YoungTree ? 0.6f : 1f), 0f);
+        this.SoundSink?.OnTreeLanded(crown);
+        if (_feel.ReduceMotion)
+        {
+            return;
+        }
+
+        uint seed = unchecked((uint)((fallen.TileX * 73856093) ^ fallen.TileY));
+        feedback.Debris.SpawnCells((foot + crown) * 0.5f, 12, s_dust, s_dustShade, 0f, seed);
+        feedback.Debris.SpawnCells(crown, 10, _colors.Of(fallen.Prop.Type, 0), _colors.Of(fallen.Prop.Type, 1), 0f, seed + 1U);
+        if (_feel.ScreenShake && Vector2.DistanceSquared(terrain.LocalPlayerInterpolatedPosition, foot) <= ThudTraumaUnits * ThudTraumaUnits)
+        {
+            swing.AddTrauma(ThudTrauma);
+        }
+    }
+
+    private static PropFallKind? KindOf(in MapProp prop)
+    {
+        if (MapProp.IsTree(prop.Type))
+        {
+            return prop.GrowthStage switch
+            {
+                TreeGrowthStage.Mature => PropFallKind.Tree,
+                TreeGrowthStage.Young => PropFallKind.YoungTree,
+                TreeGrowthStage.Sapling or TreeGrowthStage.Stump or _ => null,
+            };
+        }
+
+        return prop.Category == PropCategory.Mineral ? PropFallKind.Rock : PropFallKind.Pressed;
+    }
+
+    private static int AwayFrom(in PropImpactEvent impact, bool own, IWorldTerrainView terrain) =>
+        own && impact.WorldPosition.X < terrain.LocalPlayerInterpolatedPosition.X ? -1 : 1;
+
     private void Age(float dt)
     {
         _expired.Clear();
@@ -162,7 +337,7 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
             }
             else
             {
-                _hits[kvp.Key] = new PropHitState(shake, bar);
+                _hits[kvp.Key] = new PropHitState(shake, bar, kvp.Value.Away);
             }
         }
 

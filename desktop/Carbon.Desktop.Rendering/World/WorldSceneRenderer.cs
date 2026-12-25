@@ -136,7 +136,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _qualityOverride = options.GraphicsQualityOverride;
         _lighting = new WorldLightingPass(device, _atmosphere, _lights);
         _impact.Targets = _impactTargets;
-        _propImpacts = new PropImpactPresenter(_feedback, _impact);
+        _propImpacts = new PropImpactPresenter(_feedback, _impact, _art, _loot);
         this.RefreshQuality();
     }
 
@@ -266,6 +266,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _loot.Reset();
             // Stains, light and haze belong to the ground of the world left behind.
             _impact.Stains.Clear();
+            _propImpacts.Clear();
             _moodField.Reset();
             _mood = BiomeMood.Neutral;
             _atmosphere.AmbientTint = _mood.AmbientTint;
@@ -377,7 +378,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         this.UpdateBiomeMood(world, chunkWorld, frameDt);
         this.UpdateImpact(world, ViewOf(cameraRig, viewportWidth, viewportHeight), frameDt);
-        _propImpacts.Update(world, world, frameDt, _animTime);
+        _propImpacts.Update(world, world, frameDt, _animTime, this.Feel, this.Quality == GraphicsQuality.Low);
         this.UpdateLightning(world, chunkWorld.TileSize, frameDt);
         _actors.BeginFrame(frameDt, _animTime);
         if (_vfxLibrary is not null)
@@ -487,6 +488,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         PlacementPreview aim = PlacementPreview.Resolve(world, aimedWorldPosition, buildPalette, playerPos, tileSize);
 
         this.CollectVisibleObjects(chunkWorld, tileSize, minX, maxX, minY, maxY, playerPos, aim.HasTile, aim.TileX, aim.TileY);
+        this.CollectFallingProps();
         _construction.BeginFrame(world);
 
         // Sun shadows of the trees, on the ground under everything that stands (docs/art/graphics-quality.md).
@@ -696,8 +698,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
                     VectorPropRenderer.DrawGround(
                         _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
-                        underCanopyShade: this.Quality != GraphicsQuality.Low);
+                        underCanopyShade: this.Quality != GraphicsQuality.Low, propPayload.ScaleY, propPayload.Shine);
                     this.DimSpentShrine(world, in propPayload.Prop, tileSize);
+                    break;
+                case GroundItemKind.FallingProp:
+                    this.DrawFallingProp(_propImpacts.Falls[key.Index]);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], _impact, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime);
@@ -763,7 +768,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             MapProp tree = canopyItem.Prop;
             float sway = WindField.SwayWithStrength(_animTime, tree.WorldPosition, _frameWindStrength, tree.Scale);
             byte alpha = tree.IsUnderCanopy(playerPos) ? (byte)90 : (byte)255;
-            VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX, canopyItem.DamageTilt);
+            VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX);
             if (alpha == 255)
             {
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.

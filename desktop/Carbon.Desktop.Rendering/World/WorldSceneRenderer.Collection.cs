@@ -23,12 +23,16 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Rendering.World;
 
 public sealed partial class WorldSceneRenderer
 {
+    private const float ShineSeconds = 0.08f;
+    private const float SteadyShine = 0.5f;
+
     private void CollectVisibleObjects(
         ChunkWorld2D chunkWorld,
         float tileSize,
@@ -72,25 +76,23 @@ public sealed partial class WorldSceneRenderer
 
                 if (prop.Destructibility.IsDestroyed)
                 {
+                    // Not while what stood there is still standing, or a rock has yet to break.
+                    if (_propImpacts.Falls.Hides(baseTileX + prop.LocalTileX, baseTileY + prop.LocalTileY))
+                    {
+                        continue;
+                    }
+
                     _remnantList.Add(new DestroyedPropRenderItem(in prop));
                     continue;
                 }
 
                 int propWx = baseTileX + prop.LocalTileX;
                 int propWy = baseTileY + prop.LocalTileY;
-                Vector2 shakeOffset = Vector2.Zero;
-                float hitFlash = 0f;
                 bool hasRecentHit = _propImpacts.TryGetHit(propWx, propWy, out PropHitState hitState);
-                if (hasRecentHit && hitState.ShakeTimer > 0f)
-                {
-                    float frac = hitState.ShakeTimer / PropImpactPresenter.ShakeSeconds;
-                    float amp = frac * 4.5f;
-                    shakeOffset = new Vector2(MathF.Sin(_animTime * 68f) * amp, MathF.Cos(_animTime * 54f) * amp * 0.45f);
-                    hitFlash = Math.Clamp(frac * 0.72f, 0f, 0.72f);
-                }
+                StruckLook look = this.LookOfStruck(in prop, hasRecentHit, in hitState);
 
                 int propIdx = _groundProps.Count;
-                _groundProps.Add(new PropRenderPayload(in prop, shakeOffset, hitFlash));
+                _groundProps.Add(new PropRenderPayload(in prop, look.Trunk, look.HitFlash, look.ScaleY, look.Shine));
                 _groundKeys.Add(new GroundSortKey(prop.GroundFootprintY, GroundItemKind.Prop, propIdx));
                 if (VectorPropRenderer.TryGetLight(in prop, _art, out Vector2 propLightPos, out float propLightRadius, out ColorRgba propLightColor, out float propLightIntensity))
                 {
@@ -99,10 +101,8 @@ public sealed partial class WorldSceneRenderer
 
                 if (prop.HasCanopy)
                 {
-                    float hpRatio = prop.Destructibility.IsDestructible ? prop.Destructibility.HealthPercentage : 1f;
-                    float damageTilt = hpRatio < 0.99f ? (1f - hpRatio) * ((propWx & 1) == 0 ? 5.5f : -5.5f) : 0f;
                     int canopyIdx = _canopyPayloads.Count;
-                    _canopyPayloads.Add(new CanopyRenderPayload(in prop, shakeOffset.X, damageTilt));
+                    _canopyPayloads.Add(new CanopyRenderPayload(in prop, look.CrownX));
                     _canopyKeys.Add(new CanopySortKey(prop.WorldPositionY, canopyIdx));
                 }
 
@@ -126,6 +126,65 @@ public sealed partial class WorldSceneRenderer
                 }
             }
         }
+    }
+
+    private void CollectFallingProps()
+    {
+        FallingProps falls = _propImpacts.Falls;
+        for (int i = 0; i < falls.Count; i++)
+        {
+            _groundKeys.Add(new GroundSortKey(falls[i].Prop.GroundFootprintY + 0.1f, GroundItemKind.FallingProp, i));
+        }
+    }
+
+    private void DrawFallingProp(in FallingProp fallen)
+    {
+        PropFallPose pose = PropFallPose.Sample(fallen.Kind, fallen.Age, this.Feel.ReduceMotion);
+        if (pose.Opacity <= 0f)
+        {
+            return;
+        }
+
+        float radians = VectorPropRenderer.DamageLean(fallen.Prop) + (fallen.Side * pose.Radians);
+        VectorPropRenderer.DrawFalling(_geometryBatch, fallen.Prop, _art, radians, pose.ScaleY, (byte)(255f * pose.Opacity));
+    }
+
+    // How a standing prop shows the last blow on it: where trunk and crown are pushed, its flash and its glint.
+    private StruckLook LookOfStruck(in MapProp prop, bool struck, in PropHitState hit)
+    {
+        bool mineral = prop.Category == PropCategory.Mineral;
+        bool steadyShine = mineral && this.Feel.ReduceFlashes && VectorPropRenderer.DamageStage(in prop) > 0;
+        StruckLook look = new(Vector2.Zero, 0f, 0f, 1f, steadyShine ? SteadyShine : 0f);
+        if (!struck || hit.ShakeTimer <= 0f)
+        {
+            return look;
+        }
+
+        float age = PropImpactPresenter.ShakeSeconds - hit.ShakeTimer;
+        look = look with { HitFlash = this.Feel.ScaleFlash(hit.ShakeTimer / PropImpactPresenter.ShakeSeconds * 0.72f) };
+        if (mineral && !this.Feel.ReduceFlashes && age < ShineSeconds)
+        {
+            look = look with { Shine = 1f };
+        }
+
+        if (this.Feel.ReduceMotion || this.Quality == GraphicsQuality.Low)
+        {
+            return look;
+        }
+
+        float step = WildPixels.Of(_geometryBatch) * hit.Away;
+        if (mineral)
+        {
+            return look with { Trunk = new Vector2(PropStrikeMotion.RockCells(age) * step, 0f) };
+        }
+
+        if (MapProp.IsTree(prop.Type))
+        {
+            float trunk = PropStrikeMotion.TrunkCells(age) * step;
+            return look with { Trunk = new Vector2(trunk, 0f), CrownX = PropStrikeMotion.CrownCells(age) * step };
+        }
+
+        return look with { ScaleY = PropStrikeMotion.BushScaleY(age) };
     }
 
     private void CollectActors(IWorldReadModel world, float minX, float maxX, float minY, float maxY, Vector2 viewCenter)
@@ -343,7 +402,10 @@ public sealed partial class WorldSceneRenderer
         LocalEntity = 1,
         RemoteEntity = 2,
         DyingMonster = 3,
+        FallingProp = 4,
     }
+
+    private readonly record struct StruckLook(Vector2 Trunk, float CrownX, float HitFlash, float ScaleY, float Shine);
 
     private readonly struct GroundSortKey : IComparable<GroundSortKey>
     {
@@ -363,11 +425,13 @@ public sealed partial class WorldSceneRenderer
         public int CompareTo(GroundSortKey other) => this.SortY.CompareTo(other.SortY);
     }
 
-    private readonly struct PropRenderPayload(in MapProp prop, Vector2 shakeOffset, float hitFlash)
+    private readonly struct PropRenderPayload(in MapProp prop, Vector2 shakeOffset, float hitFlash, float scaleY, float shine)
     {
         public readonly MapProp Prop = prop;
         public readonly Vector2 ShakeOffset = shakeOffset;
         public readonly float HitFlash = hitFlash;
+        public readonly float ScaleY = scaleY;
+        public readonly float Shine = shine;
     }
 
     private readonly struct CanopySortKey : IComparable<CanopySortKey>
@@ -386,10 +450,9 @@ public sealed partial class WorldSceneRenderer
         public int CompareTo(CanopySortKey other) => this.SortY.CompareTo(other.SortY);
     }
 
-    private readonly struct CanopyRenderPayload(in MapProp prop, float shakeX, float damageTilt)
+    private readonly struct CanopyRenderPayload(in MapProp prop, float shakeX)
     {
         public readonly MapProp Prop = prop;
         public readonly float ShakeX = shakeX;
-        public readonly float DamageTilt = damageTilt;
     }
 }

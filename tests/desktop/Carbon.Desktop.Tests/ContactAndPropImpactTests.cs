@@ -223,7 +223,7 @@ public sealed class ContactAndPropImpactTests
                 _pending.Clear();
             });
             this.Impact = new ImpactPresenter();
-            this.Presenter = new PropImpactPresenter(this.Feedback, this.Impact) { SoundSink = this.Sink };
+            this.Presenter = new PropImpactPresenter(this.Feedback, this.Impact, null, new LootDropTracker()) { SoundSink = this.Sink };
         }
 
         public int X { get; } = 4;

@@ -209,12 +209,17 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             return;
         }
 
-        _audio.PlayAt(WorldSoundCues.HarvestCue(impact.Category, impact.PropType), impact.WorldPosition);
-        if (impact.IsDestroyed)
+        _audio.PlayAt(WorldSoundCues.HarvestCue(impact.Category, impact.PropType, impact.Structure), impact.WorldPosition);
+
+        // A felled tree is heard to break when it meets the ground.
+        if (impact.IsDestroyed && !(MapProp.IsTree(impact.PropType) && impact.Previous.IsFullStage))
         {
             _audio.PlayAt(AudioCueIds.HarvestBreak, impact.WorldPosition);
         }
     }
+
+    /// <inheritdoc />
+    public void OnTreeLanded(Vector2 position) => _audio.PlayAt(AudioCueIds.HarvestBreak, position);
 
     /// <inheritdoc />
     public void OnItemBreak(in ItemBreakEvent itemBreak) => _audio.PlayAt(AudioCueIds.ForgeCrack, itemBreak.WorldPosition);
