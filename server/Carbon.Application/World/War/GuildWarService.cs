@@ -4,7 +4,6 @@ using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
@@ -30,13 +29,14 @@ internal sealed partial class GuildWarService
     private readonly GuildWarResults _results;
     private readonly GuildWarEnding _ending;
     private readonly GuildWarMuster _muster;
+    private readonly GuildWarFighters _fighters;
+    private readonly GuildWarKickoff _kickoff;
+    private readonly GuildWarBattle _battle;
     private readonly GuildWarOffers _offers;
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
-    private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly IWorldClock _clock;
-    private readonly PlayerProtection _protection;
     private readonly IGuildWarRoster _roster;
     private readonly WarRecruits _recruits;
     private readonly ShutdownDoors _doors;
@@ -67,9 +67,7 @@ internal sealed partial class GuildWarService
     {
         _recruits = recruits ?? throw new ArgumentNullException(nameof(recruits));
         _doors = doors ?? throw new ArgumentNullException(nameof(doors));
-        _protection = protection ?? throw new ArgumentNullException(nameof(protection));
         _players = players ?? throw new ArgumentNullException(nameof(players));
-        _tileSize = tileSize;
         _tickRate = tickRate;
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
@@ -83,6 +81,10 @@ internal sealed partial class GuildWarService
         _ending = new GuildWarEnding(_bodies, _telling, results, new WarTicks(clock, tickRate), won);
         _offers = new GuildWarOffers(roster);
         _muster = new GuildWarMuster(roster, _departures, _telling, _ending, recruits, new WarTicks(clock, tickRate));
+        _fighters = new GuildWarFighters(_matches, _bodies, _telling, roster, _wayHome, protection, new WarTicks(clock, tickRate));
+        _kickoff = new GuildWarKickoff(_bodies, _wayHome, _telling, _ending, new WarTicks(clock, tickRate));
+        GuildWarFlags flags = new(_bodies, protection, _telling, tileSize);
+        _battle = new GuildWarBattle(_fighters, flags, _muster, _ending, new WarTicks(clock, tickRate));
     }
 
     /// <summary>Gets the number of wars, ended ones with fighters still on the field included.</summary>
@@ -96,6 +98,9 @@ internal sealed partial class GuildWarService
 
     /// <summary>Gets the lines to raise after the tick.</summary>
     public GuildWarOffers Offers => _offers;
+
+    /// <summary>Gets the fighters on the field.</summary>
+    public GuildWarFighters Fighters => _fighters;
 
     /// <summary>Gets the gathering of the fighters.</summary>
     public GuildWarMuster Muster => _muster;
@@ -143,100 +148,6 @@ internal sealed partial class GuildWarService
             GuildWarStep.None => _telling.Refuse(connectionId, refusal),
             _ => _telling.Refuse(connectionId, refusal),
         };
-    }
-
-    /// <summary>A player entered the battlefield world: attaches them to the war that moved them here.</summary>
-    public void EnterLocked(PlayerState state, CharacterRecord? home, uint matchId)
-    {
-        if (home is null)
-        {
-            return;
-        }
-
-        if (_matches.Find(matchId) is not { } match || !match.War.Travellers.Arrive(home.Id, out int side))
-        {
-            return;
-        }
-
-        WarFighter fighter = new(match, side, state, home);
-        if (match.Sides[side].TryAdd(fighter))
-        {
-            state.Bout = fighter;
-            state.PendingPickupLootId = 0UL;
-            state.HasPendingAttack = false;
-            if (match.War.Travellers.Rejoin(home.Id, out GuildWarDrop dropped))
-            {
-                _bodies.Stand(fighter);
-
-                // Reconnecting does not shorten the wait.
-                fighter.DownUntilTick = dropped.DownUntilTick > _clock.CurrentTick ? dropped.DownUntilTick : 0UL;
-            }
-        }
-    }
-
-    /// <summary>A move into the war did not happen.</summary>
-    public void ArrivalFailedLocked(uint matchId, Guid characterId, ulong connectionId)
-    {
-        if (_matches.Find(matchId)?.War.Travellers.GiveUp(characterId) == true)
-        {
-            _ = _telling.Refuse(connectionId, GuildWarResult.Busy);
-        }
-    }
-
-    /// <summary>A fighter left the world, for any reason. Call after their record was taken.</summary>
-    public void RemoveLocked(PlayerState state)
-    {
-        if (state.Bout is not WarFighter fighter)
-        {
-            return;
-        }
-
-        GuildWarMatch match = fighter.Match;
-        match.Sides[fighter.Side].Remove(fighter);
-        state.Bout = null;
-        _protection.EndLocked(state);
-
-        // Gone without asking to: the connection dropped.
-        if (!fighter.Leaving)
-        {
-            _ = match.War.Travellers.Drop(state.SourceCharacter.Id, fighter.Side, fighter.DownUntilTick, _clock.CurrentTick);
-        }
-
-        // What they cast goes with them: it is scaled to the war's share only while they are an opponent.
-        GuildWarSide others = match.Sides[1 - fighter.Side];
-        for (int i = 0; i < others.Count; i++)
-        {
-            _bodies.StripCast(others.Fighters[i]!.State, state);
-        }
-    }
-
-    /// <summary>
-    /// Brings a fighter down for <see cref="GuildWarRules.RespawnSeconds"/>: nobody dies (ADR-097 D5). Only a fall by the
-    /// other side's hand scores.
-    /// </summary>
-    public void DownLocked(PlayerState state, bool byEnemy)
-    {
-        if (state.Bout is not WarFighter fighter)
-        {
-            return;
-        }
-
-        bool fighting = fighter.IsFighting;
-        _bodies.SetHealth(state, 1f);
-        _bodies.ClearEffects(state);
-        if (!fighting)
-        {
-            return;
-        }
-
-        fighter.DownUntilTick = _clock.CurrentTick + ((ulong)GuildWarRules.RespawnSeconds * _tickRate);
-        _bodies.Stop(state);
-        if (byEnemy)
-        {
-            fighter.Match.War.Board.AddDown(1 - fighter.Side);
-        }
-
-        _telling.Send(fighter.Match);
     }
 
     private WorldMutationOutcome Execute(WorldCommand command)

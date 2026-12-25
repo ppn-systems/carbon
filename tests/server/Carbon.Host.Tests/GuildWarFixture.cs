@@ -243,7 +243,7 @@ internal sealed class GuildWarFixture : IDisposable
     {
         lock (this.Field)
         {
-            this.War.DownLocked(this.Player(connection), byEnemy: true);
+            this.War.Fighters.DownLocked(this.Player(connection), byEnemy: true);
         }
     }
 

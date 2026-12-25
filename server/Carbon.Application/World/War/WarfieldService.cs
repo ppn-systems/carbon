@@ -92,7 +92,7 @@ internal sealed class WarfieldService
     }
 
     /// <summary>Takes down a guild war fighter, who never dies on the battlefield. Call under the world lock.</summary>
-    public void DownLocked(PlayerState state, bool byEnemy) => _war?.DownLocked(state, byEnemy);
+    public void DownLocked(PlayerState state, bool byEnemy) => _war?.Fighters.DownLocked(state, byEnemy);
 
     /// <summary>Gets the wars, once <see cref="AttachGuildWarAsync"/> has run; else <see langword="null"/>.</summary>
     public GuildWarService? War => _war;
@@ -128,7 +128,7 @@ internal sealed class WarfieldService
         lock (_gate)
         {
             _ = _warArrivals.Remove(characterId);
-            _war?.ArrivalFailedLocked(matchId, characterId, connectionId);
+            _war?.Fighters.ArrivalFailedLocked(matchId, characterId, connectionId);
         }
     }
 
@@ -155,7 +155,7 @@ internal sealed class WarfieldService
     {
         if (_war is not null && _warArrivals.Remove(state.SourceCharacter.Id, out (CharacterRecord Home, uint MatchId) arrival))
         {
-            _war.EnterLocked(state, arrival.Home, arrival.MatchId);
+            _war.Fighters.EnterLocked(state, arrival.Home, arrival.MatchId);
         }
     }
 
