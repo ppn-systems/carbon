@@ -82,6 +82,8 @@ Exceptions:
 - The two side buttons are never the pointer's, and keys do not depend on it.
 - With no action on the right button, a right press puts an armed build tool away anywhere but on the hotbar.
 - A left press beside the open effect details or the chat's name menu closes them.
+- A window that opens closes the chat's name menu, whichever way it opens.
+- While the flight to or from town covers the world, nothing reaches the world or the HUD; only F1, a screenshot and the debug overlay still answer, and a held direction moves the hero again as the clouds start to sweep. With the HUD hidden there is no flight, and hiding it ends one.
 
 The Controls page at 1280x720, [English above Vietnamese](hud-ui/controls-page.jpg).
 
@@ -93,7 +95,7 @@ The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate
 2. **Left column** (`HudLeftColumn`): the player frame, the targeted player, the party and the pet, 6 px apart. Party rows stand 6 px apart, the realm line 3 px under the mana bar. A member who is down or offline says so on their own name line and their bars are faint. Within 8 px of the chat box the party rows shrink from 43 to 24 px (name and health).
 3. **Player frame**: a bust of the hero's own look in a frame of the realm's colour, name, realm, and a notched gauge of the way to the next realm's power. A hit washes the portrait red for 180 ms.
 4. **Boss bar and target card**: the boss bar drops in while its health fills, and flashes then eases to the new colour on a phase change. The target card fades over 150 ms, and its health bar ends 4 px above its buttons.
-5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap. A toast is read whole: a long one takes a second line, broken at a space with no word left alone, and `NoticeLengthTests` measures every notice in both languages with its longest arguments against those two lines. A text that does not fit is shortened.
+5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap. A toast is read whole: a long one takes a second line, broken at a space with no word left alone, and `NoticeLengthTests` measures every notice in both languages with its longest arguments against those two lines. A text that does not fit is shortened. A notice grows old with the HUD hidden too, so one that ran out meanwhile never shows.
 6. **Moments** ([look.md](look.md#moments)): the realm breakthrough banner starts half a second after the moment at the hero's feet. The achievement banner is a plate with its medal and a brass bar; it enters in 180 ms and leaves in 130 ms.
 7. **Death**: the first 0.9 s are the fall, with no window: a veil darkens everything but an ellipse of 5 by 3.5 tiles around the body. The window then rises from below in 200 ms, its foot 40 px above the hotbar, with a red bar: cause, dropped gold with its clock, two buttons. It takes a click from its first frame and Enter only once it stands. A wait in a rift shows in the same window, unless another window is open: that one stays on top. The clearing follows the camera's zoom. `ReduceMotion` leaves the fade.
 8. **Top stack** (`HudTopStack`): a card starts as high as the cards above it allow. Nothing but the persistent cards ends lower than 32 % of the screen height: a banner that would waits, at most 6 s, then takes the place of the banner that has shown longest.
