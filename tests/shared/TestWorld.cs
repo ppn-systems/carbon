@@ -62,7 +62,7 @@ internal static class TestWorld
             StructureCatalog = StructureCatalog.LoadEmbedded(),
             Creatures = CreatureContent.LoadDefault(),
             Progression = ProgressionConfig.LoadShippedDefaults(),
-            TraderStock = null,
+            TraderStock = new InMemoryTraderStockStore(),
             Entropy = GameplayEntropy.CreateEphemeral(TickRate),
             StatusEffects = StatusEffectCatalog.LoadShippedDefaults(),
             Stamina = StaminaConfig.LoadShippedDefaults(),

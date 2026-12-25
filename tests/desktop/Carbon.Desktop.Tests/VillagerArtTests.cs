@@ -330,7 +330,7 @@ public sealed class VillagerArtTests
     private static CompiledVectorRig Rig(int archetype) =>
         HeroArt.Library.TryGetNpc((ushort)archetype, out CompiledVectorRig? rig) ? rig : throw new InvalidOperationException($"no rig {archetype}");
 
-    private static CompiledVectorRig Compile(string file) => CvgBlueprintCompiler.CompileRig(file, "t", 1, "#FFFFFF");
+    private static CompiledVectorRig Compile(string file) => RigCompiler.Compile(file, "t", 1, "#FFFFFF");
 
     private static string ArtRoot() => VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found");
 

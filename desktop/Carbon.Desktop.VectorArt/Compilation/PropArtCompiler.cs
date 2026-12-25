@@ -1,0 +1,81 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
+using Carbon.Desktop.VectorArt.Dtos;
+
+namespace Carbon.Desktop.VectorArt.Compilation;
+
+/// <summary>Compiles the art of a prop, every palette variant of it up front.</summary>
+internal static class PropArtCompiler
+{
+    public static CompiledPropArt Compile(string filePath)
+    {
+        CvgPropBlueprintDto dto = ArtDocument.Read(filePath, ArtKind.Prop, CvgJsonContext.Default.CvgPropBlueprintDto);
+        if (dto.GroundShapes.Count == 0)
+        {
+            throw new InvalidDataException($"Prop '{dto.Id}' must define non-empty groundShapes in {filePath}");
+        }
+
+        List<List<CvgShapeDto>> crowns = Crowns(dto, filePath);
+        return new CompiledPropArt(
+            dto.PropType,
+            dto.Id,
+            dto.DisplayName,
+            dto.DesignRadius,
+            dto.HasCanopy,
+            dto.AllowMirror,
+            dto.IsWoody,
+            dto.IsIcy,
+            dto.RareLastVariantChance,
+            Light(dto),
+            PerPalette(dto, dto.GroundShapes, filePath),
+            [.. crowns.ConvertAll(crown => PerPalette(dto, crown, filePath))],
+            PerPalette(dto, dto.RemnantShapes, filePath),
+            new Vector2(dto.CrownAnchor.X, dto.CrownAnchor.Y));
+    }
+
+    // The canopy and its other shapes; none for a prop without a canopy.
+    private static List<List<CvgShapeDto>> Crowns(CvgPropBlueprintDto dto, string filePath)
+    {
+        if (dto.HasCanopy && dto.CanopyShapes.Count == 0)
+        {
+            throw new InvalidDataException($"Prop '{dto.Id}' declares hasCanopy=true without canopyShapes in {filePath}");
+        }
+
+        if (dto.CanopyShapes.Count == 0)
+        {
+            return [];
+        }
+
+        return dto.CanopyVariants.Exists(static crown => crown.Count == 0)
+            ? throw new InvalidDataException($"Prop '{dto.Id}' has an empty canopy variant in {filePath}")
+            : [dto.CanopyShapes, .. dto.CanopyVariants];
+    }
+
+    // A file without palette variants is drawn once, in the colours it states; an empty list of shapes stays empty.
+    private static CompiledVectorShape[][] PerPalette(CvgPropBlueprintDto dto, List<CvgShapeDto> shapes, string filePath)
+    {
+        CompiledVectorShape[][] variants = new CompiledVectorShape[Math.Max(1, dto.PaletteVariants.Count)][];
+        for (int v = 0; v < variants.Length; v++)
+        {
+            Dictionary<string, string>? palette = dto.PaletteVariants.Count > 0 ? dto.PaletteVariants[v] : null;
+            variants[v] = shapes.Count > 0 ? CvgGeometryParser.CompileShapes(shapes, palette, filePath) : [];
+        }
+
+        return variants;
+    }
+
+    // A light takes its colour from the last palette, which is the rare one.
+    private static CompiledPropLight? Light(CvgPropBlueprintDto dto) =>
+        dto.Light is not { } light
+            ? null
+            : new CompiledPropLight(
+                new Vector2(light.OffsetX, light.OffsetY),
+                light.Radius,
+                CvgGeometryParser.ParseColor(light.Color, dto.PaletteVariants.Count > 0 ? dto.PaletteVariants[^1] : null),
+                light.Intensity,
+                light.RareOnly);
+}

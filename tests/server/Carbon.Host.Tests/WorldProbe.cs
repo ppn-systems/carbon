@@ -58,7 +58,7 @@ internal static class WorldProbe
 
     public static CodexDiscoveries Codex(AuthoritativeWorld world) => Field<CodexDiscoveries>(world, "_codex");
 
-    public static SettlementNpcSpawner Settlements(AuthoritativeWorld world) => Field<SettlementNpcSpawner>(world, "_settlements");
+    public static VillagerSpawner Villagers(AuthoritativeWorld world) => Field<VillagerSpawner>(world, "_villagerSpawner");
 
     public static WorldTickClock Clock(AuthoritativeWorld world) => Field<WorldTickClock>(world, "_clock");
 
