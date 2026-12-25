@@ -73,9 +73,6 @@ internal sealed class PropImpactPresenter
     /// <summary>Gets the props that are gone from the map and still on their way out of the picture.</summary>
     public FallingProps Falls => _felling.Falls;
 
-    /// <summary>Gets the colours a struck prop throws.</summary>
-    public PropChipColors Colors => _colors;
-
     /// <summary>Takes the colours of what is thrown from <paramref name="art"/>, as after the art was loaded again.</summary>
     public void UseArt(IVectorArtLibrary? art) => _colors.UseArt(art);
 

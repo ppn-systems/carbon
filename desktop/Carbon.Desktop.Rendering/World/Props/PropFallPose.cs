@@ -17,13 +17,21 @@ internal readonly record struct PropFallPose(float Radians, float ScaleY, float 
     /// <summary>Pictures a second a falling tree is drawn at.</summary>
     public const float Pictures = 15f;
 
+    /// <summary>Seconds one picture of the fall is shown.</summary>
+    public const float PictureSeconds = 1f / Pictures;
+
+    /// <summary>Seconds a tree cracks before it starts over.</summary>
+    public const float CrackSeconds = CrackPictures * PictureSeconds;
+
+    /// <summary>Pictures it topples in.</summary>
+    public const int ToppleSteps = 7;
+
     private const int CrackPictures = 2;
     private const float ThudAt = 0.6f;
     private const float LieSeconds = 0.133f;
     private const float FadeSeconds = 0.134f;
     private const float CrackDegrees = 5f;
     private const float DownDegrees = 88f;
-    private const int ToppleSteps = 7;
     private const float YoungShare = 2f / 3f;
     private const float PressSeconds = 0.08f;
     private const float PressedScaleY = 0.4f;

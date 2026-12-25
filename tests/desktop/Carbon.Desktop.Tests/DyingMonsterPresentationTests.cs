@@ -16,6 +16,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
@@ -64,6 +65,17 @@ public sealed class DyingMonsterPresentationTests
         (standing.HitFlash, standing.Push).Should().Be((0f, 0f), "the blade has not arrived");
         MonsterDeathFrame struck = scene.Die(0.016f + wait + 0.001f);
         (struck.HitFlash, struck.Push).Should().Be((1f, MonsterDeathPose.PushUnits));
+    }
+
+    [Fact]
+    public void Pose_OfAMonsterKilledInTheAir_IsNotAWalk()
+    {
+        RemoteEntityView running = new Scene().Monster with { Velocity = new Vector2(60f, 0f) };
+        _ = s_art.TryGetMonster(WolfRig, out CompiledVectorRig? rig);
+
+        MonsterClip.Of(in running, rig!, 1f, height: 0f).Clip.Should().Be(MonsterClip.Walk);
+        FallenPose.Caught(in running, rig!, new ActorAnimationTracker(), 1f, reduceMotion: false, height: 14f)
+            .Clip.Should().Be("idle");
     }
 
     [Fact]

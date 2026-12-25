@@ -269,13 +269,14 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
             _ = art.TryGetItem(monster.EquippedWeaponId, out weapon);
         }
 
+        ActorFooting footing = ActorFooting.Remote(world, in monster, art);
         _fallen[slot] = new Fallen
         {
             Id = monster.NetworkId,
             Rig = rig,
             Style = rig?.DeathStyle ?? MonsterDeathStyle.Collapse,
-            Pose = rig is null ? default : FallenPose.Caught(in monster, rig, animStates, animTime, _feel.ReduceMotion),
-            Footing = ActorFooting.Remote(world, in monster, art),
+            Pose = rig is null ? default : FallenPose.Caught(in monster, rig, animStates, animTime, _feel.ReduceMotion, footing.Jump),
+            Footing = footing,
             // Until the hero is known to have dealt the blow, it is taken to have come from the front.
             Blow = Direction(-ActorClipResolver.Facing(in monster)),
             Loadout = new VisualEquipmentLoadout(

@@ -25,7 +25,6 @@ internal sealed class DeathCellPainter
     private const float BurstSeconds = 0.25f;
     private const float DustSeconds = 0.4f;
 
-    private static readonly ColorRgba s_spray = new(191, 212, 230, 255);
 
     private const int BodyCells = 10;
     private const int BossBurstCells = 10;
@@ -123,7 +122,7 @@ internal sealed class DeathCellPainter
             float side = (i & 1) == 0 ? -1f : 1f;
             float distance = reach * (0.55f + (Noise(seed, i, 0) * 0.45f)) * (0.45f + (0.75f * out01));
             Vector2 at = foot + new Vector2(side * distance, ((Noise(seed, i, 1) - 0.5f) * 10f) - (7f * out01 * Noise(seed, i, 2)));
-            ColorRgba colour = water ? s_spray : (i % 3 == 0 ? JumpDustVfx.DustShade : JumpDustVfx.DustLight);
+            ColorRgba colour = water ? JumpDustVfx.Spray : (i % 3 == 0 ? JumpDustVfx.DustShade : JumpDustVfx.DustLight);
             this.Cell(batch, at, colour, k < 0.55f ? (byte)255 : (byte)140, pixel);
         }
     }

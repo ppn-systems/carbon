@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -14,32 +12,18 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal readonly record struct FallenPose(string Clip, float Time, bool IsNormalized)
 {
     /// <summary>
-    /// Reads the pose off the last snapshot: the attack phase, the running strike, the stride, or else the idle pose. The
-    /// choice is the one the live figure is drawn with.
+    /// Reads the pose off the last snapshot, <paramref name="height"/> off the ground: the clip the live figure is drawn
+    /// with (<see cref="MonsterClip"/>), its walk turned into the stride.
     /// </summary>
-    public static FallenPose Caught(in RemoteEntityView monster, CompiledVectorRig rig, ActorAnimationTracker animStates, float animTime, bool reduceMotion)
+    public static FallenPose Caught(in RemoteEntityView monster, CompiledVectorRig rig, ActorAnimationTracker animStates, float animTime, bool reduceMotion, float height)
     {
-        if (monster.Attack.IsActive)
-        {
-            string attackClip = MonsterAttackAnimator.ResolveClip(rig, monster.Attack.AttackKind);
-            AttackPhaseMarks marks = rig.TryGetAnimation(attackClip, out CompiledVectorAnimation? animation)
-                ? animation.PhaseMarks
-                : AttackPhaseMarks.Default;
-            return new FallenPose(attackClip, MonsterAttackAnimator.ToClipTime(monster.Attack.Phase, monster.Attack.PhaseProgress, in marks), true);
-        }
-
-        if (monster.AttackAnimRemaining > 0f)
-        {
-            float progress = 1f - Math.Clamp(monster.AttackAnimRemaining / MathF.Max(0.05f, monster.AttackAnimDuration), 0f, 1f);
-            return new FallenPose(ActorClipResolver.ResolveMonsterFallbackClip(monster.ActiveActionKind), progress, true);
-        }
-
-        if (monster.Velocity.LengthSquared() > 9f)
+        MonsterClip live = MonsterClip.Of(in monster, rig, animTime, height);
+        if (live.Clip == MonsterClip.Walk && !live.IsNormalized)
         {
             LocomotionSample stride = animStates.Locomote(monster.NetworkId, rig, monster.Velocity, animTime);
             return new FallenPose(stride.Clip, stride.Time, false);
         }
 
-        return new FallenPose("idle", reduceMotion ? 0f : animTime + (monster.NetworkId % 7 * 0.13f), false);
+        return new FallenPose(live.Clip, reduceMotion && !live.IsNormalized ? 0f : live.Time, live.IsNormalized);
     }
 }

@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Maps.Building;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
@@ -22,8 +23,6 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
     private const float ThudTrauma = 0.18f;
     private const float ThudTraumaUnits = 192f;
     private const float FallenCrownUnits = 34f;
-    private const float LeafStepSeconds = 0.0667f;
-    private const float CrackSeconds = 0.133f;
 
     // Tree falls share the loot tracker's notes with monster deaths; the high bit keeps their ids apart.
     private static readonly ulong s_felled = 1UL << 63;
@@ -120,11 +119,11 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
     private void DropLeavesAlongTheFall(in MapProp prop, PropFallKind kind, int side, float wait, uint hash)
     {
         float stretch = PropFallPose.ThudSeconds(kind) / PropFallPose.ThudSeconds(PropFallKind.Tree);
-        for (int step = 1; step <= 7; step++)
+        for (int step = 1; step <= PropFallPose.ToppleSteps; step++)
         {
-            float t = (CrackSeconds + (step * LeafStepSeconds)) * stretch;
+            float t = (PropFallPose.CrackSeconds + (step * PropFallPose.PictureSeconds)) * stretch;
             float radians = PropFallPose.Sample(kind, t, reduceMotion: false).Radians;
-            float reach = -prop.CanopyOffsetY * (kind == PropFallKind.YoungTree ? 0.6f : 1f);
+            float reach = -prop.CanopyOffsetY * (kind == PropFallKind.YoungTree ? VectorPropRenderer.YoungTreeScale : 1f);
             Vector2 under = GroundOf(in prop) + new Vector2(side * MathF.Sin(radians) * reach, 0f);
             debris.SpawnCells(under, 1, colors.Of(prop.Type, step), colors.Of(prop.Type, 0), wait + t, hash + (uint)step, height: MathF.Cos(radians) * reach);
         }
@@ -133,7 +132,7 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
     private void Thud(in FallingProp fallen, IWorldTerrainView terrain, ImpactFeelOptions feel)
     {
         Vector2 foot = GroundOf(fallen.Prop);
-        Vector2 crown = foot + new Vector2(fallen.Side * FallenCrownUnits * (fallen.Kind == PropFallKind.YoungTree ? 0.6f : 1f), 0f);
+        Vector2 crown = foot + new Vector2(fallen.Side * FallenCrownUnits * (fallen.Kind == PropFallKind.YoungTree ? VectorPropRenderer.YoungTreeScale : 1f), 0f);
         this.SoundSink?.OnTreeLanded(crown);
         if (feel.ReduceMotion)
         {

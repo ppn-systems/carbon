@@ -19,7 +19,7 @@ internal sealed class JumpDustVfx
 
     internal static readonly ColorRgba DustLight = new(200, 184, 148, 255);
     internal static readonly ColorRgba DustShade = new(143, 127, 98, 255);
-    private static readonly ColorRgba s_spray = new(191, 212, 230, 255);
+    internal static readonly ColorRgba Spray = new(191, 212, 230, 255);
 
     private readonly DustPuff[] _puffs = new DustPuff[MaxPuffs];
     private int _puffCount;
@@ -86,7 +86,7 @@ internal sealed class JumpDustVfx
             float jitter = this.NextSignedUnit();
             float angle = (i / (float)count * MathF.Tau) + (jitter * 0.3f);
             Vector2 way = new(MathF.Cos(angle), MathF.Sin(angle) * 0.42f);
-            ColorRgba color = isWater ? s_spray : ((i & 1) == 0 ? DustLight : DustShade);
+            ColorRgba color = isWater ? Spray : ((i & 1) == 0 ? DustLight : DustShade);
             this.Add(new DustPuff
             {
                 Position = footPos + (way * (radius * 0.6f)),

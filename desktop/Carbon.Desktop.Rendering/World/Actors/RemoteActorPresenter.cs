@@ -180,10 +180,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     }
                 }
 
-                if (!remote.Attack.IsActive && !attacking && jumpHeight > 1.5f)
-                {
-                    clip = "idle";
-                }
+                (clip, eval, norm) = MonsterClip.Of(in remote, rig, animTime, jumpHeight);
 
                 // Night, rank, boss phase and rage are painted on the rig (eyes, outline, head mark, palette, flames), never as lights.
                 overlays = (isNight && remote.Kind == EntityKind.Monster ? RigOverlay.NightGlow : RigOverlay.None) |
@@ -193,20 +190,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                            WorldActorRenderer.StillOverlay(feel);
                 if (remote.Attack.IsActive)
                 {
-                    // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.
-                    clip = MonsterAttackAnimator.ResolveClip(rig, remote.Attack.AttackKind);
-                    AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? attackAnim)
-                        ? attackAnim.PhaseMarks
-                        : AttackPhaseMarks.Default;
-                    eval = MonsterAttackAnimator.ToClipTime(remote.Attack.Phase, remote.Attack.PhaseProgress, in marks);
-                    norm = true;
                     trembleX = MonsterAttackAnimator.WindupTrembleOffset(rig.WindupTremble, remote.Attack, animTime);
-                }
-                else if (attacking)
-                {
-                    clip = ActorClipResolver.ResolveMonsterFallbackClip(remote.ActiveActionKind);
-                    norm = true;
-                    eval = 1f - Math.Clamp(remote.AttackAnimRemaining / MathF.Max(0.05f, remote.AttackAnimDuration), 0f, 1f);
                 }
             }
 
