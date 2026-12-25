@@ -24,7 +24,7 @@ public sealed class SocialPanelTests
     [Fact]
     public void SocialSession_PushedState_IsSorted_AndPresenceUpdatesOneFriend()
     {
-        SocialSession session = new(() => null);
+        SocialSession session = new(() => null, static () => { });
         using FriendList list = new() { Names = ["Zed", "Ann", "Bob"], Online = [0, 0, 1] };
         session.OnFriendList(list);
 
@@ -43,7 +43,7 @@ public sealed class SocialPanelTests
     [Fact]
     public void SocialSession_BlockedDirectoryAndApplications_UpdateSnapshot()
     {
-        SocialSession session = new(() => null);
+        SocialSession session = new(() => null, static () => { });
         using BlockedList blocked = new() { Names = ["Zara", "Adam"] };
         session.OnBlockedList(blocked);
         session.Snapshot.BlockedPlayersOrEmpty.Should().Equal("Adam", "Zara");
@@ -87,7 +87,7 @@ public sealed class SocialPanelTests
     [Fact]
     public void SocialSession_GuildInfo_SortsMembers_AndTagsReplaceOrUpdate()
     {
-        SocialSession session = new(() => null);
+        SocialSession session = new(() => null, static () => { });
         using GuildInfo info = new()
         {
             Name = "Knights",
@@ -195,7 +195,7 @@ public sealed class SocialPanelTests
         state.Open(SocialTab.Friends);
         SocialModalWidget widget = new(state);
         ChatPanelState chat = new();
-        SocialSession session = new(() => null);
+        SocialSession session = new(() => null, static () => { });
         float scale = SocialModalLayout.Scale(1280, 720);
         Carbon.Graphics.Batching.Common.RectangleF content = SocialModalLayout.ContentRect(in window, scale);
         SocialFriendsTab.ComputeRects(in content, scale, out _, out _, out _, out _, out _, out _, out _, out Carbon.Graphics.Batching.Common.RectangleF addInput, out _, out _);

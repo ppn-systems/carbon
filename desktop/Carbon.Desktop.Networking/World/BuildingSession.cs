@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Rooms;
@@ -218,7 +219,7 @@ internal sealed class BuildingSession
             return false;
         }
 
-        _acts.BeginAtTile(OwnActs.OfStructure(structureType), tileX, tileY);
+        _acts.BeginAtTile(ItemActRules.OfStructure(structureType), tileX, tileY);
         _ = _commands.SendStructurePlaceAsync(tileX, tileY, structureType, rotation);
         return true;
     }
@@ -256,7 +257,7 @@ internal sealed class BuildingSession
             ys[i] = tiles[i].Y;
         }
 
-        _acts.BeginAtTile(OwnActs.OfStructure(structureType), xs[0], ys[0]);
+        _acts.BeginAtTile(ItemActRules.OfStructure(structureType), xs[0], ys[0]);
         _ = _commands.SendStructurePlaceBatchAsync(xs, ys, structureType, rotation);
         return true;
     }

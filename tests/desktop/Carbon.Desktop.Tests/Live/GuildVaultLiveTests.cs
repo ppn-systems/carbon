@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Application.World.Storage;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Items.Containers;
@@ -37,7 +38,10 @@ public sealed class GuildVaultLiveTests
                 () => bob.Client.Social.Snapshot.GuildName == "Iron Oath" && alice.Client.Social.Snapshot.Members.Count == 2,
                 "both see the member").ConfigureAwait(true);
 
+            await live.UntilAsync(() => bob.See(alice) is not null, "bob sees alice").ConfigureAwait(true);
             alice.Client.Social.Vault.TryOpen().Should().BeTrue();
+            alice.Client.CurrentAction.Kind.Should().Be(ActionAnimationKind.Reach, "the own hero reaches at the click");
+            await live.UntilAsync(() => bob.See(alice)?.ActiveActionKind == ActionAnimationKind.Reach, "bob sees alice reach for the guild chest").ConfigureAwait(true);
             bob.Client.Social.Vault.TryOpen().Should().BeTrue();
             await live.UntilAsync(() => alice.Client.Social.Vault.Active is not null && bob.Client.Social.Vault.Active is not null, "both windows open").ConfigureAwait(true);
             alice.Client.Social.Vault.TryDeposit(0, 0, (ushort)log).Should().BeTrue();

@@ -238,7 +238,7 @@ internal sealed class PlayerActionService
         {
             if (eatingBefore < 0 && state.EatingSlot >= 0)
             {
-                this.Show(state, PlayerAct.Eat, in activeSlot);
+                this.ShowUse(state, in activeSlot, isMeal: true);
             }
 
             return false;
@@ -265,7 +265,7 @@ internal sealed class PlayerActionService
             this.StartCooldown(state.Entity, AttackAbilityId, this.TakeAttackCooldownTicks(state));
             if (_host.UsePlaceable(state, attackerPos, activeSlot, placeable))
             {
-                this.Show(state, PlayerActTable.OfPlaceable(placeable), in activeSlot);
+                this.ShowUse(state, in activeSlot, isMeal: false);
             }
 
             return false;
@@ -396,17 +396,11 @@ internal sealed class PlayerActionService
     private void Show(PlayerState state, PlayerAct act, in ItemSlot held) =>
         _acts.Tell(state, act, state.PendingAttackAim, (ushort)held.ItemId);
 
-    // A potion is drunk and what else heals is eaten; a horn or a rune is used up too, and is neither.
-    private void ShowDose(PlayerState state, ItemArchetype def, in ItemSlot held)
+    private void ShowUse(PlayerState state, in ItemSlot held, bool isMeal)
     {
-        if (this.Rules.ItemCatalog.TryGet(def.Id, out ItemCatalogEntry? used) && ConsumableRules.IsDrink(used))
-        {
-            this.Show(state, PlayerAct.Drink, in held);
-        }
-        else if (def.HealHealth > 0f)
-        {
-            this.Show(state, PlayerAct.Eat, in held);
-        }
+        _ = this.Rules.Items.TryGet(held.ItemId, out ItemArchetype? item);
+        _ = this.Rules.ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? entry);
+        this.Show(state, ItemActRules.OfHeld(item, entry, isMeal), in held);
     }
 
     private bool TryHoldAttack(PlayerState state)
@@ -652,7 +646,7 @@ internal sealed class PlayerActionService
         }
 
         state.IsStatsDirty = true;
-        this.ShowDose(state, def, in activeSlot);
+        this.ShowUse(state, in activeSlot, isMeal: false);
 
         if (!state.IsCreative || !def.ResetsAttributes)
         {

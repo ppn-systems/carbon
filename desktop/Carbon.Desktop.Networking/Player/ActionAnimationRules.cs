@@ -39,22 +39,8 @@ internal static class ActionAnimationRules
     }
 
     /// <summary>Gets the animation of an act (ADR-135): a swing is that of <paramref name="held"/>.</summary>
-    internal static ActionAnimationKind KindOf(PlayerAct act, ItemArchetype? held) => act switch
-    {
-        PlayerAct.Swing => ResolveActionKind(held),
-        PlayerAct.Eat => ActionAnimationKind.ConsumeItem,
-        PlayerAct.Drink => ActionAnimationKind.Drink,
-        PlayerAct.Reach => ActionAnimationKind.Reach,
-        PlayerAct.Hammer => ActionAnimationKind.Hammer,
-        PlayerAct.Fell => ActionAnimationKind.Fell,
-        PlayerAct.Till => ActionAnimationKind.Till,
-        PlayerAct.Sow => ActionAnimationKind.Sow,
-        PlayerAct.Pour => ActionAnimationKind.Pour,
-        PlayerAct.Pluck => ActionAnimationKind.Pluck,
-        PlayerAct.Dig => ActionAnimationKind.Dig,
-        PlayerAct.Kneel => ActionAnimationKind.Kneel,
-        PlayerAct.None or _ => ActionAnimationKind.None,
-    };
+    internal static ActionAnimationKind KindOf(PlayerAct act, ItemArchetype? held) =>
+        act == PlayerAct.Swing ? ResolveActionKind(held) : ActAnimations.KindOf(act);
 
     /// <summary>Gets the action animation a skill plays.</summary>
     internal static ActionAnimationKind MapSkillAnimKind(SkillAnimationArchetype anim) => anim switch

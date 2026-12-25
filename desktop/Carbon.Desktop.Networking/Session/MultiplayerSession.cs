@@ -271,7 +271,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _bounties = new BountySession(() => this.IsReady ? _connection.Tcp : null);
         _chat = new ChatSession(() => this.IsReady ? _connection.Tcp : null);
         _achievements = new AchievementSession(() => this.IsReady ? _connection.Tcp : null);
-        _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
+        _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, () => ActHere(PlayerAct.Reach), _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
         _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback, _gameData.Foods);
         _ownActs = new OwnActs(_world, _avatar, _action, _inventory, _gameData.Items, _gameData.Foods);

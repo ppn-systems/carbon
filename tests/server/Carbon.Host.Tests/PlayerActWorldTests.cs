@@ -81,6 +81,33 @@ public sealed class PlayerActWorldTests
     }
 
     [Fact]
+    public async Task AHornThatStartsABattle_IsNoDrink()
+    {
+        using DefenceWorldFixture f = await DefenceWorldFixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterWithPostAsync().ConfigureAwait(true);
+        await f.EnterAsync(DefenceWorldFixture.Conn + 1, horns: 0).ConfigureAwait(true);
+        f.Sink.PlayerActs.Clear();
+
+        f.Blow();
+
+        f.Count(f.Horn).Should().Be(2, "the horn was blown");
+        f.Sink.PlayerActs.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ARecallScrollThatIsRead_IsNoDrink()
+    {
+        uint scroll = ItemRules.LoadShippedDefaults().Items.All.ToArray().First(static item => item.Code == "home_recall_scroll").Id;
+        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(scroll, 2));
+        world.SetHomeRecallCallback(static _ => Task.CompletedTask);
+
+        Attack(world, spawn);
+
+        sink.SlotChanges.Should().Contain(change => change.ConnectionId == Actor && change.Quantity == 1, "the scroll was read");
+        sink.PlayerActs.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ARefusedCommand_TellsNoAct()
     {
         (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(ItemSlot.Empty);

@@ -55,6 +55,10 @@ public readonly record struct HeroAttackTiming(float Anticipation, float Active,
         HeroAttackStyle.None or _ => default,
     };
 
+    /// <summary>Gets whether an action of <paramref name="kind"/> swings something: an act (ADR-135) and a cast do not.</summary>
+    public static bool IsSwing(ActionAnimationKind kind, byte comboStep) =>
+        kind == ActionAnimationKind.SpinSlash || StyleOf(kind, comboStep) != HeroAttackStyle.None;
+
     /// <summary>
     /// Gets the attack style for an action kind and combo step: bare hands alternate jab and hook, a one-handed weapon
     /// cycles forehand, backhand, thrust.

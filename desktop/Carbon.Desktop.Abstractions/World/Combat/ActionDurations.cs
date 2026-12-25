@@ -20,45 +20,9 @@ public static class ActionDurations
             return timing.Total;
         }
 
-        PlayerAct act = ActOf(kind);
+        PlayerAct act = ActAnimations.ActOf(kind);
         return act != PlayerAct.None ? PlayerActDurations.Seconds(act) : OfSkill(kind);
     }
-
-    private static PlayerAct ActOf(ActionAnimationKind kind) => kind switch
-    {
-        ActionAnimationKind.ConsumeItem => PlayerAct.Eat,
-        ActionAnimationKind.Drink => PlayerAct.Drink,
-        ActionAnimationKind.Reach => PlayerAct.Reach,
-        ActionAnimationKind.Hammer => PlayerAct.Hammer,
-        ActionAnimationKind.Fell => PlayerAct.Fell,
-        ActionAnimationKind.Till => PlayerAct.Till,
-        ActionAnimationKind.Sow => PlayerAct.Sow,
-        ActionAnimationKind.Pour => PlayerAct.Pour,
-        ActionAnimationKind.Pluck => PlayerAct.Pluck,
-        ActionAnimationKind.Dig => PlayerAct.Dig,
-        ActionAnimationKind.Kneel => PlayerAct.Kneel,
-        ActionAnimationKind.None
-        or ActionAnimationKind.SwordSlash
-        or ActionAnimationKind.AxeChop
-        or ActionAnimationKind.PickaxeMine
-        or ActionAnimationKind.MonsterStrike
-        or ActionAnimationKind.SpinSlash
-        or ActionAnimationKind.ArcaneWave
-        or ActionAnimationKind.SelfAura
-        or ActionAnimationKind.BowShot
-        or ActionAnimationKind.StaffCast
-        or ActionAnimationKind.MonsterBowShot
-        or ActionAnimationKind.MonsterSpellCast
-        or ActionAnimationKind.MonsterHeavySlam
-        or ActionAnimationKind.Punch
-        or ActionAnimationKind.EarthSlam
-        or ActionAnimationKind.ShadowDash
-        or ActionAnimationKind.VolleyShot
-        or ActionAnimationKind.FlameBurst
-        or ActionAnimationKind.LightningStrike
-        or ActionAnimationKind.GuardAegis
-        or _ => PlayerAct.None,
-    };
 
     private static float OfSkill(ActionAnimationKind kind) => kind switch
     {

@@ -76,6 +76,18 @@ internal sealed class PlayerActs
     /// <summary>Tells an act that changed nothing in the hand: an opening of a window.</summary>
     public void TellCommand(in WorldCommand command) => this.TellCommand(in command, this.HeldItem(command.ConnectionId));
 
+    /// <summary>Tells the opening of a window whose commands have a queue of their own.</summary>
+    public void TellOpening(WorldCommandKind kind, ulong connectionId, int tileX, int tileY)
+    {
+        CommandAct row = PlayerActTable.Of(kind);
+        if (row.Act != PlayerAct.None &&
+            _players.TryGetByConnection(connectionId, out PlayerState? state) &&
+            _simulation.Entities.HasTransform(state.Entity))
+        {
+            this.Tell(state, row.Act, this.CentreOf(tileX, tileY), HeldItem(state));
+        }
+    }
+
     /// <summary>Tells that <paramref name="state"/> does <paramref name="act"/> towards <paramref name="aim"/>.</summary>
     public void Tell(PlayerState state, PlayerAct act, Vector2 aim, ushort heldItemId)
     {

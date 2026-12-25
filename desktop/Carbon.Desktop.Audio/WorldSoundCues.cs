@@ -43,7 +43,7 @@ internal static class WorldSoundCues
     }
 
     /// <summary>Cue for the start of a local action (swing per weapon, skill cast per element, meal or drink, build).</summary>
-    public static string? ActionCue(ActionAnimationKind kind, ConsumedSound consumed) => kind switch
+    public static string? ActionCue(ActionAnimationKind kind, ConsumedSound consumed, bool onTile) => kind switch
     {
         ActionAnimationKind.SwordSlash or ActionAnimationKind.SpinSlash => "combat_swing_sword",
         ActionAnimationKind.AxeChop => "combat_swing_axe",
@@ -52,7 +52,8 @@ internal static class WorldSoundCues
         ActionAnimationKind.BowShot or ActionAnimationKind.VolleyShot => "combat_bow_shot",
         ActionAnimationKind.StaffCast => "combat_staff_cast",
         ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink => ConsumeCue(consumed),
-        ActionAnimationKind.Hammer => AudioCueIds.BuildPlace,
+        // A repair or a forge of what is carried has its own sound.
+        ActionAnimationKind.Hammer => onTile ? AudioCueIds.BuildPlace : null,
         ActionAnimationKind.FlameBurst => "combat_skill_fire",
         ActionAnimationKind.LightningStrike => "combat_skill_lightning",
         ActionAnimationKind.ArcaneWave => "combat_skill_arcane",

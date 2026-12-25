@@ -543,7 +543,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _tables,
             s => _changes.MarkDirty(s, inventoryChanged: true),
             this.IsBagLocked,
-            _clock);
+            _clock)
+        {
+            Opened = connectionId => _acts.TellOpening(
+                WorldCommandKind.GuildVaultOpen, connectionId, GuildVaultWorldService.ChestTile.X, GuildVaultWorldService.ChestTile.Y),
+        };
         _crypts = new CavernCryptCoordinator(
             this.RollCryptTreasureMapLocked,
             _chunkWorld,

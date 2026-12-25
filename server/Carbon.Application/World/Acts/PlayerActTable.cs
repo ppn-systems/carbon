@@ -3,11 +3,9 @@
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Props;
-using Carbon.Items.Definitions;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
-using Carbon.Maps.Building.Structures;
+using Carbon.Items.Catalog;
 
 namespace Carbon.Application.World.Acts;
 
@@ -61,7 +59,7 @@ internal static class PlayerActTable
         [WorldCommandKind.FishingCast] = default,
         [WorldCommandKind.FishingReel] = default,
         [WorldCommandKind.DuelCommand] = default,
-        [WorldCommandKind.GuildVaultOpen] = default,
+        [WorldCommandKind.GuildVaultOpen] = new(PlayerAct.Reach, ActPlace.Tile),
         [WorldCommandKind.GuildVaultDeposit] = default,
         [WorldCommandKind.GuildVaultWithdraw] = default,
         [WorldCommandKind.GuildVaultDonate] = default,
@@ -98,16 +96,19 @@ internal static class PlayerActTable
     /// <summary>Gets whether the table names <paramref name="kind"/>, as an act or as none.</summary>
     public static bool Names(WorldCommandKind kind) => s_byKind.ContainsKey(kind);
 
+    /// <summary>Gets the row of <paramref name="kind"/>, whatever a command of it carries.</summary>
+    public static CommandAct Of(WorldCommandKind kind) => s_byKind.GetValueOrDefault(kind);
+
     /// <summary>
     /// Gets what <paramref name="command"/> is seen as. What it carries can change that: a farm plot is tilled rather
     /// than hammered, giving a hunt up digs nothing, and closing a window reaches for nothing.
     /// </summary>
     public static CommandAct Of(in WorldCommand command)
     {
-        CommandAct row = s_byKind.GetValueOrDefault(command.Kind);
+        CommandAct row = Of(command.Kind);
         if (command.Kind is WorldCommandKind.PlaceStructure or WorldCommandKind.PlaceStructureBatch)
         {
-            return row with { Act = OfStructure(command.StructureType) };
+            return row with { Act = ItemActRules.OfStructure(command.StructureType) };
         }
 
         bool showsNothing =
@@ -115,12 +116,4 @@ internal static class PlayerActTable
             (command.Kind is WorldCommandKind.ChestOpen or WorldCommandKind.FurnaceOpen && command.Arg0 == 0);
         return showsNothing ? default : row;
     }
-
-    /// <summary>Gets what placing <paramref name="item"/> from the hand is seen as.</summary>
-    public static PlayerAct OfPlaceable(ItemArchetype item) =>
-        item.Code == PropHarvestService.SaplingCode ? PlayerAct.Sow : OfStructure((StructureKind)item.PlaceableStructureType);
-
-    /// <summary>Gets what putting <paramref name="structure"/> down is seen as, from the build menu or from the hand.</summary>
-    public static PlayerAct OfStructure(StructureKind structure) =>
-        structure == StructureKind.FarmPlot ? PlayerAct.Till : PlayerAct.Hammer;
 }
