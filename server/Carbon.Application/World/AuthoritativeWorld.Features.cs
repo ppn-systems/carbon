@@ -367,6 +367,8 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>A world of closed arenas: nothing there pays, drops or is built (ADR-095, ADR-106).</summary>
     private bool IsArenaWorld => this.IsTowerWorld || this.IsRiftWorld;
 
+    internal RiftService Rifts => _rift;
+
     internal RiftLedger? RiftLedger => _rift.RiftLedger;
 
     internal RiftTable? RiftTable => _rift.RiftTable;

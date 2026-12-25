@@ -16,6 +16,7 @@ using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Rift;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
@@ -77,6 +78,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly string _defaultWorldId;
     private AuthoritativeWorld? _towerWorld;
     private AuthoritativeWorld? _riftWorld;
+    private RiftOfferService? _riftOffers;
     private readonly IReadOnlyList<string> _worldIds;
     private readonly Microsoft.Extensions.Logging.ILogger? _logger;
 
@@ -186,6 +188,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         _sessions = new WorldSessions(_worldList, _worlds, _defaultWorldId, _characterWrites, _shutdownDoors);
         _transfers = new WorldTransfers(_sessions, _worlds, _portals, _characterWrites, _logger);
         this.AttachArenas();
+        this.AttachRiftOffers();
         _fastTravelRouter = new WorldFastTravelRouter(
             this.ResolveForConnection,
             () => this.DefaultWorld,
@@ -231,6 +234,16 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
                 _riftWorld = world;
                 this.AttachWayBack(world, WorldTransferPurpose.Rift, world.HasRiftMember);
             }
+        }
+    }
+
+    private void AttachRiftOffers()
+    {
+        if (_riftWorld is { } rift)
+        {
+            _riftOffers = new RiftOfferService(
+                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.OutboundSink, () => rift.Notices,
+                rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, _logger);
         }
     }
 
@@ -695,6 +708,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).SubmitQuestSkipAsync(connectionId);
 
     /// <inheritdoc/>
+    public ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier) =>
+        _riftOffers?.SubmitAsync(connectionId, action, npcNetworkId, tier)
+            ?? ValueTask.FromResult(RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable));
+
+    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
         this.ResolveForConnection(connectionId).SubmitSeasonExchangeAsync(connectionId, keeperNetworkId, itemId, quantity);
 
@@ -840,7 +858,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         }
 
         this.StepParties();
-        this.StepRiftOffers();
+        _riftOffers?.Step();
     }
 
     /// <inheritdoc/>
