@@ -18,11 +18,10 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Fonts.TrueType;
-using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -124,10 +123,7 @@ public sealed class ConstructionSiteRendererTests : IDisposable
     private static BitmapFont Font()
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == "en");
-        return TrueTypeFontLoader.CreateFont(
-            TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(locale, GameFontLoader.TryFindFontsDirectory()!), UnicodeGlyphRanges.LatinFull, 1f),
-            Substitute.For<ITexture>(),
-            1f);
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale));
     }
 
     private object[] Queued(Action draw)
