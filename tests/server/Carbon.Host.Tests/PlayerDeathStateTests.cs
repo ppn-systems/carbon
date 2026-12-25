@@ -156,6 +156,7 @@ public sealed class PlayerDeathStateTests
         death.Cause.Should().Be(DeathCause.Monster);
         death.KillerArchetypeId.Should().Be(f.Killer.ArchetypeId, "the client names the killer from its archetype id");
         death.GoldDropped.Should().Be(0L, "this world runs without an economy");
+        death.ReviveDiamonds.Should().Be(1, "the price a world without an economy charges");
         death.LootLifetimeSeconds.Should().Be(0, "nothing dropped, so nothing expires");
     }
 

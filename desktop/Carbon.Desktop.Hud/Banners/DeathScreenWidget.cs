@@ -38,6 +38,7 @@ internal sealed class DeathScreenWidget
 
     private readonly CachedText _killedBy = new();
     private readonly CachedText _diamondsText = new();
+    private readonly CachedText _priceText = new();
     private readonly CachedText _spawnSubtext = new();
     private readonly CachedText _lootText = new();
     private string _lootTime = string.Empty;
@@ -51,7 +52,7 @@ internal sealed class DeathScreenWidget
         return new RectangleF(startX, y + PanelHeight - ButtonHeight - ButtonBottomMargin, ButtonWidth, ButtonHeight);
     }
 
-    /// <summary>Returns the in-place 1-Diamond revive button rectangle for a viewport.</summary>
+    /// <summary>Returns the revive-on-the-spot button rectangle for a viewport.</summary>
     public static RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight)
     {
         RectangleF spawn = GetRespawnButtonRect(viewportWidth, viewportHeight);
@@ -70,7 +71,7 @@ internal sealed class DeathScreenWidget
     }
 
     /// <summary>Draws the dialog and its two buttons; <paramref name="quiet"/> ones take no press yet, or no more.</summary>
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, bool quiet, int viewportWidth, int viewportHeight, Vector2? mouse, long diamonds = 0L)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, bool quiet, int viewportWidth, int viewportHeight, Vector2? mouse, bool affordable)
     {
         ArgumentNullException.ThrowIfNull(skin);
         (float x, float y) = Origin(viewportWidth, viewportHeight);
@@ -79,7 +80,7 @@ internal sealed class DeathScreenWidget
         RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
         UiButton.Draw(spriteBatch, skin, in spawnBtn, UiButtonKind.Primary, UiButton.Resolve(in spawnBtn, mouse, pointerDown: false, !quiet));
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
-        UiButton.Draw(spriteBatch, skin, in reviveBtn, UiButtonKind.Secondary, UiButton.Resolve(in reviveBtn, mouse, pointerDown: false, !quiet && diamonds >= 1L));
+        UiButton.Draw(spriteBatch, skin, in reviveBtn, UiButtonKind.Secondary, UiButton.Resolve(in reviveBtn, mouse, pointerDown: false, !quiet && affordable));
     }
 
     public void DrawText(
@@ -98,12 +99,13 @@ internal sealed class DeathScreenWidget
         (float x, float y) = Origin(viewportWidth, viewportHeight);
         ColorRgba outline = UiPalette.TextOutline;
         DeathScreenText text = this.GetText(in death, pending, diamonds);
+        bool affordable = death.AffordsRevival(diamonds);
         if (titleOpacity > 0f)
         {
             NineSliceUiSkin.DrawCenteredText(spriteBatch, titleFont ?? font, text.Title, new RectangleF(x, y + 12f + titleOffsetY, PanelWidth, 42f), s_title.WithAlphaFactor(titleOpacity), outline.WithAlphaFactor(titleOpacity), 2f);
         }
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), UiPalette.TextPrimary, outline, 1f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), diamonds >= 1L ? UiPalette.DiamondText : UiPalette.TextMuted, outline, 0.9f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), affordable ? UiPalette.DiamondText : UiPalette.TextMuted, outline, 0.9f);
         if (text.LootLine.Length > 0)
         {
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.LootLine, new RectangleF(x, y + 114f, PanelWidth, 22f), UiPalette.TextWarm, outline, 0.9f);
@@ -114,8 +116,8 @@ internal sealed class DeathScreenWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), asleep ? UiPalette.TextDisabled : UiPalette.TextMuted, outline, 0.8f);
 
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
-        ColorRgba reviveTitleColor = diamonds >= 1L && !pending && !asleep ? UiPalette.TextPrimary : UiPalette.TextDisabled;
-        ColorRgba reviveCostColor = diamonds >= 1L && !pending && !asleep ? UiPalette.DiamondText : UiPalette.TextDisabled;
+        ColorRgba reviveTitleColor = affordable && !pending && !asleep ? UiPalette.TextPrimary : UiPalette.TextDisabled;
+        ColorRgba reviveCostColor = affordable && !pending && !asleep ? UiPalette.DiamondText : UiPalette.TextDisabled;
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
     }
@@ -127,9 +129,26 @@ internal sealed class DeathScreenWidget
         GameText.Get(pending ? "death.respawning" : "death.respawn"),
         _spawnSubtext.Format("death.respawn_free", new TextArg("key", GameText.Get("settings.key.confirm"))),
         GameText.Get(pending ? "death.respawning" : "death.revive_here"),
-        GameText.Get("death.revive_here_cost"),
-        diamonds >= 1L ? _diamondsText.Format("death.your_diamonds", new TextArg("count", diamonds)) : GameText.Get("death.no_diamonds"),
+        this.DescribePrice(death.ReviveDiamonds),
+        this.DescribeDiamonds(in death, diamonds),
         this.DescribeLoot(in death));
+
+    private string DescribePrice(int price) => price > 0
+        ? _priceText.Format(price == 1 ? "death.revive_here_cost.one" : "death.revive_here_cost.other", new TextArg("count", price))
+        : GameText.Get("death.revive_here_free");
+
+    // A free revival needs no purse; a short one says why the button is dark.
+    private string DescribeDiamonds(in DeathView death, long diamonds)
+    {
+        if (death.ReviveDiamonds <= 0)
+        {
+            return string.Empty;
+        }
+
+        return death.AffordsRevival(diamonds)
+            ? _diamondsText.Format("death.your_diamonds", new TextArg("count", diamonds))
+            : GameText.Get("death.no_diamonds");
+    }
 
     // Formats a new string only when the second shown changes.
     private string DescribeLoot(in DeathView death)

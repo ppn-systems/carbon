@@ -142,7 +142,7 @@ internal sealed class PlayerDeathService
 
             if (mode == RespawnMode.InPlaceWithDiamond)
             {
-                long diamondCost = _economy()?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1L;
+                int diamondCost = this.ReviveDiamonds;
                 if (diamondCost > 0L)
                 {
                     if (!state.Wallet.TrySpend(CurrencyKind.Diamond, diamondCost, CurrencyReason.InPlaceRevive, _clock.CurrentTick).IsOk)
@@ -169,6 +169,9 @@ internal sealed class PlayerDeathService
             return OpStatus.Ok;
         }
     }
+
+    // What a revival on the spot costs: told with the death, charged with the request.
+    private int ReviveDiamonds => _economy()?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1;
 
     /// <summary>Gets whether the connection's player is dead and waiting to respawn.</summary>
     public bool IsPlayerDead(ulong connectionId)
@@ -255,7 +258,7 @@ internal sealed class PlayerDeathService
         ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(_economy()?.Config.DeathPenalty.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
         _outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
             victim.Session.ConnectionId,
-            new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds)));
+            new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds, this.ReviveDiamonds)));
 
         victim.IsStatsDirty = true;
         _characters.MarkDirty(victim, inventoryChanged: false);

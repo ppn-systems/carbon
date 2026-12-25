@@ -63,7 +63,7 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
             LootCountdown? loot = packet.GoldDropped > 0L && packet.LootLifetimeSeconds > 0
                 ? new LootCountdown(_clock, _clock.GetTimestamp(), packet.LootLifetimeSeconds)
                 : null;
-            _death = new DeathView(packet.Cause, packet.KillerArchetypeId, killerKey, Math.Max(0L, packet.GoldDropped), loot);
+            _death = new DeathView(packet.Cause, packet.KillerArchetypeId, killerKey, Math.Max(0L, packet.GoldDropped), loot, Math.Max(0, packet.ReviveDiamonds));
             _number++;
             _pending = false;
         }

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Contracts.Entities;
 
@@ -19,7 +20,7 @@ internal static class DeathScreenInput
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(hud);
-        if (session.LocalDeath is null)
+        if (session.LocalDeath is not DeathView death)
         {
             return false;
         }
@@ -33,7 +34,7 @@ internal static class DeathScreenInput
 
         bool clickedRespawn = leftClickPressed && hud.DeathScreenPanel.GetRespawnButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);
         bool clickedReviveHere = leftClickPressed &&
-            session.LocalPlayerDiamonds >= 1L &&
+            death.AffordsRevival(session.LocalPlayerDiamonds) &&
             hud.DeathScreenPanel.GetReviveInPlaceButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);
 
         if (clickedReviveHere)

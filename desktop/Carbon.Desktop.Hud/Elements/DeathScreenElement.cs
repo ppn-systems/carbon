@@ -35,7 +35,8 @@ public sealed class DeathScreenElement : HudElementView
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        DeathScreenWidget.DrawSkin(spriteBatch, f.Skin, f.RespawnPending || !_wake.IsAwake, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.World.LocalPlayerDiamonds);
+        DeathScreenWidget.DrawSkin(spriteBatch, f.Skin, f.RespawnPending || !_wake.IsAwake, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse,
+            f.Death is DeathView death && death.AffordsRevival(f.World.LocalPlayerDiamonds));
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
@@ -49,14 +50,14 @@ public sealed class DeathScreenElement : HudElementView
     public RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight) =>
         this.MapCanvasRectToWindow(DeathScreenWidget.GetRespawnButtonRect, viewportWidth, viewportHeight);
 
-    /// <summary>Returns the in-place 1-Diamond revive button rectangle, in window pixels.</summary>
+    /// <summary>Returns the revive-on-the-spot button rectangle, in window pixels.</summary>
     public RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
         this.MapCanvasRectToWindow(DeathScreenWidget.GetReviveInPlaceButtonRect, viewportWidth, viewportHeight);
 
     internal static void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         targets.Add(DeathScreenWidget.GetRespawnButtonRect(width, height));
-        if (world.LocalPlayerDiamonds >= 1L)
+        if (world.LocalDeath is DeathView death && death.AffordsRevival(world.LocalPlayerDiamonds))
         {
             targets.Add(DeathScreenWidget.GetReviveInPlaceButtonRect(width, height));
         }
