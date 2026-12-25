@@ -121,8 +121,7 @@ public sealed class SingleplayerHostAuthTests
     public async Task IdentityHandlers_SingleplayerLoopbackOnly_RejectsExternalAddressBeforeCallingAuthService()
     {
         using ObjectPoolManager pool = new();
-        ObjectPoolManager.Configure(pool);
-        PacketRegistry.Configure(ObjectPoolManager.Shared);
+        PacketRegistry.Configure(pool);
         try
         {
             IAuthService authService = Substitute.For<IAuthService>();
