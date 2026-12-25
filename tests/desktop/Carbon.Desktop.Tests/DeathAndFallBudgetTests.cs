@@ -50,7 +50,7 @@ public sealed class DeathAndFallBudgetTests(ITestOutputHelper output)
         DyingMonsterPresenter dying = new(s_art, new ActorAnimationTracker(), new JumpDustVfx());
         int count = dying.Collect(session, new ImpactPresenter(), default, low: false, animTime: 1f);
         DebrisParticleEmitter debris = new();
-        HeadlessGeometry geometry = new(1.5f);
+        using HeadlessGeometry geometry = new(1.5f);
 
         MapProp[] trees = new MapProp[Falls];
         for (int i = 0; i < Falls; i++)
@@ -79,23 +79,23 @@ public sealed class DeathAndFallBudgetTests(ITestOutputHelper output)
             }
         }
 
-        geometry.Rewind();
+        geometry.Clear();
         Felling();
         int felled = geometry.VertexCount;
-        geometry.Rewind();
+        geometry.Clear();
         debris.SpawnCells(new Vector2(0f, 100f), Chips, new ColorRgba(200, 160, 90, 255), new ColorRgba(90, 60, 40, 255), 0f, 7u);
         debris.Draw(geometry.Batch);
         int chips = geometry.VertexCount;
 
         void Frame()
         {
-            geometry.Rewind();
+            geometry.Clear();
             for (int i = 0; i < count; i++)
             {
                 dying.Draw(geometry.Batch, session, i, isNight: false, animTime: 1f);
             }
 
-            geometry.Rewind();
+            geometry.Clear();
             Felling();
             debris.Draw(geometry.Batch);
         }

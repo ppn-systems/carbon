@@ -163,14 +163,14 @@ public sealed class UnderwaterViewTests
         HudFrame frame = new(world, null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
 
         // The shafts start on the top edge, where no bubble reaches.
-        System.Numerics.Vector3[] Shafts(float time) =>
+        System.Numerics.Vector2[] Shafts(float time) =>
         [
             .. capture.Draw(_ => veil.DrawGeometry(frame with { AnimTime = time }))
                 .Where(v => (v.Color & 0x00FFFFFF) == (new ColorRgba(191, 233, 245).PackedValue & 0x00FFFFFF) && (v.Color >> 24) is > 0 and <= 18 && v.Position.Y == 0f) // the heads, on the top edge
                 .Select(v => v.Position),
         ];
 
-        System.Numerics.Vector3[] first = Shafts(0f);
+        System.Numerics.Vector2[] first = Shafts(0f);
         first.Should().NotBeEmpty();
         Shafts(5f).SequenceEqual(first).Should().Be(reduce);
     }

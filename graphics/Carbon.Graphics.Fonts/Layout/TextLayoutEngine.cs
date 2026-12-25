@@ -88,9 +88,7 @@ public static class TextLayoutEngine
     /// <param name="position">Top-left anchor position.</param>
     /// <param name="color">Text tint color.</param>
     /// <param name="scale">Scale multiplier.</param>
-    /// <param name="depth">Render depth buffer value.</param>
-    /// <param name="footY">2.5D feet base Y coordinate for depth sorting.</param>
-    /// <param name="layer">Render layer index.</param>
+    /// <param name="footY">2.5D feet base Y coordinate for Y-sorting.</param>
     public static void LayoutAndDraw(
         SpriteBatch spriteBatch,
         IFontAtlas atlas,
@@ -100,9 +98,7 @@ public static class TextLayoutEngine
         Vector2 position,
         ColorRgba color,
         float scale = 1.0f,
-        float depth = 0f,
-        float footY = 0f,
-        int layer = 0)
+        float footY = 0f)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch, nameof(spriteBatch));
         ArgumentNullException.ThrowIfNull(atlas, nameof(atlas));
@@ -161,9 +157,7 @@ public static class TextLayoutEngine
                 scaledSpace,
                 scaledTab,
                 scaledLetterSpacing,
-                depth,
-                finalFootY,
-                layer);
+                finalFootY);
 
             currentLineIndex++;
             index = line.NextStartIndex;
@@ -192,9 +186,7 @@ public static class TextLayoutEngine
         float scaledSpace,
         float scaledTab,
         float scaledLetterSpacing,
-        float depth,
-        float footY,
-        int layer)
+        float footY)
     {
         float invTexelsPerUnit = texelsPerUnit == 1f ? 1f : 1f / texelsPerUnit;
         float cursorX = 0f;
@@ -241,10 +233,7 @@ public static class TextLayoutEngine
                     rotation: 0f,
                     origin: Vector2.Zero,
                     scale: scaleVector,
-                    effects: SpriteEffects.None,
-                    depth: depth,
-                    footY: footY,
-                    layer: layer);
+                    footY: footY);
 
                 cursorX += (glyph.XAdvance * scale) + scaledLetterSpacing;
                 prevChar = c;

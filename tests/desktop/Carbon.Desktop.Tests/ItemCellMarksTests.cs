@@ -3,14 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
-using System.Reflection;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
@@ -131,25 +128,9 @@ public sealed class ItemCellMarksTests : IDisposable
         ItemCell.Draw(_sprites, _skin, in cell, in state);
 
         // The batch keeps its quads to itself; read them before End hands them to the device.
-        const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
-        int count = (int)typeof(SpriteBatch).GetField("_itemCount", Private)!.GetValue(_sprites)!;
-        Array items = (Array)typeof(SpriteBatch).GetField("_items", Private)!.GetValue(_sprites)!;
-        List<RectangleF> drawn = [];
-        for (int i = 0; i < count; i++)
-        {
-            object item = items.GetValue(i)!;
-            Vector3 topLeft = Corner(item, "VertexTL");
-            Vector3 bottomRight = Corner(item, "VertexBR");
-            RectangleF box = new(topLeft.X, topLeft.Y, bottomRight.X - topLeft.X, bottomRight.Y - topLeft.Y);
-            if (box.Width > 0f && box.Height > 0f)
-            {
-                drawn.Add(box);
-            }
-        }
+        List<RectangleF> drawn = [.. BatchContents.SpriteBounds(_sprites).Where(box => box.Width > 0f && box.Height > 0f)];
 
         _sprites.End();
         return drawn;
     }
-
-    private static Vector3 Corner(object item, string name) => ((Vertex2D)item.GetType().GetField(name)!.GetValue(item)!).Position;
 }

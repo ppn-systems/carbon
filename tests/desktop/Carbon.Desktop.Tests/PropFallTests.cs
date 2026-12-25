@@ -239,10 +239,10 @@ public sealed class PropFallTests
     {
         PropScene scene = new();
         VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
-        HeadlessGeometry geometry = new(1.5f);
+        using HeadlessGeometry geometry = new(1.5f);
         void Frame()
         {
-            geometry.Rewind();
+            geometry.Clear();
             scene.Feedback.Debris.Update(1f / 60f);
             scene.Presenter.Falls.Update(1f / 60f);
             while (scene.Presenter.Falls.TryTakeThud(out _))
@@ -290,7 +290,7 @@ public sealed class PropFallTests
     public void ReducedMotion_ABlowThrowsNoChipsAndTheTreeStillStandsInThePicture()
     {
         PropScene scene = new() { Feel = new ImpactFeelOptions(ReduceMotion: true) };
-        HeadlessGeometry geometry = new(1.5f);
+        using HeadlessGeometry geometry = new(1.5f);
 
         scene.Fell(TreeGrowthStage.Mature);
         scene.Step(0.1f);
@@ -412,7 +412,7 @@ public sealed class PropFallTests
 
         VertexColor[] Draw(MapProp prop, float radians, float flash)
         {
-            HeadlessGeometry geometry = new(1.5f);
+            using HeadlessGeometry geometry = new(1.5f);
             VectorPropRenderer.DrawFalling(geometry.Batch, in prop, art, radians, 1f, 255, flash);
             return geometry.Vertices.ToArray();
         }

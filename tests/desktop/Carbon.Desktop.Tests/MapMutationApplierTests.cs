@@ -10,7 +10,6 @@ using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Building.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -384,7 +383,7 @@ public sealed class MapMutationApplierTests
             _world.Buildings.ForcePlaceStructure(32, y, StructureKind.WoodBridge);
         }
 
-        VertexColor[] before = this.BakeBridge(32, 16);
+        GroundVertex[] before = this.BakeBridge(32, 16);
 
         _applier.ApplyStructureChanged(_world, 30, 16, (byte)StructureKind.WoodBridge, doorState: 0);
 
@@ -447,10 +446,10 @@ public sealed class MapMutationApplierTests
         return ChunkDelta.Deserialize(delta!.Serialize(0UL), 0UL, StructureCatalog.LoadEmbedded());
     }
 
-    private Dictionary<(int, int), VertexColor[]> BakeAround()
+    private Dictionary<(int, int), GroundVertex[]> BakeAround()
     {
         ChunkGeometryBaker baker = new();
-        Dictionary<(int, int), VertexColor[]> meshes = [];
+        Dictionary<(int, int), GroundVertex[]> meshes = [];
         for (int cy = -1; cy <= 1; cy++)
         {
             for (int cx = -1; cx <= 1; cx++)
@@ -485,13 +484,13 @@ public sealed class MapMutationApplierTests
     [InlineData(StructureKind.WoodDoor, 16, 16, 1)]
     public void ApplyChunkRefresh_ChangeNoPushToldOf_BakesExactlyWhatItReaches(StructureKind kind, int tileX, int tileY, int bakes)
     {
-        Dictionary<(int, int), VertexColor[]> before = this.BakeAround();
+        Dictionary<(int, int), GroundVertex[]> before = this.BakeAround();
 
         _applier.ApplyChunkRefresh(_world, this.ServerDelta(server => server.Buildings.ForcePlaceStructure(tileX, tileY, kind)));
 
         _meshChunks.Should().HaveCount(bakes);
-        Dictionary<(int, int), VertexColor[]> after = this.BakeAround();
-        foreach (((int, int) chunk, VertexColor[] mesh) in after)
+        Dictionary<(int, int), GroundVertex[]> after = this.BakeAround();
+        foreach (((int, int) chunk, GroundVertex[] mesh) in after)
         {
             if (!_meshChunks.Contains(chunk))
             {
@@ -515,13 +514,13 @@ public sealed class MapMutationApplierTests
             _world.Buildings.ForcePlaceStructure(45, y, StructureKind.WoodWall);
         }
 
-        Dictionary<(int, int), VertexColor[]> before = this.BakeAround();
+        Dictionary<(int, int), GroundVertex[]> before = this.BakeAround();
 
         _applier.ApplyChunkRefresh(_world, this.ServerDelta(static server => server.Buildings.TryDemolishStructure(4, 11).Should().BeTrue()));
 
         _world.Buildings.IsRoofedAt(40, 11).Should().BeFalse();
         _meshChunks.Should().Contain((0, 0)).And.Contain((1, 0));
-        foreach (((int, int) chunk, VertexColor[] mesh) in this.BakeAround())
+        foreach (((int, int) chunk, GroundVertex[] mesh) in this.BakeAround())
         {
             if (!_meshChunks.Contains(chunk))
             {
@@ -553,7 +552,7 @@ public sealed class MapMutationApplierTests
         _meshChunks.Should().HaveCount(9);
     }
 
-    private VertexColor[] BakeBridge(int x, int y)
+    private GroundVertex[] BakeBridge(int x, int y)
     {
         ChunkMeshBuilder builder = new();
         FloorBaker.Bake(builder, x, y, x * 32f, y * 32f, StructureKind.WoodBridge, _world, 32f);

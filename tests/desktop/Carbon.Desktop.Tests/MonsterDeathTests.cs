@@ -129,13 +129,13 @@ public sealed class MonsterDeathTests
     [Fact]
     public void ThirtyTwoBodiesBreakingAtOnce_DrawNoMoreThanTheFramesBudgetAndAllocateNothing()
     {
-        HeadlessGeometry geometry = new(1.5f);
+        using HeadlessGeometry geometry = new(1.5f);
         DeathCellPainter cells = new();
         MonsterDeathTimeline timeline = MonsterDeathTimeline.For(MonsterRank.Normal, low: false);
 
         void Frame()
         {
-            geometry.Rewind();
+            geometry.Clear();
             cells.BeginFrame();
             for (ulong id = 0; id < 32UL; id++)
             {

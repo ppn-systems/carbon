@@ -10,7 +10,6 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -33,11 +32,11 @@ public sealed class TerrainGroundAndShoreTests
     [Fact]
     public void Bake_TwoLandBiomes_DoNotAverageAcrossTheirBorder()
     {
-        VertexColor[] mesh = Bake((x, _) => x < 16 ? BiomeKind.LushPlains : BiomeKind.BeachSand, 0);
+        GroundVertex[] mesh = Bake((x, _) => x < 16 ? BiomeKind.LushPlains : BiomeKind.BeachSand, 0);
 
         // The top right corner of tile (15, 4) and the top left corner of tile (16, 4) are the same point.
-        VertexColor grass = mesh[(((4 * Chunk2D.Size) + 15) * 5) + 1];
-        VertexColor sand = mesh[((4 * Chunk2D.Size) + 16) * 5];
+        GroundVertex grass = mesh[(((4 * Chunk2D.Size) + 15) * 5) + 1];
+        GroundVertex sand = mesh[((4 * Chunk2D.Size) + 16) * 5];
 
         grass.Position.Should().Be(sand.Position);
         grass.Color.Should().NotBe(sand.Color);
@@ -46,7 +45,7 @@ public sealed class TerrainGroundAndShoreTests
     [Fact]
     public void Bake_GrassBesideSand_SpillsIntoTheSandOnly()
     {
-        VertexColor[] spill = Bake((x, _) => x < 16 ? BiomeKind.LushPlains : BiomeKind.BeachSand, 0)[GroundVertices..];
+        GroundVertex[] spill = Bake((x, _) => x < 16 ? BiomeKind.LushPlains : BiomeKind.BeachSand, 0)[GroundVertices..];
 
         spill.Should().NotBeEmpty();
         spill.Should().OnlyContain(v => v.Position.X >= 16 * TileSize && v.Position.X <= (16 * TileSize) + 16f);
@@ -56,15 +55,15 @@ public sealed class TerrainGroundAndShoreTests
     public void Bake_SpillAcrossAChunkBorder_TakesTheColourTheOtherChunkDraws()
     {
         static BiomeKind Biomes(int x, int y) => x < Chunk2D.Size ? BiomeKind.LushPlains : BiomeKind.BeachSand;
-        VertexColor[] giving = Bake(Biomes, 0)[..GroundVertices];
-        VertexColor[] receiving = Bake(Biomes, 1)[GroundVertices..];
+        GroundVertex[] giving = Bake(Biomes, 0)[..GroundVertices];
+        GroundVertex[] receiving = Bake(Biomes, 1)[GroundVertices..];
 
         for (int ly = 1; ly < Chunk2D.Size; ly++)
         {
             float y = ly * TileSize;
             uint drawn = giving.First(v => v.Position.X == Border && v.Position.Y == y).Color;
             receiving.Should().Contain(
-                v => v.Position.Z == TerrainShader.Ground && v.Position.X == Border && v.Position.Y == y && v.Color == drawn);
+                v => v.Mark == TerrainShader.Ground && v.Position.X == Border && v.Position.Y == y && v.Color == drawn);
         }
     }
 
@@ -107,8 +106,8 @@ public sealed class TerrainGroundAndShoreTests
     public void Bake_ShoreOnAChunkBorder_BothChunksUseTheSameSteps()
     {
         static BiomeKind Biomes(int x, int y) => x < Chunk2D.Size ? BiomeKind.BeachSand : BiomeKind.ShallowWater;
-        VertexColor[] land = Bake(Biomes, 0)[GroundVertices..];
-        VertexColor[] water = Bake(Biomes, 1)[GroundVertices..];
+        GroundVertex[] land = Bake(Biomes, 0)[GroundVertices..];
+        GroundVertex[] water = Bake(Biomes, 1)[GroundVertices..];
         HashSet<int> seen = [];
 
         for (int segment = 0; segment < Chunk2D.Size * 8; segment++)
@@ -236,10 +235,10 @@ public sealed class TerrainGroundAndShoreTests
 
         VectorMeshBaker.StampTileShapes(builder, tuft.Shapes, 0f, 0f, TileSize);
 
-        VertexColor[] vertices = builder.Vertices.ToArray();
+        GroundVertex[] vertices = builder.Vertices.ToArray();
         float foot = vertices.Max(v => v.Position.Y);
-        vertices.Where(v => v.Position.Y >= foot - 0.5f).Should().OnlyContain(v => v.Position.Z == 0f);
-        vertices.Where(v => v.Position.Y < foot - 3f).Should().NotBeEmpty().And.OnlyContain(v => v.Position.Z == 1f);
+        vertices.Where(v => v.Position.Y >= foot - 0.5f).Should().OnlyContain(v => v.Mark == 0f);
+        vertices.Where(v => v.Position.Y < foot - 3f).Should().NotBeEmpty().And.OnlyContain(v => v.Mark == 1f);
     }
 
     [Fact]
@@ -252,21 +251,21 @@ public sealed class TerrainGroundAndShoreTests
     }
 
     // The quads (four vertices each, after the triangles that make them) that cover a height.
-    private static IEnumerable<(float Left, float Right, float Mark)> QuadsAt(VertexColor[] vertices, float y)
+    private static IEnumerable<(float Left, float Right, float Mark)> QuadsAt(GroundVertex[] vertices, float y)
     {
         for (int i = 0; i + 2 < vertices.Length; i += 3)
         {
-            Vector3 a = vertices[i].Position;
-            Vector3 b = vertices[i + 1].Position;
-            Vector3 c = vertices[i + 2].Position;
+            Vector2 a = vertices[i].Position;
+            Vector2 b = vertices[i + 1].Position;
+            Vector2 c = vertices[i + 2].Position;
             if (y > MathF.Min(a.Y, MathF.Min(b.Y, c.Y)) && y < MathF.Max(a.Y, MathF.Max(b.Y, c.Y)))
             {
-                yield return (MathF.Min(a.X, MathF.Min(b.X, c.X)), MathF.Max(a.X, MathF.Max(b.X, c.X)), a.Z);
+                yield return (MathF.Min(a.X, MathF.Min(b.X, c.X)), MathF.Max(a.X, MathF.Max(b.X, c.X)), vertices[i].Mark);
             }
         }
     }
 
-    private static VertexColor[] Bake(Func<int, int, BiomeKind> biomeAt, int chunkX)
+    private static GroundVertex[] Bake(Func<int, int, BiomeKind> biomeAt, int chunkX)
     {
         ChunkWorld2D world = new(new BiomeGridGenerator(biomeAt), tileSize: TileSize);
         ChunkMeshBuilder builder = new();

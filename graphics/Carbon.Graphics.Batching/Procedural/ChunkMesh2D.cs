@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Buffers;
 using Carbon.Graphics.OpenGL.States;
@@ -17,7 +16,7 @@ namespace Carbon.Graphics.Batching.Procedural;
 public sealed class ChunkMesh2D : IDisposable
 {
     private readonly IGraphicsDevice _device;
-    private readonly VertexBuffer<VertexColor> _vbo;
+    private readonly VertexBuffer<GroundVertex> _vbo;
     private readonly IndexBuffer _ebo;
     private readonly VertexArray _vao;
     private bool _disposed;
@@ -47,7 +46,7 @@ public sealed class ChunkMesh2D : IDisposable
     public ChunkMesh2D(
         IGraphicsDevice device,
         in RectangleF worldBounds,
-        ReadOnlySpan<VertexColor> vertices,
+        ReadOnlySpan<GroundVertex> vertices,
         ReadOnlySpan<uint> indices)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
@@ -63,11 +62,11 @@ public sealed class ChunkMesh2D : IDisposable
         uint vertexCapacity = (uint)Math.Max(1, vertices.Length);
         uint indexCapacity = (uint)Math.Max(1, indices.Length);
 
-        _vbo = new VertexBuffer<VertexColor>(device.Gl, stateCache, vertexCapacity, BufferUsage.StaticDraw);
+        _vbo = new VertexBuffer<GroundVertex>(device.Gl, stateCache, vertexCapacity, BufferUsage.StaticDraw);
         _ebo = new IndexBuffer(device.Gl, stateCache, indexCapacity, DrawElementsType.UnsignedInt, BufferUsage.StaticDraw);
         _vao = new VertexArray(device.Gl, stateCache);
 
-        _vao.AttachVertexBuffer(_vbo, VertexColor.Layout);
+        _vao.AttachVertexBuffer(_vbo, GroundVertex.Layout);
         _vao.AttachIndexBuffer(_ebo);
 
         if (!vertices.IsEmpty)

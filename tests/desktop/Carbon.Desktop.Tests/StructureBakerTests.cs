@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Maps.Building;
@@ -255,7 +254,7 @@ public sealed class StructureBakerTests
         ChunkMeshBuilder floorProbe = new();
         FloorBaker.Bake(floorProbe, 6, 5, 6 * 32f, 5 * 32f, StructureKind.WoodFloor, world, 32f);
         HashSet<uint> woodFloorColors = [];
-        foreach (VertexColor v in floorProbe.Vertices)
+        foreach (GroundVertex v in floorProbe.Vertices)
         {
             _ = woodFloorColors.Add(v.Color);
         }
@@ -271,7 +270,7 @@ public sealed class StructureBakerTests
     }
 
     private static void AssertFurnitureDrawnAfterFloorInTile(
-        ReadOnlySpan<VertexColor> vertices,
+        ReadOnlySpan<GroundVertex> vertices,
         HashSet<uint> floorColors,
         uint furnitureColor,
         int tileX,
@@ -289,7 +288,7 @@ public sealed class StructureBakerTests
 
         for (int i = 0; i < vertices.Length; i++)
         {
-            VertexColor v = vertices[i];
+            GroundVertex v = vertices[i];
             if (v.Position.X < minX || v.Position.X > maxX || v.Position.Y < minY || v.Position.Y > maxY)
             {
                 continue;
