@@ -38,6 +38,7 @@ internal static class SignInWording
         CharacterCreationStatus.InvalidName => GameText.Get("auth.invalid_name"),
         CharacterCreationStatus.NameTaken => GameText.Get("auth.name_taken"),
         CharacterCreationStatus.TooFast => GameText.Get("net.rate_limited"),
+        CharacterCreationStatus.NoAnswer => GameText.Get("auth.no_answer"),
         CharacterCreationStatus.Refused or _ => GameText.Format("auth.create_failed", new TextArg("status", outcome.Reason)),
     };
 }

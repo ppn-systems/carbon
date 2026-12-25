@@ -15,8 +15,8 @@
         { "item": "firework_tet", "tokens": 9 }
       ],
       "decorations": [
-        { "structureType": 50, "x": -3, "y": -3 },
-        { "structureType": 51, "x": 3, "y": -3 },
+        { "structureType": 50, "x": -3, "y": -5 },
+        { "structureType": 51, "x": 3, "y": -5 },
         { "structureType": 50, "x": -3, "y": 3 },
         { "structureType": 51, "x": 3, "y": 3 },
         { "structureType": 50, "x": -8, "y": -1 },
@@ -35,8 +35,8 @@
         { "item": "firework_hung_kings", "tokens": 9 }
       ],
       "decorations": [
-        { "structureType": 52, "x": -3, "y": -3 },
-        { "structureType": 52, "x": 3, "y": -3 },
+        { "structureType": 52, "x": -3, "y": -5 },
+        { "structureType": 52, "x": 3, "y": -5 },
         { "structureType": 52, "x": -3, "y": 3 },
         { "structureType": 52, "x": 3, "y": 3 },
         { "structureType": 52, "x": -8, "y": -1 },
@@ -56,8 +56,8 @@
         { "item": "firework_mid_autumn", "tokens": 9 }
       ],
       "decorations": [
-        { "structureType": 53, "x": -3, "y": -3 },
-        { "structureType": 54, "x": 3, "y": -3 },
+        { "structureType": 53, "x": -3, "y": -5 },
+        { "structureType": 54, "x": 3, "y": -5 },
         { "structureType": 53, "x": -3, "y": 3 },
         { "structureType": 54, "x": 3, "y": 3 },
         { "structureType": 53, "x": -8, "y": -1 },
@@ -76,8 +76,8 @@
         { "item": "firework_halloween", "tokens": 9 }
       ],
       "decorations": [
-        { "structureType": 55, "x": -3, "y": -3 },
-        { "structureType": 55, "x": 3, "y": -3 },
+        { "structureType": 55, "x": -3, "y": -5 },
+        { "structureType": 55, "x": 3, "y": -5 },
         { "structureType": 55, "x": -3, "y": 3 },
         { "structureType": 55, "x": 3, "y": 3 },
         { "structureType": 55, "x": -8, "y": -1 },
@@ -97,8 +97,8 @@
         { "item": "firework_christmas", "tokens": 9 }
       ],
       "decorations": [
-        { "structureType": 56, "x": -3, "y": -3 },
-        { "structureType": 57, "x": 3, "y": -3 },
+        { "structureType": 56, "x": -3, "y": -5 },
+        { "structureType": 57, "x": 3, "y": -5 },
         { "structureType": 56, "x": -3, "y": 3 },
         { "structureType": 57, "x": 3, "y": 3 },
         { "structureType": 56, "x": -8, "y": -1 },
