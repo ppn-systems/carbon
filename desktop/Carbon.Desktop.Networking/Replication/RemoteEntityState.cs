@@ -88,9 +88,15 @@ internal sealed class RemoteEntityState
 
     /// <summary>Gets or sets how far along the facing the running ground skill lands; 0 for any other swing.</summary>
     public float ImpactDistance { get; set; }
+
+    /// <summary>Gets or sets the item of the running act; 0 for any other swing.</summary>
+    public ushort ActItemId { get; set; }
     public SnapshotInterpolationBuffer Interpolation { get; } = new(16);
 
     private AttackComboCounter _combo;
+
+    /// <summary>The running action's strokes and end; a field, so that it advances in place.</summary>
+    public ActRun Run;
 
     /// <summary>Starts a swing or act animation of <paramref name="kind"/>.</summary>
     /// <param name="kind">Action kind.</param>
@@ -100,8 +106,10 @@ internal sealed class RemoteEntityState
         this.ComboStep = _combo.Next(kind, nowSeconds);
         this.ActiveActionKind = kind;
         this.ImpactDistance = 0f;
+        this.ActItemId = 0;
         this.AttackAnimDuration = ActionDurations.Seconds(kind, this.ComboStep);
         this.AttackAnimTimer = this.AttackAnimDuration;
+        this.Run = ActRun.Of(kind);
     }
 
     private static ArmorVfx ArmorFxOf(byte headLevel, byte headGlow, byte chestLevel, byte chestGlow, byte legsLevel, byte legsGlow, byte feetLevel, byte feetGlow) =>

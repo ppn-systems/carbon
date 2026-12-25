@@ -150,10 +150,14 @@ public sealed class DesktopArchitectureTests
             rootCsFiles.Should().BeEmpty($"domain files in {Path.GetFileName(projDir)} must live in domain subfolders");
         }
 
-        string craftWidgetPath = Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Hud", "Crafting", "CraftingModalWidget.cs");
-        string craftWidgetSource = File.ReadAllText(craftWidgetPath);
-        craftWidgetSource.Should().NotContain("CanCraftFromSpan", "crafting eligibility logic belongs in PlayerInventoryLayout");
-        craftWidgetSource.Should().NotContain("CountBagItem", "bag counting logic belongs in PlayerInventoryLayout");
+        string[] craftingFiles = Directory.GetFiles(Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Hud", "Crafting"), "*.cs");
+        craftingFiles.Should().NotBeEmpty();
+        foreach (string file in craftingFiles)
+        {
+            string source = File.ReadAllText(file);
+            source.Should().NotContain("CanCraftFromSpan", $"crafting eligibility logic belongs in PlayerInventoryLayout, not {Path.GetFileName(file)}");
+            source.Should().NotContain("CountBagItem", $"bag counting logic belongs in PlayerInventoryLayout, not {Path.GetFileName(file)}");
+        }
     }
 
     // Compiler-generated helpers (e.g. <PrivateImplementationDetails>+__StaticArrayInitTypeSize=16) and Coverlet (CI "XPlat Code Coverage") types.

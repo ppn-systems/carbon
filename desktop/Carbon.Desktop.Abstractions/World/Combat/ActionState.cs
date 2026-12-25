@@ -15,6 +15,7 @@ namespace Carbon.Desktop.Abstractions.World.Combat;
 /// <param name="ComboStep">Combo step (0-based, see <see cref="AttackComboCounter"/>).</param>
 /// <param name="ImpactDistance">How far along the aim a ground skill lands; 0 for an action without such a point.</param>
 /// <param name="OnTile">Whether the action is done to a tile, not to what the player carries (ADR-135).</param>
+/// <param name="Mends">Whether the hammer mends something worn, which is two quick strokes.</param>
 public readonly record struct ActionState(
     ActionAnimationKind Kind,
     float DurationSeconds,
@@ -23,7 +24,8 @@ public readonly record struct ActionState(
     uint EquippedItemId,
     byte ComboStep,
     float ImpactDistance = 0f,
-    bool OnTile = false)
+    bool OnTile = false,
+    bool Mends = false)
 {
     /// <summary>Gets an empty idle action state.</summary>
     public static ActionState None { get; } = new(ActionAnimationKind.None, 0f, 0f, Vector2.UnitY, 0, 0);
