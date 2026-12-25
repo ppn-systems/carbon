@@ -229,7 +229,7 @@ public sealed class CodexWindowTests : IDisposable
         CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
         this.Draw(state);
 
-        _ = _codex.HandleClick(Centre(new CodexBestiaryLayout(layout).DropRect(0)), state, _world, Width, Height);
+        _ = _codex.HandleClick(Centre(this.FirstDrop(layout)), state, _world, Width, Height);
 
         state.ActiveTab.Should().Be(CodexModalTab.Compendium);
         state.SelectedCompendiumItemId.Should().Be((ushort)_world.Items.Rules.Recipes.All[0].Output.ItemId);
@@ -265,7 +265,9 @@ public sealed class CodexWindowTests : IDisposable
         CodexModalState bestiary = new() { ActiveTab = CodexModalTab.Bestiary };
 
         this.Allocated(() => this.Draw(compendium, Centre(new CodexCompendiumLayout(layout).IngredientRect(0)))).Should().Be(0L);
-        this.Allocated(() => this.Draw(bestiary, Centre(new CodexBestiaryLayout(layout).DropRect(0)))).Should().Be(0L);
+        // Worked out before the frames: the helper itself allocates.
+        Vector2 drop = Centre(this.FirstDrop(layout));
+        this.Allocated(() => this.Draw(bestiary, drop)).Should().Be(0L);
     }
 
     private static ScrollRange Sized()
@@ -294,6 +296,14 @@ public sealed class CodexWindowTests : IDisposable
     }
 
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
+
+    // The first drop of the monster the bestiary opens with, which stands under all its places.
+    private RectangleF FirstDrop(CodexModalLayout layout)
+    {
+        CodexCellGrid grid = new CodexBestiaryLayout(layout).Drops(_world.Monsters.Current.Definitions[0].PreferredBiomes.Count, Sized());
+        _ = grid.TryGet(0, 1, out _, out RectangleF cell);
+        return cell;
+    }
 
     private int MostPeopledBiome()
     {

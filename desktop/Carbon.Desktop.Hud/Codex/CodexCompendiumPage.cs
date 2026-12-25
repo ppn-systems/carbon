@@ -42,7 +42,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
         this.Rebuild(frame.Layout, frame.State, frame.World);
         uint chosen = this.Chosen(frame.State);
         _detail.Prepare(frame.World, chosen);
-        _uses.Prepare(frame.World, chosen);
+        _uses.Prepare(frame.World, chosen, frame.Layout, frame.State);
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
@@ -150,18 +150,31 @@ internal sealed class CodexCompendiumPage : ICodexPage
             }
         }
 
-        _uses.Prepare(world, this.Chosen(state));
+        _uses.Prepare(world, this.Chosen(state), in modal, state);
         _uses.HandleClick(point, in modal, state, world);
     }
 
-    public void Scroll(int rows, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
+    public void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
     {
         this.Rebuild(layout, state, world);
-        _ = state.CompendiumScroll.Step(rows);
+        _uses.Prepare(world, this.Chosen(state), in layout, state);
+
+        // The wheel moves what it is over: the materials when they overflow, else the grid.
+        if (new CodexCompendiumLayout(layout).UsesColumn.Contains(point) && _uses.Scrolls)
+        {
+            _uses.Scroll(rows);
+        }
+        else
+        {
+            _ = state.CompendiumScroll.Step(rows);
+        }
     }
 
-    public void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state) =>
+    public void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state)
+    {
         _ = _bar.HandlePointer(new CodexCompendiumLayout(layout).Track, state.CompendiumScroll, point, pressed: false, down);
+        _uses.Drag(point, down, in layout);
+    }
 
     public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
     {
@@ -177,7 +190,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
             targets.Add(cell);
         }
 
-        _uses.Prepare(world, this.Chosen(state));
+        _uses.Prepare(world, this.Chosen(state), in modal, state);
         _uses.CollectFocus(targets, in modal);
     }
 
