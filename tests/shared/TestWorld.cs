@@ -4,11 +4,13 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Application.Bounties;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Creatures;
+using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Worlds;
@@ -94,12 +96,25 @@ internal static class TestWorld
             Frequency = template.Frequency,
         };
 
-    /// <summary>One world.</summary>
+    /// <summary>One world. With a bounty store and no shared service it has a bounty board of its own.</summary>
     public static AuthoritativeWorld Create(
         IWorldOutboundSink outbound, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? configure = null)
     {
         AuthoritativeWorldDependencies dependencies = Dependencies(outbound);
-        return new AuthoritativeWorld(configure?.Invoke(dependencies) ?? dependencies);
+        dependencies = configure?.Invoke(dependencies) ?? dependencies;
+        if (dependencies is { BountyStore: { } store, SharedBountyService: null })
+        {
+            ItemRules rules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
+            dependencies = dependencies with
+            {
+                SharedBountyService = new BountyService(
+                    dependencies.Entropy,
+                    store,
+                    BountyBoardPolicy.FromCatalogs(dependencies.Creatures.Catalog, rules.ItemCatalog, dependencies.Creatures.Spawning)),
+            };
+        }
+
+        return new AuthoritativeWorld(dependencies);
     }
 
     /// <summary>Every world of the shipped catalog.</summary>
