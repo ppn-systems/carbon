@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Abstractions.Social;
 using System;
 using Carbon.Contracts.Items;
@@ -94,7 +95,7 @@ public sealed class QuestChapterUiTests
     [Fact]
     public void Skip_AsksBeforeTheRewardIsGivenUp()
     {
-        IWorldSession world = Substitute.For<IWorldSession>();
+        IWorldSession world = QuietWorld.For<IWorldSession>();
         world.Quests.Catalog.Returns(QuestCatalog.Embedded);
         world.Quests.View.Returns(new QuestView(true, QuestCatalog.Embedded.IndexOf("together_rift_one"), true, 0, true));
         ManualClock clock = new();

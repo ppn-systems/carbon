@@ -58,7 +58,7 @@ public sealed class MenuScreensTests : IDisposable
         IniDocument servers = IniDocument.Parse("[server.home]\nname = Home Realm\nhost = 127.0.0.1\nport = 57207\n[server.far]\nname = Far Shore\nhost = 127.0.0.2\nport = 57207\n");
         _flow = new MenuFlowBuilder
         {
-            Session = Substitute.For<IWorldSession>(),
+            Session = QuietWorld.For<IWorldSession>(),
             Options = new DesktopOptions(),
             Camera = new Camera2D(1280f, 720f),
             Accounts = Substitute.For<IRememberedAccountStore>(),

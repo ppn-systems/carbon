@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -78,7 +79,7 @@ public sealed class BuildPaletteAndDragTests
     {
         BuildPaletteWidget widget = new();
         BuildPaletteState state = new() { IsOpen = true };
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         StructureCatalog catalog = StructureCatalog.LoadEmbedded();
         world.StructureDefinitions.Returns(catalog);
 
@@ -138,7 +139,7 @@ public sealed class BuildPaletteAndDragTests
     {
         BuildPaletteWidget widget = new();
         BuildPaletteState state = new() { IsOpen = true };
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.StructureDefinitions.Returns(StructureCatalog.LoadEmbedded());
         RectangleF panel = BuildPaletteWidget.ComputePanelBounds(1280, 720);
         RectangleF tab = UiTabStrip.TabRect(BuildPaletteLayout.GetTabsRect(in panel), 6, BuildCategoryTabs.Count);
@@ -162,7 +163,7 @@ public sealed class BuildPaletteAndDragTests
         BuildPaletteState state = new() { IsOpen = true };
         StructureCatalog catalog = StructureCatalog.LoadEmbedded();
         state.SelectCategory(StructureCategory.Furniture);
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.StructureDefinitions.Returns(catalog);
         RectangleF panel = BuildPaletteWidget.ComputePanelBounds(1280, 720);
         RectangleF pager = BuildPaletteLayout.GetPagerRect(in panel);

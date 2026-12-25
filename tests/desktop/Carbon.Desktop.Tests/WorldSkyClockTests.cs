@@ -52,7 +52,7 @@ public sealed class WorldSkyClockTests : IDisposable
         ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL));
         Vector2 forest = new(-48f * chunks.TileSize, -6f * chunks.TileSize);
         chunks.UpdateAroundPosition(forest, chunkRadius: 2);
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalPlayerInterpolatedPosition.Returns(forest);
         List<PointLight> lit = new();
         Vector2? first = null;

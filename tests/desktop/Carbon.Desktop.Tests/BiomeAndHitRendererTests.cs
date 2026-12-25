@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -41,7 +42,7 @@ public sealed class BiomeAndHitRendererTests
             slime = art.TryGetMonster(id, out CompiledVectorRig? rig) && rig.Id == "wild_slime" ? id : slime;
         }
 
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.RemoteEntities.Returns([new RemoteEntityView(42UL, EntityKind.Monster, "slime", Vector2.Zero, Vector2.Zero, 8f, 0f, 10f, ArchetypeId: slime)]);
         world.When(w => w.DrainStrikeImpactEvents(Arg.Any<List<StrikeImpactEvent>>()))
             .Do(call => call.Arg<List<StrikeImpactEvent>>().Add(new StrikeImpactEvent(2UL, 42UL, Vector2.Zero, 5f, 50f, false, true, false, false)));
@@ -61,7 +62,7 @@ public sealed class BiomeAndHitRendererTests
         using WorldSceneRenderer renderer = Renderer(Substitute.For<IVectorArtLibrary>());
         renderer.Sky.Clock.SyncTo(12f);
         renderer.Sky.Update(0f);
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.WorldKind.Returns(WorldKind.Overworld);
         world.LocalPlayerInterpolatedPosition.Returns(new Vector2(tx + 0.5f, ty + 0.5f) * chunkWorld.TileSize);
 

@@ -27,7 +27,7 @@ public sealed class ItemUseRulesTests
 {
     private const uint WhirlwindScroll = 222U;
 
-    private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
+    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
     private readonly ItemSlot[] _bag = new ItemSlot[64];
 
     public ItemUseRulesTests()

@@ -32,7 +32,7 @@ public sealed class SkillMasterWindowTests
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
+    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
 
     public SkillMasterWindowTests()
     {
@@ -112,7 +112,7 @@ public sealed class SkillMasterWindowTests
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
         RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);
         _ = hud.Input.RouteWindowClick(_world, controller, Substitute.For<ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), new Vector2(cancel.X + 1f, cancel.Y + 1f), leftClickPressed: true, Width, Height);
-        IWorldSession session = Substitute.For<IWorldSession>();
+        IWorldSession session = QuietWorld.For<IWorldSession>();
         GameplayHotkeyRouter router = new(
             session, hud, state, new InventoryInputController(session), new RepairInteraction(session, state, new DesktopOptions(), hud.UiScale), static () => { });
         DesktopInputFrame escape = default(DesktopInputFrame) with { EscapePressed = true };

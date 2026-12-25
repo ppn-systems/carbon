@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -143,7 +144,7 @@ public sealed class DeathLootTrailTests
 
     private static IWorldReadModel World(string worldId, Vector2 position)
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.WorldId.Returns(worldId);
         world.ActiveCharacterName.Returns("Hero");
         world.LocalPlayerInterpolatedPosition.Returns(position);

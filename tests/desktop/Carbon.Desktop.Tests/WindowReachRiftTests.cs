@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -14,7 +15,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The rift window opens by itself only for an offer or a result that arrives while the world is shown (ADR-106).</summary>
 public sealed class WindowReachRiftTests
 {
-    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly HudUiState _hud = new();
 
     [Fact]

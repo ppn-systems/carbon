@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Hud.Mail;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,7 +42,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap);
 
-        (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), width);
+        (float right, float top) = hud.GetToastAnchor(QuietWorld.For<IWorldReadModel>(), width);
         using BitmapFont font = Bake();
         ToastFeedWidget feed = TallestFeed(font);
 
@@ -88,7 +89,7 @@ public sealed class ToastPlacementTests
         {
             using BitmapFont font = Bake();
             using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
-            IWorldReadModel world = Substitute.For<IWorldReadModel>();
+            IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
 
             RectangleF eventBox = LongestWorldEventBox(font, width);
             hud.PreviewWorldEvent(NightEventKind.BloodMoon, NightEventPhase.Active);
@@ -109,7 +110,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
 
-        hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), 1280).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
+        hud.GetToastAnchor(QuietWorld.For<IWorldReadModel>(), 1280).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
     }
 
     [Fact]
@@ -117,7 +118,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState { ShowSkillMasterModal = true }, showMinimap: true);
 
-        (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), 1280);
+        (float right, float top) = hud.GetToastAnchor(QuietWorld.For<IWorldReadModel>(), 1280);
 
         right.Should().Be(1280f - HudColumnLayout.EdgeMargin);
         top.Should().Be(HudColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));

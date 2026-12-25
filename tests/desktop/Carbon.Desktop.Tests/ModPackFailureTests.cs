@@ -122,7 +122,7 @@ public sealed class ModPackFailureTests : IDisposable
     private async Task WithModsPageAsync(Action<ModsScene, Action<RectangleF>, Func<bool>> act)
     {
         _ = GameText.Initialize("en");
-        IWorldSession session = Substitute.For<IWorldSession>();
+        IWorldSession session = QuietWorld.For<IWorldSession>();
         IInputState input = Substitute.For<IInputState>();
         input.Keyboard.Returns(new KeyboardSnapshot(new bool[512], new bool[512]));
         MouseSnapshot mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);

@@ -466,7 +466,7 @@ public sealed class SoundsOfTheWorldTests
 
     private static IWorldReadModel Wounded(float health)
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalPlayerHealth.Returns(health);
         world.LocalPlayerMaxHealth.Returns(100f);
         world.LocalStatusEffects.Returns([]);

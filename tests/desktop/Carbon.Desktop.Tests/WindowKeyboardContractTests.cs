@@ -320,7 +320,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void Enter_InTheGuildVault_MovesNothing()
     {
-        IWorldSession session = Substitute.For<IWorldSession>();
+        IWorldSession session = QuietWorld.For<IWorldSession>();
         GuildVaultInteraction interaction = new(session, _hud);
         ItemSlot[] slots = new ItemSlot[54];
         slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);

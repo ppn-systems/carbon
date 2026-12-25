@@ -59,7 +59,7 @@ public sealed class PetWindowTests
     [Fact]
     public void HandleClick_OnTheButtons_SendsSummonDismissAndReleaseOnlyAfterASecondPress()
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         PetSlotView pet = new(101, PetTrait.Fetch, 1, 0U, 40U, 100, 100, null);
         world.Pets.View.Returns(new PetView(1U, PetResult.None, PetPresence.Following, 0, 7UL, null, [pet, pet]));
         IGameplayController controller = Substitute.For<IGameplayController>();

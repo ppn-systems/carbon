@@ -78,7 +78,7 @@ public sealed class AchievementClientTests
     [Fact]
     public void CodexTab_AsksForProgress_AndChoosesOnlyAnEarnedTitle()
     {
-        IWorldSession world = Substitute.For<IWorldSession>();
+        IWorldSession world = QuietWorld.For<IWorldSession>();
         world.Achievements.View.Returns(new AchievementView(new uint[AchievementCatalog.CounterCount], FrozenSet.ToFrozenSet(["fish_250"]), string.Empty));
         world.Achievements.Catalog.Returns(AchievementCatalog.Embedded);
         IAchievementSession achievements = world.Achievements;

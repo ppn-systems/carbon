@@ -180,7 +180,7 @@ public sealed class QuietFrameAllocationTests
     [Fact]
     public void VoyageDriver_ABoatSailingItsCourse_DoesNotReadThePlanAgainEveryFrame()
     {
-        IWorldSession session = Substitute.For<IWorldSession>();
+        IWorldSession session = QuietWorld.For<IWorldSession>();
         session.IsReady.Returns(true);
         VoyageCaptureDriver rest = new(session, "rest:1,0");
         VoyageCaptureDriver turn = new(session, "turn");

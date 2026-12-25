@@ -55,7 +55,7 @@ public sealed class WorldEntryScenesTests : IDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-entry-{Guid.NewGuid():N}");
     private readonly IInputState _input = Substitute.For<IInputState>();
     private readonly ISceneDirector _scenes = Substitute.For<ISceneDirector>();
-    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly ILocalWorld _localWorld = Substitute.For<ILocalWorld>();
     private readonly List<IScene> _changes = [];
     private readonly List<string> _calls = [];

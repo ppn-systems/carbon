@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.StatusEffects;
@@ -62,7 +63,7 @@ public sealed class StatusEffectFeedbackTests
 
     private static IWorldReadModel World(float vignette, params LocalStatusEffect[] effects)
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalDamageVignetteTimer.Returns(vignette);
         world.LocalStatusEffects.Returns(effects);
         world.StatusEffectDefinitions.Returns(s_shipped);

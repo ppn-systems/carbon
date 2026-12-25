@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -98,7 +99,7 @@ public sealed class TowerHudTests
     [InlineData("overworld", true)]
     public void LeavingSkyhaven_FliesTheAirship_ExceptIntoAnArena(string destination, bool flies)
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.WorldId.Returns("skyhaven");
         world.WorldKind.Returns(WorldKind.TownHub);
         WorldExplorationTracker tracker = new(string.Empty);
@@ -126,7 +127,7 @@ public sealed class TowerHudTests
     [Fact]
     public void AFlight_AfterALongFrame_StepsAtMostAFifteenthOfASecond()
     {
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.WorldId.Returns("skyhaven");
         world.WorldKind.Returns(WorldKind.TownHub);
         WorldExplorationTracker tracker = new(string.Empty);

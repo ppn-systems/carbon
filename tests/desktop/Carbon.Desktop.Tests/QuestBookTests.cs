@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
@@ -168,7 +169,7 @@ public sealed class QuestBookTests : System.IDisposable
 
     private static IWorldSession World(int completed, bool accepted = false, long progress = 0L)
     {
-        IWorldSession world = Substitute.For<IWorldSession>();
+        IWorldSession world = QuietWorld.For<IWorldSession>();
         world.Quests.Catalog.Returns(s_quests);
         world.Quests.View.Returns(new QuestView(true, completed, accepted, progress, false));
         return world;
