@@ -56,7 +56,7 @@ public static class PersistenceStoreFactory
                     new SqlGuildWarStore(database),
                     new CachedFarmPlotStore(new SqlFarmPlotStore(database), characters),
                     new CachedMailStore(new SqlMailStore(database), characters),
-                    new PostgresAchievementStore(postgresSource),
+                    new SqlAchievementStore(database),
                     new PostgresRiftStore(postgresSource),
                     new PostgresWorldSettingsStore(postgresSource));
             }
@@ -89,7 +89,7 @@ public static class PersistenceStoreFactory
                     new SqlGuildWarStore(database),
                     new CachedFarmPlotStore(new SqlFarmPlotStore(database), characters),
                     new CachedMailStore(new SqlMailStore(database), characters),
-                    new SqliteAchievementStore(sqliteFactory),
+                    new SqlAchievementStore(database),
                     new SqliteRiftStore(sqliteFactory),
                     new SqliteWorldSettingsStore(sqliteFactory));
             }

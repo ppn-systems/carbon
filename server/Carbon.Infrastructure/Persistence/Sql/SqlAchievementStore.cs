@@ -6,18 +6,13 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Infrastructure.Persistence.Sql;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>Achievement progress in SQL (ADR-108 D7, table <c>character_achievements</c>).</summary>
-public abstract class SqlAchievementStore : IAchievementStore
+public sealed class SqlAchievementStore : IAchievementStore
 {
     private readonly SqlDatabase _database;
-
-    /// <summary>Initializes a new instance of the <see cref="SqlAchievementStore"/> class.</summary>
-    /// <param name="database">The database the store runs on.</param>
-    protected SqlAchievementStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     private const string LoadSql = "SELECT counters, earned, title_id FROM character_achievements WHERE character_id = @character;";
 
@@ -27,6 +22,10 @@ public abstract class SqlAchievementStore : IAchievementStore
         ON CONFLICT (character_id)
         DO UPDATE SET counters = excluded.counters, earned = excluded.earned, title_id = excluded.title_id;
         """;
+
+    /// <summary>Initializes a new instance of the <see cref="SqlAchievementStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlAchievementStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
     public async Task<CharacterAchievementRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
