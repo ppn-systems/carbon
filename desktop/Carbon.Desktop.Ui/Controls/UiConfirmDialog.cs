@@ -65,7 +65,7 @@ internal sealed class UiConfirmDialog
 
     /// <summary>Gets where the dialog is drawn this frame.</summary>
     public UiDialogLayout Layout(int viewportWidth, int viewportHeight) =>
-        UiDialogLayout.For(viewportWidth, viewportHeight, _content.HasCell, _content.HasStepper).Lowered(this.Offset);
+        UiDialogLayout.For(viewportWidth, viewportHeight, _content.HasCell, _content.HasStepper, _content.HasMax).Lowered(this.Offset);
 
     /// <summary>Draws the dim, the panel and the buttons in a skin pass.</summary>
     public void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, int viewportHeight, Vector2? mouse, bool pointerDown)
@@ -79,8 +79,8 @@ internal sealed class UiConfirmDialog
         skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow.WithAlphaFactor(a));
         skin.DrawRing(spriteBatch, in box, 1f, UiPalette.Hairline.WithAlphaFactor(a));
         skin.DrawEdge(spriteBatch, in box, UiSide.Top, 2f, UiPalette.EmberLight.WithAlphaFactor(a));
-        DrawButton(spriteBatch, skin, layout.Confirm, _content.ConfirmKind, mouse, pointerDown, a);
-        DrawButton(spriteBatch, skin, layout.Cancel, UiButtonKind.Secondary, mouse, pointerDown, a);
+        DrawButton(spriteBatch, skin, layout.Confirm, _content.ConfirmKind, mouse, pointerDown, a, !_content.ConfirmDisabled);
+        DrawButton(spriteBatch, skin, layout.Cancel, UiButtonKind.Secondary, mouse, pointerDown, a, enabled: true);
     }
 
     /// <summary>Draws the texts in a text pass.</summary>
@@ -104,19 +104,19 @@ internal sealed class UiConfirmDialog
 
         TextLayoutOptions wrap = new(body.Width, wordWrap: true);
         spriteBatch.DrawOutlinedString(font, _content.Body, new Vector2(body.X, y), in wrap, UiPalette.TextPrimary.WithAlphaFactor(a), outline, 1, UiMetrics.BodyScale);
-        DrawLabel(spriteBatch, font, _content.ConfirmLabel, layout.Confirm, mouse, pointerDown, a);
-        DrawLabel(spriteBatch, font, _content.CancelLabel, layout.Cancel, mouse, pointerDown, a);
+        DrawLabel(spriteBatch, font, _content.ConfirmLabel, layout.Confirm, mouse, pointerDown, a, !_content.ConfirmDisabled);
+        DrawLabel(spriteBatch, font, _content.CancelLabel, layout.Cancel, mouse, pointerDown, a, enabled: true);
     }
 
-    private static void DrawButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, UiButtonKind kind, Vector2? mouse, bool pointerDown, float alpha)
+    private static void DrawButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, UiButtonKind kind, Vector2? mouse, bool pointerDown, float alpha, bool enabled)
     {
-        UiButtonState state = UiButton.Resolve(in rect, mouse, pointerDown);
+        UiButtonState state = UiButton.Resolve(in rect, mouse, pointerDown, enabled);
         UiButton.DrawFace(spriteBatch, skin, in rect, UiButton.Fill(kind, state).WithAlphaFactor(alpha), state == UiButtonState.Pressed ? 1f : 0f, alpha);
     }
 
-    private static void DrawLabel(SpriteBatch spriteBatch, BitmapFont font, string label, RectangleF rect, Vector2? mouse, bool pointerDown, float alpha)
+    private static void DrawLabel(SpriteBatch spriteBatch, BitmapFont font, string label, RectangleF rect, Vector2? mouse, bool pointerDown, float alpha, bool enabled)
     {
-        UiButtonState state = UiButton.Resolve(in rect, mouse, pointerDown);
+        UiButtonState state = UiButton.Resolve(in rect, mouse, pointerDown, enabled);
         RectangleF at = UiButton.LabelRect(in rect, state);
         NineSliceUiSkin.DrawCenteredTruncatedText(
             spriteBatch,

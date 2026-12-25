@@ -7,7 +7,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Ui.Controls;
 
 /// <summary>The rectangles of a confirm dialog: 400 units wide in the middle of the screen, read by drawing, clicks and focus.</summary>
-internal readonly record struct UiDialogLayout(RectangleF Box, bool HasCell, bool HasStepper)
+internal readonly record struct UiDialogLayout(RectangleF Box, bool HasCell, bool HasStepper, bool HasMax = false)
 {
     public const float Width = 400f;
     public const float CellSide = 44f;
@@ -20,11 +20,11 @@ internal readonly record struct UiDialogLayout(RectangleF Box, bool HasCell, boo
     private const float Gap = 8f;
     private const float Section = 12f;
 
-    public static UiDialogLayout For(int viewportWidth, int viewportHeight, bool hasCell, bool hasStepper)
+    public static UiDialogLayout For(int viewportWidth, int viewportHeight, bool hasCell, bool hasStepper, bool hasMax = false)
     {
         float height = Pad + TitleHeight + Section + BodyHeight + (hasStepper ? Gap + StepperHeight : 0f) + Section + ButtonHeight + Pad;
         RectangleF box = new(MathF.Floor((viewportWidth - Width) * 0.5f), MathF.Floor((viewportHeight - height) * 0.5f), Width, height);
-        return new UiDialogLayout(box, hasCell, hasStepper);
+        return new UiDialogLayout(box, hasCell, hasStepper, hasMax);
     }
 
     public Vector2 TitleAt => new(this.Box.X + Pad, this.Box.Y + Pad - 2f);
@@ -48,13 +48,16 @@ internal readonly record struct UiDialogLayout(RectangleF Box, bool HasCell, boo
 
     public RectangleF Minus => UiStepper.MinusRect(this.Stepper);
 
-    public RectangleF Plus => UiStepper.PlusRect(this.Stepper, hasMax: false);
+    public RectangleF Plus => UiStepper.PlusRect(this.Stepper, this.HasMax);
+
+    public RectangleF Max => UiStepper.MaxRect(this.Stepper);
 
     public UiDialogPart HitTest(Vector2 point) =>
         this.Confirm.Contains(point) ? UiDialogPart.Confirm
         : this.Cancel.Contains(point) ? UiDialogPart.Cancel
         : this.HasStepper && this.Minus.Contains(point) ? UiDialogPart.Minus
         : this.HasStepper && this.Plus.Contains(point) ? UiDialogPart.Plus
+        : this.HasStepper && this.HasMax && this.Max.Contains(point) ? UiDialogPart.Max
         : this.Box.Contains(point) ? UiDialogPart.Body
         : UiDialogPart.Outside;
 

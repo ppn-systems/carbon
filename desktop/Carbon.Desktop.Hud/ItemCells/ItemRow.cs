@@ -51,6 +51,10 @@ internal static class ItemRow
     }
 
     /// <summary>Draws the name in its rarity colour and the muted second line, cut at <paramref name="right"/> units from the row's end.</summary>
+    /// <remarks>
+    /// A cell's numbers have a font of their own, so a list writes them all first and passes <paramref name="cellText"/>
+    /// as <see langword="false"/> here: taking turns row by row costs two draws a row.
+    /// </remarks>
     public static void DrawText(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
@@ -59,11 +63,12 @@ internal static class ItemRow
         in ItemCellState item,
         ReadOnlySpan<char> name,
         ReadOnlySpan<char> second,
-        float right = 0f)
+        float right = 0f,
+        bool cellText = true)
     {
         ArgumentNullException.ThrowIfNull(fonts);
         bool tall = row.Height >= Height;
-        if (tall)
+        if (tall && cellText)
         {
             ItemCell.DrawText(spriteBatch, skin, fonts, CellRect(in row), in item);
         }

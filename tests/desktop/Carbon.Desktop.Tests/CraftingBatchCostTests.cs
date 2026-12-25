@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
@@ -35,13 +36,13 @@ public sealed class CraftingBatchCostTests : IDisposable
         _world.Inventory[0] = new ItemSlot(ingredient.ItemId, 50);
         CraftingModalWidget widget = new();
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
-        RectangleF plus = CraftingModalLayout.GetPlusRect(in layout);
+        RectangleF plus = UiStepper.PlusRect(CraftingModalLayout.GetStepperRect(in layout), hasMax: true);
         Vector2 click = new(plus.X + (plus.Width * 0.5f), plus.Y + (plus.Height * 0.5f));
 
         _ = widget.TryHandleClick(click, _world, 1280, 720, out _, out _);
         _ = widget.TryHandleClick(click, _world, 1280, 720, out _, out _);
 
-        widget.BatchFee.Should().Be(fee * 3);
-        widget.BatchNeed(in ingredient).Should().Be(ingredient.Quantity * 3);
+        widget.Pane.BatchFee.Should().Be(fee * 3);
+        widget.Pane.BatchNeed(in ingredient).Should().Be(ingredient.Quantity * 3);
     }
 }
