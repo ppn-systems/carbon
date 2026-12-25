@@ -1,9 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using System.Threading;
 using Carbon.Simulation.ECS.Components;
 
 namespace Carbon.Simulation.ECS;
@@ -16,17 +13,8 @@ public sealed class EntityRegistry
 {
     private const int InitialCapacity = 4096;
 
-    private static int s_nextComponentTypeId;
-    private static int s_nextAttachmentTypeId;
-
-    private int _capacity;
-    private int _highestId;
-    private int _aliveCount;
-
-    private int[] _generations;
-    private int[] _denseIndices;
-    private IComponentPool?[] _pools = new IComponentPool?[16];
-    private IAttachmentStore?[] _attachmentStores = new IAttachmentStore?[8];
+    private readonly EntitySlots _slots;
+    private readonly EntityStorage _storage = new();
 
     private readonly ComponentPool<Transform2D> _transforms;
     private readonly ComponentPool<PreviousTransform2D> _previousTransforms;
@@ -34,34 +22,11 @@ public sealed class EntityRegistry
     private readonly ComponentPool<Collider2D> _colliders;
     private readonly ComponentPool<HealthComponent> _healths;
 
-    private readonly Queue<int> _freeSlotQueue = new(512);
-    private readonly List<Entity> _activeEntities = new(InitialCapacity);
-
-    private static class ComponentTypeId<T> where T : unmanaged
-    {
-        public static readonly int Id = Interlocked.Increment(ref s_nextComponentTypeId) - 1;
-    }
-
-    private static class AttachmentTypeId<T> where T : class
-    {
-        public static readonly int Id = Interlocked.Increment(ref s_nextAttachmentTypeId) - 1;
-    }
-
-    /// <summary>
-    /// Gets the number of currently alive entities.
-    /// </summary>
-    internal int EntityCount => _aliveCount;
-
-    /// <summary>
-    /// Gets the list of currently active entity handles.
-    /// </summary>
-    public IReadOnlyList<Entity> ActiveEntities => _activeEntities;
-
     /// <summary>
     /// Gets a zero-allocation read-only span over the currently active entity handles.
     /// Valid until an entity is created or destroyed.
     /// </summary>
-    public ReadOnlySpan<Entity> ActiveEntitiesSpan => CollectionsMarshal.AsSpan(_activeEntities);
+    public ReadOnlySpan<Entity> ActiveEntitiesSpan => _slots.Active;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EntityRegistry"/> class.
@@ -69,19 +34,7 @@ public sealed class EntityRegistry
     /// <param name="initialCapacity">Initial entity capacity.</param>
     public EntityRegistry(int initialCapacity = InitialCapacity)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(initialCapacity, nameof(initialCapacity));
-
-        _capacity = initialCapacity;
-        _generations = new int[initialCapacity + 1];
-        _denseIndices = new int[initialCapacity + 1];
-        Array.Fill(_denseIndices, -1);
-
-        // Slot 0 is reserved for Entity.Null
-        _generations[0] = 0;
-        for (int i = 1; i <= initialCapacity; i++)
-        {
-            _generations[i] = 1;
-        }
+        _slots = new EntitySlots(initialCapacity);
 
         _transforms = this.GetPool<Transform2D>();
         _previousTransforms = this.GetPool<PreviousTransform2D>();
@@ -96,28 +49,13 @@ public sealed class EntityRegistry
     /// <returns>A unique <see cref="Entity"/> handle.</returns>
     public Entity CreateEntity()
     {
-        int id;
-        if (_freeSlotQueue.Count > 0)
+        int capacity = _slots.Capacity;
+        Entity entity = _slots.Allocate();
+        if (_slots.Capacity != capacity)
         {
-            id = _freeSlotQueue.Dequeue();
-        }
-        else
-        {
-            _highestId++;
-            if (_highestId >= _capacity)
-            {
-                this.GrowCapacity(_capacity * 2);
-            }
-
-            id = _highestId;
+            _storage.GrowSlots(_slots.Capacity);
         }
 
-        int gen = _generations[id];
-        _aliveCount++;
-
-        Entity entity = new(id, gen);
-        _denseIndices[id] = _activeEntities.Count;
-        _activeEntities.Add(entity);
         return entity;
     }
 
@@ -135,32 +73,8 @@ public sealed class EntityRegistry
             return false;
         }
 
-        int id = entity.Id;
-        for (int i = 0; i < _pools.Length; i++)
-        {
-            _pools[i]?.RemoveBySlot(id);
-        }
-
-        for (int i = 0; i < _attachmentStores.Length; i++)
-        {
-            _attachmentStores[i]?.RemoveBySlot(id);
-        }
-
-        _generations[id]++;
-        _freeSlotQueue.Enqueue(id);
-        _aliveCount--;
-
-        int denseIndex = _denseIndices[id];
-        int lastIndex = _activeEntities.Count - 1;
-        if (denseIndex != lastIndex)
-        {
-            Entity lastEntity = _activeEntities[lastIndex];
-            _activeEntities[denseIndex] = lastEntity;
-            _denseIndices[lastEntity.Id] = denseIndex;
-        }
-
-        _denseIndices[id] = -1;
-        _activeEntities.RemoveAt(lastIndex);
+        _storage.RemoveSlot(entity.Id);
+        _slots.Release(entity);
         return true;
     }
 
@@ -169,24 +83,14 @@ public sealed class EntityRegistry
     /// </summary>
     /// <param name="entity">The entity handle to check.</param>
     /// <returns><see langword="true"/> if alive; otherwise, <see langword="false"/>.</returns>
-    public bool IsAlive(Entity entity) =>
-        entity.Id > 0 && entity.Id <= _highestId && _generations[entity.Id] == entity.Generation && _denseIndices[entity.Id] >= 0;
-
-    /// <summary>
-    /// Determines whether an entity slot ID is currently allocated and active.
-    /// </summary>
-    /// <param name="id">Entity slot identifier.</param>
-    /// <returns><see langword="true"/> if active; otherwise, <see langword="false"/>.</returns>
-    public bool IsSlotAlive(int id) =>
-        id > 0 && id <= _highestId && _denseIndices[id] >= 0;
+    public bool IsAlive(Entity entity) => _slots.IsAlive(entity);
 
     /// <summary>
     /// Retrieves the active <see cref="Entity"/> handle corresponding to a given entity slot ID.
     /// </summary>
     /// <param name="id">Entity slot identifier.</param>
     /// <returns>Active entity handle, or <see cref="Entity.Null"/> if slot is inactive.</returns>
-    public Entity GetEntity(int id) =>
-        this.IsSlotAlive(id) ? new Entity(id, _generations[id]) : Entity.Null;
+    public Entity GetEntity(int id) => _slots.At(id);
 
     /// <summary>
     /// Gets or creates the sparse-set <see cref="ComponentPool{T}"/> for an arbitrary unmanaged component type.
@@ -195,22 +99,11 @@ public sealed class EntityRegistry
     /// <returns>The backing component pool.</returns>
     public ComponentPool<T> GetPool<T>() where T : unmanaged
     {
-        int typeId = ComponentTypeId<T>.Id;
-        if (typeId >= _pools.Length)
+        ref ISlotStorage? storage = ref _storage.Of<T>();
+        if (storage is not ComponentPool<T> pool)
         {
-            int nextSize = _pools.Length;
-            while (nextSize <= typeId)
-            {
-                nextSize *= 2;
-            }
-
-            Array.Resize(ref _pools, nextSize);
-        }
-
-        if (_pools[typeId] is not ComponentPool<T> pool)
-        {
-            pool = new ComponentPool<T>(_capacity);
-            _pools[typeId] = pool;
+            pool = new ComponentPool<T>(_slots.Capacity);
+            storage = pool;
         }
 
         return pool;
@@ -224,22 +117,11 @@ public sealed class EntityRegistry
     /// <returns>The backing attachment store.</returns>
     public EntityAttachmentStore<T> GetAttachmentStore<T>() where T : class
     {
-        int typeId = AttachmentTypeId<T>.Id;
-        if (typeId >= _attachmentStores.Length)
+        ref ISlotStorage? storage = ref _storage.Of<T>();
+        if (storage is not EntityAttachmentStore<T> store)
         {
-            int nextSize = _attachmentStores.Length;
-            while (nextSize <= typeId)
-            {
-                nextSize *= 2;
-            }
-
-            Array.Resize(ref _attachmentStores, nextSize);
-        }
-
-        if (_attachmentStores[typeId] is not EntityAttachmentStore<T> store)
-        {
-            store = new EntityAttachmentStore<T>(this, _capacity);
-            _attachmentStores[typeId] = store;
+            store = new EntityAttachmentStore<T>(_slots, _slots.Capacity);
+            storage = store;
         }
 
         return store;
@@ -440,31 +322,6 @@ public sealed class EntityRegistry
         if (!this.IsAlive(entity))
         {
             throw new InvalidOperationException($"Entity {entity} is invalid or has been destroyed.");
-        }
-    }
-
-    private void GrowCapacity(int newCapacity)
-    {
-        int oldCap = _capacity;
-        _capacity = newCapacity;
-
-        Array.Resize(ref _generations, newCapacity + 1);
-        Array.Resize(ref _denseIndices, newCapacity + 1);
-
-        for (int i = oldCap + 1; i <= newCapacity; i++)
-        {
-            _generations[i] = 1;
-            _denseIndices[i] = -1;
-        }
-
-        for (int i = 0; i < _pools.Length; i++)
-        {
-            _pools[i]?.GrowEntityCapacity(newCapacity);
-        }
-
-        for (int i = 0; i < _attachmentStores.Length; i++)
-        {
-            _attachmentStores[i]?.GrowEntityCapacity(newCapacity);
         }
     }
 }

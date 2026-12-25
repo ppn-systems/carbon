@@ -15,6 +15,7 @@ using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -316,7 +317,7 @@ public sealed class GuildMessageOrderTests
 
         private static string List(ReadOnlySpan<ulong> ids) => string.Join(',', ids.ToArray());
 
-        private static string Members(IEnumerable<GuildMemberRecord> members) => string.Join(',', members.Select(m => $"{m.Name}={m.Rank}"));
+        private static string Members(IEnumerable<GuildMember> members) => string.Join(',', members.Select(m => $"{m.Name}={m.Rank}"));
 
         private sealed class Recorder(Script script) : ISocialOutboundSink, IChatOutboundSink, ISocialStore
         {

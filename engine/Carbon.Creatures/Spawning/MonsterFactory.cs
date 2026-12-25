@@ -95,7 +95,7 @@ public static class MonsterFactory
             birth.Traits));
         entities.SetComponent(monster, default(AttackStateComponent));
 
-        world.PublishEvent(new MonsterSpawnedEvent(monster, monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.IsNight, position, resolvedRank));
+        world.Events.Publish(new MonsterSpawnedEvent(monster, monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.IsNight, position, resolvedRank));
         return monster;
     }
 }

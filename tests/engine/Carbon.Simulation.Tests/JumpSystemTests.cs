@@ -30,7 +30,7 @@ public sealed class JumpSystemTests
 
         TerrainMask.IsJumping(world.Entities.GetCollider(player).Mask).Should().BeFalse();
 
-        world.EnqueueCommand(SimulationCommand.MoveInput(player, Vector2.UnitX, MovementSystem.BaseWalkSpeed, clientTick: 1, jump: true));
+        world.EnqueueCommand(SimulationCommand.MoveInput(player, Vector2.UnitX, MovementSystem.BaseWalkSpeed, jump: true));
         _ = world.Update(1.0 / 30.0);
 
         TerrainMask.IsJumping(world.Entities.GetCollider(player).Mask).Should().BeTrue();
@@ -77,10 +77,10 @@ public sealed class JumpSystemTests
         JumpSystem.TryStartJump(world.Entities, actor, durationSeconds: 0.46f, peakHeight: 26f).Should().BeTrue();
         _ = world.Update(1.0 / 30.0);
 
-        float start = world.GetInterpolatedJumpHeight(actor, alpha: 0f);
-        float quarter = world.GetInterpolatedJumpHeight(actor, alpha: 0.25f);
-        float half = world.GetInterpolatedJumpHeight(actor, alpha: 0.5f);
-        float end = world.GetInterpolatedJumpHeight(actor, alpha: 1f);
+        float start = world.History.GetInterpolatedJumpHeight(actor, alpha: 0f);
+        float quarter = world.History.GetInterpolatedJumpHeight(actor, alpha: 0.25f);
+        float half = world.History.GetInterpolatedJumpHeight(actor, alpha: 0.5f);
+        float end = world.History.GetInterpolatedJumpHeight(actor, alpha: 1f);
 
         quarter.Should().BeGreaterThan(start);
         half.Should().BeGreaterThan(quarter);

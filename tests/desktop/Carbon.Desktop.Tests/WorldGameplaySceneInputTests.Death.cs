@@ -23,17 +23,18 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The death screen and what must be seen and heard around it.</summary>
 public sealed partial class WorldGameplaySceneInputTests
 {
+    // The confirm key waits for the window to stand; a click only for the window to show.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DeathScreen_TakesOnlyAPressThatBeginsHalfASecondAfterItCame(bool enter)
+    [InlineData(false, 0.7)]
+    [InlineData(true, 1.0)]
+    public void DeathScreen_TakesNoPressBeforeItsMoment(bool enter, double early)
     {
         _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
-        Vector2 respawn = Centre(DeathScreenWidget.GetRespawnButtonRect(1280, 720));
+        Vector2 respawn = Centre(DeathWindowLayout.Respawn(1280, 720));
 
-        this.Watch(0.4);
+        this.Watch(early);
         this.Answer(enter, respawn);
-        this.Watch(0.2);
+        this.Watch(0.3);
 
         _session.DidNotReceiveWithAnyArgs().TryRequestRespawn(default);
 
@@ -43,10 +44,22 @@ public sealed partial class WorldGameplaySceneInputTests
     }
 
     [Fact]
+    public void DeathScreen_TakesAClickOnTheWindowFromItsFirstFrame()
+    {
+        _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+        Vector2 respawn = Centre(DeathWindowLayout.Respawn(1280, 720));
+
+        this.Watch(DeathMotion.FallSeconds + 0.05);
+        this.Answer(enter: false, respawn);
+
+        _session.Received(1).TryRequestRespawn(RespawnMode.Sanctuary);
+    }
+
+    [Fact]
     public void DeathScreen_ThePressHeldFromBeforeItWokeDoesNotCount()
     {
         _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
-        Vector2 respawn = Centre(DeathScreenWidget.GetRespawnButtonRect(1280, 720));
+        Vector2 respawn = Centre(DeathWindowLayout.Respawn(1280, 720));
 
         this.Hold(respawn, wasDown: false);
         for (int frame = 0; frame < 60; frame++)

@@ -7,6 +7,9 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Moments;
+using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Sky;
@@ -21,7 +24,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Draws what hangs over the figures and canopies: the cave portals and balloons, the sky foreground of a
+/// Draws the moments at a player's feet, and what hangs over the figures and canopies: the cave portals and balloons, the sky foreground of a
 /// town, the particles of the biome, debris, swing ribbons and the fishing line (SRP).
 /// </summary>
 internal sealed class WorldEffectsPass
@@ -31,11 +34,34 @@ internal sealed class WorldEffectsPass
     private readonly BiomeParticleField _biomeParticles = new();
     private readonly AirshipBalloonRenderer _balloons = new();
 
-    /// <summary>Forgets the biome of the world left behind.</summary>
-    public void Reset() => _biomeParticles.Fade.Forget();
+    private readonly MomentEffects _moments = new();
+
+    /// <summary>Forgets the biome and the moments of the world left behind.</summary>
+    public void Reset()
+    {
+        _biomeParticles.Fade.Forget();
+        _moments.Breakthroughs.Reset();
+    }
 
     /// <summary>Gets or sets whether cast effects hold their shape and only fade (the player's Reduce Motion).</summary>
     public bool ReduceMotion { get; set; }
+
+    /// <summary>Gets or sets the player's Reduce Flashes setting.</summary>
+    public bool ReduceFlashes { get; set; }
+
+    /// <summary>Draws what a moment paints on the ground, before the figures, and adds its light.</summary>
+    public void DrawGround(GeometryBatch batch, IWorldReadModel world, GraphicsQuality quality, List<PointLight> lights, float frameDt)
+    {
+        _moments.ReduceMotion = this.ReduceMotion;
+        _moments.ReduceFlashes = this.ReduceFlashes;
+        bool low = quality == GraphicsQuality.Low;
+        _moments.DrawGround(batch, world, low, lights, frameDt);
+        if (EffectLights.Allowed(low, this.ReduceFlashes))
+        {
+            CastLights.Collect(lights, world);
+            FireworkLights.Collect(lights, world);
+        }
+    }
 
     public void Draw(
         GeometryBatch batch,
@@ -69,8 +95,9 @@ internal sealed class WorldEffectsPass
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
         this.DrawBiomeParticles(batch, world, chunkWorld, cameraRig, quality, in sky, lights, houses, frameDt, animTime, minX, minY, maxX, maxY);
 
+        _moments.DrawAir(batch);
         feedback.DrawDebrisParticles(batch);
-        WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion);
+        WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion, this.ReduceFlashes);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
         _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, sky.Night, sky.Rain, this.ReduceMotion || quality == GraphicsQuality.Low, steadyFlames);
     }

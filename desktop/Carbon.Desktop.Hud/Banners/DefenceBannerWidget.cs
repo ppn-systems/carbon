@@ -35,7 +35,7 @@ internal sealed class DefenceBannerWidget
         : GameText.Get("defence.banner.restored");
 
     /// <summary>Gets or sets where the card starts this frame.</summary>
-    public float Top { get; set; } = HudTopStack.DefenceTop;
+    public float Top { get; set; } = HudTopStack.TopMargin;
 
     /// <summary>Gets the card's place in the top stack while <paramref name="view"/> shows.</summary>
     public static TopCard CardOf(DefenceView view) => view.IsVisible ? new TopCard(Width, Height) : default;

@@ -68,6 +68,9 @@ column characters.diamond_pity int4 not null default 0
 column characters.diamonds int8 not null default 0
 column characters.gold int8 not null default 0
 column characters.has_return_position bool not null default false
+column characters.home_world text not null default ''::text
+column characters.home_x int4 not null default 0
+column characters.home_y int4 not null default 0
 column characters.id uuid not null
 column characters.inventory_blob bytea not null
 column characters.last_online_utc int8 not null default 0

@@ -90,7 +90,7 @@ internal sealed class GroundLootService
         float invTile = 1f / tileSize;
         Vector2 tileCenter = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
         Span<Entity> nearby = stackalloc Entity[32];
-        _simulation.OverlapCircle(tileCenter, tileSize * 0.75f, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
+        _simulation.Overlaps.Circle(tileCenter, tileSize * 0.75f, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
         if (overlapCount < nearby.Length)
         {
             for (int i = 0; i < overlapCount; i++)
@@ -139,7 +139,7 @@ internal sealed class GroundLootService
         if (maxStack > 1 && item.IsStackable && _byNetworkId.Count > 0)
         {
             Span<Entity> nearby = stackalloc Entity[32];
-            _simulation.OverlapCircle(worldPos, MergeRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
+            _simulation.Overlaps.Circle(worldPos, MergeRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
             if (overlapCount < nearby.Length)
             {
                 for (int i = 0; i < overlapCount; i++)
@@ -318,7 +318,7 @@ internal sealed class GroundLootService
         ulong now = _clock.CurrentTick;
         const float collectSq = AutoCollectRadius * AutoCollectRadius;
         Span<Entity> nearby = stackalloc Entity[64];
-        _simulation.OverlapCircle(position, AutoCollectRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
+        _simulation.Overlaps.Circle(position, AutoCollectRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
         if (overlapCount < nearby.Length)
         {
             for (int i = 0; i < overlapCount; i++)
@@ -359,7 +359,7 @@ internal sealed class GroundLootService
 
         ulong now = _clock.CurrentTick;
         Span<Entity> nearby = stackalloc Entity[32];
-        _simulation.OverlapCircle(center, radius, nearby, out int count, WorldLayers.Loot, includeTriggers: true);
+        _simulation.Overlaps.Circle(center, radius, nearby, out int count, WorldLayers.Loot, includeTriggers: true);
         for (int i = 0; i < count; i++)
         {
             if (_simulation.TryGetNetworkIdentity(nearby[i], out NetworkIdentity identity) &&

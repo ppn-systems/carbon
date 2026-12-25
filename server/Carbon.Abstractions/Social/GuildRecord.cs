@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Abstractions.Social;
 
@@ -18,6 +19,6 @@ public sealed record GuildRecord(
     string Name,
     string Tag,
     DateTimeOffset CreatedUtc,
-    IReadOnlyList<GuildMemberRecord> Members,
+    IReadOnlyList<GuildMember> Members,
     string Notice = "",
     int Renown = 0);

@@ -41,7 +41,7 @@ public sealed class ServerFeatureCostTests
         simulation.RegisterSystem(new AiBehaviorSystem(new UnhinderedBody()));
         Dictionary<ulong, NpcActorProfile> actors = [];
         VillagerRest rest = new(simulation, chunks, 32f);
-        VillagerSpawner spawner = new(simulation, actors, new NetworkIds(100UL), NpcCatalog.Embedded, rest, 32f, new VillagerBody(7f, 4U));
+        VillagerSpawner spawner = new(simulation, actors, new NetworkIds(100UL), NpcCatalog.Embedded, rest, 32f, new VillagerBody(7f, 4U, 30));
         Vector2 home = chunks.SpawnWorldPosition;
         _ = spawner.Spawn(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
         simulation.TryGetEntityByNetworkId(actors.Keys.Single(), out Entity villager).Should().BeTrue();
@@ -53,7 +53,7 @@ public sealed class ServerFeatureCostTests
         simulation.Entities.GetTransform(villager).Position.Should().Be(home);
 
         chunks.UpdateAroundPosition(home, chunkRadius: 2, evictionRadius: 8);
-        Step(300, 301UL);
+        Step(900, 301UL); // longer than the first rest, so it has set off
 
         simulation.Entities.HasComponent<Dormant>(villager).Should().BeFalse();
         simulation.Entities.GetTransform(villager).Position.Should().NotBe(home, "it patrols again");

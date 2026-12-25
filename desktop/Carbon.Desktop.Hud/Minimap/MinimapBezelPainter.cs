@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -18,10 +19,7 @@ internal static class MinimapBezelPainter
     private const float TickWidth = 2f;
     private const float TickLength = 6f;
 
-    internal static readonly ColorRgba RingColor = new(27, 34, 48, 255);
-    internal static readonly ColorRgba InnerColor = new(190, 156, 98, 160);
-
-    private static readonly ColorRgba s_tick = new(190, 156, 98, 255);
+    private static readonly ColorRgba s_tick = HudCardColors.Brass;
     private static readonly ColorRgba s_innerShadow = new(0, 0, 0, 70);
     private static readonly ColorRgba s_northBadge = new(15, 23, 42, 240);
 
@@ -37,8 +35,7 @@ internal static class MinimapBezelPainter
             batch.DrawCircle(centre, radius - (i + 1.5f), shade, Segments, 1f);
         }
 
-        batch.DrawCircle(centre, radius + (HudColumnLayout.MapBezel * 0.5f), RingColor, Segments, HudColumnLayout.MapBezel);
-        batch.DrawCircle(centre, radius - 0.5f, InnerColor, Segments, 1f);
+        MapRim.Ring(batch, centre, radius - 1f);
         float outer = radius + HudColumnLayout.MapBezel;
         batch.FillRectangle(new RectangleF(centre.X + outer - TickLength, centre.Y - (TickWidth * 0.5f), TickLength, TickWidth), s_tick);
         batch.FillRectangle(new RectangleF(centre.X - outer, centre.Y - (TickWidth * 0.5f), TickLength, TickWidth), s_tick);

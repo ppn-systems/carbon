@@ -79,7 +79,7 @@ public sealed class NeedsSystemTests
         starving.Malnutrition.Should().BeGreaterThan(0f);
 
         List<(HungerState From, HungerState To)> transitions = [];
-        foreach (NeedStateChangedEvent e in sim.World.ReadEvents<NeedStateChangedEvent>())
+        foreach (NeedStateChangedEvent e in sim.World.Events.Read<NeedStateChangedEvent>())
         {
             if (e.Need == NeedKind.Food)
             {
@@ -101,7 +101,7 @@ public sealed class NeedsSystemTests
         Entity player = sim.SpawnPlayer(food: 0f, health: 100f);
 
         sim.StepSeconds(60);
-        sim.World.ReadEvents<DamageEvent>().Length.Should().Be(12, "one starvation pulse every 5 s");
+        sim.World.Events.Read<DamageEvent>().Length.Should().Be(12, "one starvation pulse every 5 s");
         sim.Needs(player).Malnutrition.Should().BeApproximately(0.1f, 0.001f);
 
         sim.StepSeconds(530);
@@ -110,14 +110,14 @@ public sealed class NeedsSystemTests
 
         sim.StepSeconds(20);
         sim.Health(player).IsDead.Should().BeTrue("maximum malnutrition at 10:00 is lethal");
-        ReadOnlySpan<EntityKilledEvent> kills = sim.World.ReadEvents<EntityKilledEvent>();
+        ReadOnlySpan<EntityKilledEvent> kills = sim.World.Events.Read<EntityKilledEvent>();
         kills.Length.Should().Be(1);
         kills[0].Victim.Should().Be(player);
         kills[0].Killer.Should().Be(player, "starvation is self-inflicted");
 
-        int damageEvents = sim.World.ReadEvents<DamageEvent>().Length;
+        int damageEvents = sim.World.Events.Read<DamageEvent>().Length;
         sim.StepSeconds(60);
-        sim.World.ReadEvents<DamageEvent>().Length.Should().Be(damageEvents, "dead entities are no longer processed");
+        sim.World.Events.Read<DamageEvent>().Length.Should().Be(damageEvents, "dead entities are no longer processed");
     }
 
     [Fact]
@@ -132,12 +132,12 @@ public sealed class NeedsSystemTests
         sim.StepSeconds(1);
         sim.Needs(player).Hunger.Should().Be(HungerState.Fed);
         float health = sim.Health(player).Current;
-        int damage = sim.World.ReadEvents<DamageEvent>().Length;
+        int damage = sim.World.Events.Read<DamageEvent>().Length;
 
         sim.StepSeconds(4 * 60);
         sim.Needs(player).Malnutrition.Should().Be(0f, "malnutrition recovers at 0.05 per minute once fed");
         sim.Health(player).Current.Should().Be(health);
-        sim.World.ReadEvents<DamageEvent>().Length.Should().Be(damage, "no starvation damage once fed");
+        sim.World.Events.Read<DamageEvent>().Length.Should().Be(damage, "no starvation damage once fed");
         sim.Needs(player).IsHealthRegenBlocked.Should().BeFalse();
     }
 
@@ -219,7 +219,7 @@ public sealed class NeedsSystemTests
         sim.StepSeconds(1);
 
         bool found = false;
-        foreach (NeedStateChangedEvent e in sim.World.ReadEvents<NeedStateChangedEvent>())
+        foreach (NeedStateChangedEvent e in sim.World.Events.Read<NeedStateChangedEvent>())
         {
             if (e.Need == NeedKind.Mood)
             {

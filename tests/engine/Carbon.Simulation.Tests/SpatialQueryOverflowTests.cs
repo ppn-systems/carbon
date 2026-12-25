@@ -35,7 +35,7 @@ public sealed class SpatialQueryOverflowTests
         Entity nearest = world.SpawnEntity(new Vector2(10f, 0f), radius: 2f);
         Span<Entity> results = new Entity[16];
 
-        world.OverlapCircle(Vector2.Zero, 100f, results, out int count);
+        world.Overlaps.Circle(Vector2.Zero, 100f, results, out int count);
 
         count.Should().Be(16);
         results[..count].ToArray().Should().Contain(nearest, "a full buffer keeps the nearest overlaps, not the first found")
@@ -50,7 +50,7 @@ public sealed class SpatialQueryOverflowTests
         Entity target = world.SpawnEntity(new Vector2(5f, 0f), radius: 2f);
         Span<Entity> results = new Entity[4];
 
-        world.OverlapCircle(Vector2.Zero, 20f, results, out int count);
+        world.Overlaps.Circle(Vector2.Zero, 20f, results, out int count);
 
         // 600 non-overlapping entities in an earlier cell would fill the 512-entry candidate scratch.
         count.Should().Be(1);
@@ -68,7 +68,7 @@ public sealed class SpatialQueryOverflowTests
         // The query overflows the stack scratch every time, so it rents and returns a pooled buffer.
         AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 20, i =>
         {
-            world.OverlapCircle(new Vector2(-20f, -20f), 4f, results, out _);
+            world.Overlaps.Circle(new Vector2(-20f, -20f), 4f, results, out _);
         });
 
         window.Bytes.Should().Be(0, $"the larger buffer is pooled ({window})");

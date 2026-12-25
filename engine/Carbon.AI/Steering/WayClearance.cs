@@ -26,7 +26,7 @@ internal static class WayClearance
         IWorldPhysics2D? physics = world.WorldPhysics;
         bool walled = TerrainMask.IsWaterBound(body.TerrainMask)
             ? physics is not null && IsPushedBack(physics, in body, direction, distance)
-            : world.Raycast(new Ray2D(body.Position, direction, distance), out _);
+            : physics?.Raycast(new Ray2D(body.Position, direction, distance), out _) == true;
         if (walled)
         {
             return false;

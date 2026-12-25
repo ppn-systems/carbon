@@ -21,6 +21,10 @@ namespace Carbon.Application.World.Actors;
 /// </summary>
 internal sealed class VillagerSpawner
 {
+    // A villager stands about between its few steps; a monster on watch keeps the brief stop.
+    private const int ShortestRestSeconds = 5;
+    private const int LongestRestSeconds = 12;
+
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
     private readonly NetworkIds _ids;
@@ -95,7 +99,8 @@ internal sealed class VillagerSpawner
             LeashRadius: 384f,
             meta.MoveSpeed,
             TargetLayerMask: 0U,
-            PatrolRadius: meta.PatrolRadius);
+            PatrolRadius: meta.PatrolRadius,
+            Pause: new PatrolPause((uint)(ShortestRestSeconds * _body.TickRate), (uint)(LongestRestSeconds * _body.TickRate)));
         _simulation.Entities.SetComponent(entity, in brain);
 
         _rest.Add(entity);
