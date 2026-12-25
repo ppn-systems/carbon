@@ -18,6 +18,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Skills;
+using Carbon.Testing;
 using Carbon.Desktop.Ui.Controls;
 using FluentAssertions;
 using NSubstitute;
@@ -94,7 +95,7 @@ public sealed class SkillMasterWindowTests
 
         Press(cancel);
         controller.ReceivedCalls().Should().BeEmpty("the window asks first");
-        clock.Advance(1.0);
+        clock.Advance(TimeSpan.FromSeconds(1.0));
         Press(confirm);
 
         _ = controller.Received(1).TrySkillTraining(9UL, SkillCatalog.WhirlwindId, SkillTrainingOp.Cancel);

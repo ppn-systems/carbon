@@ -246,7 +246,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.WorldId.Returns("overworld");
         this.Frame();
 
-        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(TimeProvider.System, TimeProvider.System.GetTimestamp(), 300)));
+        ManualClock clock = new();
+        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(clock, clock.GetTimestamp(), 300)));
         this.Frame();
         _session.LocalDeath.Returns((DeathView?)null);
         this.Frame();

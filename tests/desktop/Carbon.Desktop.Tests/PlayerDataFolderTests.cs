@@ -8,6 +8,7 @@ using System.Runtime.Loader;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
@@ -70,7 +71,7 @@ public sealed class PlayerDataFolderTests : IDisposable
             ];
 
             new FileRememberedAccountStore(paths[0]).Save(
-                new RememberedAccount("kestrel", "one.example", 57207, new Bytes32([.. Enumerable.Repeat((byte)7, 32)]), DateTimeOffset.UtcNow));
+                new RememberedAccount("kestrel", "one.example", 57207, new Bytes32([.. Enumerable.Repeat((byte)7, 32)]), ManualClock.DefaultStart));
             Type settingsType = abstractions.GetType(typeof(UiSettings).FullName!, throwOnError: true)!;
             object settings = Activator.CreateInstance(settingsType)!;
             Type store = abstractions.GetType("Carbon.Desktop.Abstractions.Configuration.UiSettingsStore", throwOnError: true)!;

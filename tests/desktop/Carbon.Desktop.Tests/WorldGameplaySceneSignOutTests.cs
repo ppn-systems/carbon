@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using System.Threading;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Testing;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using Silk.NET.Input;
@@ -19,7 +19,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [Fact]
     public void EscMenu_TabToSignOutAndEnter_ForgetsTheSavedLogin()
     {
-        RememberedAccount saved = new("kestrel", "127.0.0.1", 7777, new Bytes32(new byte[32]), DateTimeOffset.UtcNow.AddDays(7));
+        RememberedAccount saved = new("kestrel", "127.0.0.1", 7777, new Bytes32(new byte[32]), ManualClock.DefaultStart.AddDays(7));
         _flow.Accounts.LoadForServer("127.0.0.1", 7777).Returns(saved);
         this.Press(Key.Escape);
         RectangleF signOut = SettingsModalWidget.GetMenuSignOutRectForTesting(1280, 720);
