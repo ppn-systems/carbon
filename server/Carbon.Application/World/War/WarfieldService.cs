@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
@@ -25,7 +25,7 @@ namespace Carbon.Application.World.War;
 /// <param name="notices">Raises the lines, when the server has chat.</param>
 /// <param name="doors">A stopping server declares no war.</param>
 internal sealed class WarfieldService(
-    Lock gate, WarGround ground, PlayerDeeds deeds, TimeProvider time, ILogger logger, Func<ISystemNoticeService?> notices,
+    Lock gate, WarGround ground, PlayerDeeds deeds, TimeProvider time, ILogger logger, NoticeBoard notices,
     ShutdownDoors doors)
 {
     private readonly WarArrivals _arrivals = new();
