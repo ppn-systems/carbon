@@ -8,7 +8,6 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Graphics.Audio.Voices;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
@@ -55,9 +54,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private float _combatTimer;
     private ulong _bossId;
     private bool _bossEnraged;
-    private AudioVoiceHandle _furnaceLoop;
-    private AudioVoiceHandle _campfireLoop;
-    private AudioVoiceHandle _rainLoop;
+    private readonly SoundLoop _furnaceLoop = new(AudioCueIds.Furnace);
+    private readonly SoundLoop _campfireLoop = new(AudioCueIds.Campfire);
+    private readonly SoundLoop _rainLoop = new(AudioCueIds.Rain);
     private readonly ActorVoices _voices;
     private readonly ThunderQueue _thunder = new();
     private BiomeBed _bed;
@@ -296,7 +295,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         {
             _audio.Play(AudioCueIds.PlayerDeath);
             _audio.Play(AudioCueIds.DeathSting);
-            _audio.Engine.PlayMusic(null, 1f);
+            _audio.PlayMusic(null, 1f);
             this.DesiredMusic = null;
         }
 
@@ -414,31 +413,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private void UpdateLoops(in WorldSoundFrame frame)
     {
-        _furnaceLoop = this.KeepLoop(_furnaceLoop, frame.HasLitFurnace, AudioCueIds.Furnace, frame.FurnacePosition);
-        _campfireLoop = this.KeepLoop(_campfireLoop, frame.HasCampfire, AudioCueIds.Campfire, frame.CampfirePosition);
-        _rainLoop = this.KeepLoop(_rainLoop, frame.Rain > 0.15f && frame.WorldKind != Carbon.Contracts.Common.WorldKind.Dungeon, AudioCueIds.Rain, frame.PlayerPosition);
-    }
-
-    private AudioVoiceHandle KeepLoop(AudioVoiceHandle handle, bool wanted, string cue, Vector2 position)
-    {
-        bool playing = _audio.Engine.IsPlaying(handle);
-        if (!wanted)
-        {
-            if (playing)
-            {
-                _audio.Engine.Stop(handle);
-            }
-
-            return default;
-        }
-
-        if (playing)
-        {
-            _audio.Engine.Move(handle, position);
-            return handle;
-        }
-
-        return _audio.Start(cue, position);
+        _audio.Keep(_furnaceLoop, frame.HasLitFurnace, frame.FurnacePosition);
+        _audio.Keep(_campfireLoop, frame.HasCampfire, frame.CampfirePosition);
+        _audio.Keep(_rainLoop, frame.Rain > 0.15f && frame.WorldKind != Carbon.Contracts.Common.WorldKind.Dungeon, frame.PlayerPosition);
     }
 
     private void UpdateRemotes(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes)
@@ -548,7 +525,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         if (!string.Equals(ambience, this.DesiredAmbience, StringComparison.Ordinal))
         {
             this.DesiredAmbience = ambience;
-            _audio.Engine.PlayAmbience(ambience);
+            _audio.PlayAmbience(ambience);
         }
 
         if (frame.Dead)
@@ -562,7 +539,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         if (!string.Equals(music, this.DesiredMusic, StringComparison.Ordinal))
         {
             this.DesiredMusic = music;
-            _audio.Engine.PlayMusic(music, music == AudioCueIds.MusicBoss ? 1.2f : 3f);
+            _audio.PlayMusic(music, music == AudioCueIds.MusicBoss ? 1.2f : 3f);
         }
     }
 }
