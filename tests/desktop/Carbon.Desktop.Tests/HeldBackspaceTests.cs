@@ -70,6 +70,24 @@ public sealed class HeldBackspaceTests : IDisposable
         buffer.Text.Length.Should().BeLessThan(4);
     }
 
+    [Fact]
+    public void KeyHeldFromBeforeTheChatLineOpened_DoesNotRepeatIntoIt()
+    {
+        TextEntry entry = new(_world, _state, _hud.Input, new UiSettings());
+        bool[] down = new bool[512];
+        down[(int)Key.Left] = true;
+        entry.Step(new KeyboardSnapshot(down, new bool[512]), 0.016f);
+
+        entry.Receive('/');
+        for (float held = 0f; held < KeyRepeat.Delay * 2f; held += 0.016f)
+        {
+            entry.Step(new KeyboardSnapshot(down, down), 0.016f);
+        }
+
+        _state.Chat.Draft.Text.Should().Be("/");
+        _state.Chat.Draft.Caret.Should().Be(1);
+    }
+
     private TextFieldBuffer Open(string field)
     {
         switch (field)

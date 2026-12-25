@@ -133,17 +133,26 @@ internal sealed class ChatInputBox
             return;
         }
 
+        skin.DrawFill(spriteBatch, CaretRect(font, x, y, skin.PixelScale), UiPalette.Ember);
+    }
+
+    /// <summary>
+    /// Gets where the caret stands in a line drawn at <paramref name="y"/>: one art pixel wide, from the top of a capital to the
+    /// foot of a descender.
+    /// </summary>
+    internal static RectangleF CaretRect(BitmapFont font, float x, float y, float pixelScale)
+    {
         float top = y;
         float bottom = y + (font.LineHeight * ChatPanelWidget.TextScale);
         if (font.Atlas.TryGetGlyph('H', out FontGlyph capital) && font.Atlas.TryGetGlyph('p', out FontGlyph descender))
         {
+            // A glyph's offset is in layout units, its bounds in atlas texels.
             top = y + (capital.YOffset * ChatPanelWidget.TextScale);
-            bottom = y + ((descender.YOffset + descender.Bounds.Height) * ChatPanelWidget.TextScale);
+            bottom = y + ((descender.YOffset + (descender.Bounds.Height / font.TexelsPerUnit)) * ChatPanelWidget.TextScale);
         }
 
-        float scale = skin.PixelScale;
-        float left = MathF.Floor(x * scale) / scale;
-        skin.DrawFill(spriteBatch, new RectangleF(left, MathF.Round(top), NineSliceUiSkin.CornerScale(scale), MathF.Round(bottom - top)), UiPalette.Ember);
+        float left = MathF.Floor(x * pixelScale) / pixelScale;
+        return new RectangleF(left, MathF.Round(top), NineSliceUiSkin.CornerScale(pixelScale), MathF.Round(bottom - top));
     }
 
     private ColorRgba ChannelColor() =>

@@ -61,11 +61,20 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
         }
     }
 
-    /// <summary>Once per frame: repeats a held editing key and blinks the caret.</summary>
+    private bool TakesText => hudState.IsAccountInputCapturingText || hudInput.TextField is not null || hudState.Chat.InputLine.IsTyping;
+
+    /// <summary>
+    /// Once per frame: repeats a held editing key and blinks the caret. Only a key pressed while something takes text
+    /// repeats: one held to walk does not move the caret of a line opened meanwhile.
+    /// </summary>
     public void Step(in KeyboardSnapshot keyboard, float dt)
     {
         hudInput.TextField?.Step(dt);
-        if (_held.Step(in keyboard, dt, out EditingKeyPress press))
+        if (!this.TakesText)
+        {
+            _held.Forget();
+        }
+        else if (_held.Step(in keyboard, dt, out EditingKeyPress press))
         {
             this.Press(press);
         }

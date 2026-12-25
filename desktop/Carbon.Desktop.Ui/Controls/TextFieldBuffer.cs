@@ -42,7 +42,8 @@ public sealed class TextFieldBuffer(int maxLength, TextLetterFilter? filter = nu
         _ = _buffer.Clear();
         if (!string.IsNullOrEmpty(value))
         {
-            string normalized = Compose(value);
+            // Composing refuses half a surrogate pair, so surrogates go before it.
+            string normalized = Compose(WithoutSurrogates(value));
             for (int i = 0; i < normalized.Length && _buffer.Length < this.MaxLength; i++)
             {
                 if (this.Accepts(normalized[i], out char accepted))
@@ -104,10 +105,24 @@ public sealed class TextFieldBuffer(int maxLength, TextLetterFilter? filter = nu
 
     private static string Compose(string value) => value.IsNormalized(NormalizationForm.FormC) ? value : value.Normalize(NormalizationForm.FormC);
 
+    private static string WithoutSurrogates(string value)
+    {
+        StringBuilder kept = new(value.Length);
+        foreach (char ch in value)
+        {
+            if (!char.IsSurrogate(ch))
+            {
+                _ = kept.Append(ch);
+            }
+        }
+
+        return kept.ToString();
+    }
+
     private bool Accepts(char typed, out char accepted)
     {
         accepted = typed;
-        return !char.IsControl(typed) && (filter is null || filter(typed, out accepted));
+        return !char.IsControl(typed) && !char.IsSurrogate(typed) && (filter is null || filter(typed, out accepted));
     }
 
     private void Publish(string text)

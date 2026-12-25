@@ -16,7 +16,14 @@ internal sealed class HeldEditingKey
     private static readonly EditingKey[] s_keys = Enum.GetValues<EditingKey>();
 
     private readonly KeyRepeat _repeat = new();
-    private EditingKey _key = EditingKey.Backspace;
+    private EditingKey? _key;
+
+    /// <summary>Forgets the key, so one held from before nothing took text does not repeat into a field.</summary>
+    public void Forget()
+    {
+        _key = null;
+        _ = _repeat.Step(pressed: false, down: false, dt: 0f);
+    }
 
     /// <summary>Gets the press the held key repeats this frame, if it does.</summary>
     public bool Step(in KeyboardSnapshot keyboard, float dt, out EditingKeyPress press)
@@ -31,7 +38,13 @@ internal sealed class HeldEditingKey
             }
         }
 
-        press = new EditingKeyPress(_key, keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight));
-        return _repeat.Step(pressed, keyboard.IsKeyDown((Key)_key), dt);
+        if (_key is not { } held)
+        {
+            press = default;
+            return false;
+        }
+
+        press = new EditingKeyPress(held, keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight));
+        return _repeat.Step(pressed, keyboard.IsKeyDown((Key)held), dt);
     }
 }

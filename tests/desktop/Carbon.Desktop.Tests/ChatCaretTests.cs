@@ -75,6 +75,24 @@ public sealed class ChatCaretTests
     }
 
     [Theory]
+    [InlineData(100, EditingKey.Backspace, -1, 99)]
+    [InlineData(100, EditingKey.Delete, -1, 100)]
+    [InlineData(100, EditingKey.Left, 0, 99)]
+    [InlineData(100, EditingKey.Right, 0, 101)]
+    [InlineData(100, EditingKey.Home, 0, 0)]
+    [InlineData(100, EditingKey.End, 0, ChatLimits.MaxTextLength)]
+    public void Press_EditingKey_OnAFullLine_EditsOrMovesAsOnAnyLine(int caret, EditingKey key, int grown, int expected)
+    {
+        string full = new('x', ChatLimits.MaxTextLength);
+        (ChatPanelState state, ChatDraft draft) = Open(full.Insert(caret, "|"));
+
+        _ = state.InputLine.Press(new EditingKeyPress(key));
+
+        draft.Text.Should().HaveLength(ChatLimits.MaxTextLength + grown);
+        draft.Caret.Should().Be(expected);
+    }
+
+    [Theory]
     [InlineData("|", 'x', "x|")]
     [InlineData("|bc", 'a', "a|bc")]
     [InlineData("a|c", 'b', "ab|c")]
