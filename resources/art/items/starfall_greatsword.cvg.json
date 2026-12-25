@@ -5,6 +5,7 @@
   "displayName": "Starfall Greatsword",
   "tier": 6,
   "categoryLabel": "Melee Weapon",
+  "heldRest": "sword",
   "accentColor": "#A5B4FC",
   "gripX": -4.5,
   "gripY": 4.5,

@@ -5,6 +5,7 @@
   "displayName": "Crystal Bow",
   "tier": 3,
   "categoryLabel": "Ranged Bow",
+  "heldRest": "bow",
   "accentColor": "#22D3EE",
   "gripX": -1.5,
   "gripY": 1.5,

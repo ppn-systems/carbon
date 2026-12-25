@@ -70,28 +70,45 @@ internal static class ChatPanelLayout
         return new RectangleF(HudColumnLayout.EdgeMargin, bottom - height, stackedWidth, height);
     }
 
-    /// <summary>Height of the collapsed panel: the tab row over the input row.</summary>
-    internal const float CollapsedHeight = 4f + TabHeight + 4f + InputHeight + 4f;
+    /// <summary>Lowest box: the tabs, one line and the input row.</summary>
+    internal const float MinBoxHeight = 90f;
 
-    /// <summary>Gets the collapsed panel (<see cref="ChatPanelState.IsCollapsed"/>): the bottom strip of the full panel.</summary>
-    /// <param name="panel">The full panel.</param>
-    /// <returns>The collapsed bounds.</returns>
-    internal static RectangleF GetCollapsedRect(in RectangleF panel)
+    /// <summary>What the box holds besides its lines: the tab row over them and the input row under them.</summary>
+    internal const float ChromeHeight = 4f + TabHeight + 6f + InputHeight + 8f;
+
+    /// <summary>Height of the strip at the foot that answers the mouse when no line stands there.</summary>
+    internal const float HoverStripHeight = 58f;
+
+    /// <summary>Height of the unread chip.</summary>
+    internal const float ChipHeight = 22f;
+
+    /// <summary>Gets the box: as tall as its lines, its foot at the panel's foot.</summary>
+    /// <param name="panel">The panel at its largest (<see cref="GetPanelRect(int, int)"/>).</param>
+    /// <param name="linesHeight">Height of all wrapped lines.</param>
+    /// <returns>The box bounds.</returns>
+    internal static RectangleF GetBoxRect(in RectangleF panel, float linesHeight)
     {
-        float height = MathF.Min(panel.Height, CollapsedHeight);
+        float height = MathF.Min(panel.Height, Math.Clamp(ChromeHeight + linesHeight, MinBoxHeight, Height));
         return new RectangleF(panel.X, panel.Bottom - height, panel.Width, height);
     }
 
-    /// <summary>Gets the panel as drawn now: the full panel, or its bottom strip while collapsed.</summary>
-    /// <param name="viewportWidth">Canvas width.</param>
-    /// <param name="viewportHeight">Canvas height.</param>
-    /// <param name="collapsed">Whether the panel is collapsed.</param>
-    /// <returns>The panel bounds.</returns>
-    internal static RectangleF GetPanelRect(int viewportWidth, int viewportHeight, bool collapsed)
+    /// <summary>Gets the bottom of the newest line, the same with and without the box.</summary>
+    internal static float GetLinesBottom(in RectangleF panel) => panel.Bottom - InputHeight - 8f;
+
+    /// <summary>Gets where the mouse opens the box: the foot strip, up to the highest line shown.</summary>
+    /// <param name="panel">The panel at its largest.</param>
+    /// <param name="shownLines">Height of the lines standing over the world.</param>
+    /// <returns>The hover bounds.</returns>
+    internal static RectangleF GetQuietRect(in RectangleF panel, float shownLines)
     {
-        RectangleF panel = GetPanelRect(viewportWidth, viewportHeight);
-        return collapsed ? GetCollapsedRect(in panel) : panel;
+        float top = MathF.Min(panel.Bottom - HoverStripHeight, GetLinesBottom(in panel) - shownLines);
+        top = MathF.Max(panel.Y, top);
+        return new RectangleF(panel.X, top, panel.Width, panel.Bottom - top);
     }
+
+    /// <summary>Gets the unread chip in the lower left corner.</summary>
+    internal static RectangleF GetChipRect(in RectangleF panel, float width) =>
+        new(panel.X, panel.Bottom - ChipHeight, width, ChipHeight);
 
     /// <summary>Gets a tab's rectangle.</summary>
     /// <param name="panel">The panel.</param>

@@ -13,14 +13,14 @@ namespace Carbon.Maps.Tests;
 
 /// <summary>
 /// Stored blobs written by the codecs as they were before the readers of older formats went (ADR-119): each loads and
-/// writes back byte for byte. The chunk blob is format 3 (ADR-126). A format change replaces these bytes and raises the schema version.
+/// writes back byte for byte. The chunk blob is format 4. A format change replaces these bytes and raises the schema version.
 /// </summary>
 public sealed class StoredFormatTests
 {
     private const string Progression = "0205000000000000000101000300020068E5CF8B010000000700000001000309000000000100000000000000000000000000";
     private const string Inventory = "0228000100050001000000010000004D000000000000000000344300000000000000000000000000000000";
     private const string Chunk =
-        "03010003000000FCFFFFFF00000000000000000000000000000000000000000100240101000000000000000011950101000000B168DE3A0000000000809842080000000001020305000000000400000000";
+        "04010003000000FCFFFFFF00000000000000000000000000000000000000000100240101000000000000000011950101000000B168DE3A0000000000809842080000000001020305000000000400000000";
 
     [Fact]
     public void Progression_StoredBlob_LoadsAndWritesBackUnchanged()
@@ -47,7 +47,7 @@ public sealed class StoredFormatTests
     [Fact]
     public void Chunk_StoredBlob_LoadsAndWritesBackUnchanged()
     {
-        ChunkDelta delta = ChunkDeltaCodec.Deserialize(Convert.FromHexString(Chunk), currentTick: 100UL);
+        ChunkDelta delta = ChunkDeltaCodec.Deserialize(Convert.FromHexString(Chunk), currentTick: 100UL, TestStructures.Shipped);
 
         delta.TryGetChest(4, 9, out _).Should().BeTrue();
         ChunkDeltaCodec.Serialize(delta, currentTick: 100UL).Should().Equal(Convert.FromHexString(Chunk));

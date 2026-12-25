@@ -19,6 +19,7 @@ using System.Collections.Frozen;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Streaming;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.Statuses;
@@ -88,6 +89,7 @@ internal sealed class PetService
     private readonly IEventBoss _boss;
     private readonly IGuardedMonsters _guards;
     private readonly IPlayerVehicles _vehicles;
+    private readonly IPlayerDeeds _deeds;
 
     public PetService(
         Lock gate,
@@ -118,8 +120,10 @@ internal sealed class PetService
         IBagLocks bags,
         IEventBoss boss,
         IGuardedMonsters guards,
-        IPlayerVehicles vehicles)
+        IPlayerVehicles vehicles,
+        IPlayerDeeds deeds)
     {
+        _deeds = deeds;
         _gate = gate;
         _players = players;
         _simulation = simulation;
@@ -271,6 +275,7 @@ internal sealed class PetService
             _ = _actorsByNetworkId.Remove(targetId);
             _simulation.DespawnEntity(target);
             companion.Result = PetResult.Tamed;
+            _deeds.RecordQuestDeed(state, PlayerDeed.Tame, 0U);
         }
         else
         {

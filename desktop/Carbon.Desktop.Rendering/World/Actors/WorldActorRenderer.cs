@@ -293,6 +293,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 {
                     RunLean = runLean,
                     HurtWeight = downed ? 0f : HurtLayerWeight(world.LocalHitFlashTimer, 1f),
+                    HitRemaining = downed ? 0f : world.LocalHitFlashTimer,
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
                 },
@@ -647,6 +648,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     {
                         RunLean = remoteRunLean,
                         HurtWeight = hurtWeight,
+                        HitRemaining = remoteDead ? 0f : remote.HitFlashRemaining,
                         CapeRadians = remoteSecondary.CapeRadians,
                         TailRadians = remoteSecondary.TailRadians,
                     },
