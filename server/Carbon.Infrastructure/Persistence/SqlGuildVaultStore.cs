@@ -12,6 +12,7 @@ using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
+using Carbon.Infrastructure.Persistence.Sql;
 
 namespace Carbon.Infrastructure.Persistence;
 
@@ -22,6 +23,13 @@ namespace Carbon.Infrastructure.Persistence;
 /// </summary>
 public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
 {
+    /// <summary>Initializes a new instance of the <see cref="SqlGuildVaultStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    protected SqlGuildVaultStore(SqlDatabase database)
+        : base(database)
+    {
+    }
+
     private const string GuildLoadSql = "SELECT vault_level, donated_gold FROM guilds WHERE guild_id = @guild;";
 
     private const string SlotsLoadSql = """
@@ -68,11 +76,11 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
     /// <inheritdoc/>
     public async Task<GuildVaultRecord> LoadAsync(Guid guildId, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         byte level = 1;
         long donated = 0L;
-        DbCommand guild = SqlStatements.Command(conn, null, GuildLoadSql, ("@guild", this.IdValue(guildId)));
+        DbCommand guild = SqlStatements.Command(conn, null, GuildLoadSql, ("@guild", this.Database.IdValue(guildId)));
         await using (ConfiguredAsyncDisposable guildScope = guild.ConfigureAwait(false))
         {
             DbDataReader reader = await guild.ExecuteReaderAsync(ct).ConfigureAwait(false);
@@ -85,7 +93,7 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
         }
 
         List<GuildVaultSlotRecord> slots = [];
-        DbCommand cmd = SqlStatements.Command(conn, null, SlotsLoadSql, ("@guild", this.IdValue(guildId)));
+        DbCommand cmd = SqlStatements.Command(conn, null, SlotsLoadSql, ("@guild", this.Database.IdValue(guildId)));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader slotReader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable slotScope = slotReader.ConfigureAwait(false);
@@ -109,9 +117,9 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
     /// <inheritdoc/>
     public async Task<IReadOnlyList<GuildVaultLogEntry>> LoadLogAsync(Guid guildId, int limit, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LogLoadSql, ("@guild", this.IdValue(guildId)), ("@limit", limit));
+        DbCommand cmd = SqlStatements.Command(conn, null, LogLoadSql, ("@guild", this.Database.IdValue(guildId)), ("@limit", limit));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -136,14 +144,14 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
         (int)await this.ScalarAsync(
             WithdrawCountSql,
             ct,
-            ("@guild", this.IdValue(guildId)),
-            ("@character", this.IdValue(characterId)),
+            ("@guild", this.Database.IdValue(guildId)),
+            ("@character", this.Database.IdValue(characterId)),
             ("@kind", (int)GuildVaultLogKind.Withdraw),
             ("@since", sinceUnixMs)).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public async Task<bool> HasItemsAsync(Guid guildId, CancellationToken ct = default) =>
-        await this.ScalarAsync(HasItemsSql, ct, ("@guild", this.IdValue(guildId))).ConfigureAwait(false) > 0L;
+        await this.ScalarAsync(HasItemsSql, ct, ("@guild", this.Database.IdValue(guildId))).ConfigureAwait(false) > 0L;
 
     /// <inheritdoc/>
     public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) =>
@@ -153,14 +161,14 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
     public async Task CommitAsync(GuildVaultCommit commit, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(commit);
-        object guild = this.IdValue(commit.GuildId);
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        object guild = this.Database.IdValue(commit.GuildId);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
         await this.LockOperationAsync(conn, tx, commit.OperationId, ct).ConfigureAwait(false);
-        await this.WriteCharacterAsync(conn, tx, commit.Character, ct).ConfigureAwait(false);
+        await this.Database.WriteCharactersAsync(conn, tx, [commit.Character], requireRows: true, ct).ConfigureAwait(false);
         for (int i = 0; i < commit.Slots.Count; i++)
         {
             (byte slot, ItemSlot item) = commit.Slots[i];
@@ -206,10 +214,10 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
             tx,
             LogInsertSql,
             ct,
-            ("@op", this.IdValue(commit.OperationId)),
+            ("@op", this.Database.IdValue(commit.OperationId)),
             ("@guild", guild),
             ("@seq", seq),
-            ("@character", this.IdValue(entry.CharacterId)),
+            ("@character", this.Database.IdValue(entry.CharacterId)),
             ("@name", entry.CharacterName),
             ("@kind", (int)entry.Kind),
             ("@item", (int)entry.ItemId),

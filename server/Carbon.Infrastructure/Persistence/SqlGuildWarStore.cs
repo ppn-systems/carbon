@@ -8,12 +8,19 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Infrastructure.Persistence.Sql;
 
 namespace Carbon.Infrastructure.Persistence;
 
 /// <summary>Guild war results and renown in SQL (ADR-097 D9, table <c>guild_war_results</c>).</summary>
 public abstract class SqlGuildWarStore : IGuildWarStore
 {
+    private readonly SqlDatabase _database;
+
+    /// <summary>Initializes a new instance of the <see cref="SqlGuildWarStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    protected SqlGuildWarStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
+
     private const string LoadSql = """
         SELECT war_id, first_guild_id, second_guild_id, ended_at_ms, first_score, second_score, first_renown, second_renown
         FROM guild_war_results
@@ -31,7 +38,7 @@ public abstract class SqlGuildWarStore : IGuildWarStore
     /// <inheritdoc/>
     public async Task<IReadOnlyList<GuildWarResultRecord>> LoadResultsSinceAsync(long sinceUnixMs, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@since", sinceUnixMs));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
@@ -57,7 +64,7 @@ public abstract class SqlGuildWarStore : IGuildWarStore
     /// <inheritdoc/>
     public async Task SaveResultAsync(GuildWarResultRecord result, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
@@ -66,24 +73,18 @@ public abstract class SqlGuildWarStore : IGuildWarStore
             tx,
             InsertSql,
             ct,
-            ("@war", this.IdValue(result.WarId)),
-            ("@first", this.IdValue(result.FirstGuildId)),
-            ("@second", this.IdValue(result.SecondGuildId)),
+            ("@war", _database.IdValue(result.WarId)),
+            ("@first", _database.IdValue(result.FirstGuildId)),
+            ("@second", _database.IdValue(result.SecondGuildId)),
             ("@ended", result.EndedUnixMs),
             ("@firstScore", result.FirstScore),
             ("@secondScore", result.SecondScore),
             ("@firstRenown", result.FirstRenown),
             ("@secondRenown", result.SecondRenown)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.FirstRenown), ("@guild", this.IdValue(result.FirstGuildId))).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.SecondRenown), ("@guild", this.IdValue(result.SecondGuildId))).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.FirstRenown), ("@guild", _database.IdValue(result.FirstGuildId))).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.SecondRenown), ("@guild", _database.IdValue(result.SecondGuildId))).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
-
-    /// <summary>Opens a connection.</summary>
-    protected abstract Task<DbConnection> OpenAsync(CancellationToken ct);
-
-    /// <summary>Gets the parameter value of an id column.</summary>
-    protected abstract object IdValue(Guid id);
 
     private static int Number(DbDataReader reader, int ordinal) => Convert.ToInt32(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
 }

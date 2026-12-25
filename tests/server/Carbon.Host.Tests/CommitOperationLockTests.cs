@@ -14,6 +14,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Postgres;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -98,10 +99,8 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     {
         await using NpgsqlDataSource source = PostgresDataSourceFactory.Create("Host=localhost;Username=u;Database=d");
 
-        new PostgresGuildVaultStore(source).OperationLockSql.Should().Contain(Lock);
-        new PostgresAuctionStore(source).OperationLockSql.Should().Contain(Lock);
-        new SqliteGuildVaultStore(_factory).OperationLockSql.Should().BeNull();
-        new SqliteAuctionStore(_factory).OperationLockSql.Should().BeNull();
+        new PostgresDatabase(source).OperationLockSql.Should().Contain(Lock);
+        new SqliteDatabase(_factory).OperationLockSql.Should().BeNull();
     }
 
     private List<string> AfterBegin() =>
@@ -124,30 +123,25 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     private static string PostgresSql()
     {
         using NpgsqlDataSource source = PostgresDataSourceFactory.Create("Host=localhost;Username=u;Database=d");
-        return new PostgresGuildVaultStore(source).OperationLockSql;
+        return new PostgresDatabase(source).OperationLockSql;
     }
 
-    private sealed class VaultStore(CommitOperationLockTests test) : SqlGuildVaultStore
+    private sealed class LockingDatabase(CommitOperationLockTests test) : SqlDatabase
     {
-        protected internal override string? OperationLockSql => PostgresSql();
+        public override string? OperationLockSql => PostgresSql();
 
-        protected override Task<DbConnection> OpenAsync(CancellationToken ct) => test.OpenAsync(ct);
+        public override Task<DbConnection> OpenAsync(CancellationToken ct) => test.OpenAsync(ct);
 
-        protected override object IdValue(Guid id) => id.ToString("D");
+        public override object IdValue(Guid id) => id.ToString("D");
 
-        protected override Task WriteCharacterAsync(DbConnection conn, DbTransaction tx, CharacterRecord character, CancellationToken ct) =>
+        public override object TimeValue(DateTimeOffset value) => value.ToUnixTimeMilliseconds();
+
+        protected override Task UpdateCharacterRowsAsync(
+            DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct) =>
             Task.CompletedTask;
     }
 
-    private sealed class AuctionStore(CommitOperationLockTests test) : SqlAuctionStore
-    {
-        protected internal override string? OperationLockSql => PostgresSql();
+    private sealed class VaultStore(CommitOperationLockTests test) : SqlGuildVaultStore(new LockingDatabase(test));
 
-        protected override Task<DbConnection> OpenAsync(CancellationToken ct) => test.OpenAsync(ct);
-
-        protected override object IdValue(Guid id) => id.ToString("D");
-
-        protected override Task WriteCharacterAsync(DbConnection conn, DbTransaction tx, CharacterRecord character, CancellationToken ct) =>
-            Task.CompletedTask;
-    }
+    private sealed class AuctionStore(CommitOperationLockTests test) : SqlAuctionStore(new LockingDatabase(test));
 }

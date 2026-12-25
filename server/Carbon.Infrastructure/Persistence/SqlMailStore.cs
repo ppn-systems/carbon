@@ -12,6 +12,7 @@ using Carbon.Abstractions.Mail;
 using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Infrastructure.Persistence.Sql;
 
 namespace Carbon.Infrastructure.Persistence;
 
@@ -21,6 +22,13 @@ namespace Carbon.Infrastructure.Persistence;
 /// </summary>
 public abstract class SqlMailStore : SqlCommitStore, IMailStore
 {
+    /// <summary>Initializes a new instance of the <see cref="SqlMailStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    protected SqlMailStore(SqlDatabase database)
+        : base(database)
+    {
+    }
+
     private const long DayMs = 86_400_000L;
 
     private const string MailColumns =
@@ -86,7 +94,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
             return;
         }
 
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
@@ -99,7 +107,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
     /// <inheritdoc/>
     public async Task<MailRecipient?> FindRecipientAsync(string name, CancellationToken ct = default)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbCommand cmd = SqlStatements.Command(conn, null, RecipientSql, ("@name", name));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
@@ -111,7 +119,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
     /// <inheritdoc/>
     public async Task<MailInbox> ListAsync(Guid characterId, int page, int pageSize, long nowUnixMs, CancellationToken ct = default)
     {
-        object owner = this.IdValue(characterId);
+        object owner = this.Database.IdValue(characterId);
         int total = (int)await this.ScalarAsync(CountSql, ct, ("@owner", owner), ("@now", nowUnixMs)).ConfigureAwait(false);
         int unread = await this.CountUnreadAsync(characterId, nowUnixMs, ct).ConfigureAwait(false);
         List<MailRecord> rows = await this.MailsAsync(
@@ -121,24 +129,24 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
 
     /// <inheritdoc/>
     public async Task<int> CountUnreadAsync(Guid characterId, long nowUnixMs, CancellationToken ct = default) =>
-        (int)await this.ScalarAsync(UnreadSql, ct, ("@owner", this.IdValue(characterId)), ("@now", nowUnixMs)).ConfigureAwait(false);
+        (int)await this.ScalarAsync(UnreadSql, ct, ("@owner", this.Database.IdValue(characterId)), ("@now", nowUnixMs)).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public async Task<MailRecord?> FindAsync(Guid characterId, long mailId, long nowUnixMs, CancellationToken ct = default)
     {
         List<MailRecord> rows = await this.MailsAsync(
-            FindSql, ct, ("@owner", this.IdValue(characterId)), ("@now", nowUnixMs), ("@id", mailId)).ConfigureAwait(false);
+            FindSql, ct, ("@owner", this.Database.IdValue(characterId)), ("@now", nowUnixMs), ("@id", mailId)).ConfigureAwait(false);
         return rows.Count == 0 ? null : rows[0];
     }
 
     /// <inheritdoc/>
     public async Task<bool> MarkReadAsync(Guid characterId, long mailId, CancellationToken ct = default) =>
-        await this.WriteAsync(ReadSql, ct, ("@id", mailId), ("@owner", this.IdValue(characterId))).ConfigureAwait(false) == 1;
+        await this.WriteAsync(ReadSql, ct, ("@id", mailId), ("@owner", this.Database.IdValue(characterId))).ConfigureAwait(false) == 1;
 
     /// <inheritdoc/>
     public async Task<MailResultCode> DeleteAsync(Guid characterId, long mailId, CancellationToken ct = default)
     {
-        object owner = this.IdValue(characterId);
+        object owner = this.Database.IdValue(characterId);
         if (await this.WriteAsync(DeleteSql, ct, ("@id", mailId), ("@owner", owner)).ConfigureAwait(false) == 1)
         {
             return MailResultCode.Ok;
@@ -157,11 +165,11 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
     public async Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(mail);
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        _ = await ExecuteAsync(conn, tx, LockBoxSql, ct, ("@owner", this.IdValue(mail.RecipientId))).ConfigureAwait(false);
+        _ = await ExecuteAsync(conn, tx, LockBoxSql, ct, ("@owner", this.Database.IdValue(mail.RecipientId))).ConfigureAwait(false);
         await this.InsertAsync(conn, tx, mail, nowUnixMs, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
@@ -171,26 +179,26 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
     {
         ArgumentNullException.ThrowIfNull(commit);
         MailRecord mail = commit.Mail;
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
         // Leaving without CommitAsync rolls everything back.
         await this.LockOperationAsync(conn, tx, commit.OperationId, ct).ConfigureAwait(false);
-        _ = await ExecuteAsync(conn, tx, OperationSql, ct, ("@op", this.IdValue(commit.OperationId)), ("@now", commit.NowUnixMs))
+        _ = await ExecuteAsync(conn, tx, OperationSql, ct, ("@op", this.Database.IdValue(commit.OperationId)), ("@now", commit.NowUnixMs))
             .ConfigureAwait(false);
         switch (commit.Kind)
         {
             case MailRequestKind.Send:
                 if (await ScalarAsync(
-                    conn, tx, CountSendSql, ct, ("@sender", this.IdValue(commit.ActorId)), ("@day", commit.NowUnixMs / DayMs))
+                    conn, tx, CountSendSql, ct, ("@sender", this.Database.IdValue(commit.ActorId)), ("@day", commit.NowUnixMs / DayMs))
                     .ConfigureAwait(false) > commit.SendsPerDay)
                 {
                     return MailResultCode.DailyLimit;
                 }
 
-                object owner = this.IdValue(mail.RecipientId);
+                object owner = this.Database.IdValue(mail.RecipientId);
                 _ = await ExecuteAsync(conn, tx, LockBoxSql, ct, ("@owner", owner)).ConfigureAwait(false);
                 if (await ScalarAsync(conn, tx, CountSql, ct, ("@owner", owner), ("@now", commit.NowUnixMs)).ConfigureAwait(false) >= commit.InboxSize)
                 {
@@ -208,7 +216,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
                     ct,
                     ("@items", Pack([])),
                     ("@id", mail.MailId),
-                    ("@owner", this.IdValue(commit.ActorId)),
+                    ("@owner", this.Database.IdValue(commit.ActorId)),
                     ("@now", commit.NowUnixMs)).ConfigureAwait(false) != 1)
                 {
                     return MailResultCode.MailGone;
@@ -224,7 +232,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
                 return MailResultCode.Invalid;
         }
 
-        await this.WriteCharacterAsync(conn, tx, commit.Character, ct).ConfigureAwait(false);
+        await this.Database.WriteCharactersAsync(conn, tx, [commit.Character], requireRows: true, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return MailResultCode.Ok;
     }
@@ -236,9 +244,9 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
             InsertSql,
             ct,
             ("@id", mail.MailId),
-            ("@sender", this.IdValue(mail.SenderId)),
+            ("@sender", this.Database.IdValue(mail.SenderId)),
             ("@senderName", mail.SenderName),
-            ("@owner", this.IdValue(mail.RecipientId)),
+            ("@owner", this.Database.IdValue(mail.RecipientId)),
             ("@ownerName", mail.RecipientName),
             ("@body", mail.Text),
             ("@gold", mail.Gold),
@@ -290,7 +298,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
 
     private async Task<int> WriteAsync(string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
@@ -299,7 +307,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
 
     private async Task<List<MailRecord>> MailsAsync(string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
     {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
