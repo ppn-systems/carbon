@@ -213,7 +213,8 @@ public sealed class HydrologyCacheTests
     public void StopBackgroundBuilds_WithBuildsQueuedAndRunning_StopsThemAllAndLeavesNoUnobservedException()
     {
         // ADR-045 D10. Every build waits at the gate. The first set all start; the pool is then capped below what is
-        // already running, so the second set waits for a thread when the stop arrives, whoever else is using the pool.
+        // already running, so the second set waits for a thread when the stop arrives. A worker busy elsewhere may still
+        // take one of the second set before that, so what had started is read at the stop.
         int cap = Environment.ProcessorCount;
         int rings = 1;
         while (((2 * rings) + 1) * ((2 * rings) + 1) <= cap)
@@ -239,11 +240,13 @@ public sealed class HydrologyCacheTests
             builds.Should().HaveCount(perSet * 2);
 
             network.StopBackgroundBuilds(TimeSpan.Zero).Should().BeFalse("the running builds are still at the gate");
+            int started = network.Regions.RegionBuilds;
+            started.Should().BeLessThan(perSet * 2, "builds of the second set still wait for a thread");
             _ = ThreadPool.SetMaxThreads(maxWorkers, maxIo);
             terrain.Open();
 
             SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, s_timeout).Should().BeTrue("every build finishes or is skipped");
-            network.Regions.RegionBuilds.Should().Be(perSet, "no build that had not started is started after the stop");
+            network.Regions.RegionBuilds.Should().Be(started, "no build that had not started is started after the stop");
             builds.Should().OnlyContain(build => build.IsFaulted && WasObserved(build), "the network observes each of its builds itself");
             network.StopBackgroundBuilds(s_timeout).Should().BeTrue();
         }
