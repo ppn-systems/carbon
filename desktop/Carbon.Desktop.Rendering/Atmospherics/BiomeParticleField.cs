@@ -30,7 +30,9 @@ internal sealed class BiomeParticleField
     // Of the lights a frame may hold, the share that is asked for, so the cap seldom cuts the far end of the view off.
     private const float LightShare = 0.75f;
 
+    // A flake is white on white ground, a spore green on green.
     private static readonly ColorRgba s_flakeShade = new(0x2C, 0x3C, 0x74);
+    private static readonly ColorRgba s_sporeShade = new(0x10, 0x1C, 0x10);
 
     private int _quads;
     private int _lights;
@@ -179,10 +181,11 @@ internal sealed class BiomeParticleField
                         continue;
                     }
 
-                    if (kind == AmbientParticleKind.Snow)
+                    ColorRgba shade = ShadeOf(kind);
+                    if (shade.A > 0)
                     {
-                        // A flake is white on white ground: a blue-violet cell under it, away from the light, sets it off.
-                        this.Stamp(batch, particle.Position + new Vector2(pixel, pixel), particle.Shape, s_flakeShade with { A = alpha }, pixel);
+                        // A cell under the mote, away from the light, sets it off from ground of its own tone.
+                        this.Stamp(batch, particle.Position + new Vector2(pixel, pixel), particle.Shape, shade with { A = alpha }, pixel);
                     }
 
                     this.Stamp(batch, particle.Position, particle.Shape, particle.Color with { A = alpha }, pixel);
@@ -196,6 +199,14 @@ internal sealed class BiomeParticleField
             }
         }
     }
+
+    private static ColorRgba ShadeOf(AmbientParticleKind kind) => kind switch
+    {
+        AmbientParticleKind.Snow => s_flakeShade,
+        AmbientParticleKind.Spores => s_sporeShade,
+        AmbientParticleKind.None or AmbientParticleKind.Ash or AmbientParticleKind.Embers or AmbientParticleKind.Petals or
+            AmbientParticleKind.Sand or AmbientParticleKind.Leaves or AmbientParticleKind.Pollen or _ => default,
+    };
 
     private void DrawSand(GeometryBatch batch, in ParticleScene scene, float bands, float shown, in Roofs roofs)
     {
