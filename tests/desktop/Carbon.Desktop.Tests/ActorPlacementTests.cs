@@ -19,6 +19,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
@@ -184,12 +185,12 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         float drift = 0f;
         for (int i = 0; i < 6000; i++)
         {
-            drift = SkyCloudRenderer.AdvancePetalDrift(drift, 0.6f, Frame);
+            drift = PetalDrift.Advance(drift, 0.6f, Frame);
         }
 
-        float next = SkyCloudRenderer.AdvancePetalDrift(drift, 1.4f, Frame);
+        float next = PetalDrift.Advance(drift, 1.4f, Frame);
 
-        ((next - drift + 176f) % 176f).Should().BeApproximately(16f * 1.4f * Frame, 0.001f);
+        ((next - drift + PetalDrift.Cell) % PetalDrift.Cell).Should().BeApproximately(16f * 1.4f * Frame, 0.001f);
     }
 
     [Fact]

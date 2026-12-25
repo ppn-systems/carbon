@@ -143,7 +143,7 @@ internal sealed class SocialGuildCreatePage : ISocialPage
             (tag.Length > 0 ? tag : GameText.Get("social.create.tag_preview"), name.Length > 0 ? name : GameText.Get("social.create.preview_placeholder")),
             static k => $"[{k.Tag}] {k.Name}");
         RectangleF bannerRect = new(preview.X, preview.Y + 68f, preview.Width, 28f);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch, fonts.Ui, banner, in bannerRect, preview.Width, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.TitleScale);
 
         string feeLine = fee > 0U

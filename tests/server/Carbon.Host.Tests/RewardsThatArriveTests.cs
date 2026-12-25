@@ -183,7 +183,7 @@ public sealed class RewardsThatArriveTests
                 {
                     for (int i = 0; i < contract.RequiredCount; i++)
                     {
-                        board.Kill(contract.TargetId, accepted.DayNumber);
+                        board.Kill(contract.TargetId);
                     }
                 }
 

@@ -146,8 +146,8 @@ internal sealed class ChatLogPainter
     /// <summary>Draws the labels of an offer's two buttons on the row at <paramref name="rowY"/>.</summary>
     internal void DrawOfferLabels(SpriteBatch spriteBatch, BitmapFont font, in RectangleF log, float rowY)
     {
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.accept"), GetOfferButtonRect(in log, rowY, accept: true, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, OfferScale);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.decline"), GetOfferButtonRect(in log, rowY, accept: false, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, OfferScale);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.accept"), GetOfferButtonRect(in log, rowY, accept: true, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, OfferScale);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.decline"), GetOfferButtonRect(in log, rowY, accept: false, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, OfferScale);
     }
 
     /// <summary>Draws the visible rows and the labels of their offer buttons.</summary>

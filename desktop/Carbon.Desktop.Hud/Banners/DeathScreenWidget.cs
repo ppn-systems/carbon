@@ -102,24 +102,24 @@ internal sealed class DeathScreenWidget
         bool affordable = death.AffordsRevival(diamonds);
         if (titleOpacity > 0f)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, titleFont ?? font, text.Title, new RectangleF(x, y + 12f + titleOffsetY, PanelWidth, 42f), s_title.WithAlphaFactor(titleOpacity), outline.WithAlphaFactor(titleOpacity), 2f);
+            UiText.DrawCenteredText(spriteBatch, titleFont ?? font, text.Title, new RectangleF(x, y + 12f + titleOffsetY, PanelWidth, 42f), s_title.WithAlphaFactor(titleOpacity), outline.WithAlphaFactor(titleOpacity), 2f);
         }
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), UiPalette.TextPrimary, outline, 1f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), affordable ? UiPalette.DiamondText : UiPalette.TextMuted, outline, 0.9f);
+        UiText.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), UiPalette.TextPrimary, outline, 1f);
+        UiText.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), affordable ? UiPalette.DiamondText : UiPalette.TextMuted, outline, 0.9f);
         if (text.LootLine.Length > 0)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.LootLine, new RectangleF(x, y + 114f, PanelWidth, 22f), UiPalette.TextWarm, outline, 0.9f);
+            UiText.DrawCenteredText(spriteBatch, font, text.LootLine, new RectangleF(x, y + 114f, PanelWidth, 22f), UiPalette.TextWarm, outline, 0.9f);
         }
 
         RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), asleep ? UiPalette.TextDisabled : UiPalette.TextPrimary, outline, 0.95f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), asleep ? UiPalette.TextDisabled : UiPalette.TextMuted, outline, 0.8f);
+        UiText.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), asleep ? UiPalette.TextDisabled : UiPalette.TextPrimary, outline, 0.95f);
+        UiText.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), asleep ? UiPalette.TextDisabled : UiPalette.TextMuted, outline, 0.8f);
 
         RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
         ColorRgba reviveTitleColor = affordable && !pending && !asleep ? UiPalette.TextPrimary : UiPalette.TextDisabled;
         ColorRgba reviveCostColor = affordable && !pending && !asleep ? UiPalette.DiamondText : UiPalette.TextDisabled;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
+        UiText.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
+        UiText.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
     }
 
     /// <summary>Gets every line <see cref="DrawText"/> draws for <paramref name="death"/>, in drawing order.</summary>

@@ -625,7 +625,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _players,
             _simulation,
             _chunkWorld,
-            _environment,
             _clock,
             this.TickRate,
             this.TileSize,
@@ -800,7 +799,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, _playerDeeds, _changes,
-            _claims, _partyRewards, _spoils, _petAttention, _tameClaims, _petGrowth, this.WorldId, this.TickRate, _traits.IsArena);
+            _claims, _partyRewards, _spoils, _petAttention, _tameClaims, _petGrowth, this.WorldId, _traits.IsArena);
         _deaths = new Combat.MonsterDeathService(
             _simulation, _players, _actorsByNetworkId, _treasure.TryTakeKilledGuardLocked, _worldBoss.TryTakeKilledLocked,
             _rewards, _traits.IsArena, _rift.OnRiftMonsterKilledLocked, _crypts.OnMonsterDiedLocked);
@@ -1648,9 +1647,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.Achievements?.SetCreative(character.Id, playerState.IsCreative);
             _warfield.AttachWarFighterLocked(playerState);
             _replication.Track(connectionId);
-            _worldBounties.OnPlayerEntered(
-                character.Id,
-                Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, this.TickRate)));
+            _worldBounties.OnPlayerEntered(character.Id);
             _codexSaver.OnPlayerEnteredLocked(playerState.SourceCharacter.Id);
             _codex.SeedEntryStateLocked(playerState, spawnBiome);
             _questService.EnterQuestLocked(playerState);

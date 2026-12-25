@@ -1,24 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Audit round 2, PERF-9: <see cref="NineSliceUiSkin.TruncateToWidth(BitmapFont, string, float, float)"/> no longer builds a string per step.</summary>
+/// <summary>Audit round 2, PERF-9: <see cref="UiText.TruncateToWidth(BitmapFont, string, float, float)"/> no longer builds a string per step.</summary>
 public sealed class TruncateToWidthTests
 {
-    private static readonly BitmapFont s_font = CreateFont();
+    private static readonly BitmapFont s_font = UnevenFont.Create();
 
     [Fact]
     public void TruncateToWidth_ManyTextsAndWidths_MatchesTheStringPerStepAlgorithm()
@@ -30,7 +26,7 @@ public sealed class TruncateToWidthTests
             {
                 foreach (float scale in new[] { 1f, 1.25f })
                 {
-                    NineSliceUiSkin.TruncateToWidth(s_font, text, width, scale).Should().Be(
+                    UiText.TruncateToWidth(s_font, text, width, scale).Should().Be(
                         Reference(s_font, text, width, scale),
                         $"'{text}' at width {width}, scale {scale} must truncate exactly as before");
                 }
@@ -42,10 +38,10 @@ public sealed class TruncateToWidthTests
     public void TruncateToWidth_OverlongLabel_AllocatesOnlyTheResult()
     {
         string text = "Crystal Staff of the Ancient Mage, Tier Five";
-        _ = NineSliceUiSkin.TruncateToWidth(s_font, text, 90f);
+        _ = UiText.TruncateToWidth(s_font, text, 90f);
 
         AllocationWindow open = AllocationProbe.Start();
-        string result = NineSliceUiSkin.TruncateToWidth(s_font, text, 90f);
+        string result = UiText.TruncateToWidth(s_font, text, 90f);
         AllocationResult window = open.Stop(1);
 
         long resultBytes = 22 + (2L * result.Length) + 8;
@@ -76,22 +72,5 @@ public sealed class TruncateToWidthTests
         }
 
         return ellipsis;
-    }
-
-    private static BitmapFont CreateFont()
-    {
-        BitmapFontAtlas atlas = new(Substitute.For<ITexture>());
-        for (char c = ' '; c <= '~'; c++)
-        {
-            // Uneven advances so the cut point varies with the text.
-            float advance = c is 'i' or 'l' or '.' or ',' ? 4f : (c is 'm' or 'w' or 'M' or 'W' ? 13f : 8f + (c % 3));
-            atlas.AddGlyph(new FontGlyph(c, new RectangleF(0f, 0f, advance, 16f), 0f, 0f, advance));
-        }
-
-        // Kerning against the ellipsis, the case where measuring parts separately would differ.
-        atlas.AddKerning('e', '.', -2f);
-        atlas.AddKerning('V', '.', -3f);
-        atlas.AddKerning('A', 'V', -2f);
-        return new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
     }
 }

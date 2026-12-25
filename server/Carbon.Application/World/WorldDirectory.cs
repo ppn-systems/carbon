@@ -137,7 +137,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         {
             Entropy.GameplayEntropy entropy = firstDeps.Entropy ?? Entropy.GameplayEntropy.CreateEphemeral(firstDeps.TickRate);
             BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, firstDeps.Economy?.Items, _sharedSpawning);
-            _sharedBounties = new BountyService(entropy, sharedBountyStore, policy);
+            _sharedBounties = new BountyService(entropy, entropy.BountyKey, sharedBountyStore, policy);
         }
 
         AuthoritativeWorld?[] orderedWorlds = new AuthoritativeWorld?[catalog.All.Count];
@@ -450,7 +450,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
     {
         // The day counter starts again with each run (ADR-077), so the rows of an earlier run would come back when its day
-        // numbers come round: none is kept.
+        // numbers come round: none is kept but the boards that hold a contract, which waits for its hunter.
         if (_sharedBounties is not null)
         {
             await _sharedBounties.Store.DeleteBeforeDayAsync(int.MaxValue, ct).ConfigureAwait(false);

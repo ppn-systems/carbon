@@ -8,7 +8,6 @@ using Carbon.Contracts.Items;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Maps.Biomes;
 using Carbon.Progression.Characters;
 
 namespace Carbon.BalanceSim;
@@ -16,8 +15,8 @@ namespace Carbon.BalanceSim;
 /// <summary>
 /// Daily bounties (ADR-077): the gold of the tier that pays most an hour, from the run's hero of the stage, under the
 /// per-stage cap of <c>economy.json → bounty</c>. The kills
-/// are hunted where the species is weakest; loot of those kills is hunting and not counted. A world day lasts ten
-/// minutes, so the daily turn limit never binds.
+/// are hunted where the species is weakest; loot of those kills is hunting and not counted. A contract waits for its
+/// hunter however long it takes, and a world day lasts ten minutes, so the daily turn limit never binds.
 /// </summary>
 internal static class BountyRewardModel
 {
@@ -101,18 +100,17 @@ internal static class BountyRewardModel
     {
         MonsterDefinition[] all = content.Creatures.Catalog.Definitions.ToArray();
         SpawningConfig spawning = content.Creatures.Spawning;
-        bool Common(MonsterDefinition d) => d is { IsBoss: false, IsElite: false, ArchetypeId: not 0 };
-        bool Cavern(MonsterDefinition d) => d.PreferredBiomes.Contains(BiomeKind.Cavern);
+        static bool Common(MonsterDefinition d) => d is { IsBoss: false, IsElite: false, ArchetypeId: not 0 };
         return tier == BountyTier.Mythril
             ? Mythril(all, spawning)
             : [.. all.Where(d => tier switch
             {
-                BountyTier.Wood => Common(d) && !Cavern(d) && d.MinLevel <= 6,
-                BountyTier.Bronze => Common(d) && !Cavern(d) && d.MinLevel <= 12,
+                BountyTier.Wood => Common(d) && d.MinLevel <= 6,
+                BountyTier.Bronze => Common(d) && d.MinLevel <= 12,
                 BountyTier.Iron => Common(d) && d.MinLevel is >= 6 and <= 20,
                 BountyTier.Silver => Common(d) && d.MinLevel is >= 12 and <= 30,
-                BountyTier.Gold => Common(d) && (Cavern(d) || d.MinLevel >= 18),
-                BountyTier.Platinum => Common(d) && (Cavern(d) || d.MinLevel >= 24),
+                BountyTier.Gold => Common(d) && d.MinLevel >= 18,
+                BountyTier.Platinum => Common(d) && d.MinLevel >= 24,
                 BountyTier.Mythril or BountyTier.Mythic or _ => d.IsBoss,
             })];
     }
