@@ -6,8 +6,8 @@ using Carbon.Desktop.Abstractions.Session;
 namespace Carbon.Desktop.Gameplay.Bounties;
 
 /// <summary>
-/// Asks for the fresh board once when the game day changes (ADR-077 D4: yesterday's contracts are gone), and only when
-/// yesterday's would still be on screen: a contract in the tracker, or the board open.
+/// Asks for the fresh board once when the boards' day changes (ADR-077 D4), and only when yesterday's offers would still
+/// be on screen: the board is open and holds no contract. A board with a contract waits for it.
 /// </summary>
 /// <param name="session">World session.</param>
 /// <param name="delaySeconds">How long to wait, so that players do not all ask at once.</param>
@@ -29,12 +29,12 @@ internal sealed class BountyDayWatch(IWorldSession session, Func<double>? delayS
     /// <param name="now">A monotonic clock in seconds.</param>
     public void Update(bool boardOpen, (int X, int Y) tile, double now)
     {
-        if (_session.AuthoritativeDayNumber is not int day)
+        if (_session.Bounties.ClockDay is not int day)
         {
             return;
         }
 
-        if (_day is int last && day > last && (boardOpen || _session.Bounties.Board.HasActiveContract))
+        if (_day is int last && day > last && boardOpen && !_session.Bounties.Board.HasActiveContract)
         {
             _askAt = now + _delaySeconds();
         }

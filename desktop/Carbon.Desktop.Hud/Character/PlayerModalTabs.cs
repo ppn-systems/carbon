@@ -186,7 +186,7 @@ internal static class PlayerModalTabs
         in PlayerModalLayout layout)
     {
         RectangleF backBtn = GetBackToInventoryButtonRect(in layout);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch,
             uiFont,
             Abstractions.Localization.GameText.Get("character.back_to_inventory"),

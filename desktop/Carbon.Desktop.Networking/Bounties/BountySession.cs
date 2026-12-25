@@ -23,13 +23,21 @@ namespace Carbon.Desktop.Networking.Bounties;
 /// line, before or after the answer, says that a refusal was about room for the money.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class BountySession(PacketOutbox outbox) : SessionFeature, IBountySession
+/// <param name="clock">The day and hour the boards go by.</param>
+internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : SessionFeature, IBountySession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
+    private readonly BountyClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     private Snapshot _snapshot = new(BountyBoardView.Empty);
     private volatile bool _walletFull;
 
     /// <summary>Gets the latest cached daily bounty board snapshot.</summary>
+    public int? ClockDay => _clock.Day;
+
+    /// <inheritdoc/>
+    public float? ClockHour => _clock.Hour;
+
+    /// <inheritdoc/>
     public BountyBoardView Board => Volatile.Read(ref _snapshot).View;
 
     /// <inheritdoc/>

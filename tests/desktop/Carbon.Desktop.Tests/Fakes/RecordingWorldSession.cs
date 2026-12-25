@@ -166,6 +166,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Ca
 
     public int? AuthoritativeDayNumber { get; set; }
 
+    public int? BountyClockDay { get; set; }
+
     public BountyBoardView BountyBoard { get; set; } = BountyBoardView.Empty;
 
     public bool TryPickupLoot(ulong lootNetworkId) => this.Record($"PickUp({lootNetworkId})");
@@ -312,6 +314,10 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Ca
         public bool TryAbandon(byte slotIndex, int tileX = 0, int tileY = 0) => owner.Record($"Abandon({slotIndex})");
 
         public BountyBoardView Board => owner.BountyBoard;
+
+        public int? ClockDay => owner.BountyClockDay;
+
+        public float? ClockHour => null;
 
         public void AskAbandon(byte? slotIndex) => owner.BountyBoard = owner.BountyBoard with { PendingAbandonSlot = slotIndex };
     }

@@ -29,7 +29,7 @@ internal sealed class BuildInspectorStrip
         RectangleF strip = BuildPaletteLayout.GetInspectorRect(in panel);
         if (snapshot.Inspected is not { } piece)
         {
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch, font, GameText.Get("build.palette.pick"), in strip, strip.Width - (Pad * 2f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
             return;
         }
@@ -55,7 +55,7 @@ internal sealed class BuildInspectorStrip
 
         if (hint.Length > 0)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, font, hint, new Vector2(strip.X + Pad, strip.Y + 22f), strip.Width - (Pad * 2f) - needWidth, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         }
     }

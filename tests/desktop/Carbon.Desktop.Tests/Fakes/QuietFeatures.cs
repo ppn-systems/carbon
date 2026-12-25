@@ -101,6 +101,10 @@ internal sealed class QuietFeatures :
 
     BountyBoardView IBountySession.Board => BountyBoardView.Empty;
 
+    int? IBountySession.ClockDay => null;
+
+    float? IBountySession.ClockHour => null;
+
     bool IBountySession.TryQuery(int tileX, int tileY) => false;
 
     bool IBountySession.TryAccept(byte slotIndex, int tileX, int tileY) => false;

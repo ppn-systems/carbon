@@ -213,7 +213,7 @@ internal sealed class PetWindowWidget
     }
 
     private static void Text(SpriteBatch spriteBatch, BitmapFont font, string text, float x, float y, float width, ColorRgba color, float scale = UiMetrics.CaptionScale) =>
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, text, new Vector2(x, y), width, color, UiPalette.TextOutline, scale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, text, new Vector2(x, y), width, color, UiPalette.TextOutline, scale);
 
     // Greedy wrap over spans, so an unchanged paragraph allocates nothing.
     private static void DrawWrapped(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF box, ColorRgba color)
@@ -229,7 +229,7 @@ internal sealed class PetWindowWidget
             }
 
             cut = cut <= 0 ? rest.Length : cut;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, rest[..cut], new Vector2(box.X, y), box.Width, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, rest[..cut], new Vector2(box.X, y), box.Width, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
             rest = rest[cut..].TrimStart(' ');
         }
     }

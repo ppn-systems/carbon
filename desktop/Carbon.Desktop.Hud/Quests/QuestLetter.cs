@@ -96,7 +96,7 @@ internal sealed class QuestLetter
         int version = GameText.Current.Version;
         RectangleF words = QuestWindowLayout.Words(in panel, SpeakerOf(f.World, npcNetworkId) != 0);
         string title = GameText.Get(_titleKey.Get(quest.Id, static id => "quest." + id + ".title"));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(f.SpriteBatch, font, title, new Vector2(words.X, words.Y), words.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
+        UiText.DrawTruncatedOutlinedString(f.SpriteBatch, font, title, new Vector2(words.X, words.Y), words.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
         string text = _text.Get((quest.Id, version), static k => BodyText(k.Id));
         float top = words.Y + MathF.Round(font.LineHeight * UiMetrics.TitleScale) + UiMetrics.Space2;
         f.SpriteBatch.DrawOutlinedString(
@@ -104,7 +104,7 @@ internal sealed class QuestLetter
 
         this.DrawGoal(in f, quest, current, in panel);
         RectangleF caption = QuestWindowLayout.RewardCaption(in panel);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, font, GameText.Get("quest.reward"), new Vector2(caption.X, caption.Y), caption.Width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         RectangleF line = QuestWindowLayout.RewardCells(in panel);
         _reward.DrawText(in f, quest, in line);
@@ -173,7 +173,7 @@ internal sealed class QuestLetter
         float width = f.Font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
         ColorRgba color = progress >= Needed(quest) ? UiPalette.SuccessText : UiPalette.TextPrimary;
         f.SpriteBatch.DrawOutlinedString(f.Font, count, new Vector2(goal.Right - width, goal.Y), color, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, GameText.Get(_goalKey.Get(quest.Id, static id => "quest." + id + ".goal")), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,
             color, UiPalette.TextOutline, UiMetrics.BodyScale);
     }

@@ -68,7 +68,7 @@ public sealed class TargetKindTextTests
     }
 
     private static string Fit(BitmapFont font, string text, Span<char> scratch) =>
-        Ui.Skin.NineSliceUiSkin.TruncateToWidth(font, text, MonsterTargetWidget.KindWidth, scratch, out _, MonsterTargetWidget.KindScale).ToString();
+        Ui.Skin.UiText.TruncateToWidth(font, text, MonsterTargetWidget.KindWidth, scratch, out _, MonsterTargetWidget.KindScale).ToString();
 
     /// <summary>Every art entry and catalog NPC with the key its kind is expected under.</summary>
     private static List<(EntityKind Kind, ushort ArchetypeId, string ArtId, string Key)> Targets()

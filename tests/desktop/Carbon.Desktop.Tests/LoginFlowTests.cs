@@ -249,19 +249,20 @@ public sealed class LoginFlowTests : IDisposable
                 rememberTokens: new SqlRememberTokenStore(new SqliteDatabase(dbFactory)));
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
-            HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
+            HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+            ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
             {
-                WorldSeed = hostOptions.WorldSeed,
-                TileSize = hostOptions.TileSize,
-                Frequency = hostOptions.Frequency,
+                WorldSeed = file.WorldSeed,
+                TileSize = file.TileSize,
+                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            NetworkApplication app = Startup.Build(hostOptions, authService, world, transportRegistry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, authService, world, transportRegistry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, AccountFile = this.AccountFile };

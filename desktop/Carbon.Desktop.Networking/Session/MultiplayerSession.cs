@@ -285,7 +285,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _auction = new AuctionSession(outbox);
         _mail = new MailSession(outbox);
         _chest = new ChestSession(outbox, ActAtTile);
-        _bounties = new BountySession(outbox);
+        _bounties = new BountySession(outbox, new BountyClock(_clock, () => this.IsReady && _connection.IsConnected));
         _chat = new ChatSession(outbox);
         _achievements = new AchievementSession(outbox, _gameData.Achievements);
         _social = new SocialSession(outbox, () => ActHere(PlayerAct.Reach), _achievements.GetTitle);

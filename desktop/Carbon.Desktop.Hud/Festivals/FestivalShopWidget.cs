@@ -137,17 +137,17 @@ internal sealed class FestivalShopWidget
         RectangleF footer = FestivalWindowLayout.Footer(in panel);
         if (festival is null)
         {
-            NineSliceUiSkin.DrawCenteredText(f.SpriteBatch, f.Font, GameText.Get("season.shop.closed"), in footer, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
+            UiText.DrawCenteredText(f.SpriteBatch, f.Font, GameText.Get("season.shop.closed"), in footer, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
             return;
         }
 
         string tokens = _labels.Tokens(f.World.Items, festival, season.Season, held, version);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, tokens, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
         if (season.EndsAtUnixSeconds > 0L)
         {
             string ends = _labels.Ends(season.EndsAtUnixSeconds, version);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 f.SpriteBatch, f.Font, ends, new Vector2(x, panel.Y + UiMetrics.WindowContentTop + 22f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         }
 
@@ -165,7 +165,7 @@ internal sealed class FestivalShopWidget
         }
 
         string foot = GameText.Get(answer ?? "season.shop.keys");
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             f.SpriteBatch, f.Font, foot, in footer, answer is null ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
     }
 }

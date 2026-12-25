@@ -79,11 +79,9 @@ internal sealed class LiveHero : IAsyncDisposable
         AuthService auth = new(accounts, characters, hasher, rememberTokens: tokens, attempts: attempts, hashGate: hashGate);
         SessionTransportRegistry transports = new();
         ushort tcpPort = LiveServer.FreeTcpPort();
-        HostRuntimeOptions options = new()
+        HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+        ListenerSettings listeners = new()
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
             WebSocketPort = 0,
             TcpPort = tcpPort,
             UdpPort = LiveServer.FreeUdpPort(),
@@ -96,9 +94,9 @@ internal sealed class LiveHero : IAsyncDisposable
         creatures.Spawning.PlayerBudget = 0;
         AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
         {
-            WorldSeed = options.WorldSeed,
-            TileSize = options.TileSize,
-            Frequency = options.Frequency,
+            WorldSeed = file.WorldSeed,
+            TileSize = file.TileSize,
+            Frequency = file.Frequency,
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
@@ -110,7 +108,7 @@ internal sealed class LiveHero : IAsyncDisposable
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         PasswordChangeService passwords = new(
             accounts, hasher, tokens, attempts, hashGate, auth.Kicked, transports);
-        NetworkApplication app = Startup.Build(options, auth, world, transports, NullLogger.Instance, gameConfig, passwords: passwords);
+        NetworkApplication app = Startup.Build(listeners, auth, world, transports, NullLogger.Instance, gameConfig, passwords: passwords);
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });

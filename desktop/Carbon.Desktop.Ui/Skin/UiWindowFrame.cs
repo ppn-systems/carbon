@@ -36,7 +36,7 @@ public static class UiWindowFrame
     public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF window, UiButtonState close, float scale = 1f)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        skin.Footprint.Add(in window);
+        skin.Requests.Footprint.Add(in window);
         DrawShadow(spriteBatch, skin, in window);
         skin.DrawFill(spriteBatch, in window, UiPalette.GlassWindow);
         float header = MathF.Round(HeaderHeight * scale);
@@ -70,7 +70,7 @@ public static class UiWindowFrame
 
     /// <summary>Draws the title at <paramref name="left"/> in the header, cut at <paramref name="maxWidth"/>.</summary>
     public static void DrawTitle(SpriteBatch spriteBatch, BitmapFont font, string title, float left, float top, float maxWidth, float scale = 1f) =>
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             title,
@@ -83,7 +83,7 @@ public static class UiWindowFrame
     /// <summary>Draws a confirm dialog's panel in the geometry pass, with the same shadow, edge and ember line as a window.</summary>
     /// <param name="batch">The begun geometry batch.</param>
     /// <param name="box">The dialog's panel.</param>
-    /// <param name="softShadows">Whether it casts a shadow (<see cref="NineSliceUiSkin.SoftShadows"/>).</param>
+    /// <param name="softShadows">Whether it casts a shadow (<see cref="UiPassRequests.SoftShadows"/>).</param>
     public static void DrawDialog(GeometryBatch batch, in RectangleF box, bool softShadows)
     {
         ArgumentNullException.ThrowIfNull(batch);
@@ -127,7 +127,7 @@ public static class UiWindowFrame
 
     private static void DrawShadow(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF panel)
     {
-        if (!skin.SoftShadows)
+        if (!skin.Requests.SoftShadows)
         {
             return;
         }

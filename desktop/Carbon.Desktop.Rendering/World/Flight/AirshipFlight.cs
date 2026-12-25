@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
 
@@ -15,7 +16,7 @@ internal sealed class AirshipFlight : IDisposable
     private readonly FlightScene _scene = new();
     private readonly FlightPassenger _passenger = new();
     private FlightStage? _stage;
-    private (FlightPalette Palette, MoonPhase Moon, bool LampsLit)? _light;
+    private (SkyPalette Palette, MoonPhase Moon, bool LampsLit)? _light;
     private float _remaining;
 
     /// <summary>Draws the frame with <paramref name="remainingSeconds"/> left; no batch may be open.</summary>
@@ -23,7 +24,7 @@ internal sealed class AirshipFlight : IDisposable
     {
         FlightSettings settings = request.Settings;
         FlightMoment moment = FlightTimeline.At(remainingSeconds, ascending, in settings);
-        (FlightPalette palette, MoonPhase moon, bool lampsLit) = this.Light(in request, remainingSeconds);
+        (SkyPalette palette, MoonPhase moon, bool lampsLit) = this.Light(in request, remainingSeconds);
         FlightView view = new(CellGrid.For(request.Window.Width, request.Window.Height), palette, moon, lampsLit);
         _passenger.Read(request.World, request.Art);
 
@@ -43,7 +44,7 @@ internal sealed class AirshipFlight : IDisposable
 
     // A film keeps the light it began with: a change of hour or weather would repaint every still with the bank open.
     // More time left than the frame before is another flight.
-    private (FlightPalette Palette, MoonPhase Moon, bool LampsLit) Light(in FlightRequest request, float remainingSeconds)
+    private (SkyPalette Palette, MoonPhase Moon, bool LampsLit) Light(in FlightRequest request, float remainingSeconds)
     {
         if (remainingSeconds > _remaining)
         {
@@ -52,7 +53,7 @@ internal sealed class AirshipFlight : IDisposable
 
         _remaining = remainingSeconds;
         return _light ??= (
-            FlightPalette.For(request.Hour, request.Night, request.Rain),
+            SkyPalette.For(request.Hour, request.Night, request.Rain),
             request.World.AuthoritativeMoonPhase ?? MoonPhase.FullMoon,
             LampRule.Lit(request.Night));
     }

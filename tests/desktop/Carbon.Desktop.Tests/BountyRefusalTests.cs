@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Social;
@@ -24,7 +25,7 @@ public sealed class BountyRefusalTests
     [InlineData(OpStatus.Forbidden, BountyRefusal.NotPossible)]
     public void OnStatus_ARefusalWithContracts_ShowsItUntilTheNextGoodAnswer(OpStatus status, BountyRefusal shown)
     {
-        BountySession session = new(Outbox.Offline);
+        BountySession session = new(Outbox.Offline, new BountyClock(new ServerClock(), static () => false));
 
         Apply(session, status, 1);
 
@@ -39,7 +40,7 @@ public sealed class BountyRefusalTests
     [Fact]
     public void OnStatus_ARefusalWithoutContracts_KeepsTheBoardAndSaysWhy()
     {
-        BountySession session = new(Outbox.Offline);
+        BountySession session = new(Outbox.Offline, new BountyClock(new ServerClock(), static () => false));
         Apply(session, OpStatus.Ok, slots: 1);
 
         Apply(session, OpStatus.NotFound, slots: 0);
@@ -53,7 +54,7 @@ public sealed class BountyRefusalTests
     [InlineData(false)]
     public void WalletFull_BeforeOrAfterTheAnswer_SaysThereIsNoRoom(bool noticeFirst)
     {
-        BountySession session = new(Outbox.Offline);
+        BountySession session = new(Outbox.Offline, new BountyClock(new ServerClock(), static () => false));
         using SystemNotice notice = new() { Kind = SystemNoticeKind.WalletFull, Args = ["gold", "20"] };
 
         if (noticeFirst)
