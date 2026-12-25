@@ -157,7 +157,6 @@ internal sealed class EnchantStrikeHooks
         DeterministicRandom rng = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.EnchantHit, tick, attacker.Session.PlayerNetworkId, targetNetworkId);
         if (rng.NextFloat() < bleed * 0.01f)
         {
-            _ = statuses.Attach(target);
             _ = statuses.Apply(target, definition, attacker.Entity, StatusSource.Skill, 0);
         }
     }

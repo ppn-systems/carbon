@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat;
-using Carbon.Combat.Statuses;
 using Carbon.Maps.War;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -31,13 +30,7 @@ internal sealed class WarBodies(
     }
 
     /// <summary>Ends every effect on a fighter.</summary>
-    public void ClearEffects(PlayerState state)
-    {
-        if (statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer buffer))
-        {
-            buffer.Clear();
-        }
-    }
+    public void ClearEffects(PlayerState state) => statusEffects.Clear(state.Entity);
 
     /// <summary>Ends on <paramref name="other"/> what <paramref name="caster"/> cast.</summary>
     public void StripCast(PlayerState other, PlayerState caster)

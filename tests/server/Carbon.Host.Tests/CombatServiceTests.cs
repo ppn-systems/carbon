@@ -72,10 +72,10 @@ public sealed class CombatServiceTests
     {
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
-        StatusEffectCatalog catalog = StatusEffectCatalog.LoadShippedDefaults();
+        StatusEffectCatalog catalog = StatusEffectLoader.ShippedDefaults();
         catalog.TryGetByKey("weakness", out StatusEffectDefinition weakness).Should().BeTrue();
         _ = h.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(h.Player.Entity, static () => new StatusEffectBuffer())
-            .ApplyOrRefresh(StatusEffectCatalog.CreateActive(weakness, 30, Entity.Null, StatusSource.Monster, 106, level: 2));
+            .ApplyOrRefresh(new StatusApplication(weakness, Entity.Null, StatusSource.Monster, 106, Level: 2).ToEffect(30, 0f));
 
         _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
 
