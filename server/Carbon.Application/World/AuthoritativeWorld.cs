@@ -554,12 +554,31 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Succeeded = command => _acts.TellCommand(in command),
         };
-        _treasure = new Treasure.TreasureService(
-            _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _tables, _entropy, _outbound,
-            _groundLoot, _commerce, _partyShare, _treasureLedger, _logger, this.WorldId, this.WorldKind, this.TileSize, this.TickRate,
-            this.Frequency, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds);
+        Treasure.HuntingGround huntingGround = new(this.WorldKind, this.WorldId, this.TileSize);
+        Treasure.TreasureStatuses treasureStatuses = new(_outbound, _tables);
+        Treasure.TreasureRolls treasureRolls = new(_entropy, _clock);
+        _treasureGuards = new Treasure.TreasureGuards(_simulation, _actorsByNetworkId);
+        _hunts = new Treasure.RunningHunts(_treasureGuards, treasureStatuses, _treasureLedger, huntingGround, treasureRolls);
+        _huntFlush = new Treasure.HuntFlush(_gate, _treasureLedger, _logger);
+        _huntLoads = new Treasure.HuntLoads(_gate, _players, _treasureLedger, _hunts, treasureStatuses, huntingGround, _logger);
+        _mapStudy = new Treasure.MapStudy(
+            _players, _bagLocks, _tables, new Treasure.SiteSearches(_chunkWorld, _creatures, treasureRolls, _clock, this.Frequency, this.TickRate),
+            new Treasure.UsedMaps(_outbound, _changes), _hunts, treasureStatuses);
+        _mapUse = new Treasure.MapUse(huntingGround, _tables, _simulation, _bagLocks, _hunts, _mapStudy, treasureStatuses);
+        Treasure.TreasureDig dig = new(
+            _simulation, _bagLocks, _clock,
+            new Treasure.GuardRaising(_simulation, _creatures, _creatureCatalog, treasureRolls, _treasureGuards, huntingGround),
+            treasureStatuses, huntingGround, this.TickRate);
+        _treasureRequests = new Treasure.TreasureRequests(_gate, _players, _simulation, _tables, _hunts, dig);
+        Treasure.TreasurePrize prize = new(_treasureLedger, _bagLocks, _playerDeeds, _huntFlush);
+        _huntStep = new Treasure.HuntStep(
+            _players, _simulation, _tables, _hunts, dig,
+            new Treasure.GuardWatch(_simulation, _treasureGuards, prize, treasureStatuses, huntingGround, _clock, this.TickRate));
+        Treasure.TreasureLoot treasureLoot = new(_groundLoot, _tables, _clock, this.TickRate);
+        _prizeDrop = new Treasure.PrizeDrop(_treasureLedger, _tables, treasureRolls, _players, treasureLoot, huntingGround, treasureStatuses);
+        _mapSources = new Treasure.MapSources(_tables, treasureRolls, _commerce, _partyShare, _creatures, treasureLoot, huntingGround);
         _crypts = new CavernCryptCoordinator(
-            _treasure,
+            _mapSources,
             _chunkWorld,
             _players,
             _chat,
@@ -636,15 +655,22 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _playerDeeds, _power, _notices, _chat, _area, new WorldBoss.BossKindCredit(_codex, _worldBounties));
         _weather = new Weather.WeatherService(
             _weatherRules, _players, _simulation, _chunkWorld, _environment, _statusEffects, _combat, _actorsByNetworkId, _entropy,
-            _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, WorldLayers.Player | WorldLayers.Monster, _clock, _area, _worldBoss, _treasure);
-        _fishing = new Fishing.FishingService(
-            _gate, _players, _simulation, _chunkWorld, _environment, _tables, _entropy, _outbound, _groundLoot,
-            _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, _clock, _changes, _bagLocks, _playerDeeds,
-            _wear, _treasure);
+            _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, WorldLayers.Player | WorldLayers.Monster, _clock, _area, _worldBoss, _treasureGuards);
+        Fishing.FishingStatuses fishingStatuses = new(_outbound);
+        Fishing.FishingRolls fishingRolls = new(_entropy, _clock);
+        _fishingLines = new Fishing.FishingLines(_players, _simulation, _tables, _bagLocks, _clock, fishingStatuses, this.TickRate);
+        _cast = new Fishing.FishingCast(
+            _gate, _players, _tables, _fishingLines, new Fishing.CastTarget(_chunkWorld, _combat, this.TileSize),
+            new Fishing.BiteWait(fishingRolls, _chunkWorld, _weather, _weatherRules?.RainFishingWaitMultiplier ?? 1f, this.TileSize, this.TickRate));
+        Fishing.FishLanding landing = new(
+            new Fishing.BitingFish(fishingRolls, _tables, _environment, _chunkWorld, _clock, this.TickRate),
+            new Fishing.CatchBag(_codex, _groundLoot, _tables, _outbound, _changes, _clock, this.TickRate),
+            _playerDeeds, _mapSources, _wear, _fishingLines);
+        _reel = new Fishing.FishingReel(_gate, _players, _tables, _fishingLines, landing, _clock, this.TickRate);
         _survival = new Needs.SurvivalService(
             _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, consumables,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
-            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishing, _vehicles);
+            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishingLines, _vehicles);
 
         _revival = new Death.PlayerRevival(_simulation, _chunkWorld, this.WorldKind, _survival, _changes);
         // Farming (ADR-103): a world without fields has no parts of it, and still answers a build.
@@ -670,7 +696,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 new Farming.HeldItems(_tables),
                 new Farming.FieldPlots(_chunkWorld, builtPlots, farmBook),
                 work,
-                new Farming.WateringCanFill(farmRules, _fishing, _tables, handBag));
+                new Farming.WateringCanFill(farmRules, _chunkWorld, _tables, handBag));
             _fields = new Farming.FarmFields(
                 hand,
                 builtPlots,
@@ -739,7 +765,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Doors = _shutdownDoors,
         };
-        _spawnedRules = new Monsters.SpawnedMonsterRules(_baseDefence, _treasure, _chat);
+        _spawnedRules = new Monsters.SpawnedMonsterRules(_baseDefence, _treasureGuards, _chat);
         _monsterSpawns = new Monsters.MonsterSpawnService(
             _simulation, _actorsByNetworkId, _creatures, _creatureCatalog, _chunkWorld, _statusEffects, _progressionService, _entropy,
             _outbound, _area, _tables, _ids, _clock, _worldBoss, _spawnedRules, _traits.IsArena, this.TileSize, WorldLayers.Monster, WorldLayers.Player);
@@ -781,7 +807,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _petGrowth = new Pets.PetGrowth(creatureContent.Pets, _changes);
         _petTaming = new Pets.PetTaming(
             creatureContent.Pets,
-            new Pets.TameSearch(_simulation, _actorsByNetworkId, livingMonsters, _treasure, _combat, _partyShare, this.TileSize, WorldLayers.Monster),
+            new Pets.TameSearch(_simulation, _actorsByNetworkId, livingMonsters, _treasureGuards, _combat, _partyShare, this.TileSize, WorldLayers.Monster),
             petBag, _simulation, _actorsByNetworkId, _entropy, _clock, _playerDeeds, _changes, _traits.IsArena);
         Pets.PetDistraction petDistraction = new(_simulation, livingMonsters, _worldBoss, _clock, this.TickRate);
         Pets.PetTraits petTraits = new(
@@ -813,14 +839,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, _clock, _combat, _warfield, _survival, _mounts);
         duelBouts.Set(_bouts);
 
-        _claims = new Combat.KillClaims(_worldBoss, _treasure);
-        _spoils = new Combat.KillSpoils(_treasure, _seasons);
+        _claims = new Combat.KillClaims(_worldBoss, _treasureGuards);
+        _spoils = new Combat.KillSpoils(_mapSources, _seasons);
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, _playerDeeds, _changes,
             _claims, _partyRewards, _spoils, _petAttention, _tameClaims, _petGrowth, this.WorldId, _traits.IsArena);
         _deaths = new Combat.MonsterDeathService(
-            _simulation, _players, _actorsByNetworkId, _treasure.TryTakeKilledGuardLocked, _worldBoss.TryTakeKilledLocked,
+            _simulation, _players, _actorsByNetworkId, _treasureGuards.TryTakeKilledLocked, _worldBoss.TryTakeKilledLocked,
             _rewards, _traits.IsArena, _rift.OnRiftMonsterKilledLocked, _crypts.OnMonsterDiedLocked);
         deaths.Set(_deaths);
         _pulses = new StatusEffects.MonsterPulses(_worldBoss, _rewards, _deaths);
@@ -858,7 +884,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _inventory, _updates, _outbound, _progressionService, _changes);
         _bag = new Inventory.InventoryCommandService(
             _gate, _players, _simulation, _inventory, _updates, _outbound, _tables, _progressionService, _changes,
-            _chunkWorld, _codex, _power, _playerDeeds, _fishing, this.TileSize, _traits.IsArena, _chests);
+            _chunkWorld, _codex, _power, _playerDeeds, _fishingLines, this.TileSize, _traits.IsArena, _chests);
         _enhancement = new Inventory.ForgeEnhancementService(
             _gate, _players, _simulation, _inventory, _updates, _outbound, _tables, _progressionService, _changes,
             _power, _playerDeeds);
@@ -897,7 +923,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, _clock);
         PlayerActionContext actionContext = new(
             _changes, _persistence, _survival, _protection, _boats, _mounts, _tables, _building, _fastTravel, _baseDefence,
-            _progressionService, _simulation, _updates, _combat, _petTaming, _treasure, _codex, _bouts, _skillStatuses);
+            _progressionService, _simulation, _updates, _combat, _petTaming, _mapUse, _codex, _bouts, _skillStatuses);
         _actions = new PlayerActionService(
             _simulation,
             this.TickRate,
@@ -940,7 +966,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ConnectionRelease release = new(_furnaces, _chests, _replication, _chunkWorld);
         _departure = new PlayerDepartureService(
             _players, _playerTrade, _duels, _record,
-            new DepartureCleanup(_warfield, _treasure, _worldBounties, _codexSaver, _petSpawner), release, _simulation);
+            new DepartureCleanup(_warfield, _mapStudy, _hunts, _worldBounties, _codexSaver, _petSpawner), release, _simulation);
         _linger = new LingerService(
             _players, new LingerExit(_departure, _playerTrade, _duels, _survival, _simulation, release, _chunkWorld),
             !_traits.IsArena && !_traits.IsWar, this.TickRate, _clock);
@@ -971,7 +997,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new PlayerGreeting(_worldBounties, _codexSaver, _codex, _questService, _shrines),
             _changes);
         PlayerWelcome welcome = new(
-            _environment, _clock, _night, _outboundSink, _codexLoader, _treasure,
+            _environment, _clock, _night, _outboundSink, _codexLoader, _huntLoads,
             new EntryAnnouncement(_progressionService, () => this.LifecycleObserver, this.WorldId));
         LingerRefresh refresh = new(
             exploration, _commerce, _questService, _shrines, new LookChange(looks, _tables, _progressionService, _changes));
@@ -1051,7 +1077,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Bouts = _bouts,
             Oxygen = _oxygen,
             MonsterSpawns = _monsterSpawns,
-            Treasure = _treasure,
+            MapStudy = _mapStudy,
+            Hunts = _huntStep,
+            Prizes = _prizeDrop,
             BaseDefence = _baseDefence,
             WorldBoss = _worldBoss,
             Projectiles = _projectiles,
@@ -1063,7 +1091,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Siege = _siege,
             Blows = _blows,
             Despawns = despawns,
-            Fishing = _fishing,
+            Fishing = _fishingLines,
             Tower = _tower,
             Rift = _rift,
             RiftPayouts = riftPayouts,
@@ -1607,7 +1635,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 {
                     state.KnowsWorld = true;
                     _seasons.ShowLocked(state, _clock.CurrentTick);
-                    _treasure.ShowLocked(state);
+                    _hunts.ShowLocked(state);
                 }
             }
         }
@@ -1926,7 +1954,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _owed.HoldTransfer(transferredRecord);
         }
 
-        await _treasure.FlushTreasureAsync(ct).ConfigureAwait(false);
+        await _huntFlush.FlushAsync(ct).ConfigureAwait(false);
         await _rift.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
         await _saves.SaveTransferredAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);

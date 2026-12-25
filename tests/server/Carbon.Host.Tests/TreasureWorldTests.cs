@@ -334,7 +334,7 @@ public sealed class TreasureWorldTests
 
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         Fixture restarted = new(store: f.Store, character: saved);
-        await restarted.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+        await restarted.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
         restarted.Step(1);
 
         restarted.Hunt!.Record.Should().Be(record);
@@ -360,7 +360,7 @@ public sealed class TreasureWorldTests
         InMemoryTreasureHuntStore disk = new();
         await disk.UpsertAsync((await store.LoadAsync(f.CharacterId).ConfigureAwait(true))!).ConfigureAwait(true);
         Fixture restarted = new(store: disk, character: saved);
-        await restarted.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+        await restarted.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
         await restarted.RaiseGuardsAsync(startHunt: false).ConfigureAwait(true);
         await restarted.WinAsync().ConfigureAwait(true);
 
@@ -588,7 +588,7 @@ public sealed class TreasureWorldTests
         f.Statuses.Clear();
 
         f.World.TryEnterWorld(Conn, saved!).Status.Should().Be(OpStatus.Ok);
-        await f.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+        await f.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
         f.Step(10); // the entry is still on its way: a save, or a reply not written yet
         f.Statuses.Should().BeEmpty();
 
@@ -750,7 +750,7 @@ public sealed class TreasureWorldTests
 
         public List<(ulong ConnectionId, TreasureEvent Event, byte Tier, int CentreX, int CentreY, ushort Radius)> Statuses => this.Sink.TreasureStatuses;
 
-        public TreasureHunt? Hunt => this.World.Treasure.FindHunt(this.CharacterId);
+        public TreasureHunt? Hunt => this.World.Hunts.Find(this.CharacterId);
 
         public PlayerState Hero
         {
@@ -794,13 +794,13 @@ public sealed class TreasureWorldTests
         {
             this.Step(2 * TickRate); // the item cooldown of an earlier use
             this.UseMap();
-            await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+            await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
             this.Step((2 * TickRate) + 1);
 
             // A spot somebody built on starts the search again.
             for (int i = 0; i < 2 && this.Hunt is null; i++)
             {
-                await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+                await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
                 this.Step(1);
             }
 
@@ -901,7 +901,7 @@ public sealed class TreasureWorldTests
             CharacterRecord newest = this.World.TryGetPendingCharacterSnapshot(character.Id, out CharacterRecord? waiting) ? waiting! : character;
             this.World.TryEnterWorld(Conn, newest).Status.Should().Be(OpStatus.Ok);
             this.World.RefreshPlayerVisibility(Conn);
-            await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
+            await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
             this.Step(1);
         }
 

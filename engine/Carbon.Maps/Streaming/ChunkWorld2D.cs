@@ -479,6 +479,13 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     public WaterDepthTier GetWaterTierAt(Vector2 worldPosition) =>
         _waterQueries.GetWaterTierAt(worldPosition);
 
+    /// <summary>Gets the depth tier of a tile: <see cref="WaterDepthTier.Dry"/> on land, bridges and piers.</summary>
+    /// <param name="tileX">Tile column.</param>
+    /// <param name="tileY">Tile row.</param>
+    /// <returns>The tier.</returns>
+    public WaterDepthTier GetWaterTierAt(int tileX, int tileY) =>
+        _waterQueries.GetWaterTierAt(tileX, tileY);
+
     /// <summary>Gets how a player moves at a position: walking, wading, swimming or diving (ADR-032 D10).</summary>
     /// <param name="worldPosition">Position in world units.</param>
     /// <returns>The swim state.</returns>

@@ -14,6 +14,7 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -62,7 +63,7 @@ internal sealed class SurvivalService
     private readonly ICharacterChanges _characters;
     private readonly PlayerDeeds _deeds;
     private readonly CombatService _hits;
-    private readonly FishingService _casts;
+    private readonly FishingLines _casts;
     private readonly PlayerVehicles _vehicles;
 
     public SurvivalService(
@@ -84,7 +85,7 @@ internal sealed class SurvivalService
         ICharacterChanges characters,
         PlayerDeeds deeds,
         CombatService hits,
-        FishingService casts,
+        FishingLines casts,
         PlayerVehicles vehicles)
     {
         _gate = gate;
@@ -330,7 +331,7 @@ internal sealed class SurvivalService
     public void InterruptMealOnDamageLocked(PlayerState victim)
     {
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Damaged);
-        _casts.CancelCastLocked(victim);
+        _casts.EndLocked(victim, FishingPhase.Cancelled);
         this.WakeLocked(victim);
     }
 

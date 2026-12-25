@@ -20,7 +20,7 @@ internal sealed class PlayerWelcome(
     NightState night,
     IWorldOutboundSink sink,
     CodexLoader codex,
-    TreasureService treasure,
+    HuntLoads hunts,
     EntryAnnouncement announcement)
 {
     /// <summary>What the sky was when the player entered.</summary>
@@ -35,7 +35,7 @@ internal sealed class PlayerWelcome(
         WorldEnvironmentSnapshot snapshot = sky.Snapshot;
         sink.SendWorldEnvironment(connectionId, in snapshot);
         codex.StartHydration(state);
-        treasure.StartTreasureLoad(connectionId, state);
+        hunts.StartLoad(connectionId, state);
         announcement.Announce(connectionId, name, outcome.Power, sky.IsNight, sky.IsBloodMoon);
     }
 }

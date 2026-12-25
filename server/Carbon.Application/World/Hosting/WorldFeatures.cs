@@ -124,7 +124,11 @@ internal sealed class WorldFeatures
 
     public required MonsterSpawnService MonsterSpawns { get; init; }
 
-    public required TreasureService Treasure { get; init; }
+    public required MapStudy MapStudy { get; init; }
+
+    public required HuntStep Hunts { get; init; }
+
+    public required PrizeDrop Prizes { get; init; }
 
     public required BaseDefenceService BaseDefence { get; init; }
 
@@ -148,7 +152,7 @@ internal sealed class WorldFeatures
 
     public required DespawnStep Despawns { get; init; }
 
-    public required FishingService Fishing { get; init; }
+    public required FishingLines Fishing { get; init; }
 
     public required TowerService Tower { get; init; }
 

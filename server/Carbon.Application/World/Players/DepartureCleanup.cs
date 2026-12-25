@@ -11,7 +11,8 @@ namespace Carbon.Application.World.Players;
 /// <summary>What the features of a world let go of once a leaving player's record is taken. Call under the world lock.</summary>
 internal sealed class DepartureCleanup(
     WarfieldService warfield,
-    TreasureService treasure,
+    MapStudy maps,
+    RunningHunts hunts,
     WorldBountyCoordinator bounties,
     CodexSaver codexSaver,
     PetSpawner pets)
@@ -21,7 +22,8 @@ internal sealed class DepartureCleanup(
     {
         // After the snapshot: it must hold the values from before the war (ADR-097).
         warfield.War?.Fighters.RemoveLocked(state);
-        treasure.LeaveTreasureLocked(state.SourceCharacter.Id);
+        maps.ForgetLocked(state.SourceCharacter.Id);
+        hunts.LeaveLocked(state.SourceCharacter.Id);
         bounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         codexSaver.OnPlayerRemovedLocked(state);
         pets.RemoveLocked(state);
