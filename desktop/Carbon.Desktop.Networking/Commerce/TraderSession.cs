@@ -181,6 +181,9 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
     {
         TradeBatchReply answer;
+
+        // The shop may be closed before the answer comes; its refusal still names what it takes.
+        bool usesDiamonds = this.ActiveTrader?.UsesDiamonds ?? false;
         try
         {
             RequestOptions options = RequestOptions.Default.WithTimeout(4000).WithEncrypt(session.State.EncryptionEnabled).WithFailOnDirective(true);
@@ -201,7 +204,7 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
         _replies.Enqueue(answer);
         if (!answer.IsOk)
         {
-            _notify(answer.Status == OpStatus.RateLimited ? GameText.Get(RequestRejections.TooFastKey) : TradeBasket.DescribeFailure(answer));
+            _notify(answer.Status == OpStatus.RateLimited ? GameText.Get(RequestRejections.TooFastKey) : TradeBasket.DescribeFailure(answer, usesDiamonds));
         }
     }
 }

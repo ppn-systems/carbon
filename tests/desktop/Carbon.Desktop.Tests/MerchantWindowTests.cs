@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -105,6 +106,21 @@ public sealed class MerchantWindowTests
         TradeView view = new(TradeModalLayout.For(1280, 720, 1, 0), trader, basket, 49L, null, false);
 
         TradeSide.Buying(in view).Notice(view.Balance).Text.Should().Be(GameText.Get("trade_basket.not_enough_gold"));
+    }
+
+    [Fact]
+    public void TooLittle_OfAMerchantThatTakesDiamonds_NamesDiamondsInWindowNoticeAndRefusal()
+    {
+        TradeBasket basket = new();
+        TraderView trader = Goods(1, price: 50) with { UsesDiamonds = true };
+        basket.AddFromStock(0, trader, 1).Should().BeTrue();
+        TradeView view = new(TradeModalLayout.For(1280, 720, 1, 0), trader, basket, 49L, null, false);
+        string diamonds = GameText.Get("trade_basket.not_enough_diamonds");
+
+        TradeSide.Buying(in view).Notice(view.Balance).Text.Should().Be(diamonds);
+        TradeBasket.DescribeTooLittle(trader.UsesDiamonds).Should().Be(diamonds);
+        TradeBatchReply refused = new(trader.TraderNetworkId, TradeBatchKind.Buy, OpStatus.Invalid, TradeBatchError.NotEnoughGold, 0);
+        TradeBasket.DescribeFailure(refused, trader.UsesDiamonds).Should().Be(diamonds).And.NotBe(GameText.Get("trade_basket.not_enough_gold"));
     }
 
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
