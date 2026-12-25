@@ -1,0 +1,138 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Simulation.Clock;
+
+namespace Carbon.Application.World.Hosting;
+
+/// <summary>
+/// The order of one tick, written once: the steps under the world lock, then those that send what the tick staged. A new
+/// feature that ticks adds one line at its place. Built once per world, so a tick allocates nothing for it.
+/// </summary>
+internal sealed class WorldTickOrder
+{
+    private const float SpoilageStepSeconds = 1f;
+
+    private readonly WorldStep[] _locked;
+    private readonly WorldStep[] _unlocked;
+
+    /// <summary>Initializes the two lists over the parts of one world.</summary>
+    public WorldTickOrder(WorldFeatures world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        float dt = 1f / world.TickRate;
+        ulong Tick() => world.Clock.CurrentTick;
+        bool IsNewSecond() => (Tick() % world.TickRate) == 0UL;
+
+        _locked =
+        [
+            new("clock", world.Clock.Advance),
+            new("bounds", world.Bounds.KeepPlayersInsideLocked),
+            new("move-inputs", world.MoveInputs.DrainLocked),
+            // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
+            new("commands", () => world.CommandExecutor.Drain(world.Commands)),
+            new("trade", world.Trade.DrainLocked),
+            new("wandering-trader", () => { if (IsNewSecond()) { world.Wanderer.UpdateLocked(Tick()); } }),
+            new("seasons", () => { if (IsNewSecond()) { world.Seasons.UpdateLocked(Tick()); } }),
+            new("wheel-spins", world.LuckyWheel.DrainSpinsLocked),
+            new("furnace-commands", world.Furnaces.DrainLocked),
+            new("furnaces", () => world.Furnaces.TickLocked(Tick())),
+            new("chest-commands", world.Chests.DrainLocked),
+            new("chests", () => world.Chests.TickLocked(Tick())),
+            new("guild-vault-commits", world.GuildVault.Commits.DrainLocked),
+            new("auction-commits", world.Auction.Commits.DrainLocked),
+            new("mail-commits", world.Mail.Commits.DrainLocked),
+            new("player-trade-commands", world.PlayerTrade.DrainLocked),
+            new("player-trade", world.PlayerTrade.TickLocked),
+            new("duel-commands", world.Duels.DrainLocked),
+            new("duels", world.Duels.TickLocked),
+            // The war is attached after the world is built.
+            new("war-commands", () => world.Warfield.War?.Inbox.DrainLocked()),
+            new("war", () => world.Warfield.War?.Round.TickLocked()),
+            new("chat-nearby", world.Chat.DrainNearbyLookupsLocked),
+            new("chat-fees", world.Chat.DrainFeeChargesLocked),
+            new("admin", world.Admin.DrainLocked),
+            new("player-preparation", () => world.Preparation.StepLocked(dt)),
+            new("lunar-events", world.LunarEvents.StepLocked),
+            new("weather", world.Weather.StepWeatherLocked),
+            new("night", world.Night.StepLocked),
+            new("rain", world.Weather.ExtinguishInRainLocked),
+            new("monster-watch", world.MonsterWatch.StepLocked),
+            new("villager-rest", world.VillagerRest.RestUnloaded),
+            new("simulation", () => world.Simulation.Tick(new FixedTickArgs(Tick(), dt, Tick() * dt))),
+            new("status-pulses", world.StatusPulses.ProcessStatusPulsesLocked),
+            new("survival-events", () => world.Survival.ProcessSurvivalEventsLocked(world.Death, world.Bouts)),
+            new("oxygen", () => world.Oxygen.Step(world.Players, dt)),
+            new("food-spoilage", () => { if (IsNewSecond()) { world.Survival.AdvanceFoodSpoilageLocked(SpoilageStepSeconds); } }),
+            new("monster-attack-utilities", world.MonsterSpawns.ProcessAttackUtilities),
+            new("treasure", world.Treasure.StepTreasureLocked),
+            new("base-defence", world.BaseDefence.StepDefenceLocked),
+            new("world-boss", world.WorldBoss.StepLocked),
+            new("spawned-monsters", world.MonsterSpawns.BindSpawned),
+            new("monster-attack-phases", world.MonsterSpawns.QueueAttackPhases),
+            new("projectiles", () => world.Projectiles.Step(world.ProjectileImpacts)),
+            new("player-attacks", world.PlayerAttacks.StepLocked),
+            new("pets", () => world.Pets.StepLocked(dt)),
+            new("building-jobs", () => world.Building.StepJobs(dt)),
+            new("auto-doors", world.Doors.StepAutoDoorsLocked),
+            new("siege", world.Siege.Step),
+            new("lightning", () => world.Weather.StepLightningLocked(world.Blows)),
+            new("despawns", world.Despawns.StepLocked),
+            new("fishing", world.Fishing.StepLocked),
+            new("harvest-saves", () => world.HarvestSaves?.Step()),
+            new("tower", world.Tower.StepTowerLocked),
+            new("rift", world.Rift.StepRiftLocked),
+            new("rift-payouts", () => world.RiftPayouts.StepLocked(Tick())),
+            new("prop-regrowth", world.PropRegrowth.StepLocked),
+            new("player-observation", world.Observation.StepLocked),
+            // After the observation, which regenerates health.
+            new("shrines", world.Shrines.StepLocked),
+            new("linger", world.Linger.StepLocked),
+            new("clear-dirty", world.Replication.ClearDirtyFlags),
+            new("swap-outbound", () =>
+            {
+                world.Outbound.Swap();
+                world.Power.SwapLocked();
+                world.FastTravel.SwapLocked();
+                world.LifecycleEvents.SwapBuffers();
+                world.Arenas.SwapLocked();
+            }),
+        ];
+
+        _unlocked =
+        [
+            new("outbound", () => world.Outbound.Dispatch(world.OutboundSink)),
+            new("chat-invitations", () => world.Invitations.Send(world.Notices.Service)),
+            new("guild-war", world.Warfield.DispatchGuildWar),
+            new("world-boss", world.WorldBoss.Dispatch),
+            new("level-changes", () => world.Power.DispatchLevelChanges(world.Presence())),
+            new("fast-travel", world.FastTravel.Dispatch),
+            new("arenas", world.ArenaDispatch.Dispatch),
+            new("lifecycle-events", () => world.LifecycleEvents.DrainAndDispatch(world.LifecycleObserver())),
+        ];
+    }
+
+    /// <summary>Gets the steps that run under the world lock, in order.</summary>
+    public ReadOnlySpan<WorldStep> Locked => _locked;
+
+    /// <summary>Gets the steps that run after the lock is released, in order.</summary>
+    public ReadOnlySpan<WorldStep> Unlocked => _unlocked;
+
+    /// <summary>Runs the steps under the lock. The caller holds it.</summary>
+    public void RunLocked()
+    {
+        for (int i = 0; i < _locked.Length; i++)
+        {
+            _locked[i].Run();
+        }
+    }
+
+    /// <summary>Runs the steps that send. The caller does not hold the lock.</summary>
+    public void RunUnlocked()
+    {
+        for (int i = 0; i < _unlocked.Length; i++)
+        {
+            _unlocked[i].Run();
+        }
+    }
+}

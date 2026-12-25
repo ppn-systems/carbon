@@ -223,15 +223,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly PlayerRegistry _players = new();
 
-    private readonly WorldBounds _bounds;
-    private readonly HealthRegeneration _healthRegeneration;
-    private readonly CavernHazardStep _cavernHazards;
-    private readonly DespawnStep _despawns;
-    private readonly PlayerPreparationStep _preparation;
-    private readonly PlayerObservationStep _observation;
-    private readonly Weather.LunarEventStep _lunarEvents;
     private readonly Weather.NightState _night;
-    private readonly Monsters.MonsterWatch _monsterWatch;
 
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
 
@@ -285,9 +277,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly WorldLifecycleEventBuffer _lifecycleEvents = new();
 
     private readonly PlayerMoveInputs _moveInputs;
-    private readonly PlayerAttackStep _playerAttacks;
-    private readonly Rift.RiftPayoutStep _riftPayoutStep;
-    private readonly Arenas.ArenaDispatch _arenaDispatch;
+    private readonly Hosting.WorldTickOrder _tick;
 
     /// <summary>Gets or sets optional domain lifecycle observer raised outside the world lock (ADR-069).</summary>
     public IWorldLifecycleObserver? LifecycleObserver { get; set; }
@@ -949,33 +939,110 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _tables, _enchantHooks, archetypeByMonsterId, _needs, _players, _progressionService, _statusEffects, _monsterHits,
             _stamina, _chunkWorld, _propRegrowth, _codexMetadata, _creatureCatalog);
         _worldBoss.PrepareSites();
-        _bounds = new WorldBounds(_players, _simulation, this.TileSize);
-        _lunarEvents = new Weather.LunarEventStep(
-            _environment, _clock, this.TickRate, this.WorldKind == WorldKind.Overworld, _creatures, _entropy,
-            new Weather.EnvironmentBroadcast(_players, _outbound));
+        _moveInputs = new PlayerMoveInputs(_players);
         _night = new Weather.NightState(
             _environment, _clock, this.TickRate, _creatures, _lifecycleEvents, this.WorldId, () => this.LifecycleObserver is not null);
-        _moveInputs = new PlayerMoveInputs(_players);
-        _playerAttacks = new PlayerAttackStep(_players, _statusEffects, _actions);
-        _riftPayoutStep = new Rift.RiftPayoutStep(_traits, _riftPayouts, _players, _bagLocks, _changes, _chat, _outbound);
-        _arenaDispatch = new Arenas.ArenaDispatch(_arenas, _towerBests, _rift);
-        _despawns = new DespawnStep(_simulation, _groundLoot, _actorsByNetworkId, _projectiles);
-        _monsterWatch = new Monsters.MonsterWatch(_creatures, _replication, this.TileSize, _players, _simulation);
-        _healthRegeneration = new HealthRegeneration(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
-        _observation = new PlayerObservationStep(
+        _tick = new Hosting.WorldTickOrder(this.ComposeTick());
+    }
+
+    // The parts that only tick are made here; the rest the constructor already holds.
+    private Hosting.WorldFeatures ComposeTick()
+    {
+        WorldBounds bounds = new(_players, _simulation, this.TileSize);
+        Weather.LunarEventStep lunarEvents = new(
+            _environment, _clock, this.TickRate, this.WorldKind == WorldKind.Overworld, _creatures, _entropy,
+            new Weather.EnvironmentBroadcast(_players, _outbound));
+        PlayerAttackStep playerAttacks = new(_players, _statusEffects, _actions);
+        Rift.RiftPayoutStep riftPayouts = new(_traits, _riftPayouts, _players, _bagLocks, _changes, _chat, _outbound);
+        Arenas.ArenaDispatch arenaDispatch = new(_arenas, _towerBests, _rift);
+        DespawnStep despawns = new(_simulation, _groundLoot, _actorsByNetworkId, _projectiles);
+        Monsters.MonsterWatch monsterWatch = new(_creatures, _replication, this.TileSize, _players, _simulation);
+        HealthRegeneration regeneration = new(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
+        PlayerObservationStep observation = new(
             _players, _simulation,
             new PlayerExploration(_traits, _chunkWorld, _codex, _questService, _population, this.TileSize),
             new PlayerReport(_clock, _replication, _updates, _statusPulses, _oxygen, _stamina, _gear),
-            _healthRegeneration, _lootPickup,
+            regeneration, _lootPickup,
             new Progression.SkillTrainingPulse(_progressionService, _time, _clock, this.TickRate));
-        _cavernHazards = new CavernHazardStep(
+        CavernHazardStep cavernHazards = new(
             _traits, _clock, this.TileSize, _chunkWorld, _simulation,
             new CavernHazardStrike(_duels, _simulation, _survival, _statusEffects, _combat, _death, _clock));
-        _preparation = new PlayerPreparationStep(
+        PlayerPreparationStep preparation = new(
             _players, _protection, _gear,
             new PlayerMovementStep(_simulation, _statusEffects, _survival, _boats, _mounts, _stamina, _needs),
             new PlayerRecovery(_enchanting, _simulation, _survival),
-            _cavernHazards, new QueuedPickupStep(_lootPickup, _acts, _simulation));
+            cavernHazards, new QueuedPickupStep(_lootPickup, _acts, _simulation));
+
+        return new Hosting.WorldFeatures
+        {
+            Clock = _clock,
+            Outbound = _outbound,
+            OutboundSink = _outboundSink,
+            Players = _players,
+            Simulation = _simulation,
+            Bounds = bounds,
+            MoveInputs = _moveInputs,
+            Commands = _commands,
+            CommandExecutor = _commandExecutor,
+            Trade = _trade,
+            Wanderer = _wanderer,
+            Seasons = _seasons,
+            LuckyWheel = _luckyWheel,
+            Furnaces = _furnaces,
+            Chests = _chests,
+            GuildVault = _guildVault,
+            Auction = _auction,
+            Mail = _mail,
+            PlayerTrade = _playerTrade,
+            Duels = _duels,
+            Warfield = _warfield,
+            Chat = _chat,
+            Admin = _admin,
+            Preparation = preparation,
+            LunarEvents = lunarEvents,
+            Weather = _weather,
+            Night = _night,
+            MonsterWatch = monsterWatch,
+            VillagerRest = _villagerRest,
+            StatusPulses = _statusPulses,
+            Survival = _survival,
+            Death = _death,
+            Bouts = _bouts,
+            Oxygen = _oxygen,
+            MonsterSpawns = _monsterSpawns,
+            Treasure = _treasure,
+            BaseDefence = _baseDefence,
+            WorldBoss = _worldBoss,
+            Projectiles = _projectiles,
+            ProjectileImpacts = _projectileImpacts,
+            PlayerAttacks = playerAttacks,
+            Pets = _petStep,
+            Building = _building,
+            Doors = _doors,
+            Siege = _siege,
+            Blows = _blows,
+            Despawns = despawns,
+            Fishing = _fishing,
+            Tower = _tower,
+            Rift = _rift,
+            RiftPayouts = riftPayouts,
+            PropRegrowth = _propRegrowth,
+            Observation = observation,
+            Shrines = _shrines,
+            Linger = _linger,
+            Replication = _replication,
+            Power = _power,
+            FastTravel = _fastTravel,
+            LifecycleEvents = _lifecycleEvents,
+            Arenas = _arenas,
+            ArenaDispatch = arenaDispatch,
+            Invitations = _invitations,
+            Notices = _notices,
+            TickRate = this.TickRate,
+            HarvestSaves = _fields?.Pace,
+            Presence = () => this.Presence,
+            LifecycleObserver = () => this.LifecycleObserver,
+        };
     }
 
     /// <summary>Gets the world zone identifier (ADR-050).</summary>
@@ -1310,6 +1377,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 return _persistence.PendingCount;
             }
         }
+    }
+
+    /// <summary>Test seam: the order of this world's tick.</summary>
+    internal Hosting.WorldTickOrder TickOrder => _tick;
+
+    /// <inheritdoc/>
+    public void StepFixedTick()
+    {
+        lock (_gate)
+        {
+            _tick.RunLocked();
+        }
+
+        _tick.RunUnlocked();
     }
 
     /// <inheritdoc/>

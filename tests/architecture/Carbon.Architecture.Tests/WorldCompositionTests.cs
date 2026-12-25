@@ -26,7 +26,6 @@ public sealed class WorldCompositionTests
     [
         "AuthoritativeWorld.cs",
         "AuthoritativeWorld.Features.cs",
-        "AuthoritativeWorld.TickAndAoi.cs",
     ];
 
     /// <summary>

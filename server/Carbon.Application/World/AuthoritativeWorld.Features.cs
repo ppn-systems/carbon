@@ -180,8 +180,6 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly MountService _mounts;
 
-    private const float SpoilageStepSeconds = 1f;
-
     private readonly SurvivalService _survival;
 
     private readonly PlayerDeathService _death;
@@ -733,20 +731,6 @@ public sealed partial class AuthoritativeWorld :
             characters.UnionWith(_owed.Ids);
             return _flusher.CountUnsavedChunksLocked();
         }
-    }
-
-    // Dispatch: what the tick staged goes out, outside the world lock.
-
-    private void DispatchPendingTickOutputs()
-    {
-        _outbound.Dispatch(_outboundSink);
-        _invitations.Send(this.Notices);
-        _warfield.DispatchGuildWar();
-        _worldBoss.Dispatch();
-        _power.DispatchLevelChanges(this.Presence);
-        _fastTravel.Dispatch();
-        _arenaDispatch.Dispatch();
-        _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
     }
 
     // Pets.
