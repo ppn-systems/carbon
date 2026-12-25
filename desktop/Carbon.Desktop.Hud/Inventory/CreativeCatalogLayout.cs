@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
@@ -17,9 +19,8 @@ internal static class CreativeCatalogLayout
 {
     internal const float BaseRightGutter = 64f; // 8px gap + 56px scrollbar/destroy column
     internal const float BaseGutterGap = 8f;
-    internal const float BaseSlotSize = InventoryModalLayout.BaseSlotSize; // 56f
-    internal const float BaseSlotGap = InventoryModalLayout.BaseSlotGap; // 5f
-    internal const float BaseIconSize = InventoryModalLayout.BaseBagIconSize; // 44f
+    internal const float BaseSlotSize = ItemCell.Large;
+    internal const float BaseSlotGap = ItemCell.Gap;
     internal const float BaseTabSize = 44f;
     internal const float BaseTabGap = 4f;
     internal const float BaseTabProtrude = 38f;
@@ -56,14 +57,8 @@ internal static class CreativeCatalogLayout
 
     internal static RectangleF GetClearSearchRect(in PlayerModalLayout layout)
     {
-        float s = layout.Scale;
         RectangleF search = GetSearchBoxRect(in layout);
-        float size = MathF.Round(20f * s);
-        return new RectangleF(
-            search.Right - size - MathF.Round(4f * s),
-            search.Y + MathF.Floor((search.Height - size) * 0.5f),
-            size,
-            size);
+        return UiTextField.ClearRect(in search);
     }
 
     internal static RectangleF GetGridSlotRect(in PlayerModalLayout layout, int index)
@@ -88,32 +83,13 @@ internal static class CreativeCatalogLayout
         return new RectangleF(first.X, first.Y, track.Right - first.X, track.Height);
     }
 
+    /// <summary>Gets the scroll bar's track, in the middle of the gutter beside the grid.</summary>
     internal static RectangleF GetScrollbarTrackRect(in PlayerModalLayout layout)
     {
-        float s = layout.Scale;
         RectangleF first = GetGridSlotRect(in layout, 0);
         RectangleF last = GetGridSlotRect(in layout, CreativeCatalogState.VisibleSlots - 1);
-        float gutterX = layout.ContentX + layout.ContentW + MathF.Round(BaseGutterGap * s);
-        float slotSize = MathF.Round(BaseSlotSize * s);
-        float trackW = MathF.Round(22f * s);
-        float x = gutterX + MathF.Floor((slotSize - trackW) * 0.5f);
-        return new RectangleF(x, first.Y, trackW, last.Bottom - first.Y);
-    }
-
-    internal static RectangleF GetScrollbarThumbRect(in PlayerModalLayout layout, int scrollRow, int totalRows, int maxScroll)
-    {
-        float s = layout.Scale;
-        RectangleF track = GetScrollbarTrackRect(in layout);
-        if (maxScroll <= 0 || totalRows <= CreativeCatalogState.GridRows)
-        {
-            return track;
-        }
-
-        float frac = Math.Clamp((float)CreativeCatalogState.GridRows / totalRows, 0.14f, 1f);
-        float thumbH = MathF.Max(MathF.Round(26f * s), MathF.Round(track.Height * frac));
-        float scrollFrac = Math.Clamp((float)scrollRow / maxScroll, 0f, 1f);
-        float thumbY = track.Y + MathF.Round((track.Height - thumbH) * scrollFrac);
-        return new RectangleF(track.X + MathF.Round(2f * s), thumbY, track.Width - MathF.Round(4f * s), thumbH);
+        float x = layout.ContentX + layout.ContentW + BaseGutterGap + MathF.Floor((BaseSlotSize - UiScrollBar.Width) * 0.5f);
+        return new RectangleF(x, first.Y, UiScrollBar.Width, last.Bottom - first.Y);
     }
 
     internal static RectangleF GetHotbarDividerRect(in PlayerModalLayout layout)
@@ -122,7 +98,7 @@ internal static class CreativeCatalogLayout
         RectangleF hotbar0 = InventoryModalLayout.GetSlotRect(in layout, 0);
         float y = hotbar0.Y - MathF.Round(8f * s);
         float fullW = layout.ContentW + MathF.Round(BaseRightGutter * s);
-        return new RectangleF(layout.ContentX, y, fullW, MathF.Max(2f, MathF.Round(2f * s)));
+        return new RectangleF(layout.ContentX, y, fullW, 1f);
     }
 
     internal static RectangleF GetDestroySlotRect(in PlayerModalLayout layout)

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,7 +9,6 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Containers;
 using Carbon.Items.Rift;
 using Carbon.Testing;
@@ -105,9 +105,9 @@ public sealed class MaterialSourceTests
     {
         SyncedItemCatalog items = new();
         uint ore = Id(items, "iron_ore");
-        List<ItemTooltipLine> lines = [];
+        List<UiTextLine> lines = [];
 
-        ItemTooltipBuilder.Build(items, new ItemSlot(ore, 1), 0, 1, lines);
+        CardText.Build(items, new ItemSlot(ore, 1), 0, lines);
 
         lines.Select(static l => l.Text).Should().Contain(ItemSources.Line("iron_ore"));
     }

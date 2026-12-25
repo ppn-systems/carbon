@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -24,8 +23,8 @@ internal static class ItemSetTooltipLines
     /// <param name="itemId">Hovered item.</param>
     /// <param name="slotIndex">Inventory slot of the hovered item.</param>
     /// <param name="inventory">The local player's slots; empty when unknown.</param>
-    /// <param name="output">Tooltip lines.</param>
-    public static void Append(ItemRules rules, uint itemId, int slotIndex, ReadOnlySpan<ItemSlot> inventory, List<ItemTooltipLine> output)
+    /// <param name="output">The card.</param>
+    public static void Append(ItemRules rules, uint itemId, int slotIndex, ReadOnlySpan<ItemSlot> inventory, ItemCardContent output)
     {
         Span<uint> worn = stackalloc uint[PlayerInventoryLayout.ArmorSlotCount];
         CopyWorn(inventory, worn);
@@ -33,15 +32,14 @@ internal static class ItemSetTooltipLines
         if (set is not null)
         {
             int pieces = Count(set, worn);
-            output.Add(new ItemTooltipLine(
+            output.Text(
                 GameText.Format("item_set.header", new TextArg("name", SetName(set)), new TextArg("worn", pieces), new TextArg("total", set.ItemIds.Length)),
-                UiPalette.TextWarm));
+                UiPalette.TextWarm);
             foreach (ItemSetThreshold threshold in set.Thresholds)
             {
-                output.Add(new ItemTooltipLine(
+                output.Note(
                     GameText.Format("item_set.threshold", new TextArg("pieces", threshold.Pieces), new TextArg("bonus", Describe(threshold))),
-                    pieces >= threshold.Pieces ? UiPalette.SuccessText : UiPalette.TextMuted,
-                    GameFontRole.Numeric));
+                    pieces >= threshold.Pieces ? UiPalette.SuccessText : UiPalette.TextMuted);
             }
         }
 
@@ -82,7 +80,7 @@ internal static class ItemSetTooltipLines
         }
     }
 
-    private static void AppendChanges(ItemSetDefinition? set, ReadOnlySpan<uint> worn, ReadOnlySpan<uint> after, List<ItemTooltipLine> output)
+    private static void AppendChanges(ItemSetDefinition? set, ReadOnlySpan<uint> worn, ReadOnlySpan<uint> after, ItemCardContent output)
     {
         if (set is null)
         {
@@ -100,13 +98,13 @@ internal static class ItemSetTooltipLines
                 continue;
             }
 
-            output.Add(new ItemTooltipLine(
+            output.Note(
                 GameText.Format(
                     has ? "item_set.gain" : "item_set.lose",
                     new TextArg("set", SetName(set)),
                     new TextArg("pieces", threshold.Pieces),
                     new TextArg("bonus", Describe(threshold))),
-                has ? UiPalette.SuccessText : UiPalette.DangerBorder));
+                has ? UiPalette.SuccessText : UiPalette.DangerBorder);
         }
     }
 

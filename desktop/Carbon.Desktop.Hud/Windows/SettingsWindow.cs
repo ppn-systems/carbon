@@ -23,12 +23,15 @@ public sealed class SettingsWindow : HudWindow
     private readonly SettingsModalWidget _widget;
     private readonly ModPackIconCache _modIcons;
 
-    internal SettingsWindow(HudSurface surface, SettingsModalWidget widget, ModPackIconCache modIcons)
+    internal SettingsWindow(HudSurface surface, ModPackIconCache modIcons)
     {
         _surface = surface;
-        _widget = widget;
+        _widget = new SettingsModalWidget { AccountForm = surface.State.AccountForm };
         _modIcons = modIcons;
     }
+
+    /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
+    internal SettingsModalWidget Widget => _widget;
 
     internal override HudModalKind Kind => HudModalKind.Settings;
 

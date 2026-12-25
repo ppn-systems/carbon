@@ -40,6 +40,7 @@ internal sealed class Bot : IAsyncDisposable
     private readonly int _reconnectSeconds;
     private readonly BotTally _tally;
     private readonly SignInPacer _pacer;
+    private JoinGate? _gate;
     private readonly Random _random;
     private readonly List<HudNotice> _notices = [];
     private readonly List<ChatLine> _chat = [];
@@ -57,7 +58,7 @@ internal sealed class Bot : IAsyncDisposable
     /// <summary>Sign in rather than register: the account exists, or the last registration may have gone through.</summary>
     private bool _login;
 
-    public Bot(int index, string name, string host, ushort port, string directory, int reconnectSeconds, BotTally tally, SignInPacer pacer)
+    public Bot(int index, string name, string host, ushort port, string directory, int reconnectSeconds, BotTally tally, SignInPacer pacer, JoinGate? gate = null)
     {
         _index = index;
         _name = name;
@@ -67,6 +68,7 @@ internal sealed class Bot : IAsyncDisposable
         _reconnectSeconds = reconnectSeconds;
         _tally = tally;
         _pacer = pacer;
+        _gate = gate;
         _random = new Random(index);
     }
 
@@ -208,11 +210,12 @@ internal sealed class Bot : IAsyncDisposable
         string step = "sign-in";
         bool failed = false;
         using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(s_joinDeadline);
         CancellationToken limit = deadline.Token;
         try
         {
-            await _pacer.WaitAsync(limit).ConfigureAwait(false);
+            // The queue for a turn is the tool's own, so the join's time starts after it.
+            await _pacer.WaitAsync(ct).ConfigureAwait(false);
+            deadline.CancelAfter(s_joinDeadline);
             AuthenticationOutcome signIn = _login
                 ? await session.LoginAsync(_host, _port, _name, Password, limit).WaitAsync(limit).ConfigureAwait(false)
                 : await session.RegisterAsync(_host, _port, _name, Password, limit).WaitAsync(limit).ConfigureAwait(false);
@@ -255,6 +258,15 @@ internal sealed class Bot : IAsyncDisposable
                 }
             }
 
+            if (_gate is { } together)
+            {
+                // Only the first entry is held, and the wait for the others is not this join's time.
+                _gate = null;
+                deadline.CancelAfter(Timeout.InfiniteTimeSpan);
+                await together.Arrive().WaitAsync(ct).ConfigureAwait(false);
+                deadline.CancelAfter(s_joinDeadline);
+            }
+
             step = "enter world";
             (bool inWorld, string refusal) = await session.EnterWorldAsync(roster[0].CharacterId, ct: limit).WaitAsync(limit).ConfigureAwait(false);
             if (!inWorld)
@@ -287,6 +299,9 @@ internal sealed class Bot : IAsyncDisposable
         }
         finally
         {
+            // A first join that ended before the gate must not keep the others waiting.
+            _ = _gate?.Arrive();
+            _gate = null;
             if (session is not null)
             {
                 _reconnectIn = 5d;

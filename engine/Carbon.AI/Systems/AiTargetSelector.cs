@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.AI.Steering;
 using Carbon.AI.Threat;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -15,47 +16,28 @@ namespace Carbon.AI.Systems;
 /// </summary>
 internal sealed class AiTargetSelector
 {
-    private readonly AiNavigationSteerer _steerer;
+    private readonly AiSight _sight;
 
-    public AiTargetSelector(AiNavigationSteerer steerer) => _steerer = steerer;
+    public AiTargetSelector(AiSight sight) => _sight = sight;
 
-    public Entity SelectTarget(
-        WorldSimulation world,
-        EntityRegistry entities,
-        EntityAttachmentStore<ThreatTable> threatStore,
-        Entity aiEntity,
-        Vector2 origin,
-        in AiBrainComponent brain,
-        in AiTacticsComponent tactics,
-        in AiActorTerrain terrain,
-        float aggroMultiplier,
-        ulong tick,
-        Span<Entity> scratch)
+    /// <summary>Whom an actor with nobody to fight takes on: whom it holds something against, else whoever it sees.</summary>
+    public Entity SelectTarget(in AiStepContext context, in AiBrainComponent brain)
     {
-        Entity threatTarget = SelectThreatTarget(entities, threatStore, aiEntity, Entity.Null, in tactics, tick);
+        Entity threatTarget = this.SelectThreatTarget(in context, Entity.Null);
         if (threatTarget.IsValid)
         {
             return threatTarget;
         }
 
-        return this.FindClosestTarget(world, aiEntity, origin, brain.AggroRadius * aggroMultiplier, brain.TargetLayerMask, in terrain, scratch);
+        float aggroRadius = brain.AggroRadius * (context.AggroMultiplier * context.DetectionScale);
+        return this.FindClosestTarget(context.World, context.Entity, context.Position, aggroRadius, brain.TargetLayerMask, in context.Terrain, context.AggroScratch);
     }
 
-    public static Entity SelectThreatTarget(
-        EntityRegistry entities,
-        EntityAttachmentStore<ThreatTable> threatStore,
-        Entity aiEntity,
-        Entity current,
-        in AiTacticsComponent tactics,
-        ulong tick)
-    {
-        if (threatStore.TryGet(aiEntity, out ThreatTable? threats))
-        {
-            return threats.SelectTarget(entities, current, tactics.ThreatSwitchMargin, tick);
-        }
-
-        return Entity.Null;
-    }
+    /// <summary>Whom the actor's threat table picks over <paramref name="current"/>.</summary>
+    public Entity SelectThreatTarget(in AiStepContext context, Entity current) =>
+        context.Entities.GetAttachmentStore<ThreatTable>().TryGet(context.Entity, out ThreatTable? threats)
+            ? threats.SelectTarget(context.Entities, current, context.Tactics.ThreatSwitchMargin, context.TickIndex)
+            : Entity.Null;
 
     public static bool IsValidLivingTarget(EntityRegistry entities, Entity target) =>
         target.IsValid &&
@@ -94,7 +76,7 @@ internal sealed class AiTargetSelector
 
             Vector2 candidatePos = world.Entities.GetTransform(candidate).Position;
             float dSq = Vector2.DistanceSquared(origin, candidatePos);
-            if (dSq < bestDistSq && _steerer.HasLineOfSight(world, in terrain, origin, candidatePos))
+            if (dSq < bestDistSq && _sight.HasLineOfSight(world, in terrain, origin, candidatePos))
             {
                 bestDistSq = dSq;
                 best = candidate;

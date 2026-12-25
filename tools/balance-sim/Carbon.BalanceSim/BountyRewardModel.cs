@@ -120,7 +120,7 @@ internal static class BountyRewardModel
     private static MonsterDefinition[] Mythril(MonsterDefinition[] all, SpawningConfig spawning)
     {
         const int Level = 35;
-        MonsterDefinition[] bosses = [.. all.Where(d => d.IsBoss && d.MaxLevel >= Level && spawning.LandBossLairs.Any(l => l.Monster == d.Id && l.LairChance > 0f))];
-        return bosses.Length > 0 ? bosses : [.. all.Where(d => d.IsElite && d.MaxLevel >= Level)];
+        MonsterDefinition[] bosses = [.. all.Where(d => d.IsBoss && d.ReachesLevel(Level) && spawning.LandBossLairs.Any(l => l.Monster == d.Id && l.LairChance > 0f))];
+        return bosses.Length > 0 ? bosses : [.. all.Where(d => d.IsElite && d.ReachesLevel(Level))];
     }
 }

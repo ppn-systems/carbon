@@ -93,7 +93,9 @@ public sealed class MonsterSpawnerTests(ITestOutputHelper output)
     public void Update_LonePlayerByDay_MeetsADensityNearTheCellSpawners()
     {
         // Measured on the cell spawner ADR-118 replaced, on flat plains by day: 69 monsters within 1,792 units of a
-        // standing player, and 6.8 in the 1,664-unit view of one walking. The new spawner stays within 25 % of both.
+        // standing player, and 6.8 in the 1,664-unit view of one walking. The new spawner stays within 25 % of the first.
+        // The walk leads from level 17 to level 48, and the 6.8 was measured while the plains were empty above level 35;
+        // with a species at every level (ADR-080) the same walk sees 9.4, and stays within 25 % of that.
         SpawnRun standing = new(seed: 1UL);
         _ = standing.AddPlayer(Frontier);
         standing.Step(9000);
@@ -115,7 +117,7 @@ public sealed class MonsterSpawnerTests(ITestOutputHelper output)
         }
 
         standing.CountWithin(Frontier, 1792f).Should().BeInRange(52, 86);
-        ((double)seen / Seconds).Should().BeInRange(5.1, 8.5);
+        ((double)seen / Seconds).Should().BeInRange(7.1, 11.8);
     }
 
     [Fact]

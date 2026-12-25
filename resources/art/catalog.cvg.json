@@ -387,13 +387,6 @@
       "file": "npcs/village_guard.cvg.json"
     },
     {
-      "archetypeId": 202,
-      "id": "harbour_master",
-      "title": "Harbour Master",
-      "accentColor": "#38BDF8",
-      "file": "npcs/harbour_master.cvg.json"
-    },
-    {
       "archetypeId": 203,
       "id": "shrine_keeper",
       "title": "Shrine Keeper",
@@ -483,6 +476,13 @@
       "title": "Elder",
       "accentColor": "#FBBF24",
       "file": "npcs/elder.cvg.json"
+    },
+    {
+      "archetypeId": 216,
+      "id": "festival_keeper",
+      "title": "Festival Keeper",
+      "accentColor": "#BC4C52",
+      "file": "npcs/festival_keeper.cvg.json"
     }
   ],
   "items": [

@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class GuildVaultWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly ItemCard _card = new();
+    private readonly ItemCardPopup _card = new();
 
     internal GuildVaultWindow(HudSurface surface) => _surface = surface;
 
@@ -29,14 +29,12 @@ public sealed class GuildVaultWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedGuildVault is GuildVaultContents vault)
         {
-            GuildVaultModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, vault, state.GuildVaultView, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.TransitionAlpha, state.PointerDown);
+            GuildVaultModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.Art, f.ScreenProj, f.World, vault, state.GuildVaultView, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.TransitionAlpha, state.PointerDown, f.AnimTime, f.Quality);
             GuildVaultViewState view = state.GuildVaultView;
             if (!view.ShowLog && view.DragBagSlot < 0 && view.DragVaultSlot < 0 && f.Mouse is { } mouse &&
                 GuildVaultModalWidget.TryGetHovered(mouse, vault, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
-                (float ox, float oy) = GuildVaultLayout.Origin(f.ViewportWidth, f.ViewportHeight);
-                RectangleF window = new(ox, oy, GuildVaultLayout.PanelW, GuildVaultLayout.PanelH);
-                _card.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, in item, in anchor, in window, f.ViewportWidth, f.ViewportHeight, bagSlot);
+                _card.Render(in f, in item, in anchor, bagSlot);
             }
         }
     }

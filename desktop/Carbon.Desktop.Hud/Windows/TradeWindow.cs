@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;
@@ -8,6 +7,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Items.Containers;
 using Carbon.Graphics.Batching.Common;
@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class TradeWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly ItemCard _card = new(showValue: false);
+    private readonly ItemCardPopup _card = new(showValue: false);
     private readonly TradeModalWidget _widget = new();
 
     internal TradeWindow(HudSurface surface) => _surface = surface;
@@ -30,13 +30,11 @@ public sealed class TradeWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedTrader is TraderView trader)
         {
-            _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.World, trader, state.TradeBasket, state.TradeDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.TradeStockScrollOffset, f.TransitionAlpha, state.PointerDown);
+            _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.World, trader, state.TradeBasket, state.TradeDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.TradeStockScrollOffset, f.TransitionAlpha, state.PointerDown, f.AnimTime, f.Quality);
             if (state.TradeDragSlot < 0 && f.Mouse is { } mouse &&
                 TradeModalWidget.TryGetHovered(mouse, trader, f.World, f.ViewportWidth, f.ViewportHeight, state.TradeStockScrollOffset, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
-                (float ox, float oy) = TradeModalLayout.Origin(f.ViewportWidth, f.ViewportHeight);
-                RectangleF window = new(ox, oy, TradeModalLayout.PanelW, TradeModalLayout.PanelH);
-                _card.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, in item, in anchor, in window, f.ViewportWidth, f.ViewportHeight, bagSlot);
+                _card.Render(in f, in item, in anchor, bagSlot);
             }
         }
     }
@@ -50,6 +48,16 @@ public sealed class TradeWindow : HudWindow
     {
         int maxScroll = Math.Max(0, totalItems - TradeModalLayout.MaxStockRows);
         _surface.State.TradeStockScrollOffset = Math.Clamp(_surface.State.TradeStockScrollOffset + delta, 0, maxScroll);
+    }
+
+    internal override bool HandleWheel(in HudPointer p, int notches)
+    {
+        if (_surface.State.Trader is { } trader)
+        {
+            this.ScrollTradeStock(notches, trader.ItemIds.Length);
+        }
+
+        return true;
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
