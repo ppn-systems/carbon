@@ -59,7 +59,7 @@ internal sealed class ToastFeedWidget
     internal int Count => _queue.Toasts.Count;
 
     /// <summary>Gets the line toast <paramref name="index"/> shows, with its repeat count.</summary>
-    internal string DisplayText(int index) => _queue.Toasts[index].Display;
+    internal string DisplayText(int index) => _queue.Toasts[index].Wrapped.Replace('\u00A0', ' ');
 
     /// <summary>Gets the lines of toast <paramref name="index"/> as arranged; the second is empty for one line.</summary>
     internal (string First, string Second) Lines(int index) =>
@@ -67,9 +67,6 @@ internal sealed class ToastFeedWidget
 
     /// <summary>Gets the seconds toast <paramref name="index"/> has left.</summary>
     internal float RemainingSeconds(int index) => _queue.Toasts[index].RemainingSeconds;
-
-    /// <summary>Gets how long a toast with <paramref name="message"/> stays: longer lines and warnings stay longer.</summary>
-    internal static float LifetimeFor(string message, NoticeTone tone) => ToastQueue.LifetimeFor(message, tone);
 
     /// <summary>Gets the colour of the left bar and glyph of a toast of <paramref name="tone"/>.</summary>
     internal static ColorRgba EdgeFor(NoticeTone tone) => tone switch

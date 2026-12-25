@@ -26,7 +26,7 @@ public sealed class ToastFeedTests
 
         toasts.Count.Should().Be(1, "a repeat bumps the toast on screen instead of stacking copies");
         toasts.DisplayText(0).Should().Be("Not enough Stamina! ×3");
-        toasts.RemainingSeconds(0).Should().Be(ToastFeedWidget.LifetimeFor("Not enough Stamina!", NoticeTone.Warning), "a repeat restarts the time");
+        toasts.RemainingSeconds(0).Should().Be(ToastQueue.LifetimeFor("Not enough Stamina!", NoticeTone.Warning), "a repeat restarts the time");
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class ToastFeedTests
 
         toasts.Count.Should().Be(ToastFeedWidget.MaxToasts);
         toasts.DisplayText(0).Should().Be("Your bag is full");
-        toasts.RemainingSeconds(0).Should().Be(ToastFeedWidget.LifetimeFor("Your bag is full", tone));
+        toasts.RemainingSeconds(0).Should().Be(ToastQueue.LifetimeFor("Your bag is full", tone));
     }
 
     [Fact]
@@ -129,8 +129,8 @@ public sealed class ToastFeedTests
     [Fact]
     public void LifetimeFor_WarningsAndLongLines_StayLonger()
     {
-        ToastFeedWidget.LifetimeFor("Saved", NoticeTone.Warning).Should().BeGreaterThan(ToastFeedWidget.LifetimeFor("Saved", NoticeTone.Info));
-        ToastFeedWidget.LifetimeFor(new string('a', 60), NoticeTone.Info).Should().BeGreaterThan(ToastFeedWidget.LifetimeFor("a", NoticeTone.Info));
+        ToastQueue.LifetimeFor("Saved", NoticeTone.Warning).Should().BeGreaterThan(ToastQueue.LifetimeFor("Saved", NoticeTone.Info));
+        ToastQueue.LifetimeFor(new string('a', 60), NoticeTone.Info).Should().BeGreaterThan(ToastQueue.LifetimeFor("a", NoticeTone.Info));
     }
 
     [Fact]

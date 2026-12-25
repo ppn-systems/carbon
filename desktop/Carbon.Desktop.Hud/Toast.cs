@@ -14,7 +14,6 @@ internal sealed class Toast
         this.Message = message;
         this.Tone = tone;
         this.RemainingSeconds = lifetime;
-        this.Display = message;
         this.Wrapped = message;
     }
 
@@ -26,10 +25,7 @@ internal sealed class Toast
     /// <summary>Gets how often the notice was told while on screen.</summary>
     public int Repeats { get; private set; } = 1;
 
-    /// <summary>Gets the notice with its repeat count.</summary>
-    public string Display { get; private set; }
-
-    /// <summary>Gets <see cref="Display"/> with the count bound to the last word, so no line holds the count alone.</summary>
+    /// <summary>Gets the notice with its repeat count, bound to the last word, so no line holds the count alone.</summary>
     public string Wrapped { get; private set; }
 
     public float RemainingSeconds { get; private set; }
@@ -47,7 +43,6 @@ internal sealed class Toast
     public void Repeat(float lifetime)
     {
         this.Repeats++;
-        this.Display = string.Create(CultureInfo.InvariantCulture, $"{this.Message} ×{this.Repeats}");
         this.Wrapped = string.Create(CultureInfo.InvariantCulture, $"{this.Message}\u00A0×{this.Repeats}");
         this.RemainingSeconds = lifetime;
         this.PulseAge = 0f;

@@ -3,6 +3,7 @@
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Networking.Chat;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -56,6 +57,24 @@ public sealed class ChatLengthTests
         state.Input.Should().Be(long161);
         state.IsTyping.Should().BeTrue();
         state.TooLongRefusals.Should().Be(1);
+    }
+
+    [Fact]
+    public void TrySend_OneLetterTooMany_IsRefusedBeforeTheConnectionIsAsked()
+    {
+        int asked = 0;
+        ChatSession session = new(() =>
+        {
+            asked++;
+            return null;
+        });
+
+        bool sent = session.TrySend(ChatChannel.World, string.Empty, new string('x', ChatLimits.MaxTextLength + 1));
+
+        sent.Should().BeFalse();
+        asked.Should().Be(0);
+        _ = session.TrySend(ChatChannel.World, string.Empty, new string('x', ChatLimits.MaxTextLength));
+        asked.Should().Be(1);
     }
 
     private static void Type(ChatPanelState state, string text)

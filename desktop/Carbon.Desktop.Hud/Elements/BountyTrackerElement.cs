@@ -9,7 +9,6 @@ namespace Carbon.Desktop.Hud.Elements;
 internal sealed class BountyTrackerElement(HudColumn column) : HudElementView
 {
     private readonly BountyTrackerWidget _widget = new();
-    private readonly HudColumnMoreNote _note = new();
 
     internal override HudElement Element => HudElement.BountyTracker;
 
@@ -23,6 +22,6 @@ internal sealed class BountyTrackerElement(HudColumn column) : HudElementView
     {
         HudColumnFit fit = column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight);
         _widget.DrawText(spriteBatch, f.Font, f.World, fit, f.ViewportWidth);
-        _note.Draw(spriteBatch, f.Font, f.ViewportWidth, fit.NoteTop, fit.More);
+        column.DrawMore(spriteBatch, f.Font, f.ViewportWidth);
     }
 }

@@ -1,17 +1,27 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using System.Linq;
+using Silk.NET.OpenGL;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -35,6 +45,33 @@ public sealed class LongNameTests
         name.Should().BeGreaterThan(80f, "the name still says which beast it is");
     }
 
+    [Fact]
+    public void BountyTracker_ALongName_IsDrawnClearOfTheReadyWord()
+    {
+        using Spoken spoken = new("en");
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using SpriteBatch sprites = new(device);
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.BountyBoard.Returns(new BountyBoardView(
+            1, [new BountyContractView(0, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Completed, 1, 8, 8, 40, 0, 0, 0, 2)]));
+        world.Items.Returns(new SyncedItemCatalog());
+        world.MonsterIds.Returns([]);
+        world.ResolveMonsterNameKey(1).Returns(new string('m', 60));
+        HudColumnFit fit = new();
+        fit.SetBounties(1, hasDeadline: false);
+        fit.Arrange(100f, 600f, cardAboveTop: 40f);
+
+        sprites.Begin();
+        new BountyTrackerWidget().DrawText(sprites, spoken.Font, world, fit, 1280);
+        List<(RectangleF Bounds, uint Color)> drawn = BatchedQuads.Of(sprites);
+        sprites.End();
+
+        float nameEnd = drawn.Where(static q => q.Color == UiPalette.TextPrimary.PackedValue).Max(static q => q.Bounds.Right);
+        float readyStart = drawn.Where(static q => q.Color == HudCardColors.Good.PackedValue).Min(static q => q.Bounds.X);
+        nameEnd.Should().BeLessThanOrEqualTo(readyStart);
+    }
+
     [Theory]
     [InlineData("en", "party.offline")]
     [InlineData("vi", "party.offline")]
@@ -56,8 +93,18 @@ public sealed class LongNameTests
         string message = GameText.Get("auth.enter_busy");
 
         HudTwoLineText lines = new();
-        WorldLoadingScene.FitError(lines, spoken.Font, message);
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using SpriteBatch sprites = new(device);
+        RectangleF line = new(100f, 200f, WorldLoadingScene.MessageWidth, WorldLoadingScene.MessageLineHeight);
+
+        sprites.Begin();
+        WorldLoadingScene.DrawMessage(sprites, spoken.Font, lines, message, line, UiPalette.TextOutline);
+        List<(RectangleF Bounds, uint Color)> drawn = BatchedQuads.Of(sprites);
+        sprites.End();
         (string first, string second) = (lines.First, lines.Second);
+
+        drawn.Max(static q => q.Bounds.Bottom).Should().BeGreaterThan(line.Bottom, "the second line is drawn under the first");
 
         second.Should().NotBeEmpty();
         $"{first} {second}".Should().Be(message, "nothing is cut");

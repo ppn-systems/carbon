@@ -25,47 +25,20 @@ public static class ChatInputLimit
     // Where the message starts in the line; -1 when the line is a command that carries none.
     private static int MessageStart(ReadOnlySpan<char> input)
     {
-        int start = SkipSpaces(input, 0);
+        int start = input.Length - input.TrimStart(' ').Length;
         if (start == input.Length || input[start] != '/')
         {
             return start;
         }
 
-        int space = IndexOfSpace(input, start);
-        if (space < 0 || !LocalChatCommandCatalog.TryFind(input[(start + 1)..space], out LocalChatCommandDefinition spec))
+        int space = input[start..].IndexOf(' ');
+        if (space < 0 || !LocalChatCommandCatalog.TryFind(input.Slice(start + 1, space - 1), out LocalChatCommandDefinition spec))
         {
             return -1;
         }
 
-        int rest = SkipSpaces(input, space);
-        if (spec.Verb == LocalChatCommandCatalog.ReplyVerb || spec.Kind == ChatCommandKind.SwitchChannel)
-        {
-            return rest;
-        }
-
-        if (spec.Channel != ChatChannel.Whisper)
-        {
-            return -1;
-        }
-
-        // A whisper's message follows the name of who hears it.
-        int afterName = IndexOfSpace(input, rest);
-        return afterName < 0 ? -1 : SkipSpaces(input, afterName);
-    }
-
-    private static int SkipSpaces(ReadOnlySpan<char> input, int from)
-    {
-        while (from < input.Length && input[from] == ' ')
-        {
-            from++;
-        }
-
-        return from;
-    }
-
-    private static int IndexOfSpace(ReadOnlySpan<char> input, int from)
-    {
-        int found = input[from..].IndexOf(' ');
-        return found < 0 ? -1 : from + found;
+        int arguments = start + space;
+        int message = spec.MessageStart(input[arguments..]);
+        return message < 0 ? -1 : arguments + message;
     }
 }

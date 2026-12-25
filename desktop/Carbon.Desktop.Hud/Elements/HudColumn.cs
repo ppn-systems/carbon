@@ -10,6 +10,8 @@ using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Hud.Treasure;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Elements;
 
@@ -68,6 +70,12 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
     // The pinned recipes start under the quest card.
     public float PinnedTrackerTop(IWorldReadModel world, int viewportWidth) =>
         this.QuestTrackerTop(world, viewportWidth) + (this.QuestHeight > 0f ? this.QuestHeight + HudColumnLayout.Gap : 0f);
+
+    private readonly HudColumnMoreNote _note = new();
+
+    /// <summary>Says how many of the column's cards do not show, on the last one that does; call it after them.</summary>
+    public void DrawMore(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth) =>
+        _note.Draw(spriteBatch, font, viewportWidth, this.Fit.NoteTop, this.Fit.More);
 
     /// <summary>Lays out the pinned recipes and the bounty rows for this viewport.</summary>
     public HudColumnFit Arrange(IWorldReadModel world, int viewportWidth, int viewportHeight)

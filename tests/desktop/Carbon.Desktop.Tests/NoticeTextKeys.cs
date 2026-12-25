@@ -116,8 +116,8 @@ internal sealed partial class NoticeTextKeys
             this.Read(source, Span(source, assigned.Index + assigned.Length, stop: ";,"), assigned.Index);
         }
 
-        // `expression is { } name` names what the expression gives.
-        foreach (Match pattern in Regex.Matches(source, $@"(?m)^.*?(?= is \{{ \}} {word}\b)"))
+        // `expression is { } name` and `expression is string name` name what the expression gives.
+        foreach (Match pattern in Regex.Matches(source, $@"(?m)^.*?(?= is (?:\{{ \}}|string) {word}\b)"))
         {
             this.Read(source, pattern.Value, pattern.Index);
         }
@@ -207,7 +207,7 @@ internal sealed partial class NoticeTextKeys
         return source[start..];
     }
 
-    [GeneratedRegex(@"(?<![\w])(HudNotice\.(Info|Success|Warning|Error)\(|new HudNotice\(|PushNotification\(|(toasts|feed|announce\??)\.Push\(|_?[Nn]otify\(|Answer\()")]
+    [GeneratedRegex(@"(?<![\w])(HudNotice\.(Info|Success|Warning|Error)\(|new HudNotice\(|PushNotification\(|(toasts|feed|announce\??)\.Push\(|_?[Nn]otify\(|Answer\(|_refused\(|_answered\()")]
     private static partial Regex NoticeCall();
 
     [GeneratedRegex(@"\b(?<type>[A-Z]\w*)\.(?<name>[A-Z]\w*)")]

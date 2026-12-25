@@ -35,7 +35,7 @@ internal sealed class WorldLoadingScene : MenuScene
     private const float CellSize = 10f;
     private const float GridPixels = GridDimension * CellSize;
     internal const float MessageWidth = 620f;
-    private const float MessageLineHeight = 22f;
+    internal const float MessageLineHeight = 22f;
 
     private static readonly ColorRgba s_backdropScrim = new(8, 12, 20, 168);
     private static readonly ColorRgba s_stageEmpty = new(0, 0, 0, 255);
@@ -333,16 +333,18 @@ internal sealed class WorldLoadingScene : MenuScene
     internal RectangleF MessageLine(int index) =>
         new(_phaseRect.X, _phaseRect.Y + (index * MessageLineHeight), _phaseRect.Width, MessageLineHeight);
 
-    private void DrawError(SpriteBatch spriteBatch, BitmapFont font, ColorRgba outline)
+    private void DrawError(SpriteBatch spriteBatch, BitmapFont font, ColorRgba outline) =>
+        DrawMessage(spriteBatch, font, _errorLines, _errorMessage, this.MessageLine(0), outline);
+
+    /// <summary>Draws <paramref name="message"/> centred on <paramref name="line"/> and, when it needs one, on the line under it.</summary>
+    internal static void DrawMessage(SpriteBatch spriteBatch, BitmapFont font, HudTwoLineText lines, string message, RectangleF line, ColorRgba outline)
     {
-        FitError(_errorLines, font, _errorMessage);
-        (string first, string second) = (_errorLines.First, _errorLines.Second);
-        RectangleF line = this.MessageLine(0);
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, first, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
-        if (second.Length > 0)
+        FitError(lines, font, message);
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, lines.First, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
+        if (lines.Second.Length > 0)
         {
-            line = this.MessageLine(1);
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, second, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
+            line = line with { Y = line.Y + MessageLineHeight };
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, lines.Second, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
         }
     }
 

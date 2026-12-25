@@ -57,11 +57,22 @@ public sealed class HudColumnFitTests
             shown += fit.Pin(i) == HudPinShape.Hidden ? 0 : 1;
         }
 
-        fit.More.Should().Be(6 - shown - fit.BountyRows);
+        int plate = fit.BountyRows == 3 && !fit.DeadlineShown ? 1 : 0;
+        fit.More.Should().Be(6 - shown - fit.BountyRows + plate);
         if (fit.BountyRows > 0)
         {
             (fit.BountyTop + (fit.BountyRows * 60f) - HudColumnLayout.Gap).Should().BeLessThanOrEqualTo(s_floor);
         }
+    }
+
+    [Fact]
+    public void ADeadlineThatDoesNotFit_IsCounted()
+    {
+        HudColumnFit fit = Arranged(top: s_floor - 130f, pins: 0, bounties: 2);
+
+        fit.BountyRows.Should().Be(2);
+        fit.DeadlineShown.Should().BeFalse();
+        fit.More.Should().Be(1);
     }
 
     [Fact]

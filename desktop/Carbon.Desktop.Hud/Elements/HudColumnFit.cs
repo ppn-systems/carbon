@@ -32,7 +32,7 @@ internal sealed class HudColumnFit
     /// <summary>Gets whether the plate of the claim's deadline shows under the rows.</summary>
     public bool DeadlineShown { get; private set; }
 
-    /// <summary>Gets how many pinned recipes and bounties do not show.</summary>
+    /// <summary>Gets how many pinned recipes, bounties and plates of a deadline do not show.</summary>
     public int More { get; private set; }
 
     /// <summary>Gets the top of the title line that says <see cref="More"/>: the last card that shows.</summary>
@@ -95,6 +95,11 @@ internal sealed class HudColumnFit
         this.DeadlineShown = _hasDeadline && this.BountyRows > 0 && this.BountyRows == _bounties
             && this.BountyTop + (this.BountyRows * Pitch) + BountyTrackerWidget.ExpiryHeight <= floor;
         this.More = _pins - shown + _bounties - this.BountyRows;
+        if (_hasDeadline && _bounties > 0 && this.BountyRows == _bounties && !this.DeadlineShown)
+        {
+            this.More++;
+        }
+
         if (this.BountyRows > 0)
         {
             this.NotePin = -1;

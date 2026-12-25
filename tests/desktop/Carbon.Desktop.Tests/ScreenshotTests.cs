@@ -54,6 +54,30 @@ public sealed class ScreenshotTests : IDisposable
     }
 
     [Fact]
+    public async Task APictureThatCannotBeWritten_IsToldOnce_AndLeavesNoFile()
+    {
+        string folder = Path.Combine(_root, "screenshots");
+        int made = 0;
+        ScreenshotKeeper keeper = new(
+            new PictureFolder(folder, file => ++made == 1 ? new FullDisk(file) : throw new InvalidOperationException("Tried another name.")),
+            new Stopped());
+
+        keeper.Keep(Picture());
+        await keeper.Writing.ConfigureAwait(true);
+
+        keeper.TryTakeNotice(out HudNotice notice).Should().BeTrue();
+        notice.Tone.Should().Be(NoticeTone.Error);
+        made.Should().Be(1);
+        Directory.GetFiles(folder).Should().BeEmpty();
+    }
+
+    /// <summary>A file on a full disk: it is made, and takes nothing.</summary>
+    private sealed class FullDisk(string file) : FileStream(file, FileMode.CreateNew, FileAccess.Write)
+    {
+        public override void Write(ReadOnlySpan<byte> buffer) => throw new IOException("No space left on device.");
+    }
+
+    [Fact]
     public void Png_HoldsTheSizeAndEveryPixel()
     {
         byte[] png = PngEncoder.Encode(Picture());
