@@ -54,7 +54,7 @@ public sealed class LuckyWheelOddsTests
         for (int i = 0; i < wheel.Wedges.Length; i++)
         {
             hits[i].Should().BePositive($"wedge #{i} ({wheel.Wedges[i].Code}) must be reachable");
-            double expectedShare = odds.GetProbability(i);
+            double expectedShare = (double)odds.GetWeight(i) / odds.TotalWeight;
             double observedShare = hits[i] / (double)Samples;
             observedShare.Should().BeApproximately(expectedShare, 0.008, $"wedge '{wheel.Wedges[i].Code}' frequency must match server weight");
         }

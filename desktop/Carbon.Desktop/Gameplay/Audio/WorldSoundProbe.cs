@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
@@ -91,7 +92,7 @@ internal sealed class WorldSoundProbe
             WorldKind = session.WorldKind,
             WorldId = session.WorldId,
             Action = session.CurrentAction,
-            ConsumableIsDrink = IsDrink(session, session.CurrentAction.EquippedItemId),
+            Consumed = SoundOf(session, session.CurrentAction.EquippedItemId),
             Dead = session.LocalDeath is not null,
             Level = session.IsReady ? (session.Progression.Current?.PowerRealms.ResolveTier(session.LocalPlayerPower) ?? (ushort)1) : (ushort)0,
             Gold = session.LocalPlayerGold,
@@ -114,11 +115,20 @@ internal sealed class WorldSoundProbe
         return frame;
     }
 
-    private static bool IsDrink(IWorldSession session, uint itemId) =>
-        itemId != 0 && session.Items.TryGet(itemId, out ItemCatalogEntry? item) &&
-        (item.Code.Contains("potion", StringComparison.Ordinal) || item.Code.Contains("water", StringComparison.Ordinal) ||
-         item.Code.Contains("tea", StringComparison.Ordinal) || item.Code.Contains("juice", StringComparison.Ordinal) ||
-         item.Code.Contains("milk", StringComparison.Ordinal));
+    private static ConsumedSound SoundOf(IWorldSession session, uint itemId)
+    {
+        if (itemId == 0 || !session.Items.TryGet(itemId, out ItemCatalogEntry? item))
+        {
+            return ConsumedSound.Silent;
+        }
+
+        if (ConsumableRules.IsDrink(item))
+        {
+            return ConsumedSound.Drink;
+        }
+
+        return session.Foods.TryGet(session.Items, itemId, out _) ? ConsumedSound.Meal : ConsumedSound.Silent;
+    }
 
     private static void ScanStructures(BuildingGrid buildings, int ptx, int pty, float tileSize, ref WorldSoundFrame frame)
     {

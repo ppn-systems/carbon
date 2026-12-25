@@ -360,7 +360,7 @@ internal sealed class CreativeModeService : IGameModes
                             }
 
                             ItemSlot newSlot = BuildCreativeItemSlot(setDef, quantity);
-                            if (!PlayerInventoryLayout.CanAcceptSlotItem(_itemRules(), targetSlot, in newSlot, ushort.MaxValue))
+                            if (!PlayerInventoryLayout.CanAcceptSlotItem(_itemRules(), targetSlot, in newSlot))
                             {
                                 return OpStatus.Invalid;
                             }

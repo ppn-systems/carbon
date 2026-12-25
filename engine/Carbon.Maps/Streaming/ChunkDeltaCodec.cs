@@ -623,7 +623,7 @@ internal static class ChunkDeltaCodec
                     BinaryPrimitives.ReadUInt16LittleEndian(e[33..])));
             }
 
-            if (!chest.IsEmpty)
+            if (!chest.IsBlank)
             {
                 delta.RawChests[key] = chest;
             }

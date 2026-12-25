@@ -8,7 +8,8 @@ namespace Carbon.Contracts.Maps.S2C;
 
 /// <summary>
 /// Server push to one player about praying (ADR-126 D13): sent on entering a world, when a prayer begins and when it
-/// ends. It always lists the shrines the character used today, which the client dims.
+/// ends, and with an empty list when the UTC day turns. It always lists the shrines the character used today, which the
+/// client dims.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -26,15 +27,11 @@ public sealed partial class ShrineStatus : PacketBase<ShrineStatus>, IPacketStat
     [SerializeOrder(1)]
     public ushort BlessingId { get; set; }
 
-    /// <summary>UTC day number (days since 1970-01-01) the tiles belong to.</summary>
+    /// <summary>Tile X of each shrine used today.</summary>
     [SerializeOrder(2)]
-    public int Day { get; set; }
-
-    /// <summary>Tile X of each shrine used that day.</summary>
-    [SerializeOrder(3)]
     public int[] TileXs { get; set; } = [];
 
-    /// <summary>Tile Y of each shrine used that day.</summary>
-    [SerializeOrder(4)]
+    /// <summary>Tile Y of each shrine used today.</summary>
+    [SerializeOrder(3)]
     public int[] TileYs { get; set; } = [];
 }

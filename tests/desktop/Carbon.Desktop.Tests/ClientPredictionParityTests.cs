@@ -38,7 +38,7 @@ public sealed class ClientPredictionParityTests
 
         session.ComputePredictedMovementAndMana(out float baselineMove, out float baselineMana);
         baselineMove.Should().Be(1f);
-        baselineMana.Should().Be(6f);
+        baselineMana.Should().Be(0f, "before the server syncs progression there is no number to predict with");
 
         string json = await File.ReadAllTextAsync(RepositoryPaths.ConfigFile("progression.json")).ConfigureAwait(true);
         byte[] bytes = Encoding.UTF8.GetBytes(json);
@@ -50,7 +50,7 @@ public sealed class ClientPredictionParityTests
 
         session.ComputePredictedMovementAndMana(out float scaledMove, out float scaledMana);
         scaledMove.Should().BeGreaterThanOrEqualTo(1f, "client move speed prediction matches server");
-        scaledMana.Should().BeGreaterThanOrEqualTo(6f, "client mana regen prediction matches server");
+        scaledMana.Should().BeGreaterThan(6f, "client mana regen prediction matches server");
     }
 
     [Fact]
