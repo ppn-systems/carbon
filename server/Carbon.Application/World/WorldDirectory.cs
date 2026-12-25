@@ -50,8 +50,9 @@ using Carbon.Progression.Config;
 namespace Carbon.Application.World;
 
 /// <summary>
-/// Multi-world coordinator hosting concurrent <see cref="AuthoritativeWorld"/> instances (e.g. Skyhaven and Overworld),
-/// routing per-connection commands and executing atomic cross-world portal transfers (ADR-050).
+/// Builds, ticks, saves and stops the concurrent <see cref="AuthoritativeWorld"/> instances (e.g. Skyhaven and Overworld)
+/// and routes per-connection commands to them (ADR-050). Who plays where is <see cref="WorldSessions"/>, the moves
+/// between worlds <see cref="WorldTransfers"/>.
 /// </summary>
 public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWarService, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
 {
