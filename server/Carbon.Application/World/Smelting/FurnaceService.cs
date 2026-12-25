@@ -17,7 +17,6 @@ using Carbon.Contracts.Items;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -48,10 +47,9 @@ internal sealed class FurnaceService : IWorldSmeltingService
     public Action<WorldCommand>? Succeeded { get; init; }
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
+    private readonly FurnaceReach _reach;
     private readonly FurnaceTiles _tiles;
-    private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly IBuildPermissions _permissions;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly WorldTables _tables;
@@ -97,10 +95,9 @@ internal sealed class FurnaceService : IWorldSmeltingService
         Func<ulong, bool>? isBagFrozen = null)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
-        _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _tiles = new FurnaceTiles(_chunkWorld);
-        _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
+        _reach = new FurnaceReach(_players, simulation, _chunkWorld, permissions, _tiles, tileSize);
         _tileSize = tileSize;
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
@@ -285,7 +282,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return OpStatus.Ok;
         }
 
-        OpStatus status = this.Resolve(connectionId, tileX, tileY, out _, out _, out FurnaceState furnace);
+        OpStatus status = _reach.Resolve(connectionId, tileX, tileY, out _, out _, out FurnaceState furnace);
         if (status != OpStatus.Ok)
         {
             return status;
@@ -310,7 +307,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     /// <returns>The outcome.</returns>
     public OpStatus TransferLocked(ulong connectionId, int tileX, int tileY, FurnaceSlot slot, bool take, ushort bagSlot, ushort quantity, ushort expectedItemId)
     {
-        OpStatus status = this.Resolve(connectionId, tileX, tileY, out PlayerState? state, out ChunkDelta? delta, out FurnaceState furnace);
+        OpStatus status = _reach.Resolve(connectionId, tileX, tileY, out PlayerState? state, out ChunkDelta? delta, out FurnaceState furnace);
         if (status != OpStatus.Ok)
         {
             return status;
@@ -437,35 +434,6 @@ internal sealed class FurnaceService : IWorldSmeltingService
         return new WorldMutationOutcome(status, 0);
     }
 
-    private OpStatus Resolve(ulong connectionId, int tileX, int tileY, out PlayerState? state, out ChunkDelta? delta, out FurnaceState furnace)
-    {
-        delta = null;
-        furnace = default;
-        if (!_players.TryGetByConnection(connectionId, out state) || state.IsDead || !_simulation.Entities.HasTransform(state.Entity))
-        {
-            return OpStatus.Forbidden;
-        }
-
-        if (!_tiles.TryGet(tileX, tileY, out delta, out FurnaceState standing))
-        {
-            return OpStatus.NotFound;
-        }
-
-        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, tileX, tileY, StationReach.StructureTiles))
-        {
-            return OpStatus.OutOfRange;
-        }
-
-        if (!this.MayUse(state, tileX, tileY))
-        {
-            return OpStatus.Forbidden;
-        }
-
-        furnace = standing;
-        return OpStatus.Ok;
-    }
-
     private void SweepDemolishedLocked()
     {
         _sweepScratch.Clear();
@@ -547,7 +515,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
             }
 
             // A right taken back while the window is open ends the pushes, as it ends the transfers.
-            if (_players.TryGetByConnection(viewer.Key, out PlayerState? state) && this.MayUse(state, tileX, tileY))
+            if (_players.TryGetByConnection(viewer.Key, out PlayerState? state) && _reach.MayUse(state, tileX, tileY))
             {
                 this.Queue(viewer.Key, OpStatus.Ok, tileX, tileY, in furnace, table);
             }
@@ -557,9 +525,6 @@ internal sealed class FurnaceService : IWorldSmeltingService
             }
         }
     }
-
-    private bool MayUse(PlayerState state, int tileX, int tileY) =>
-        StructureAccess.MayUse(_chunkWorld.Construction, _permissions, ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY);
 
     private void Queue(ulong connectionId, OpStatus status, int tileX, int tileY, in FurnaceState furnace, SmeltingTable table)
     {
