@@ -35,6 +35,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
@@ -71,6 +72,7 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly CharacterSheetModalWidget _sheet = new();
     private readonly LuckyWheelModalWidget _wheel = new();
     private readonly ForgeAnvilModalWidget _forge = new();
+    private readonly CraftingModalWidget _crafting = new();
 
     private readonly ILocalizer _previous = GameText.Current;
     private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
@@ -186,6 +188,20 @@ public sealed class WindowAllocationTests : IDisposable
         _forge.ResolveTargetSlot(_world).Should().Be(0);
 
         this.Allocated(this.DrawForge).Should().Be(0L);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Crafting_WithAHoveredItem_AllocatesNothing(bool overAnIngredient)
+    {
+        CraftingRecipe recipe = _world.Items.Rules.Recipes.All[0];
+        _crafting.Select((ushort)recipe.Id);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
+        RectangleF target = overAnIngredient ? CraftingModalLayout.GetIngredientRect(in layout, 0) : CraftingModalLayout.GetRecipeRowRect(in layout, 1);
+        Vector2 mouse = CraftingModalLayout.Center(in target);
+
+        this.Allocated(() => this.DrawCrafting(mouse)).Should().Be(0L);
     }
 
     [Fact]
@@ -437,6 +453,24 @@ public sealed class WindowAllocationTests : IDisposable
         _forge.DrawText(_sprites, _font, _world, _world, Width, Height, null);
         _sprites.End();
     }
+
+    private void DrawCrafting(Vector2 mouse)
+    {
+        _fonts ??= new GameFontSet(_font);
+        _sprites.Begin(DepthSortMode.Immediate);
+        _crafting.DrawSkin(_sprites, _skin, _world, Width, Height, mouse);
+        _sprites.End();
+        _geometry.Begin(Matrix4x4.Identity);
+        _crafting.DrawGeometry(_geometry, _world, null, Width, Height);
+        _geometry.End();
+        _sprites.Begin(DepthSortMode.Immediate);
+        _crafting.DrawText(_sprites, _skin, _fonts, _world, Width, Height, mouse);
+        _sprites.End();
+        _crafting.DrawCard(this.Frame(mouse));
+    }
+
+    private HudWindowFrame Frame(Vector2 mouse) =>
+        new(_world, null, _sprites, _geometry, _skin, _fonts!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f);
 
     private T Private<T>(string field) =>
         (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;

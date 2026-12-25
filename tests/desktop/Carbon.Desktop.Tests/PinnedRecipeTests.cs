@@ -89,6 +89,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     public void PinButton_PinsTheSelectedRecipe()
     {
         CraftingModalWidget widget = new() { Marks = _marks };
+        widget.Select(1);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
 
         this.Click(widget, CraftingModalLayout.GetPinRect(in layout));

@@ -442,6 +442,11 @@ internal sealed class CraftingModalWidget
             this.KeepSelectionListed(rules);
         }
 
+        if (_list.Count > 0 && !_pane.IsChosen)
+        {
+            _pane.Suggest((ushort)rules.Recipes.All[_list[0]].Id);
+        }
+
         _list.Range.Resize(_list.Count, VisibleRows);
         if (_reveal)
         {
@@ -467,6 +472,7 @@ internal sealed class CraftingModalWidget
             }
         }
 
+        // A filter hid the chosen recipe: the first one left stands in for it.
         if (_list.Count > 0)
         {
             _pane.Select((ushort)rules.Recipes.All[_list[0]].Id);

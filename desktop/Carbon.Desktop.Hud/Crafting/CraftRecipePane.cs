@@ -50,6 +50,9 @@ internal sealed class CraftRecipePane
     /// <summary>Gets the recipe the pane shows.</summary>
     public ushort RecipeId { get; private set; } = 1;
 
+    /// <summary>Gets whether the player chose the recipe; until then the window shows the first one it lists.</summary>
+    public bool IsChosen { get; private set; }
+
     /// <summary>Gets or sets the character's marks, which hold the pinned recipes.</summary>
     public CharacterMarks Marks { get; set; } = new();
 
@@ -59,7 +62,22 @@ internal sealed class CraftRecipePane
     /// <summary>Gets the units of <paramref name="ingredient"/> the chosen quantity takes.</summary>
     public int BatchNeed(in RecipeIngredient ingredient) => ingredient.Quantity * _quantity;
 
+    /// <summary>Shows the recipe the list puts first, without counting as the player's choice.</summary>
+    public void Suggest(ushort recipeId)
+    {
+        if (!this.IsChosen)
+        {
+            this.Show(recipeId);
+        }
+    }
+
     public void Select(ushort recipeId)
+    {
+        this.IsChosen = true;
+        this.Show(recipeId);
+    }
+
+    private void Show(ushort recipeId)
     {
         if (recipeId != this.RecipeId)
         {
@@ -341,7 +359,7 @@ internal sealed class CraftRecipePane
         if (!enough)
         {
             float side = UiPixelGlyphs.Side(skin.PixelScale);
-            UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Cross, new Vector2(countLeft - UiMetrics.Space1 - (side * 0.5f), row.Y + (row.Height * 0.5f)), Missing);
+            UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Cross, new Vector2(MathF.Floor(countLeft - UiMetrics.Space1 - (side * 0.5f)), MathF.Floor(row.Y + (row.Height * 0.5f))), Missing);
             nameRight = countLeft - side - (UiMetrics.Space1 * 2f);
         }
 
