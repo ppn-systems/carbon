@@ -44,9 +44,12 @@ public sealed class SavedToolCompatibilityTests
                 Guid.NewGuid(), accountId, "Veteran", 3, default, 0f, 0f, 100f, 100f, 0, InventoryBinaryCodec.Serialize(oldBag), DateTimeOffset.UnixEpoch);
             (await characters.TryCreateAsync(veteran).ConfigureAwait(true)).Should().BeTrue();
 
-            AuthoritativeWorld world = new(
-                1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
+            AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+            {
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = characters,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             CharacterRecord? loaded = await characters.FindByIdAsync(veteran.Id).ConfigureAwait(true);
             world.TryEnterWorld(921UL, loaded!).Status.Should().Be(OpStatus.Ok);

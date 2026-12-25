@@ -34,11 +34,14 @@ public sealed class RoomComfortTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             SqliteCharacterStore characters = new(factory);
-            AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-            AuthoritativeWorld world = new(
-                1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters, sink,
-                economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
-                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = characters,
+                Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             Guid accountId = Guid.NewGuid();
             (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "comfy", "COMFY", Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
@@ -121,6 +124,6 @@ public sealed class RoomComfortTests
         }
     }
 
-    private static PlayerNeedsSnapshot Needs(AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) =>
+    private static PlayerNeedsSnapshot Needs(RecordingOutboundSink sink) =>
         sink.NeedsSyncs.Last(n => n.ConnectionId == Connection).Needs;
 }

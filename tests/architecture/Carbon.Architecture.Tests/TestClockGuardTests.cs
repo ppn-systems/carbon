@@ -67,21 +67,15 @@ public sealed class TestClockGuardTests
     [Theory]
     [InlineData("var d = new AuthoritativeWorldDependencies { WorldSeed = 1UL };")]
     [InlineData("AuthoritativeWorldDependencies d = new() { WorldSeed = 1UL };")]
-    [InlineData("var w = new AuthoritativeWorld(1UL, 32f, 0.1f, 30, chunks, characters, sink);")]
-    [InlineData("AuthoritativeWorld w = new(1UL, 32f, 0.1f, 30, chunks, characters, sink, needsConfig: needs);")]
-    [InlineData("class C { private AuthoritativeWorld _w; C() => _w = new(1UL, 32f, 0.1f, 30, chunks, characters, sink); }")]
-    [InlineData("class C { AuthoritativeWorld World { get; set; } C() { this.World = new(1UL, 32f, 0.1f, 30, chunks, characters, sink); } }")]
-    [InlineData("class C { AuthoritativeWorld Make() { return new(1UL, 32f, 0.1f, 30, chunks, characters, sink); } }")]
-    [InlineData("class C { AuthoritativeWorld Make() => new(1UL, 32f, 0.1f, 30, chunks, characters, sink); }")]
-    [InlineData("var w = new AuthoritativeWorld(1UL, 32f, 0.1f, 30, chunks, characters, sink, time: null);")]
+    [InlineData("class C { AuthoritativeWorldDependencies Make() => new() { WorldSeed = 1UL }; }")]
+    [InlineData("class C { AuthoritativeWorldDependencies _d; C() => _d = new() { WorldSeed = 1UL }; }")]
     [InlineData("var d = new AuthoritativeWorldDependencies { Time = null };")]
+    [InlineData("var d = TestWorld.Dependencies(sink) with { Time = null };")]
     public void WorldClockRule_WhenAWorldHasNoClock_ReportsIt(string source) => FindWorldsWithoutClock(source).Should().ContainSingle();
 
     [Theory]
     [InlineData("var d = new AuthoritativeWorldDependencies { Time = clock };")]
-    [InlineData("var w = new AuthoritativeWorld(1UL, 32f, 0.1f, 30, chunks, characters, sink, clock);")]
-    [InlineData("AuthoritativeWorld w = new(1UL, 32f, 0.1f, 30, chunks, characters, sink, time: clock);")]
-    [InlineData("AuthoritativeWorld w = new(TestWorld.Dependencies(sink) with { TileSize = 16f });")]
+    [InlineData("var d = TestWorld.Dependencies(sink) with { TileSize = 16f };")]
     public void WorldClockRule_WhenAWorldHasAClock_ReportsNothing(string source) => FindWorldsWithoutClock(source).Should().BeEmpty();
 
     [Theory]
@@ -122,37 +116,24 @@ public sealed class TestClockGuardTests
             .Select(access => $"{Line(access)}: {access}")];
 
     /// <summary>
-    /// Worlds built without a clock: a dependencies object that sets no <c>Time</c>, and a world built from single
-    /// values that passes none. A world built from a dependencies object is judged by that object.
+    /// Worlds built without a clock: a dependencies object that sets no <c>Time</c>, and a <c>with</c> expression that
+    /// takes the clock of <c>TestWorld</c> away again.
     /// </summary>
     private static List<string> FindWorldsWithoutClock(string source)
     {
         SyntaxNode root = Parse(source);
-        List<string> found = [];
-        foreach (BaseObjectCreationExpressionSyntax creation in root.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
-        {
-            TypeSyntax? type = creation is ObjectCreationExpressionSyntax spelled ? spelled.Type : TargetType(creation);
-            if (type is null)
-            {
-                continue;
-            }
-
-            bool missing = Names(type, "AuthoritativeWorldDependencies")
-                ? creation.Initializer?.Expressions.OfType<AssignmentExpressionSyntax>().Any(set => set.Left.ToString() == "Time" && IsClock(set.Right)) != true
-                : Names(type, "AuthoritativeWorld") && creation.ArgumentList is { Arguments: { Count: > 1 } arguments } && !PassesClock(arguments);
-            if (missing)
-            {
-                found.Add($"{Line(creation)}: {type}");
-            }
-        }
-
-        return found;
+        IEnumerable<SyntaxNode> built = root.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>()
+            .Where(creation => (creation is ObjectCreationExpressionSyntax spelled ? spelled.Type : TargetType(creation)) is { } type &&
+                Names(type, "AuthoritativeWorldDependencies") &&
+                !Sets(creation.Initializer).Any(set => IsClock(set.Right)));
+        IEnumerable<SyntaxNode> changed = root.DescendantNodes().OfType<WithExpressionSyntax>()
+            .Where(with => Sets(with.Initializer).Any(set => !IsClock(set.Right)));
+        return [.. built.Concat(changed).Select(node => $"{Line(node)}: a world without a clock")];
     }
 
-    // The clock is the eighth value of the world's long constructor, given by place or by name.
-    private static bool PassesClock(SeparatedSyntaxList<ArgumentSyntax> arguments) =>
-        arguments.Where((argument, index) => argument.NameColon is { } name ? name.Name.Identifier.ValueText == "time" : index == 7)
-            .Any(argument => IsClock(argument.Expression));
+    // The assignments to Time in an initializer.
+    private static IEnumerable<AssignmentExpressionSyntax> Sets(InitializerExpressionSyntax? initializer) =>
+        initializer?.Expressions.OfType<AssignmentExpressionSyntax>().Where(set => set.Left.ToString() == "Time") ?? [];
 
     private static bool IsClock(ExpressionSyntax value) => !value.IsKind(SyntaxKind.NullLiteralExpression) && !value.IsKind(SyntaxKind.DefaultLiteralExpression);
 

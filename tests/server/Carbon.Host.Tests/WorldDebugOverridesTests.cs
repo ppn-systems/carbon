@@ -182,28 +182,10 @@ public sealed class WorldDebugOverridesTests
     private static CharacterRecord CreateHero() =>
         new(Guid.NewGuid(), Guid.NewGuid(), "Shot", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch, WorldId: "skyhaven");
 
-    private static WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+    private static WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>()) with
     {
-        WorldId = template.WorldId,
-        WorldKind = template.WorldKind,
-        GeneratorKind = template.GeneratorKind,
-        WorldSeed = template.WorldSeed,
-        TileSize = template.TileSize,
-        Frequency = template.Frequency,
-        TickRate = 30,
-        ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-        CharacterStore = Substitute.For<ICharacterStore>(),
-        OutboundSink = Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>(),
         Logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
-        Time = new ManualClock(),
     });
 
-    private static AuthoritativeWorld CreateWorld() => new(
-        1337UL,
-        32f,
-        0.0008f,
-        30,
-        Substitute.For<IChunkDeltaStore>(),
-        Substitute.For<ICharacterStore>(),
-        Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>(), time: new ManualClock());
+    private static AuthoritativeWorld CreateWorld() => TestWorld.Create(Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>());
 }

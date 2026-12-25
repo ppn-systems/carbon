@@ -460,7 +460,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         Vector2 aim = _camera.ScreenToWorld(in cursor);
         _session.IsNearForgeStation(Arg.Any<float>()).Returns(true);
         _session.GetNpcCapabilities(Progression.Actors.WorldActorCatalog.MasterBlacksmith)
-            .Returns(Progression.Actors.WorldActorCatalog.GetNpcSpec(Progression.Actors.WorldActorCatalog.MasterBlacksmith).Capabilities);
+            .Returns(Progression.Actors.NpcCatalog.Embedded.GetSpec(Progression.Actors.WorldActorCatalog.MasterBlacksmith).Capabilities);
         _session.RemoteEntities.Returns(new List<RemoteEntityView> { Npc(9UL, Progression.Actors.WorldActorCatalog.MasterBlacksmith, aim + new Vector2(4f, 0f)) });
 
         this.Click(MouseButton.Left, cursor);
@@ -589,7 +589,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         // Only a hand-edited file can give one key to two actions: rotating still wins over the skill.
         _scene.Settings.Keys.Load(GameAction.Skill2, InputBinding.Of(InputKey.R));
-        _fake.EquippedSkills[1] = SkillCatalog.ArcaneNovaId;
+        _fake.EquippedSkills[1] = TestSkillIds.ArcaneNovaId;
         this.Press(Key.B);
         this.Hud.BuildPalette.IsOpen.Should().BeTrue();
 
@@ -597,7 +597,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.R);
 
         this.Hud.BuildPalette.Rotation.Should().Be(StructureRotation.East);
-        _session.DidNotReceive().TryCastSkill(SkillCatalog.ArcaneNovaId, Arg.Any<Vector2>());
+        _session.DidNotReceive().TryCastSkill(TestSkillIds.ArcaneNovaId, Arg.Any<Vector2>());
 
         this.Press(Key.Escape);
         this.Hud.BuildPalette.HasActiveTool.Should().BeFalse();
@@ -606,7 +606,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         // Outside build placement mode, bound skill key casts the assigned slot skill.
         this.Press(Key.R);
-        _session.Received(1).TryCastSkill(SkillCatalog.ArcaneNovaId, Arg.Any<Vector2>());
+        _session.Received(1).TryCastSkill(TestSkillIds.ArcaneNovaId, Arg.Any<Vector2>());
     }
 
     [Fact]

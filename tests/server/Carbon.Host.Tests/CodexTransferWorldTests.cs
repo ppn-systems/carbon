@@ -15,7 +15,6 @@ using Carbon.Items.Serialization;
 using Carbon.Items.Catalog;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 
@@ -89,20 +88,16 @@ public sealed class CodexTransferWorldTests
     private static async Task<AuthoritativeWorld> WorldAsync(
         string id, TestDatabase database, PersistenceStores stores, ICodexStore codex, CodexTransferCache cache)
     {
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
         {
+            WorldSeed = 0UL,
             WorldId = id,
             WorldKind = WorldKind.TownHub,
             GeneratorKind = "town_hub",
-            TileSize = 32f,
-            TickRate = 30,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
             CodexStore = codex,
             SharedCodexCache = cache,
-            OutboundSink = new NullOutboundSink(),
-            Logger = NullLogger.Instance,
-            Time = new ManualClock(),
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         return world;

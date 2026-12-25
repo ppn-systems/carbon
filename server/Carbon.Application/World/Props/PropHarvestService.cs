@@ -158,22 +158,20 @@ internal sealed class PropHarvestService
 
         ItemRules rules = _itemRules();
 
-        // Required level: an under-levelled tool strikes as bare hands, whichever path called Strike.
-        ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(rules, in heldSlot, ushort.MaxValue);
         TreeGrowthRules trees = _treeRules();
         ToolTargetKind targetKind = ToToolTargetKind(existing.Category);
         PropStrikeEvaluation eval = isTree && existing.GrowthStage == TreeGrowthStage.Stump
-            ? ToolUsagePolicy.EvaluateStumpDig(rules, in activeSlot, trees.DigBareHandDamage, trees.DigAxeEfficiency)
+            ? ToolUsagePolicy.EvaluateStumpDig(rules, in heldSlot, trees.DigBareHandDamage, trees.DigAxeEfficiency)
             : ToolUsagePolicy.EvaluatePropStrike(
                 rules,
-                in activeSlot,
+                in heldSlot,
                 targetKind,
                 existing.Destructibility.HarvestTier);
 
-        float harvestDmg = eval.Damage * SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, in activeSlot, state.Progression, targetKind);
+        float harvestDmg = eval.Damage * SkillMasteryPolicy.EvaluateHarvestMultiplier(rules, in heldSlot, state.Progression, targetKind);
 
         toolWear = null;
-        if (eval.DurabilityLoss > 0f && _wearTool(state, in activeSlot, eval.DurabilityLoss, out ItemSlot degradedSlot))
+        if (eval.DurabilityLoss > 0f && _wearTool(state, in heldSlot, eval.DurabilityLoss, out ItemSlot degradedSlot))
         {
             toolWear = degradedSlot;
             if (replicateToolWear)
@@ -268,7 +266,7 @@ internal sealed class PropHarvestService
     /// player. When a prop resists the tool, clients are told its unchanged durability. With no prop, a structure at the
     /// aim point within reach takes tool damage if the tool's tier allows.
     /// </summary>
-    public void SwingAtWorld(PlayerState state, Vector2 attackerPos, Vector2 aimDir, in ItemSlot activeSlot)
+    public void SwingAtWorld(PlayerState state, Vector2 attackerPos, Vector2 aimDir, in ItemSlot heldSlot)
     {
         ArgumentNullException.ThrowIfNull(state);
         int aimTx = (int)MathF.Floor(state.PendingAttackAim.X / _tileSize);
@@ -281,7 +279,7 @@ internal sealed class PropHarvestService
 
         if (this.IsWithinHarvestRange(attackerPos, aimTx, aimTy))
         {
-            if (this.TryStrikeAndQueue(state, aimTx, aimTy, in activeSlot, ref blockedProp))
+            if (this.TryStrikeAndQueue(state, aimTx, aimTy, in heldSlot, ref blockedProp))
             {
                 return;
             }
@@ -314,7 +312,7 @@ internal sealed class PropHarvestService
                 }
 
                 MapProp localBlocked = default;
-                if (this.TryStrikeAndQueue(state, wx, wy, in activeSlot, ref localBlocked))
+                if (this.TryStrikeAndQueue(state, wx, wy, in heldSlot, ref localBlocked))
                 {
                     return;
                 }
@@ -348,7 +346,7 @@ internal sealed class PropHarvestService
 
             float dmg = SkillMasteryPolicy.EvaluateStructureDamage(
                 _itemRules(),
-                in activeSlot,
+                in heldSlot,
                 state.Progression,
                 targetStruct.Material == StructureMaterial.Wood,
                 out byte toolTier);
@@ -484,7 +482,7 @@ internal sealed class PropHarvestService
     /// Strikes the harvestable prop on the tile and replicates the result. Returns <see langword="false"/> when there was
     /// none in reach or it resisted; a prop that resisted because of the tool is written to <paramref name="tierBlockedProp"/>.
     /// </summary>
-    private bool TryStrikeAndQueue(PlayerState state, int wx, int wy, in ItemSlot activeSlot, ref MapProp tierBlockedProp)
+    private bool TryStrikeAndQueue(PlayerState state, int wx, int wy, in ItemSlot heldSlot, ref MapProp tierBlockedProp)
     {
         if (!_simulation.Entities.IsAlive(state.Entity) ||
             !_simulation.Entities.HasTransform(state.Entity) ||
@@ -501,7 +499,7 @@ internal sealed class PropHarvestService
             return false;
         }
 
-        PropStrikeOutcome strike = this.Strike(state, wx, wy, in existing, in activeSlot, replicateToolWear: true, out _);
+        PropStrikeOutcome strike = this.Strike(state, wx, wy, in existing, in heldSlot, replicateToolWear: true, out _);
         if (!strike.Damaged)
         {
             if (strike.Evaluation.Outcome != ToolStrikeOutcome.Optimal || strike.Evaluation.EffectiveTier < existing.Destructibility.HarvestTier)

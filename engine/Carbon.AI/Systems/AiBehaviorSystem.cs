@@ -89,6 +89,12 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     public Func<EntityRegistry, Entity, bool>? IsMovementBlocked { get; set; }
 
     /// <summary>
+    /// Gets or sets an optional callback telling that an actor is winding up a strike, which keeps it in
+    /// <see cref="AiState.Attack"/>. The host that adds the attack system sets it.
+    /// </summary>
+    public Func<EntityRegistry, Entity, bool>? IsWindingUp { get; set; }
+
+    /// <summary>
     /// Gets or sets an optional status movement speed multiplier callback (1 = normal, &gt; 1 haste, &lt; 1 slow).
     /// </summary>
     public Func<EntityRegistry, Entity, float>? GetMoveSpeedScale { get; set; }
@@ -139,7 +145,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
         ComponentPool<AiBrainComponent> pool = entities.GetPool<AiBrainComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         Span<AiBrainComponent> brains = pool.AsSpan();
-        IWorldPhysics2D? physics = world.WorldPhysics ?? world.ObstacleGrid;
+        IWorldPhysics2D? physics = world.WorldPhysics;
         EntityAttachmentStore<ThreatTable> threatStore = entities.GetAttachmentStore<ThreatTable>();
         EntityAttachmentStore<PathWaypointBuffer> pathStore = entities.GetAttachmentStore<PathWaypointBuffer>();
         Span<Entity> aggroScratch = stackalloc Entity[MaxAggroCandidates];
@@ -205,7 +211,8 @@ public sealed class AiBehaviorSystem : ISimulationSystem
                 this.OnFleeStarted,
                 this.NightAggroBonusMultiplier,
                 this.GetDetectionScale is { } detection ? detection(entities.GetTransform(aiEntity).Position) : 1f,
-                elapsedTicks);
+                elapsedTicks,
+                this.IsWindingUp is { } windingUp && windingUp(entities, aiEntity));
         }
 
         this.PathSearchesLastTick = budget.SearchesUsed;

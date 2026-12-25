@@ -15,7 +15,6 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
 
@@ -59,19 +58,14 @@ public sealed class ChampionAffixWorldTests
 
         ranks.Validate();
 
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
-            creatures: creatures,
-            entropy: TestGameplayEntropy.Create(1UL),
-            statusEffects: s_marking);
+        RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+            Creatures = creatures,
+            Entropy = TestGameplayEntropy.Create(1UL),
+            StatusEffects = s_marking,
+        });
         _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StartHour = 11f });
         EntitySpawnSnapshot mob = FindMonster(world, sink, creatures.Catalog);
 
@@ -99,7 +93,7 @@ public sealed class ChampionAffixWorldTests
         return saved!.StatusEffects.Contains("marked:", StringComparison.Ordinal);
     }
 
-    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, MonsterCatalog catalog)
+    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingOutboundSink sink, MonsterCatalog catalog)
     {
         HashSet<ushort> affixeableArchetypes = [];
         foreach (MonsterDefinition def in catalog.Definitions)

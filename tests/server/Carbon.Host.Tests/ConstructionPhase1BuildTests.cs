@@ -25,7 +25,6 @@ using Nalix.Framework.Memory.Objects;
 using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.Session;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
@@ -157,15 +156,11 @@ public sealed class ConstructionPhase1BuildTests
     }
 
     private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink) =>
-        new(
-            1337UL,
-            TileSize,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            entropy: TestGameplayEntropy.Create(1UL), time: new ManualClock());
+        TestWorld.Create(sink, d => d with
+        {
+            TileSize = TileSize,
+            Entropy = TestGameplayEntropy.Create(1UL),
+        });
 
     private static CharacterRecord Character(string name, float x, float y, byte[] invBlob) =>
         new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, x, y, 100f, 100f, 0, invBlob, DateTimeOffset.UnixEpoch);

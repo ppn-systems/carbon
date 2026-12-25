@@ -22,7 +22,6 @@ using Carbon.Maps.Worlds;
 using Carbon.Survival.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -72,18 +71,8 @@ public sealed class LeavingAndRestingWorldTests
     public async Task ZoneTransfer_KeepsTheCooldowns()
     {
         WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
-        WorldDirectory directory = new(catalog, template => new AuthoritativeWorldDependencies
+        WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new NullOutboundSink()) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = new NullOutboundSink(),
             Time = new ManualClock(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)),
         });
         directory.TryEnterWorld(Conn, Character(directory.ResolveForConnection(Conn), Sword) with { WorldId = "overworld" })
@@ -230,15 +219,8 @@ public sealed class LeavingAndRestingWorldTests
         return hero!;
     }
 
-    private static AuthoritativeWorld World(Carbon.Abstractions.World.Sinks.IWorldOutboundSink sink, TimeProvider time) => new(new AuthoritativeWorldDependencies
+    private static AuthoritativeWorld World(Carbon.Abstractions.World.Sinks.IWorldOutboundSink sink, TimeProvider time) => TestWorld.Create(sink, d => d with
     {
-        WorldSeed = 1337UL,
-        TileSize = 32f,
-        Frequency = 0.0008f,
-        TickRate = 30,
-        ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-        CharacterStore = Substitute.For<ICharacterStore>(),
-        OutboundSink = sink,
         Entropy = TestGameplayEntropy.Create(4UL),
         Time = time,
     });

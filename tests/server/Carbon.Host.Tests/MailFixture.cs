@@ -80,18 +80,10 @@ internal sealed class MailFixture : IDisposable
         };
 
         f.Stores = await f._database.OpenWithSchemaAsync().ConfigureAwait(true);
-        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Stores.Characters,
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
             Logger = f.Log,

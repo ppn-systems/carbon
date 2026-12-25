@@ -14,7 +14,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 
@@ -99,20 +98,15 @@ public sealed class TownHubSafeZoneTests
             bool isHub = kind == WorldKind.TownHub;
             string worldId = isHub ? "skyhaven" : "overworld";
             SqliteCharacterStore characters = new(factory);
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
             {
                 WorldId = worldId,
                 WorldKind = kind,
                 GeneratorKind = isHub ? "skyhaven" : "procedural",
                 WorldSeed = isHub ? 50501UL : 1337UL,
-                TileSize = 32f,
                 Frequency = isHub ? 0.02f : 0.0008f,
-                TickRate = 30,
                 ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
                 CharacterStore = characters,
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
-                Time = new ManualClock(),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 

@@ -230,23 +230,20 @@ public sealed class ForgeEnhancementWorldTests
             _accounts = new SqliteAccountStore(factory);
             this.Economy = economy;
             this.Characters = new SqliteCharacterStore(factory);
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                this.Characters,
-                this.Sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(secret), time: new ManualClock());
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = this.Characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(secret),
+            });
         }
 
         public GameEconomy Economy { get; }
 
         public SqliteCharacterStore Characters { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public AuthoritativeWorld World { get; }
 

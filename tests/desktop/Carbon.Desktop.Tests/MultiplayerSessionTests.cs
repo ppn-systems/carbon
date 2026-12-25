@@ -170,15 +170,16 @@ public sealed class MultiplayerSessionTests
             };
 
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            AuthoritativeWorld world = new(
-                hostOptions.WorldSeed,
-                hostOptions.TileSize,
-                hostOptions.Frequency,
-                hostOptions.TickRate,
-                chunkDeltas,
-                characters,
-                outboundSink,
-                economy: GameEconomy.LoadFromDirectory(configDirectory), time: new ManualClock());
+            AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
+            {
+                WorldSeed = hostOptions.WorldSeed,
+                TileSize = hostOptions.TileSize,
+                Frequency = hostOptions.Frequency,
+                TickRate = hostOptions.TickRate,
+                ChunkDeltaStore = chunkDeltas,
+                CharacterStore = characters,
+                Economy = GameEconomy.LoadFromDirectory(configDirectory),
+            });
 
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 

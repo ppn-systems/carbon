@@ -18,8 +18,6 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -108,20 +106,8 @@ public sealed class WorldDirectoryPortalTests
 
     private static async Task<WorldDirectory> CreateAsync(WorldTemplateCatalog catalog)
     {
-        WorldDirectory directory = new(catalog, template => new AuthoritativeWorldDependencies
+        WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new NullOutboundSink()) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = new NullOutboundSink(),
-            Logger = NullLogger.Instance,
-            Time = new ManualClock(),
         });
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
         return directory;

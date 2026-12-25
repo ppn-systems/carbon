@@ -206,7 +206,7 @@ public sealed class StaminaWorldTests
         private readonly Guid _heroId;
         private uint _clientTick;
 
-        private StaminaWorld(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, Guid heroId, int propTileX, int propTileY)
+        private StaminaWorld(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, RecordingOutboundSink sink, Guid heroId, int propTileX, int propTileY)
         {
             _dbPath = dbPath;
             _factory = factory;
@@ -219,7 +219,7 @@ public sealed class StaminaWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+        public RecordingOutboundSink Sink { get; }
 
         public int PropTileX { get; }
 
@@ -230,18 +230,17 @@ public sealed class StaminaWorldTests
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-stamina-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(false);
-            AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-            AuthoritativeWorld world = new(
-                Seed,
-                32f,
-                0.0008f,
-                TicksPerSecond,
-                new SqliteChunkDeltaStore(factory),
-                new SqliteCharacterStore(factory),
-                sink,
-                time: new ManualClock(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)),
-                entropy: TestGameplayEntropy.Create(Seed),
-                stamina: StaminaTestConfig.Create());
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                WorldSeed = Seed,
+                TickRate = TicksPerSecond,
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = new SqliteCharacterStore(factory),
+                Time = new ManualClock(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)),
+                Entropy = TestGameplayEntropy.Create(Seed),
+                Stamina = StaminaTestConfig.Create(),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
 
             (int tx, int ty) = FindChoppableProp(world);

@@ -11,7 +11,6 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
 
@@ -156,15 +155,10 @@ public sealed class StatusEffectWorldTests
     private static (AuthoritativeWorld World, StatusRecordingSink Sink) CreateWorld(WorldDebugOverrides? overrides = null)
     {
         StatusRecordingSink sink = new();
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            entropy: TestGameplayEntropy.Create(3UL), time: new ManualClock());
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            Entropy = TestGameplayEntropy.Create(3UL),
+        });
         if (overrides is not null)
         {
             _ = world.ApplyDebugOverrides(overrides);

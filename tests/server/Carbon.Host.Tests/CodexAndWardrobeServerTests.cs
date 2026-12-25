@@ -16,9 +16,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
-using NSubstitute;
 using Xunit;
 using Carbon.Progression.Achievements;
 
@@ -115,19 +113,15 @@ public sealed class CodexAndWardrobeServerTests
         _ = await characters.TryCreateAsync(starter);
 
         StatusRecordingSink sink = new();
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
+            WorldSeed = 0UL,
             WorldId = "skyhaven",
             WorldKind = WorldKind.TownHub,
             GeneratorKind = "town_hub",
-            TileSize = 32f,
-            TickRate = 30,
             ChunkDeltaStore = chunkDeltas,
             CharacterStore = characters,
             CodexStore = codexStore,
-            OutboundSink = sink,
-            Logger = NullLogger.Instance,
-            Time = new ManualClock(),
         });
 
         await world.InitializeFromStoreAsync();
@@ -158,15 +152,11 @@ public sealed class CodexAndWardrobeServerTests
     {
         DateTimeOffset now = new(2031, 3, 4, 5, 6, 7, TimeSpan.Zero);
         InMemoryCodexStore codexStore = new();
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new StatusRecordingSink(), d => d with
         {
-            TileSize = 32f,
-            TickRate = 30,
+            WorldSeed = 0UL,
             Time = new ManualClock(now),
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
             CodexStore = codexStore,
-            OutboundSink = new StatusRecordingSink(),
         });
         CharacterRecord starter = new(
             Guid.NewGuid(), Guid.NewGuid(), "Reader", 1, default, 0f, 0f, 100f, 100f, 0,

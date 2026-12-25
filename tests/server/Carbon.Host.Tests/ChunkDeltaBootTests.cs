@@ -40,16 +40,13 @@ public sealed class ChunkDeltaBootTests
             Persisted(3, current),
         ]);
         CapturingLogger logger = new();
-        AuthoritativeWorld world = new(
-            Seed,
-            32f,
-            0.0008f,
-            30,
-            repo,
-            Substitute.For<ICharacterStore>(),
-            new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(Seed),
-            logger: logger, time: new ManualClock());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            WorldSeed = Seed,
+            ChunkDeltaStore = repo,
+            Entropy = TestGameplayEntropy.Create(Seed),
+            Logger = logger,
+        });
 
         Func<Task> boot = () => world.InitializeFromStoreAsync();
 
@@ -72,16 +69,13 @@ public sealed class ChunkDeltaBootTests
         IChunkDeltaStore repo = Substitute.For<IChunkDeltaStore>();
         repo.LoadAllAsync(Arg.Any<CancellationToken>()).Returns([Persisted(1, rows[0]), Persisted(2, rows[1])]);
         CapturingLogger logger = new();
-        AuthoritativeWorld world = new(
-            Seed,
-            32f,
-            0.0008f,
-            30,
-            repo,
-            Substitute.For<ICharacterStore>(),
-            new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(Seed),
-            logger: logger, time: new ManualClock());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            WorldSeed = Seed,
+            ChunkDeltaStore = repo,
+            Entropy = TestGameplayEntropy.Create(Seed),
+            Logger = logger,
+        });
 
         await world.InitializeFromStoreAsync();
 

@@ -18,7 +18,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -192,15 +191,13 @@ public sealed class StatusEffectAbilityServerTests
     private static (AuthoritativeWorld World, StatusRecordingSink Sink) WaterWorld(string statusEffects)
     {
         StatusRecordingSink sink = new();
-        AuthoritativeWorld world = new(
-            WaterSeed,
-            WaterTileSize,
-            ProceduralWorldGenerator.DefaultFrequency,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            entropy: TestGameplayEntropy.Create(7UL), time: new ManualClock());
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            WorldSeed = WaterSeed,
+            TileSize = WaterTileSize,
+            Frequency = ProceduralWorldGenerator.DefaultFrequency,
+            Entropy = TestGameplayEntropy.Create(7UL),
+        });
         _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StatusEffects = statusEffects });
         return (world, sink);
     }

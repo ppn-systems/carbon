@@ -14,8 +14,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -62,20 +60,8 @@ public sealed class WorldDirectoryEntryFaultTests
     }
 
     private static WorldDirectory Create(IBountyStore bounties) =>
-        new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
             BountyStore = bounties,
-            OutboundSink = new NullOutboundSink(),
-            Logger = NullLogger.Instance,
-            Time = new ManualClock(),
         });
 }

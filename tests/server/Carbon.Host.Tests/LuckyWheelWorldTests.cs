@@ -222,7 +222,7 @@ public sealed class LuckyWheelWorldTests
             _ticketId = this.Rules.LuckyWheel.TicketItemId;
             uint woodId = this.Rules.ItemCatalog.ResolveId("wood_log");
 
-            this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
+            this.Sink = new RecordingOutboundSink();
             ISingleplayerCheatsOverride? cheats = null;
             if (creative)
             {
@@ -230,22 +230,17 @@ public sealed class LuckyWheelWorldTests
                 cheats.IsSingleplayerAllowCheatsEnabled.Returns(true);
             }
 
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
+                WorldSeed = 0UL,
                 WorldId = "skyhaven",
                 WorldKind = WorldKind.TownHub,
                 GeneratorKind = "skyhaven",
-                TileSize = 32f,
-                TickRate = 30,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Economy = s_economy,
                 Entropy = TestGameplayEntropy.Create(2026082UL),
                 SingleplayerMode = creative,
                 SingleplayerDefaultGameMode = creative ? GameMode.Creative : GameMode.Survival,
                 SingleplayerCheatsOverride = cheats,
-                Time = new ManualClock(),
             });
 
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -323,7 +318,7 @@ public sealed class LuckyWheelWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+        public RecordingOutboundSink Sink { get; }
 
         public ulong HeroNetworkId { get; }
 

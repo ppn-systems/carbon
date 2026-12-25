@@ -5,9 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Text.Json;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
@@ -176,21 +174,15 @@ public sealed class MealBuffTests
         {
             TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
             PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            AuthoritativeWorld world = TestWorld.Create(new StatusRecordingSink(), d => d with
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = 30,
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = database.Characters,
-                OutboundSink = new StatusRecordingSink(),
                 Economy = s_economy,
                 NeedsConfig = s_needs,
                 FoodCatalog = s_foods,
                 StatusEffects = s_statuses,
                 Entropy = TestGameplayEntropy.Create(1337UL),
-                Time = new ManualClock(),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -240,16 +232,7 @@ public sealed class MealBuffTests
             return meals;
         }
 
-        public void Kill()
-        {
-            PlayerState state = this.State();
-            Lock gate = (Lock)typeof(AuthoritativeWorld).GetField("_gate", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(this.World)!;
-            lock (gate)
-            {
-                _ = typeof(AuthoritativeWorld).GetMethod("KillPlayerLocked", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .Invoke(this.World, [state, 0UL, this.World.Simulation.Entities.GetTransform(state.Entity).Position, DeathCause.Unknown]);
-            }
-        }
+        public void Kill() => WorldProbe.Kill(this.World, this.State());
 
         public void Dispose()
         {

@@ -339,9 +339,9 @@ public sealed class OperatorCommandTests
         private readonly RoleCommandAuthorization _authorization = new(RoleCatalog.CreateDefault());
         private readonly ChatService _chat;
         private CommandDispatcher _dispatcher;
-        private readonly AuthoritativeWorldMultiplayerTests.RecordingOutboundSink _sink;
+        private readonly RecordingOutboundSink _sink;
 
-        private Operator(GuildWarFixture fixture, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink)
+        private Operator(GuildWarFixture fixture, RecordingOutboundSink sink)
         {
             _sink = sink;
             this.Fixture = fixture;
@@ -356,7 +356,7 @@ public sealed class OperatorCommandTests
 
         public static async Task<Operator> CreateAsync()
         {
-            AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+            RecordingOutboundSink sink = new();
             return new Operator(await GuildWarFixture.CreateAsync(sink: sink).ConfigureAwait(true), sink);
         }
 

@@ -14,9 +14,7 @@ using Carbon.Economy;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
@@ -273,17 +271,12 @@ public sealed class PlayerDeathStateTests
         public int HitsAtDeath { get; private set; }
 
         public static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink, GameEconomy? economy = null) =>
-            new(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                Substitute.For<IChunkDeltaStore>(),
-                Substitute.For<ICharacterStore>(),
-                sink,
-                new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1UL));
+            TestWorld.Create(sink, d => d with
+            {
+                Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1UL),
+            });
 
         public static CharacterRecord Character(string name) =>
             new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);

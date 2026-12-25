@@ -23,6 +23,9 @@ internal sealed class AiStateMachine
     private const uint PatrolDefaultWaitTicks = 20;
     private const int UnstuckTicks = 35;
 
+    /// <summary>How far past its reach a target may step before an attacking actor chases it again.</summary>
+    private const float DisengageRangeFactor = 1.18f;
+
     /// <summary>Share of max health a leashed monster regains per second while walking home.</summary>
     private const float LeashRegenFractionPerSecond = 0.125f;
 
@@ -55,7 +58,8 @@ internal sealed class AiStateMachine
         Action<WorldSimulation, Entity>? onFleeStarted = null,
         float nightAggroBonus = 1f,
         float detectionScale = 1f,
-        uint elapsedTicks = 1)
+        uint elapsedTicks = 1,
+        bool isWindingUp = false)
     {
         if (brain.RepathCooldownTicks > 0)
         {
@@ -92,6 +96,7 @@ internal sealed class AiStateMachine
             NeighborScratch = neighborScratch,
             Budget = ref budget,
             OnFleeStarted = onFleeStarted,
+            IsWindingUp = isWindingUp,
         };
 
         switch (brain.State)
@@ -286,7 +291,7 @@ internal sealed class AiStateMachine
                 chasePath.Clear();
             }
 
-            brain = brain with { State = AiState.Attack, WindupRemainingTicks = 0, ChaseTicks = 0 };
+            brain = brain with { State = AiState.Attack, ChaseTicks = 0 };
         }
         else
         {
@@ -348,7 +353,6 @@ internal sealed class AiStateMachine
             {
                 TargetEntity = activeThreat,
                 State = AiState.Chase,
-                WindupRemainingTicks = 0,
                 RepathCooldownTicks = 0,
                 ChaseTicks = 0
             };
@@ -367,7 +371,20 @@ internal sealed class AiStateMachine
             return;
         }
 
-        this.StepAttack(world, aiEntity, pos, context.EntityRadius, in context.Terrain, ref brain);
+        // The strike itself belongs to the attack system: the brain only keeps the actor here while the target is in
+        // reach and in sight. A wind-up that is under way holds it until it lands.
+        if (context.IsWindingUp)
+        {
+            return;
+        }
+
+        Vector2 targetPos = context.Entities.GetTransform(brain.TargetEntity).Position;
+        float disengageRange = brain.AttackRange * DisengageRangeFactor;
+        if (Vector2.DistanceSquared(pos, targetPos) > disengageRange * disengageRange ||
+            !_steerer.HasLineOfSight(world, in context.Terrain, pos, targetPos))
+        {
+            brain = brain with { State = AiState.Chase, RepathCooldownTicks = 0 };
+        }
     }
 
     private void StepFlee(
@@ -445,8 +462,6 @@ internal sealed class AiStateMachine
             {
                 State = brain.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
                 TargetEntity = Entity.Null,
-                CooldownRemainingTicks = 0,
-                WindupRemainingTicks = 0,
                 RepathCooldownTicks = 0,
                 ChaseTicks = 0,
                 FleeRemainingTicks = 0,
@@ -490,8 +505,6 @@ internal sealed class AiStateMachine
             {
                 State = brain.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
                 TargetEntity = Entity.Null,
-                CooldownRemainingTicks = 0,
-                WindupRemainingTicks = 0,
                 RepathCooldownTicks = 0,
                 ChaseTicks = 0,
                 FleeRemainingTicks = 0,
@@ -519,114 +532,6 @@ internal sealed class AiStateMachine
         this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, dirHome * (brain.MoveSpeed * speedMult));
     }
 
-    private void StepAttack(
-        WorldSimulation world,
-        Entity aiEntity,
-        Vector2 pos,
-        float entityRadius,
-        in AiActorTerrain terrain,
-        ref AiBrainComponent brain)
-    {
-        EntityRegistry entities = world.Entities;
-        Vector2 atkTargetPos = entities.GetTransform(brain.TargetEntity).Position;
-        float disengageRange = brain.AttackRange * 1.18f;
-        bool inDisengageRange = Vector2.DistanceSquared(pos, atkTargetPos) <= (disengageRange * disengageRange);
-        bool canSeeTarget = _steerer.HasLineOfSight(world, in terrain, pos, atkTargetPos);
-
-        if (brain.WindupRemainingTicks == 0 && (!canSeeTarget || !inDisengageRange))
-        {
-            brain = brain with { State = AiState.Chase, RepathCooldownTicks = 0 };
-            return;
-        }
-
-        if (brain.ExternalAttackControl)
-        {
-            return;
-        }
-
-        if (brain.WindupTicks == 0)
-        {
-            SetEntityVelocity(world, aiEntity, Vector2.Zero);
-            if (brain.CooldownRemainingTicks == 0)
-            {
-                world.PublishEvent(new AiAttackReadyEvent(aiEntity, brain.TargetEntity));
-                brain = brain with { CooldownRemainingTicks = brain.AttackCooldownTicks };
-            }
-            else
-            {
-                brain = brain with { CooldownRemainingTicks = brain.CooldownRemainingTicks - 1 };
-            }
-        }
-        else if (brain.WindupRemainingTicks > 0)
-        {
-            uint nextWindup = brain.WindupRemainingTicks - 1;
-            if (nextWindup <= 2 && nextWindup > 0 && brain.AttackRange <= 64f)
-            {
-                Vector2 lungeDelta = atkTargetPos - pos;
-                float lungeLenSq = lungeDelta.LengthSquared();
-                Vector2 lungeVel = lungeLenSq > 1e-4f
-                    ? lungeDelta / MathF.Sqrt(lungeLenSq) * (brain.MoveSpeed * 1.4f)
-                    : Vector2.Zero;
-                SetEntityVelocity(world, aiEntity, lungeVel);
-                brain = brain with { WindupRemainingTicks = nextWindup };
-            }
-            else if (nextWindup == 0)
-            {
-                SetEntityVelocity(world, aiEntity, Vector2.Zero);
-                if (inDisengageRange && canSeeTarget)
-                {
-                    world.PublishEvent(new AiAttackReadyEvent(aiEntity, brain.TargetEntity));
-                    brain = brain with
-                    {
-                        WindupRemainingTicks = 0,
-                        CooldownRemainingTicks = brain.AttackCooldownTicks
-                    };
-                }
-                else
-                {
-                    brain = brain with
-                    {
-                        State = AiState.Chase,
-                        WindupRemainingTicks = 0,
-                        CooldownRemainingTicks = Math.Max(4U, brain.AttackCooldownTicks / 2U),
-                        RepathCooldownTicks = 0
-                    };
-                }
-            }
-            else
-            {
-                SetEntityVelocity(world, aiEntity, Vector2.Zero);
-                brain = brain with { WindupRemainingTicks = nextWindup };
-            }
-        }
-        else if (brain.CooldownRemainingTicks == 0)
-        {
-            SetEntityVelocity(world, aiEntity, Vector2.Zero);
-            brain = brain with { WindupRemainingTicks = brain.WindupTicks };
-        }
-        else
-        {
-            Vector2 cooldownVel = Vector2.Zero;
-            if (brain.AttackRange > 64f)
-            {
-                Vector2 away = pos - atkTargetPos;
-                float awayLenSq = away.LengthSquared();
-                float kiteThreshold = brain.AttackRange * 0.38f;
-                if (awayLenSq > 1e-4f && awayLenSq < (kiteThreshold * kiteThreshold))
-                {
-                    Vector2 retreatDir = away / MathF.Sqrt(awayLenSq);
-                    if (_steerer.HasNavigationClearance(world, in terrain, pos, pos + (retreatDir * 24f), entityRadius))
-                    {
-                        cooldownVel = retreatDir * (brain.MoveSpeed * 0.65f);
-                    }
-                }
-            }
-
-            SetEntityVelocity(world, aiEntity, cooldownVel);
-            brain = brain with { CooldownRemainingTicks = brain.CooldownRemainingTicks - 1 };
-        }
-    }
-
     private static void BeginReturnHome(
         WorldSimulation world,
         Entity aiEntity,
@@ -650,7 +555,6 @@ internal sealed class AiStateMachine
             LastProgressPosition = default,
             UnstuckStrafeSign = 0,
             TargetEntity = Entity.Null,
-            WindupRemainingTicks = 0,
             RepathCooldownTicks = 0,
             ChaseTicks = 0,
             FleeRemainingTicks = 0
@@ -683,7 +587,6 @@ internal sealed class AiStateMachine
             State = AiState.Flee,
             FleeRemainingTicks = tactics.FleeTicks,
             HasFled = true,
-            WindupRemainingTicks = 0,
             ChaseTicks = 0
         };
 

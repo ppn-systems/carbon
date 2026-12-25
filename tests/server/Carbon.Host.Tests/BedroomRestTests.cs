@@ -49,19 +49,13 @@ public sealed class BedroomRestTests
     {
         using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new StatusRecordingSink(), d => d with
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
-            OutboundSink = new StatusRecordingSink(),
             Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             NeedsConfig = Needs(),
             Entropy = TestGameplayEntropy.Create(1337UL),
-            Time = new ManualClock(),
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(false);
         int x = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f);

@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
@@ -20,10 +19,12 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Quests;
+using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
-using Carbon.Testing;
+using Carbon.Simulation.World;
 using FluentAssertions;
 using NSubstitute;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -51,23 +52,17 @@ internal sealed class QuestWorldFixture
         CharacterQuest quest = default)
     {
         this.Economy = economy ?? GameEconomy.LoadFromDirectory(s_configDir);
-        this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
-        this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+        this.Sink = new RecordingOutboundSink();
+        this.World = TestWorld.Create(sink ?? this.Sink, d => d with
         {
-            WorldSeed = 1337UL,
             TileSize = TileSize,
-            Frequency = 0.0008f,
-            TickRate = 30,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
             CharacterStore = characters ?? Substitute.For<ICharacterStore>(),
-            Quests = quests,
+            Quests = quests ?? d.Quests,
             WorldId = worldId,
             WorldKind = worldId == "skyhaven" ? WorldKind.TownHub : WorldKind.Overworld,
             GeneratorKind = worldId == "skyhaven" ? "skyhaven" : "procedural",
-            OutboundSink = sink ?? this.Sink,
             Economy = this.Economy,
             Entropy = TestGameplayEntropy.Create(66UL),
-            Time = new ManualClock(),
         });
         this.Characters = characters;
         this.X = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / TileSize);
@@ -89,7 +84,7 @@ internal sealed class QuestWorldFixture
 
     public AuthoritativeWorld World { get; }
 
-    public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+    public RecordingOutboundSink Sink { get; }
 
     public int X { get; }
 
@@ -243,9 +238,22 @@ internal sealed class QuestWorldFixture
 
     private ulong Spawn(EntityKind kind, ushort archetypeId, Vector2 at, float health)
     {
-        SettlementNpcSpawner spawner = (SettlementNpcSpawner)typeof(AuthoritativeWorld)
-            .GetField("_settlements", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(this.World)!;
-        return spawner.SpawnActor(new NpcActorProfile(kind, archetypeId, "quest-target", 1, at, health, 0f, 8f, 0f, 0U, 1UL));
+        NpcActorProfile profile = new(kind, archetypeId, "quest-target", 1, at, health, 0f, 8f, 0f, 1UL);
+        if (kind == EntityKind.Npc)
+        {
+            return WorldProbe.Settlements(this.World).SpawnActor(profile);
+        }
+
+        // A still monster to strike: the spawner of the village makes only people.
+        ref ulong nextNetworkId = ref WorldProbe.NextNetworkId(this.World);
+        ulong netId = ++nextNetworkId;
+        WorldSimulation simulation = this.World.Simulation;
+        Entity entity = simulation.SpawnNetworkEntity(netId, at, 8f);
+        simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, 8f, default, false, WorldLayers.Monster, uint.MaxValue));
+        simulation.Entities.SetVelocity(entity, new Velocity2D(0f, 0f, 5f));
+        simulation.Entities.SetHealth(entity, new HealthComponent(health, health));
+        WorldProbe.Actors(this.World)[netId] = profile;
+        return netId;
     }
 
     public void Fish()

@@ -17,7 +17,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -132,18 +131,10 @@ public sealed class SmallBonusWorldTests
     private static (AuthoritativeWorld World, PlayerState Hero, Entity Monster) Enter()
     {
         CreatureContent creatures = TestCreatures.WithoutWanderers();
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = new NullOutboundSink(),
             Creatures = creatures,
             Entropy = TestGameplayEntropy.Create(4UL),
-            Time = new ManualClock(),
         });
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(Sword, 1, InstanceId: 1, Durability: 100_000f));

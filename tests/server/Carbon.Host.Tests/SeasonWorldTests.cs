@@ -22,10 +22,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using Xunit;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 
 namespace Carbon.Host.Tests;
 
@@ -183,7 +180,7 @@ public sealed class SeasonWorldTests
 
         void Kill(int level, int count, ulong firstId)
         {
-            NpcActorProfile monster = new(EntityKind.Monster, 101, "m", (ushort)level, Vector2.Zero, 10f, 10f, 7f, 1f, 1U, 1UL);
+            NpcActorProfile monster = new(EntityKind.Monster, 101, "m", (ushort)level, Vector2.Zero, 10f, 10f, 7f, 1f, 1UL);
             for (int i = 0; i < count; i++)
             {
                 f.Hub.TryDropSeasonTokenLocked(state, stage, in monster, firstId + (ulong)i, new Vector2(i * 4f, 0f));
@@ -205,9 +202,11 @@ public sealed class SeasonWorldTests
             string seasons = Path.Combine(config, "seasons.json");
             File.WriteAllText(seasons, File.ReadAllText(seasons).Replace("\"tokenDropChance\": 0.08", "\"tokenDropChance\": 1", StringComparison.Ordinal));
             RecordingOutboundSink sink = new();
-            AuthoritativeWorld world = new(
-                1337UL, 32f, 0.0008f, 30, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), sink,
-                economy: GameEconomy.LoadFromDirectory(config), entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                Economy = GameEconomy.LoadFromDirectory(config),
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             world.TrySeasonSwitch((ushort)SeasonKind.Christmas).Should().Be(OpStatus.Ok);
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
@@ -303,22 +302,11 @@ public sealed class SeasonWorldTests
         public Fixture(string vietnamNow)
         {
             this.Clock = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(Unix(vietnamNow)));
-            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
             {
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = 30,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Economy = s_economy,
                 Time = this.Clock,
                 Entropy = TestGameplayEntropy.Create(109UL),
-                Logger = NullLogger.Instance,
             });
         }
 

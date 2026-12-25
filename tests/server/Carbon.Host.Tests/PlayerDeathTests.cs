@@ -15,7 +15,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
 
@@ -34,19 +33,14 @@ public sealed class PlayerDeathTests
     [Fact]
     public async Task MonsterKillsPlayer_RespawnRequest_RespawnsAtSanctuaryWithFullResources()
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         // Fixed clock and gameplay secret: combat rolls (dodge, crits, AI) are keyed by them (ADR-026), so the fight
         // plays out identically on every run.
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
-            entropy: TestGameplayEntropy.Create(EntropyLabel));
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+            Entropy = TestGameplayEntropy.Create(EntropyLabel),
+        });
         EntitySpawnSnapshot mob = FindMonster(world, sink);
 
         const ulong victimConn = 900UL;
@@ -107,10 +101,11 @@ public sealed class PlayerDeathTests
     [Fact]
     public void DropAggro_OneOfTwoAttackersGoesDown_TheMonsterTurnsToTheOtherAndGoesHomeWhenNoneIsLeft()
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = new(
-            1337UL, 32f, 0.0008f, 30, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), sink,
-            entropy: TestGameplayEntropy.Create(EntropyLabel), time: new ManualClock());
+        RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            Entropy = TestGameplayEntropy.Create(EntropyLabel),
+        });
         EntitySpawnSnapshot snapshot = FindMonster(world, sink);
         world.Simulation.TryGetEntityByNetworkId(snapshot.NetworkId, out Entity mob).Should().BeTrue();
         Vector2 at = new(snapshot.PositionX, snapshot.PositionY);
@@ -145,7 +140,7 @@ public sealed class PlayerDeathTests
         return entity;
     }
 
-    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink)
+    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingOutboundSink sink)
     {
         for (int probeX = 1; probeX <= 12; probeX++)
         {

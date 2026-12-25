@@ -46,7 +46,7 @@ public sealed partial class WorldMessageStreamTests
             CharacterStore = _characters,
             Economy = s_economy.Value,
             Creatures = creatures,
-            PropRegrowth = regrowth,
+            PropRegrowth = regrowth ?? d.PropRegrowth,
             Entropy = TestGameplayEntropy.Create(104UL),
             Time = _clock,
         });

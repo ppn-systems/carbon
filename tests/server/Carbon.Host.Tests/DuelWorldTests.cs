@@ -575,24 +575,22 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             this.Factory = factory;
             this.Economy = economy;
             this.Characters = new SqliteCharacterStore(factory);
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
+                WorldSeed = 0UL,
                 WorldId = "duel",
                 WorldKind = kind,
                 GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
-                TileSize = 32f,
                 TickRate = TickRate,
                 ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
                 CharacterStore = this.Characters,
-                OutboundSink = this.Sink,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
                 Creatures = TestCreatures.WithoutWanderers(),
-                Time = new ManualClock(),
             });
         }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public SqliteConnectionFactory Factory { get; }
 

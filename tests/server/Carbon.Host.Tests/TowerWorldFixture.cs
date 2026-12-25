@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
@@ -27,9 +26,6 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 
 namespace Carbon.Host.Tests;
 
@@ -208,7 +204,7 @@ internal sealed class TowerWorldFixture : IDisposable
 
     public PlayerState State(Climber climber)
     {
-        PlayerRegistry players = (PlayerRegistry)Field(this.WorldOf(climber), "_players");
+        PlayerRegistry players = WorldProbe.Players(this.WorldOf(climber));
         players.TryGetByConnection(climber.Connection, out PlayerState? state).Should().BeTrue();
         return state!;
     }
@@ -225,12 +221,9 @@ internal sealed class TowerWorldFixture : IDisposable
         // Worlds hold no unmanaged state; the fixture is disposable so tests can scope it.
     }
 
-    private static object Field(AuthoritativeWorld world, string name) =>
-        typeof(AuthoritativeWorld).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
+    private static WorldSimulation Simulation(AuthoritativeWorld world) => world.Simulation;
 
-    private static WorldSimulation Simulation(AuthoritativeWorld world) => (WorldSimulation)Field(world, "_simulation");
-
-    private static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) => (Dictionary<ulong, NpcActorProfile>)Field(world, "_actorsByNetworkId");
+    private static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) => WorldProbe.Actors(world);
 
     private static GameEconomy LoadShortTimedEconomy()
     {
@@ -252,23 +245,13 @@ internal sealed class TowerWorldFixture : IDisposable
         return economy;
     }
 
-    private WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+    private WorldDirectory CreateDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Sink) with
     {
-        WorldId = template.WorldId,
-        WorldKind = template.WorldKind,
-        GeneratorKind = template.GeneratorKind,
-        WorldSeed = template.WorldSeed,
-        TileSize = template.TileSize,
-        Frequency = template.Frequency,
         TickRate = TickRate,
-        ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-        CharacterStore = Substitute.For<ICharacterStore>(),
-        OutboundSink = this.Sink,
         Economy = Economy,
         Entropy = TestGameplayEntropy.Create(95UL),
         TowerStore = this.Store,
         Time = this.Time,
-        Logger = NullLogger.Instance,
     });
 
     internal sealed record Climber(ulong Connection, CharacterRecord Record);

@@ -13,7 +13,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -79,17 +78,12 @@ public sealed class ArrivalGroundTests
 
     private static AuthoritativeWorld CreateWorld(bool closed, WorldKind kind = WorldKind.Overworld, string generator = "procedural")
     {
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
-            WorldSeed = 1337UL,
             WorldKind = kind,
             GeneratorKind = generator,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Entropy = TestGameplayEntropy.Create(1UL),
             ClosedArrivalGround = closed,
-            Time = new ManualClock(),
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Connection, new CharacterRecord(

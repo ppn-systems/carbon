@@ -11,7 +11,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
 
@@ -23,16 +22,11 @@ public sealed class SpawnIdentityWorldTests
     [Fact]
     public void StepFixedTick_TwoPlayersNearby_EachSpawnCarriesTheOtherPlayersIdentity()
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
+        RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            Entropy = TestGameplayEntropy.Create(1337UL),
+        });
         CharacterRecord first = CreateHero(world, "Ayla", power: 7_000UL);
         CharacterRecord second = CreateHero(world, "Brann", power: 3_000UL) with { PositionX = first.PositionX + 40f };
 

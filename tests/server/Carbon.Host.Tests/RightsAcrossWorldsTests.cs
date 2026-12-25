@@ -16,7 +16,6 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Data;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 using Carbon.Maps.Building.Structures;
@@ -59,10 +58,11 @@ public sealed class RightsAcrossWorldsTests
     public async Task Flush_AfterAFailedWrite_LeavesTheOwnersLastWordInTheStore(bool grantFails)
     {
         FlakyRights store = new();
-        AuthoritativeWorld world = new(
-            1337UL, 32f, 0.0008f, 30, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(),
-            new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1UL), buildPermissions: store, time: new ManualClock());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            Entropy = TestGameplayEntropy.Create(1UL),
+            BuildPermissions = store,
+        });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Owner, Record(Guid.NewGuid(), "Owner", spawn, "overworld")).Status.Should().Be(OpStatus.Ok);
         world.TryEnterWorld(Friend, Record(Guid.NewGuid(), "Friend", spawn, "overworld")).Status.Should().Be(OpStatus.Ok);
@@ -113,20 +113,10 @@ public sealed class RightsAcrossWorldsTests
     {
         IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
         ICharacterStore characters = Substitute.For<ICharacterStore>();
-        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            Logger = NullLogger.Instance,
-            Time = new ManualClock(),
         });
     }
 

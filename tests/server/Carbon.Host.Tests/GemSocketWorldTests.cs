@@ -194,16 +194,13 @@ public sealed class GemSocketWorldTests
             _stores = stores;
             this.Economy = economy;
             this.Characters = database.Characters;
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                stores.ChunkDeltas,
-                this.Characters,
-                this.Sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1UL), time: new ManualClock());
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                ChunkDeltaStore = stores.ChunkDeltas,
+                CharacterStore = this.Characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1UL),
+            });
         }
 
         public TestDatabase Database { get; }
@@ -212,7 +209,7 @@ public sealed class GemSocketWorldTests
 
         public ICharacterStore Characters { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public AuthoritativeWorld World { get; }
 

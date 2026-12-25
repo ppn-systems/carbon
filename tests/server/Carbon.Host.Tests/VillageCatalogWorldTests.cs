@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -21,16 +19,11 @@ public sealed class VillageCatalogWorldTests
     {
         StructureCatalog served = StructureCatalog.LoadEmbedded();
 
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1337UL),
-            structureCatalog: served, time: new ManualClock());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            Entropy = TestGameplayEntropy.Create(1337UL),
+            StructureCatalog = served,
+        });
 
         world.Generator.Structures.Should().BeSameAs(served);
     }

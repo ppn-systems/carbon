@@ -10,9 +10,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 
 namespace Carbon.Host.Tests;
 
@@ -48,15 +46,10 @@ public sealed class BuildPermissionUpdateTests
 
     private static AuthoritativeWorld CreateWorld()
     {
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            new RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            Entropy = TestGameplayEntropy.Create(1337UL),
+        });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         Enter(world, OwnerConn, "OwnerHero", spawn);
         Enter(world, GuestConn, "GuestHero", spawn);

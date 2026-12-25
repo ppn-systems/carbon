@@ -7,7 +7,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-using AppBounties = Carbon.Application.Bounties;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
@@ -86,7 +85,6 @@ using Carbon.Simulation.World;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World;
@@ -274,31 +272,31 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ArgumentNullException.ThrowIfNull(dependencies.CharacterStore);
         ArgumentNullException.ThrowIfNull(dependencies.OutboundSink);
 
-        _logger = dependencies.Logger ?? NullLogger.Instance;
-        _npcs = dependencies.Npcs ?? NpcCatalog.Embedded;
+        _logger = dependencies.Logger;
+        _npcs = dependencies.Npcs;
         _shutdownDoors = dependencies.Doors;
-        _skills = dependencies.Skills ?? SkillBookCatalog.Embedded;
+        _skills = dependencies.Skills;
         this.LifecycleObserver = dependencies.LifecycleObserver;
-        this.WorldId = string.IsNullOrWhiteSpace(dependencies.WorldId) ? "overworld" : dependencies.WorldId;
+        this.WorldId = dependencies.WorldId;
         this.WorldKind = dependencies.WorldKind;
-        this.GeneratorKind = string.IsNullOrWhiteSpace(dependencies.GeneratorKind) ? "procedural" : dependencies.GeneratorKind;
+        this.GeneratorKind = dependencies.GeneratorKind;
         this.WorldSeed = dependencies.WorldSeed;
-        this.TileSize = dependencies.TileSize > 0f ? dependencies.TileSize : 32f;
-        this.Frequency = dependencies.Frequency > 0f ? dependencies.Frequency : 0.0008f;
-        this.TickRate = dependencies.TickRate > 0 ? dependencies.TickRate : (ushort)30;
-        _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
+        this.TileSize = dependencies.TileSize;
+        this.Frequency = dependencies.Frequency;
+        this.TickRate = dependencies.TickRate;
+        _entropy = dependencies.Entropy;
 
         _chunkDeltaStore = dependencies.ChunkDeltaStore;
         _outboundSink = dependencies.OutboundSink;
-        _time = dependencies.Time ?? TimeProvider.System;
+        _time = dependencies.Time;
         _economy = dependencies.Economy;
         _itemRules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
 
-        StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
+        StructureCatalog structures = dependencies.StructureCatalog;
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
         Farming.FarmPlotBook farmBook = new();
-        Construction.BuildRights buildRights = dependencies.SharedBuildRights ?? new Construction.BuildRights();
-        CharacterWriteLedger characterWrites = _characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
+        Construction.BuildRights buildRights = dependencies.SharedBuildRights;
+        CharacterWriteLedger characterWrites = _characterWrites = dependencies.CharacterWrites;
         _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, farmBook, dependencies.FarmPlots, buildRights, characterWrites);
 
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
@@ -309,8 +307,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _npcReach = new Actors.NpcReach(_simulation, _actorsByNetworkId, _npcs, WorldLayers.Npc);
         _occupancy = new Construction.TileOccupancy(_players, _simulation, _actorsByNetworkId, this.TileSize);
         _cooldowns = new Combat.AbilityCooldowns(_simulation, this);
-        _cooldownLedger = dependencies.SharedCooldowns ?? new Combat.CooldownLedger();
-        CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
+        _cooldownLedger = dependencies.SharedCooldowns;
+        CreatureContent creatureContent = dependencies.Creatures;
         if (this.WorldKind == WorldKind.TownHub)
         {
             // Never mutate shared dependencies.Creatures.Spawning — clone with an unbounded safe zone for TownHub.
@@ -389,7 +387,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.ShareGoldLocked,
             this.MarkBagExchangedLocked);
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
-        _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
+        _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression, _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy, () => _skills);
         _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects!, _entropy, () => _currentTick, this.ResolveMonsterArchetypeLocked);
         _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
@@ -398,7 +396,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             (attacker, monster, position) => _rewards!.OnKilled(attacker, monster, position), () => _currentTick, _enchantHooks,
             (attacker, monster, damage, killed) => _rewards!.OnDamaged(attacker, monster, damage, killed));
         _propRegrowth = new PropRegrowthService(
-            _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth ?? PropRegrowthRules.LoadEmbedded(), this.TileSize, this.TickRate,
+            _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,
             () => _itemRules, _outbound, _flusher.MarkTileDirty, this.AppendTileRecipientsLocked, this.IsWithinInteractRangeLocked, this, this);
         _props = new PropHarvestService(
             _simulation,
@@ -437,7 +435,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.NeedsConfig,
             dependencies.FoodCatalog,
             _entropy);
-        _stamina = new StaminaService(_simulation, dependencies.Stamina ?? StaminaConfig.LoadShippedDefaults(), _outbound);
+        _stamina = new StaminaService(_simulation, dependencies.Stamina, _outbound);
         _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
         _protection = new Players.PlayerProtection(_simulation, _statusEffects, this.TickRate, () => _currentTick);
         _linger = new Players.LingerService(
@@ -558,18 +556,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         };
         _construction.Grounds = _defence;
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
-        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, WorldLayers.Player, WorldLayers.Monster, WorldLayers.Npc, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
+        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, DefaultEntityRadius, WorldLayers.Npc, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, () => _economy, _outbound, _time, this.TileSize);
-        _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.TownHub && !this.IsWarWorld, () => _economy, _outbound, _time, dependencies.SharedSeasonSwitch ?? new Seasons.SeasonSwitch(),
+        _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.TownHub && !this.IsWarWorld, () => _economy, _outbound, _time, dependencies.SharedSeasonSwitch,
             _gate, _entropy, _groundLoot, _codex, () => _itemRules, this.TickRate, this, this);
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
-        AppBounties.BountyService? defaultBounties = dependencies.SharedBountyService
-            ?? (dependencies.BountyStore is not null
-                ? new AppBounties.BountyService(
-                    _entropy,
-                    dependencies.BountyStore,
-                    AppBounties.BountyBoardPolicy.FromCatalogs(_creatureCatalog, _itemRules.ItemCatalog, creatureContent.Spawning))
-                : null);
         _worldBounties = new WorldBountyCoordinator(
             _gate,
             _players,
@@ -587,7 +578,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.GrantPowerAndPotentialLocked,
             (pos, drop, owner) => this.SpawnOwnedRewardLocked(pos, in drop, owner),
             _logger,
-            defaultBounties,
+            _commands,
+            this,
+            dependencies.SharedBountyService,
             dependencies.SharedBountyProgress)
         {
             Claimed = state => this.OnAchievementDeedLocked(state, AchievementDeed.BountyClaimed),
@@ -613,7 +606,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _tower = new Tower.TowerService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, () => _itemRules, () => _economy, _entropy, _outbound,
             _time, _logger, dependencies.TowerStore, this.IsTowerWorld, this.TileSize, this.TickRate, _arenas, this, this, this, this);
-        _riftPayouts = dependencies.SharedRiftPayouts ?? new Rift.RiftPayouts();
+        _riftPayouts = dependencies.SharedRiftPayouts;
         _rift = new Rift.RiftService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, () => _economy, _entropy, _outbound, _time, _logger,
             dependencies.RiftStore, _partyShare, this.IsRiftWorld, this.TileSize, this.TickRate, _arenas, this, this, this, this, this, _riftPayouts,
@@ -647,7 +640,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, () => _economy, () => _itemRules, _entropy, _groundLoot, _outbound, _time, _logger,
             this.WorldKind, this.IsArenaWorld, this.IsWarWorld, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, this, this, this,
-            this, this, () => this.Notices, this)
+            this, this, () => this.Notices, this, this)
         {
             CountedAsKind = this.CountBossKindLocked,
         };
@@ -660,7 +653,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _achievementRecorder = new Deeds.AchievementRecorder(this.IsRiftWorld);
 
         QuestRules quests = QuestRules.Compile(
-            dependencies.Quests ?? Carbon.Progression.Quests.QuestCatalog.Embedded, _creatureCatalog, _itemRules.ItemCatalog, _npcs);
+            dependencies.Quests, _creatureCatalog, _itemRules.ItemCatalog, _npcs);
         _questService = new Quests.QuestService(
             _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, () => _itemRules,
             _persistence, quests, this.IsRiftWorld, this, this, this, this, this, this);
@@ -768,81 +761,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _logger);
 
         _worldBoss.PrepareSites();
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="AuthoritativeWorld"/> class.
-    /// </summary>
-    /// <param name="worldSeed">Procedural world seed. Public (clients mirror terrain from it), so it seeds terrain only, never a gameplay roll.</param>
-    /// <param name="tileSize">Tile size in world units.</param>
-    /// <param name="frequency">Terrain noise frequency.</param>
-    /// <param name="tickRate">Fixed simulation tick rate.</param>
-    /// <param name="chunkDeltaRepo">Chunk delta persistence.</param>
-    /// <param name="characterStore">Character persistence.</param>
-    /// <param name="outboundSink">Outbound packet sink.</param>
-    /// <param name="time">Optional time provider.</param>
-    /// <param name="needsConfig">Survival needs tuning (<c>needs.json</c>); defaults to built-in values.</param>
-    /// <param name="foodCatalog">Edible items (<c>food.json</c>); defaults to none, so no item is eaten.</param>
-    /// <param name="economy">Optional data-driven economy (items, loot, currencies).</param>
-    /// <param name="structureCatalog">Optional data-driven building catalog.</param>
-    /// <param name="creatures">Monster catalog and spawning config; defaults to <see cref="CreatureContent.LoadDefault"/> (<c>resources/config</c>).</param>
-    /// <param name="progression">Character progression tuning (<c>progression.json</c>, ADR-021); defaults to the shipped copy.</param>
-    /// <param name="traderStock">Trader sales store (ADR-025); defaults to in memory.</param>
-    /// <param name="entropy">
-    /// Secret source of every gameplay roll (ADR-026); defaults to a random secret that lives only in this process.
-    /// </param>
-    /// <param name="statusEffects">Status effect definitions (<c>status_effects.json</c>, ADR-029); defaults to the shipped copy.</param>
-    /// <param name="stamina">Stamina tuning (<c>stamina.json</c>, ADR-033); defaults to the shipped copy.</param>
-    /// <param name="logger">Diagnostics (chunk delta rows dropped at boot, ADR-039); defaults to none.</param>
-    /// <param name="propRegrowth">Natural prop regrowth (<c>props.json</c>, ADR-040); defaults to the shipped copy.</param>
-    /// <param name="buildPermissions">Optional build/door permission repository (ADR-046 D6); defaults to in-memory only.</param>
-    public AuthoritativeWorld(
-        ulong worldSeed,
-        float tileSize,
-        float frequency,
-        ushort tickRate,
-        IChunkDeltaStore chunkDeltaRepo,
-        ICharacterStore characterStore,
-        IWorldOutboundSink outboundSink,
-        TimeProvider? time = null,
-        NeedsConfig? needsConfig = null,
-        FoodCatalog? foodCatalog = null,
-        GameEconomy? economy = null,
-        StructureCatalog? structureCatalog = null,
-        CreatureContent? creatures = null,
-        ProgressionConfig? progression = null,
-        ITraderStockStore? traderStock = null,
-        GameplayEntropy? entropy = null,
-        StatusEffectCatalog? statusEffects = null,
-        StaminaConfig? stamina = null,
-        ILogger? logger = null,
-        PropRegrowthRules? propRegrowth = null,
-        IBuildPermissionStore? buildPermissions = null)
-        : this(new AuthoritativeWorldDependencies
-        {
-            WorldSeed = worldSeed,
-            TileSize = tileSize,
-            Frequency = frequency,
-            TickRate = tickRate,
-            ChunkDeltaStore = chunkDeltaRepo,
-            CharacterStore = characterStore,
-            OutboundSink = outboundSink,
-            Time = time,
-            NeedsConfig = needsConfig,
-            FoodCatalog = foodCatalog,
-            Economy = economy,
-            StructureCatalog = structureCatalog,
-            Creatures = creatures,
-            Progression = progression,
-            TraderStock = traderStock,
-            Entropy = entropy,
-            StatusEffects = statusEffects,
-            Stamina = stamina,
-            Logger = logger,
-            PropRegrowth = propRegrowth,
-            BuildPermissions = buildPermissions,
-        })
-    {
     }
 
     /// <summary>Gets the world zone identifier (ADR-050).</summary>

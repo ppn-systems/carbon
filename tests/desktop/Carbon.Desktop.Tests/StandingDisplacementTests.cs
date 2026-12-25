@@ -23,7 +23,6 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -45,9 +44,12 @@ public sealed class StandingDisplacementTests
     [InlineData(30, 5)]
     public async Task AWalkAStopAndAShove_OnlyTheShoveCorrectsTheClient(int walked, int latency)
     {
-        AuthoritativeWorld server = new(
-            Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
-            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink(), time: new ManualClock());
+        AuthoritativeWorld server = TestWorld.Create(new NullOutboundSink(), d => d with
+        {
+            WorldSeed = Seed,
+            TileSize = Tile,
+            Frequency = ProceduralWorldGenerator.DefaultFrequency,
+        });
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);

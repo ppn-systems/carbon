@@ -171,7 +171,7 @@ public sealed class SharedAddressLiveTests
             CreatureContent creatures = CreatureContent.LoadDefault();
             creatures.Spawning.PlayerBudget = 0;
             SessionTransportRegistry transports = new();
-            host._world = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            host._world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
             {
                 WorldSeed = options.WorldSeed,
                 TileSize = options.TileSize,
@@ -179,7 +179,6 @@ public sealed class SharedAddressLiveTests
                 TickRate = options.TickRate,
                 ChunkDeltaStore = new SqliteChunkDeltaStore(host._database),
                 CharacterStore = characters,
-                OutboundSink = new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance),
                 Economy = GameEconomy.LoadFromDirectory(config),
                 Creatures = creatures,
                 // Moves with the ticks, from 12:30: no world event falls into an hour of them.

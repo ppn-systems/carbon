@@ -199,19 +199,16 @@ public sealed class HomeStructureTests
             _ownsDb = ownsDb;
             _stores = stores;
             this.Economy = economy;
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                stores.ChunkDeltas,
-                database.Characters,
-                this.Sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                ChunkDeltaStore = stores.ChunkDeltas,
+                CharacterStore = database.Characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
         }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public GameEconomy Economy { get; }
 

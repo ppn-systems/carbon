@@ -49,23 +49,16 @@ internal sealed class WorldBossFixture
             Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"),
             worldBossJson: boss.ToJsonString());
 
-        this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+        this.World = TestWorld.Create(this.Sink, d => d with
         {
             WorldSeed = seed,
-            TileSize = 32f,
-            Frequency = 0.0008f,
             TickRate = TickRate,
             WorldKind = kind,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = this.Sink,
             Economy = this.Economy,
             Entropy = TestGameplayEntropy.Create(secret),
             Time = this.Clock,
-        })
-        {
-            Notices = this.Notices,
-        };
+        });
+        this.World.Notices = this.Notices;
 
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         uint wood = this.Economy.ItemRules.ItemCatalog.ResolveId("wood_log");
@@ -102,7 +95,7 @@ internal sealed class WorldBossFixture
 
     public AuthoritativeWorld World { get; }
 
-    public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+    public RecordingOutboundSink Sink { get; } = new();
 
     public ISystemNoticeService Notices { get; } = Substitute.For<ISystemNoticeService>();
 

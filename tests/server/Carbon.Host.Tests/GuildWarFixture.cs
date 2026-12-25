@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Reflection;
-using Carbon.Application.World.Actors;
 using Carbon.Contracts.Entities;
 using Carbon.Progression.Actors;
 using System;
@@ -98,9 +96,7 @@ internal sealed class GuildWarFixture : IDisposable
     }
 
     public ulong TowerKeeperNetworkId =>
-        ((Dictionary<ulong, NpcActorProfile>)typeof(AuthoritativeWorld)
-            .GetField("_actorsByNetworkId", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(this.Town)!)
+        WorldProbe.Actors(this.Town)
         .First(actor => actor.Value.Kind == EntityKind.Npc && actor.Value.ArchetypeId == WorldActorCatalog.TowerKeeper).Key;
 
     /// <summary>Founds a guild whose first member leads it, all joined two days ago and standing in town.</summary>
@@ -249,19 +245,12 @@ internal sealed class GuildWarFixture : IDisposable
         _database.Dispose();
     }
 
-    private WorldDirectory NewDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+    private WorldDirectory NewDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, _sink) with
     {
-        WorldId = template.WorldId,
-        WorldKind = template.WorldKind,
-        GeneratorKind = template.GeneratorKind,
-        WorldSeed = template.WorldSeed,
-        TileSize = template.TileSize,
-        Frequency = template.Frequency,
         TickRate = TickRate,
         ChunkDeltaStore = _stores.ChunkDeltas,
         TowerStore = _stores.Tower,
         CharacterStore = this.Characters,
-        OutboundSink = _sink,
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(1337UL),
         Time = this.Time,

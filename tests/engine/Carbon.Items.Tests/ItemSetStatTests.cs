@@ -107,16 +107,6 @@ public sealed class ItemSetStatTests
     }
 
     [Fact]
-    public void Compute_BelowTheRequiredLevel_CountsAsThePiecesOwnStatsDo()
-    {
-        InventoryContainer inventory = Wear("iron", 4);
-        DerivedCharacterStats low = CharacterStatCalculator.Compute(s_rules, s_config, 1, inventory, byte.MaxValue, null);
-        DerivedCharacterStats high = CharacterStatCalculator.Compute(s_rules, s_config, ushort.MaxValue, inventory, byte.MaxValue, null);
-
-        low.Should().Be(high, "ADR-080 retired equip level locks: the pieces' own stats count, so the bonus does too");
-    }
-
-    [Fact]
     public void Compute_Enhancement_RaisesThePiecesAndNotTheBonus()
     {
         InventoryContainer inventory = Wear("iron", 4, upgrade: 10);
@@ -125,7 +115,7 @@ public sealed class ItemSetStatTests
 
         with.MaxHealth.Should().BeApproximately(without.MaxHealth * 1.035f, 1e-2f);
         (with.Defense / without.Defense).Should().BeGreaterThan(1f);
-        float armor = without.Defense - CharacterStatCalculator.Compute(s_bare, s_config, 1, new InventoryContainer(PlayerInventoryLayout.TotalCapacity), byte.MaxValue, null).Defense;
+        float armor = without.Defense - CharacterStatCalculator.Compute(s_bare, s_config, new InventoryContainer(PlayerInventoryLayout.TotalCapacity), byte.MaxValue, null).Defense;
         (with.Defense - without.Defense).Should().BeApproximately(armor * 0.04f, 1e-2f);
     }
 
@@ -143,8 +133,8 @@ public sealed class ItemSetStatTests
     }
 
     private static (DerivedCharacterStats With, DerivedCharacterStats Without) Both(InventoryContainer inventory) =>
-        (CharacterStatCalculator.Compute(s_rules, s_config, ushort.MaxValue, inventory, byte.MaxValue, null),
-         CharacterStatCalculator.Compute(s_bare, s_config, ushort.MaxValue, inventory, byte.MaxValue, null));
+        (CharacterStatCalculator.Compute(s_rules, s_config, inventory, byte.MaxValue, null),
+         CharacterStatCalculator.Compute(s_bare, s_config, inventory, byte.MaxValue, null));
 
     private static float ArmorOf(string set, int pieces) => Members(set).Take(pieces).Sum(s_rules.GetArmorDefense);
 

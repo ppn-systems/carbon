@@ -76,7 +76,7 @@ public sealed class ItemBreakWorldTests
         private readonly string _dbPath;
         private readonly SqliteConnectionFactory _factory;
 
-        private Fixture(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, SqliteCharacterStore characters, Guid heroId, int propTileX, int propTileY)
+        private Fixture(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, RecordingOutboundSink sink, SqliteCharacterStore characters, Guid heroId, int propTileX, int propTileY)
         {
             this.Characters = characters;
             _dbPath = dbPath;
@@ -90,7 +90,7 @@ public sealed class ItemBreakWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+        public RecordingOutboundSink Sink { get; }
 
         public SqliteCharacterStore Characters { get; }
 
@@ -112,16 +112,14 @@ public sealed class ItemBreakWorldTests
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "breaker", "BREAKER", Bytes32.Zero, [2], now, false)).ConfigureAwait(false);
 
-            AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-            AuthoritativeWorld world = new(
-                Seed,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                characters,
-                sink,
-                entropy: TestGameplayEntropy.Create(Seed), time: new ManualClock());
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                WorldSeed = Seed,
+                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                CharacterStore = characters,
+                Entropy = TestGameplayEntropy.Create(Seed),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
 
             (int tx, int ty) = FindDestructibleProp(world);

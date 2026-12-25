@@ -23,7 +23,6 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Progression.Serialization;
 
@@ -56,7 +55,7 @@ internal sealed class StaminaPacingWorld
     private byte _swordSlot;
     private (int X, int Y)? _boulder;
 
-    private StaminaPacingWorld(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, CharacterRecord hero, ulong heroNetworkId)
+    private StaminaPacingWorld(AuthoritativeWorld world, RecordingOutboundSink sink, CharacterRecord hero, ulong heroNetworkId)
     {
         this.World = world;
         this.Sink = sink;
@@ -66,7 +65,7 @@ internal sealed class StaminaPacingWorld
 
     public AuthoritativeWorld World { get; }
 
-    public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+    public RecordingOutboundSink Sink { get; }
 
     public ulong HeroNetworkId { get; }
 
@@ -110,7 +109,7 @@ internal sealed class StaminaPacingWorld
     /// <param name="stamina">Starting stamina (default: full).</param>
     public static StaminaPacingWorld Create(HeroBuild build, float? stamina = null)
     {
-        (AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) = NewWorld();
+        (AuthoritativeWorld world, RecordingOutboundSink sink) = NewWorld();
         return Enter(world, sink, build, StandingPoint(world, IsOak, out _), stamina);
     }
 
@@ -120,7 +119,7 @@ internal sealed class StaminaPacingWorld
     /// </summary>
     public static StaminaPacingWorld CreateAtBoulder(HeroBuild build)
     {
-        (AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) = NewWorld();
+        (AuthoritativeWorld world, RecordingOutboundSink sink) = NewWorld();
         return Enter(world, sink, build, StandingPoint(world, IsBoulder, out _));
     }
 
@@ -132,7 +131,7 @@ internal sealed class StaminaPacingWorld
     public static StaminaPacingWorld CreateNextToMonster(HeroBuild build, ushort archetype, int level, out EntitySpawnSnapshot monster, float startDistance = 0f)
     {
         CreatureContent creatures = TestCreatures.WithoutWanderers();
-        (AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) = NewWorld(creatures);
+        (AuthoritativeWorld world, RecordingOutboundSink sink) = NewWorld(creatures);
         ushort index = FindSpecies(creatures, archetype, level);
         MonsterScaling scaling = new(creatures.Spawning);
         Vector2 spawn = world.DefaultSpawnWorldPosition;
@@ -420,23 +419,21 @@ internal sealed class StaminaPacingWorld
 
     private void SelectSlot(byte slot) => _ = this.World.TrySelectHotbarSlot(HeroConnection, slot);
 
-    private static (AuthoritativeWorld World, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink) NewWorld(CreatureContent? creatures = null)
+    private static (AuthoritativeWorld World, RecordingOutboundSink Sink) NewWorld(CreatureContent? creatures = null)
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = new(
-            Seed,
-            TileSize,
-            0.0008f,
-            TicksPerSecond,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            creatures: creatures,
-            entropy: TestGameplayEntropy.Create(Seed), time: new ManualClock());
+        RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            WorldSeed = Seed,
+            TileSize = TileSize,
+            TickRate = TicksPerSecond,
+            Creatures = creatures ?? d.Creatures,
+            Entropy = TestGameplayEntropy.Create(Seed),
+        });
         return (world, sink);
     }
 
-    private static StaminaPacingWorld Enter(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, HeroBuild build, Vector2 at, float? stamina = null)
+    private static StaminaPacingWorld Enter(AuthoritativeWorld world, RecordingOutboundSink sink, HeroBuild build, Vector2 at, float? stamina = null)
     {
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(SwordSlot, new ItemSlot(build.SwordId, 1, 0, 500f));

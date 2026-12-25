@@ -4,7 +4,6 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
@@ -24,7 +23,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -43,20 +41,11 @@ public sealed class BossSignatureWorldTests
     {
         GameEconomy economy = CertainPiece();
         CreatureContent creatures = TestCreatures.WithoutWanderers();
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
-            WorldKind = WorldKind.Overworld,
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Economy = economy,
             Creatures = creatures,
             Entropy = TestGameplayEntropy.Create(88UL),
-            Time = new ManualClock(),
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Conn, new CharacterRecord(
@@ -67,8 +56,7 @@ public sealed class BossSignatureWorldTests
         world.Players.TryGetByConnection(Conn, out PlayerState? hero).Should().BeTrue();
 
         // Night, then the event, so it is active and grants its bonus loot rolls.
-        WorldEnvironmentState environment = (WorldEnvironmentState)typeof(AuthoritativeWorld)
-            .GetField("_environment", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
+        WorldEnvironmentState environment = WorldProbe.Environment(world);
         environment.SetTimeOfDayHours(22f, world.CurrentTick, 30);
         environment.SetNightEventManual(NightEventKind.BloodMoon, world.CurrentTick, 30);
         world.GetEnvironmentSnapshot().NightEventPhase.Should().Be(NightEventPhase.Active);

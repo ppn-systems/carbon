@@ -3,6 +3,7 @@
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Commands;
@@ -87,6 +88,9 @@ internal interface IWorldCommandTarget
     OpStatus TryTrackQuest(ulong connectionId, bool tracked);
 
     OpStatus TrySkipQuest(ulong connectionId);
+
+    /// <summary>Accepts, gives up or claims a bounty contract of <paramref name="dayNumber"/> (ADR-077).</summary>
+    OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber);
 
     /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
     OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);

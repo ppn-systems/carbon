@@ -39,9 +39,9 @@ public sealed class ServerFeatureCostTests
         simulation.RegisterSystem(new AiBehaviorSystem());
         Dictionary<ulong, NpcActorProfile> actors = [];
         ulong nextId = 100UL;
-        SettlementNpcSpawner spawner = new(simulation, chunks, actors, () => ++nextId, 32f, 30, 7f, 1U, 2U, 4U);
+        SettlementNpcSpawner spawner = new(simulation, chunks, actors, () => ++nextId, 32f, 7f, 4U);
         Vector2 home = chunks.SpawnWorldPosition;
-        _ = spawner.SpawnActor(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, 0U, PatrolRadius: 64f));
+        _ = spawner.SpawnActor(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
         simulation.TryGetEntityByNetworkId(actors.Keys.Single(), out Entity villager).Should().BeTrue();
         generator.Samples = 0;
 
@@ -71,17 +71,10 @@ public sealed class ServerFeatureCostTests
     {
         IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
         chunks.LoadAllAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ChunkDeltaRecord>>([]));
-        WorldDirectory directory = new(Carbon.Maps.Worlds.WorldTemplateCatalog.LoadEmbedded(), _ => new AuthoritativeWorldDependencies
+        WorldDirectory directory = new(Carbon.Maps.Worlds.WorldTemplateCatalog.LoadEmbedded(), _ => TestWorld.Dependencies(new RecordingOutboundSink()) with
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
             ChunkDeltaStore = chunks,
-            CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Entropy = TestGameplayEntropy.Create(1337UL),
-            Time = new ManualClock(),
         });
 
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
@@ -96,18 +89,10 @@ public sealed class ServerFeatureCostTests
         TaskCompletionSource write = new(TaskCreationOptions.RunContinuationsAsynchronously);
         ICodexStore codex = Substitute.For<ICodexStore>();
         codex.UpsertAsync(Arg.Any<CharacterCodexRecord>(), Arg.Any<CancellationToken>()).Returns(write.Task, Task.CompletedTask);
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
             CodexStore = codex,
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Entropy = TestGameplayEntropy.Create(1337UL),
-            Time = new ManualClock(),
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         CharacterRecord hero = new(

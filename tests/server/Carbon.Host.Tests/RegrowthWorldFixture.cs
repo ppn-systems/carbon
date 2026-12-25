@@ -43,7 +43,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
     private readonly PropRegrowthRules _rules;
     private readonly Dictionary<uint, int> _baseline = [];
 
-    private RegrowthWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, PropRegrowthRules rules, AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink)
+    private RegrowthWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, PropRegrowthRules rules, AuthoritativeWorld world, RecordingOutboundSink sink)
     {
         _database = database;
         _ownsDatabase = ownsDatabase;
@@ -55,7 +55,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
 
     public AuthoritativeWorld World { get; }
 
-    public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+    public RecordingOutboundSink Sink { get; }
 
     /// <summary>Creates the world and enters a hero 40 px east of the prop (or on its tile) with <paramref name="tool"/> held.</summary>
     public static async Task<RegrowthWorldFixture> CreateAsync(
@@ -76,7 +76,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
         Guid accountId = Guid.NewGuid();
         _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "grower", "GROWER", Bytes32.Zero, [2], now, false)).ConfigureAwait(false);
 
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         AuthoritativeWorld world = CreateWorld(stores, database, rules, sink);
         await world.InitializeFromStoreAsync().ConfigureAwait(false);
 
@@ -194,7 +194,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
 
     public bool IsDestroyed(int x, int y) => IsDestroyed(this.World, x, y);
 
-    public AuthoritativeWorld Restart() => CreateWorld(_stores, _database, _rules, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink());
+    public AuthoritativeWorld Restart() => CreateWorld(_stores, _database, _rules, new RecordingOutboundSink());
 
     /// <summary>Strikes the prop until <paramref name="done"/> holds; returns the strikes that landed.</summary>
     public int StrikeUntil(int x, int y, Func<(bool Destroyed, TreeGrowthStage Stage), bool> done)
@@ -265,15 +265,15 @@ internal sealed class RegrowthWorldFixture : IDisposable
         }
     }
 
-    private static AuthoritativeWorld CreateWorld(PersistenceStores stores, TestDatabase database, PropRegrowthRules rules, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) =>
-        new(
-            Seed,
-            TileSize,
-            0.0008f,
-            TickRate,
-            stores.ChunkDeltas,
-            database.Characters,
-            sink,
-            entropy: TestGameplayEntropy.Create(Seed),
-            propRegrowth: rules, time: new ManualClock());
+    private static AuthoritativeWorld CreateWorld(PersistenceStores stores, TestDatabase database, PropRegrowthRules rules, RecordingOutboundSink sink) =>
+        TestWorld.Create(sink, d => d with
+        {
+            WorldSeed = Seed,
+            TileSize = TileSize,
+            TickRate = TickRate,
+            ChunkDeltaStore = stores.ChunkDeltas,
+            CharacterStore = database.Characters,
+            Entropy = TestGameplayEntropy.Create(Seed),
+            PropRegrowth = rules,
+        });
 }

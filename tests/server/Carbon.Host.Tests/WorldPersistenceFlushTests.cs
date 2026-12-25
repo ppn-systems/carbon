@@ -17,7 +17,6 @@ using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 
 namespace Carbon.Host.Tests;
 
@@ -78,16 +77,14 @@ public sealed class WorldPersistenceFlushTests
     }
 
     private static AuthoritativeWorld CreateWorld(FailOnceStores stores) =>
-        new(
-            1337UL,
-            TileSize,
-            0.0008f,
-            30,
-            stores.Chunks,
-            stores.Characters,
-            new RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1337UL),
-            buildPermissions: stores.Permissions, time: new ManualClock());
+        TestWorld.Create(new RecordingOutboundSink(), d => d with
+        {
+            TileSize = TileSize,
+            ChunkDeltaStore = stores.Chunks,
+            CharacterStore = stores.Characters,
+            Entropy = TestGameplayEntropy.Create(1337UL),
+            BuildPermissions = stores.Permissions,
+        });
 
     private static void EnterPlayer(AuthoritativeWorld world, ulong conn, Guid charId, string name, Vector2 pos)
     {
