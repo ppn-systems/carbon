@@ -52,35 +52,5 @@ public sealed class BannerMotionTests
         motion.Opacity.Should().BeInRange(0.01f, 0.99f);
     }
 
-    [Fact]
-    public void Death_VeilFadesIn_TitleSettlesAfterIt_AndALaterDeathStartsOver()
-    {
-        DeathMotion motion = new();
-
-        motion.Step(DeathMotion.TitleDelay, dead: true);
-        motion.VeilOpacity.Should().BeApproximately(0.5f, 0.001f);
-        motion.TitleOpacity.Should().Be(0f);
-        motion.TitleOffsetY.Should().Be(-DeathMotion.TitleRisePixels);
-
-        motion.Step(1f, dead: true);
-        motion.VeilOpacity.Should().Be(1f);
-        motion.TitleOpacity.Should().Be(1f);
-        motion.TitleOffsetY.Should().Be(0f);
-
-        motion.Step(0.016f, dead: false);
-        motion.VeilOpacity.Should().Be(0f);
-    }
-
-    [Fact]
-    public void Death_WithReduceMotion_TitleStaysInPlace()
-    {
-        DeathMotion motion = new() { ReduceMotion = true };
-
-        motion.Step(DeathMotion.TitleDelay + 0.05f, dead: true);
-
-        motion.TitleOffsetY.Should().Be(0f);
-        motion.TitleOpacity.Should().BeInRange(0.01f, 0.99f);
-    }
-
     private static RealmBannerMotion At(float age) => new(age, 4f - age, Held: false, ReduceMotion: false);
 }

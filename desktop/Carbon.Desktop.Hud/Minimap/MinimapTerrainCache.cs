@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -25,7 +26,9 @@ internal sealed class MinimapTerrainCache
 
     private readonly long[] _slotKeys = new long[RingSize * RingSize];
     private readonly bool[] _slotDirty = new bool[RingSize * RingSize];
-    private readonly byte[] _pixels = new byte[Chunk2D.Size * Chunk2D.Size * 4];
+    private readonly byte[] _ground = new byte[ChunkPicture.PixelByteCount];
+    private readonly byte[] _biomes = new byte[Chunk2D.Size * Chunk2D.Size];
+    private readonly byte[] _picture = new byte[ChunkPicture.PixelByteCount];
 
     public MinimapTerrainCache() => this.Clear();
 
@@ -95,8 +98,11 @@ internal sealed class MinimapTerrainCache
                     continue; // not streamed yet: the slot keeps whatever it had and the map shows its background there
                 }
 
-                MinimapPalette.BakeChunk(chunk, world, art, _pixels);
-                sink.UploadChunk(cx & (RingSize - 1), cy & (RingSize - 1), _pixels);
+                ChunkBaker.Bake(chunk, world, art, _ground, _biomes);
+
+                // The minimap counts every neighbour as explored: it has no clouds and no ragged edge.
+                ChunkPicture.Compose(new ChunkGround(_ground, _biomes, cx, cy, ExploredNeighbours.All), _picture);
+                sink.UploadChunk(cx & (RingSize - 1), cy & (RingSize - 1), _picture);
                 _slotKeys[slot] = key;
                 _slotDirty[slot] = false;
                 this.BakeCount++;

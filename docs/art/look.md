@@ -15,6 +15,16 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
 10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only.
 
+## Moments
+
+What happens at a figure is shown around it, never on its body, in cells of the world grid. Each moment is a function of its age and the player's settings (`Effects/Moments`, `FireworkShape`, `CastFlash`); a painter only draws it.
+
+1. **A realm breakthrough** plays at the hero and at every player in sight whose realm rises: cells are drawn to the feet for a quarter of a second, a ring of cells opens to 2.5 tiles and is gone at 0.7 s, motes rise beside the figure until 1.6 s, and a light of the realm's colour dies away by 1.2 s. At most four play at once. `ReduceMotion` leaves out the draw-in and the ring; `ReduceFlashes` drops the light and halves the cells; Low draws no motes and no light.
+2. **A skill cast** flashes at the hand: a star of seven cells for 90 ms with a small light of the skill's colour. A sprite sheet that would land on the caster is heard and not drawn.
+3. **A firework** rises as a trail of five cells and bursts into 28 sparks with tails that fall and go out in clusters; the burst lights the ground for 0.4 s. `ReduceFlashes` halves the sparks and drops the light; Low has no light.
+
+Captures, before on the left and after on the right: [death](../screenshots/282-a-fall-and-a-breakthrough/death_screen.jpg), [death at night](../screenshots/282-a-fall-and-a-breakthrough/death_screen_night.jpg), [breakthrough banner](../screenshots/282-a-fall-and-a-breakthrough/levelup_banner.jpg), [achievement](../screenshots/282-a-fall-and-a-breakthrough/achievement_banner.jpg), [rift room](../screenshots/282-a-fall-and-a-breakthrough/rift_room.jpg), [rift boss](../screenshots/282-a-fall-and-a-breakthrough/rift_boss.jpg), [fallen in a rift](../screenshots/282-a-fall-and-a-breakthrough/rift_fallen.jpg), [skill cast by day](../screenshots/282-a-fall-and-a-breakthrough/skill_cast_day.jpg), [by night](../screenshots/282-a-fall-and-a-breakthrough/skill_cast_night.jpg), [firework](../screenshots/282-a-fall-and-a-breakthrough/season_firework.jpg). New: [the fall](../screenshots/282-a-fall-and-a-breakthrough/fall_first.jpg), [breakthrough at 0.3 s](../screenshots/282-a-fall-and-a-breakthrough/break_early.jpg), [at 1.0 s](../screenshots/282-a-fall-and-a-breakthrough/break_late.jpg).
+
 ## Words
 
 One thing has one name on every screen: the catalogue's, in both languages ([quests.md](../quests.md#words)).
