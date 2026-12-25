@@ -16,6 +16,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -120,6 +121,7 @@ public sealed class WorldDirectoryPortalTests
             CharacterStore = Substitute.For<ICharacterStore>(),
             OutboundSink = new NullOutboundSink(),
             Logger = NullLogger.Instance,
+            Time = new ManualClock(),
         });
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
         return directory;
@@ -147,7 +149,7 @@ public sealed class WorldDirectoryPortalTests
     {
         CharacterRecord hero = new(
             Guid.NewGuid(), Guid.NewGuid(), "Traveller", 1, new CharacterLook(1, 0, []), position.X, position.Y, 100f, 100f, 0, [],
-            DateTimeOffset.UtcNow, WorldId: worldId);
+            ManualClock.DefaultStart, WorldId: worldId);
         directory.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
     }
 

@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -163,7 +164,7 @@ public sealed class StatusEffectWorldTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
-            entropy: TestGameplayEntropy.Create(3UL));
+            entropy: TestGameplayEntropy.Create(3UL), time: new ManualClock());
         if (overrides is not null)
         {
             _ = world.ApplyDebugOverrides(overrides);

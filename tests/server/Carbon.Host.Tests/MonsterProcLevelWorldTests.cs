@@ -10,6 +10,7 @@ using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -86,7 +87,7 @@ public sealed class MonsterProcLevelWorldTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
-            new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+            new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
             entropy: TestGameplayEntropy.Create(1UL),
             statusEffects: s_marking);
         _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StartHour = startHour });
@@ -142,9 +143,4 @@ public sealed class MonsterProcLevelWorldTests
 
     private static CharacterRecord Character(string name) =>
         new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

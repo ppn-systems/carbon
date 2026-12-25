@@ -17,6 +17,7 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
@@ -47,7 +48,7 @@ public sealed class WorldDirectoryTransferTests
                 "SKYUSER",
                 Bytes32.Zero,
                 [1, 2, 3, 4],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 false));
 
             Guid charId = Guid.NewGuid();
@@ -63,7 +64,7 @@ public sealed class WorldDirectoryTransferTests
                 100f,
                 0,
                 [],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 WorldId: "skyhaven");
             _ = await characters.TryCreateAsync(starter);
 
@@ -81,6 +82,7 @@ public sealed class WorldDirectoryTransferTests
                 CharacterStore = characters,
                 OutboundSink = new NullOutboundSink(),
                 Logger = NullLogger.Instance,
+                Time = new ManualClock(),
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -148,6 +150,7 @@ public sealed class WorldDirectoryTransferTests
                 CharacterStore = new SqliteCharacterStore(factory),
                 OutboundSink = new NullOutboundSink(),
                 Logger = NullLogger.Instance,
+                Time = new ManualClock(),
             });
 
             directory.TryGetWorld("overworld", out AuthoritativeWorld? overworld).Should().BeTrue();
@@ -185,7 +188,7 @@ public sealed class WorldDirectoryTransferTests
                 "CAVEUSER",
                 Bytes32.Zero,
                 [1, 2, 3, 4],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 false));
 
             Guid charId = Guid.NewGuid();
@@ -201,7 +204,7 @@ public sealed class WorldDirectoryTransferTests
                 100f,
                 0,
                 [],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 WorldId: "overworld");
             _ = await characters.TryCreateAsync(starter);
 
@@ -218,6 +221,7 @@ public sealed class WorldDirectoryTransferTests
                 CharacterStore = characters,
                 OutboundSink = new NullOutboundSink(),
                 Logger = NullLogger.Instance,
+                Time = new ManualClock(),
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -344,7 +348,7 @@ public sealed class WorldDirectoryTransferTests
                 "TPUSER",
                 Bytes32.Zero,
                 [1, 2, 3, 4],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 false));
 
             Guid charId = Guid.NewGuid();
@@ -360,7 +364,7 @@ public sealed class WorldDirectoryTransferTests
                 100f,
                 0,
                 [],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 WorldId: "overworld");
             _ = await characters.TryCreateAsync(starter);
 
@@ -378,6 +382,7 @@ public sealed class WorldDirectoryTransferTests
                 CharacterStore = characters,
                 OutboundSink = new NullOutboundSink(),
                 Logger = NullLogger.Instance,
+                Time = new ManualClock(),
             });
 
             await directory.InitializeAllFromStoreAsync();

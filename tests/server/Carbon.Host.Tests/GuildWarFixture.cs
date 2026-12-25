@@ -27,6 +27,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 
@@ -63,7 +64,7 @@ internal sealed class GuildWarFixture : IDisposable
 
     public FakeRoster Roster { get; } = new();
 
-    public Clock Time { get; } = new(new DateTimeOffset(2026, 6, 10, 12, 0, 0, TimeSpan.Zero));
+    public ManualClock Time { get; } = new();
 
     public StatusRecordingSink Sink { get; } = new();
 
@@ -128,7 +129,7 @@ internal sealed class GuildWarFixture : IDisposable
         ulong connection = ++_nextConnection;
         Guid accountId = Guid.NewGuid();
         _ = await _database.Accounts
-            .TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false))
+            .TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false))
             .ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, this.Item("copper_sword"));
@@ -146,7 +147,7 @@ internal sealed class GuildWarFixture : IDisposable
             100_000f,
             0,
             InventoryBinaryCodec.Serialize(bag),
-            DateTimeOffset.UtcNow,
+            ManualClock.DefaultStart,
             Gold: 500L,
             WorldId: "skyhaven");
         (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
@@ -270,13 +271,6 @@ internal sealed class GuildWarFixture : IDisposable
     {
         await this.Directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
         await this.Directory.AttachGuildWarAsync(this.Roster, this.Results).ConfigureAwait(true);
-    }
-
-    internal sealed class Clock(DateTimeOffset start) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = start;
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
     }
 
     internal sealed class FakeRoster : IGuildWarRoster

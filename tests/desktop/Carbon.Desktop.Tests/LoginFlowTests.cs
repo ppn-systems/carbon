@@ -8,6 +8,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Testing;
 using Nalix.Codec.Security.Primitives;
 using Nalix.Environment.Random;
 using Carbon.Application.Identity;
@@ -255,7 +256,7 @@ public sealed class LoginFlowTests : IDisposable
                 new SqliteChunkDeltaStore(dbFactory),
                 characters,
                 outboundSink,
-                economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));
+                economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             NetworkApplication app = Startup.Build(hostOptions, authService, world, transportRegistry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);

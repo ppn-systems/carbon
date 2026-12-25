@@ -14,6 +14,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
@@ -39,7 +40,7 @@ public sealed class CodexAndWardrobeServerTests
             KillsBlob: [101, 0, 10, 0, 0, 0],
             DiscoveredBiomeMask: 0x0003u,
             DiscoveredItemsBlob: [201, 0, 202, 0],
-            DateTimeOffset.UtcNow);
+            ManualClock.DefaultStart);
 
         await store.UpsertAsync(expected);
         CharacterCodexRecord? loaded = await store.LoadAsync(charId);
@@ -70,7 +71,7 @@ public sealed class CodexAndWardrobeServerTests
             "CODEXUSER",
             Bytes32.Zero,
             [1, 2, 3, 4],
-            DateTimeOffset.UtcNow,
+            ManualClock.DefaultStart,
             false));
 
         ItemRules rules = ItemRules.LoadShippedDefaults();
@@ -108,7 +109,7 @@ public sealed class CodexAndWardrobeServerTests
             100f,
             0,
             blob,
-            DateTimeOffset.UtcNow,
+            ManualClock.DefaultStart,
             WorldId: "skyhaven");
         _ = await characters.TryCreateAsync(starter);
 
@@ -125,6 +126,7 @@ public sealed class CodexAndWardrobeServerTests
             CodexStore = codexStore,
             OutboundSink = sink,
             Logger = NullLogger.Instance,
+            Time = new ManualClock(),
         });
 
         await world.InitializeFromStoreAsync();
@@ -160,7 +162,7 @@ public sealed class CodexAndWardrobeServerTests
         _ = source.TryDiscoverItem(201);
 
         Guid charId = Guid.NewGuid();
-        CharacterCodexRecord record = CodexBinaryCodec.Serialize(charId, source, DateTimeOffset.UtcNow);
+        CharacterCodexRecord record = CodexBinaryCodec.Serialize(charId, source, ManualClock.DefaultStart);
 
         PlayerCodexState restored = new();
         CodexBinaryCodec.DeserializeInto(record, restored);

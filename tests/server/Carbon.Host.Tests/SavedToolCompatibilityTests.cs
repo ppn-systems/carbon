@@ -13,6 +13,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -45,7 +46,7 @@ public sealed class SavedToolCompatibilityTests
 
             AuthoritativeWorld world = new(
                 1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             CharacterRecord? loaded = await characters.FindByIdAsync(veteran.Id).ConfigureAwait(true);
             world.TryEnterWorld(921UL, loaded!).Status.Should().Be(OpStatus.Ok);

@@ -14,6 +14,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -238,7 +239,7 @@ public sealed class ForgeEnhancementWorldTests
                 this.Characters,
                 this.Sink,
                 economy: economy,
-                entropy: TestGameplayEntropy.Create(secret));
+                entropy: TestGameplayEntropy.Create(secret), time: new ManualClock());
         }
 
         public GameEconomy Economy { get; }
@@ -260,7 +261,7 @@ public sealed class ForgeEnhancementWorldTests
             int spawnTx = (int)MathF.Floor(fixture.World.DefaultSpawnWorldPosition.X / 32f);
             int spawnTy = (int)MathF.Floor(fixture.World.DefaultSpawnWorldPosition.Y / 32f);
             fixture.World.Chunks.Buildings.ForcePlaceStructure(spawnTx + 1, spawnTy, StructureKind.ForgeAnvil);
-            (await fixture._accounts.TryCreateAsync(new AccountRecord(fixture._accountId, "forger", "FORGER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await fixture._accounts.TryCreateAsync(new AccountRecord(fixture._accountId, "forger", "FORGER", Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }
@@ -295,7 +296,7 @@ public sealed class ForgeEnhancementWorldTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 Gold: gold);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             return record;

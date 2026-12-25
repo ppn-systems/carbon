@@ -101,7 +101,7 @@ public sealed class BuildReachTests
             Substitute.For<ICharacterStore>(),
             new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             entropy: TestGameplayEntropy.Create(1337UL),
-            structureCatalog: catalog);
+            structureCatalog: catalog, time: new ManualClock());
         Vector2 at = world.DefaultSpawnWorldPosition;
         CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Mason", 1, default, at.X, at.Y, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
         EnterWorldOutcome entered = world.TryEnterWorld(Builder, hero);

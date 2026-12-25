@@ -16,6 +16,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -238,7 +239,7 @@ public sealed class BoatWorldTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
-            entropy: TestGameplayEntropy.Create(7UL));
+            entropy: TestGameplayEntropy.Create(7UL), time: new ManualClock());
         float depth = tier switch
         {
             WaterDepthTier.Dry => 0f,

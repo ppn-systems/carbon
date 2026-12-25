@@ -21,6 +21,7 @@ using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -553,7 +554,7 @@ public sealed class PlayerTradeWorldTests
                 this.Characters,
                 this.Sink,
                 economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
         }
 
         public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
@@ -586,7 +587,7 @@ public sealed class PlayerTradeWorldTests
         public async Task EnterAsync(ulong conn, string name, long gold, params (ushort Slot, ItemSlot Item)[] items)
         {
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((ushort slot, ItemSlot item) in items)
@@ -606,7 +607,7 @@ public sealed class PlayerTradeWorldTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 Gold: gold);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             this.World.TryEnterWorld(conn, record).Status.Should().Be(OpStatus.Ok);

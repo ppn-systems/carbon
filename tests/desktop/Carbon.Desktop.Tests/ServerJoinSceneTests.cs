@@ -23,6 +23,7 @@ using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
@@ -99,7 +100,7 @@ public sealed partial class ServerJoinSceneTests : IDisposable
         byte[] tokenBytes = new byte[32];
         tokenBytes[0] = 1;
         Bytes32 token = new(tokenBytes);
-        _accounts.Save(new RememberedAccount("kestrel", "127.0.0.1", 57207, token, DateTimeOffset.UtcNow.AddDays(7)));
+        _accounts.Save(new RememberedAccount("kestrel", "127.0.0.1", 57207, token, ManualClock.DefaultStart.AddDays(7)));
         Guid heroId = Guid.NewGuid();
         _session.LoginWithTokenAsync("127.0.0.1", 57207, token, Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new AuthenticationOutcome(true, "ok", Guid.NewGuid())));
@@ -131,7 +132,7 @@ public sealed partial class ServerJoinSceneTests : IDisposable
         byte[] rememberBytes = new byte[32];
         rememberBytes[0] = 9;
         _session.RequestRememberTokenAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<RememberTokenGrant?>(new RememberTokenGrant(new Bytes32(rememberBytes), DateTimeOffset.UtcNow.AddDays(30))));
+            .Returns(Task.FromResult<RememberTokenGrant?>(new RememberTokenGrant(new Bytes32(rememberBytes), ManualClock.DefaultStart.AddDays(30))));
         _session.ListCharactersAsync(Arg.Any<CancellationToken>())
             .Returns(_ =>
             {

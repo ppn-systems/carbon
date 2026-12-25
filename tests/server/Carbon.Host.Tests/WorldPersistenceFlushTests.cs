@@ -13,6 +13,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Data;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -86,7 +87,7 @@ public sealed class WorldPersistenceFlushTests
             stores.Characters,
             new RecordingOutboundSink(),
             entropy: TestGameplayEntropy.Create(1337UL),
-            buildPermissions: stores.Permissions);
+            buildPermissions: stores.Permissions, time: new ManualClock());
 
     private static void EnterPlayer(AuthoritativeWorld world, ulong conn, Guid charId, string name, Vector2 pos)
     {

@@ -22,6 +22,7 @@ using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -39,7 +40,7 @@ public sealed class GuildVaultTests
     public async Task Withdraw_AMember_WaitsADay_ThenTakesFiveStacksPerDay_AcrossARestart(DatabaseProvider provider)
     {
         TestDatabase database;
-        GuildVaultFixture.Clock clock = new();
+        ManualClock clock = new(GuildVaultFixture.ClockStart);
         Guid bobId;
         using GuildVaultFixture first = await GuildVaultFixture.CreateAsync(provider, time: clock).ConfigureAwait(true);
         {
@@ -350,7 +351,7 @@ public sealed class GuildVaultTests
     [OnEachProvider]
     public async Task DepositRestartWithdraw_KeepsEveryFieldOfTheItem_AndFreshnessDoesNotRun(DatabaseProvider provider)
     {
-        GuildVaultFixture.Clock clock = new();
+        ManualClock clock = new(GuildVaultFixture.ClockStart);
         Guid ann;
         ItemSlot sword;
         ItemSlot food;

@@ -8,6 +8,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -300,7 +301,7 @@ public sealed class OxygenWorldTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
-            entropy: TestGameplayEntropy.Create(7UL));
+            entropy: TestGameplayEntropy.Create(7UL), time: new ManualClock());
         return (world, sink);
     }
 }

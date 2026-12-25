@@ -20,6 +20,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Worlds;
 using Carbon.Survival.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -40,7 +41,7 @@ public sealed class LeavingAndRestingWorldTests
     [Fact]
     public void Relog_KeepsSkillAndPotionCooldowns_LessTheTimeAway_AndTellsTheClient()
     {
-        ManualTime time = new();
+        ManualClock time = new(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
         StatusRecordingSink sink = new();
         AuthoritativeWorld world = World(sink, time);
         CharacterRecord character = Character(world, Sword);
@@ -83,7 +84,7 @@ public sealed class LeavingAndRestingWorldTests
             ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
             CharacterStore = Substitute.For<ICharacterStore>(),
             OutboundSink = new NullOutboundSink(),
-            Time = new ManualTime(),
+            Time = new ManualClock(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)),
         });
         directory.TryEnterWorld(Conn, Character(directory.ResolveForConnection(Conn), Sword) with { WorldId = "overworld" })
             .Status.Should().Be(OpStatus.Ok);
@@ -101,7 +102,7 @@ public sealed class LeavingAndRestingWorldTests
     public void Ledger_ForgetsACharacterOnceEveryCooldownIsOver()
     {
         CooldownLedger ledger = new();
-        ManualTime time = new();
+        ManualClock time = new(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
         CooldownTracker tracker = new();
         tracker.StartCooldown(Skill, 0UL, 300U);
         ledger.Keep(Guid.NewGuid(), tracker, 0UL, 30, time.GetUtcNow());
@@ -120,7 +121,7 @@ public sealed class LeavingAndRestingWorldTests
     [InlineData(RestMode.Sitting, false)]
     public void LeavingWhileResting_SavesRested_OnlyFromSleep(RestMode mode, bool rested)
     {
-        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualTime());
+        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualClock(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
         CharacterRecord character = Character(world, Sword);
         world.TryEnterWorld(Conn, character).Status.Should().Be(OpStatus.Ok);
         PlayerState hero = Hero(world);
@@ -141,7 +142,7 @@ public sealed class LeavingAndRestingWorldTests
     [InlineData(Sword, false, true)]
     public void Resting_IsRefusedAndEnded_SwimmingSailingOrRiding(uint held, bool deepWater, bool allowed)
     {
-        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualTime());
+        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualClock(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
         // Away from the spawn, where nothing is built over the ground the test lays.
         Vector2 field = new(1200f * 32f, -6000f * 32f);
         world.TryEnterWorld(Conn, Character(world, held) with { PositionX = field.X, PositionY = field.Y }).Status.Should().Be(OpStatus.Ok);
@@ -162,7 +163,7 @@ public sealed class LeavingAndRestingWorldTests
     [Fact]
     public void Resting_DropsTheSwingStillWaiting()
     {
-        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualTime());
+        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualClock(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero)));
         Vector2 field = new(1200f * 32f, -6000f * 32f);
         world.TryEnterWorld(Conn, Character(world, Sword) with { PositionX = field.X, PositionY = field.Y }).Status.Should().Be(OpStatus.Ok);
         PlayerState hero = Hero(world);
@@ -250,14 +251,5 @@ public sealed class LeavingAndRestingWorldTests
         return new CharacterRecord(
             Guid.NewGuid(), Guid.NewGuid(), "Leaver", 100UL, default, spawn.X, spawn.Y, 100f, 100f, 0,
             InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch, Flags: CharacterTraits.StarterLoadoutGranted);
-    }
-
-    private sealed class ManualTime : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan by) => _now += by;
     }
 }

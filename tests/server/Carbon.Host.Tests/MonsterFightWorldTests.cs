@@ -24,6 +24,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -135,6 +136,7 @@ public sealed class MonsterFightWorldTests
                 OutboundSink = new NullOutboundSink(),
                 Creatures = _content,
                 Entropy = TestGameplayEntropy.Create(4UL),
+                Time = new ManualClock(),
             });
             Vector2 spawn = this.World.DefaultSpawnWorldPosition;
             this.World.TryEnterWorld(Conn, new CharacterRecord(

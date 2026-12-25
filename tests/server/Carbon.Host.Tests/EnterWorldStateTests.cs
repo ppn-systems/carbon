@@ -8,6 +8,7 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -88,7 +89,7 @@ public sealed class EnterWorldStateTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink ?? new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1337UL));
+            entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
 
     private static CharacterRecord CreateHero(AuthoritativeWorld world)
     {

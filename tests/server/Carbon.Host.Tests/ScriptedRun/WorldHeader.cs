@@ -17,7 +17,7 @@ namespace Carbon.Host.Tests.ScriptedRun;
 /// What the order of creation decides, at the head of the transcript: the simulation systems of every world in the order a
 /// tick runs them, and the network id and archetype of every NPC of the hub.
 /// </summary>
-internal sealed class WorldHeader(TranscriptSink text, ScriptClock clock, GameEconomy economy)
+internal sealed class WorldHeader(TranscriptSink text, ManualClock clock, GameEconomy economy)
 {
     public async Task WriteAsync(ICollection<string> marks)
     {

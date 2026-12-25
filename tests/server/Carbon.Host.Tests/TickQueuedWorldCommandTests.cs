@@ -16,6 +16,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -280,7 +281,7 @@ public sealed class TickQueuedWorldCommandTests
                 new SqliteChunkDeltaStore(factory),
                 characters,
                 new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
 
             (int tx, int ty) = FindDestructibleProp(world);

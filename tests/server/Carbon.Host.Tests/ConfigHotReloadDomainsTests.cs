@@ -14,6 +14,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
 using Carbon.Infrastructure.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using NSubstitute;
@@ -57,7 +58,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
             new SqliteChunkDeltaStore(_db),
             new SqliteCharacterStore(_db),
             Substitute.For<IWorldOutboundSink>(),
-            time: null,
+            time: new ManualClock(),
             data.Needs,
             data.Food,
             data.Economy,

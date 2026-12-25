@@ -22,6 +22,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -55,13 +56,14 @@ public sealed class BossSignatureWorldTests
             Economy = economy,
             Creatures = creatures,
             Entropy = TestGameplayEntropy.Create(88UL),
+            Time = new ManualClock(),
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Conn, new CharacterRecord(
             Guid.NewGuid(), Guid.NewGuid(), "Hunter", Power: 100UL, Look: default, PositionX: spawn.X, PositionY: spawn.Y,
             CurrentHealth: 100f, MaxHealth: 100f, SelectedHotbarSlot: 0,
             InventoryBlob: InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)),
-            UpdatedAtUtc: DateTimeOffset.UtcNow, Flags: CharacterTraits.StarterLoadoutGranted)).Status.Should().Be(OpStatus.Ok);
+            UpdatedAtUtc: ManualClock.DefaultStart, Flags: CharacterTraits.StarterLoadoutGranted)).Status.Should().Be(OpStatus.Ok);
         world.Players.TryGetByConnection(Conn, out PlayerState? hero).Should().BeTrue();
 
         // Night, then the event, so it is active and grants its bonus loot rolls.

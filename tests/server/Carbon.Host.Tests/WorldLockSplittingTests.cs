@@ -50,6 +50,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
                 CharacterStore = characters,
                 OutboundSink = sink,
                 Entropy = TestGameplayEntropy.Create(1337UL),
+                Time = new ManualClock(),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             sink.AttachWorld(world);
@@ -68,7 +69,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 Potential: 100UL);
             world.TryEnterWorld(701UL, hero).Status.Should().Be(OpStatus.Ok);
 
@@ -116,6 +117,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
                 CharacterStore = characters,
                 OutboundSink = new NullOutboundSink(),
                 Entropy = TestGameplayEntropy.Create(1337UL),
+                Time = new ManualClock(),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
@@ -133,7 +135,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow);
+                ManualClock.DefaultStart);
             world.TryEnterWorld(702UL, hero).Status.Should().Be(OpStatus.Ok);
 
             AllocationResult window = AllocationProbe.Measure(500, warmupIterations: 200, i =>

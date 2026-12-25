@@ -174,7 +174,7 @@ public sealed class FurnaceWorldTests
                 this.Characters,
                 this.Sink,
                 economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
         }
 
         public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
@@ -217,7 +217,7 @@ public sealed class FurnaceWorldTests
 
         public async Task EnterAsync(int ore, int coal)
         {
-            (await _database.Accounts.TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await _database.Accounts.TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             bag.SetSlot(OreSlot, new ItemSlot(this.CopperOre, ore));
@@ -234,7 +234,7 @@ public sealed class FurnaceWorldTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow);
+                ManualClock.DefaultStart);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             this.World.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);
             this.Step(4);

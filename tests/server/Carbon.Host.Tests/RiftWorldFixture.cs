@@ -27,6 +27,7 @@ using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -62,7 +63,7 @@ internal sealed class RiftWorldFixture : IDisposable
 
     public IRiftStore Store { get; }
 
-    public TowerWorldFixture.FixedTime Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
+    public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
     public RecordingOutboundSink Sink { get; } = new();
 
@@ -96,7 +97,7 @@ internal sealed class RiftWorldFixture : IDisposable
             MaxHealth: 100f,
             SelectedHotbarSlot: 2,
             InventoryBlob: InventoryBinaryCodec.Serialize(bag),
-            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            UpdatedAtUtc: ManualClock.DefaultStart,
             WorldId: "skyhaven");
         ulong connection = ++_nextConnection;
         this.Directory.TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);

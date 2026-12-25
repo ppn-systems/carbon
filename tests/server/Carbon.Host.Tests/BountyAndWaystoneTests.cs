@@ -27,6 +27,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
@@ -331,7 +332,7 @@ public sealed class BountyAndWaystoneTests
                 Substitute.For<ICharacterStore>(),
                 new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
                 economy: economy,
-                entropy: TestGameplayEntropy.Create(1UL));
+                entropy: TestGameplayEntropy.Create(1UL), time: new ManualClock());
             _world.BountyCoordinator.SetBountyService(this.Service);
 
             Vector2 spawn = _world.DefaultSpawnWorldPosition;
@@ -411,7 +412,7 @@ public sealed class BountyAndWaystoneTests
                 "RECALLUSER",
                 Bytes32.Zero,
                 [1, 2, 3, 4],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 false));
 
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -431,7 +432,7 @@ public sealed class BountyAndWaystoneTests
                 100f,
                 0,
                 blob,
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 WorldId: "overworld");
             _ = await characters.TryCreateAsync(starter);
 
@@ -449,6 +450,7 @@ public sealed class BountyAndWaystoneTests
                 BountyStore = bountyStore,
                 OutboundSink = new NullOutboundSink(),
                 Logger = NullLogger.Instance,
+                Time = new ManualClock(),
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -467,11 +469,13 @@ public sealed class BountyAndWaystoneTests
             bagAfter.Should().NotContain(s => s.SlotIndex == 0 && s.Slot.ItemId == 362);
 
             string currentWorld = initialWorld;
-            for (int i = 0; i < 40 && !string.Equals(currentWorld, "skyhaven", StringComparison.Ordinal); i++)
-            {
-                await Task.Delay(25);
-                _ = directory.TryGetPlayerContext(connId, out currentWorld, out _);
-            }
+            await Eventually.UntilAsync(
+                () =>
+                {
+                    _ = directory.TryGetPlayerContext(connId, out currentWorld, out _);
+                    return string.Equals(currentWorld, "skyhaven", StringComparison.Ordinal);
+                },
+                "the player is moved to skyhaven").ConfigureAwait(true);
 
             currentWorld.Should().Be("skyhaven");
         }

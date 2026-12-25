@@ -16,6 +16,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -199,7 +200,7 @@ public sealed class StatusEffectAbilityServerTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
-            entropy: TestGameplayEntropy.Create(7UL));
+            entropy: TestGameplayEntropy.Create(7UL), time: new ManualClock());
         _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StatusEffects = statusEffects });
         return (world, sink);
     }

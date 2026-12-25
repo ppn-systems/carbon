@@ -8,8 +8,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -151,12 +151,9 @@ public sealed partial class OperatorHostProcessTests
 
         public async Task WaitForAsync(string text)
         {
-            using CancellationTokenSource deadline = new(s_timeout);
-            while (!_lines.Any(line => line.Contains(text, StringComparison.Ordinal)))
-            {
-                _process.HasExited.Should().BeFalse("the host must still run; its log:\n{0}", this.Log);
-                await Task.Delay(50, deadline.Token).ConfigureAwait(false);
-            }
+            bool Logged() => _lines.Any(line => line.Contains(text, StringComparison.Ordinal));
+            _ = await Eventually.HoldsAsync(() => Logged() || _process.HasExited, pauseMilliseconds: 50).ConfigureAwait(true);
+            Logged().Should().BeTrue("the host must write '{0}'; its log:\n{1}", text, this.Log);
         }
 
         public async Task TypeAsync(string command)

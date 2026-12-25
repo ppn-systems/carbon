@@ -20,6 +20,7 @@ using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -80,6 +81,7 @@ public sealed class ServerFeatureCostTests
             CharacterStore = Substitute.For<ICharacterStore>(),
             OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Entropy = TestGameplayEntropy.Create(1337UL),
+            Time = new ManualClock(),
         });
 
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
@@ -105,6 +107,7 @@ public sealed class ServerFeatureCostTests
             CodexStore = codex,
             OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Entropy = TestGameplayEntropy.Create(1337UL),
+            Time = new ManualClock(),
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         CharacterRecord hero = new(

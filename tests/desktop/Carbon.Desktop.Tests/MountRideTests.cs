@@ -30,6 +30,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -54,7 +55,7 @@ public sealed class MountRideTests
     {
         AuthoritativeWorld server = new(
             Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
-            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink());
+            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink(), time: new ManualClock());
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
@@ -177,7 +178,7 @@ public sealed class MountRideTests
     {
         AuthoritativeWorld server = new(
             Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
-            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink());
+            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink(), time: new ManualClock());
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
@@ -242,7 +243,7 @@ public sealed class MountRideTests
         Vector2 at = new(FieldX * Tile, FieldY * Tile);
         AuthoritativeWorld rules = new(
             Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
-            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink());
+            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink(), time: new ManualClock());
         rules.ItemRules.Items.TryGet(item, out ItemArchetype? held).Should().BeTrue();
 
         MountRenderer.Resolve(map, WorldKind.Overworld, "overworld", held, ActorVisualEffectMask.None, at).Should().Be(breed);

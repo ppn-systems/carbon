@@ -17,6 +17,7 @@ using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -194,7 +195,7 @@ public sealed class HomeStructureTests
                 database.Characters,
                 this.Sink,
                 economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
         }
 
         public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();

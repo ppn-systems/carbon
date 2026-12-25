@@ -16,6 +16,9 @@ internal static class TestWorld
     /// <summary>The ticks in a second of every world a test builds.</summary>
     public const int TickRate = 30;
 
+    /// <summary>The time one tick of such a world takes.</summary>
+    public static readonly TimeSpan TickStep = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / TickRate);
+
     /// <summary>
     /// The overworld of the shipped catalog at 30 Hz, with stores that keep nothing and no log. A test changes what it
     /// cares about with a <c>with</c> expression.
@@ -30,6 +33,7 @@ internal static class TestWorld
         CharacterStore = Substitute.For<ICharacterStore>(),
         OutboundSink = outbound,
         Logger = NullLogger.Instance,
+        Time = new ManualClock(),
     };
 
     /// <summary>The same for one world of a catalog.</summary>

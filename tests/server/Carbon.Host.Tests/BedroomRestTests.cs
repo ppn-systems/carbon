@@ -16,6 +16,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -60,6 +61,7 @@ public sealed class BedroomRestTests
             Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             NeedsConfig = Needs(),
             Entropy = TestGameplayEntropy.Create(1337UL),
+            Time = new ManualClock(),
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(false);
         int x = (int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f);
@@ -91,7 +93,7 @@ public sealed class BedroomRestTests
             100f,
             0,
             InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)),
-            DateTimeOffset.UtcNow,
+            ManualClock.DefaultStart,
             NeedsRest: 20f)).Status.Should().Be(OpStatus.Ok);
         world.StepFixedTick();
         world.TrySetResting(Conn, rest: true).Should().Be(OpStatus.Ok);

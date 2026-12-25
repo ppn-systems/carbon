@@ -574,6 +574,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
                 Creatures = TestCreatures.WithoutWanderers(),
+                Time = new ManualClock(),
             });
         }
 
@@ -622,7 +623,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         public async Task EnterAsync(ulong conn, string name, long gold, ulong power, (ushort Slot, ItemSlot Item)[] items)
         {
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((ushort slot, ItemSlot item) in items)
@@ -642,7 +643,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 100_000f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 Gold: gold);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             this.World.TryEnterWorld(conn, record).Status.Should().Be(OpStatus.Ok);

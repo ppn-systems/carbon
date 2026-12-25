@@ -23,6 +23,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -49,7 +50,7 @@ public sealed class BoatVoyageTests
     {
         AuthoritativeWorld server = new(
             Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
-            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink());
+            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink(), time: new ManualClock());
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);

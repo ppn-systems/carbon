@@ -26,6 +26,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -242,7 +243,7 @@ public sealed class RepairWorldTests
                 this.Characters,
                 this.Sink,
                 economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
         }
 
         public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
@@ -265,7 +266,7 @@ public sealed class RepairWorldTests
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(dbPath, factory, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }
@@ -291,7 +292,7 @@ public sealed class RepairWorldTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 Gold: gold);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             this.World.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);

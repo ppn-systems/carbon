@@ -20,6 +20,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -52,7 +53,7 @@ public sealed partial class TraderWorldTests
         (int fx, int fy) = MerchantFrontTile();
         PointOfInterest village = VillageNear(fx, fy);
         long arrives = NextVisit(village, 1_800_000_000L / Window);
-        ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + 60));
+        ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + 60));
 
         // A first boot finds where the trader stands, so the buyers below start within reach.
         RecordingOutboundSink scoutSink = new();
@@ -143,7 +144,7 @@ public sealed partial class TraderWorldTests
             (int fx, int fy) = MerchantFrontTile();
             PointOfInterest village = VillageNear(fx, fy);
             long arrives = NextVisit(village, 1_800_000_000L / Window);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + WanderingSchedule.VisitSeconds));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(arrives + WanderingSchedule.VisitSeconds));
 
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);

@@ -11,6 +11,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -88,6 +89,7 @@ public sealed class ArrivalGroundTests
             OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Entropy = TestGameplayEntropy.Create(1UL),
             ClosedArrivalGround = closed,
+            Time = new ManualClock(),
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Connection, new CharacterRecord(

@@ -20,6 +20,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -179,6 +180,7 @@ public sealed class BountyJourneyTests
                 Entropy = TestGameplayEntropy.Create(1UL),
                 OutboundSink = new NullOutboundSink(),
                 Logger = NullLogger.Instance,
+                Time = new ManualClock(),
             });
             j.Home = directory.Worlds.Single(w => w.WorldId == "overworld");
             j.Away = directory.Worlds.Single(w => w.WorldId == "skyhaven");

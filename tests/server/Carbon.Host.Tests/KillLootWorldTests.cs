@@ -15,6 +15,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -51,7 +52,7 @@ public sealed class KillLootWorldTests
                 characters,
                 sink,
                 economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             AchievementProbe achievements = new();
             world.Achievements = achievements.Ledger;
@@ -59,7 +60,7 @@ public sealed class KillLootWorldTests
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);
             CharacterRecord template = new(
-                Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, 0f, 0f, 100f, 100f, 2, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow);
+                Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, 0f, 0f, 100f, 100f, 2, InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart);
 
             // Probe wilderness chunks until a monster backed by a loot table enters AoI.
             EntitySpawnSnapshot? mob = null;
@@ -77,7 +78,7 @@ public sealed class KillLootWorldTests
             mob.Should().NotBeNull("wilderness chunks should populate a slime/skeleton/orc/demon");
 
             Guid accountId = Guid.NewGuid();
-            (await accounts.TryCreateAsync(new AccountRecord(accountId, "slayer", "SLAYER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await accounts.TryCreateAsync(new AccountRecord(accountId, "slayer", "SLAYER", Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
             CharacterRecord slayer = template with { Id = Guid.NewGuid(), AccountId = accountId, Name = "Slayer", PositionX = mob!.Value.PositionX + 16f, PositionY = mob.Value.PositionY };
             (await characters.TryCreateAsync(slayer).ConfigureAwait(true)).Should().BeTrue();
 

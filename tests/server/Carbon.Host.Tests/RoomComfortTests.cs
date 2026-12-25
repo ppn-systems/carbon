@@ -12,6 +12,7 @@ using Carbon.Contracts.Common;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -37,14 +38,14 @@ public sealed class RoomComfortTests
             AuthoritativeWorld world = new(
                 1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters, sink,
                 economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "comfy", "COMFY", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "comfy", "COMFY", Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
             CharacterRecord record = new(
                 Guid.NewGuid(), accountId, "Comfy", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
-                100f, 100f, 0, [], DateTimeOffset.UtcNow, NeedsRest: 50f);
+                100f, 100f, 0, [], ManualClock.DefaultStart, NeedsRest: 50f);
             (await characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             world.TryEnterWorld(Connection, record).Status.Should().Be(OpStatus.Ok);
 

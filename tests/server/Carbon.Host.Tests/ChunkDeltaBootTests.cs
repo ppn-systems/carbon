@@ -9,6 +9,7 @@ using Carbon.Application.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -48,7 +49,7 @@ public sealed class ChunkDeltaBootTests
             Substitute.For<ICharacterStore>(),
             new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             entropy: TestGameplayEntropy.Create(Seed),
-            logger: logger);
+            logger: logger, time: new ManualClock());
 
         Func<Task> boot = () => world.InitializeFromStoreAsync();
 
@@ -80,7 +81,7 @@ public sealed class ChunkDeltaBootTests
             Substitute.For<ICharacterStore>(),
             new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             entropy: TestGameplayEntropy.Create(Seed),
-            logger: logger);
+            logger: logger, time: new ManualClock());
 
         await world.InitializeFromStoreAsync();
 

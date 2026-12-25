@@ -8,6 +8,7 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -55,7 +56,7 @@ public sealed class BuildPermissionUpdateTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             new RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1337UL));
+            entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         Enter(world, OwnerConn, "OwnerHero", spawn);
         Enter(world, GuestConn, "GuestHero", spawn);

@@ -11,6 +11,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -111,6 +112,7 @@ public sealed class TownHubSafeZoneTests
                 CharacterStore = characters,
                 OutboundSink = new NullOutboundSink(),
                 Logger = NullLogger.Instance,
+                Time = new ManualClock(),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
@@ -121,7 +123,7 @@ public sealed class TownHubSafeZoneTests
                 "SAFEZONE",
                 Bytes32.Zero,
                 [1, 2, 3, 4],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 false)).ConfigureAwait(true);
 
             CharacterRecord hero = new(
@@ -136,7 +138,7 @@ public sealed class TownHubSafeZoneTests
                 100f,
                 0,
                 [],
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 WorldId: worldId);
             _ = await characters.TryCreateAsync(hero).ConfigureAwait(true);
 

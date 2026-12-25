@@ -19,6 +19,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -137,6 +138,7 @@ public sealed class WaystoneTravelWorldTests
                 Logger = NullLogger.Instance,
                 NameMask = new ChatProfanityMask(["bad"]),
                 Creatures = TestCreatures.WithoutWanderers(),
+                Time = new ManualClock(),
             });
 
         public AuthoritativeWorld World { get; private set; } = null!;
@@ -163,7 +165,7 @@ public sealed class WaystoneTravelWorldTests
             Vector2 spawn = this.World.DefaultSpawnWorldPosition;
             CharacterRecord hero = new(
                 _character, Guid.NewGuid(), "Walker", 1, new CharacterLook(1, 0, []), spawn.X, spawn.Y, 100f, 100f, 0, [],
-                DateTimeOffset.UtcNow, WorldId: "overworld");
+                ManualClock.DefaultStart, WorldId: "overworld");
             _directory.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
             Vector2 at = this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position;
             this.NearX = (int)MathF.Floor(at.X / 32f) + 1;

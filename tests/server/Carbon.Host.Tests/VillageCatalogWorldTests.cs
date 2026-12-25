@@ -3,6 +3,7 @@
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -29,7 +30,7 @@ public sealed class VillageCatalogWorldTests
             Substitute.For<ICharacterStore>(),
             new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             entropy: TestGameplayEntropy.Create(1337UL),
-            structureCatalog: served);
+            structureCatalog: served, time: new ManualClock());
 
         world.Generator.Structures.Should().BeSameAs(served);
     }

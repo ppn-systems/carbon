@@ -14,6 +14,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Data;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -61,7 +62,7 @@ public sealed class RightsAcrossWorldsTests
         AuthoritativeWorld world = new(
             1337UL, 32f, 0.0008f, 30, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(),
             new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1UL), buildPermissions: store);
+            entropy: TestGameplayEntropy.Create(1UL), buildPermissions: store, time: new ManualClock());
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Owner, Record(Guid.NewGuid(), "Owner", spawn, "overworld")).Status.Should().Be(OpStatus.Ok);
         world.TryEnterWorld(Friend, Record(Guid.NewGuid(), "Friend", spawn, "overworld")).Status.Should().Be(OpStatus.Ok);
@@ -125,6 +126,7 @@ public sealed class RightsAcrossWorldsTests
             CharacterStore = characters,
             OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Logger = NullLogger.Instance,
+            Time = new ManualClock(),
         });
     }
 

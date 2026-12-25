@@ -19,6 +19,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -322,7 +323,7 @@ public sealed class MountWorldTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink ?? new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(7UL));
+            entropy: TestGameplayEntropy.Create(7UL), time: new ManualClock());
         BiomeKind biome = ground == Ground.Swamp ? BiomeKind.MistySwamp : BiomeKind.LushPlains;
         for (int y = FieldY - 6; y <= FieldY + 6; y++)
         {

@@ -17,6 +17,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -238,7 +239,7 @@ public sealed class StaminaWorldTests
                 new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
-                time: new FixedTime(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)),
+                time: new ManualClock(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)),
                 entropy: TestGameplayEntropy.Create(Seed),
                 stamina: StaminaTestConfig.Create());
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
@@ -351,11 +352,6 @@ public sealed class StaminaWorldTests
             }
 
             throw new InvalidOperationException("No choppable prop near spawn for the test seed.");
-        }
-
-        private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-        {
-            public override DateTimeOffset GetUtcNow() => now;
         }
 
         private static (int Dx, int Dy)[] Ring(int r) =>

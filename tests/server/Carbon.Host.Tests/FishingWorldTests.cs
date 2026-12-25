@@ -338,6 +338,7 @@ public sealed class FishingWorldTests
                 OutboundSink = sink ?? this.Sink,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(83UL),
+                Time = new ManualClock(),
             });
 
             // A strip of open ground with a pool three tiles east of the fisher, at spawn (a safe zone without monsters).
@@ -493,7 +494,7 @@ public sealed class FishingWorldTests
                 MaxHealth: 100f,
                 SelectedHotbarSlot: 0,
                 InventoryBlob: InventoryBinaryCodec.Serialize(bag),
-                UpdatedAtUtc: DateTimeOffset.UtcNow,
+                UpdatedAtUtc: ManualClock.DefaultStart,
                 Flags: CharacterTraits.StarterLoadoutGranted);
             EnterWorldOutcome entered = this.World.TryEnterWorld(connection, hero);
             entered.Status.Should().Be(OpStatus.Ok);

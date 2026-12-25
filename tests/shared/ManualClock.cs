@@ -10,8 +10,8 @@ namespace Carbon.Testing;
 /// </summary>
 internal sealed class ManualClock : TimeProvider
 {
-    /// <summary>What a clock reads when the test names no start: a Wednesday at noon UTC.</summary>
-    public static readonly DateTimeOffset DefaultStart = new(2026, 6, 10, 12, 0, 0, TimeSpan.Zero);
+    /// <summary>What a clock reads when the test names no start: half past noon UTC on a Wednesday without a festival, between two world boss turns.</summary>
+    public static readonly DateTimeOffset DefaultStart = new(2026, 6, 10, 12, 30, 0, TimeSpan.Zero);
 
     /// <summary>Creates a clock that reads <see cref="DefaultStart"/>.</summary>
     public ManualClock()

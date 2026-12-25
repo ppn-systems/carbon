@@ -18,6 +18,7 @@ using Carbon.Infrastructure.Security;
 using Carbon.Progression.Races;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -242,7 +243,7 @@ public sealed class CharacterLookTests : IDisposable
     {
         AuthoritativeWorld world = new(
             1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(_factory), _characters, sink,
-            entropy: TestGameplayEntropy.Create(1337UL));
+            entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         ApplyRaces(world, races);
         return world;

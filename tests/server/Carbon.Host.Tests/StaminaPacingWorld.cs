@@ -21,6 +21,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Carbon.Abstractions.World.Snapshots;
@@ -431,7 +432,7 @@ internal sealed class StaminaPacingWorld
             Substitute.For<ICharacterStore>(),
             sink,
             creatures: creatures,
-            entropy: TestGameplayEntropy.Create(Seed));
+            entropy: TestGameplayEntropy.Create(Seed), time: new ManualClock());
         return (world, sink);
     }
 

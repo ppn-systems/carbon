@@ -20,6 +20,7 @@ using Carbon.Maps.Building;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Survival.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Items.Enhancement;
@@ -252,7 +253,7 @@ public sealed class CharacterPersistenceTests
             ItemRules rules = ItemRules.LoadShippedDefaults();
             NeedsService needs = new(this.Simulation, new BuildingGrid(), 32f, () => rules, () => null, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             StatusEffectService statusEffects = new(this.Simulation, 30, null, CreatureContent.LoadDefault().Catalog, TestGameplayEntropy.Create(1UL));
-            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, TimeProvider.System);
+            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, new ManualClock());
         }
 
         public WorldSimulation Simulation { get; } = new();

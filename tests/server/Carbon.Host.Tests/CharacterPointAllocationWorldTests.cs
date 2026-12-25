@@ -10,6 +10,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -166,7 +167,7 @@ public sealed class CharacterPointAllocationWorldTests
                 Substitute.For<IChunkDeltaStore>(),
                 Substitute.For<ICharacterStore>(),
                 this.Sink,
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(inv);
             if (extraItem is { } bonus)

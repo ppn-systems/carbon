@@ -27,6 +27,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -40,6 +41,8 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// </summary>
 internal sealed class LiveHero : IAsyncDisposable
 {
+    private const int PauseMilliseconds = 15;
+
     private readonly string _dbPath;
     private readonly SqliteConnectionFactory _database;
     private readonly AuthService _auth;
@@ -97,6 +100,7 @@ internal sealed class LiveHero : IAsyncDisposable
             Farming = farmRules?.Farming,
             FarmingOdds = farmRules?.FarmingOdds,
             Creatures = creatures,
+            Time = new ManualClock(),
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         NetworkApplication app = Startup.Build(options, auth, world, transports, NullLogger.Instance, gameConfig);
@@ -128,21 +132,27 @@ internal sealed class LiveHero : IAsyncDisposable
         return hero;
     }
 
-    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds, for at most <paramref name="ticks"/>.</summary>
-    public async Task<bool> StepAsync(int ticks, Func<bool>? until = null)
+    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds: <see langword="false"/> if it never does.</summary>
+    public async Task<bool> StepUntilAsync(Func<bool> until)
+    {
+        await this.StepAsync(1).ConfigureAwait(true);
+        return await Eventually.HoldsAsync(until, this.Step, PauseMilliseconds).ConfigureAwait(true);
+    }
+
+    /// <summary>Runs <paramref name="ticks"/> server ticks and client frames.</summary>
+    public async Task StepAsync(int ticks)
     {
         for (int i = 0; i < ticks; i++)
         {
-            this.Client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
-            this.World.StepFixedTick();
-            await Task.Delay(15).ConfigureAwait(true);
-            if (until?.Invoke() == true)
-            {
-                return true;
-            }
+            this.Step();
+            await Task.Delay(PauseMilliseconds).ConfigureAwait(true);
         }
+    }
 
-        return false;
+    private void Step()
+    {
+        this.Client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+        this.World.StepFixedTick();
     }
 
     public async ValueTask DisposeAsync()

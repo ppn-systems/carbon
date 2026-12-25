@@ -17,6 +17,7 @@ using Carbon.Contracts.Identity.S2C;
 using Carbon.Handlers.Identity;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
@@ -198,28 +199,16 @@ public sealed class SingleplayerHostAuthTests
     public async Task ParentProcessWatchdog_CancelsShutdownWhenParentExitsOrStdinCloses()
     {
         using CancellationTokenSource ctsPid = new();
-        using (ParentProcessWatchdog pidWatchdog = new(12345, stdinReader: null, isProcessAlive: _ => false, ctsPid))
         {
-            using CancellationTokenSource waitCts = new(TimeSpan.FromSeconds(2));
-            while (!ctsPid.IsCancellationRequested && !waitCts.IsCancellationRequested)
-            {
-                await Task.Delay(10, waitCts.Token).ConfigureAwait(true);
-            }
-
-            ctsPid.IsCancellationRequested.Should().BeTrue("exited parent PID must trigger host shutdown");
+            using ParentProcessWatchdog pidWatchdog = new(12345, stdinReader: null, isProcessAlive: _ => false, ctsPid);
+            await Eventually.UntilAsync(() => ctsPid.IsCancellationRequested, "exited parent PID must trigger host shutdown").ConfigureAwait(true);
         }
 
         using CancellationTokenSource ctsStdin = new();
         using StringReader emptyStdin = new(string.Empty);
-        using (ParentProcessWatchdog stdinWatchdog = new(parentPid: null, emptyStdin, isProcessAlive: null, ctsStdin))
         {
-            using CancellationTokenSource waitCts = new(TimeSpan.FromSeconds(2));
-            while (!ctsStdin.IsCancellationRequested && !waitCts.IsCancellationRequested)
-            {
-                await Task.Delay(10, waitCts.Token).ConfigureAwait(true);
-            }
-
-            ctsStdin.IsCancellationRequested.Should().BeTrue("EOF on redirected stdin must trigger host shutdown");
+            using ParentProcessWatchdog stdinWatchdog = new(parentPid: null, emptyStdin, isProcessAlive: null, ctsStdin);
+            await Eventually.UntilAsync(() => ctsStdin.IsCancellationRequested, "EOF on redirected stdin must trigger host shutdown").ConfigureAwait(true);
         }
     }
 

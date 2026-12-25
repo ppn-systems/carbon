@@ -21,6 +21,7 @@ using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -70,7 +71,7 @@ public sealed class EnterWorldWalletResetTests
                 new SqliteChunkDeltaStore(dbFactory),
                 characters,
                 new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance),
-                economy: GameEconomy.LoadFromDirectory(configDirectory));
+                economy: GameEconomy.LoadFromDirectory(configDirectory), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             NetworkApplication app = Startup.Build(

@@ -15,6 +15,7 @@ using Carbon.Items.Enchanting;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -142,6 +143,7 @@ public sealed class SmallBonusWorldTests
             OutboundSink = new NullOutboundSink(),
             Creatures = creatures,
             Entropy = TestGameplayEntropy.Create(4UL),
+            Time = new ManualClock(),
         });
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(Sword, 1, InstanceId: 1, Durability: 100_000f));

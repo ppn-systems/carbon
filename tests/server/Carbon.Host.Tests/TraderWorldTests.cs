@@ -25,6 +25,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -52,7 +53,7 @@ public sealed partial class TraderWorldTests
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         await SeedGameplaySecretAsync(stores.GameplaySecrets).ConfigureAwait(true);
-        ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+        ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
         (int fx, int fy) = MerchantFrontTile();
 
         RecordingOutboundSink sink = new();
@@ -137,7 +138,7 @@ public sealed partial class TraderWorldTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
@@ -179,7 +180,7 @@ public sealed partial class TraderWorldTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.Smithy);
 
             RecordingOutboundSink sink = new();
@@ -243,7 +244,7 @@ public sealed partial class TraderWorldTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
@@ -297,7 +298,7 @@ public sealed partial class TraderWorldTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
@@ -353,7 +354,7 @@ public sealed partial class TraderWorldTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.OreExchange);
 
             RecordingOutboundSink sink = new();
@@ -411,7 +412,7 @@ public sealed partial class TraderWorldTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.FoodMarket);
 
             RecordingOutboundSink sink = new();
@@ -471,7 +472,7 @@ public sealed partial class TraderWorldTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.Smithy);
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
@@ -579,7 +580,7 @@ public sealed partial class TraderWorldTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             FailFirstSaveTraderStockStore repository = new();
             (int fx, int fy) = MerchantFrontTile();
 
@@ -641,7 +642,7 @@ public sealed partial class TraderWorldTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
-            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             FailFirstSaveTraderStockStore traders = new(failing == FailingStore.Trader);
             FailFirstSaveStore characters = new(failing == FailingStore.Characters);
             FailFirstSaveStore chunks = new(failing == FailingStore.Chunks);
@@ -714,6 +715,7 @@ public sealed partial class TraderWorldTests
                 Farming = Carbon.Maps.Farming.FarmingRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "farming.json")).ConfigureAwait(true)),
                 FarmingOdds = Carbon.Maps.Farming.FarmingRules.LoadOdds(await File.ReadAllTextAsync(Path.Combine(configDir, "farming_odds.json")).ConfigureAwait(true)),
                 Entropy = await GameplayEntropy.LoadAsync(new SqliteGameplaySecretStore(factory), null, null, 30).ConfigureAwait(true),
+                Time = new ManualClock(),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             CharacterRecord buyer = Character("Farmer", fx, fy, gold: 5_000, firstBagItem: new ItemSlot(StarterGameCatalog.WoodLog, 30));
@@ -910,7 +912,7 @@ public sealed partial class TraderWorldTests
             100f,
             SelectedHotbarSlot: 0,
             InventoryBlob: InventoryBinaryCodec.Serialize(bag),
-            UpdatedAtUtc: DateTimeOffset.UtcNow,
+            UpdatedAtUtc: ManualClock.DefaultStart,
             Gold: gold);
     }
 
@@ -946,14 +948,5 @@ public sealed partial class TraderWorldTests
         }
 
         throw new InvalidOperationException($"No river village with a {role} near the origin.");
-    }
-
-    private sealed class ManualTime(DateTimeOffset start) : TimeProvider
-    {
-        private DateTimeOffset _now = start;
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan by) => _now += by;
     }
 }

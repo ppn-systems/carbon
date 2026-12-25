@@ -10,6 +10,7 @@ using Carbon.Contracts.Common;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -34,6 +35,7 @@ public sealed class FairFightArenaTests
             CharacterStore = Substitute.For<ICharacterStore>(),
             OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Entropy = TestGameplayEntropy.Create(1UL),
+            Time = new ManualClock(),
         });
         world.TryEnterWorld(1UL, new CharacterRecord(Guid.NewGuid(), Guid.NewGuid(), "Delver", 1, default, 0f, 0f, 100_000f, 100_000f, 0, [], DateTimeOffset.UnixEpoch))
             .Status.Should().Be(OpStatus.Ok);

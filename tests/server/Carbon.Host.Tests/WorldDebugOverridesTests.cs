@@ -14,6 +14,7 @@ using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -194,6 +195,7 @@ public sealed class WorldDebugOverridesTests
         CharacterStore = Substitute.For<ICharacterStore>(),
         OutboundSink = Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>(),
         Logger = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+        Time = new ManualClock(),
     });
 
     private static AuthoritativeWorld CreateWorld() => new(
@@ -203,5 +205,5 @@ public sealed class WorldDebugOverridesTests
         30,
         Substitute.For<IChunkDeltaStore>(),
         Substitute.For<ICharacterStore>(),
-        Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>());
+        Substitute.For<Carbon.Abstractions.World.Sinks.IWorldOutboundSink>(), time: new ManualClock());
 }

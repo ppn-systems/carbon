@@ -13,6 +13,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -67,7 +68,7 @@ public sealed class ChampionAffixWorldTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
-            new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+            new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
             creatures: creatures,
             entropy: TestGameplayEntropy.Create(1UL),
             statusEffects: s_marking);
@@ -133,9 +134,4 @@ public sealed class ChampionAffixWorldTests
 
     private static CharacterRecord Character(string name) =>
         new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-    }
 }

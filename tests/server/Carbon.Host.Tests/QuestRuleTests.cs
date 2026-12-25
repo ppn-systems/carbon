@@ -203,7 +203,7 @@ public sealed class QuestRuleTests
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;
         Guid account = Guid.NewGuid();
-        (await accounts.TryCreateAsync(new AccountRecord(account, "quester", "QUESTER", Nalix.Abstractions.Primitives.Bytes32.Zero, [1], DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+        (await accounts.TryCreateAsync(new AccountRecord(account, "quester", "QUESTER", Nalix.Abstractions.Primitives.Bytes32.Zero, [1], ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord hero = QuestWorldFixture.NewHero(s_economy, 0, 0, new CharacterQuest(2, true, 0L, false)) with { AccountId = account };
         (await characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
 

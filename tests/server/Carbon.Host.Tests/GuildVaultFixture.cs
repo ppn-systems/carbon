@@ -23,6 +23,7 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
@@ -57,7 +58,10 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public Notices Lines { get; } = new();
 
-    public Clock Time { get; private set; } = null!;
+    /// <summary>What the clock of a fresh fixture reads.</summary>
+    public static readonly DateTimeOffset ClockStart = new(2026, 12, 23, 1, 0, 0, TimeSpan.Zero);
+
+    public ManualClock Time { get; private set; } = null!;
 
     public GuildConfig Config => this.Economy.Config.Guild;
 
@@ -72,12 +76,12 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public uint Sword => this.Economy.Items.ResolveId("wood_sword");
 
-    public static async Task<GuildVaultFixture> CreateAsync(DatabaseProvider provider, TestDatabase? database = null, Clock? time = null, Func<GuildVaultFixture, IGuildVaultWorld>? vaultWorld = null,
+    public static async Task<GuildVaultFixture> CreateAsync(DatabaseProvider provider, TestDatabase? database = null, ManualClock? time = null, Func<GuildVaultFixture, IGuildVaultWorld>? vaultWorld = null,
         bool duelsAtTheVault = false)
     {
         GuildVaultFixture f = new(database ?? TestDatabase.Create(provider), database is null)
         {
-            Time = time ?? new Clock(),
+            Time = time ?? new ManualClock(ClockStart),
             _duelsAtTheVault = duelsAtTheVault,
         };
         f.Stores = await f._database.OpenWithSchemaAsync().ConfigureAwait(true);
@@ -114,6 +118,7 @@ internal sealed class GuildVaultFixture : IDisposable
         OutboundSink = new NullOutboundSink(),
         Economy = this.Economy,
         Logger = NullLogger.Instance,
+        Time = this.Time,
     });
 
     // Skyhaven is a town hub, where no duel starts; the duel rule is checked with the hub marked as an ordinary world.
@@ -150,7 +155,7 @@ internal sealed class GuildVaultFixture : IDisposable
         (int x, int y) = GuildVaultWorldService.ChestTile;
         float tile = this.World.DefaultWorld.TileSize;
         CharacterRecord record = new(
-            id, _account, name, 100UL, default, (x + 0.5f) * tile, (y + 1.5f) * tile, 100f, 100f, 0, InventoryBinaryCodec.Serialize(container), DateTimeOffset.UtcNow,
+            id, _account, name, 100UL, default, (x + 0.5f) * tile, (y + 1.5f) * tile, 100f, 100f, 0, InventoryBinaryCodec.Serialize(container), ManualClock.DefaultStart,
             Gold: gold, WorldId: "skyhaven");
         (await this.Stores.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
         return record;
@@ -209,28 +214,17 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public async Task PumpAsync(Task task, WorldDirectory? other = null)
     {
-        for (int i = 0; i < 2000 && !task.IsCompleted; i++)
-        {
-            this.Step(1);
-            other?.StepFixedTick();
-            _ = await Task.WhenAny(task, Task.Delay(2)).ConfigureAwait(true);
-        }
-
-        task.IsCompleted.Should().BeTrue("the vault command must be answered");
+        await Eventually.UntilAsync(() => task.IsCompleted, "the vault command must be answered", () =>
+            {
+                this.Step(1);
+                other?.StepFixedTick();
+            }, pauseMilliseconds: 2).ConfigureAwait(true);
         await task.ConfigureAwait(true);
     }
 
     /// <summary>Steps until <paramref name="signal"/> completes (a commit or save that reached its gate).</summary>
-    public async Task UntilAsync(Task signal)
-    {
-        for (int i = 0; i < 2000 && !signal.IsCompleted; i++)
-        {
-            this.Step(1);
-            _ = await Task.WhenAny(signal, Task.Delay(2)).ConfigureAwait(true);
-        }
-
-        signal.IsCompleted.Should().BeTrue();
-    }
+    public async Task UntilAsync(Task signal) =>
+        await Eventually.UntilAsync(() => signal.IsCompleted, "the commit or save reaches its gate", () => this.Step(1), pauseMilliseconds: 2).ConfigureAwait(true);
 
     public void Step(int ticks)
     {
@@ -288,13 +282,6 @@ internal sealed class GuildVaultFixture : IDisposable
         {
             _database.Dispose();
         }
-    }
-
-    internal sealed class Clock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = new(2026, 12, 23, 1, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
     }
 
     internal sealed class Notices : ISystemNoticeService

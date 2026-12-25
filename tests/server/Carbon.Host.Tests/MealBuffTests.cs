@@ -23,6 +23,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -189,6 +190,7 @@ public sealed class MealBuffTests
                 FoodCatalog = s_foods,
                 StatusEffects = s_statuses,
                 Entropy = TestGameplayEntropy.Create(1337UL),
+                Time = new ManualClock(),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -205,7 +207,7 @@ public sealed class MealBuffTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 NeedsFood: 20f,
                 StatusEffects: statuses)).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();

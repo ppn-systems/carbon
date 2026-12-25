@@ -22,6 +22,7 @@ using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
@@ -529,7 +530,7 @@ public sealed class ChestServiceTests
                 this.Characters,
                 this.Sink,
                 economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
         }
 
         public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
@@ -582,7 +583,7 @@ public sealed class ChestServiceTests
         {
             if (!_accountCreated)
             {
-                (await _accounts.TryCreateAsync(new AccountRecord(_accountId, "chesttester", "CHESTTESTER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+                (await _accounts.TryCreateAsync(new AccountRecord(_accountId, "chesttester", "CHESTTESTER", Bytes32.Zero, [4, 5, 6], ManualClock.DefaultStart, false)).ConfigureAwait(true))
                     .Should().BeTrue();
                 _accountCreated = true;
             }
@@ -601,7 +602,7 @@ public sealed class ChestServiceTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow);
+                ManualClock.DefaultStart);
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             this.World.TryEnterWorld(connId, record).Status.Should().Be(OpStatus.Ok);
             this.Step(4);

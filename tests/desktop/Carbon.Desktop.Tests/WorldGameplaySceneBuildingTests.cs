@@ -16,6 +16,7 @@ using Carbon.Maps.Farming;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
@@ -188,7 +189,7 @@ public sealed partial class WorldGameplaySceneInputTests
             30,
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
-            Substitute.For<global::Carbon.Abstractions.World.Sinks.IWorldOutboundSink>());
+            Substitute.For<global::Carbon.Abstractions.World.Sinks.IWorldOutboundSink>(), time: new ManualClock());
         CharacterRecord record = new(
             Guid.Parse("10700000-0000-0000-0000-000000000003"),
             Guid.NewGuid(),

@@ -12,6 +12,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -280,7 +281,7 @@ public sealed class PlayerDeathStateTests
                 Substitute.For<IChunkDeltaStore>(),
                 Substitute.For<ICharacterStore>(),
                 sink,
-                new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+                new ManualClock(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
                 economy: economy,
                 entropy: TestGameplayEntropy.Create(1UL));
 
@@ -386,10 +387,5 @@ public sealed class PlayerDeathStateTests
 
             throw new InvalidOperationException("wilderness chunks should populate monsters");
         }
-    }
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
     }
 }

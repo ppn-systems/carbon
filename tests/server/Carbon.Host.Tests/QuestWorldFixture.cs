@@ -21,6 +21,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 
@@ -66,6 +67,7 @@ internal sealed class QuestWorldFixture
             OutboundSink = sink ?? this.Sink,
             Economy = this.Economy,
             Entropy = TestGameplayEntropy.Create(66UL),
+            Time = new ManualClock(),
         });
         this.Characters = characters;
         this.X = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / TileSize);
@@ -113,7 +115,7 @@ internal sealed class QuestWorldFixture
         return new CharacterRecord(
             Guid.NewGuid(), Guid.NewGuid(), "Quester", power, default,
             (tileX + 0.5f) * TileSize, (tileY + 0.5f) * TileSize, 100f, 100f, 0,
-            InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow,
+            InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart,
             Flags: CharacterTraits.StarterLoadoutGranted, Quest: quest);
     }
 

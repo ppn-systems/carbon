@@ -20,6 +20,7 @@ using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
@@ -405,7 +406,7 @@ public sealed class NearbyStorageTests
                 database.Characters,
                 this.Sink,
                 economy: this.Economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
         }
 
         public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
@@ -457,7 +458,7 @@ public sealed class NearbyStorageTests
             CharacterRecord record = new(
                 Guid.NewGuid(), account, name, 100UL, default,
                 this.World.DefaultSpawnWorldPosition.X, this.World.DefaultSpawnWorldPosition.Y,
-                100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UtcNow, Gold: 1000L);
+                100f, 100f, 0, InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart, Gold: 1000L);
             (await _database.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             EnterWorldOutcome outcome = this.World.TryEnterWorld(connection, record);
             outcome.Status.Should().Be(OpStatus.Ok);

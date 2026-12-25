@@ -21,6 +21,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -122,7 +123,7 @@ public sealed class AchievementWorldTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-            entropy: TestGameplayEntropy.Create(1UL));
+            entropy: TestGameplayEntropy.Create(1UL), time: new ManualClock());
         if (bounties is not null)
         {
             world.BountyCoordinator.SetBountyService(bounties);

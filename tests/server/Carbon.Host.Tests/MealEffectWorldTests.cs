@@ -15,6 +15,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -50,6 +51,7 @@ public sealed class MealEffectWorldTests
             NeedsConfig = needs,
             FoodCatalog = FoodCatalog.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "food.json")).ConfigureAwait(true), needs.FoodMax),
             Entropy = TestGameplayEntropy.Create(1337UL),
+            Time = new ManualClock(),
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -66,7 +68,7 @@ public sealed class MealEffectWorldTests
             100f,
             0,
             InventoryBinaryCodec.Serialize(bag),
-            DateTimeOffset.UtcNow,
+            ManualClock.DefaultStart,
             NeedsFood: 20f,
             StatusEffects: "v1;unsaddled:30000:1:1");
         world.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);

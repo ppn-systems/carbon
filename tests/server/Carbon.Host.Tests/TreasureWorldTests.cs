@@ -33,6 +33,7 @@ using Carbon.Items.Serialization;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -590,6 +591,7 @@ public sealed class TreasureWorldTests
                 TreasureStore = this.Store,
                 Weather = weather,
                 Entropy = TestGameplayEntropy.Create(88UL),
+                Time = new ManualClock(),
             });
 
             if (character is null)
@@ -609,7 +611,7 @@ public sealed class TreasureWorldTests
                     MaxHealth: 100f,
                     SelectedHotbarSlot: 0,
                     InventoryBlob: InventoryBinaryCodec.Serialize(bag),
-                    UpdatedAtUtc: DateTimeOffset.UtcNow,
+                    UpdatedAtUtc: ManualClock.DefaultStart,
                     Flags: CharacterTraits.StarterLoadoutGranted);
             }
 
@@ -644,7 +646,7 @@ public sealed class TreasureWorldTests
                 Guid.NewGuid(), Guid.NewGuid(), "Partner", Power: 100UL, Look: default, PositionX: spawn.X, PositionY: spawn.Y,
                 CurrentHealth: 100f, MaxHealth: 100f, SelectedHotbarSlot: 0,
                 InventoryBlob: InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)),
-                UpdatedAtUtc: DateTimeOffset.UtcNow, Flags: CharacterTraits.StarterLoadoutGranted);
+                UpdatedAtUtc: ManualClock.DefaultStart, Flags: CharacterTraits.StarterLoadoutGranted);
             this.World.TryEnterWorld(Conn + 1UL, partner).Status.Should().Be(OpStatus.Ok);
             this.World.StepFixedTick();
             return partner.Id;

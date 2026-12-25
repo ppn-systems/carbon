@@ -21,6 +21,7 @@ using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Infrastructure.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -68,7 +69,7 @@ public sealed class ConfigSyncLiveTests
                 hostOptions.TickRate,
                 new SqliteChunkDeltaStore(dbFactory),
                 characters,
-                outboundSink);
+                outboundSink, time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             GameConfigStore config = GameConfigStore.Load(configDir);

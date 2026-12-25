@@ -87,12 +87,12 @@ public sealed class HostRestartStateTests
                     using QuestCommand turnIn = new() { Action = QuestAction.TurnIn };
                     using MutationResult turnedIn = await tcp.RequestAsync<MutationResult>(turnIn, s_request).ConfigureAwait(true);
                     turnedIn.Status.Should().Be(OpStatus.Ok);
-                    await UntilAsync(() => pushes.Quest.Completed == 1, "the quest is closed").ConfigureAwait(true);
+                    await Eventually.UntilAsync(() => pushes.Quest.Completed == 1, "the quest is closed").ConfigureAwait(true);
 
                     using GuildCommand found = new() { Action = GuildAction.Create, GuildName = GuildName, GuildTag = GuildTag };
                     await tcp.SendAsync(found, encrypt: true).ConfigureAwait(true);
-                    await UntilAsync(() => pushes.Guild.Name == GuildName, "the guild is founded").ConfigureAwait(true);
-                    await UntilAsync(() => pushes.Gold is > 0 and < 50000, "founding the guild is paid").ConfigureAwait(true);
+                    await Eventually.UntilAsync(() => pushes.Guild.Name == GuildName, "the guild is founded").ConfigureAwait(true);
+                    await Eventually.UntilAsync(() => pushes.Gold is > 0 and < 50000, "founding the guild is paid").ConfigureAwait(true);
 
                     gold = pushes.Gold;
                     quest = pushes.Quest;
@@ -123,7 +123,7 @@ public sealed class HostRestartStateTests
 
                     using PetCommand summon = new() { Action = PetAction.Summon, Slot = 1 };
                     await tcp.SendAsync(summon, encrypt: true).ConfigureAwait(true);
-                    await UntilAsync(() => pushes.ActiveSlot == 1, "the second pet follows").ConfigureAwait(true);
+                    await Eventually.UntilAsync(() => pushes.ActiveSlot == 1, "the second pet follows").ConfigureAwait(true);
                 }
             }).ConfigureAwait(true);
 
@@ -136,7 +136,7 @@ public sealed class HostRestartStateTests
                     await LoginAsync(tcp).ConfigureAwait(true);
                     (await EnterAsync(tcp).ConfigureAwait(true)).Should().Be(characterId);
 
-                    await UntilAsync(
+                    await Eventually.UntilAsync(
                         () => pushes.Gold == gold && pushes.Quest == quest && pushes.ActiveSlot == 1 && pushes.Guild.Name == GuildName,
                         "gold, quest, pet and guild come back").ConfigureAwait(true);
                     pushes.PetCount.Should().Be(2);
@@ -310,16 +310,6 @@ public sealed class HostRestartStateTests
         }
 
         return bag;
-    }
-
-    private static async Task UntilAsync(Func<bool> condition, string expected)
-    {
-        Stopwatch waited = Stopwatch.StartNew();
-        while (!condition())
-        {
-            waited.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(20), "{0}", expected);
-            await Task.Delay(50).ConfigureAwait(true);
-        }
     }
 
     private static ushort FreeTcpPort()

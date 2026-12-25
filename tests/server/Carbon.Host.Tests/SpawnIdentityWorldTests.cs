@@ -9,6 +9,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -31,7 +32,7 @@ public sealed class SpawnIdentityWorldTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
-            entropy: TestGameplayEntropy.Create(1337UL));
+            entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
         CharacterRecord first = CreateHero(world, "Ayla", power: 7_000UL);
         CharacterRecord second = CreateHero(world, "Brann", power: 3_000UL) with { PositionX = first.PositionX + 40f };
 

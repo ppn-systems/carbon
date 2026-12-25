@@ -18,6 +18,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Carbon.Abstractions.World.Snapshots;
@@ -274,5 +275,5 @@ internal sealed class RegrowthWorldFixture : IDisposable
             database.Characters,
             sink,
             entropy: TestGameplayEntropy.Create(Seed),
-            propRegrowth: rules);
+            propRegrowth: rules, time: new ManualClock());
 }

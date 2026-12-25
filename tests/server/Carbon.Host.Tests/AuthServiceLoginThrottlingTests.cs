@@ -9,6 +9,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Nalix.Abstractions.Primitives;
@@ -269,7 +270,7 @@ public sealed class AuthServiceLoginThrottlingTests
 
         public CountingHasher Hasher { get; } = new();
 
-        public ManualTimeProvider Time { get; } = new(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
+        public ManualClock Time { get; } = new(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
 
         public AuthService CreateService(int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress) =>
             new(this.Accounts, Substitute.For<ICharacterStore>(), this.Hasher, this.Time, maxRegistrationsPerAddress: maxRegistrationsPerAddress);
@@ -297,14 +298,5 @@ public sealed class AuthServiceLoginThrottlingTests
             _ = Interlocked.Increment(ref _verifyCalls);
             return password == Password;
         }
-    }
-
-    private sealed class ManualTimeProvider(DateTimeOffset start) : TimeProvider
-    {
-        private DateTimeOffset _now = start;
-
-        public override DateTimeOffset GetUtcNow() => _now;
-
-        public void Advance(TimeSpan by) => _now += by;
     }
 }

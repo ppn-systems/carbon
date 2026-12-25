@@ -22,6 +22,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.LuckyWheel;
 using Carbon.Items.Serialization;
 using Carbon.Progression.Actors;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -244,6 +245,7 @@ public sealed class LuckyWheelWorldTests
                 SingleplayerMode = creative,
                 SingleplayerDefaultGameMode = creative ? GameMode.Creative : GameMode.Survival,
                 SingleplayerCheatsOverride = cheats,
+                Time = new ManualClock(),
             });
 
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -272,7 +274,7 @@ public sealed class LuckyWheelWorldTests
                 MaxHealth: 100f,
                 SelectedHotbarSlot: 0,
                 InventoryBlob: InventoryBinaryCodec.Serialize(inv),
-                UpdatedAtUtc: DateTimeOffset.UtcNow,
+                UpdatedAtUtc: ManualClock.DefaultStart,
                 Flags: creative
                     ? CharacterTraits.StarterLoadoutGranted | CharacterTraits.CreativeMode
                     : CharacterTraits.StarterLoadoutGranted,
@@ -296,7 +298,7 @@ public sealed class LuckyWheelWorldTests
                     MaxHealth: 100f,
                     SelectedHotbarSlot: 0,
                     InventoryBlob: InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)),
-                    UpdatedAtUtc: DateTimeOffset.UtcNow,
+                    UpdatedAtUtc: ManualClock.DefaultStart,
                     WorldId: "skyhaven");
                 EnterWorldOutcome pEntered = this.World.TryEnterWorld(PartnerConn, partner);
                 pEntered.Status.Should().Be(OpStatus.Ok);

@@ -351,11 +351,7 @@ public sealed partial class FarmingWorldTests
         ValueTask prepared = f.World.PrepareMailAsync(claim);
         // The commit saves the harvest first and then asks again, which takes another tick.
         Task answered = prepared.AsTask();
-        for (int i = 0; i < 4000 && !answered.IsCompleted; i++)
-        {
-            f.World.StepFixedTick();
-            _ = await Task.WhenAny(answered, Task.Delay(2)).ConfigureAwait(true);
-        }
+        await Eventually.UntilAsync(() => answered.IsCompleted, "the ticked world must answer", f.World.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
 
         await answered.ConfigureAwait(true);
         claim.Result.Should().Be(MailResultCode.Ok);
@@ -478,11 +474,7 @@ public sealed partial class FarmingWorldTests
             Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Owner", string.Empty, 5L, [], long.MaxValue),
         };
         Task answered = f.World.PrepareMailAsync(claim).AsTask();
-        for (int i = 0; i < 4000 && !answered.IsCompleted; i++)
-        {
-            f.World.StepFixedTick();
-            _ = await Task.WhenAny(answered, Task.Delay(2)).ConfigureAwait(true);
-        }
+        await Eventually.UntilAsync(() => answered.IsCompleted, "the ticked world must answer", f.World.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
 
         await answered.ConfigureAwait(true);
         return claim;
@@ -567,15 +559,6 @@ public sealed partial class FarmingWorldTests
         public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
     }
 
-    private sealed class MutableClock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
-
-        public void Advance(TimeSpan by) => this.Now += by;
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-    }
-
     private sealed partial class Fixture
     {
         public const byte SeedSlot = 0;
@@ -612,7 +595,7 @@ public sealed partial class FarmingWorldTests
 
         public AuthoritativeWorld World { get; private set; }
 
-        public MutableClock Clock { get; } = new();
+        public ManualClock Clock { get; } = new(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero));
 
         public MemoryFarmPlotStore Store { get; } = new();
 

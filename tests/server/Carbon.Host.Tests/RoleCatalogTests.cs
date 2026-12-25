@@ -9,6 +9,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Application.Permissions;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Security;
 using Xunit;
@@ -223,11 +224,7 @@ public sealed class RoleCatalogTests
             cts,
             onControlLine: received.Add);
 
-        DateTime deadline = DateTime.UtcNow.AddSeconds(2);
-        while (!cts.IsCancellationRequested && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(15).ConfigureAwait(true);
-        }
+        _ = await Eventually.HoldsAsync(() => cts.IsCancellationRequested).ConfigureAwait(true);
 
         cts.IsCancellationRequested.Should().BeTrue("EOF on stdin must still cancel host shutdown");
         received.Should().Equal("CHEATS 1", "CHEATS 0");

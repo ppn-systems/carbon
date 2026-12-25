@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -34,7 +35,7 @@ public sealed class NearbyChatWorldTests
                 new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 new NullOutboundSink(),
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Vector2 spawn = world.DefaultSpawnWorldPosition;
@@ -89,7 +90,7 @@ public sealed class NearbyChatWorldTests
                 new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 new NullOutboundSink(),
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             Enter(world, 1UL, "Speaker", world.DefaultSpawnWorldPosition);
 
@@ -126,10 +127,10 @@ public sealed class NearbyChatWorldTests
                 new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
-                entropy: TestGameplayEntropy.Create(1337UL));
+                entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             Vector2 spawn = world.DefaultSpawnWorldPosition;
-            CharacterRecord rich = new(Guid.NewGuid(), Guid.NewGuid(), "Shouter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow, Diamonds: 3);
+            CharacterRecord rich = new(Guid.NewGuid(), Guid.NewGuid(), "Shouter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0, [], ManualClock.DefaultStart, Diamonds: 3);
             world.TryEnterWorld(1UL, rich).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
             sink.WalletSyncs.Clear();
@@ -157,7 +158,7 @@ public sealed class NearbyChatWorldTests
 
     private static void Enter(AuthoritativeWorld world, ulong connectionId, string name, Vector2 position)
     {
-        CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, position.X, position.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+        CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, position.X, position.Y, 100f, 100f, 0, [], ManualClock.DefaultStart);
         world.TryEnterWorld(connectionId, hero).Status.Should().Be(OpStatus.Ok);
     }
 }

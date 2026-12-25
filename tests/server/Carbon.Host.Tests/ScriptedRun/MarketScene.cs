@@ -44,7 +44,7 @@ namespace Carbon.Host.Tests.ScriptedRun;
 /// Buying, selling and keeping: a village trader, the auction house, mail, a guild vault and trades between two players,
 /// all over one real database.
 /// </summary>
-internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock, GameEconomy economy)
+internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock, GameEconomy economy)
 {
     private readonly ScriptCast _cast = new(clock, economy, scene: 1);
     private readonly ServiceTranscriptSink _services = new(text);

@@ -17,6 +17,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
@@ -241,7 +242,7 @@ public sealed class ConstructionPhase2BuildTests
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
-            entropy: TestGameplayEntropy.Create(1337UL));
+            entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
 
     private static void EnterPlayer(AuthoritativeWorld world, string name, params ItemSlot[] items)
     {

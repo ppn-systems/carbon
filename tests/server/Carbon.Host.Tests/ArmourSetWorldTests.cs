@@ -10,6 +10,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -45,7 +46,7 @@ public sealed class ArmourSetWorldTests
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "wearer", "WEARER", Bytes32.Zero, [2], now, false)).ConfigureAwait(false);
             AuthoritativeWorld world = new(
                 1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters,
-                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(), entropy: TestGameplayEntropy.Create(1337UL));
+                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(), entropy: TestGameplayEntropy.Create(1337UL), time: new ManualClock());
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
 
             ItemRules rules = ItemRules.LoadShippedDefaults();
