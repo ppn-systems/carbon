@@ -123,6 +123,23 @@ internal sealed class ContactQueue<T>
         return 0f;
     }
 
+    /// <summary>Gets the first waiting blow <paramref name="match"/> accepts.</summary>
+    /// <typeparam name="TState">What the test reads.</typeparam>
+    public bool TryFind<TState>(TState state, Func<T, TState, bool> match, out T item)
+    {
+        for (int i = 0; i < Capacity; i++)
+        {
+            if (_slots[i].Active && match(_slots[i].Item, state))
+            {
+                item = _slots[i].Item;
+                return true;
+            }
+        }
+
+        item = default;
+        return false;
+    }
+
     private struct Slot
     {
         public bool Active;

@@ -135,6 +135,19 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     /// <summary>Gets whether the tile at (<paramref name="tileX"/>, <paramref name="tileY"/>) was just struck.</summary>
     public bool TryGetHit(int tileX, int tileY, out PropHitState state) => _hits.TryGetValue(Key(tileX, tileY), out state);
 
+    /// <summary>
+    /// Gets the prop on a tile as it was before the hero's blow that still waits for the blade: until then it is drawn so.
+    /// </summary>
+    public bool TryGetUnstruck(int tileX, int tileY, out MapProp prop)
+    {
+        bool found = _own.TryFind(
+            Key(tileX, tileY),
+            static (impact, key) => !impact.IsDestroyed && impact.Previous.Type != MapPropKind.None && Key(impact.TileX, impact.TileY) == key,
+            out PropImpactEvent waiting);
+        prop = waiting.Previous;
+        return found;
+    }
+
     // A swing is new when one starts, or when its remaining time grows again.
     private void FollowSwing(IWorldCombatView combat)
     {

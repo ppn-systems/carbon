@@ -88,6 +88,13 @@ public sealed partial class WorldSceneRenderer
 
                 int propWx = baseTileX + prop.LocalTileX;
                 int propWy = baseTileY + prop.LocalTileY;
+
+                // Until the hero's blade arrives, it stands as it did before the blow the server has already counted.
+                if (_propImpacts.TryGetUnstruck(propWx, propWy, out MapProp unstruck))
+                {
+                    prop = unstruck;
+                }
+
                 bool hasRecentHit = _propImpacts.TryGetHit(propWx, propWy, out PropHitState hitState);
                 StruckLook look = this.LookOfStruck(in prop, hasRecentHit, in hitState);
 

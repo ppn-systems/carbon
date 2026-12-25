@@ -201,6 +201,22 @@ public sealed class ContactAndPropImpactTests
     }
 
     // A hero in the middle of a tile of a real world, aiming east.
+    [Fact]
+    public void Blow_StillOnItsWay_LeavesThePropAsItWasBeforeIt()
+    {
+        Scene scene = new();
+        MapProp before = MapProp.Create(MapPropKind.OakTree, 5, 4, 176f, 144f, 14f, true, 0u, 0u);
+        scene.Swing(Swing(ActionAnimationKind.AxeChop, 0f));
+        scene.Strike(scene.Tile(1, 0) with { Previous = before });
+
+        scene.Step(0.05f);
+        scene.Presenter.TryGetUnstruck(scene.X + 1, scene.Y, out MapProp standing).Should().BeTrue();
+        standing.Should().Be(before);
+
+        scene.Step(0.1f);
+        scene.Presenter.TryGetUnstruck(scene.X + 1, scene.Y, out _).Should().BeFalse("the blade has arrived");
+    }
+
     private sealed class Scene
     {
         private readonly IWorldReadModel _model;
