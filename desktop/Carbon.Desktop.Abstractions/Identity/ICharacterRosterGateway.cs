@@ -21,7 +21,7 @@ public interface ICharacterRosterGateway : ICharacterProfile
     /// Creates a new classless character with an empty bag on the currently authenticated account (ADR-030), with the
     /// look picked in the creator; the server rejects a look <c>races.json</c> does not define (ADR-042).
     /// </summary>
-    Task<(bool Succeeded, string Message)> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default);
+    Task<CharacterCreationOutcome> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default);
 
     /// <summary>
     /// Selects a character, optionally applies the player's updated <paramref name="look"/> skin (ADR-074),

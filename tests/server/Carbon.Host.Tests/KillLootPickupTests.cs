@@ -1,23 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Entities;
+using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
-using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
@@ -26,6 +26,7 @@ using Carbon.Maps.Building;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -265,11 +266,11 @@ public sealed class KillLootPickupTests
                 tables,
                 _ids,
                 this.Clock,
-                (_, _) => { },
+                _ => { },
                 characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId));
             this.Inventory = new InventoryService(
                 this.Simulation,
-                new BuildingGrid(),
+                new BuildingGrid(TestStructures.Shipped),
                 32f,
                 TestGameplayEntropy.Create(1UL),
                 tables,

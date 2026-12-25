@@ -77,7 +77,45 @@ public sealed class PlayerActionServiceTests
         h.Actions.Attack(h.Player);
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(2);
-        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeTrue();
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse("the client started the wait when it sent");
+    }
+
+    [Theory]
+    [InlineData("reset")]
+    [InlineData("recall")]
+    [InlineData("treat")]
+    [InlineData("scroll")]
+    public void Attack_RefusedUseOfAConsumable_KeepsItAndStartsTheWait(string use)
+    {
+        Harness h = new();
+        uint itemId = use switch
+        {
+            "reset" => h.Find(a => a.Category == ItemCategory.Consumable && a.ResetsAttributes).Id,
+            "recall" => h.Find(a => a.Category == ItemCategory.Consumable && a.TriggersHomeRecall).Id,
+            "treat" => h.Rules.ItemCatalog.ResolveId("taming_bait"),
+            _ => h.Rules.ItemCatalog.ResolveId("scroll_whirlwind"),
+        };
+        h.Player.Power = 10_000UL;
+        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, byte.MaxValue);
+        h.Hold(new ItemSlot(itemId, 1));
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
+    }
+
+    // The client starts the wait of a dose when it sends, so a refused horn starts it too.
+    [Fact]
+    public void Attack_WarHornThatIsRefused_StaysInTheBagAndStartsTheConsumableWait()
+    {
+        Harness h = new();
+        h.Hold(new ItemSlot(h.Rules.ItemCatalog.ResolveId("war_horn"), 1));
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
+        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
     }
 
     [Fact]
@@ -740,13 +778,13 @@ public sealed class PlayerActionServiceTests
         {
             ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
             WorldTables tables = new(this.Rules, null, skills ?? SkillBookCatalog.Embedded);
-            GroundLootService loot = new(this.Simulation, tables, _ids, this.Clock, (_, _) => { });
+            GroundLootService loot = new(this.Simulation, tables, _ids, this.Clock, _ => { });
             HashSet<long> dirty = [];
             ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, tables, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
             CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), (_, _, _) => { }, this.Clock);
             this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, _ids, new NoProjectileHits());
-            NeedsService needs = new(this.Simulation, new BuildingGrid(), 32f, tables, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
-            InventoryService inventory = new(this.Simulation, new BuildingGrid(), 32f, TestGameplayEntropy.Create(1UL), tables, this.Clock, (_, _, _) => false, loot, this.Outbound, _ => { });
+            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, tables, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
+            InventoryService inventory = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestGameplayEntropy.Create(1UL), tables, this.Clock, (_, _, _) => false, loot, this.Outbound, _ => { });
             PropHarvestService props = new(
                 this.Simulation, chunks, 32f, (_, _, _) => 900UL, () => PropRegrowthRules.LoadEmbedded().Trees, tables, 30, TestGameplayEntropy.Create(1UL), this.Clock, loot, construction, this.Outbound, dirty,
                 (_, _) => (0, 0), (_, _, _) => false, (_, in slot, _, out updated) =>

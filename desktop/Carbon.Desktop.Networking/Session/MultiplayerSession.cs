@@ -137,6 +137,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     internal ReplicatedWorld ReplicatedWorld => _world;
 
     private readonly SessionTransport _connection;
+
+    /// <summary>Gets the connection and the credentials it keeps for a reconnect (tests).</summary>
+    internal SessionTransport Connection => _connection;
     private readonly Action _onConnectionLost;
     private readonly Func<Task> _fullReconnect;
     private readonly ReplicatedWorld _world = new();

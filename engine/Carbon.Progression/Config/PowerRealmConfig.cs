@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -18,15 +19,24 @@ public sealed class PowerRealmConfig
     public PowerRealmTierConfig Resolve(ulong power)
     {
         IReadOnlyList<PowerRealmTierConfig> tiers = this.Tiers;
-        for (int i = tiers.Count - 1; i >= 0; i--)
+        return tiers[IndexOf(tiers, power)];
+    }
+
+    /// <summary>Gets the realm of <paramref name="power"/>, the next one and how far the way to it is.</summary>
+    public PowerRealmProgress ProgressOf(ulong power)
+    {
+        IReadOnlyList<PowerRealmTierConfig> tiers = this.Tiers;
+        int index = IndexOf(tiers, power);
+        PowerRealmTierConfig current = tiers[index];
+        if (index == tiers.Count - 1)
         {
-            if (power >= tiers[i].MinPower)
-            {
-                return tiers[i];
-            }
+            return new PowerRealmProgress(current, null, 1f);
         }
 
-        return tiers[0];
+        PowerRealmTierConfig next = tiers[index + 1];
+        ulong done = power > current.MinPower ? power - current.MinPower : 0UL;
+        float share = Math.Clamp((float)((double)done / (next.MinPower - current.MinPower)), 0f, 1f);
+        return new PowerRealmProgress(current, next, share);
     }
 
     /// <summary>Resolves only the numeric realm tier (<c>1..N</c>) for <paramref name="power"/>.</summary>
@@ -48,6 +58,18 @@ public sealed class PowerRealmConfig
         PowerRealmTierConfig curr = this.Resolve(currentPower);
         enteredRealm = curr;
         return curr.Tier > prev.Tier;
+    }
+
+    // The last tier whose threshold the power reaches; the first one below every threshold.
+    private static int IndexOf(IReadOnlyList<PowerRealmTierConfig> tiers, ulong power)
+    {
+        int index = tiers.Count - 1;
+        while (index > 0 && power < tiers[index].MinPower)
+        {
+            index--;
+        }
+
+        return index;
     }
 
     /// <summary>Validates that <see cref="Tiers"/> is non-empty, starts at 0 SM, and has strictly ascending tiers and thresholds.</summary>

@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
@@ -97,12 +96,5 @@ internal sealed class BountyBoardFixture
     public void Kill(ushort archetypeId, int dayNumber) => _world.BountyCoordinator.OnMonsterKilledLocked(this.Hero, archetypeId, dayNumber);
 
     /// <summary>Kills the hero by the server's own death path.</summary>
-    public void Die()
-    {
-        lock (typeof(AuthoritativeWorld).GetField("_gate", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!)
-        {
-            _ = typeof(AuthoritativeWorld).GetMethod("KillPlayerLocked", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(_world, [this.Hero, 0UL, _world.DefaultSpawnWorldPosition, DeathCause.Unknown]);
-        }
-    }
+    public void Die() => WorldProbe.Kill(_world, this.Hero);
 }

@@ -16,6 +16,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Maps.Building;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
@@ -44,6 +45,9 @@ internal sealed class ShrineService
     private readonly Func<PlayerState, bool> _isRiding;
     private readonly ushort _tickRate;
 
+    /// <summary>The UTC day the last step ran on.</summary>
+    private int _day;
+
     public ShrineService(
         PlayerRegistry players,
         WorldSimulation simulation,
@@ -68,6 +72,7 @@ internal sealed class ShrineService
         _time = time;
         _isRiding = isRiding;
         _tickRate = tickRate;
+        _day = this.Today;
     }
 
     /// <summary>Gets the UTC day number now.</summary>
@@ -76,7 +81,8 @@ internal sealed class ShrineService
     /// <summary>Starts a prayer at the shrine on the tile. A refused request changes nothing.</summary>
     public OpStatus TryPrayLocked(ulong connectionId, int tileX, int tileY)
     {
-        if (!_reach.TryResolveAlivePlayer(connectionId, tileX, tileY, out PlayerState? state, out WorldMutationOutcome failure))
+        ThingReach reach = InteractionReach.Of(MapPropKind.AncientShrine, _reach.PlacementReachTiles);
+        if (!_reach.TryResolveAlivePlayer(connectionId, tileX, tileY, reach, out PlayerState? state, out WorldMutationOutcome failure))
         {
             return failure.Status;
         }
@@ -106,6 +112,8 @@ internal sealed class ShrineService
     /// <summary>Breaks disturbed prayers and blesses finished ones. Runs once per tick, after anything that heals.</summary>
     public void StepLocked()
     {
+        this.TurnDayLocked();
+
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
         {
             PlayerState state = pair.Value;
@@ -134,6 +142,25 @@ internal sealed class ShrineService
 
     /// <summary>Tells a player which shrines they used today.</summary>
     public void SendSnapshotLocked(PlayerState state) => this.QueueStatusLocked(state, ShrinePhase.Snapshot, 0);
+
+    // The client asks no clock: on the first step of a new day, a list of another day is replaced by the empty one.
+    private void TurnDayLocked()
+    {
+        int today = this.Today;
+        if (today == _day)
+        {
+            return;
+        }
+
+        _day = today;
+        foreach (KeyValuePair<ulong, PlayerState> pair in _players)
+        {
+            if (pair.Value.Shrines.Day != today)
+            {
+                this.SendSnapshotLocked(pair.Value);
+            }
+        }
+    }
 
     private bool IsBroken(PlayerState state, in ShrinePrayer prayer) =>
         state.IsDead ||
@@ -208,7 +235,7 @@ internal sealed class ShrineService
             ys[i] = int.Parse(tiles[i].AsSpan(comma + 1), CultureInfo.InvariantCulture);
         }
 
-        _outbound.Pending.ShrineStatuses.Add(new OutboundShrineStatus(state.Session.ConnectionId, phase, blessingId, today, xs, ys));
+        _outbound.Pending.ShrineStatuses.Add(new OutboundShrineStatus(state.Session.ConnectionId, phase, blessingId, xs, ys));
     }
 
     private static string Encode(int tileX, int tileY) => string.Create(CultureInfo.InvariantCulture, $"{tileX},{tileY}");

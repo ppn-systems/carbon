@@ -843,7 +843,7 @@ internal sealed class WorldBossService
                     double budget = economy.EstimateBandKillGoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
 
                     // The roll is made once, when it is paid, so the wallet is asked for the most it can pay: the budget.
-                    long most = (long)Math.Ceiling(budget);
+                    long most = WorldBossTable.MostGold(budget);
                     if (!WalletRoom.Fits(state, most, 0L))
                     {
                         if (!claim.Told)

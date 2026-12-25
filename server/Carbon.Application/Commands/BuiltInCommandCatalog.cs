@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Application.Commands.BuiltIn;
+using Carbon.Application.Commands.Binding;
 
 namespace Carbon.Application.Commands;
 
@@ -16,7 +17,7 @@ public static class BuiltInCommandCatalog
     {
         ArgumentNullException.ThrowIfNull(deps);
 
-        List<ISlashCommand> commands = new(36);
+        List<ISlashCommand> commands = new(37);
         CommandRegistry? registry = null;
         CommandTreeSynchronizer sync = new(
             () => registry?.Ordered ?? commands,
@@ -25,16 +26,22 @@ public static class BuiltInCommandCatalog
             deps.Roster,
             deps.OutboundSink);
 
-        commands.AddRange(new GeneralCommands(() => registry?.Ordered ?? commands, deps.Authorization, deps.Roster, deps.ChatModeration, deps.World, deps.World.TickRate).CreateCommands());
-        commands.AddRange(new ModerationCommands(deps.Roster, deps.ChatModeration, deps.World, deps.RoleTracker, deps.Accounts, deps.RememberTokens, deps.DisconnectPort, deps.Kicked).CreateCommands());
-        commands.AddRange(new RoleCommands(deps.Authorization, deps.RoleTracker, deps.Roster, deps.World, deps.Accounts, sync).CreateCommands());
-        commands.AddRange(new LifecycleCommands(deps.World, deps.RoleTracker, deps.ServerLifecycle, sync, deps.StopCountdown).CreateCommands());
-        commands.AddRange(new OperatorCommands(deps.ServerStatus, deps.ServerBackup).CreateCommands());
-        commands.AddRange(new NavigationCommands(deps.Roster, deps.World, deps.ZoneTransfer ?? deps.World as Carbon.Abstractions.World.IWorldZoneTransferService, deps.World.TileSize).CreateCommands());
-        commands.AddRange(new InventoryCommands(deps.Roster, deps.World).CreateCommands());
-        commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands());
-        commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World, deps.World).CreateCommands());
-        commands.AddRange(new ModInspectionCommands(deps.ModCatalog).CreateCommands());
+        CommandBinder binder = new(deps.Roster);
+        commands.AddRange(new GeneralCommands(() => registry?.Ordered ?? commands, deps.Authorization, deps.Roster, deps.ChatModeration, deps.World, deps.World.TickRate).CreateCommands(binder));
+        commands.AddRange(new ModerationCommands(deps.Roster, deps.ChatModeration, deps.World, deps.RoleTracker, deps.Accounts, deps.RememberTokens, deps.DisconnectPort, deps.Kicked).CreateCommands(binder));
+        commands.AddRange(new RoleCommands(deps.Authorization, deps.RoleTracker, deps.Roster, deps.World, deps.Accounts, sync).CreateCommands(binder));
+        commands.AddRange(new LifecycleCommands(deps.World, deps.RoleTracker, deps.ServerLifecycle, sync, deps.StopCountdown).CreateCommands(binder));
+        commands.AddRange(new OperatorCommands(deps.ServerStatus, deps.ServerBackup).CreateCommands(binder));
+        commands.AddRange(new NavigationCommands(deps.Roster, deps.World, deps.ZoneTransfer ?? deps.World as Carbon.Abstractions.World.IWorldZoneTransferService, deps.World.TileSize).CreateCommands(binder));
+        commands.AddRange(new InventoryCommands(deps.Roster, deps.World).CreateCommands(binder));
+        commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands(binder));
+        commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World, deps.World).CreateCommands(binder));
+        commands.AddRange(new ModInspectionCommands(deps.ModCatalog).CreateCommands(binder));
+
+        if (deps.ChatEvidence is { } evidence && deps.Notices is { } notices)
+        {
+            commands.AddRange(new ReportCommands(evidence, deps.Roster, deps.RoleTracker, notices, deps.Time, deps.Logger).CreateCommands(binder));
+        }
 
         List<ISlashCommand> extensionCommands = new ModScriptCommands(deps.ModScripts, deps.ModScriptContext, deps.World, deps.Roster, deps.World.TickRate).CreateCommands();
         registry = new CommandRegistry(commands, extensionCommands);

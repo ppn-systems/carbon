@@ -125,7 +125,7 @@ public sealed class EconomyServiceTests
             ItemRules rules = economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
             WorldSimulation simulation = new();
             WorldTables tables = TestTables.Of(rules, economy);
-            this.GroundLoot = new GroundLootService(simulation, tables, _ids, TestClock.At(50UL), (_, _) => { });
+            this.GroundLoot = new GroundLootService(simulation, tables, _ids, TestClock.At(50UL), _ => { });
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, tables, TestClock.At(50UL), this.GroundLoot, this.Outbound);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);

@@ -11,6 +11,10 @@
         <None Include="Schema\*.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
+        <!-- CommandArgumentTableTests: what every command answers to its arguments. -->
+        <None Include="CommandArgumentTable.txt" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <ItemGroup>
         <!-- HostSignalShutdownTests signs real clients into a host process. -->
         <PackageReference Include="Nalix.SDK" />
     </ItemGroup>
@@ -24,5 +28,9 @@
         <Compile Include="..\..\shared\TestItemIds.cs" Link="shared\TestItemIds.cs" />
         <Compile Include="..\..\shared\TestSkillIds.cs" Link="shared\TestSkillIds.cs" />
         <Compile Include="..\..\shared\TestScripts.cs" Link="shared\TestScripts.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\TestStructures.cs" Link="shared\TestStructures.cs" />
     </ItemGroup>
 </Project>

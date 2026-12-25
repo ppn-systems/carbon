@@ -207,7 +207,8 @@ internal static class ArtShowcaseRunner
 
         using GeometryBatch geom = new(window.Device);
         using SpriteBatch sprites = new(window.Device);
-        (BitmapFont font, Texture2D whitePixel) = GameFontLoader.Load(window.Device);
+        (GameFontSet fonts, Texture2D whitePixel) = GameFontLoader.LoadSet(window.Device);
+        BitmapFont font = fonts.Ui;
 
         try
         {
@@ -318,8 +319,10 @@ internal static class ArtShowcaseRunner
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             ActorsLootFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "actors_loot.bmp"));
+            MountsFilmstrip.Render(window, geom, sprites, font, art, Carbon.Desktop.VectorArt.Compilation.VectorArtValidator.TryFindArtRootDirectory()!, ortho, outputDir);
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
+            CropSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroStyleSheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_styles.bmp"), Path.Combine(outputDir, "hero_armour.bmp"));
 
             // Prompt #19: forge sheen and enchant aura review (icons, then held weapons at one world unit per pixel).
@@ -345,7 +348,7 @@ internal static class ArtShowcaseRunner
         }
         finally
         {
-            font.Dispose();
+            fonts.Dispose();
             whitePixel.Dispose();
         }
 

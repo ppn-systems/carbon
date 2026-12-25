@@ -1,0 +1,74 @@
+{
+ "schemaVersion": 1,
+ "mounts": [
+  {
+   "itemId": 440,
+   "id": "brown_horse",
+   "title": "Brown Horse",
+   "accentColor": "#8B522D",
+   "file": "mounts/brown_horse.cvg.json",
+   "frontFile": "mounts/brown_horse_front.cvg.json",
+   "seat": {
+    "south": {
+     "x": 0.0,
+     "y": -22.0
+    },
+    "side": {
+     "x": 0.0,
+     "y": -22.0
+    },
+    "north": {
+     "x": 0.0,
+     "y": -22.0
+    }
+   },
+   "shadowRadius": 13.0
+  },
+  {
+   "itemId": 441,
+   "id": "grey_wolf",
+   "title": "Grey Wolf",
+   "accentColor": "#8393AA",
+   "file": "mounts/grey_wolf.cvg.json",
+   "frontFile": "mounts/grey_wolf_front.cvg.json",
+   "seat": {
+    "south": {
+     "x": 0.0,
+     "y": -21.0
+    },
+    "side": {
+     "x": 0.0,
+     "y": -21.0
+    },
+    "north": {
+     "x": 0.0,
+     "y": -21.0
+    }
+   },
+   "shadowRadius": 13.0
+  },
+  {
+   "itemId": 442,
+   "id": "forest_stag",
+   "title": "Forest Stag",
+   "accentColor": "#A9713F",
+   "file": "mounts/forest_stag.cvg.json",
+   "frontFile": "mounts/forest_stag_front.cvg.json",
+   "seat": {
+    "south": {
+     "x": 0.0,
+     "y": -22.0
+    },
+    "side": {
+     "x": 0.0,
+     "y": -22.0
+    },
+    "north": {
+     "x": 0.0,
+     "y": -22.0
+    }
+   },
+   "shadowRadius": 12.0
+  }
+ ]
+}

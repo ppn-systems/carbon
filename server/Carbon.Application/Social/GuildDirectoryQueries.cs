@@ -10,9 +10,11 @@ namespace Carbon.Application.Social;
 /// <summary>
 /// Builds ranked guild directory/leaderboard pages and global BXH rank metrics from in-memory guilds under <see cref="SocialState.Gate"/> (ADR-066).
 /// </summary>
-internal sealed class GuildDirectoryQueries(SocialState state)
+internal sealed class GuildDirectoryQueries(SocialState state, GuildRegistry registry, GuildApplicationBook applications)
 {
     private readonly SocialState _state = state;
+    private readonly GuildRegistry _registry = registry;
+    private readonly GuildApplicationBook _applications = applications;
 
     public readonly record struct RankedEntry(
         Guild Guild,
@@ -133,7 +135,8 @@ internal sealed class GuildDirectoryQueries(SocialState state)
 
     private string[] CollectAppliedTagsLocked(Guid characterId)
     {
-        if (!_state.ApplicationsByCharacter.TryGetValue(characterId, out HashSet<Guid>? guildIds) || guildIds.Count == 0)
+        IReadOnlySet<Guid>? guildIds = _applications.GuildsAppliedTo(characterId);
+        if (guildIds is null || guildIds.Count == 0)
         {
             return [];
         }
@@ -141,7 +144,7 @@ internal sealed class GuildDirectoryQueries(SocialState state)
         List<string> tags = new(guildIds.Count);
         foreach (Guid guildId in guildIds)
         {
-            if (_state.Guilds.TryGetValue(guildId, out Guild? guild))
+            if (_registry.TryGetLocked(guildId, out Guild guild))
             {
                 tags.Add(guild.Tag);
             }
@@ -153,8 +156,8 @@ internal sealed class GuildDirectoryQueries(SocialState state)
 
     private List<RankedEntry> BuildRankedListLocked()
     {
-        List<RankedEntry> list = new(_state.Guilds.Count);
-        foreach (Guild guild in _state.Guilds.Values)
+        List<RankedEntry> list = new(_registry.AllLocked.Count);
+        foreach (Guild guild in _registry.AllLocked)
         {
             ulong totalPower = 0UL;
             byte online = 0;

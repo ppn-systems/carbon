@@ -56,14 +56,14 @@ public sealed class WorldCompositionTests
     {
         ["GuildWarService"] = 2,
         ["HeldCharacterSettlement"] = 2,
-        ["IdentityHandlers"] = 2,
         ["MailService"] = 2,
         ["SocialService"] = 2,
         ["EntityHandlers"] = 3,
+        ["IdentityHandlers"] = 3,
         ["PartyService"] = 3,
         ["SettlementNpcSpawner"] = 3,
         ["ItemHandlers"] = 7,
-        ["WorldDirectory"] = 12,
+        ["WorldDirectory"] = 9,
         ["WorldOutboundSink"] = 24,
     };
 

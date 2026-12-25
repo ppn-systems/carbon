@@ -29,6 +29,7 @@ using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Testing;
@@ -106,7 +107,7 @@ public sealed class KickedReconnectTests
             TileSize = options.TileSize,
             Frequency = options.Frequency,
             TickRate = options.TickRate,
-            ChunkDeltaStore = new SqliteChunkDeltaStore(database),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -143,7 +144,7 @@ public sealed class KickedReconnectTests
         try
         {
             (await client.RegisterAsync("127.0.0.1", tcpPort, "player", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
-            (bool created, _) = await client.CreateCharacterAsync("hero", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+            bool created = (await client.CreateCharacterAsync("hero", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true)).Succeeded;
             created.Should().BeTrue();
             Guid id = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
             (bool entered, _) = await client.EnterWorldAsync(id).ConfigureAwait(true);

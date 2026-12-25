@@ -31,7 +31,7 @@ internal static class WorldLandmarkLocator
         {
             if (caves.TryFindNearest(fromX, fromY, CaveSearchCellRadius, out CaveEntranceSite site))
             {
-                string label = generator.CavePortalKind == StructureKind.CaveExit ? "CaveExit" : "CaveEntrance";
+                string label = generator.CavePortalKind == StructureKind.CaveExit ? PlaceNames.CaveExit : PlaceNames.CaveEntrance;
                 return FoundOutcome(label, site.TileX, site.TileY, fromX, fromY);
             }
 
@@ -70,8 +70,8 @@ internal static class WorldLandmarkLocator
     }
 
     private static bool IsCaveTarget(string target) =>
-        target.Equals("CaveEntrance", StringComparison.OrdinalIgnoreCase) ||
-        target.Equals("CaveExit", StringComparison.OrdinalIgnoreCase) ||
+        target.Equals(PlaceNames.CaveEntrance, StringComparison.OrdinalIgnoreCase) ||
+        target.Equals(PlaceNames.CaveExit, StringComparison.OrdinalIgnoreCase) ||
         target.Equals("Cavern", StringComparison.OrdinalIgnoreCase);
 
     private static WorldAdminOutcome FoundOutcome(string label, int targetX, int targetY, int fromX, int fromY)

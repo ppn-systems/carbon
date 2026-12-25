@@ -206,7 +206,7 @@ public sealed class GroundLootServiceTests
                 this.Tables,
                 _ids,
                 this.Clock,
-                (id, _) => this.ChangedStacks.Add(id));
+                this.ChangedStacks.Add);
         }
 
         public WorldTables Tables { get; }

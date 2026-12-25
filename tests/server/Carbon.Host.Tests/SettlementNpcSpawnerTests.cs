@@ -18,13 +18,14 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Maps.Settlements.Buildings;
-using Carbon.Progression.Actors;
 
 namespace Carbon.Host.Tests;
 
@@ -278,7 +279,7 @@ public sealed class SettlementNpcSpawnerTests
                 32f,
                 7f,
                 NpcLayer,
-                withVillages ? new VillageMaterializer(this.Chunks, VillageBuildingCatalog.Default, StructureCatalog.LoadEmbedded()) : null,
+                withVillages ? new VillageMaterializer(this.Chunks, TestStructures.Villages, StructureCatalog.LoadEmbedded()) : null,
                 this.Dirty);
 
         public HashSet<long> Dirty { get; } = [];

@@ -8,7 +8,7 @@ dotnet run --project tools/balance-sim/Carbon.BalanceSim -c Release -- --key 7  
 dotnet test tests/tools/Carbon.BalanceSim.Tests -c Release                       # CI: BalanceSim_StandardProfile_NoCriticalViolations_AndCoversAllTwelvePowerRealms
 ```
 
-The tool exits 1, and the CI test fails, on any critical violation that no pending owner decision covers (below).
+The tool exits 1, and the CI test fails, on any critical violation.
 
 ## What is real and what is assumed
 
@@ -21,13 +21,11 @@ Every rule comes from the engine. The tool loads the config through `ConfigCatal
 
 Every gold movement goes through a real `Wallet`. The gold table is its ledger, not a formula.
 
-Three engine or server values are mirrored because the tool may not reference them:
+Two server values are mirrored because the tool may not reference them:
 
 - The swing cooldown: `PlayerActionService.GetAttackCooldownTicks`, `0.5 s` at `30 Hz`.
 - The executioner threshold: `EnchantStrikeHooks.ExecuteHealthFraction`, `25 %` health. Bane lines only count against their `enchantments.json` family.
-- The lair minimum distance: `LandBossLairSource`, `max(1800, activationRadius × 1.4)`.
-
-`tests/server/Carbon.Host.Tests/BalanceSimMirrorTests.cs` pins the first two against the server.
+`tests/server/Carbon.Host.Tests/BalanceSimMirrorTests.cs` pins both against the server. How close to the spawn a land boss lair can be is asked of the engine (`LandBossLairSource.NearestLairDistance`).
 
 The player's behaviour is set in `BalanceProfile` and printed at the top of the report:
 
@@ -37,7 +35,26 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 - An enchantment takes the scroll only when the wallet can also pay the gold.
 - Repairs at the blacksmith when spare gold covers the fee (keeping a 2-repair weapon reserve), otherwise station repairs with materials.
 - Bosses: a party of four (`1/4` damage and `SM`/`TN` pool share per member), a quarter of a lair attempt per hour, prioritizing lairs that drop a needed kit catalyst.
-- All **12 Dark Fantasy Power Realms** (`forsaken_stray` `0 SM` → `abyssal_elder_god` `200B SM`) are reported in `realms.csv`: realms reached during the kill-by-kill run use direct run snapshots, while ultra-endgame realms integrate stage combat TTK and `SM`/h with a maxed Tier 6 kit.
+- All **12 Dark Fantasy Power Realms** (`forsaken_stray` `0 SM` → `abyssal_elder_god` `200B SM`) are reported in `realms.csv`: realms reached during the kill-by-kill run use direct run snapshots; the hours of the others are estimated (below).
+
+## Hours above the kill-by-kill run
+
+The run stops at its target stage. For each Power Realm above it, `EndgamePace` estimates the hours from the threshold below:
+
+- One sample stands for the whole climb: the stage half way between the two thresholds' stages, and a hero in the maxed top kit with the Power half way between them.
+- Every spawn table monster that lives at that stage is fought as a normal one by day and an elite one by night, weighted by the profile's share of kills at night.
+- A kill pays what it pays in the run and on the server (`KillPower`): the rank's experience multiplier from `spawning.json`, the night bonus, and `levelDifference` from `progression.json` for the stage of the hero's Power against the monster's.
+
+The half-way Power lies above the half-way stage, because Power per stage grows. So the sampled hero often outlevels the sampled monsters by more than the grace stages and earns less per kill. The estimate is coarser than the run: it has no travel to bosses, no deaths and no rank mix.
+
+| Tier | Realm | Hours |
+| ---: | --- | ---: |
+| 9 | `voidcrown_sovereign` | 1,518 |
+| 10 | `eclipsed_demigod` | 9,459 |
+| 11 | `harbinger_of_ruin` | 30,249 |
+| 12 | `abyssal_elder_god` | 78,652 |
+
+The values are those of `balance-report.md`; regenerate both together.
 
 ## Rules
 
@@ -72,6 +89,8 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 
 `ProgressionSimulator` runs the loop of hours and stages. The character is one `CharacterState`, and each part has one job: `Hunting`, `Spoils` (what a kill gives), `Gathering`, `FarmPlan` (where missing materials come from), `Workshop`, `ReagentBench`, `Supplies`, `RepairBench`, `Wardrobe`, `GearMilestones`, `Forging`, `Training`, `Purse` and `RunRecord`.
 
+`BalanceAnalysis` composes the report and sorts the violations. Each question has one class, whose `Measure` gives the rows and whose `Check` adds the violations: `PowerRealmModel` (with `EndgamePace`), `TierLadderModel`, `CombatBandModel`, `OutlierModel`, `MaterialUseModel`, `GearTimingModel`, `GoldInflationModel`, `PacingModel`, `BossBuildModel`, `UpgradeCostModel` and the reward models.
+
 ### Income sources
 
 `income-sources.csv` and the report list gold per hour and the share of hunting for each source, items at the best price a trader pays:
@@ -81,13 +100,6 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 - Fishing: the best rod, water, hour and biome, raw or cooked.
 - Bounties: the best-paying rank under the gold cap, with `BountyTripSeconds` per contract and `BossSearchSeconds` per boss or elite (`BalanceProfile`). Target pools mirror `BountyBoardPolicy`, pinned by `IncomeSourceTests`.
 - Lucky wheel: Diamonds have no gold price and count for nothing.
-
-### Pending owner decisions
-
-`BalanceAnalysis.PendingOwnerDecision` is **empty (`Count == 0`)**:
-
-- [ADR-056](../adr/ADR-056-leveling-vs-gear-grind-targets.md) was **superseded by [ADR-080](../adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)**, activating `gear-missed` and `tier-skip` as live CI guards.
-- [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md) closed **`#281`** (data-driven per-tier weapon strike wear in `repair.json` and restored natural `340–440` durability on Tier 5–6 weapons) and **`#285`** (unified band-averaged kill-gold income `GameEconomy.EstimateBandKillGoldPerHour` across `ForgeBalanceTests`, `EnchanterTests`, and `Carbon.BalanceSim`), activating `forge-grind` and `enchant-grind` as zero-exception CI guards.
 
 ## Post-ADR-080 balance & ecosystem updates
 

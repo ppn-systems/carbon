@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
@@ -113,6 +114,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ui.Choice = this.Settings.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
+        _settingsModal.AccountForm = _state.AccountForm;
         _hotbar = new HotbarWidget(_state.Reactions);
         _skillBar = new SkillBarWidget(_state.Reactions);
         _modalLayer = new ModalLayerRenderer(_state, _windows);
@@ -129,6 +131,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.WorldMapWindow = new WorldMapWindow(_surface, _worldMap, _exploration);
 
         _toasts = _elements.Register(new ToastsElement(_surface, _column));
+        _ = _elements.Register(new PlayerFrameElement(_surface));
         _playerTarget = _elements.Register(new PlayerTargetElement(_surface));
         _connection = _elements.Register(new ConnectionBannerElement(_surface));
         _ = _elements.Register(new BountyTrackerElement(_column));
@@ -141,7 +144,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new MailIconElement(_surface, _column));
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
         _ = _elements.Register(new WayArrowsElement(_surface));
-        _ = _elements.Register(new PetFrameElement(_surface, _playerTarget, _toasts.Feed));
+        _ = _elements.Register(new PetFrameElement(_surface, _toasts.Feed));
         _ = _elements.Register(new TradeInviteElement(_surface));
         _ = _elements.Register(new DuelNoticeElement(_surface, _column));
         _ = _elements.Register(new TreasureTrackerElement(_surface, _column));
@@ -162,7 +165,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
         this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
         _modSync = _elements.Register(new ModAssetSyncBannerElement(_surface));
-        _ = _elements.Register(new DeathVeilElement());
+        _ = _elements.Register(new DeathVeilElement(_surface));
         this.DeathScreenPanel = _elements.Register(new DeathScreenElement(_surface));
 
         // Every window is registered here, once, under its HudModalKind; HudComposition says which one is on top.
@@ -473,7 +476,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public Vector2 GetStatusIconCenter(int index, int viewportWidth)
     {
         (_, viewportWidth) = this.ToCanvas(Vector2.Zero, viewportWidth);
-        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.ShowMinimap, _minimap.ColumnInset);
+        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.ShowMinimap, _statusStrip.ColumnInset);
         return _resources.UiScale.ToWindow(new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)));
     }
 
@@ -528,13 +531,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.ReloadFontIfLanguageChanged();
         _elements.Prepare(HudComposition.WorldReadOrder, in step);
         _state.FrameTime = DateTimeOffset.UtcNow;
-        _column.ApplyInset();
+        _column.ApplyInset(DayNightClockWidget.ExtraHeight(world.AuthoritativeTimeHour, world.AuthoritativeIsNight, world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase));
 
         _state.ModalTransition.ReduceMotion = this.Settings.ReduceMotion;
         _state.StepModalTransition(frameDt);
         HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
         _elements.Prepare(HudComposition.LayoutOrder, in layout);
         this.ArrangeTopStack(world, viewportWidth);
+        this.ArrangeLeftColumn(world, viewportWidth);
     }
 
     /// <summary>Gets where the top-centre cards start this frame (tests).</summary>
@@ -545,6 +549,20 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         !state.IsSingleplayer && state.GuildWar is { } war && !state.HasActiveModal && !state.ModalTransition.IsVisible
             ? GuildWarWidget.CardOf(war)
             : default;
+
+    // The left column's frames, stacked above the chat box.
+    private void ArrangeLeftColumn(IWorldReadModel world, int viewportWidth)
+    {
+        bool shared = !_state.IsSingleplayer;
+        _surface.LeftColumn.Arrange(
+            ChatPanelLayout.GetPanelRect(viewportWidth, _resources.UiScale.CanvasHeight).Y,
+            shared ? _playerTarget.Count : 0,
+            shared ? _state.Party?.Members.Count ?? 0 : 0,
+            PetFrameWidget.IsShown(world.Pets));
+    }
+
+    /// <summary>Gets where the left column's frames stand this frame (drawing and hit testing).</summary>
+    public HudLeftColumn LeftColumn => _surface.LeftColumn;
 
     // Heights of the cards centred at the top, so none covers another.
     private void ArrangeTopStack(IWorldReadModel world, int viewportWidth)
@@ -562,7 +580,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),
             Achievement: _achievement.CardOf(font, viewportWidth));
-        RectangleF banner = MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, this.Settings.ShowMinimap);
+        RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, this.Settings.ShowMinimap);
         _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f));
     }
 

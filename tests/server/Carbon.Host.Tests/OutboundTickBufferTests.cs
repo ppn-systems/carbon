@@ -96,4 +96,20 @@ public sealed class OutboundTickBufferTests
 
         sink.DispatchOrder.Should().Equal("hit:444", "despawn:444");
     }
+
+    // A client swings once for a strike: a hit that follows the cast it came from starts no second swing.
+    [Fact]
+    public void Dispatch_WhenCastAndItsHitShareTick_AnnouncesTheCastFirst()
+    {
+        OutboundTickBuffer buffer = new();
+        RecordingOutboundSink sink = new();
+        buffer.Pending.Recipients.Add(7UL);
+        buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, 10UL, 444UL, 50f, 20f, IsCritical: false, IsKilled: false, StatusEffectId: 0, StatusEffectLevel: 0));
+        buffer.Pending.SkillCasts.Add(new OutboundSkillCast(0, 1, 10UL, 2, 40f, 60f));
+
+        buffer.Swap();
+        buffer.Dispatch(sink);
+
+        sink.DispatchOrder.Should().Equal("cast:10", "hit:444");
+    }
 }

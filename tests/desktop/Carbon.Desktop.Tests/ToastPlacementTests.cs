@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Mail;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Maps;
@@ -16,7 +17,6 @@ using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;
@@ -43,7 +43,7 @@ public sealed class ToastPlacementTests
 
         (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), width);
 
-        List<RectangleF> column = [HudColumnLayout.GetClockRect(width, showMinimap)];
+        List<RectangleF> column = [HudColumnLayout.GetClockRect(width, showMinimap), MailIconWidget.Rect(HudColumnLayout.GetClockRect(width, showMinimap))];
         if (showMinimap)
         {
             column.Add(HudColumnLayout.GetMinimapFrameRect(width));
@@ -56,7 +56,7 @@ public sealed class ToastPlacementTests
         column.Add(WorldBossWidget.Rect(width, cardTop));
         cardTop += WorldBossWidget.Height + HudColumnLayout.Gap;
         column.Add(QuestTrackerWidget.Rect(width, cardTop));
-        cardTop += QuestTrackerWidget.Height + HudColumnLayout.Gap;
+        cardTop += QuestTrackerWidget.MaxHeight + HudColumnLayout.Gap;
         for (int row = 0; row < 3; row++)
         {
             column.Add(BountyTrackerWidget.Rect(width, cardTop, row));
@@ -117,7 +117,7 @@ public sealed class ToastPlacementTests
 
         (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), 1280);
 
-        right.Should().Be(1280f - HudColumnLayout.CardMargin);
+        right.Should().Be(1280f - HudColumnLayout.EdgeMargin);
         top.Should().Be(HudColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
     }
 
@@ -159,10 +159,7 @@ public sealed class ToastPlacementTests
     private static BitmapFont Bake()
     {
         LocaleInfo vi = GameText.Current.Locales.Single(static locale => locale.Code == "vi");
-        return TrueTypeFontLoader.CreateFont(
-            TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(vi, GameFontLoader.TryFindFontsDirectory()!), UnicodeGlyphRanges.LatinFull, 1f),
-            Substitute.For<ITexture>(),
-            1f);
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(vi));
     }
 
     private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap) =>

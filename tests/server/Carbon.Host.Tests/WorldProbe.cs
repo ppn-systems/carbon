@@ -20,6 +20,7 @@ using Carbon.Application.World.Codex;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
+using Carbon.Application.World.Rift;
 using Carbon.Creatures.Definitions;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
@@ -55,6 +56,8 @@ internal static class WorldProbe
     public static SettlementNpcSpawner Settlements(AuthoritativeWorld world) => Field<SettlementNpcSpawner>(world, "_settlements");
 
     public static WorldEnvironmentState Environment(AuthoritativeWorld world) => Field<WorldEnvironmentState>(world, "_environment");
+
+    public static RiftService Rift(AuthoritativeWorld world) => Field<RiftService>(world, "_rift");
 
     public static PetService Pets(AuthoritativeWorld world) => Field<PetService>(world, "_pets");
 

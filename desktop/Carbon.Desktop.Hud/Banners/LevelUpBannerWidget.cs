@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration;
 using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
@@ -12,18 +14,27 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Banners;
 
 /// <summary>
-/// The level-up moment: a banner at the top centre with the new level and, when there are points to spend, how many
-/// and the key that opens them. Shown for <see cref="ShowSeconds"/> after the level rises; it fades out at the end.
+/// The realm breakthrough moment: a band at the top centre with the new realm's name in its colour and the key that opens
+/// the character sheet. Shown for <see cref="ShowSeconds"/> after the realm rises; <see cref="RealmBannerMotion"/> is its
+/// timeline.
 /// </summary>
 internal sealed class LevelUpBannerWidget
 {
     /// <summary>Seconds the banner stays.</summary>
     public const float ShowSeconds = 4f;
 
-    private const float FadeSeconds = 0.6f;
-    private const float Height = 66f;
-    private const float PadX = 28f;
-    private const float TitleScale = 1.6f;
+    internal const float Height = 72f;
+    internal const float LineWidth = 460f;
+
+    private const float FadeEnd = 80f;
+    private const float TitleScale = 1.5f;
+    private const float PointsScale = 0.875f;
+    private const int Motes = 24;
+    private const float MoteSize = 3f;
+    private const float MoteClearance = 10f;
+    private const float MoteBand = 48f;
+
+    private static readonly ColorRgba s_band = new(11, 15, 24, 240);
 
     private readonly CachedText _title = new();
     private readonly CachedText _points = new();
@@ -31,13 +42,25 @@ internal sealed class LevelUpBannerWidget
     private byte _realmTier = 1;
     private string _realmCode = "forsaken_stray";
     private bool _held;
+    private float _age;
+
+    /// <summary>Gets or sets the ReduceMotion setting: the banner only fades.</summary>
+    public bool ReduceMotion { get; set; }
+
+    /// <summary>Gets or sets whether motes rise; off on Low graphics.</summary>
+    public bool ShowMotes { get; set; } = true;
+
+    /// <summary>Gets the seconds since the banner appeared.</summary>
+    internal float Age => _age;
+
+    private RealmBannerMotion Motion => new(_age, _remaining, _held, this.ReduceMotion);
 
     /// <summary>Gets or sets where the banner starts this frame.</summary>
     public float Top { get; set; } = HudTopStack.LevelUpTop;
 
     /// <summary>Gets the banner's place in the top stack.</summary>
     public TopCard CardOf(BitmapFont font, int viewportWidth) =>
-        this.IsVisible ? new TopCard(this.Box(font, viewportWidth, 0, 0).Width, Height) : default;
+        this.IsVisible ? new TopCard(this.Box(font, viewportWidth).Width, Height) : default;
 
     /// <summary>Gets whether the banner shows.</summary>
     public bool IsVisible => _remaining > 0f || _held;
@@ -48,6 +71,12 @@ internal sealed class LevelUpBannerWidget
     /// <summary>Shows the breakthrough banner for <paramref name="realmTier"/> and <paramref name="realmCode"/>.</summary>
     public void Show(byte realmTier, string realmCode, bool hold = false)
     {
+        // A held banner is shown again every frame (previews); its timeline runs on.
+        if (!(hold && _held && realmTier == _realmTier))
+        {
+            _age = 0f;
+        }
+
         _realmTier = realmTier;
         _realmCode = string.IsNullOrEmpty(realmCode) ? "forsaken_stray" : realmCode;
         _remaining = ShowSeconds;
@@ -60,8 +89,11 @@ internal sealed class LevelUpBannerWidget
         if (covered)
         {
             _remaining = _remaining > 0f ? ShowSeconds : 0f;
+            _age = 0f;
             return;
         }
+
+        _age += MathF.Max(0f, frameDt);
 
         _remaining = MathF.Max(0f, _remaining - MathF.Max(0f, frameDt));
     }
@@ -77,50 +109,103 @@ internal sealed class LevelUpBannerWidget
         return _points.Format("hud.realm_breakthrough_sub", new TextArg("key", GameText.KeyName(GameAction.Inventory)));
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, ushort statPoints, ushort skillPoints)
+    /// <summary>Draws the line, the band with its faded ends and the rising motes.</summary>
+    public void DrawGeometry(GeometryBatch batch, BitmapFont font, BitmapFont titleFont, int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(skin);
+        ArgumentNullException.ThrowIfNull(batch);
         if (!this.IsVisible)
         {
             return;
         }
 
-        byte alpha = this.Alpha(235f);
-        RectangleF box = this.Box(font, viewportWidth, statPoints, skillPoints);
-        skin.DrawInset(spriteBatch, box, WithAlpha(UiPalette.WindowFill, alpha), WithAlpha(UiPalette.BorderActive, alpha));
+        RealmBannerMotion motion = this.Motion;
+        RectangleF box = this.Box(font, viewportWidth);
+        float centre = box.X + (box.Width * 0.5f);
+        float middle = box.Y + (box.Height * 0.5f);
+        float half = MathF.Round(box.Height * 0.5f * motion.Open);
+        ColorRgba accent = PowerRealmPalette.Accent(_realmTier).WithAlphaFactor(motion.Opacity);
+
+        if (half > 0f)
+        {
+            ColorRgba band = s_band.WithAlphaFactor(motion.Opacity);
+            ColorRgba clear = band.WithAlphaFactor(0f);
+            float left = box.X + FadeEnd;
+            float right = box.Right - FadeEnd;
+            float top = middle - half;
+            float bottom = middle + half;
+            batch.FillRectangle(new RectangleF(left, top, right - left, half * 2f), band);
+            batch.FillTriangle(new Vector2(box.X, top), new Vector2(left, top), new Vector2(left, bottom), clear, band, band);
+            batch.FillTriangle(new Vector2(box.X, top), new Vector2(left, bottom), new Vector2(box.X, bottom), clear, band, clear);
+            batch.FillTriangle(new Vector2(right, top), new Vector2(box.Right, top), new Vector2(box.Right, bottom), band, clear, clear);
+            batch.FillTriangle(new Vector2(right, top), new Vector2(box.Right, bottom), new Vector2(right, bottom), band, clear, band);
+        }
+
+        // The line grows from the centre, then parts into the band's two edges.
+        float length = MathF.Round(MathF.Min(LineWidth, box.Width) * motion.Line);
+        batch.FillRectangle(new RectangleF(MathF.Floor(centre - (length * 0.5f)), middle - half - 1f, length, 2f), accent);
+        if (half > 0f)
+        {
+            batch.FillRectangle(new RectangleF(MathF.Floor(centre - (length * 0.5f)), middle + half - 1f, length, 2f), accent);
+        }
+
+        float t = motion.Motes;
+        if (this.ShowMotes && t >= 0f)
+        {
+            float textHalf = MathF.Max(
+                titleFont.MeasureString(this.Title, TextLayoutOptions.Default, TitleScale).Width,
+                font.MeasureString(this.PointsLine(0, 0), TextLayoutOptions.Default, PointsScale).Width) * 0.5f;
+            for (int i = 0; i < Motes; i++)
+            {
+                (float x, float y, float alpha) = Mote(i, t, textHalf, box.Width * 0.5f);
+                batch.FillRectangle(
+                    new RectangleF(MathF.Floor(centre + x), MathF.Floor(box.Bottom + y), MoteSize, MoteSize),
+                    accent.WithAlphaFactor(alpha));
+            }
+        }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, ushort statPoints, ushort skillPoints)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, BitmapFont titleFont, int viewportWidth, ushort statPoints, ushort skillPoints)
     {
         if (!this.IsVisible)
         {
             return;
         }
 
-        byte alpha = this.Alpha(255f);
-        RectangleF box = this.Box(font, viewportWidth, statPoints, skillPoints);
-        ColorRgba outline = WithAlpha(UiPalette.TextOutline, alpha);
-        string points = this.PointsLine(statPoints, skillPoints);
-        float titleH = points.Length == 0 ? box.Height : 38f;
-        ColorRgba accent = PowerRealmPalette.Accent(_realmTier);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.Title, new RectangleF(box.X, box.Y + 2f, box.Width, titleH), WithAlpha(accent, alpha), outline, TitleScale);
-        if (points.Length > 0)
+        RealmBannerMotion motion = this.Motion;
+        float opacity = motion.TitleOpacity;
+        if (opacity <= 0f)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, points, new RectangleF(box.X, box.Y + 38f, box.Width, 22f), WithAlpha(UiPalette.TextPrimary, alpha), outline, 0.95f);
+            return;
         }
+
+        RectangleF box = this.Box(font, viewportWidth);
+        ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
+        ColorRgba accent = PowerRealmPalette.Accent(_realmTier).WithAlphaFactor(opacity);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, titleFont, this.Title, new RectangleF(box.X, box.Y + 10f + motion.TitleOffsetY, box.Width, 34f), accent, outline, TitleScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.PointsLine(statPoints, skillPoints), new RectangleF(box.X, box.Y + 46f, box.Width, 18f), UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, PointsScale);
     }
 
-    private static ColorRgba WithAlpha(ColorRgba color, byte alpha) => new(color.R, color.G, color.B, alpha);
+    /// <summary>
+    /// Gets a mote's place from the band's centre and foot. Each has a fixed column beside the text, never over it, a start
+    /// and a reach, spread by the golden ratio, so a frame draws no random number.
+    /// </summary>
+    internal static (float X, float Y, float Alpha) Mote(int index, float t, float textHalf, float boxHalf)
+    {
+        float spread = index * 0.618034f % 1f;
+        float delay = index * 0.381966f * 7f % 1f * 0.35f;
+        float life = Math.Clamp((t - delay) / (1f - delay), 0f, 1f);
+        float inner = textHalf + MoteClearance;
+        float offset = inner + (spread * MathF.Max(MoteBand, boxHalf - inner));
+        float x = (index & 1) == 0 ? offset : -offset - MoteSize;
+        float reach = 40f + (index * 5 % 9 * 5f);
+        return (x, 8f - (reach * UiMotion.EaseOutCubic(life)), life <= 0f ? 0f : 1f - (life * life));
+    }
 
-    private byte Alpha(float max) => _held ? (byte)max : (byte)(Math.Clamp(_remaining / FadeSeconds, 0f, 1f) * max);
-
-    private RectangleF Box(BitmapFont font, int viewportWidth, ushort statPoints, ushort skillPoints)
+    private RectangleF Box(BitmapFont font, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(font);
         float titleW = font.MeasureString(this.Title, TextLayoutOptions.Default, TitleScale).Width;
-        float pointsW = font.MeasureString(this.PointsLine(statPoints, skillPoints), TextLayoutOptions.Default, 0.95f).Width;
-        float width = MathF.Min(MathF.Max(titleW, pointsW) + (PadX * 2f), viewportWidth - 24f);
-        float height = Height;
-        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), this.Top, width, height);
+        float width = MathF.Min(MathF.Max(LineWidth, titleW) + (FadeEnd * 2f), viewportWidth - 24f);
+        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), this.Top, width, Height);
     }
 }

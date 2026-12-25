@@ -19,6 +19,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
@@ -69,7 +70,7 @@ public sealed class EnterWorldWalletResetTests
                 TileSize = hostOptions.TileSize,
                 Frequency = hostOptions.Frequency,
                 TickRate = hostOptions.TickRate,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(dbFactory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
             });
@@ -83,7 +84,7 @@ public sealed class EnterWorldWalletResetTests
             try
             {
                 (await client.RegisterAsync("127.0.0.1", tcpPort, "walletp", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
-                (bool created, _) = await client.CreateCharacterAsync("walleth", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+                bool created = (await client.CreateCharacterAsync("walleth", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true)).Succeeded;
                 created.Should().BeTrue();
                 Guid characterId = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
                 (await client.EnterWorldAsync(characterId).ConfigureAwait(true)).Succeeded.Should().BeTrue();

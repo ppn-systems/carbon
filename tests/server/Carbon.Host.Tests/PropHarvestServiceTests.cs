@@ -203,7 +203,7 @@ public sealed class PropHarvestServiceTests
 
         public Harness()
         {
-            GroundLootService loot = new(this.Simulation, _tables, _ids, TestClock.At(100UL), (_, _) => { });
+            GroundLootService loot = new(this.Simulation, _tables, _ids, TestClock.At(100UL), _ => { });
             this.Loot = loot;
             ConstructionService construction = new(
                 this.Chunks,

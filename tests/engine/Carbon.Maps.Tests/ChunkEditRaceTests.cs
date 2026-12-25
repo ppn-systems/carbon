@@ -35,7 +35,7 @@ public sealed class ChunkEditRaceTests
         int wy = (cy * Chunk2D.Size) + target.LocalTileY;
         bool damaged = false;
 
-        RaceAgainstRecycling(world, cx, cy, () => damaged = world.TryDamagePropAt(wx, wy, 1f, byte.MaxValue, out _));
+        RaceAgainstRecycling(world, cx, cy, () => damaged = world.TryDamagePropAt(wx, wy, 1f, byte.MaxValue, respawnAtTick: 0UL, out _));
 
         world.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();
 
@@ -83,7 +83,7 @@ public sealed class ChunkEditRaceTests
         ChunkWorld2D world = WorldWithOnly(wx, wy);
         bool set = false;
 
-        RaceAgainstRecycling(world, Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), () => set = world.TrySetPropStateAt(wx, wy, 1f, false, out _, out _));
+        RaceAgainstRecycling(world, Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), () => set = world.TrySetPropStateAt(wx, wy, 1f, false, TreeGrowthStage.Mature, out _, out _));
 
         set.Should().BeTrue();
         world.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();

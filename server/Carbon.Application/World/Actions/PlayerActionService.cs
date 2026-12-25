@@ -525,6 +525,18 @@ internal sealed class PlayerActionService
         return MathF.Max(5f, baseTicks / speed);
     }
 
+    private void StartConsumableWait(Entity entity, ItemArchetype item)
+    {
+        if (this.Rules.ItemCatalog.TryGet(item.Id, out ItemCatalogEntry? entry))
+        {
+            float seconds = ConsumableCooldown.SecondsAfter(ConsumableRules.UseOf(item, entry));
+            if (seconds > 0f)
+            {
+                this.StartCooldown(entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * seconds)));
+            }
+        }
+    }
+
     private bool TryUseConsumable(PlayerState state, in ItemSlot activeSlot)
     {
         if (_host.TryBeginEating(state, in activeSlot))
@@ -550,14 +562,16 @@ internal sealed class PlayerActionService
             return true;
         }
 
-        if (_host.TryUseTamingTreat(state, def.Id))
+        // Nothing happens and no wait starts; the client says why before it sends.
+        if (_host.IsTreasureMapOutOfPlace(def.Id))
         {
-            this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)_tickRate);
             return true;
         }
 
-        // Nothing happens and no wait starts; the client says why before it sends.
-        if (_host.IsTreasureMapOutOfPlace(def.Id))
+        // The client starts the wait when it sends, so it starts here whether the item is then used or refused.
+        this.StartConsumableWait(state.Entity, def);
+
+        if (_host.TryUseTamingTreat(state, def.Id))
         {
             return true;
         }
@@ -565,7 +579,6 @@ internal sealed class PlayerActionService
         if (_host.TryUseTreasureMap(state, def.Id))
         {
             // The map leaves the bag when a hiding place is found, not here (ADR-088).
-            this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * ConsumableCooldown.PotionSeconds)));
             return true;
         }
 
@@ -604,7 +617,6 @@ internal sealed class PlayerActionService
             }
         }
 
-        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * ConsumableCooldown.PotionSeconds)));
         state.IsStatsDirty = true;
 
         if (!state.IsCreative || !def.ResetsAttributes)
@@ -800,7 +812,6 @@ internal sealed class PlayerActionService
         _host.RecomputeDerivedStats(state);
         state.IsStatsDirty = true;
 
-        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 0.75f)));
         _host.RecordItemDiscovered(state, def.Id);
         _host.MarkDirty(state, inventoryChanged: !state.IsCreative);
 

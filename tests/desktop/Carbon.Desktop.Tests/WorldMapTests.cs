@@ -266,7 +266,7 @@ public sealed class WorldMapTests
     public void FormatDistance_FormatsCleanlyWithoutAllocation()
     {
         Span<char> buf = stackalloc char[16];
-        ReadOnlySpan<char> text = MinimapRadarWidget.FormatDistance(142, "tiles", buf);
+        ReadOnlySpan<char> text = MinimapNavigationBanner.FormatDistance(142, "tiles", buf);
         text.ToString().Should().Be("142 tiles");
     }
 

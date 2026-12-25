@@ -87,16 +87,18 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly EquipArmorDriver _equip = new(session);
         private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
         private readonly NoticeCaptureDriver _notices = new(session);
+        private readonly TravelCaptureDriver _travel = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_TRAVEL"));
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
         private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
 
-        public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input);
+        public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input, hud);
 
         public void BeforeUpdate(int frame)
         {
             _enchant.Update(frame);
             _equip.Update(frame);
             _notices.Update(frame);
+            _travel.Update(frame);
             _sample.Update(frame);
             _cast.Update(frame);
         }
@@ -152,6 +154,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _equip.IsCaptureWaiting(frame) ||
                 _commerce.IsCaptureWaiting(frame) ||
                 _notices.IsCaptureWaiting(frame) ||
+                _travel.IsCaptureWaiting(frame) ||
                 _cast.IsCaptureWaiting(frame) ||
                 _sample.IsCaptureWaiting(frame) ||
                 _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown),
@@ -160,6 +163,6 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         private string? Missing() =>
             SceneCheck.Missing(options, hud.State, session, hud.HasOpenChatOffer) ??
-            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _sample.Failure ?? _cast.Failure;
+            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _travel.Failure ?? _sample.Failure ?? _cast.Failure;
     }
 }

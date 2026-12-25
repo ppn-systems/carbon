@@ -18,6 +18,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -109,11 +110,11 @@ public sealed class DeathGoldDropTests
                 tables,
                 _ids,
                 this.Clock,
-                (_, _) => { },
+                _ => { },
                 _ => 0UL);
             this.Inventory = new InventoryService(
                 this.Simulation,
-                new BuildingGrid(),
+                new BuildingGrid(TestStructures.Shipped),
                 32f,
                 TestGameplayEntropy.Create(1UL),
                 tables,
