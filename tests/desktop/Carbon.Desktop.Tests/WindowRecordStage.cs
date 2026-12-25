@@ -61,9 +61,10 @@ internal sealed class WindowRecordStage : IDisposable
         this.World.Inner.Races.Returns(new SyncedRaceCatalog());
         this.World.Inner.Progression.Returns(new SyncedProgressionConfig());
         this.Art = StandInArt();
-        this.State.Marks.Bind(new UiSettings(), new Guid("11111111-1111-1111-1111-111111111111"));
+        PlayerFiles files = PlayerFiles.InMemory();
+        this.State.Marks.Bind(files.Heroes, new Guid("11111111-1111-1111-1111-111111111111"));
         this.Hud = new HudOverlayRenderer(
-            Substitute.For<IGraphicsDevice>(), string.Empty, this.Art, this.State, _ui, new UiSettings());
+            Substitute.For<IGraphicsDevice>(), string.Empty, this.Art, this.State, _ui, files);
         this.State.IsVisible = true;
         this.State.ShowPlayerModal = true;
     }

@@ -30,7 +30,7 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
     private static readonly Vector2 s_cursor = new(700f, 400f);
 
     private readonly HudOverlayRenderer _hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(),
-        new HudUiState(), uiSettings: new UiSettings());
+        new HudUiState());
 
     public void Dispose() => _hud.Dispose();
 
