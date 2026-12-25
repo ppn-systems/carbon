@@ -24,7 +24,7 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
-internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, BoatChoreography boats)
+internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -241,6 +241,12 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     _ = rig.TryGetAnimation(stride.Clip, out legs);
                     legsTime = stride.Time;
                 }
+            }
+
+            if (remote.Kind == EntityKind.Player)
+            {
+                ActionState worked = acting ? remoteAction : default;
+                acts.Observe(remote.NetworkId, in worked, world, footPos, facing, !plain && !feel.ReduceMotion);
             }
 
             float remoteRunLean = 0f;

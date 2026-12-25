@@ -31,6 +31,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker loot)
 {
     private readonly JumpDustVfx _jumpDust = new();
+    private readonly ActContactEffects _acts = new(art);
     private readonly ActorAnimationTracker _animStates = new();
     private readonly JumpMotionTracker _jumpMotion = new();
     private DyingMonsterPresenter? _dyingMonsters;
@@ -41,14 +42,15 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
 
     private MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
 
-    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts, _boats);
+    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts, _boats, _acts);
 
-    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts, _boats);
+    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts, _boats, _acts);
 
     /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
     public void BeginFrame(float dt, float animTime)
     {
         _jumpDust.Update(dt);
+        _acts.Update(dt);
         _animStates.Prune(animTime);
     }
 
@@ -67,6 +69,9 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
 
     /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
     public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
+
+    /// <summary>Draws the chips, clods and drops of the acts, over the figures.</summary>
+    public void DrawActCells(GeometryBatch batch) => _acts.Draw(batch);
 
     /// <summary>The monsters that are dying.</summary>
     public DyingMonsterPresenter Dying => _dyingMonsters ??= new DyingMonsterPresenter(art, _animStates, _jumpDust);

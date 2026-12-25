@@ -540,6 +540,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _actors.DrawWakes(_geometryBatch, playerPos, this.Feel, _animTime);
         _actors.DrawJumpDust(_geometryBatch);
+        _actors.DrawActCells(_geometryBatch);
 
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
         bool trample = this.Quality != GraphicsQuality.Low;

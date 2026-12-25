@@ -28,7 +28,7 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws the local player: the figure, what it rides or wades in, and what surrounds it (SRP).</summary>
-internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats)
+internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -141,6 +141,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         {
             clip = ActClips.Of(action.Kind, dir8, ActSpot.IsChest(world.ChunkWorld, entityPos, action.AimDirection), !action.OnTile) ?? clip;
         }
+
+        ActionState worked = acting ? action : default;
+        acts.Observe(LocalActorTrackKey, in worked, world, footPos, action.AimDirection, !plain && !feel.ReduceMotion);
 
         Vector2 stand = boat.Boat is not null ? boat.SailorFoot : footPos;
         bool suppressWade = isFlying || footing.ClearOfWater;
