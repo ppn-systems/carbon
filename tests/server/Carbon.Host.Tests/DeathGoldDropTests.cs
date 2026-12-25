@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -98,17 +99,17 @@ public sealed class DeathGoldDropTests
 
     private sealed class Harness
     {
-        private readonly List<ulong> _lootIds = [];
-        private ulong _nextNetworkId = 5_000UL;
+        private readonly NetworkIds _ids = new(5_000UL);
 
         public Harness()
         {
             GameEconomy economy = KillLootPickupTests.AlwaysGoldEconomy;
+            WorldTables tables = TestTables.Of(economy.ItemRules, economy);
             this.GroundLoot = new GroundLootService(
                 this.Simulation,
-                () => economy.ItemRules,
-                this.AllocateLootId,
-                () => this.Tick,
+                tables,
+                _ids,
+                this.Clock,
                 _ => { },
                 _ => 0UL);
             this.Inventory = new InventoryService(
@@ -116,20 +117,25 @@ public sealed class DeathGoldDropTests
                 new BuildingGrid(TestStructures.Shipped),
                 32f,
                 TestGameplayEntropy.Create(1UL),
-                () => economy.ItemRules,
-                () => economy,
-                () => this.Tick,
+                tables,
+                this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
                 this.Outbound,
                 _ => { });
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, () => economy.ItemRules, () => this.Tick, this.Outbound, _ => { });
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, () => economy, () => this.Tick, this.GroundLoot, this.Outbound);
+            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, this.Clock, this.Outbound, _ => { });
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, this.Outbound);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }
 
-        public ulong Tick { get; set; } = DeathTick;
+        public WorldTickClock Clock { get; } = TestClock.At(DeathTick);
+
+        public ulong Tick
+        {
+            get => this.Clock.CurrentTick;
+            set => this.Clock.WindTo(value);
+        }
 
         public WorldSimulation Simulation { get; } = new();
 
@@ -148,16 +154,18 @@ public sealed class DeathGoldDropTests
         public PlayerState Bystander { get; }
 
         public ulong[] GoldPileIds() =>
-            [.. _lootIds.Where(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) && e.Currency == CurrencyKind.Gold)];
+            [.. this.LootIds().Where(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) && e.Currency == CurrencyKind.Gold)];
 
         public List<GroundLootEntry> GoldPiles() =>
             [.. this.GoldPileIds().Select(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) ? e : default)];
 
-        private ulong AllocateLootId()
+        // Every id the harness gives goes to loot.
+        private IEnumerable<ulong> LootIds()
         {
-            ulong id = ++_nextNetworkId;
-            _lootIds.Add(id);
-            return id;
+            for (ulong id = 5_001UL; id <= _ids.Last; id++)
+            {
+                yield return id;
+            }
         }
 
         private PlayerState CreatePlayer(ulong connectionId, ulong networkId, string name)

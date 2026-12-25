@@ -11,7 +11,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 using System.Diagnostics.CodeAnalysis;
@@ -40,7 +39,7 @@ internal sealed class BuildingService
     private readonly AreaOfInterest _area;
     private readonly OutboundTickBuffer _outbound;
     private readonly IWorldOutboundSink _sink;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly StaminaService _stamina;
     private readonly IWorldClock _clock;
     private readonly WorldPersistenceFlusher _flusher;
@@ -63,7 +62,7 @@ internal sealed class BuildingService
         AreaOfInterest area,
         OutboundTickBuffer outbound,
         IWorldOutboundSink sink,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         StaminaService stamina,
         IWorldClock clock,
         WorldPersistenceFlusher flusher,
@@ -84,7 +83,7 @@ internal sealed class BuildingService
         _area = area;
         _outbound = outbound;
         _sink = sink;
-        _itemRules = itemRules;
+        _tables = tables;
         _stamina = stamina;
         _clock = clock;
         _flusher = flusher;
@@ -125,7 +124,7 @@ internal sealed class BuildingService
             }
 
             // A kit in the hand is its own tool: the same placement by the primary action asks for no hammer and no sight.
-            bool inHand = _itemRules().IsKitInHand(state.Inventory.Slots, state.Session.SelectedHotbarSlot, structureType);
+            bool inHand = _tables.ItemRules.IsKitInHand(state.Inventory.Slots, state.Session.SelectedHotbarSlot, structureType);
             if (requireBuildTool && !this.CanPlaceLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
@@ -210,7 +209,7 @@ internal sealed class BuildingService
 
     // A structure the catalog does not know asks for a tier no tool has, so only the kit or creative mode gets past.
     private bool CanPlaceLocked(PlayerState state, StructureKind structureType) =>
-        _itemRules().CanPlaceStructure(
+        _tables.ItemRules.CanPlaceStructure(
             state.Inventory.Slots,
             state.Session.SelectedHotbarSlot,
             structureType,

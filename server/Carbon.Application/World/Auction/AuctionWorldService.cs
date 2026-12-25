@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -8,7 +9,6 @@ using Carbon.Application.World.Commands;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items;
-using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
@@ -30,38 +30,35 @@ internal sealed class AuctionWorldService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly CharacterPersistenceService _persistence;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly Func<Vector2, bool> _isNearAuctioneer;
     private readonly Func<uint, bool> _isPerishable;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
 
     public AuctionWorldService(
         PlayerRegistry players,
         WorldSimulation simulation,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
-        Func<ItemRules> itemRules,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         Func<Vector2, bool> isNearAuctioneer,
         Func<uint, bool> isPerishable,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
-        Func<ulong> currentTick)
+        IWorldClock clock)
     {
         _players = players;
         _simulation = simulation;
         _persistence = persistence;
         _settlement = settlement;
-        _itemRules = itemRules;
-        _economy = economy;
+        _tables = tables;
         _isNearAuctioneer = isNearAuctioneer;
         _isPerishable = isPerishable;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
-        _currentTick = currentTick;
+        _clock = clock;
         _queue = new HeldCommitQueue<AuctionTicket>(ticket => ticket.Result = this.PrepareLocked(ticket), this.CompleteLocked);
     }
 
@@ -170,13 +167,13 @@ internal sealed class AuctionWorldService
             return AuctionResultCode.SlotChanged;
         }
 
-        if (source.IsPerishable || _isPerishable(source.ItemId) || _economy()?.Items.TryGet(source.ItemId, out ItemCatalogEntry? item) != true)
+        if (source.IsPerishable || _isPerishable(source.ItemId) || _tables.Economy?.Items.TryGet(source.ItemId, out ItemCatalogEntry? item) != true)
         {
             return AuctionResultCode.NotSellable;
         }
 
         ItemSlot[] before = bag.Slots.ToArray();
-        if (ticket.Fee > 0L && !state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Fee, CurrencyReason.AuctionFee, _currentTick()).IsOk)
+        if (ticket.Fee > 0L && !state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Fee, CurrencyReason.AuctionFee, _clock.CurrentTick).IsOk)
         {
             return AuctionResultCode.NotEnoughGold;
         }
@@ -211,7 +208,7 @@ internal sealed class AuctionWorldService
             return AuctionResultCode.BagFull;
         }
 
-        if (!state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Price, CurrencyReason.AuctionSale, _currentTick()).IsOk)
+        if (!state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Price, CurrencyReason.AuctionSale, _clock.CurrentTick).IsOk)
         {
             return AuctionResultCode.NotEnoughGold;
         }
@@ -272,7 +269,7 @@ internal sealed class AuctionWorldService
             copy.SetSlot(i, slots[i]);
         }
 
-        return GuildVaultRules.PutInBag(copy, in stack, GuildVaultRules.AnySlot, _itemRules().GetMaxStackSize((ushort)stack.ItemId)) == 0;
+        return GuildVaultRules.PutInBag(copy, in stack, GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId)) == 0;
     }
 
     private void CompleteLocked(AuctionTicket ticket, bool committed)

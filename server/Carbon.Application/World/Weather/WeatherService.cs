@@ -22,6 +22,7 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Application.World.WorldBoss;
 
 namespace Carbon.Application.World.Weather;
 
@@ -54,9 +55,9 @@ internal sealed class WeatherService : IRain
     private readonly ushort _tickRate;
     private readonly uint _strikeLayers;
     private readonly IWorldClock _clock;
-    private readonly INearbyViewers _viewers;
+    private readonly AreaOfInterest _viewers;
     private readonly IPlayerHitReactions _hits;
-    private readonly IEventBoss _boss;
+    private readonly WorldBossService _boss;
     private readonly ISpawnedMonsterRules _spawned;
     private long _weatherPeriod = long.MinValue;
     private bool _stormRunning;
@@ -78,9 +79,9 @@ internal sealed class WeatherService : IRain
         ushort tickRate,
         uint strikeLayers,
         IWorldClock clock,
-        INearbyViewers viewers,
+        AreaOfInterest viewers,
         IPlayerHitReactions hits,
-        IEventBoss boss,
+        WorldBossService boss,
         ISpawnedMonsterRules spawned)
     {
         _spawned = spawned;

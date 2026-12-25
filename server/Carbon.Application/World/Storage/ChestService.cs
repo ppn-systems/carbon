@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -50,14 +51,14 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     private readonly ChunkWorld2D _chunkWorld;
     private readonly IBuildPermissions _permissions;
     private readonly float _tileSize;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
     private readonly Action<int, int> _markChunkDirty;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagFrozen;
     private readonly IGameplayEntropy _entropy;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
     private readonly Func<int, int, bool> _isChestBossLocked;
     private readonly Func<int, int, bool> _isGuildChest;
     private readonly Func<int, int, ulong> _ownerOf;
@@ -79,14 +80,14 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         IBuildPermissions permissions,
         float tileSize,
         ushort tickRate,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
         Action<int, int> markChunkDirty,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool>? isBagFrozen = null,
         IGameplayEntropy? entropy = null,
-        Func<ulong>? currentTick = null,
+        IWorldClock? clock = null,
         Func<int, int, bool>? isChestBossLocked = null,
         Func<int, int, bool>? isGuildChest = null)
     {
@@ -95,20 +96,20 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
         _tileSize = tileSize;
-        _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
+        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
         _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
         _isBagFrozen = isBagFrozen ?? (static _ => false);
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _currentTick = currentTick ?? (static () => 0UL);
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _isChestBossLocked = isChestBossLocked ?? (static (_, _) => false);
         _isGuildChest = isGuildChest ?? (static (_, _) => false);
         _ownerOf = this.OwnerOf;
         _execute = this.Execute;
-        this.Nearby = new NearbyChests(this, players, simulation, chunkWorld, tileSize, itemRules, outbound, markInventoryDirty, _isBagFrozen);
-        _watchers = new StorageWatchers(this.Nearby, players, simulation, tileSize, tickRate, outbound, _currentTick);
+        this.Nearby = new NearbyChests(this, players, simulation, chunkWorld, tileSize, tables, outbound, markInventoryDirty, _isBagFrozen);
+        _watchers = new StorageWatchers(this.Nearby, players, simulation, tileSize, tickRate, outbound, _clock);
     }
 
     /// <inheritdoc/>
@@ -182,8 +183,8 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
                 siteX,
                 siteY,
                 alreadySeededInSite,
-                _itemRules(),
-                _entropy.KeyAt(_currentTick()),
+                _tables.ItemRules,
+                _entropy.KeyAt(_clock.CurrentTick),
                 out ChestState rolled))
         {
             return false;
@@ -369,7 +370,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         ChestState workingPrimary = existingPrimary?.Clone() ?? new ChestState();
         ChestState? workingSecondary = pair.IsDouble ? (existingSecondary?.Clone() ?? new ChestState()) : null;
         int capacity = pair.Capacity;
-        ItemRules rules = _itemRules();
+        ItemRules rules = _tables.ItemRules;
         InventoryContainer bag = state!.Inventory;
         ReadOnlySpan<ItemSlot> live = bag.Slots;
         Span<ItemSlot> before = stackalloc ItemSlot[live.Length];

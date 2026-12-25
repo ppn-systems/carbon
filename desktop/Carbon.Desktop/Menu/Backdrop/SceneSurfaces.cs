@@ -133,13 +133,13 @@ internal sealed class SceneSurfaces : IDisposable
     }
 
     /// <summary>Draws the flame straight into the frame: it gives light and takes none of the night's tint.</summary>
-    public void DrawFlame(SceneLayout layout, CampFigures figures, int offset, float time)
+    public void DrawFlame(SceneLayout layout, int offset, float time)
     {
         CellGrid grid = layout.Grid;
         _painter.MinLineThickness = CampFigures.FlameLineThickness;
         Matrix4x4 place = CampFigures.FlamePlacement(layout) * Matrix4x4.CreateTranslation(offset, 0f, 0f);
         _painter.Begin(Projection(grid.Columns, grid.Rows, place), PaintBlend);
-        figures.DrawFlame(_painter, time);
+        CampFigures.DrawFlame(_painter, time);
         _painter.End();
         _painter.MinLineThickness = 1f;
     }

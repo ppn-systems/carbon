@@ -186,7 +186,7 @@ internal sealed class MenuBackdrop : IDisposable
                 surfaces.Compose(layer, offset, layer.Kind == SceneLayerKind.DuskStill ? moment.Dusk : 1f);
                 if (layer.Kind == SceneLayerKind.Figures && surfaces.ArtVersion >= 0)
                 {
-                    surfaces.DrawFlame(_layout!, _figures, offset, moment.Time);
+                    surfaces.DrawFlame(_layout!, offset, moment.Time);
                 }
 
                 continue;
