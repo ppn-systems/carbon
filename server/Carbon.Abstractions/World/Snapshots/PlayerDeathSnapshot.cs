@@ -10,4 +10,5 @@ namespace Carbon.Abstractions.World.Snapshots;
 /// <param name="KillerNetworkId">The killer's network id (0 when none).</param>
 /// <param name="GoldDropped">Gold debited and dropped at the death spot.</param>
 /// <param name="LootLifetimeSeconds">How long that gold stays on the ground; 0 when nothing dropped.</param>
-public readonly record struct PlayerDeathSnapshot(DeathCause Cause, ushort KillerArchetypeId, ulong KillerNetworkId, long GoldDropped, ushort LootLifetimeSeconds);
+/// <param name="ReviveDiamonds">Diamonds a revival on the spot costs; 0 when it is free.</param>
+public readonly record struct PlayerDeathSnapshot(DeathCause Cause, ushort KillerArchetypeId, ulong KillerNetworkId, long GoldDropped, ushort LootLifetimeSeconds, int ReviveDiamonds);

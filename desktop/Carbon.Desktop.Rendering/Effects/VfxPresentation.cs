@@ -10,9 +10,6 @@ internal readonly record struct VfxPresentation(bool ReduceFlashes, float ArtPix
     /// <summary>Opacity of an additive sheet under <see cref="ReduceFlashes"/>.</summary>
     public const float ReducedAdditiveOpacity = 0.45f;
 
-    /// <summary>Gets whether effects hold their shape and only fade. Off until the setting exists (prompt 138).</summary>
-    public static bool ReduceMotion => false;
-
     /// <summary>Gets the opacity a sheet is drawn at.</summary>
     public float Opacity(bool additive) => additive && this.ReduceFlashes ? ReducedAdditiveOpacity : 1f;
 }

@@ -263,6 +263,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     private void Spawn(ulong id, float y, float health)
     {
         this._session.ReplicatedWorld.Simulation ??= new WorldSimulation(tickRate: 30);
+        this._session.ReplicatedWorld.ChunkWorld ??= new ChunkWorld2D(new ProceduralWorldGenerator(1337UL));
         using EntitySpawn spawn = new()
         {
             NetworkId = id,
