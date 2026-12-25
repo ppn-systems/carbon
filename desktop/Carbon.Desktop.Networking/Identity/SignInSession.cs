@@ -31,6 +31,10 @@ namespace Carbon.Desktop.Networking.Identity;
 /// <param name="lookChosen">Told the look of a character just created.</param>
 internal sealed class SignInSession(SessionTransport connection, Action onNewConnection, Action<CharacterLook> lookChosen)
 {
+    // Longer than the server works on a sign-in or a registration (10 s, passwords hashed in a queue): a client that gives
+    // up first tears the link down and never hears that the account now exists.
+    private const int SignInTimeoutMs = 12_000;
+
     private readonly SessionTransport _connection = connection ?? throw new ArgumentNullException(nameof(connection));
     private readonly Action _onNewConnection = onNewConnection ?? throw new ArgumentNullException(nameof(onNewConnection));
     private readonly Action<CharacterLook> _lookChosen = lookChosen ?? throw new ArgumentNullException(nameof(lookChosen));
@@ -115,7 +119,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         try
         {
             TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(SignInTimeoutMs).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
             using AuthResult result = await RequestPasswordSignInAsync(tcp, reqOpts, username.Trim(), password, ct).ConfigureAwait(false);
 
@@ -169,7 +173,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         try
         {
             TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(SignInTimeoutMs).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
             using PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire();
             lease.Value.Username = trimmedUser;
@@ -225,7 +229,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         try
         {
             TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(SignInTimeoutMs).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
             using AuthResult result = await RequestTokenSignInAsync(tcp, reqOpts, token, ct).ConfigureAwait(false);
 
             if (result.Status == AuthStatus.Ok)
