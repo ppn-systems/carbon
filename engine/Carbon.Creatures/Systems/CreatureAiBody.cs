@@ -39,7 +39,7 @@ public sealed class CreatureAiBody : IAiBody
     {
         ArgumentNullException.ThrowIfNull(entities);
         return entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(actor, out StatusEffectBuffer? statuses) &&
-            (statuses.ActiveControlMask & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) != 0;
+            StatusFold.HoldsStill(statuses.ActiveControlMask);
     }
 
     /// <inheritdoc/>
@@ -86,7 +86,7 @@ public sealed class CreatureAiBody : IAiBody
 
         StatusEffectCatalog statuses = _statusCatalogProvider is not null
             ? _statusCatalogProvider()
-            : (_shippedStatuses ??= StatusEffectCatalog.LoadShippedDefaults());
+            : (_shippedStatuses ??= StatusEffectLoader.ShippedDefaults());
         if (!statuses.TryGetByKey(key, out StatusEffectDefinition effect))
         {
             return;
@@ -96,14 +96,9 @@ public sealed class CreatureAiBody : IAiBody
             .GetOrAdd(actor, static () => new StatusEffectBuffer());
         ActorVisualEffectMask before = buffer.ActiveVisualMask;
         ushort tickRate = (ushort)Math.Clamp(world.Clock.TickRate, 1, ushort.MaxValue);
-        ActiveStatusEffect active = StatusEffectCatalog.CreateActive(
-            effect,
-            tickRate,
-            actor,
-            StatusSource.Monster,
-            definition.ArchetypeId,
-            level: definition.Behavior.FleeStatusEffectLevel);
-        _ = buffer.ApplyOrRefresh(in active);
+        StatusApplication application = new(
+            effect, actor, StatusSource.Monster, definition.ArchetypeId, Level: definition.Behavior.FleeStatusEffectLevel);
+        _ = StatusApplicationRule.Apply(buffer, in application, statuses, tickRate);
         if (buffer.ActiveVisualMask != before)
         {
             world.MarkDirty(actor, EntityDirtyMask.Custom);

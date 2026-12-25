@@ -12,8 +12,8 @@ using Carbon.Progression.Achievements;
 namespace Carbon.Application.Social;
 
 /// <summary>
-/// Friend commands (ADR-060): requests as Accept/Decline offers, accepting, removing, and the friend list and presence
-/// views the presence path sends. All state lives in <see cref="SocialState"/> under its one gate.
+/// Friend commands (ADR-060): requests as Accept/Decline offers, accepting and removing. All state lives in
+/// <see cref="SocialState"/> under its one gate.
 /// </summary>
 internal sealed class FriendCommands
 {
@@ -22,9 +22,20 @@ internal sealed class FriendCommands
     private readonly ISocialOutboundSink _sink;
     private readonly IChatBlockList? _blocks;
     private readonly TimeProvider _time;
+    private readonly FriendLists _lists;
+    private readonly FriendshipLedger _ledger;
 
-    public FriendCommands(SocialState state, SocialRules rules, ISocialOutboundSink sink, IChatBlockList? blocks, TimeProvider time)
+    public FriendCommands(
+        SocialState state,
+        SocialRules rules,
+        ISocialOutboundSink sink,
+        IChatBlockList? blocks,
+        TimeProvider time,
+        FriendLists lists,
+        FriendshipLedger ledger)
     {
+        _lists = lists;
+        _ledger = ledger;
         _state = state;
         _rules = rules;
         _sink = sink;
@@ -40,20 +51,55 @@ internal sealed class FriendCommands
         _ => _state.RefuseAsync(connectionId, SystemNoticeKind.MessageRejected),
     };
 
-    private ValueTask RequestFriendAsync(ulong connectionId, string? targetName)
+    private async ValueTask RequestFriendAsync(ulong connectionId, string? targetName)
     {
         if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name))
         {
-            return _state.RefuseAsync(connectionId, SystemNoticeKind.PlayerNotFound, SocialState.ShortName(targetName));
+            await _state.RefuseAsync(connectionId, SystemNoticeKind.PlayerNotFound, SocialState.ShortName(targetName)).ConfigureAwait(false);
+        }
+        else if (await this.HasListAsync(connectionId).ConfigureAwait(false))
+        {
+            await this.OfferFriendshipAsync(connectionId, name).ConfigureAwait(false);
+        }
+    }
+
+    // A request reads a list that could not be read before; while it cannot, nothing is judged by it.
+    private ValueTask<bool> HasListAsync(ulong connectionId)
+    {
+        SocialMember? member;
+        lock (_state.Gate)
+        {
+            _ = _state.ByConnection.TryGetValue(connectionId, out member);
         }
 
+        return member is null ? ValueTask.FromResult(false) : this.ReadyOrSaySoAsync(member);
+    }
+
+    private async ValueTask<bool> ReadyOrSaySoAsync(SocialMember member)
+    {
+        if (await _lists.IsReadyAsync(member).ConfigureAwait(false))
+        {
+            return true;
+        }
+
+        _state.Notices.Notify(member.ConnectionId, SystemNoticeKind.FriendsUnavailable);
+        return false;
+    }
+
+    private ValueTask OfferFriendshipAsync(ulong connectionId, string name)
+    {
         SocialMember me;
         SocialMember target;
         lock (_state.Gate)
         {
-            if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? sender) || !sender.FriendsLoaded)
+            if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? sender))
             {
                 return ValueTask.CompletedTask;
+            }
+
+            if (!sender.FriendsLoaded)
+            {
+                return _state.RefuseAsync(connectionId, SystemNoticeKind.FriendsUnavailable);
             }
 
             me = sender;
@@ -62,9 +108,14 @@ internal sealed class FriendCommands
                 return _state.RefuseAsync(connectionId, SystemNoticeKind.MessageRejected);
             }
 
-            if (!_state.ByName.TryGetValue(name, out SocialMember? found) || !found.FriendsLoaded)
+            if (!_state.ByName.TryGetValue(name, out SocialMember? found))
             {
                 return _state.RefuseAsync(connectionId, SystemNoticeKind.PlayerNotFound, name);
+            }
+
+            if (!found.FriendsLoaded)
+            {
+                return _state.RefuseAsync(connectionId, SystemNoticeKind.FriendsUnavailable);
             }
 
             target = found;
@@ -92,22 +143,32 @@ internal sealed class FriendCommands
         // A player who blocked the sender never sees the request; the sender is not told (ADR-060 D3).
         if (_blocks?.IsBlocking(target.ConnectionId, me.Name) != true)
         {
-            Guid requesterId = me.CharacterId;
-            Guid targetId = target.CharacterId;
-            _ = _state.Notices.Offer(
+            this.Invite(
                 target.ConnectionId,
-                SystemNoticeKind.FriendInvite,
-                TimeSpan.FromSeconds(_rules.OfferLifetimeSeconds),
-                accept => _ = this.CompleteFriendRequestAsync(requesterId, targetId, accept),
-                me.Name);
+                new Invitation(me.CharacterId, me.Name, target.CharacterId, _time.GetUtcNow() + TimeSpan.FromSeconds(_rules.OfferLifetimeSeconds)));
         }
 
         _state.Notices.Notify(connectionId, SystemNoticeKind.FriendRequestSent, target.Name);
         return ValueTask.CompletedTask;
     }
 
-    private async Task CompleteFriendRequestAsync(Guid requesterId, Guid targetId, bool accept)
+    private void Invite(ulong targetConnectionId, Invitation invitation)
     {
+        TimeSpan left = invitation.ExpiresAt - _time.GetUtcNow();
+        if (left > TimeSpan.Zero)
+        {
+            _ = _state.Notices.Offer(
+                targetConnectionId,
+                SystemNoticeKind.FriendInvite,
+                left,
+                accept => _ = this.CompleteFriendRequestAsync(invitation, accept),
+                invitation.RequesterName);
+        }
+    }
+
+    private async Task CompleteFriendRequestAsync(Invitation invitation, bool accept)
+    {
+        (Guid requesterId, _, Guid targetId, _) = invitation;
         SocialMember requester;
         SocialMember target;
         FriendListView requesterView;
@@ -137,6 +198,15 @@ internal sealed class FriendCommands
                 return;
             }
 
+            // Neither an unread list nor its limit can be judged. The client took the buttons away with the answer, so
+            // the offer is raised again for the time it has left.
+            if (!requester.FriendsLoaded || !target.FriendsLoaded)
+            {
+                _state.Notices.Notify(target.ConnectionId, SystemNoticeKind.FriendsUnavailable);
+                this.Invite(target.ConnectionId, invitation);
+                return;
+            }
+
             if (requester.Friends.ContainsKey(targetId))
             {
                 _state.Notices.Notify(target.ConnectionId, SystemNoticeKind.AlreadyFriends, requester.Name);
@@ -157,9 +227,9 @@ internal sealed class FriendCommands
             FriendRecord b = new(targetId, target.Name, target.Power, target.ClassId, 0L);
             requester.Friends[targetId] = b;
             target.Friends[requesterId] = a;
-            requesterView = this.BuildFriendListLocked(requester);
-            targetView = this.BuildFriendListLocked(target);
-            _state.Saves.Enqueue(store => store.AddFriendshipAsync(a, b), requesterId, targetId);
+            requesterView = _lists.BuildLocked(requester);
+            targetView = _lists.BuildLocked(target);
+            _ledger.Add(a, b);
         }
 
         _sink.SendFriendList(requester.ConnectionId, requesterView);
@@ -179,6 +249,11 @@ internal sealed class FriendCommands
             return;
         }
 
+        if (!await this.HasListAsync(connectionId).ConfigureAwait(false))
+        {
+            return;
+        }
+
         string friendName;
         FriendListView myView;
         SocialMember? other;
@@ -188,6 +263,12 @@ internal sealed class FriendCommands
         {
             if (!_state.ByConnection.TryGetValue(connectionId, out SocialMember? me))
             {
+                return;
+            }
+
+            if (!me.FriendsLoaded)
+            {
+                _state.Notices.Notify(connectionId, SystemNoticeKind.FriendsUnavailable);
                 return;
             }
 
@@ -211,14 +292,13 @@ internal sealed class FriendCommands
 
             myName = me.Name;
             _ = me.Friends.Remove(friendId);
-            myView = this.BuildFriendListLocked(me);
+            myView = _lists.BuildLocked(me);
             if (_state.ById.TryGetValue(friendId, out other) && other.Friends.Remove(me.CharacterId))
             {
-                otherView = this.BuildFriendListLocked(other);
+                otherView = _lists.BuildLocked(other);
             }
 
-            Guid myId = me.CharacterId;
-            _state.Saves.Enqueue(store => store.RemoveFriendshipAsync(myId, friendId), myId, friendId);
+            _ledger.Remove(me.CharacterId, friendId);
         }
 
         _sink.SendFriendList(connectionId, myView);
@@ -232,37 +312,6 @@ internal sealed class FriendCommands
         await _state.DrainSavesAsync().ConfigureAwait(false);
     }
 
-    internal FriendListView BuildFriendListLocked(SocialMember member)
-    {
-        int count = member.Friends.Count;
-        string[] names = new string[count];
-        byte[] online = new byte[count];
-        ulong[] powers = new ulong[count];
-        byte[] classIds = new byte[count];
-        long[] lastOnline = new long[count];
-        int i = 0;
-        foreach (KeyValuePair<Guid, FriendRecord> kvp in member.Friends)
-        {
-            FriendRecord stored = kvp.Value;
-            names[i] = stored.FriendName;
-            if (_state.ById.TryGetValue(kvp.Key, out SocialMember? live))
-            {
-                online[i] = 1;
-                powers[i] = live.Power;
-                classIds[i] = live.ClassId;
-                lastOnline[i] = 0L;
-            }
-            else
-            {
-                online[i] = 0;
-                powers[i] = stored.Power;
-                classIds[i] = stored.ClassId;
-                lastOnline[i] = stored.LastOnlineUnixSeconds;
-            }
-
-            i++;
-        }
-
-        return new FriendListView(names, online, powers, classIds, lastOnline);
-    }
+    /// <summary>A friend request as its offer carries it.</summary>
+    private sealed record Invitation(Guid RequesterId, string RequesterName, Guid TargetId, DateTimeOffset ExpiresAt);
 }
