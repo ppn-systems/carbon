@@ -86,6 +86,30 @@ public sealed partial class WorldGameplaySceneInputTests
         ToolOverStatus,
         /// <summary>A build hammer in hand, the pointer on a skill slot.</summary>
         HammerOverSkillBar,
+        /// <summary>A blueprint with the ping key held.</summary>
+        PingHeldPlacing,
+        /// <summary>A hotbar slot with the ping key held.</summary>
+        PingHeldOverHotbar,
+        /// <summary>A blueprint, the pointer on a hotbar slot.</summary>
+        PlaceOverHotbar,
+        /// <summary>The demolish order, the pointer on a hotbar slot.</summary>
+        ToolOverHotbar,
+        /// <summary>The demolish order with a hammer in hand.</summary>
+        ToolWithHammer,
+        /// <summary>The demolish order, a trader under the cursor.</summary>
+        ToolOnTrader,
+        /// <summary>A hammer in hand, a monster under the cursor.</summary>
+        HammerOnMonster,
+        /// <summary>A hammer in hand, a trader under the cursor.</summary>
+        HammerOnTrader,
+        /// <summary>A kit in hand, a player under the cursor.</summary>
+        KitOnPlayer,
+        /// <summary>A kit in hand, an auctioneer under the cursor.</summary>
+        KitOnAuction,
+        /// <summary>The ping bound to the middle button, the pointer on the radar.</summary>
+        PingButtonOnRadar,
+        /// <summary>Creative mode, a wall under the radar.</summary>
+        CreativeOnRadar,
         /// <summary>The HUD hidden, the pointer where the hotbar was.</summary>
         HiddenHud,
         /// <summary>An auctioneer that answers.</summary>
@@ -215,6 +239,18 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.MonsterThenPlayer, "SetLockedTarget(41) TryTriggerPrimaryAction(cursor)", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.PlayerThenMonster, "targets=42", Strike, Demolish, "", Strike, StrikeAndDemolish },
         { PressOn.MonsterThenAuction, "SetLockedTarget(42) TryTriggerPrimaryAction(cursor)", Strike, Demolish, "", Strike, StrikeAndDemolish },
+        { PressOn.PingHeldPlacing, "TryPing(x,y,Go)", "", "tool=None", "", "", "tool=None" },
+        { PressOn.PingHeldOverHotbar, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "", Strike, "TryQuickMoveInventorySlot(0)" },
+        { PressOn.PlaceOverHotbar, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "", "", "TryQuickMoveInventorySlot(0)" },
+        { PressOn.ToolOverHotbar, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "", "", "TryQuickMoveInventorySlot(0)" },
+        { PressOn.ToolWithHammer, Demolish, "", "tool=None", "", "", "tool=None" },
+        { PressOn.ToolOnTrader, Demolish, "", "tool=None", "", "", "tool=None" },
+        { PressOn.HammerOnMonster, "SetLockedTarget(41) palette=True", Strike, "palette=True", "", Strike, "TryTriggerPrimaryAction(cursor) palette=True" },
+        { PressOn.HammerOnTrader, "TryOpen(41)", Strike, "palette=True", "", Strike, "TryTriggerPrimaryAction(cursor) palette=True" },
+        { PressOn.KitOnPlayer, "targets=41", "", Demolish, "", Strike, Demolish },
+        { PressOn.KitOnAuction, "TryOpen()", "", Demolish, "", Strike, Demolish },
+        { PressOn.PingButtonOnRadar, "map=True", Strike, Demolish, "TryPing(otherX,otherY,Go)", Strike, StrikeAndDemolish },
+        { PressOn.CreativeOnRadar, "map=True", Strike, Demolish, "TryPing(otherX,otherY,Go)", Strike, StrikeAndDemolish },
     };
 
     [Theory]
@@ -254,7 +290,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Auction.ClearReceivedCalls();
         _session.Parties.ClearReceivedCalls();
         Dictionary<string, string> before = this.ReadHud();
-        this.Act(by, at, state == PressOn.PingHeld);
+        this.Act(by, at, state is PressOn.PingHeld or PressOn.PingHeldPlacing or PressOn.PingHeldOverHotbar);
         return this.Read(at, before);
     }
 
@@ -455,6 +491,51 @@ public sealed partial class WorldGameplaySceneInputTests
                 _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
                 _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
                 return this.FindPoint(p => hud.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
+            case PressOn.PingHeldPlacing:
+                palette.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
+                palette.DrawMode = BuildDrawMode.SingleTile;
+                return s_ground;
+            case PressOn.PingHeldOverHotbar:
+                return this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+            case PressOn.PlaceOverHotbar:
+                palette.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
+                palette.IsOpen = false;
+                return this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+            case PressOn.ToolOverHotbar:
+                palette.SelectOrderTool(BuildToolMode.Demolish);
+                return this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+            case PressOn.ToolWithHammer:
+                _fake.Inventory[0] = new ItemSlot(219U, 1);
+                palette.SelectOrderTool(BuildToolMode.Demolish);
+                return s_ground;
+            case PressOn.ToolOnTrader:
+                palette.SelectOrderTool(BuildToolMode.Demolish);
+                _session.Trading.TryOpen(EntityId).Returns(true);
+                return this.Stand(NpcCapabilities.Trader, far: false);
+            case PressOn.HammerOnMonster:
+                _fake.Inventory[0] = new ItemSlot(219U, 1);
+                this.Remotes(Monster(EntityId, aim));
+                return s_ground;
+            case PressOn.HammerOnTrader:
+                _fake.Inventory[0] = new ItemSlot(219U, 1);
+                _session.Trading.TryOpen(EntityId).Returns(true);
+                return this.Stand(NpcCapabilities.Trader, far: false);
+            case PressOn.KitOnPlayer:
+                _fake.Inventory[0] = new ItemSlot(465U, 1);
+                this.Remotes(Other(EntityId, aim));
+                return s_ground;
+            case PressOn.KitOnAuction:
+                _fake.Inventory[0] = new ItemSlot(465U, 1);
+                _session.Auction.TryOpen().Returns(true);
+                return this.Stand(NpcCapabilities.Auction, far: false);
+            case PressOn.PingButtonOnRadar:
+                _ = _scene.Settings.Keys.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
+                return this.FindPoint(p => hud.MinimapPanel.TryHitTestMinimap(p, 1280));
+            case PressOn.CreativeOnRadar:
+                _session.IsLocalPlayerCreative.Returns(true);
+                Vector2 radar = this.FindPoint(p => hud.MinimapPanel.TryHitTestMinimap(p, 1280));
+                this.Wall(_camera.ScreenToWorld(in radar));
+                return radar;
             case PressOn.HiddenHud:
                 Vector2 slot = this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
                 this.Hud.IsVisible = false;
