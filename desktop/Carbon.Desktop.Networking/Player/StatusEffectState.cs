@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -58,45 +59,10 @@ internal sealed class StatusEffectState
     }
 
     /// <summary>Gets the factor the effects put on movement speed; 0 while stunned or rooted.</summary>
-    public float MoveScale()
-    {
-        LocalStatusEffect[] effects = _effects;
-        StatusEffectCatalog definitions = _definitions;
-        float scale = 1f;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (!definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
-            {
-                continue;
-            }
-
-            if (def.Stun || def.Root)
-            {
-                return 0f;
-            }
-
-            scale *= def.MoveSpeedMultiplierAt(effects[i].Level);
-        }
-
-        return scale;
-    }
+    public float MoveScale() => this.Fold().MoveSpeed;
 
     /// <summary>Gets the factor the effects put on stamina recovery.</summary>
-    public float StaminaRegenMultiplier()
-    {
-        LocalStatusEffect[] effects = _effects;
-        StatusEffectCatalog definitions = _definitions;
-        float scale = 1f;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
-            {
-                scale *= def.StaminaRegenMultiplierAt(effects[i].Level);
-            }
-        }
-
-        return scale;
-    }
+    public float StaminaRegenMultiplier() => this.Fold().StaminaRegen;
 
     /// <summary>Gets whether <paramref name="effects"/> throw the rider.</summary>
     public bool HasUnsaddled(LocalStatusEffect[] effects)
@@ -112,5 +78,22 @@ internal sealed class StatusEffectState
         }
 
         return false;
+    }
+
+    // The server's rules over the definitions at the levels it sent.
+    private StatusFold Fold()
+    {
+        LocalStatusEffect[] effects = _effects;
+        StatusEffectCatalog definitions = _definitions;
+        StatusFold fold = StatusFold.Empty;
+        for (int i = 0; i < effects.Length; i++)
+        {
+            if (definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
+            {
+                fold.Add(def.ControlMaskAt(effects[i].Level), def.ModifiersAt(effects[i].Level));
+            }
+        }
+
+        return fold;
     }
 }

@@ -39,7 +39,7 @@ public sealed class CreatureAiBody : IAiBody
     {
         ArgumentNullException.ThrowIfNull(entities);
         return entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(actor, out StatusEffectBuffer? statuses) &&
-            (statuses.ActiveControlMask & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) != 0;
+            StatusFold.HoldsStill(statuses.ActiveControlMask);
     }
 
     /// <inheritdoc/>

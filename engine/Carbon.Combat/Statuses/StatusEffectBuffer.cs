@@ -69,94 +69,23 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         }
     }
 
-    /// <summary>
-    /// Gets the movement speed scale: 0 while stunned or rooted, otherwise the product of every active
-    /// <see cref="StatusModifiers.MoveSpeed"/>.
-    /// </summary>
-    public float MoveSpeedScale
-    {
-        get
-        {
-            float scale = 1f;
-            for (int i = 0; i < _count; i++)
-            {
-                if ((_effects[i].Values.ControlMask & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) != 0)
-                {
-                    return 0f;
-                }
-
-                scale *= _effects[i].Values.Modifiers.MoveSpeed;
-            }
-
-            return scale;
-        }
-    }
+    /// <summary>Gets the movement speed scale: 0 while stunned or rooted.</summary>
+    public float MoveSpeedScale => this.Fold().MoveSpeed;
 
     /// <summary>Gets whether any active effect stuns.</summary>
     public bool IsStunned => (this.ActiveControlMask & CrowdControlMask.Stunned) != 0;
 
-    /// <summary>Gets the product of every active <see cref="StatusModifiers.HealthRegen"/>.</summary>
-    public float HealthRegenMultiplier
-    {
-        get
-        {
-            float scale = 1f;
-            for (int i = 0; i < _count; i++)
-            {
-                scale *= _effects[i].Values.Modifiers.HealthRegen;
-            }
+    /// <summary>Gets the out-of-combat health regeneration multiplier.</summary>
+    public float HealthRegenMultiplier => this.Fold().HealthRegen;
 
-            return scale;
-        }
-    }
+    /// <summary>Gets the stamina regeneration multiplier.</summary>
+    public float StaminaRegenMultiplier => this.Fold().StaminaRegen;
 
-    /// <summary>Gets the product of every active <see cref="StatusModifiers.StaminaRegen"/>.</summary>
-    public float StaminaRegenMultiplier
-    {
-        get
-        {
-            float scale = 1f;
-            for (int i = 0; i < _count; i++)
-            {
-                scale *= _effects[i].Values.Modifiers.StaminaRegen;
-            }
+    /// <summary>Gets the multiplier on damage the owner deals (weakness).</summary>
+    public float DamageDealtMultiplier => this.Fold().DamageDealt;
 
-            return scale;
-        }
-    }
-
-    /// <summary>Gets the product of every active <see cref="StatusModifiers.DamageDealt"/> (weakness).</summary>
-    public float DamageDealtMultiplier
-    {
-        get
-        {
-            float scale = 1f;
-            for (int i = 0; i < _count; i++)
-            {
-                scale *= _effects[i].Values.Modifiers.DamageDealt;
-            }
-
-            return scale;
-        }
-    }
-
-    /// <summary>
-    /// Gets the product of every active <see cref="StatusModifiers.ViewRadius"/> (blindness), never below
-    /// <see cref="Config.StatusEffectDefinition.MinViewRadiusMultiplier"/>.
-    /// </summary>
-    public float ViewRadiusMultiplier
-    {
-        get
-        {
-            float scale = 1f;
-            for (int i = 0; i < _count; i++)
-            {
-                scale *= _effects[i].Values.Modifiers.ViewRadius;
-            }
-
-            return MathF.Max(Config.StatusEffectDefinition.MinViewRadiusMultiplier, scale);
-        }
-    }
+    /// <summary>Gets the multiplier on the owner's view radius (blindness).</summary>
+    public float ViewRadiusMultiplier => this.Fold().ViewRadius;
 
     /// <summary>
     /// Gets a read-only span over active status effects.
@@ -171,7 +100,6 @@ public sealed class StatusEffectBuffer : IReusableAttachment
     /// <returns><see langword="true"/> when the buffer changed; <see langword="false"/> when a weaker effect was ignored.</returns>
     public bool ApplyOrRefresh(in ActiveStatusEffect effect)
     {
-        byte maxStacks = Math.Max((byte)1, effect.MaxStacks);
         for (int i = 0; i < _count; i++)
         {
             if (_effects[i].EffectId != effect.EffectId)
@@ -179,63 +107,12 @@ public sealed class StatusEffectBuffer : IReusableAttachment
                 continue;
             }
 
-            ActiveStatusEffect current = _effects[i];
-            ActiveStatusEffect merged;
-            byte level = effect.Values.Level;
-            byte currentLevel = current.Values.Level;
-            switch (effect.Stacking)
+            if (!StatusMergeRule.TryMerge(in _effects[i], in effect, out ActiveStatusEffect merged))
             {
-                case StatusStacking.Refresh:
-                    // ADR-036 D3: the same or a higher level refreshes (and upgrades); a lower one never cuts a higher one short.
-                    if (level < currentLevel)
-                    {
-                        return false;
-                    }
-
-                    merged = WithPulseCountdown(effect with { Stacks = 1, MaxStacks = maxStacks }, current.Time.TicksUntilNextPulse);
-                    break;
-                case StatusStacking.Strongest:
-                    if (level > currentLevel || (level == currentLevel && effect.Values.Strength > current.Values.Strength))
-                    {
-                        merged = WithPulseCountdown(effect with { Stacks = 1, MaxStacks = maxStacks }, current.Time.TicksUntilNextPulse);
-                    }
-                    else if (level == currentLevel && effect.Values.Strength == current.Values.Strength &&
-                        effect.Time.RemainingTicks > current.Time.RemainingTicks)
-                    {
-                        merged = current with
-                        {
-                            Time = current.Time with { RemainingTicks = effect.Time.RemainingTicks, DurationTicks = effect.Time.DurationTicks },
-                        };
-                    }
-                    else
-                    {
-                        return false;
-                    }
-
-                    break;
-                case StatusStacking.Stack:
-                default:
-                    // ADR-036 D3: every application adds a stack; the entry keeps the higher level and that level's values,
-                    // so a weaker source never downgrades a stronger one and an upgrade never drops stacks.
-                    byte nextStacks = (byte)Math.Min(maxStacks, current.Stacks + Math.Max((byte)1, effect.Stacks));
-                    uint remaining = Math.Max(current.Time.RemainingTicks, effect.Time.RemainingTicks);
-                    ActiveStatusEffect winner = level >= currentLevel ? effect : current;
-                    merged = current with
-                    {
-                        Values = winner.Values,
-                        Origin = winner.Origin,
-                        Time = current.Time with
-                        {
-                            RemainingTicks = remaining,
-                            DurationTicks = Math.Max(remaining, Math.Max(effect.Time.DurationTicks, current.Time.DurationTicks)),
-                        },
-                        Stacks = nextStacks,
-                        MaxStacks = maxStacks,
-                    };
-                    break;
+                return false;
             }
 
-            _effects[i] = merged;
+            _effects[i] = Started(in merged);
             this.Version++;
             return true;
         }
@@ -245,8 +122,9 @@ public sealed class StatusEffectBuffer : IReusableAttachment
             Array.Resize(ref _effects, _effects.Length * 2);
         }
 
-        byte initialStacks = Math.Clamp(effect.Stacks, (byte)1, maxStacks);
-        _effects[_count++] = WithPulseCountdown(effect with { Stacks = initialStacks, MaxStacks = maxStacks }, 0);
+        byte maxStacks = Math.Max((byte)1, effect.MaxStacks);
+        byte stacks = Math.Clamp(effect.Stacks, (byte)1, maxStacks);
+        _effects[_count++] = Started(effect with { Stacks = stacks, MaxStacks = maxStacks });
         this.Version++;
         return true;
     }
@@ -416,14 +294,24 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         Array.Clear(_effects);
     }
 
-    private static ActiveStatusEffect WithPulseCountdown(in ActiveStatusEffect effect, uint runningCountdown)
+    // An entry that has no countdown or full duration yet takes the ones it starts with.
+    private static ActiveStatusEffect Started(in ActiveStatusEffect effect)
     {
         StatusTimer time = effect.Time;
-        uint countdown = time.TicksUntilNextPulse != 0 ? time.TicksUntilNextPulse
-            : runningCountdown != 0 ? runningCountdown
-            : effect.Values.Pulse.IntervalTicks;
+        uint countdown = time.TicksUntilNextPulse != 0 ? time.TicksUntilNextPulse : effect.Values.Pulse.IntervalTicks;
         uint duration = time.DurationTicks != 0 ? time.DurationTicks : time.RemainingTicks;
         return effect with { Time = time with { TicksUntilNextPulse = countdown, DurationTicks = duration } };
+    }
+
+    private StatusFold Fold()
+    {
+        StatusFold fold = StatusFold.Empty;
+        for (int i = 0; i < _count; i++)
+        {
+            fold.Add(_effects[i].Values.ControlMask, _effects[i].Values.Modifiers);
+        }
+
+        return fold;
     }
 
     private void RemoveAt(int index)

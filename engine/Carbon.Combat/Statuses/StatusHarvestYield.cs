@@ -17,16 +17,16 @@ public static class StatusHarvestYield
         ArgumentNullException.ThrowIfNull(buffer);
         ArgumentNullException.ThrowIfNull(catalog);
 
-        float scale = 1f;
+        StatusFold fold = StatusFold.Empty;
         ReadOnlySpan<ActiveStatusEffect> effects = buffer.ActiveEffects;
         for (int i = 0; i < effects.Length; i++)
         {
             if (catalog.TryGet(effects[i].EffectId, out StatusEffectDefinition definition))
             {
-                scale *= definition.HarvestYieldMultiplier;
+                fold.AddHarvestYield(definition.HarvestYieldMultiplier);
             }
         }
 
-        return scale;
+        return fold.HarvestYield;
     }
 }
