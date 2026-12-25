@@ -46,15 +46,19 @@ public sealed class PetRoster
     public void AddMiss(ushort species) => _misses[species] = (byte)Math.Min(byte.MaxValue, this.MissesOf(species) + 1);
 
     /// <summary>Adds a newly tamed pet and forgets the species' failures; false when the stable is full.</summary>
-    public bool TryAdd(ushort species)
+    public bool TryAdd(ushort species) => this.TryAdd(new PetRecord(species));
+
+    /// <summary>Adds <paramref name="pet"/> and forgets its species' failures; false when the stable is full.</summary>
+    public bool TryAdd(PetRecord pet)
     {
+        ArgumentNullException.ThrowIfNull(pet);
         if (_pets.Count >= Capacity)
         {
             return false;
         }
 
-        _pets.Add(new PetRecord { Species = species });
-        _ = _misses.Remove(species);
+        _pets.Add(pet);
+        _ = _misses.Remove(pet.Species);
         return true;
     }
 
@@ -136,15 +140,13 @@ public sealed class PetRoster
         {
             float fullness = BinaryPrimitives.ReadSingleLittleEndian(at[7..]);
             float health = BinaryPrimitives.ReadSingleLittleEndian(at[11..]);
-            roster._pets.Add(new PetRecord
-            {
-                Species = BinaryPrimitives.ReadUInt16LittleEndian(at),
-                Level = Math.Max((byte)1, at[2]),
-                Experience = BinaryPrimitives.ReadUInt32LittleEndian(at[3..]),
-                Fullness = float.IsFinite(fullness) ? Math.Clamp(fullness, 0f, 100f) : 0f,
-                Health = float.IsFinite(health) ? Math.Clamp(health, 0f, 1f) : 1f,
-                KnockedOutUntilMs = BinaryPrimitives.ReadInt64LittleEndian(at[15..]),
-            });
+            roster._pets.Add(new PetRecord(
+                BinaryPrimitives.ReadUInt16LittleEndian(at),
+                level: Math.Max((byte)1, at[2]),
+                experience: BinaryPrimitives.ReadUInt32LittleEndian(at[3..]),
+                fullness: float.IsFinite(fullness) ? Math.Clamp(fullness, 0f, PetRecord.MaxFullness) : 0f,
+                health: float.IsFinite(health) ? Math.Clamp(health, 0f, 1f) : 1f,
+                knockedOutUntilMs: BinaryPrimitives.ReadInt64LittleEndian(at[15..])));
             at = at[PetBytes..];
         }
 
