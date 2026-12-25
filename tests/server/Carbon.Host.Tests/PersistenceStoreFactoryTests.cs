@@ -26,7 +26,7 @@ public sealed class PersistenceStoreFactoryTests
             stores.Schema.Should().BeOfType<SqliteSchema>();
             stores.ChunkDeltas.Should().BeOfType<SqlChunkDeltaStore>();
             stores.TraderStocks.Should().BeOfType<SqlTraderStockStore>();
-            stores.BuildPermissions.Should().BeOfType<SqliteBuildPermissionStore>();
+            stores.BuildPermissions.Should().BeOfType<SqlBuildPermissionStore>();
             stores.GameplaySecrets.Should().BeOfType<SqliteGameplaySecretStore>();
 
             await stores.Schema.EnsureAsync().ConfigureAwait(true);
@@ -61,7 +61,7 @@ public sealed class PersistenceStoreFactoryTests
         stores.Schema.Should().BeOfType<PostgresSchema>();
         stores.ChunkDeltas.Should().BeOfType<SqlChunkDeltaStore>();
         stores.TraderStocks.Should().BeOfType<SqlTraderStockStore>();
-        stores.BuildPermissions.Should().BeOfType<PostgresBuildPermissionStore>();
+        stores.BuildPermissions.Should().BeOfType<SqlBuildPermissionStore>();
         stores.GameplaySecrets.Should().BeOfType<PostgresGameplaySecretStore>();
     }
 

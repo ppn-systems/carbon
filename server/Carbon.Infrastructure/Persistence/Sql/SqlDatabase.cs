@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -52,6 +53,20 @@ public abstract class SqlDatabase
     /// <param name="ordinal">The column.</param>
     /// <returns>The timestamp.</returns>
     public abstract DateTimeOffset ReadTime(DbDataReader reader, int ordinal);
+
+    /// <summary>Runs one statement on a connection of its own.</summary>
+    /// <param name="sql">The statement.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <param name="parameters">Its parameters.</param>
+    /// <returns>The rows it changed.</returns>
+    public async Task<int> ExecuteAsync(string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
+    {
+        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
 
     /// <summary>Updates character rows inside an open transaction, as the character store writes them.</summary>
     /// <param name="conn">Open connection.</param>
