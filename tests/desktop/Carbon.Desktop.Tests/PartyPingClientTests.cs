@@ -166,7 +166,7 @@ public sealed class PartyPingClientTests : IDisposable
             _session, _hud, _state, new InventoryInputController(_session), new DesktopOptions(), null!, static _ => { }, static _ => { });
         DesktopInputFrame click = Frame(onTerrain) with { MiddleClickPressed = true, PingKind = PartyPingKind.Danger };
 
-        router.HandleWorldMapModalInput(in click, Width, Height, 0.016f);
+        router.HandleWorldMapModalInput(in click, Width, Height);
 
         _sent.Received(1).TryPing(x, y, PartyPingKind.Danger);
     }

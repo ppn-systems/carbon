@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.Permissions;
 using Carbon.Host.Identity;
 using Carbon.Host.Tests.Fakes;
@@ -41,7 +42,7 @@ public sealed class OwnerAccountProvisionerTests : IDisposable
             password.Length.Should().BeGreaterThanOrEqualTo(24);
             AccountRecord account = (await _accounts.FindByUsernameAsync(name.ToUpperInvariant()).ConfigureAwait(true))!;
             account.Username.Should().Be(name);
-            _hasher.Verify(password, account.PasswordHash, account.PasswordSalt).Should().BeTrue();
+            _hasher.Verify(password, account.PasswordVerifier).Should().Be(PasswordCheck.Right);
             _log.Lines.Should().NotContain(line => line.Contains(password, StringComparison.Ordinal));
             _log.Lines.Should().Contain(line => line.Contains(path, StringComparison.Ordinal));
             if (!OperatingSystem.IsWindows())
@@ -57,7 +58,7 @@ public sealed class OwnerAccountProvisionerTests : IDisposable
     [Fact]
     public async Task OwnerWithAnAccount_StaysAsItIsAndIsStillListed()
     {
-        AccountRecord existing = new(Guid.NewGuid(), "Boss", "BOSS", default, [1], DateTimeOffset.UnixEpoch, false);
+        AccountRecord existing = new(Guid.NewGuid(), "Boss", "BOSS", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false);
         _ = await _accounts.TryCreateAsync(existing).ConfigureAwait(true);
 
         // The file of the first start: the next start must not take it away.

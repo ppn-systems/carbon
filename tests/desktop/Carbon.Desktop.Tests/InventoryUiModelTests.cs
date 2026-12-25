@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Hud.ItemCells;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
@@ -112,28 +114,27 @@ public sealed class InventoryUiModelTests
     [Fact]
     public void ItemTooltip_EnhancedSword_ShowsRarityStatsDurabilityAndValue()
     {
-        List<ItemTooltipLine> lines = [];
+        List<UiTextLine> lines = [];
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1, 0, 150f, UpgradeLevel: 3);
 
-        ItemTooltipBuilder.Build(s_items, in sword, 2, 99, lines);
+        CardText.Build(s_items, in sword, 2, lines);
 
         lines[0].Text.Should().Be("Iron Sword +3");
         lines[0].Color.Should().Be(RarityPalette.Uncommon, "the title takes the rarity colour");
-        lines[1].Text.Should().StartWith("Uncommon Weapon");
+        lines[1].Text.Should().StartWith("Uncommon, Weapon");
         float damage = 34f * ItemEnhancementPolicy.GetStatMultiplier(s_items.Rules, 3);
-        lines.Select(l => l.Text).Should().Contain(t => t.StartsWith($"Damage {System.Math.Round(damage)}", System.StringComparison.Ordinal));
-        lines.Select(l => l.Text).Should().Contain(t => t.StartsWith("Enhanced +3", System.StringComparison.Ordinal));
-        lines.Select(l => l.Text).Should().Contain(t => t.StartsWith("Durability 150 /", System.StringComparison.Ordinal));
+        lines.Select(l => l.Text).Should().Contain(t => t.StartsWith($"Damage  {System.Math.Round(damage)}", System.StringComparison.Ordinal));
+        lines.Select(l => l.Text).Should().Contain(t => t.StartsWith("Durability  150 /", System.StringComparison.Ordinal));
         lines.Select(l => l.Text).Should().Contain(t => t.StartsWith("Value ", System.StringComparison.Ordinal));
     }
 
     [Fact]
     public void ItemTooltip_MaterialWithoutOwnHint_DoesNotFallbackToEmptyHandHint()
     {
-        List<ItemTooltipLine> lines = [];
+        List<UiTextLine> lines = [];
         ItemSlot logs = new(StarterGameCatalog.WoodLog, 10);
 
-        ItemTooltipBuilder.Build(s_items, in logs, 9, 99, lines);
+        CardText.Build(s_items, in logs, 9, lines);
 
         lines.Select(l => l.Text).Should().NotContain(t => t.Contains("Empty Hand", System.StringComparison.OrdinalIgnoreCase));
     }
@@ -141,11 +142,11 @@ public sealed class InventoryUiModelTests
     [Fact]
     public void ItemTooltip_MaterialWithoutConfigActionHint_ShowsItsLocalizedHint()
     {
-        List<ItemTooltipLine> lines = [];
+        List<UiTextLine> lines = [];
         ItemSlot leather = new(s_items.Rules.ItemCatalog.ResolveId("leather"), 3);
         string hint = GameText.ItemHint("leather", string.Empty);
 
-        ItemTooltipBuilder.Build(s_items, in leather, 9, 99, lines);
+        CardText.Build(s_items, in leather, 9, lines);
 
         hint.Should().NotBeEmpty("leather has an item.leather.hint");
         lines.Select(l => l.Text).Should().Contain(hint, "the localized hint shows even when items.json has no actionHint");
@@ -154,12 +155,12 @@ public sealed class InventoryUiModelTests
     [Fact]
     public void ItemTooltip_StackAndEquippedArmor_ShowStackValueAndEquippedTag()
     {
-        List<ItemTooltipLine> lines = [];
-        ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.WoodLog, 12), 9, 99, lines);
+        List<UiTextLine> lines = [];
+        CardText.Build(s_items, new ItemSlot(StarterGameCatalog.WoodLog, 12), 9, lines);
         lines.Select(l => l.Text).Should().Contain(t => t.Contains("for 12", System.StringComparison.Ordinal), "a stack shows its total value");
 
-        ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, 120f), PlayerInventoryLayout.ChestSlot, 99, lines);
-        lines[1].Text.Should().EndWith("(equipped)");
+        CardText.Build(s_items, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, 120f), PlayerInventoryLayout.ChestSlot, lines);
+        lines[1].Text.Should().EndWith("worn");
     }
 
     [Theory]
@@ -169,32 +170,36 @@ public sealed class InventoryUiModelTests
     public void ItemTooltip_DurabilityLine_TurnsYellowAtTheLowShareAndRedAtTheCriticalShare(float durability, bool yellow, bool red)
     {
         // Leather tunic: 150 max; repair.json → durabilityWarning: low 25 % (37.5), critical 10 % (15) (ADR-035).
-        List<ItemTooltipLine> lines = [];
-        ItemTooltipBuilder.Build(s_items, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, durability), 9, 99, lines);
+        List<UiTextLine> lines = [];
+        CardText.Build(s_items, new ItemSlot(StarterGameCatalog.LeatherTunic, 1, 0, durability), 9, lines);
 
-        ItemTooltipLine line = lines.Single(l => l.Text.StartsWith("Durability", System.StringComparison.Ordinal));
+        UiTextLine line = lines.Single(l => l.Text.StartsWith("Durability", System.StringComparison.Ordinal));
         (line.Color == UiPalette.DurabilityLowFill).Should().Be(yellow);
         (line.Color == UiPalette.HpFill).Should().Be(red);
     }
 
     [Fact]
-    public void ItemTooltipBuilder_SameSlotAndItem_DoesNotRebuild()
+    public void ItemCard_SameSlotAndItem_IsNotFilledAgain()
     {
-        ItemTooltipBuilder builder = new();
+        ItemCard card = new();
         ItemSlot logs = new(StarterGameCatalog.WoodLog, 12);
+        card.Fill(s_items, null, in logs, 9, default, -1);
+        int first = card.Content.Version;
 
-        builder.Update(s_items, 9, in logs, 99).Should().BeTrue();
-        builder.Update(s_items, 9, in logs, 99).Should().BeFalse("hovering the same stack reuses the cached lines");
-        builder.Update(s_items, 9, logs with { Quantity = 13 }, 99).Should().BeTrue();
+        card.Fill(s_items, null, in logs, 9, default, -1);
+        card.Content.Version.Should().Be(first, "hovering the same stack reuses the card");
+
+        card.Fill(s_items, null, logs with { Quantity = 13 }, 9, default, -1);
+        card.Content.Version.Should().NotBe(first);
     }
 
     [Fact]
-    public void ItemTooltipBuilder_Gear_DoesNotShowRequiresLevel()
+    public void ItemCard_Gear_DoesNotShowRequiresLevel()
     {
-        List<ItemTooltipLine> lines = [];
+        List<UiTextLine> lines = [];
         ItemSlot helmet = new(s_items.Rules.ItemCatalog.ResolveId("iron_helmet"), 1, 0UL, 220f);
 
-        ItemTooltipBuilder.Build(s_items, in helmet, 9, 1, lines);
+        CardText.Build(s_items, in helmet, 9, lines);
 
         lines.Should().NotContain(l => l.Text.Contains("Requires Level", System.StringComparison.Ordinal));
     }
@@ -213,7 +218,7 @@ public sealed class InventoryUiModelTests
     [InlineData(1024, 600)]
     public void InventoryLayout_AllSlotsDollSummaryAndDetailsButton_FitThePanelWithoutOverlapping(int width, int height)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(width, height);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(width, height, showCreativeCatalog: false);
         RectangleF panel = new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
         List<RectangleF> rects = [];
         for (int i = 0; i < PlayerInventoryLayout.TotalCapacity; i++)
@@ -225,8 +230,10 @@ public sealed class InventoryUiModelTests
         RectangleF chest = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.ChestSlot);
         RectangleF ring1 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory1Slot);
         RectangleF ring2 = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.Accessory2Slot);
-        ring1.Y.Should().Be(head.Y, "first ring slot aligns flush to the top with the helmet slot");
-        ring2.Y.Should().Be(chest.Y, "second ring slot aligns directly beneath the first with the chest slot");
+        RectangleF feet = InventoryModalWidget.GetSlotRectForTesting(in layout, PlayerInventoryLayout.FeetSlot);
+        feet.Y.Should().Be(head.Y, "the fourth column starts level with the helmet");
+        ring1.Y.Should().Be(chest.Y, "the boots stand on top of the fourth column, the first ring beside the chest");
+        ring2.Y.Should().BeGreaterThan(ring1.Y);
 
         rects.Add(InventoryModalLayout.GetPaperDollRect(in layout));
         RectangleF summary = InventoryModalLayout.GetSummaryCardRect(in layout);
@@ -247,9 +254,5 @@ public sealed class InventoryUiModelTests
                 overlaps.Should().BeFalse($"rects {i} and {j} must not overlap");
             }
         }
-
-        RectangleF confirm = InventoryModalWidget.GetDialogButtonRectForTesting(in layout, InventoryDialogButton.Confirm);
-        RectangleF cancel = InventoryModalWidget.GetDialogButtonRectForTesting(in layout, InventoryDialogButton.Cancel);
-        (confirm.Right <= cancel.X).Should().BeTrue("the dialog buttons sit side by side");
     }
 }

@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -43,7 +44,7 @@ internal sealed class CodexAtlasPage
             RectangleF cell = layout.GetBiomeCellRect(i);
             bool selected = state.SelectedBiomeIndex == i;
             bool hover = mouse.HasValue && cell.Contains(mouse.Value);
-            UiSurface.DrawSlot(spriteBatch, skin, in cell, empty: false, hover, selected ? UiPalette.Ember : default);
+            UiRow.Draw(spriteBatch, skin, in cell, hover, selected);
         }
     }
 
@@ -125,7 +126,7 @@ internal sealed class CodexAtlasPage
 
         if (tip is not null)
         {
-            TwoLineText.DrawTip(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
+            TextTip.Draw(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
         }
     }
 

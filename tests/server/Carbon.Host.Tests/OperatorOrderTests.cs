@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
@@ -68,7 +69,7 @@ public sealed class OperatorOrderTests
     public async Task Ban_WhenTheFlagCannotBeWritten_StillExpelsAndDoesNotCallItABan()
     {
         IAccountStore accounts = Substitute.For<IAccountStore>();
-        AccountRecord mallory = new(Guid.NewGuid(), "Mallory", "MALLORY", default, [1], DateTimeOffset.UnixEpoch, false);
+        AccountRecord mallory = new(Guid.NewGuid(), "Mallory", "MALLORY", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false);
         accounts.FindByUsernameAsync("MALLORY", Arg.Any<CancellationToken>()).Returns(mallory);
         accounts.SetBannedAsync(default, default, default).ThrowsAsyncForAnyArgs(new IOException("disk full"));
         IRememberTokenStore tokens = Substitute.For<IRememberTokenStore>();

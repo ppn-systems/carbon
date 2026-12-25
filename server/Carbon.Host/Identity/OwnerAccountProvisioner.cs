@@ -9,7 +9,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.Permissions;
 using Microsoft.Extensions.Logging;
-using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Host.Identity;
 
@@ -58,11 +57,11 @@ internal sealed class OwnerAccountProvisioner(
         }
 
         string password = RandomNumberGenerator.GetString(Alphabet, PasswordLength);
-        hasher.HashPassword(password, out Bytes32 hash, out byte[] salt);
+        PasswordVerifier verifier = hasher.Hash(password);
 
         // The file first: an account whose password nobody has would keep the owner out for good.
         string path = file.Write(name, password);
-        AccountRecord account = new(Guid.NewGuid(), name, normalized, hash, salt, time.GetUtcNow(), IsBanned: false);
+        AccountRecord account = new(Guid.NewGuid(), name, normalized, verifier, time.GetUtcNow(), IsBanned: false);
         if (!await accounts.TryCreateAsync(account, ct).ConfigureAwait(false))
         {
             file.Delete(name);

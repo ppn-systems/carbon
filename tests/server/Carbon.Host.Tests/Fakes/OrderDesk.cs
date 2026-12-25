@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
@@ -103,7 +104,7 @@ internal sealed class OrderDesk
     /// <summary>Stores an account that is not signed in.</summary>
     public async Task<AccountRecord> AccountAsync(string name, string role = "player", bool banned = false)
     {
-        AccountRecord record = new(Guid.NewGuid(), name, name.ToUpperInvariant(), default, [1], DateTimeOffset.UnixEpoch, banned, role);
+        AccountRecord record = new(Guid.NewGuid(), name, name.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, banned, role);
         _ = await _accounts.TryCreateAsync(record).ConfigureAwait(false);
         return record;
     }

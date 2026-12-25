@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
@@ -38,7 +39,7 @@ public sealed class PrivilegeEndsWithRoleTests
         RoleCommandAuthorization authorization = new(roles);
         ConnectionRoleTracker tracker = new(authorization);
         InMemoryAccountStore accounts = new();
-        AccountRecord account = new(Guid.NewGuid(), "Tester", "TESTER", default, [1], DateTimeOffset.UnixEpoch, false, "gm");
+        AccountRecord account = new(Guid.NewGuid(), "Tester", "TESTER", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false, "gm");
         _ = await accounts.TryCreateAsync(account).ConfigureAwait(true);
         _ = tracker.RegisterSession(connection, account.Id, account.Username, account.RoleId);
         ChatService chat = new(new ChatRules(), world.OutboundSink, world, null, () => world.CurrentTick);

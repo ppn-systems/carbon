@@ -294,6 +294,13 @@ public sealed partial class IdentityHandlers
             }
         }
 
+        // The connection may have closed while the row was read: its clean-up has then run and found nobody.
+        if (enter.Status == OpStatus.Ok && _transports.IsStreamClosed(connectionId))
+        {
+            _ = _world.LeaveWorld(connectionId);
+            return;
+        }
+
         await SendEnterWorldAsync(sender, enter, ct).ConfigureAwait(false);
         if (enter.Status == OpStatus.Ok)
         {

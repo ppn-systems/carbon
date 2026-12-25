@@ -179,14 +179,14 @@ internal static class Startup
         manager.ReloadAll();
     }
 
-    /// <summary>Says in the file what the package's own comment does not: what a change of the count costs.</summary>
+    /// <summary>Says in the file what the package's own comment does not: what a change of the count does (ADR-131).</summary>
     private static void WarnAboutPasswordHashing(string filePath)
     {
         List<string> lines = [.. File.ReadAllLines(filePath)];
         int header = lines.FindIndex(static line => line.AsSpan().Trim().SequenceEqual("[Security]"));
         if (header >= 0)
         {
-            lines.Insert(header + 1, "; Do not change Pbkdf2Iterations once accounts exist: the count is not stored with a password, so no account could sign in.");
+            lines.Insert(header + 1, "; Pbkdf2Iterations may be raised at any time: each password carries its own count and is hashed again at its next right sign-in. Lowering it changes nothing stored.");
             File.WriteAllLines(filePath, lines);
         }
     }

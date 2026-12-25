@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
@@ -14,7 +15,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -316,7 +316,7 @@ public sealed class FeatureStoreRoundTripTests
     private static async Task<CharacterRecord> CharacterAsync(PersistenceStores stores, string name)
     {
         AccountRecord account = new(
-            Guid.NewGuid(), name, name.ToUpperInvariant(), Bytes32.Zero, [1], s_time, IsBanned: false);
+            Guid.NewGuid(), name, name.ToUpperInvariant(), new PasswordVerifier(string.Empty), s_time, IsBanned: false);
         (await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord character = new(Guid.NewGuid(), account.Id, name, 100UL, TestLooks.Human, 0f, 0f, 1f, 1f, 0, [], s_time);
         (await stores.Characters.TryCreateAsync(character).ConfigureAwait(true)).Should().BeTrue();

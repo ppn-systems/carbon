@@ -39,15 +39,16 @@ public static class HudPlate
         skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom, bounds.Width, ShadowOffset), s_shadow.WithAlphaFactor(opacity));
         skin.DrawFill(spriteBatch, in bounds, UiPalette.PlateGlass.WithAlphaFactor(opacity));
         skin.DrawOutline(spriteBatch, in bounds, UiPalette.Hairline.WithAlphaFactor(opacity));
-        skin.DrawFill(spriteBatch, new RectangleF(bounds.X + 1f, bounds.Y + 1f, bounds.Width - 2f, 1f), s_topLight.WithAlphaFactor(opacity));
+        skin.DrawEdge(
+            spriteBatch, new RectangleF(bounds.X + 1f, bounds.Y + 1f, bounds.Width - 2f, bounds.Height - 2f), UiSide.Top, 1f, s_topLight.WithAlphaFactor(opacity));
         if (accent.A > 0)
         {
-            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, bounds.Width, AccentHeight), accent.WithAlphaFactor(opacity));
+            skin.DrawEdge(spriteBatch, in bounds, UiSide.Top, AccentHeight, accent.WithAlphaFactor(opacity));
         }
 
         if (edge.A > 0)
         {
-            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, EdgeWidth, bounds.Height), edge.WithAlphaFactor(opacity));
+            skin.DrawEdge(spriteBatch, in bounds, UiSide.Left, EdgeWidth, edge.WithAlphaFactor(opacity));
         }
     }
 }

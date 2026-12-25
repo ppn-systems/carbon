@@ -311,7 +311,7 @@ public static class Program
             () => world.DefaultWorld.Progression,
             stores.RememberTokens,
             () => world.DefaultWorld.Races, singleplayerAuth,
-            options.MaxRegistrationsPerAddress, signInAttempts, hashGate)
+            options.MaxRegistrationsPerAddress, signInAttempts, hashGate, logger)
         {
             Doors = doors,
             DebugKit = new DebugStarterKit
