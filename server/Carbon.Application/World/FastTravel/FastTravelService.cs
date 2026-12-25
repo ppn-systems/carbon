@@ -3,12 +3,15 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -24,9 +27,9 @@ namespace Carbon.Application.World.FastTravel;
 /// </summary>
 internal sealed class FastTravelService
 {
-    private List<ulong> _pendingHomeRecalls = [];
-    private List<ulong> _dispatchHomeRecalls = [];
-    private Func<ulong, System.Threading.Tasks.Task>? _onHomeRecallRequested;
+    private List<PendingRecall> _pendingHomeRecalls = [];
+    private List<PendingRecall> _dispatchHomeRecalls = [];
+    private Func<ulong, System.Threading.Tasks.Task<WorldTransferOutcome>>? _onHomeRecallRequested;
 
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
@@ -36,6 +39,8 @@ internal sealed class FastTravelService
     private readonly float _frequency;
     private readonly ChatProfanityMask? _nameMask;
     private readonly Action<int, int> _markChunkDirty;
+    private readonly TravelRules _travel;
+    private readonly Action<PendingRecall> _returnScrollLocked;
     private readonly ILogger _logger;
 
     public FastTravelService(
@@ -47,11 +52,15 @@ internal sealed class FastTravelService
         float frequency,
         ChatProfanityMask? nameMask,
         Action<int, int> markChunkDirty,
+        TravelRules travel,
+        Action<PendingRecall> returnScrollLocked,
         ILogger logger)
     {
         _frequency = frequency;
         _nameMask = nameMask;
         _markChunkDirty = markChunkDirty;
+        _travel = travel;
+        _returnScrollLocked = returnScrollLocked;
         _gate = gate;
         _players = players;
         _simulation = simulation;
@@ -60,7 +69,7 @@ internal sealed class FastTravelService
         _logger = logger;
     }
 
-    public void SetHomeRecallCallback(Func<ulong, System.Threading.Tasks.Task> callback) =>
+    public void SetHomeRecallCallback(Func<ulong, System.Threading.Tasks.Task<WorldTransferOutcome>> callback) =>
         _onHomeRecallRequested = callback ?? throw new ArgumentNullException(nameof(callback));
 
     /// <inheritdoc/>
@@ -232,14 +241,20 @@ internal sealed class FastTravelService
         return false;
     }
 
+    /// <summary>
+    /// Queues a recall by the scroll in the player's hand, asking first what the journey will ask: a false answer leaves
+    /// the scroll in the bag. Call under the world lock.
+    /// </summary>
     public bool QueueHomeRecallLocked(PlayerState state)
     {
-        if (state.IsDead || _onHomeRecallRequested is null)
+        // A lone world has no routes, so no destination.
+        if (_onHomeRecallRequested is null || _travel.Check(state, WorldTransferPurpose.Recall) != OpStatus.Ok)
         {
             return false;
         }
 
-        _pendingHomeRecalls.Add(state.Session.ConnectionId);
+        ItemSlot scroll = state.Inventory.GetSlot(state.Session.SelectedHotbarSlot) with { Quantity = 1 };
+        _pendingHomeRecalls.Add(new PendingRecall(state.Session.ConnectionId, state.SourceCharacter.Id, scroll));
         return true;
     }
 
@@ -258,7 +273,7 @@ internal sealed class FastTravelService
             return;
         }
 
-        Func<ulong, System.Threading.Tasks.Task>? handler = _onHomeRecallRequested;
+        Func<ulong, System.Threading.Tasks.Task<WorldTransferOutcome>>? handler = _onHomeRecallRequested;
         if (handler is null)
         {
             _dispatchHomeRecalls.Clear();
@@ -267,24 +282,33 @@ internal sealed class FastTravelService
 
         for (int i = 0; i < _dispatchHomeRecalls.Count; i++)
         {
-            ulong connectionId = _dispatchHomeRecalls[i];
-            _ = this.InvokeHomeRecallSafeAsync(handler, connectionId);
+            _ = this.TravelOrReturnScrollAsync(handler, _dispatchHomeRecalls[i]);
         }
 
         _dispatchHomeRecalls.Clear();
     }
 
-    private async System.Threading.Tasks.Task InvokeHomeRecallSafeAsync(
-        Func<ulong, System.Threading.Tasks.Task> handler,
-        ulong connectionId)
+    // The scroll pays for a journey, not for a try.
+    private async System.Threading.Tasks.Task TravelOrReturnScrollAsync(
+        Func<ulong, System.Threading.Tasks.Task<WorldTransferOutcome>> handler,
+        PendingRecall recall)
     {
         try
         {
-            await handler(connectionId).ConfigureAwait(false);
+            WorldTransferOutcome outcome = await handler(recall.ConnectionId).ConfigureAwait(false);
+            if (outcome.Status == OpStatus.Ok)
+            {
+                return;
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogError(ex, "Post-tick home recall failed for connection {ConnectionId}.", connectionId);
+            _logger.LogError(ex, "Post-tick home recall failed for connection {ConnectionId}.", recall.ConnectionId);
+        }
+
+        lock (_gate)
+        {
+            _returnScrollLocked(recall);
         }
     }
 }

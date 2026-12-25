@@ -305,7 +305,7 @@ internal sealed class SeasonService
             return;
         }
 
-        LootClaim claim = LootClaim.FromRules(
+        LootClaim claim = LootClaim.ForKill(
             config.GroundLoot,
             attacker.SourceCharacter.Id,
             attacker.Session.PlayerNetworkId,
