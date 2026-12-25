@@ -22,6 +22,14 @@ public sealed class RiftHudTests
 {
     private static RectangleF Panel => RiftWindowLayout.Panel(1280, 720);
 
+    [Theory]
+    [InlineData(1, 3, "rift.run.clock")]
+    [InlineData(4, 1, "rift.run.clock")]
+    [InlineData(3, 0, "rift.run.room_cleared")]
+    [InlineData(4, 0, "rift.run.rift_cleared")]
+    public void RunPanel_SaysWhatWasCleared_WhenNoMonsterIsLeft(int room, int monsters, string key) =>
+        RiftRunWidget.ClockKey(room, monsters).Should().Be(key);
+
     [Fact]
     public void Status_AnOfferThenARun_EachBringsTheWindowUpOnce()
     {

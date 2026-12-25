@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Items;
+using Carbon.Items.Tower;
 
 namespace Carbon.Application.World.Tower;
 
@@ -16,6 +17,12 @@ internal sealed class TowerRun(Guid characterId, int arena, int floor)
 
     /// <summary><see cref="TowerPhase.None"/> while the climber is still on the way to the arena.</summary>
     public TowerPhase Phase { get; set; }
+
+    /// <summary>The top is cleared and recorded; the climber stays a moment and nothing can go wrong any more.</summary>
+    public bool IsFarewell => this.Phase == TowerPhase.Break && this.Floor >= TowerRules.FloorCount;
+
+    /// <summary>The climber leaves: after the top that completes the run.</summary>
+    public TowerEndReason LeaveReason => this.IsFarewell ? TowerEndReason.Completed : TowerEndReason.Left;
 
     /// <summary>The climber's connection, or 0 while disconnected.</summary>
     public ulong ConnectionId { get; set; }

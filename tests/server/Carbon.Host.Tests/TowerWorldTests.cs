@@ -86,7 +86,7 @@ public sealed class TowerWorldTests
         f.Monsters().Should().ContainSingle(m => m.Profile.Rank == MonsterRank.Boss);
         f.Monsters().Should().OnlyContain(m => m.Profile.Level == 100);
 
-        f.ClearWave();
+        f.ClimbOneFloor();
 
         f.Sink.TowerStatuses.Should().Contain(s => s.Status.EndReason == TowerEndReason.Completed);
         f.WorldOf(hero).Should().BeSameAs(f.Town);
