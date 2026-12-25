@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Rendering.World.Farming;
 
 /// <summary>
 /// What the soil of a plot shows beyond its baked furrows (resources/art/structures/farm_plot.cvg.json) and depends on
-/// its neighbours or its water: a ragged rim where the field ends, clods, and wet earth. Allocation-free.
+/// its neighbours or its water: a ragged rim where the field ends, clods, and wet earth that stops short of that rim. Allocation-free.
 /// </summary>
 internal static class FieldSoil
 {
@@ -41,7 +41,7 @@ internal static class FieldSoil
         DrawClods(batch, plot.TileX, plot.TileY, origin, tile, pixel, cell);
         if (plot.Watered)
         {
-            DrawWet(batch, in plot, origin, tile, pixel, cell);
+            DrawWet(batch, in plot, neighbours, origin, tile, pixel, cell);
         }
     }
 
@@ -93,12 +93,21 @@ internal static class FieldSoil
         }
     }
 
-    private static void DrawWet(GeometryBatch batch, in FarmPlotView plot, Vector2 origin, float tile, float pixel, float cell)
+    private static void DrawWet(
+        GeometryBatch batch, in FarmPlotView plot, PlotSides neighbours, Vector2 origin, float tile, float pixel, float cell)
     {
-        // Exactly the tile, so that wet neighbours meet without a seam; a plot running dry keeps only its middle.
-        float inset = plot.RunsDry ? DampInset * tile / 32f : 0f;
-        batch.FillRectangle(new RectangleF(origin.X + inset, origin.Y + inset, tile - (2f * inset), tile - (2f * inset)), Wet);
+        // Up to the tile's edge beside a plot, so that wet neighbours meet without a seam, and short of the two rim cells of
+        // an open side, so that the field keeps a light ragged edge; a plot running dry keeps only its middle.
+        float rim = 2f * cell;
+        float damp = DampInset * tile / 32f;
+        float north = plot.RunsDry ? damp : (neighbours & PlotSides.North) != 0 ? 0f : rim;
+        float east = plot.RunsDry ? damp : (neighbours & PlotSides.East) != 0 ? 0f : rim;
+        float south = plot.RunsDry ? damp : (neighbours & PlotSides.South) != 0 ? 0f : rim;
+        float west = plot.RunsDry ? damp : (neighbours & PlotSides.West) != 0 ? 0f : rim;
+        batch.FillRectangle(new RectangleF(origin.X + west, origin.Y + north, tile - west - east, tile - north - south), Wet);
 
+        // The sheen stays clear of the rim on every side.
+        float inset = plot.RunsDry ? damp : rim;
         Vector2 middle = origin + new Vector2(inset);
         float span = tile - (2f * inset);
         for (int i = 0; i < 3; i++)

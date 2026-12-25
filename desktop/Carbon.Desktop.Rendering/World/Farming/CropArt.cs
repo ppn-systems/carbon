@@ -51,7 +51,7 @@ internal static class CropArt
         [
             new(-3, -3, 6, 4, CropInk.Outline),
             new(-2, -2, 4, 2, CropInk.Stake),
-            new(-2, -2, 3, 1, CropInk.TuberLight),
+            new(-2, -2, 3, 1, CropInk.Tuber),
         ]);
 
     private static readonly CropPicture s_wheatSprout = new(

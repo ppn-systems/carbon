@@ -74,11 +74,24 @@ public sealed class FieldDrawingTests : IDisposable
     [Fact]
     public void Wet_OfTwoNeighbours_MeetsWithoutASeam()
     {
-        Box left = this.WetOf(Plot(watered: true, minutes: 30), s_origin);
-        Box right = this.WetOf(Plot(watered: true, minutes: 30), s_origin + new Vector2(Tile, 0f));
+        Box left = this.WetOf(Plot(watered: true, minutes: 30), s_origin, PlotSides.East);
+        Box right = this.WetOf(Plot(watered: true, minutes: 30), s_origin + new Vector2(Tile, 0f), PlotSides.West);
 
-        left.Should().Be(new Box(s_origin.X, s_origin.Y, s_origin.X + Tile, s_origin.Y + Tile));
+        left.Right.Should().Be(s_origin.X + Tile);
         right.Left.Should().Be(left.Right);
+    }
+
+    [Fact]
+    public void Wet_OnOpenSides_StaysOffTheTwoRimCells()
+    {
+        float rim = 2f * FieldCell.Of(_capture.Batch);
+
+        Box wet = this.WetOf(Plot(watered: true, minutes: 30), s_origin, PlotSides.None);
+
+        wet.Left.Should().BeApproximately(s_origin.X + rim, Slack);
+        wet.Top.Should().BeApproximately(s_origin.Y + rim, Slack);
+        wet.Right.Should().BeApproximately(s_origin.X + Tile - rim, Slack);
+        wet.Bottom.Should().BeApproximately(s_origin.Y + Tile - rim, Slack);
     }
 
     [Theory]
@@ -91,7 +104,7 @@ public sealed class FieldDrawingTests : IDisposable
     {
         FarmPlotView plot = Plot(watered: true, minutes) with { Rained = rained, Sprinkled = sprinkled };
 
-        Box wet = this.WetOf(plot, s_origin);
+        Box wet = this.WetOf(plot, s_origin, PlotSides.North | PlotSides.East | PlotSides.South | PlotSides.West);
 
         wet.Width.Should().BeApproximately(side, Slack);
         wet.Height.Should().BeApproximately(side, Slack);
@@ -282,10 +295,10 @@ public sealed class FieldDrawingTests : IDisposable
     private IEnumerable<Box> Soil(FarmPlotView plot, PlotSides neighbours) =>
         Boxes(_capture.Draw(batch => FieldSoil.Draw(batch, in plot, neighbours, s_origin, Tile)));
 
-    private Box WetOf(FarmPlotView plot, Vector2 origin)
+    private Box WetOf(FarmPlotView plot, Vector2 origin, PlotSides neighbours)
     {
         uint wet = GeometryCapture.Packed(FieldSoil.Wet);
-        IReadOnlyList<VertexColor> drawn = _capture.Draw(batch => FieldSoil.Draw(batch, in plot, PlotSides.None, origin, Tile));
+        IReadOnlyList<VertexColor> drawn = _capture.Draw(batch => FieldSoil.Draw(batch, in plot, neighbours, origin, Tile));
         return Boxes([.. drawn.Where(v => v.Color == wet)]).Single();
     }
 
