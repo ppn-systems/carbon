@@ -53,11 +53,11 @@ public sealed class TerrainBakeTests
         ChunkGeometryBaker landBaker = new();
 
         waterBaker.Bake(new ChunkMeshBuilder(), water, world, art);
-        RippleSpotList before = new(waterBaker.Ripples);
+        SpotList before = new(waterBaker.ShoreSpots);
         landBaker.Bake(new ChunkMeshBuilder(), land, world, art);
 
-        before.Items.Should().NotBeEmpty("a shallow-water chunk has animated ripples");
-        waterBaker.Ripples.Should().Equal(before.Items, "another baker's bake must not touch this baker's results");
+        before.Items.Should().NotBeEmpty("a chunk with a coast has spots for its foam");
+        waterBaker.ShoreSpots.Should().Equal(before.Items, "another baker's bake must not touch this baker's results");
     }
 
     [Fact]
@@ -80,9 +80,9 @@ public sealed class TerrainBakeTests
         }
     }
 
-    private sealed record RippleSpotList(IReadOnlyList<ChunkTerrainRenderer.RippleSpot> Source)
+    private sealed record SpotList(IReadOnlyList<ChunkTerrainRenderer.ShoreSpot> Source)
     {
-        public List<ChunkTerrainRenderer.RippleSpot> Items { get; } = [.. Source];
+        public List<ChunkTerrainRenderer.ShoreSpot> Items { get; } = [.. Source];
     }
 
     private static VectorArtLibrary LoadArt() =>

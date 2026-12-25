@@ -4,6 +4,7 @@ using System;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Boats;
 
@@ -14,7 +15,7 @@ namespace Carbon.Desktop.Rendering.World.Boats;
 internal static class BoatPresenter
 {
     /// <summary>Draws the water under the hull and the rig behind the sailor; call before the figure.</summary>
-    public static void DrawBehind(GeometryBatch batch, in BoatScene scene)
+    public static void DrawBehind(GeometryBatch batch, in BoatScene scene, ChunkWorld2D world)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (scene.Boat is not { } boat)
@@ -23,7 +24,7 @@ internal static class BoatPresenter
         }
 
         bool detailed = batch.MinLineThickness > 0f;
-        BoatWaterPainter.DrawUnder(batch, in scene, detailed);
+        BoatWaterPainter.DrawUnder(batch, in scene, world, detailed);
         if (detailed && scene.View == RigView.Back)
         {
             BoatFoamPainter.DrawCurls(batch, in scene); // the stem stands beyond the sailor
@@ -33,7 +34,7 @@ internal static class BoatPresenter
     }
 
     /// <summary>Draws the rig before the sailor and the water the hull throws up; call after the figure.</summary>
-    public static void DrawFront(GeometryBatch batch, in BoatScene scene)
+    public static void DrawFront(GeometryBatch batch, in BoatScene scene, ChunkWorld2D world)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (scene.Boat is not { } boat)
@@ -44,7 +45,7 @@ internal static class BoatPresenter
         RidePainter.Draw(batch, boat.Front, scene.Bones, scene.Hull, scene.View, scene.Mirrored, 1f, Alpha(in scene));
         if (batch.MinLineThickness > 0f)
         {
-            BoatWaterPainter.DrawTouching(batch, in scene);
+            BoatWaterPainter.DrawWaterline(batch, in scene, world);
             if (scene.View != RigView.Back)
             {
                 BoatFoamPainter.DrawCurls(batch, in scene);
