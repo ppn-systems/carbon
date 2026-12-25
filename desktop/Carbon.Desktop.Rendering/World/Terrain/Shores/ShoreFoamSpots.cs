@@ -1,0 +1,81 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
+
+/// <summary>
+/// Collects where the foam breaks on one tile: along the edges a water tile lies across, or the cuts of a land tile; on
+/// rock, at the stones in the water. A tile shares <see cref="RectsPerTile"/> among its spots.
+/// </summary>
+internal static class ShoreFoamSpots
+{
+    /// <summary>The most rectangles one tile's foam draws in a frame.</summary>
+    public const int RectsPerTile = 8;
+
+    private const int MostSpots = 4;
+
+    /// <summary>Adds the spots of the tile (<paramref name="lx"/>, <paramref name="ly"/>); returns whether it has a shore.</summary>
+    public static bool Collect(
+        List<ChunkTerrainRenderer.RippleSpot> spots, ShoreEdges edges, int lx, int ly, Vector2 centre, int seed, bool deep)
+    {
+        Span<ShoreFoamSpot> found = stackalloc ShoreFoamSpot[MostSpots];
+        int count = 0;
+        bool shore = false;
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                foreach (ref readonly ShoreEdgeRecord record in edges.Of(lx + dx, ly + dy, out _))
+                {
+                    bool here = record.IsAcross(lx, ly) || (record.IsCut && record.LandX == lx && record.LandY == ly);
+                    if (!here)
+                    {
+                        continue;
+                    }
+
+                    shore = true;
+                    if (count < MostSpots && TryBreakOn(in record, out ShoreFoamSpot spot))
+                    {
+                        found[count++] = spot;
+                    }
+                }
+            }
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            spots.Add(new ChunkTerrainRenderer.RippleSpot(centre, seed + i, deep)
+            {
+                Shore = found[i] with { Rects = RectsPerTile / count },
+            });
+        }
+
+        return shore;
+    }
+
+    private static bool TryBreakOn(in ShoreEdgeRecord record, out ShoreFoamSpot spot)
+    {
+        ShoreFoam foam = record.Style.Foam;
+        spot = new ShoreFoamSpot(record.Edge, record.Corners, foam, 0, (int)record.Edge.Pixels, 0, 0);
+        if (foam != ShoreFoam.Stones)
+        {
+            return foam != ShoreFoam.None;
+        }
+
+        Span<ShoreStone> stones = stackalloc ShoreStone[ShoreStones.Most];
+        int count = ShoreStones.Layout(record.Seed, stones);
+        for (int i = 0; i < count; i++)
+        {
+            if (stones[i].Out > 0)
+            {
+                spot = spot with { Along = Math.Max(0, stones[i].Along - 1), Length = stones[i].Width + 2, Out = stones[i].Out - 2 };
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

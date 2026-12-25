@@ -515,43 +515,22 @@ internal sealed class WorldCollision
 
     private bool TryGetChamfer(int tx, int ty, byte tileHeight, out ChamferSide side, out byte lowerHeight)
     {
-        if (tileHeight == 0)
+        // Lowlands have no cliff to cut, and no neighbour is looked at.
+        if (tileHeight == 0 || !ChamferRule.TryGet(
+                tileHeight,
+                _world.PeekTileAtWorld(tx, ty - 1).HeightLevel,
+                _world.PeekTileAtWorld(tx + 1, ty).HeightLevel,
+                _world.PeekTileAtWorld(tx, ty + 1).HeightLevel,
+                _world.PeekTileAtWorld(tx - 1, ty).HeightLevel,
+                out bool eastCorner,
+                out lowerHeight))
         {
             side = ChamferSide.None;
             lowerHeight = 0;
             return false;
         }
 
-        byte southHeight = _world.PeekTileAtWorld(tx, ty + 1).HeightLevel;
-        if (southHeight >= tileHeight)
-        {
-            side = ChamferSide.None;
-            lowerHeight = 0;
-            return false;
-        }
-
-        byte northHeight = _world.PeekTileAtWorld(tx, ty - 1).HeightLevel;
-        if (northHeight != tileHeight)
-        {
-            side = ChamferSide.None;
-            lowerHeight = 0;
-            return false;
-        }
-
-        byte eastHeight = _world.PeekTileAtWorld(tx + 1, ty).HeightLevel;
-        byte westHeight = _world.PeekTileAtWorld(tx - 1, ty).HeightLevel;
-        bool eastDrop = eastHeight < tileHeight;
-        bool westDrop = westHeight < tileHeight;
-        if (eastDrop == westDrop)
-        {
-            side = ChamferSide.None;
-            lowerHeight = 0;
-            return false;
-        }
-
-        side = eastDrop ? ChamferSide.Southeast : ChamferSide.Southwest;
-        byte sideHeight = eastDrop ? eastHeight : westHeight;
-        lowerHeight = Math.Max(southHeight, sideHeight);
+        side = eastCorner ? ChamferSide.Southeast : ChamferSide.Southwest;
         return true;
     }
 

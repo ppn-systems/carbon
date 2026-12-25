@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -41,19 +42,17 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
     private readonly Dictionary<long, WaterfallEdge[]> _waterfalls = new();
     private readonly Dictionary<long, RippleSpot[]> _ripples = new();
 
-    /// <summary>A point on open water where an animated ripple glint plays, or a shore segment its foam runs along.</summary>
+    /// <summary>A point on open water where an animated ripple glint plays, or a stretch of coast its foam breaks on.</summary>
     /// <param name="Centre">Tile centre in world pixels.</param>
     /// <param name="Seed">Stable per-tile seed.</param>
     /// <param name="IsDeep">Deep ocean (dim, blue glints).</param>
-    /// <param name="ToShore">Unit vector from the water across the shore segment (foam laps that way), or zero in open water.</param>
-    /// <param name="ShoreA">One end of the shore segment.</param>
-    /// <param name="ShoreB">The other end.</param>
-    /// <param name="ShoreSquares">How many foam squares the segment gets.</param>
-    public readonly record struct RippleSpot(
-        Vector2 Centre, int Seed, bool IsDeep, Vector2 ToShore = default, Vector2 ShoreA = default, Vector2 ShoreB = default, int ShoreSquares = 0)
+    public readonly record struct RippleSpot(Vector2 Centre, int Seed, bool IsDeep)
     {
-        /// <summary>Gets whether this spot is a shoreline tile (lapping foam instead of glints).</summary>
-        public bool IsShore => this.ToShore != Vector2.Zero;
+        /// <summary>Gets the stretch of coast, when the spot is a shore.</summary>
+        internal ShoreFoamSpot Shore { get; init; }
+
+        /// <summary>Gets whether this spot is a shoreline (lapping foam instead of glints).</summary>
+        public bool IsShore => this.Shore.Foam != ShoreFoam.None;
     }
 
     /// <summary>Gets the ripple spots of a chunk (empty until the chunk has been rendered once).</summary>
@@ -108,15 +107,15 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
         _uWindLocation = _shader.GetUniformLocation(TerrainShader.WindUniform);
     }
 
-    /// <summary>Gets or sets whether biome borders scatter loose specks; a change bakes the chunks again.</summary>
-    public bool DrawSpecks
+    /// <summary>Gets or sets whether seams get patches and plants; a change bakes the chunks again.</summary>
+    public bool DrawsSeamDetail
     {
-        get => _baker.DrawSpecks;
+        get => _baker.DrawsSeamDetail;
         set
         {
-            if (_baker.DrawSpecks != value)
+            if (_baker.DrawsSeamDetail != value)
             {
-                _baker.DrawSpecks = value;
+                _baker.DrawsSeamDetail = value;
                 this.InvalidateAll();
             }
         }

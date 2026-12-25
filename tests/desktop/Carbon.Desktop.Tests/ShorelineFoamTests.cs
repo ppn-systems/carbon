@@ -10,11 +10,13 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 
 namespace Carbon.Desktop.Tests;
 
@@ -43,17 +45,18 @@ public sealed class ShorelineFoamTests
         shore.Should().NotBeEmpty("a wading spot is framed by a shore");
         foreach (ChunkTerrainRenderer.RippleSpot spot in shore)
         {
-            spot.ToShore.Length().Should().BeApproximately(1f, 1e-4f);
-            Vector2 middle = (spot.ShoreA + spot.ShoreB) * 0.5f;
+            GroundEdge edge = spot.Shore.Edge;
+            edge.ToLand.Length().Should().BeApproximately(1f, 1e-4f);
+            Vector2 middle = edge.PointAt((edge.From + edge.To) * 0.5f);
 
-            // Across the segment in the foam's direction is land.
-            Vector2 beyond = middle + (spot.ToShore * 3f);
-            TerrainSurface.IsWater(world.GetTileAtWorld(Tile(beyond.X), Tile(beyond.Y)).Biome)
+            // Across the edge in the direction the foam runs is land.
+            Vector2 beyond = middle + (edge.ToLand * 3f);
+            WaterWading.IsWater(world.GetTileAtWorld(Tile(beyond.X), Tile(beyond.Y)).Biome)
                 .Should().BeFalse($"the wave at {middle} must roll toward land");
         }
 
         shore.GroupBy(spot => (Tile(spot.Centre.X), Tile(spot.Centre.Y)))
-            .Should().OnlyContain(tile => tile.Sum(spot => spot.ShoreSquares) <= 4, "a tile draws at most four foam squares");
+            .Should().OnlyContain(tile => tile.Sum(spot => spot.Shore.Rects) <= ShoreFoamSpots.RectsPerTile);
 
         int Tile(float value) => (int)MathF.Floor(value / world.TileSize);
     }
