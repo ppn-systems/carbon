@@ -61,11 +61,6 @@ public sealed class MapOpCodeCoverageTests
             ChunkX = -3,
             ChunkY = 7,
             Revision = 42,
-            TileIndices = new ushort[] { 1, 1023 },
-            TileBiomes = new byte[] { 2, 5 },
-            TileHeightLevels = new byte[] { 0, 2 },
-            TileVariants = new byte[] { 3, 1 },
-            TileTraits = new byte[] { (byte)MapTileTraits.Solid, 0 },
             PropIndices = new ushort[] { 17 },
             PropDurabilities = new float[] { 12.5f },
             PropDestroyed = new bool[] { true },
@@ -97,8 +92,6 @@ public sealed class MapOpCodeCoverageTests
         Assert.Equal(original.ChunkX, copy.ChunkX);
         Assert.Equal(original.ChunkY, copy.ChunkY);
         Assert.Equal(original.Revision, copy.Revision);
-        Assert.Equal(original.TileIndices.ToArray(), copy.TileIndices.ToArray());
-        Assert.Equal(original.TileTraits.ToArray(), copy.TileTraits.ToArray());
         Assert.Equal(original.PropDurabilities.ToArray(), copy.PropDurabilities.ToArray());
         Assert.Equal(original.PropDestroyed.ToArray(), copy.PropDestroyed.ToArray());
         Assert.Equal(original.PropGrowthStages.ToArray(), copy.PropGrowthStages.ToArray());

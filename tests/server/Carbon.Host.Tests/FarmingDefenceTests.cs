@@ -10,9 +10,10 @@ using Carbon.Contracts.Maps.S2C;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using static Carbon.Host.Tests.DefenceWorldFixture;
@@ -106,7 +107,7 @@ public sealed class FarmingDefenceTests
         placed.Should().Be(63);
 
         (int nx, int ny) = (f.SpawnX, f.SpawnY - 2);
-        f.World.Chunks.SetTileAtWorld(nx, ny, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        f.World.Chunks.LayTile(nx, ny, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         f.World.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();
         state!.Inventory.SetSlot(3, new ItemSlot(f.Economy.Items.ResolveId("wood_log"), 10));
         f.Blow();
@@ -127,7 +128,7 @@ public sealed class FarmingDefenceTests
         (int x, int y) = (f.SpawnX, f.SpawnY + 2);
         for (int dx = -1; dx <= 1; dx++)
         {
-            f.World.Chunks.SetTileAtWorld(x + dx, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+            f.World.Chunks.LayTile(x + dx, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         }
 
         f.Place(owner, x, y, StructureKind.FarmPlot);
@@ -162,7 +163,7 @@ public sealed class FarmingDefenceTests
     {
         Guid owner = await f.EnterWithPostAsync().ConfigureAwait(false);
         (int x, int y) = (f.SpawnX, f.SpawnY + 2);
-        f.World.Chunks.SetTileAtWorld(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        f.World.Chunks.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         f.Place(owner, x, y, StructureKind.FarmPlot);
 
         f.World.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();

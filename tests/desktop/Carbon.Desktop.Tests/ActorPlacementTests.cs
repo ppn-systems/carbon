@@ -98,7 +98,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     {
         this._session.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items"));
         ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
-        map.SetTileAtWorld(10, 10, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        map.LayTile(10, 10, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         ReplicatedWorld world = this._session.ReplicatedWorld;
         world.ChunkWorld = map;
         world.Kind = WorldKind.Overworld;
@@ -121,7 +121,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     {
         this._session.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items"));
         ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
-        map.SetTileAtWorld(10, 10, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        map.LayTile(10, 10, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         ReplicatedWorld world = this._session.ReplicatedWorld;
         world.ChunkWorld = map;
         world.Kind = WorldKind.Overworld;
@@ -147,7 +147,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
             for (int y = 8; y <= 12; y++)
             {
                 bool wet = x >= 11;
-                map.SetTileAtWorld(x, y, new MapTile(wet ? BiomeKind.ShallowWater : BiomeKind.LushPlains, wet ? WaterDepth.ToElevation(0.02f) : 0.5f, 0.5f, 0.5f, false, 0));
+                map.LayTile(x, y, new MapTile(wet ? BiomeKind.ShallowWater : BiomeKind.LushPlains, wet ? WaterDepth.ToElevation(0.02f) : 0.5f, 0.5f, 0.5f, false, 0));
             }
         }
 

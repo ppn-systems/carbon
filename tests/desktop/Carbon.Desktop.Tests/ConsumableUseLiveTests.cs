@@ -20,6 +20,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Skills;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -126,7 +127,7 @@ public sealed class ConsumableUseLiveTests
             {
                 for (int x = -3; x <= 3; x++)
                 {
-                    world.ChunkWorld!.SetTileAtWorld((int)MathF.Floor(at.X / 32f) + x, (int)MathF.Floor(at.Y / 32f) + y, deep);
+                    world.ChunkWorld!.LayTile((int)MathF.Floor(at.X / 32f) + x, (int)MathF.Floor(at.Y / 32f) + y, deep);
                 }
             }
 
