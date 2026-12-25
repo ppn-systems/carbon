@@ -8,6 +8,9 @@ using System.Reflection;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
@@ -26,6 +29,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Items.Catalog;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -59,7 +63,6 @@ public sealed class WindowWheelTests : IDisposable
     }
 
     [Theory]
-    [InlineData("character")]
     [InlineData("crafting")]
     [InlineData("forge")]
     [InlineData("creative catalogue")]
@@ -80,8 +83,7 @@ public sealed class WindowWheelTests : IDisposable
         position().Should().BeGreaterThan(before, "the list scrolls down, and the map zooms out");
     }
 
-    // A window that can scroll but takes no wheel is a list the mouse cannot move. The settings window is read by the scene
-    // itself, above the windows, since it also opens over the menu.
+    // A window that can scroll but takes no wheel is a list the mouse cannot move.
     [Fact]
     public void EveryWindowWithSomethingToScroll_TakesTheWheel()
     {
@@ -95,7 +97,6 @@ public sealed class WindowWheelTests : IDisposable
             .Where(t => !t.IsAbstract && (t.IsSubclassOf(typeof(HudWindow)) || t.IsSubclassOf(typeof(HudPlayerTab))));
         string[] deaf = [.. windows
             .Where(t => (Scrolls(t) || t.GetFields(Own).Any(f => f.FieldType.Name.EndsWith("Widget", StringComparison.Ordinal) && Scrolls(f.FieldType))) && !Overrides(t))
-            .Where(t => t != typeof(SettingsWindow))
             .Select(t => t.Name)];
 
         deaf.Should().BeEmpty();
@@ -103,25 +104,27 @@ public sealed class WindowWheelTests : IDisposable
 
     private static Vector2 Centre(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
-    private static Func<float> ScrollOffsetOf(object window)
-    {
-        object widget = window.GetType().GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
-        FieldInfo offset = widget.GetType().GetField("_scrollOffset", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        return () => (int)offset.GetValue(widget)!;
-    }
+    private static T WidgetOf<T>(object window) =>
+        (T)window.GetType().GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
 
     private (Vector2 Over, Func<float> Position) Open(string window)
     {
         Vector2 middle = new(Width * 0.5f, Height * 0.5f);
         switch (window)
         {
-            case "character" or "crafting":
-                _state.ActivePlayerTab = window == "character" ? PlayerModalTab.Character : PlayerModalTab.Crafting;
+            case "crafting":
+                _state.ActivePlayerTab = PlayerModalTab.Crafting;
                 _state.ShowPlayerModal = true;
-                return (middle, ScrollOffsetOf(window == "character" ? _hud.CharacterTab : _hud.CraftingTab));
+                CraftingModalWidget crafting = WidgetOf<CraftingModalWidget>(_hud.CraftingTab);
+                // A list knows how far it can turn once the window has looked at the world.
+                crafting.CollectFocus(new HudFocusTargets(), _config, Width, Height);
+                return (middle, () => crafting.List.Range.First);
             case "forge":
                 _state.ShowForgeModal = true;
-                return (middle, ScrollOffsetOf(_hud.ForgeWindow));
+                ForgeAnvilModalWidget forge = WidgetOf<ForgeAnvilModalWidget>(_hud.ForgeWindow);
+                this.FillBagWithSwords();
+                _ = forge.ResolveTargetSlot(_config);
+                return (middle, () => forge.Gear.Range.First);
             case "creative catalogue":
                 _state.ActivePlayerTab = PlayerModalTab.Inventory;
                 _state.ShowPlayerModal = true;
@@ -139,21 +142,33 @@ public sealed class WindowWheelTests : IDisposable
                 _social.Social.Snapshot.Returns(SocialSnapshot.Empty with { BlockedPlayers = [.. Enumerable.Range(0, 30).Select(i => $"player{i}")] });
                 _state.Social.Open(SocialTab.Blocked);
                 RectangleF social = SocialModalLayout.WindowRect(Width, Height);
-                SocialBlockedTab.ComputeRects(SocialModalLayout.ContentRect(social, SocialModalLayout.Scale(Width, Height)), SocialModalLayout.Scale(Width, Height),
-                    out _, out RectangleF list, out _);
+                RectangleF list = BlockedLayout.For(SocialModalLayout.ContentRect(social)).List;
+                SocialModalWidget widget = (SocialModalWidget)_hud.SocialWindow.GetType()
+                    .GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_hud.SocialWindow)!;
 
                 // The window learns whose lists it shows from the first click on it; the title does nothing else.
                 IWorldSession self = _social;
                 HudPointer title = new(self, self, self.Trading, self.Social, new Vector2(social.X + 24f, social.Y + 12f), Width, Height, false);
                 _ = _hud.Input.DeliverClick(in title);
-                return (Centre(list), () => _state.Social.ScrollRows);
+                return (Centre(list), () => widget.Blocked.List.Range.First);
             case "codex":
                 _hud.CodexWindow.Open();
                 _state.Codex.ActiveTab = CodexModalTab.Bestiary;
-                return (middle, () => _state.Codex.BestiaryScrollRow);
+                return (middle, () => _state.Codex.BestiaryScroll.First);
             default:
                 _state.ShowWorldMapModal = true;
                 return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _state.WorldMap.RadiusTiles);
+        }
+    }
+
+    private void FillBagWithSwords()
+    {
+        InventorySession inventory = (InventorySession)typeof(MultiplayerSession)
+            .GetField("_inventory", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_config)!;
+        for (int slot = 9; slot < 9 + ForgeAnvilLayout.MaxVisibleGearRows + 4; slot++)
+        {
+            using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
+            inventory.OnSlotChanged(change);
         }
     }
 }

@@ -64,6 +64,22 @@ public sealed class WindowPartsTests
     }
 
     [Fact]
+    public void ScrollBar_PressElsewhereAfterAnUnseenRelease_EndsTheDrag()
+    {
+        ScrollRange range = new();
+        range.Resize(total: 20, visible: 5);
+        RectangleF track = new(100f, 0f, UiScrollBar.Width, 200f);
+        UiScrollBar bar = new();
+        bar.HandlePointer(in track, range, new Vector2(103f, 7f), pressed: true, down: true);
+
+        // The window closed with the button held, so no frame saw it up.
+        bar.HandlePointer(in track, range, new Vector2(10f, 150f), pressed: true, down: true).Should().BeFalse();
+        bar.HandlePointer(in track, range, new Vector2(10f, 190f), pressed: false, down: true).Should().BeFalse();
+
+        range.First.Should().Be(0);
+    }
+
+    [Fact]
     public void KeyRepeat_StartsAfter360Ms_AndThenEvery55Ms()
     {
         KeyRepeat repeat = new();

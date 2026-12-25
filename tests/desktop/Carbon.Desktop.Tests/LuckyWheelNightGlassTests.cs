@@ -17,24 +17,24 @@ public sealed class LuckyWheelNightGlassTests
     [Fact]
     public void CloseRect_IsTheSharedFrameCross()
     {
-        (float ox, float oy) = LuckyWheelModalWidget.Origin(1280, 720);
-        RectangleF panel = new(ox, oy, LuckyWheelModalWidget.PanelW, LuckyWheelModalWidget.PanelH);
+        LuckyWheelLayout layout = LuckyWheelLayout.For(1280, 720);
+        RectangleF panel = layout.Window;
 
-        LuckyWheelModalWidget.CloseRect(ox, oy).Should().Be(UiWindowFrame.CloseRect(in panel));
+        layout.Close.Should().Be(UiWindowFrame.CloseRect(in panel));
     }
 
     [Fact]
-    public async Task ResolveStatusBanner_Idle_CarriesNoInstructionSentence()
+    public async Task StatusLine_Idle_CarriesNoInstructionSentence()
     {
         SyncedItemCatalog items = new();
         SubstituteWorldSession world = new();
         await using (world.ConfigureAwait(true))
         {
             world.Inner.Items.Returns(items);
-            LuckyWheelModalWidget widget = new();
-            widget.OnOpened(world);
+            LuckyWheelSpin spin = new();
+            spin.Reset(world);
 
-            widget.ResolveStatusBanner(world, items.Rules.LuckyWheel, pending: false).Text.Should().BeEmpty();
+            new LuckyWheelStatus().Resolve(world, items.Rules.LuckyWheel, spin, pending: false).Text.Should().BeEmpty();
         }
     }
 }

@@ -2,13 +2,20 @@
 
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Social;
@@ -73,23 +80,21 @@ public sealed class WindowFrameTests : IAsyncDisposable
     {
         InventoryQuestion.ConfirmKind(InventoryDialogKind.ConfirmDrop).Should().Be(UiButtonKind.Danger);
         InventoryQuestion.ConfirmKind(InventoryDialogKind.Split).Should().Be(UiButtonKind.Primary);
-        SocialConfirmDialog.ConfirmKind(SocialConfirmKind.RemoveFriend).Should().Be(UiButtonKind.Danger);
-        SocialConfirmDialog.ConfirmKind(SocialConfirmKind.TransferLeader).Should().Be(UiButtonKind.Primary);
+        SocialConfirm.ConfirmKind(SocialConfirmKind.RemoveFriend).Should().Be(UiButtonKind.Danger);
+        SocialConfirm.ConfirmKind(SocialConfirmKind.TransferLeader).Should().Be(UiButtonKind.Primary);
     }
 
     [Theory]
-    [InlineData(true, 101, UiButtonState.Disabled)]
-    [InlineData(true, 100, UiButtonState.Normal)]
-    [InlineData(false, 101, UiButtonState.Normal)]
-    public void TradeCommitButton_BuyOverTheBalance_IsDisabled(bool isBuy, long total, UiButtonState expected) =>
-        TradeModalWidget.CommitState(in s_button, lines: 1, isPending: false, isBuy, total, balance: 100, mouse: null, pointerDown: false)
-            .Should().Be(expected);
+    [InlineData(true, 101, false)]
+    [InlineData(true, 100, true)]
+    [InlineData(false, 101, true)]
+    public void TradeCommit_BuyOverTheBalance_IsOff(bool isBuy, long total, bool expected) =>
+        TradeWindowRules.CanCommit(lines: 1, isPending: false, isBuy, total, balance: 100).Should().Be(expected);
 
     [Fact]
     public void TradeCloseButton_IsHitWhereItIsDrawn()
     {
-        (float ox, float oy) = TradeModalLayout.Origin(Width, Height);
-        RectangleF drawn = UiWindowFrame.CloseRect(new RectangleF(ox, oy, TradeModalLayout.PanelW, TradeModalLayout.PanelH));
+        RectangleF drawn = UiWindowFrame.CloseRect(TradeModalLayout.For(Width, Height, 0, 0).Window);
 
         TradeModalWidget.TryHitTestCloseButton(Center(drawn), Width, Height).Should().BeTrue();
         TradeModalWidget.TryHitTestCloseButton(Center(drawn) - new Vector2(drawn.Width, 0f), Width, Height).Should().BeFalse();
@@ -128,4 +133,48 @@ public sealed class WindowFrameTests : IAsyncDisposable
 
     private static Vector2 Center(RectangleF r) => new(r.X + (r.Width * 0.5f), r.Y + (r.Height * 0.5f));
 
+    [Theory]
+    [InlineData("crafting")]
+    [InlineData("forge")]
+    [InlineData("repair")]
+    public async Task MakingWindow_DrawsItsCloseCrossWhereItIsHit(string window)
+    {
+        SyncedItemCatalog items = new();
+        items.Apply(CraftingExplainTests.Catalog("items", "recipes", "enhancement", "repair", "crafting_fees")).Should().BeTrue();
+        SubstituteWorldSession world = new();
+        await using ConfiguredAsyncDisposable scope = world.ConfigureAwait(true);
+        world.Inner.Items.Returns(items);
+        using HeadlessGeometry geometry = new();
+        RectangleF close = DrawMakingWindow(window, geometry.Batch, world);
+        uint ink = GeometryCapture.Packed(UiPalette.TextPrimary);
+
+        bool drawn = false;
+        foreach (VertexColor vertex in geometry.Vertices)
+        {
+            drawn |= vertex.Color == ink && close.Contains(vertex.Position);
+        }
+
+        drawn.Should().BeTrue("the {0} window draws the frame's cross itself", window);
+    }
+
+    private static RectangleF DrawMakingWindow(string window, GeometryBatch batch, SubstituteWorldSession world)
+    {
+        switch (window)
+        {
+            case "crafting":
+                new CraftingModalWidget().DrawGeometry(batch, world, null, Width, Height);
+                PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
+                return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout));
+            case "forge":
+                new ForgeAnvilModalWidget().DrawGeometry(batch, world, null, Width, Height);
+                (float fx, float fy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+                return ForgeAnvilLayout.GetCloseButtonRect(fx, fy);
+            default:
+                HudWindowFrame frame = new(world, null, null!, batch, null!, null!, default, default, Width, Height, null, 0f, 1f);
+                new RepairModalWidget().DrawGeometry(in frame, new RepairWindowState(), default, []);
+                (float rx, float ry) = RepairLayout.Origin(Width, Height);
+                return RepairLayout.CloseRect(rx, ry);
+        }
+    }
 }
+

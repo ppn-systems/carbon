@@ -89,6 +89,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     public void PinButton_PinsTheSelectedRecipe()
     {
         CraftingModalWidget widget = new() { Marks = _marks };
+        widget.Select(1);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
 
         this.Click(widget, CraftingModalLayout.GetPinRect(in layout));
@@ -107,7 +108,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
         widget.Select((ushort)parent.Id);
 
-        this.Click(widget, CraftingModalLayout.GetIngredientRect(in layout, 0, parent.Ingredients.Count));
+        this.Click(widget, CraftingModalLayout.GetIngredientRect(in layout, 0));
 
         widget.SelectedRecipeId.Should().Be((ushort)child.Id);
     }
@@ -182,7 +183,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
 
         window.Bytes.Should().Be(0L);
         tracker.Lines(0).Title.Should().BeSameAs(title);
-        tracker.Height.Should().BeGreaterThan(0f);
+        tracker.FullHeight(0).Should().BeGreaterThan(0f);
     }
 
     [Fact]
@@ -240,7 +241,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
 
         tracker.Step(_world, null);
 
-        tracker.Height.Should().Be(0f);
+        tracker.Count.Should().Be(0);
     }
 
     private void Click(CraftingModalWidget widget, RectangleF rect) =>

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Rooms;
@@ -21,7 +22,7 @@ namespace Carbon.Desktop.Networking.World;
 
 /// <summary>
 /// Applies authoritative map mutations (prop durability, structure placement and door state) to the client world and
-/// queues the feedback they cause: dirty chunks for re-baking, prop impact VFX, floating combat text and tool-tier HUD
+/// queues the feedback they cause: dirty chunks for re-baking, prop impact events, tool-tier labels and HUD
 /// warnings (audit round 2, SRP-1). The caller holds the session's world gate; the output lists are the session's own.
 /// </summary>
 internal sealed class MapMutationApplier
@@ -35,12 +36,13 @@ internal sealed class MapMutationApplier
     private readonly List<PropImpactEvent> _propImpactEvents;
     private readonly List<CombatFeedbackEvent> _combatEvents;
     private readonly List<HudNotice> _hudNotifications;
+    private readonly RefusedBlowNotice _refusedBlows = new();
 
     /// <summary>Initializes a new instance of the <see cref="MapMutationApplier"/> class.</summary>
     /// <param name="dirtyChunks">Receives the chunks whose map picture a change alters.</param>
     /// <param name="meshChunks">Receives the chunks whose baked terrain mesh a change alters, each exactly.</param>
     /// <param name="propImpactEvents">Receives one impact event per prop state change.</param>
-    /// <param name="combatEvents">Receives floating damage numbers and tool warnings.</param>
+    /// <param name="combatEvents">Receives the floating tool warnings; the number of a blow is written when the blow is shown.</param>
     /// <param name="hudNotifications">Receives tool-tier and tool-misuse warnings.</param>
     public MapMutationApplier(
         List<(int ChunkX, int ChunkY)> dirtyChunks,
@@ -122,7 +124,8 @@ internal sealed class MapMutationApplier
                 updated.Destructibility.MaxDurability,
                 updated.Destructibility.HarvestTier,
                 isDestroyed,
-                wasTierBlocked));
+                wasTierBlocked,
+                previous));
 
             if (wasTierBlocked && heroCouldStrike)
             {
@@ -141,7 +144,7 @@ internal sealed class MapMutationApplier
                 _combatEvents.Add(new CombatFeedbackEvent(worldPos, 0f, IsCritical: false, IsHeal: false, Label: warn));
                 _hudNotifications.Add(HudNotice.Warning(warn));
             }
-            else if (damageDealt > 0.5f)
+            else if (heroCouldStrike && damageDealt > 0.5f)
             {
                 ItemSlot activeSlot = inventory.GetSlot(selectedSlot);
                 ToolTargetKind kind = updated.Category == PropCategory.Mineral
@@ -152,12 +155,7 @@ internal sealed class MapMutationApplier
                     in activeSlot,
                     kind,
                     updated.Destructibility.HarvestTier);
-                _combatEvents.Add(new CombatFeedbackEvent(
-                    worldPos,
-                    damageDealt,
-                    IsCritical: isDestroyed,
-                    IsHeal: false));
-                if (heroCouldStrike && eval.Outcome == ToolStrikeOutcome.SwordMisuseOnWood)
+                if (eval.Outcome == ToolStrikeOutcome.SwordMisuseOnWood)
                 {
                     _hudNotifications.Add(HudNotice.Warning(ToolWarningText.Describe(eval.Outcome, updated.Destructibility.HarvestTier)));
                 }
@@ -347,15 +345,32 @@ internal sealed class MapMutationApplier
     /// <param name="structureType">The <see cref="StructureKind"/> now on the tile, or 0 when it was demolished.</param>
     /// <param name="doorState">The authoritative door state for a door structure.</param>
     /// <param name="isDamaged">Whether this structure change resulted from monster/player damage rather than placement or repair.</param>
-    public void ApplyStructureChanged(ChunkWorld2D world, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
+    /// <param name="answersBlowAt">
+    /// When the hero has just swung at this tile, the time on the session's clock in seconds: a structure that arrives
+    /// unchanged and undamaged then resisted the blow (ADR-136 D2), as a prop does.
+    /// </param>
+    public void ApplyStructureChanged(
+        ChunkWorld2D world,
+        int tileX,
+        int tileY,
+        byte structureType,
+        byte doorState,
+        bool isDamaged = false,
+        double? answersBlowAt = null)
     {
-        if (isDamaged &&
+        bool stood = world.Buildings.TryGetStructure(tileX, tileY, out StructureTile before);
+        bool unchanged = stood &&
             structureType != 0 &&
-            world.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) &&
-            existing.IsOccupied &&
-            !existing.IsDestroyed &&
-            existing.Type == (StructureKind)structureType &&
-            (byte)existing.DoorState == doorState)
+            before.IsOccupied &&
+            !before.IsDestroyed &&
+            before.Type == (StructureKind)structureType &&
+            (byte)before.DoorState == doorState;
+        if (unchanged && !isDamaged && answersBlowAt is double now && _refusedBlows.TryTake(now, out HudNotice refused))
+        {
+            _hudNotifications.Add(refused);
+        }
+
+        if (unchanged && isDamaged)
         {
             Vector2 impactPos = new((tileX + 0.5f) * world.TileSize, (tileY + 0.5f) * world.TileSize);
             _propImpactEvents.Add(new PropImpactEvent(
@@ -369,7 +384,8 @@ internal sealed class MapMutationApplier
                 MaxDurability: 100f,
                 HarvestTier: 0,
                 IsDestroyed: false,
-                WasTierBlocked: false));
+                WasTierBlocked: false,
+                Structure: before.Type));
             return;
         }
 
@@ -401,7 +417,6 @@ internal sealed class MapMutationApplier
 
         // The rooms around are only known before the change that opens them, so they are read first.
         _roomTiles.Clear();
-        bool stood = world.Buildings.TryGetStructure(tileX, tileY, out StructureTile before);
         _ = world.Construction.TryGetRecord(tileX, tileY, out StructureRecord recordBefore);
         (StructureKind, DoorState, bool, StructureKind, StructureRotation, byte, byte) pictureBefore = Picture(stood && before.IsOccupied, in before, in recordBefore);
         if (!stood || before.Type != (StructureKind)structureType)
@@ -445,7 +460,8 @@ internal sealed class MapMutationApplier
                 MaxDurability: 100f,
                 HarvestTier: 0,
                 IsDestroyed: structureType == 0,
-                WasTierBlocked: false));
+                WasTierBlocked: false,
+                Structure: stood ? before.Type : (StructureKind)structureType));
         }
     }
 

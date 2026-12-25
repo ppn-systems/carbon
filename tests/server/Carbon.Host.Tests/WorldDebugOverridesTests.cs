@@ -14,10 +14,10 @@ using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
-using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

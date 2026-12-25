@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -69,7 +70,7 @@ public sealed class WindowFocusControlsTests : IDisposable
         List<RectangleF> always =
         [
             .. Tabs(ox, oy),
-            ForgeAnvilLayout.GetGearRowRect(ox, oy, 0),
+            ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0),
             EnchantingLayout.LineRect(ox, oy, 0),
             EnchantingLayout.LineRect(ox, oy, 1),
             .. Enumerable.Range(0, EnchantingLayout.ChoiceCount).Select(i => EnchantingLayout.ChoiceRect(ox, oy, i)),
@@ -96,9 +97,9 @@ public sealed class WindowFocusControlsTests : IDisposable
         List<RectangleF> expected =
         [
             .. Tabs(ox, oy),
-            ForgeAnvilLayout.GetGearRowRect(ox, oy, 0),
-            ForgeAnvilLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
-            ForgeAnvilLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
+            ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0),
+            EnhanceLayout.GetProtectionRect(ox, oy, -1, table.Protections.Length),
+            EnhanceLayout.GetProtectionRect(ox, oy, choice, table.Protections.Length),
             ForgeAnvilLayout.GetCloseButtonRect(ox, oy),
         ];
 
@@ -106,7 +107,7 @@ public sealed class WindowFocusControlsTests : IDisposable
     }
 
     [Fact]
-    public void GearList_OffersItsFilledRowsAndItsArrowsOnlyWhenItScrolls()
+    public void GearList_OffersItsFilledRowsOnly()
     {
         this.OpenForge(tab: 0);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
@@ -118,22 +119,23 @@ public sealed class WindowFocusControlsTests : IDisposable
             _world.Inventory[i] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         }
 
-        this.ForgeControls().Should().Contain([ForgeAnvilLayout.GetScrollUpRect(ox, oy), ForgeAnvilLayout.GetScrollDownRect(ox, oy)]);
+        this.ForgeControls().Should().Contain(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), ForgeAnvilLayout.MaxVisibleGearRows - 1))
+            .And.NotContain(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), ForgeAnvilLayout.MaxVisibleGearRows), "a hidden row cannot take the focus");
     }
 
     [Fact]
     public void TradeWindow_OffersRepairAndEnhanceOnlyWhereTheTraderShowsThem()
     {
         this.OpenTrade(Trader(TraderKind.General, canRepair: false));
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(Width, Height, 2, 0);
+        TradeModalLayout layout = TradeModalLayout.For(Width, Height, 2, 0);
 
-        this.TradeControls().Should().NotContain([layout.RepairButton, layout.EnhanceButton]);
+        this.TradeControls().Should().NotContain([layout.Repair(true), layout.Repair(false)]);
 
         this.OpenTrade(Trader(TraderKind.Blacksmith, canRepair: true));
-        this.TradeControls().Should().Contain([layout.RepairButton, layout.EnhanceButton]);
+        this.TradeControls().Should().Contain([layout.Repair(true), layout.Repair(false)]);
 
         this.OpenTrade(Trader(TraderKind.ScrollMerchant, canRepair: false));
-        this.TradeControls().Should().Contain(layout.RepairButton).And.NotContain(layout.EnhanceButton);
+        this.TradeControls().Should().Contain(layout.Repair(false)).And.NotContain(layout.Repair(true));
     }
 
     [Fact]
@@ -143,25 +145,26 @@ public sealed class WindowFocusControlsTests : IDisposable
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1); // the trader buys it
         _world.Inventory[1] = new ItemSlot(StarterGameCatalog.StonePickaxe, 1); // the trader does not
         this.OpenTrade(trader);
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(Width, Height, 2, 0);
+        TradeModalLayout layout = TradeModalLayout.For(Width, Height, 2, 0);
         List<RectangleF> empty =
         [
             layout.StockRow(0), // the second row is sold out
             layout.BagCell(0),
-            TradeModalLayout.MaterialsRect(layout.SellCard),
-            layout.CloseButton,
+            layout.Materials,
+            layout.Close,
         ];
 
         this.TradeControls().Should().BeEquivalentTo(empty);
 
         _state.TradeBasket.AddFromStock(0, trader, 1).Should().BeTrue();
-        RectangleF line = TradeModalLayout.LineRect(layout.CartCard, 0);
+        RectangleF row = layout.StockRow(0);
+        RectangleF stepper = TradeModalLayout.StockStepper(in row);
         this.TradeControls().Should().BeEquivalentTo(empty.Concat(
         [
-            TradeModalLayout.MinusRect(line),
-            TradeModalLayout.PlusRect(line),
-            TradeModalLayout.ClearRect(layout.CartCard),
-            TradeModalLayout.ActionRect(layout.CartCard),
+            UiStepper.MinusRect(in stepper),
+            UiStepper.PlusRect(in stepper, hasMax: false),
+            layout.ClearBuy,
+            layout.Buy,
         ]));
     }
 

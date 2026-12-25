@@ -27,9 +27,9 @@ using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

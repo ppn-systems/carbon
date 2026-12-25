@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
@@ -43,6 +44,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     private readonly RemoteEntityView[] _targets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
     private DateTimeOffset _lastEndSeen;
     private ulong _lastInviteFrom;
+    private IReadOnlyList<PlayerTradeInviteView> _invites = [];
     private bool _shown;
     private uint _autoOfferedSession;
     private int _nextAutoFrame;
@@ -106,6 +108,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
 
         _shown = state.PlayerTrade is not null;
+        this.CloseSettledOffers(trade.Invites);
         state.TradeInvite = FirstLive(trade.Invites, now);
         ulong inviteFrom = state.TradeInvite?.RequesterNetworkId ?? 0UL;
         if (inviteFrom != 0UL && inviteFrom != _lastInviteFrom)
@@ -142,7 +145,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             return false;
         }
 
-        (Vector2 mouse, int canvasWidth, _) = this.ToCanvas(input.MouseScreenPosition, width, height);
+        (Vector2 mouse, int canvasWidth, _) = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
         HudUiState state = _hud.State;
         if (state.TradeInvite is PlayerTradeInviteView invite)
         {
@@ -247,8 +250,8 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
 
         bool right = input.RightClickPressed && !input.LeftClickPressed;
-        (Vector2 mouse, int canvasWidth, int canvasHeight) = this.ToCanvas(input.MouseScreenPosition, width, height);
-        PlayerTradeTarget target = PlayerTradeLayout.HitTest(mouse, canvasWidth, canvasHeight, out int index);
+        (Vector2 mouse, int canvasWidth, int canvasHeight) = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
+        PlayerTradeTarget target = PlayerTradeLayout.For(canvasWidth, canvasHeight).HitTest(mouse, out int index);
         IPlayerTradeSession session = _session.PlayerTrade;
         switch (target)
         {
@@ -446,6 +449,38 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         return -1;
     }
 
+    // A request that left the list was answered, refused, run out or taken back: its chat line loses its buttons.
+    private void CloseSettledOffers(IReadOnlyList<PlayerTradeInviteView> invites)
+    {
+        if (ReferenceEquals(invites, _invites))
+        {
+            return;
+        }
+
+        for (int i = 0; i < _invites.Count; i++)
+        {
+            if (!IsFrom(invites, _invites[i].RequesterNetworkId))
+            {
+                _hud.State.Chat.CloseOffers(SystemNoticeKind.TradeInvite, _invites[i].RequesterName);
+            }
+        }
+
+        _invites = invites;
+    }
+
+    private static bool IsFrom(IReadOnlyList<PlayerTradeInviteView> invites, ulong requesterNetworkId)
+    {
+        for (int i = 0; i < invites.Count; i++)
+        {
+            if (invites[i].RequesterNetworkId == requesterNetworkId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static PlayerTradeInviteView? FirstLive(IReadOnlyList<PlayerTradeInviteView> invites, DateTimeOffset now)
     {
         for (int i = 0; i < invites.Count; i++)
@@ -576,13 +611,5 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
 
         return networkId != 0UL;
-    }
-
-    private (Vector2 Mouse, int Width, int Height) ToCanvas(Vector2 mouse, int width, int height)
-    {
-        // The HUD is laid out on the UI-scale canvas (docs/art/menu-ui.md rule 21): hit-test there.
-        Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
-        ui.Resize(width, height);
-        return (ui.ToCanvas(mouse), ui.CanvasWidth, ui.CanvasHeight);
     }
 }

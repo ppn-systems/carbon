@@ -89,7 +89,7 @@ internal static class SceneCheck
     /// <summary>Gets whether <paramref name="modal"/> is a window this check can tell is open.</summary>
     public static bool KnowsModal(string modal) => IsModalOpen(modal, new HudUiState()) is not null;
 
-    // chest, auction and sale_warning are staged by the commerce driver, which reports its own failure.
+    // chest, chest_double, auction and sale_warning are staged by the commerce driver, which reports its own failure.
     private static bool? IsModalOpen(string modal, HudUiState state) => modal switch
     {
         "settings" or "options" or "controls" or "audio" or "mods" => state.ShowSettingsModal,
@@ -98,17 +98,18 @@ internal static class SceneCheck
         "quests" or "elder" => state.ShowQuestModal,
         "inventory" or "character" or "skills" or "crafting" => state.ShowPlayerModal,
         "creative" => state.ShowPlayerModal && state.IsCreativeMode,
-        "vault" or "vault_log" => state.GuildVault is not null,
+        "vault" or "vault_log" or "vault_donate" => state.GuildVault is not null,
         "wheel" => state.ShowLuckyWheelModal,
         "codex_compendium" or "codex_bestiary" => state.ShowCodexModal,
         "bounty" => state.ShowBountyBoardModal,
         "tower" => state.ShowTowerModal,
         "waystone" => state.ShowWaystoneModal,
+        "map_pins" => state.ShowWorldMapModal,
         "gems" => state.ShowForgeModal,
         "skill_master" => state.ShowSkillMasterModal,
         "build" => state.BuildPalette.IsOpen,
         "festival" => state.ShowFestivalModal,
-        "chest" or "auction" or "sale_warning" => true,
+        "chest" or "chest_double" or "auction" or "auction_search" or "sale_warning" => true,
         _ => null,
     };
 }

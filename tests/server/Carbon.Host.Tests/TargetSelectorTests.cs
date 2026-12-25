@@ -105,7 +105,7 @@ public sealed class TargetSelectorTests
             RoleCatalog catalog = RoleCatalog.CreateDefault();
             RoleCommandAuthorization auth = new(catalog);
             ConnectionRoleTracker tracker = new(auth);
-            ChatService chat = new(new ChatRules(), worldSink, world, null, () => world.CurrentTick);
+            ChatParts chat = new(new ChatRules(), worldSink, null, () => world.CurrentTick);
             List<(ulong ConnId, string Reason)> kicked = [];
 
             Guid ownerId = Guid.NewGuid();
@@ -122,9 +122,9 @@ public sealed class TargetSelectorTests
             world.TryEnterWorld(101UL, modChar).Status.Should().Be(OpStatus.Ok);
             world.TryEnterWorld(102UL, aliceChar).Status.Should().Be(OpStatus.Ok);
             world.TryEnterWorld(103UL, bobChar).Status.Should().Be(OpStatus.Ok);
-            chat.OnPlayerEntered(101UL, modChar.Id, modChar.Name, 1UL);
-            chat.OnPlayerEntered(102UL, aliceChar.Id, aliceChar.Name, 2UL);
-            chat.OnPlayerEntered(103UL, bobChar.Id, bobChar.Name, 3UL);
+            chat.Presence.OnPlayerEntered(101UL, modChar.Id, modChar.Name, 1UL);
+            chat.Presence.OnPlayerEntered(102UL, aliceChar.Id, aliceChar.Name, 2UL);
+            chat.Presence.OnPlayerEntered(103UL, bobChar.Id, bobChar.Name, 3UL);
 
             CompiledRole ownerRole = tracker.RegisterSession(100UL, ownerId, "owneracct", "owner");
             CompiledRole modRole = tracker.RegisterSession(101UL, modId, "modacct", "moderator");
@@ -139,8 +139,8 @@ public sealed class TargetSelectorTests
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
                 World = world,
-                Roster = chat,
-                ChatModeration = chat,
+                Roster = chat.Roster,
+                ChatModeration = chat.Moderator,
                 OutboundSink = worldSink,
                 Authorization = auth,
                 RoleTracker = tracker,

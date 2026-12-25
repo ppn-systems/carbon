@@ -80,7 +80,7 @@ public sealed class ResourceTests
             .Where(p => !referenced.Contains(p))
             .Select(RepositoryLayout.Relative)];
 
-        Violations.ShouldBeEmpty(orphans, "every vector blueprint must be declared in resources/art/catalog.cvg.json or mounts/catalog.cvg.json so the loader validates it");
+        Violations.ShouldBeEmpty(orphans, "every vector blueprint must be declared in resources/art/catalog.cvg.json, mounts/catalog.cvg.json or boats/catalog.cvg.json so the loader validates it");
     }
 
     [Fact]
@@ -111,9 +111,9 @@ public sealed class ResourceTests
 
     private static HashSet<string> CatalogReferencedFiles()
     {
-        // Two catalogues name art: the main one and the mounts'. Both write paths relative to the art root.
+        // Three catalogues name art: the main one, the mounts' and the boats'. All write paths relative to the art root.
         HashSet<string> files = new(StringComparer.Ordinal);
-        foreach (string name in (string[])["catalog.cvg.json", Path.Combine("mounts", "catalog.cvg.json")])
+        foreach (string name in (string[])["catalog.cvg.json", Path.Combine("mounts", "catalog.cvg.json"), Path.Combine("boats", "catalog.cvg.json")])
         {
             using JsonDocument catalog = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(ArtRoot, name)));
             Collect(catalog.RootElement, files);

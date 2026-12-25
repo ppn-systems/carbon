@@ -35,8 +35,8 @@ public sealed class CommandExecutionTests
         RecordingOutboundSink sink = (RecordingOutboundSink)world.OutboundSink;
 
         ManualClock clock = new(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
-        CommandDispatcher dispatcher = CreateDispatcherForWorld(world, connId, clock, out CommandCaller owner, out ChatService chat);
-        chat.OnPlayerEntered(connId, world.Players.TryGetByConnection(connId, out PlayerState? pState) ? pState.SourceCharacter.Id : Guid.NewGuid(), pState!.SourceCharacter.Name, pState.Session.PlayerNetworkId);
+        CommandDispatcher dispatcher = CreateDispatcherForWorld(world, connId, clock, out CommandCaller owner, out ChatParts chat);
+        chat.Presence.OnPlayerEntered(connId, world.Players.TryGetByConnection(connId, out PlayerState? pState) ? pState.SourceCharacter.Id : Guid.NewGuid(), pState!.SourceCharacter.Name, pState.Session.PlayerNetworkId);
 
         async Task<CommandOutcome> RunCommandAsync(string cmd)
         {
@@ -126,15 +126,15 @@ public sealed class CommandExecutionTests
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
         CompiledRole gm = tracker.RegisterSession(77UL, hero.AccountId, "traveler", "gm");
-        ChatService chat = new(new ChatRules(), sink, directory, null, () => directory.CurrentTick);
-        chat.OnPlayerEntered(77UL, hero.Id, hero.Name, 1001UL);
+        ChatParts chat = new(new ChatRules(), sink, null, () => directory.CurrentTick);
+        chat.Presence.OnPlayerEntered(77UL, hero.Id, hero.Name, 1001UL);
 
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = directory,
             ZoneTransfer = directory,
-            Roster = chat,
-            ChatModeration = chat,
+            Roster = chat.Roster,
+            ChatModeration = chat.Moderator,
             OutboundSink = sink,
             Authorization = auth,
             RoleTracker = tracker,
@@ -154,7 +154,7 @@ public sealed class CommandExecutionTests
         // Second player spawns in starter world; /tp <player> <target> moves them across worlds to Traveler.
         CharacterRecord anchorTarget = new(Guid.NewGuid(), Guid.NewGuid(), "Escort", 1, default, 0f, 0f, 100f, 100f, 0, [], ManualClock.DefaultStart);
         directory.TryEnterWorld(78UL, anchorTarget).Status.Should().Be(OpStatus.Ok);
-        chat.OnPlayerEntered(78UL, anchorTarget.Id, anchorTarget.Name, 1002UL);
+        chat.Presence.OnPlayerEntered(78UL, anchorTarget.Id, anchorTarget.Name, 1002UL);
         directory.ResolveForConnection(78UL).WorldId.Should().Be(directory.DefaultWorld.WorldId);
 
         CommandOutcome crossTp = await TickPump.AnswerAsync(dispatcher.ExecuteAsync(caller, "/tp Escort Traveler"), directory.StepFixedTick)
@@ -179,12 +179,12 @@ public sealed class CommandExecutionTests
         ulong connId,
         TimeProvider clock,
         out CommandCaller ownerCaller,
-        out ChatService chat)
+        out ChatParts chat)
     {
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
-        chat = new ChatService(new ChatRules(), world.OutboundSink, world, null, () => world.CurrentTick);
+        chat = new ChatParts(new ChatRules(), world.OutboundSink, null, () => world.CurrentTick);
         Guid accountId = Guid.NewGuid();
         CompiledRole ownerRole = tracker.RegisterSession(connId, accountId, "owner", "owner");
         _ = world.Players.TryGetByConnection(connId, out PlayerState? playerState);
@@ -192,8 +192,8 @@ public sealed class CommandExecutionTests
         return BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
-            Roster = chat,
-            ChatModeration = chat,
+            Roster = chat.Roster,
+            ChatModeration = chat.Moderator,
             OutboundSink = world.OutboundSink,
             Authorization = auth,
             RoleTracker = tracker,

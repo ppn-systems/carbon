@@ -16,8 +16,7 @@ public sealed class MailViewState
     private readonly int[] _attached = [-1, -1, -1, -1];
     private readonly ItemSlot[] _pieces = new ItemSlot[MailLimits.MaxItems];
 
-    /// <summary>Gets the window's cached strings.</summary>
-    public MailLabels Labels { get; } = new();
+    internal MailLabels Labels { get; } = new();
 
     /// <summary>Gets the recipient box.</summary>
     public TextFieldBuffer Recipient { get; } = new(MailLimits.MaxNameLength);

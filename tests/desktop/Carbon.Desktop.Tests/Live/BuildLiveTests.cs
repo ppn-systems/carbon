@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Contracts.Entities.C2S;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -24,6 +25,7 @@ public sealed class BuildLiveTests
         {
             uint hammer = live.Item("wood_hammer");
             uint log = live.Item("wood_log");
+            uint axe = live.Item("stone_axe");
             // Past the ground around the spawn, which is closed to building.
             (int x, int spawnY) = live.SpawnTile(LiveWorld.Overworld);
             int y = spawnY + 14;
@@ -42,7 +44,11 @@ public sealed class BuildLiveTests
             {
                 WorldId = LiveWorld.Overworld,
                 Tile = (x + 1, y + 1),
-                Bag = bag => bag.SetSlot(0, new ItemSlot(hammer, 1, InstanceId: 2, Durability: 120f)),
+                Bag = bag =>
+                {
+                    bag.SetSlot(0, new ItemSlot(hammer, 1, InstanceId: 2, Durability: 120f));
+                    bag.SetSlot(1, new ItemSlot(axe, 1, InstanceId: 3, Durability: 120f));
+                },
             }).ConfigureAwait(true);
 
             alice.Client.TryPlaceStructure(wallX, wallY, StructureKind.WoodWall).Should().BeTrue();
@@ -54,7 +60,21 @@ public sealed class BuildLiveTests
             await live.UntilAsync(() => bob.Notices.Contains(notYours), "bob is refused").ConfigureAwait(true);
             SeesWall(alice, wallX, wallY).Should().BeTrue();
 
-            live.ShouldHaveSent(typeof(MapStructurePlace), typeof(MapStructureDemolish), typeof(MapChunkRequest));
+            // ADR-136 D2: three blows at the wall are refused, and the message of it shows once.
+            bob.Client.SelectHotbarSlot(1);
+            HudNotice notYourBuilding = HudNotice.Warning(GameText.Get("build.result.permission_denied"));
+            for (int blow = 0; blow < 3; blow++)
+            {
+                _ = bob.Client.TryTriggerPrimaryAction(aim, out _);
+                int frames = 0;
+                await live.UntilAsync(() => ++frames > 30 && bob.Client.AttackSwingTimer <= 0f, "the swing is over").ConfigureAwait(true);
+            }
+
+            await live.UntilAsync(() => bob.Notices.Contains(notYourBuilding), "bob is told").ConfigureAwait(true);
+            bob.Notices.FindAll(notice => notice == notYourBuilding).Should().ContainSingle();
+            SeesWall(alice, wallX, wallY).Should().BeTrue();
+
+            live.ShouldHaveSent(typeof(MapStructurePlace), typeof(MapStructureDemolish), typeof(MapChunkRequest), typeof(EntityAttackInput));
         }
     }
 

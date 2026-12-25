@@ -48,7 +48,7 @@ public sealed class SkillCardNumbersTests
             if (rank < skill.MaxRank)
             {
                 int next = ServerBonusPercent(economy.ItemRules, held, skillId, (byte)(rank + 1));
-                tooltip.Lines.Should().Contain(l => l.Text.Contains($": +{next}% |", StringComparison.Ordinal), "the next rank at rank {0}", rank);
+                tooltip.Lines.Should().Contain(l => l.Text.EndsWith($": +{next}%", StringComparison.Ordinal), "the next rank at rank {0}", rank);
             }
         }
     }

@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -30,18 +31,19 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker loot)
 {
     private readonly JumpDustVfx _jumpDust = new();
-    private readonly DyingMonsterPresenter _dyingMonsters = new();
     private readonly ActorAnimationTracker _animStates = new();
     private readonly JumpMotionTracker _jumpMotion = new();
+    private DyingMonsterPresenter? _dyingMonsters;
     private LocalActorPresenter? _local;
+    private readonly BoatChoreography _boats = new();
     private MountChoreography? _mounts;
     private RemoteActorPresenter? _remote;
 
     private MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
 
-    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts);
+    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts, _boats);
 
-    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts);
+    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts, _boats);
 
     /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
     public void BeginFrame(float dt, float animTime)
@@ -50,31 +52,24 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         _animStates.Prune(animTime);
     }
 
-    /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
-    public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
-
-    /// <summary>Takes this frame's collapsing monsters (see <see cref="DyingMonsterPresenter"/>) and returns how many.</summary>
-    public int CollectDyingMonsters(IWorldDyingMonsterView dying, float animTime) =>
-        art is null ? 0 : _dyingMonsters.Collect(dying, _jumpDust, animTime);
-
-    /// <summary>Gets where collected monster <paramref name="index"/> touches the ground, for depth sorting.</summary>
-    public float DyingMonsterFootY(int index) => _dyingMonsters.FootOf(index).Y;
-
-    /// <summary>Where collected monster <paramref name="index"/> touches the ground.</summary>
-    public Vector2 DyingMonsterFoot(int index) => _dyingMonsters.FootOf(index);
-
-    /// <summary>The network id of collected monster <paramref name="index"/>.</summary>
-    public ulong DyingMonsterId(int index) => _dyingMonsters.IdOf(index);
-
-    /// <summary>Draws collected monster <paramref name="index"/> in its place among the Y-sorted actors.</summary>
-    public void DrawDyingMonster(GeometryBatch batch, int index)
+    /// <summary>
+    /// Draws the wakes on the water, under every actor. The boats prepared after this call count as near or far from
+    /// <paramref name="viewer"/>.
+    /// </summary>
+    public void DrawWakes(GeometryBatch batch, Vector2 viewer, ImpactFeelOptions feel, float animTime)
     {
-        if (art is not null)
+        _boats.Wake.Viewer = viewer;
+        if (batch.MinLineThickness > 0f)
         {
-            _dyingMonsters.Draw(batch, art, index);
+            BoatWakePainter.Draw(batch, _boats.Wake, animTime, feel.ReduceMotion);
         }
     }
 
+    /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
+    public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
+
+    /// <summary>The monsters that are dying.</summary>
+    public DyingMonsterPresenter Dying => _dyingMonsters ??= new DyingMonsterPresenter(art, _animStates, _jumpDust);
 
     public void DrawLocalEntity(
         GeometryBatch batch,
@@ -102,7 +97,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         bool isNight) =>
         this.Remote.Draw(batch, world, in remote, impact, feel, lights, animTime, plain, isNight);
 
-    public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos)
+    public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos, bool reduceMotion)
     {
         ActionState activeAction = combat.CurrentAction;
         if (activeAction.IsActive)
@@ -117,7 +112,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                     localVfx,
                     activeAction.ComboStep,
                     activeAction.EquippedItemId,
-                    activeAction.ImpactDistance);
+                    activeAction.ImpactDistance,
+                    reduceMotion);
             }
         }
         else if (combat.AttackSwingTimer > 0f)
@@ -128,7 +124,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                 ActionAnimationKind.SwordSlash,
                 combat.LastAttackDirection,
                 1f - Math.Clamp(combat.AttackSwingTimer / 0.24f, 0f, 1f),
-                0);
+                0,
+                reduceMotion: reduceMotion);
         }
 
         IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
@@ -151,7 +148,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                         remoteVfx,
                         r.ComboStep,
                         r.EquippedWeaponId,
-                        r.ImpactDistance);
+                        r.ImpactDistance,
+                        reduceMotion);
                 }
             }
         }

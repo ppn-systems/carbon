@@ -35,16 +35,6 @@ public sealed class DesktopArchitectureTests
     // Windows that still draw their own item boxes; a window leaves this list when it takes the parts.
     private static readonly string[] s_cellsStillToMove =
     [
-        "Codex/CodexBestiaryPage.cs",
-        "Codex/CodexCompendiumPage.cs",
-        "Crafting/CraftingModalWidget.cs",
-        "Crafting/EnchantingPanel.cs",
-        "Crafting/ForgeAnvilModalWidget.cs",
-        "Crafting/SocketPanel.cs",
-        "Festivals/FestivalShopWidget.cs",
-        "LuckyWheel/LuckyWheelModalWidget.cs",
-        "Repair/RepairModalWidget.cs",
-        "Trade/TradeModalWidget.cs",
     ];
 
     /// <summary>An item in a box is drawn by the item parts: no other file of the HUD draws an item icon or a wear bar.</summary>

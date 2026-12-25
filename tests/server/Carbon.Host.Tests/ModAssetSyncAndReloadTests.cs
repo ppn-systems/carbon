@@ -64,8 +64,9 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
             sink: new RecordingOutboundSink());
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
-        ChatService chat = new(new ChatRules(), world.OutboundSink, world, null, () => world.CurrentTick);
-        world.Notices = chat;
+        ChatParts chat = new(new ChatRules(), world.OutboundSink, null, () => world.CurrentTick);
+        world.Notices = chat.Notices;
+        world.BlockList = chat.BlockLists;
 
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
@@ -74,13 +75,13 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
         CompiledRole playerRole = tracker.RegisterSession(connId, accId, "alice", roles.DefaultRoleId);
 
         ReloadableScriptRuntime reloadableScripts = new(ScriptRuntime.LoadFromMods(store.LoadedMods));
-        WorldScriptContext context = new(world, chat, null, () => world.CurrentTick, NullLogger.Instance);
+        WorldScriptContext context = new(world, chat.Notices, null, () => world.CurrentTick, NullLogger.Instance);
         ModScriptRolls rolls = new(TestGameplayEntropy.Create(77UL));
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
-            Roster = chat,
-            ChatModeration = chat,
+            Roster = chat.Roster,
+            ChatModeration = chat.Moderator,
             OutboundSink = world.OutboundSink,
             Authorization = auth,
             RoleTracker = tracker,
@@ -101,7 +102,7 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
                 context,
                 rolls,
                 world,
-                chat,
+                chat.Roster,
                 world.TickRate).CreateCommands();
             return () =>
             {

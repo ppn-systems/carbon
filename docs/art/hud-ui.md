@@ -1,8 +1,8 @@
 # HUD and window style: night glass ("Kính đêm")
 
-The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). These windows follow them: the inventory, the trade window, crafting, forge and enchant, repair, furnace, chest, player trade, the character sheet and its popups, class skills, the skill master, the codex, the bounty board, the lucky wheel, social, the guild vault, the world map and their confirm dialogs, the clock, the oxygen bar, the death screen, the build palette, the local cheats dialog, and the pause menu with the settings opened from it inside a world. Other windows move to them as they are changed.
+The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). These windows follow them: the inventory, the trade window, crafting, forge and enchant, repair, furnace, chest, player trade, the character sheet and its popups, class skills, the skill master, the quest book, the codex, the bounty board, the challenge tower, the rift, pets, the waystone, the lucky wheel, social, the guild vault, the world map and their confirm dialogs, the clock, the oxygen bar, the death screen, the build palette, the local cheats dialog, and the pause menu with the settings opened from it inside a world. Other windows move to them as they are changed.
 
-The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of drawing chrome in a window.
+The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Desktop.Ui/Controls`. Use them instead of drawing chrome in a window.
 
 ## Rules
 
@@ -21,7 +21,18 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of dr
 
 **Shared parts** (`desktop/Carbon.Desktop.Ui/Controls`, `desktop/Carbon.Desktop.Hud/ItemCells`): `ItemCell`, `ItemRow`, `BagGrid`, `ItemCardPopup`, `DragGhost`, `UiRow`, `UiRowList`, `UiScrollBar`, `UiPager`, `UiTabStrip`, `UiStepper`, `UiCheckBox`, `UiChip`, `UiKeyCap`, `UiGauge`, `UiTextField`, `UiConfirmDialog`, `MoneyText`, `TextTip`, `TwoLineText`. A window draws them in its own passes from rectangles it gives; they keep no static state and build no string each frame.
 
-Still outside the parts: the trade, repair, crafting, forge, codex, festival and lucky wheel windows draw some item boxes themselves (`DesktopArchitectureTests` lists the files), and most windows still draw their own tabs, chips, list rows and prices. A window that is changed takes the parts.
+Still outside the parts: the trade, repair, crafting, forge, festival and lucky wheel windows draw some item boxes themselves (`DesktopArchitectureTests` lists the files), and most windows still draw their own tabs, chips, list rows and prices. A window that is changed takes the parts.
+
+## Books and people
+
+How the windows of quests, knowledge and people use those parts. Every list is rows (`UiRow`: an ember bar for the chosen one) and scrolls with `ScrollRange` and `UiScrollBar`; the wheel towards the player shows later rows.
+
+1. **One ember button** at most: turn in or accept, a bounty that can be handed in, a tower reward that can be claimed, summoning a resting pet.
+2. **Ask first** before what cannot be taken back: releasing a pet, abandoning a bounty, skipping a quest, leaving or disbanding a guild, removing a friend, deleting a map pin. A double click does not confirm.
+3. **Rewards are cells** with the item card, then money and experience, as in the quest book, the tower and the rift.
+4. **Quest book**: the finished quests and the current one by chapter on the left, the letter of the chosen one on the right. Later quests are not listed.
+5. **Settings**: 36 u rows with a check box or the value at the right end; the controls page has a key cap in each row.
+6. **World map**: the legend is closed at first and the side panel shows only when it has something to say.
 
 ## Keyboard
 
@@ -51,14 +62,28 @@ The Controls page at 1280x720, [English above Vietnamese](hud-ui/controls-page.j
 
 The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate`), not the window rules above.
 
-1. **Right column**: 232 px, right edge at viewport width minus 16, 6 px between cards: round minimap with a bezel, one-line clock, status strip, quest, bounty, treasure, pinned recipe, world boss. A card's meaning is its 3 px left bar.
+1. **Right column**: 232 px, right edge at viewport width minus 16, 6 px between cards: round minimap with a bezel, one-line clock, status strip, quest, bounty, treasure, pinned recipe, world boss. A card's meaning is its 3 px left bar. The column ends 6 px above the hotbar (`HudColumnFit`): a pinned recipe that does not fit shrinks to its title line, and when that does not fit either the last card that shows says "+N more".
 2. **Left column** (`HudLeftColumn`): the player frame, the targeted player, the party and the pet, 6 px apart. Within 8 px of the chat box the party rows shrink from 40 to 28 px (name and health).
 3. **Player frame**: a bust of the hero's own look in a frame of the realm's colour, name, realm, and a notched gauge of the way to the next realm's power. A hit washes the portrait red for 180 ms.
 4. **Boss bar and target card**: the boss bar drops in while its health fills, and flashes then eases to the new colour on a phase change. The target card fades over 150 ms.
-5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap.
+5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap. A toast is read whole: a long one takes a second line, broken at a space with no word left alone, and `NoticeLengthTests` measures every notice in both languages with its longest arguments against those two lines. A text that does not fit is shortened.
 6. **Moments**: the realm breakthrough banner grows a line, opens a band and raises motes; the death screen's veil fades in and its title settles. Its buttons look asleep and it hears no press for the first 0.5 s; only a press that begins after that counts, a click or Enter alike.
 
+No text is cut in silence: the chat input stops at the message's limit and counts the last 20 letters, and a name beside a state or a count is shortened with dots before it reaches it.
+
 `ReduceMotion` leaves fades only, `ReduceFlashes` weakens the phase flash and the hurt wash, and the Low preset draws no motes and no portrait motion.
+
+## Making windows
+
+Crafting, the forge with its enchant and gem tabs, repair, the character sheet, the two skill windows and the build palette are put together from the shared parts. What they add to the rules above:
+
+1. **One thing once**: a price, a requirement or a value is written in one place. A skill's requirement stands at the right of its name (skills) or on the card's last row (Skill Master).
+2. **Why not**: a disabled action says why next to it, and a shortfall is written in the danger colour beside what the player has.
+3. **Cards of a skill** keep the summary to two lines; hovering shows all of it.
+4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
+5. **Build palette**: cards are 96 units high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more than eight pieces have a pager, and the wheel turns the same pages.
+
+Before and after at 1280x720 are in [docs/screenshots/making-windows](../screenshots/making-windows/).
 
 ## Captures
 

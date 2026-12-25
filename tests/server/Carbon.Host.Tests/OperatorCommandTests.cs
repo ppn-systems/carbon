@@ -337,7 +337,7 @@ public sealed class OperatorCommandTests
     {
         private readonly ManualClock _clock = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
         private readonly RoleCommandAuthorization _authorization = new(RoleCatalog.CreateDefault());
-        private readonly ChatService _chat;
+        private readonly ChatParts _chat;
         private CommandDispatcher _dispatcher;
         private readonly RecordingOutboundSink _sink;
 
@@ -346,7 +346,7 @@ public sealed class OperatorCommandTests
             _sink = sink;
             this.Fixture = fixture;
             this.Roles = new ConnectionRoleTracker(_authorization);
-            _chat = new ChatService(new ChatRules(), Substitute.For<IChatOutboundSink>(), fixture.Directory, null, () => fixture.Directory.CurrentTick);
+            _chat = new ChatParts(new ChatRules(), Substitute.For<IChatOutboundSink>(), null, () => fixture.Directory.CurrentTick);
             _dispatcher = this.Build(null);
         }
 
@@ -366,7 +366,7 @@ public sealed class OperatorCommandTests
         public void Enter(ulong connection, string name)
         {
             PlayerState state = this.Fixture.Player(connection);
-            _chat.OnPlayerEntered(connection, state.SourceCharacter.Id, name, state.Session.PlayerNetworkId);
+            _chat.Presence.OnPlayerEntered(connection, state.SourceCharacter.Id, name, state.Session.PlayerNetworkId);
             if (!this.Roles.TryGetCaller(connection, name, out _))
             {
                 this.Roles.RegisterSession(connection, state.SourceCharacter.AccountId, name, "player");
@@ -449,8 +449,8 @@ public sealed class OperatorCommandTests
         {
             World = this.Fixture.Directory,
             ZoneTransfer = this.Fixture.Directory,
-            Roster = _chat,
-            ChatModeration = _chat,
+            Roster = _chat.Roster,
+            ChatModeration = _chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
             Authorization = _authorization,
             RoleTracker = this.Roles,

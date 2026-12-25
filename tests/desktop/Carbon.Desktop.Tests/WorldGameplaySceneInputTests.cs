@@ -6,19 +6,21 @@ using System.IO;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Menu;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
@@ -32,13 +34,12 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Skills;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
-using Carbon.Progression.Skills;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.Desktop.Tests;
 
@@ -105,6 +106,16 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         {
             Directory.Delete(_modsDirectory, recursive: true);
         }
+    }
+
+    [Fact]
+    public void Leaving_TheWorld_GivesTheWindowTheGamesNameAgain()
+    {
+        _context.Window.Title = "Carbon — Ann";
+
+        _scene.Leave(_context);
+
+        _context.Window.Title.Should().Be(GameText.Get("hud.window.app_title"));
     }
 
     [Fact]
@@ -674,7 +685,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ShowPlayerModal.Should().BeTrue();
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Character);
 
-        RectangleF backBtn = CharacterSheetModalWidget.GetBackToInventoryButtonRectForTesting(in layout);
+        RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();
@@ -704,7 +715,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Skills);
 
         PlayerModalLayout skillsLayout = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
-        RectangleF backBtn = ClassSkillsModalWidget.GetBackToInventoryButtonRectForTesting(in skillsLayout);
+        RectangleF backBtn = PlayerModalTabs.GetBackToInventoryButtonRect(in skillsLayout);
         this.Click(MouseButton.Left, new Vector2(backBtn.X + (backBtn.Width * 0.5f), backBtn.Y + (backBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();

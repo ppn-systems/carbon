@@ -133,6 +133,11 @@ internal sealed class WorldInteractionInput
 
         // What is not drawn takes no click: it reaches the world under it.
         bool hudShown = _hud.State.IsVisible;
+        if (hudShown && input.ScrollSlotDelta != 0)
+        {
+            _ = _hud.BuildPalette.TryHandleBuildPaletteWheel(_session, input.MouseScreenPosition, input.ScrollSlotDelta, width, height);
+        }
+
         if (input.LeftClickPressed)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
@@ -493,9 +498,7 @@ internal sealed class WorldInteractionInput
                 }
             }
 
-            palette.IsOpen = true;
-            palette.ToolMode = BuildToolMode.Place;
-            palette.SelectedStructure = pickedStruct.Type;
+            palette.SelectStructure(pickedStruct.Type, pickedStruct.Category);
             return;
         }
 
