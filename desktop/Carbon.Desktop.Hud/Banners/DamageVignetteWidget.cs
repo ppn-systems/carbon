@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -30,11 +29,9 @@ internal sealed class DamageVignetteWidget
     private static readonly ColorRgba s_slow = new(120, 180, 240, 255);
     private static readonly ColorRgba s_blind = new(6, 6, 10, 255);
 
-    private bool _lowHealth;
-
     /// <summary>Gets the edge tint and its peak alpha for this frame (alpha 0 = nothing to draw).</summary>
     internal static (ColorRgba Color, float Alpha) Resolve(
-        IWorldCombatView world, float animTime, bool lowHealth = false, bool steady = false)
+        IWorldCombatView world, float animTime, float lowHealth = 0f)
     {
         ArgumentNullException.ThrowIfNull(world);
         float hit = Math.Clamp(world.LocalDamageVignetteTimer / IWorldCombatView.HitVignetteFadeSeconds, 0f, 1f);
@@ -60,7 +57,7 @@ internal sealed class DamageVignetteWidget
             return (s_slow, 50f);
         }
 
-        return lowHealth ? (s_hit, LowHealthBeat.Alpha(animTime, steady)) : (default, 0f);
+        return lowHealth > 0f ? (s_hit, lowHealth) : (default, 0f);
     }
 
     /// <summary>
@@ -74,21 +71,13 @@ internal sealed class DamageVignetteWidget
         return color with { A = faded };
     }
 
-    /// <summary>Advances the low-health state one frame and gets the edge to draw.</summary>
-    internal (ColorRgba Color, float Alpha) Follow(IWorldCombatView world, float animTime, bool inMenu, bool steady)
-    {
-        _lowHealth = LowHealthWarning.IsActive(
-            _lowHealth, world.LocalPlayerHealth, world.LocalPlayerMaxHealth, world.LocalDeath is not null, inMenu);
-        return Resolve(world, animTime, _lowHealth, steady);
-    }
-
+    /// <summary>Draws the edge; <paramref name="lowHealth"/> is the alpha of the low-health warning, 0 for none.</summary>
     public void DrawGeometry(
-        GeometryBatch batch, IWorldCombatView world, int viewportWidth, int viewportHeight, float animTime, bool inMenu, bool steady)
+        GeometryBatch batch, IWorldCombatView world, int viewportWidth, int viewportHeight, float animTime, float lowHealth)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        (ColorRgba Color, float Alpha) tint = this.Follow(world, animTime, inMenu, steady);
-        float warning = _lowHealth ? LowHealthBeat.Alpha(animTime, steady) : 0f;
-        if (tint.Alpha <= 0.5f && warning <= 0f)
+        (ColorRgba Color, float Alpha) tint = Resolve(world, animTime, lowHealth);
+        if (tint.Alpha <= 0.5f && lowHealth <= 0f)
         {
             return;
         }
@@ -96,7 +85,7 @@ internal sealed class DamageVignetteWidget
         for (int b = 0; b < Bands; b++)
         {
             // Strongest at the edge, fading inward.
-            ColorRgba band = BandColor(b, tint, warning);
+            ColorRgba band = BandColor(b, tint, lowHealth);
             float inset = b * BandThickness;
             float w = viewportWidth - (inset * 2f);
             float h = viewportHeight - (inset * 2f);

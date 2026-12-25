@@ -60,22 +60,6 @@ internal sealed class BountyTrackerWidget
     /// <summary>Gets the room the target's name has beside a count or a word for "ready" of <paramref name="countWidth"/>.</summary>
     internal static float NameWidth(float countWidth) => Width - (Padding * 2f) - MathF.Ceiling(countWidth) - NameGap;
 
-    /// <summary>Gets how many contracts have a row: the accepted and the finished ones.</summary>
-    internal static int Rows(IWorldReadModel world)
-    {
-        IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
-        int rows = 0;
-        for (int i = 0; i < contracts.Count && rows < BountyBoardLayout.MaxSlots; i++)
-        {
-            if (contracts[i].State is BountySlotState.Accepted or BountySlotState.Completed)
-            {
-                rows++;
-            }
-        }
-
-        return rows;
-    }
-
     /// <summary>
     /// Formats the rows, breaks each target's name over one or two lines and gets the height of each row, top first.
     /// </summary>

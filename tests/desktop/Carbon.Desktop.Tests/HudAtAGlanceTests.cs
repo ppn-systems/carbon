@@ -23,6 +23,7 @@ using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Vitals;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -252,7 +253,9 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         using GeometryBatch geometry = new(_device);
 
         geometry.Begin();
-        widget.DrawGeometry(geometry, world, Width, Height, animTime: 0f, inMenu: false, steady: false);
+        LowHealthWatch watch = new();
+        watch.Step(world, 0f, inMenu: false, new DisplaySettings());
+        widget.DrawGeometry(geometry, world, Width, Height, animTime: 0f, watch.Alpha);
         VertexColor[] drawn = BatchContents.Vertices(geometry).ToArray();
         geometry.End();
 
@@ -282,10 +285,54 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
 
         card.Fill(items, null, in slots[0], 0, slots, -1);
         card.Content.Compares.Should().BeFalse("a piece the same as the worn one has no column of differences");
-        Lines(card).Should().Equal(lines, "nothing says it is compared with the piece it is the same as");
+        Lines(card).Should().HaveCount(lines.Length + 1, "another piece with the same stats says whose they are");
+
+        // A card that does not know its slot, showing what is worn: the same piece, not another one.
+        card.Fill(items, null, in slots[0], -1, slots, -1);
+        Lines(card).Should().Equal(lines);
 
         // What a card says about the piece, but not how much of its set is worn: that is the only thing wearing it changes.
         static string[] Lines(ItemCard of) => [.. of.Content.Rows.ToArray().Select(static r => r.Text).Where(static t => !t.Contains("/4)", StringComparison.Ordinal))];
+    }
+
+    [Fact]
+    public void The_bar_and_the_edge_warn_of_low_health_together()
+    {
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.StatusEffectDefinitions.Returns(StatusEffectLoader.ShippedDefaults());
+        world.LocalStatusEffects.Returns([]);
+        world.LocalPlayerMaxHealth.Returns(100f);
+        world.LocalPlayerMaxMana.Returns(100f);
+        world.LocalPlayerMaxStamina.Returns(100f);
+        LowHealthWatch watch = new();
+        DamageVignetteWidget edge = new();
+        VitalsClusterWidget bar = new();
+        using GeometryBatch geometry = new(_device);
+
+        (bool Edge, int Bar) At(float health)
+        {
+            world.LocalPlayerHealth.Returns(health);
+            watch.Step(world, 0f, inMenu: false, new DisplaySettings());
+            geometry.Begin();
+            edge.DrawGeometry(geometry, world, Width, Height, animTime: 0f, watch.Alpha);
+            bool drawn = BatchContents.VertexCount(geometry) > 0;
+            geometry.End();
+            geometry.Begin();
+            bar.DrawGeometry(geometry, world, feedback: null, 0f, 0f, watch.Alpha, reduceMotion: false, reduceFlashes: false);
+            int vertices = BatchContents.VertexCount(geometry);
+            geometry.End();
+            return (drawn, vertices);
+        }
+
+        (bool fresh, int plain) = At(27f);
+        (bool low, int glowing) = At(20f);
+        (bool held, int stillGlowing) = At(27f);
+
+        fresh.Should().BeFalse();
+        low.Should().BeTrue();
+        held.Should().BeTrue("it stops above three tenths only");
+        glowing.Should().BeGreaterThan(plain);
+        stillGlowing.Should().BeGreaterThan(plain, "the bar holds as long as the edge does");
     }
 
     [Fact]

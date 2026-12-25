@@ -8,6 +8,7 @@ using System.Text.Json;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.StatusEffects;
@@ -319,23 +320,33 @@ public sealed class SoundsOfTheWorldTests
     [Fact]
     public void Vignette_LowHealth_BeatsBetweenNinetyAndOneHundredSeventy_EveryBeat()
     {
-        DamageVignetteWidget widget = new();
-        float Alpha(float health, float time) => widget.Follow(Wounded(health), time, inMenu: false, steady: false).Alpha;
+        LowHealthWatch watch = new();
+        float Alpha(float health, float time, bool inMenu = false)
+        {
+            watch.Step(Wounded(health), time, inMenu, new DisplaySettings());
+            return watch.Alpha;
+        }
 
         Alpha(20f, 0f).Should().Be(90f);
         Alpha(20f, LowHealthBeat.PeriodSeconds * 0.5f).Should().Be(170f);
         Alpha(5f, LowHealthBeat.PeriodSeconds).Should().BeApproximately(90f, 0.01f);
-        widget.Follow(Wounded(20f), 0f, inMenu: true, steady: false).Alpha.Should().Be(0f);
+        Alpha(20f, 0f, inMenu: true).Should().Be(0f);
         Alpha(28f, 0f).Should().Be(0f, "after a menu it starts again below a quarter only");
     }
 
-    [Fact]
-    public void Vignette_ReducedFlashesOrMotion_IsSteady()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Vignette_ReducedFlashesOrMotion_IsSteady(bool flashes, bool motion)
     {
-        DamageVignetteWidget widget = new();
+        LowHealthWatch watch = new();
+        DisplaySettings display = new() { ReduceFlashes = flashes, ReduceMotion = motion };
 
-        widget.Follow(Wounded(5f), 0f, inMenu: false, steady: true).Alpha.Should().Be(130f);
-        widget.Follow(Wounded(5f), 0.55f, inMenu: false, steady: true).Alpha.Should().Be(130f);
+        foreach (float time in (float[])[0f, 0.55f])
+        {
+            watch.Step(Wounded(5f), time, inMenu: false, display);
+            watch.Alpha.Should().Be(130f);
+        }
     }
 
     [Theory]
@@ -349,8 +360,10 @@ public sealed class SoundsOfTheWorldTests
         IWorldReadModel world = Wounded(5f);
         world.LocalDamageVignetteTimer.Returns(hit);
         world.LocalStatusEffects.Returns(effects);
+        LowHealthWatch watch = new();
+        watch.Step(world, 0f, inMenu: false, new DisplaySettings());
 
-        (_, float drawn) = new DamageVignetteWidget().Follow(world, 0f, inMenu: false, steady: false);
+        float drawn = DamageVignetteWidget.Resolve(world, 0f, watch.Alpha).Alpha;
 
         float withoutLowHealth = DamageVignetteWidget.Resolve(world, 0f).Alpha;
         withoutLowHealth.Should().BePositive();

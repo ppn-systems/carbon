@@ -127,7 +127,7 @@ the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of 
 1. **Vitals** are one rectangle of 526 units: health 230, mana 230, a food tile and a rest tile of 24 each, 6 apart, with
    the stamina bar under both meters. A bar is three hard bands with a bright leading edge and a notch every 25 points
    (every tenth above 250).
-2. **A hit** drops the health at once, shows the lost part white for 90 ms and shakes the bar. Under three tenths the rim
+2. **A hit** drops the health at once, shows the lost part white for 90 ms and shakes the bar. Under a quarter (until above three tenths, `LowHealthWarning`) the rim
    and the fill beat with the screen's edge, once every 1.1 s (`LowHealthBeat`). Reduce Flashes drops the white and holds
    both steady; Reduce Motion drops the shake and holds them too.
 3. **Tiles** fill from the bottom behind a pixel glyph. Their words are a caption above them, shown only while there is
