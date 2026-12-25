@@ -1,0 +1,115 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using System.IO;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Singleplayer;
+
+namespace Carbon.Desktop.Menu.Browsing;
+
+/// <summary>
+/// The world the Create New World and Edit World form is about: what it starts with, the choices made, the rule for its
+/// game mode (an existing world changes it only with cheats allowed) and what saving it does.
+/// </summary>
+internal sealed class WorldDraft
+{
+    private LocalWorldEntry? _editing;
+    private GameMode _mode;
+    private bool _allowCheats;
+
+    /// <summary>Gets whether an existing world is edited rather than a new one made.</summary>
+    public bool IsEdit => _editing is not null;
+
+    /// <summary>Gets the name the form starts with.</summary>
+    public string Name { get; private set; } = string.Empty;
+
+    /// <summary>Gets the seed the form starts with.</summary>
+    public string Seed { get; private set; } = string.Empty;
+
+    /// <summary>Gets whether the game mode may be chosen.</summary>
+    public bool CanChangeMode => !this.IsEdit || _allowCheats;
+
+    /// <summary>Gets or sets whether cheats are allowed; without them an existing world keeps its own game mode.</summary>
+    public bool AllowCheats
+    {
+        get => _allowCheats;
+        set
+        {
+            _allowCheats = value;
+            if (!this.CanChangeMode && _editing is { } world)
+            {
+                _mode = world.DefaultGameMode;
+            }
+        }
+    }
+
+    /// <summary>Gets or sets the game mode; it is not taken while it cannot be changed.</summary>
+    public GameMode Mode
+    {
+        get => _mode;
+        set
+        {
+            if (this.CanChangeMode)
+            {
+                _mode = value;
+            }
+        }
+    }
+
+    /// <summary>Starts a new world.</summary>
+    public void OpenCreate() =>
+        this.Open(editing: null, GameText.Get("singleplayer.default_name"), string.Empty, GameMode.Survival, allowCheats: false);
+
+    /// <summary>Starts a new world with a copy of the name of <paramref name="source"/> and its seed and choices.</summary>
+    public void OpenRecreate(LocalWorldEntry source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        this.Open(
+            editing: null,
+            GameText.Format("singleplayer.copy_name", new TextArg("name", source.Name)),
+            source.Seed.ToString(CultureInfo.InvariantCulture),
+            source.DefaultGameMode,
+            source.AllowCheats);
+    }
+
+    /// <summary>Starts editing <paramref name="world"/>.</summary>
+    public void OpenEdit(LocalWorldEntry world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        this.Open(world, world.Name, string.Empty, world.DefaultGameMode, world.AllowCheats);
+    }
+
+    /// <summary>
+    /// Saves the edited world, or creates the new one, under <paramref name="name"/>. A world that cannot be written is
+    /// <see langword="null"/>.
+    /// </summary>
+    public LocalWorldEntry? Save(ILocalWorldStore worlds, string name, string seed)
+    {
+        ArgumentNullException.ThrowIfNull(worlds);
+        ArgumentNullException.ThrowIfNull(name);
+        string trimmed = name.Trim();
+        string worldName = trimmed.Length > 0 ? trimmed : GameText.Get("singleplayer.default_name");
+        try
+        {
+            return _editing is { } target
+                ? worlds.Update(target.Id, worldName, _allowCheats, _mode)
+                : worlds.Create(worldName, WorldSeed.Resolve(seed), _allowCheats, _mode);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"[Worlds] Could not write the world: {ex.Message}");
+            return null;
+        }
+    }
+
+    private void Open(LocalWorldEntry? editing, string name, string seed, GameMode mode, bool allowCheats)
+    {
+        _editing = editing;
+        this.Name = name;
+        this.Seed = seed;
+        _mode = mode;
+        _allowCheats = allowCheats;
+    }
+}

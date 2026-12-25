@@ -24,6 +24,7 @@ using Carbon.Maps.Settlements;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.Seasons;
 

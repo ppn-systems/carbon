@@ -18,7 +18,7 @@ public struct StatusFold
     private float _damageDealt;
     private float _viewRadius;
     private float _harvestYield;
-    private bool _held;
+    private CrowdControlMask _control;
 
     /// <summary>Gets the fold of no effects.</summary>
     public static StatusFold Empty => new()
@@ -32,7 +32,10 @@ public struct StatusFold
     };
 
     /// <summary>Gets the movement speed scale; 0 while held.</summary>
-    public readonly float MoveSpeed => _held ? 0f : _moveSpeed;
+    public readonly float MoveSpeed => HoldsStill(_control) ? 0f : _moveSpeed;
+
+    /// <summary>Gets the crowd control of the effects together.</summary>
+    public readonly CrowdControlMask Control => _control;
 
     /// <summary>Gets the health regeneration multiplier.</summary>
     public readonly float HealthRegen => _healthRegen;
@@ -102,10 +105,16 @@ public struct StatusFold
     /// <summary>Gets whether <paramref name="control"/> keeps a body where it stands.</summary>
     public static bool HoldsStill(CrowdControlMask control) => (control & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) != 0;
 
+    /// <summary>
+    /// Gets whether <paramref name="control"/> forbids a cast that would move the caster: a body that is held still does
+    /// not dash. A skill that leaves the body where it is works.
+    /// </summary>
+    public static bool ForbidsCast(bool movesCaster, CrowdControlMask control) => movesCaster && HoldsStill(control);
+
     /// <summary>Adds one effect's crowd control and multipliers.</summary>
     public void Add(CrowdControlMask control, in StatusModifiers modifiers)
     {
-        _held |= HoldsStill(control);
+        _control |= control;
         _moveSpeed *= modifiers.MoveSpeed;
         _healthRegen *= modifiers.HealthRegen;
         _staminaRegen *= modifiers.StaminaRegen;

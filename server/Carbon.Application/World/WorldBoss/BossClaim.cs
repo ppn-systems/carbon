@@ -9,4 +9,4 @@ namespace Carbon.Application.World.WorldBoss;
 /// so any world can pay it. <paramref name="Told"/>: the player heard that their wallet holds it back.
 /// </summary>
 internal readonly record struct BossClaim(
-    Guid CharacterId, long Turn, long ExpiresUnixSeconds, int Species, ushort Archetype, int Level, ulong Experience, bool Told = false);
+    Guid CharacterId, long Turn, long ExpiresUnixSeconds, string Monster, ushort Archetype, int Level, ulong Experience, bool Told = false);
