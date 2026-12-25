@@ -26,6 +26,13 @@ namespace Carbon.Desktop.Networking.Mail;
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
 public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
 {
+    // The poll asks the same every minute, so what writes it is built once and a frame pays nothing for the clock.
+    private static readonly Action<MailQuery> s_poll = static p =>
+    {
+        p.Open = false;
+        p.Page = 0;
+    };
+
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Lock _gate = new();
     private MailContents? _active;
@@ -41,7 +48,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
     public int Unread => Volatile.Read(ref _unread);
 
     /// <inheritdoc/>
-    public bool TryPoll() => this.SendQuery(open: false, 0);
+    public bool TryPoll() => this.SendQuery(s_poll);
 
     /// <inheritdoc/>
     public bool TryOpen()
@@ -53,7 +60,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
             _page = 0;
         }
 
-        return this.SendQuery(open: true, 0);
+        return this.SendPageQuery(0);
     }
 
     /// <summary>Forgets the inbox and the unread count (the world session ended).</summary>
@@ -75,7 +82,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
     }
 
     /// <inheritdoc/>
-    public bool TryPage(int page) => this.Active is not null && page >= 0 && this.SendQuery(open: true, page);
+    public bool TryPage(int page) => this.Active is not null && page >= 0 && this.SendPageQuery(page);
 
     /// <inheritdoc/>
     public bool TrySend(MailDraft draft)
@@ -178,7 +185,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
 
         if (again)
         {
-            _ = this.SendQuery(open: true, page);
+            _ = this.SendPageQuery(page);
         }
     }
 
@@ -243,18 +250,20 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
         }
     }
 
-    private bool SendQuery(bool open, int page)
+    private bool SendPageQuery(int page) => this.SendQuery(p =>
+    {
+        p.Open = true;
+        p.Page = (ushort)page;
+    });
+
+    private bool SendQuery(Action<MailQuery> populate)
     {
         if (_tcp() is not { IsConnected: true } session)
         {
             return false;
         }
 
-        _ = SendAsync<MailQuery>(session, p =>
-        {
-            p.Open = open;
-            p.Page = (ushort)page;
-        });
+        _ = SendAsync(session, populate);
         return true;
     }
 

@@ -3,15 +3,21 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Text;
+using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Testing;
 using FluentAssertions;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -19,6 +25,8 @@ namespace Carbon.Desktop.Tests;
 /// <summary>A frame in which nothing happens allocates nothing, however often it reads what is around it.</summary>
 public sealed class QuietFrameAllocationTests
 {
+    private const long ClosureAndDelegateBytes = 24 + 64;
+
     [Fact]
     public async Task RemoteEntities_WithSomebodyInView_RebuildEveryFrameWithoutAllocating()
     {
@@ -73,5 +81,54 @@ public sealed class QuietFrameAllocationTests
                 Directory.Delete(cacheDir, recursive: true);
             }
         }
+    }
+
+    [Fact]
+    public void MatchClock_ASecondNotShownYet_CostsNothing()
+    {
+        _ = MatchClock.Format(TimeSpan.Zero);
+        AllocationWindow window = AllocationProbe.Start();
+        for (int second = 1; second <= 900; second++)
+        {
+            _ = MatchClock.Format(TimeSpan.FromSeconds(second));
+        }
+
+        AllocationResult result = window.Stop(900);
+
+        result.Bytes.Should().Be(0L, result.ToString());
+        MatchClock.Format(TimeSpan.FromSeconds(61.5)).Should().Be("1:02");
+    }
+
+    [Fact]
+    public async Task MailPoll_EveryMinute_BuildsNothingForTheRequest()
+    {
+        using TcpListener silent = new(IPAddress.Loopback, 0);
+        silent.Start();
+        using TcpSession tcp = new(
+            new TransportOptions { Address = "127.0.0.1", Port = (ushort)((IPEndPoint)silent.LocalEndpoint).Port },
+            null);
+        await tcp.ConnectAsync().ConfigureAwait(true);
+        MailSession mail = new(() => tcp);
+        bool sent = false;
+
+        // What the transport costs for a send is its own affair. A page the player asks for names its page, so it is
+        // written by a closure and a delegate made for it; the poll the clock asks for has to do without both.
+        long asked = Quietest(() => sent = mail.TryOpen());
+        long polled = Quietest(() => sent = mail.TryPoll());
+
+        sent.Should().BeTrue();
+        polled.Should().BeLessThanOrEqualTo(asked - ClosureAndDelegateBytes, $"a poll costs {polled} B, a request the player made {asked} B");
+    }
+
+    // The least a call of several windows costs: a send that went asynchronous does not count.
+    private static long Quietest(Action call)
+    {
+        long quietest = long.MaxValue;
+        for (int window = 0; window < 10; window++)
+        {
+            quietest = Math.Min(quietest, AllocationProbe.Measure(1, warmupIterations: 20, _ => call()).Bytes);
+        }
+
+        return quietest;
     }
 }
