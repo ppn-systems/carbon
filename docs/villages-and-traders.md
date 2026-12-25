@@ -14,6 +14,8 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 - **House fronts (`FacadeRenderer`)**: the roof stops short of a south wall that faces the open, and the freed strip shows its front: plaster with timber under shingle and thatch, stone under slate and metal, clay under a flat roof, with a plinth, the door, windows (never over the door or sign) and the trade sign. Windows light at night, at most three lights per house (`HouseLights`); one window in five stays dark. A house throws a shadow that follows the sun (`HouseShadowPainter`; a fixed strip on Low) and costs at most 500 quads, shared by its rooms; shingle joints give way to larger shingles on big roofs, and Low draws rows only.
 - **Paving, ledges and standing things (baked)**: stone floors are slabs of one, two or four half-tile cells that cross tile borders, curbed where they end and tufted against grass. A ledge is rock in columns with tufts over its lip and stones at its foot (`CliffBaker`). Furniture, pillars and stations throw a contact shade.
 - **NPCs (`SettlementCast`, placed by `VillagePopulation`)**: a guard by the well, a blacksmith at the smithy forge, traders at `store`, `stall`, the ore exchange and the food market, a scroll merchant and a fortune teller.
+- **Standing about**: a villager rests 5 to 12 seconds at each waypoint (`PatrolPause`; a monster on watch keeps its 20 ticks). While it stands, the client decides whom it looks at (`VillagerAttention`): the hero near enough to talk, else another standing villager within 80 px for 4 to 6 seconds, else south. Nothing of it goes over the wire.
+- **Work and lamps**: each of the fifteen has a lamp and a loop of its own trade. After dark the guard carries its lantern in the hand (`afterDark` in its rig).
 
 ## 2. Traders & Blacksmith
 
@@ -50,4 +52,4 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 
 ## 4. Verification
 
-Tested by `VillageGenerationTests`, `LandmarkCollisionTests`, `VillageStructureKitTests`, `VillageStreetTests`, `VillagePopulationTests`, `SettlementCastTests`, `RoofRendererTests`, `TraderTests`, `WanderingTraderTests`, `WanderingTraderClientTests`, and `TraderWorldTests`.
+Tested by `VillageGenerationTests`, `LandmarkCollisionTests`, `VillageStructureKitTests`, `VillageStreetTests`, `VillagePopulationTests`, `VillagerRestsTests`, `VillagerAttentionTests`, `VillagerArtTests`, `SettlementCastTests`, `RoofRendererTests`, `TraderTests`, `WanderingTraderTests`, `WanderingTraderClientTests`, and `TraderWorldTests`.
