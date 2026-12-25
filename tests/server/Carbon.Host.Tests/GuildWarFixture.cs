@@ -152,6 +152,16 @@ internal sealed class GuildWarFixture : IDisposable
         return connection;
     }
 
+    /// <summary>The character of an earlier connection comes back, as it was last saved, on a new one.</summary>
+    public async Task<ulong> ReenterAsync(ulong earlier)
+    {
+        CharacterRecord record = await this.SavedAsync(earlier).ConfigureAwait(true);
+        ulong connection = ++_nextConnection;
+        this.Directory.TryEnterWorld(connection, record).Status.Should().Be(OpStatus.Ok);
+        _characters[connection] = record.Id;
+        return connection;
+    }
+
     public async Task<CharacterRecord> SavedAsync(ulong connection) =>
         (await this.Characters.FindByIdAsync(_characters[connection]).ConfigureAwait(true))!;
 
