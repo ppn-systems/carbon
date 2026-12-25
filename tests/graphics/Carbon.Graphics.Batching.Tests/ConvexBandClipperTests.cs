@@ -39,7 +39,7 @@ public sealed class ConvexBandClipperTests
         int indexCount = 0;
 
         // Act: the same call GeometryBatch.FillConvexPolygonBanded makes.
-        ConvexBandClipper.AppendBands(s_unitSquare, light, mid, dark, 0.30f, 0.25f, 0f, vertices, ref vertexCount, indices, ref indexCount);
+        ConvexBandClipper.AppendBands(s_unitSquare, light, mid, dark, 0.30f, 0.25f, vertices, ref vertexCount, indices, ref indexCount);
 
         // Assert: every vertex carries one of the three band colours, and its Y lies inside that colour's band.
         VertexColor[] written = vertices[..vertexCount];

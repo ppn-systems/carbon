@@ -72,7 +72,6 @@ internal static class ConvexBandClipper
     /// <param name="dark">Colour of the bottom band.</param>
     /// <param name="lightFrac">Fraction of the height taken by the top band.</param>
     /// <param name="darkFrac">Fraction of the height taken by the bottom band.</param>
-    /// <param name="depth">Depth coordinate.</param>
     /// <param name="vertices">Vertex buffer; must have room for at least three times (polygon length + 2) more vertices.</param>
     /// <param name="vertexCount">Vertices already written; advanced by the number appended.</param>
     /// <param name="indices">Index buffer; must have room for at least nine times (polygon length + 2) more indices.</param>
@@ -84,7 +83,6 @@ internal static class ConvexBandClipper
         ColorRgba dark,
         float lightFrac,
         float darkFrac,
-        float depth,
         Span<VertexColor> vertices,
         ref int vertexCount,
         Span<ushort> indices,
@@ -96,16 +94,15 @@ internal static class ConvexBandClipper
 
         Split(poly, lightFrac, darkFrac, lightPts, midPts, darkPts, out int lightCount, out int midCount, out int darkCount);
 
-        AppendSlice(lightPts[..lightCount], light, depth, vertices, ref vertexCount, indices, ref indexCount);
-        AppendSlice(midPts[..midCount], mid, depth, vertices, ref vertexCount, indices, ref indexCount);
-        AppendSlice(darkPts[..darkCount], dark, depth, vertices, ref vertexCount, indices, ref indexCount);
+        AppendSlice(lightPts[..lightCount], light, vertices, ref vertexCount, indices, ref indexCount);
+        AppendSlice(midPts[..midCount], mid, vertices, ref vertexCount, indices, ref indexCount);
+        AppendSlice(darkPts[..darkCount], dark, vertices, ref vertexCount, indices, ref indexCount);
     }
 
     /// <summary>Appends one convex slice as a fan of flat-coloured vertices. Slices with fewer than three points are skipped.</summary>
     private static void AppendSlice(
         ReadOnlySpan<Vector2> slice,
         ColorRgba color,
-        float depth,
         Span<VertexColor> vertices,
         ref int vertexCount,
         Span<ushort> indices,
@@ -120,7 +117,7 @@ internal static class ConvexBandClipper
         uint packedColor = color.PackedValue;
         for (int i = 0; i < slice.Length; i++)
         {
-            vertices[vertexCount++] = new VertexColor(slice[i].X, slice[i].Y, depth, packedColor);
+            vertices[vertexCount++] = new VertexColor(slice[i].X, slice[i].Y, 0f, packedColor);
         }
 
         for (ushort i = 1; i < (ushort)(slice.Length - 1); i++)
