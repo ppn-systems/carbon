@@ -92,7 +92,7 @@ they are active.
 | `CARBON_FOCUS_TILE=x,y` | Start the camera on a tile. |
 | `CARBON_WEATHER=rain\|clear` | Force the weather. |
 | `CARBON_MACRO_VIEW=1` | Zoomed-out overview. |
-| `CARBON_AUTO_WALK=x,y` | Walk in a constant direction (actors in motion, wakes). |
+| `CARBON_AUTO_WALK=x,y[,seconds]` | Walk in a constant direction (actors in motion, wakes); with `seconds`, stand after that long. |
 | `CARBON_AUTO_ATTACK=s` | Hold hotbar slot 1 and swing the primary action due east every `s` seconds without moving (combat frame stats; the `combat_*` scenarios). It sends real swings, so the server stays authoritative. |
 | `CARBON_CAPTURE_FRAMES=n` | Also capture `n` consecutive frames after the main capture. |
 | `CARBON_OPEN_PANEL=character` | Open the Character tab of the player panel on entry. |

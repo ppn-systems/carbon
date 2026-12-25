@@ -76,7 +76,7 @@ internal sealed class PetMovement
     }
 
     private static Vector2 Capped(Vector2 velocity) =>
-        velocity.LengthSquared() > PetHabits.MaxSpeed * PetHabits.MaxSpeed ? Vector2.Normalize(velocity) * PetHabits.MaxSpeed : velocity;
+        velocity.LengthSquared() > PetHabits.DashMaxSpeed * PetHabits.DashMaxSpeed ? Vector2.Normalize(velocity) * PetHabits.DashMaxSpeed : velocity;
 
     // At the heel; ahead of a walking owner when the rule says so and the ground there lets it.
     private Vector2 Following(PetCompanion companion, Vector2 owner, Vector2 pet, Vector2 walk, ulong tick, out bool runsAhead)
