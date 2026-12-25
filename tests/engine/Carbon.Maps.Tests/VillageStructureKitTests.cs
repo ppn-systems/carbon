@@ -2,15 +2,16 @@
 
 using System;
 using System.Collections.Generic;
-using System.Text.Json.Nodes;
-using System.Linq;
 using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Settlements;
-using Xunit;
 using Carbon.Maps.Settlements.Buildings;
+using Carbon.Testing;
+using Xunit;
 
 namespace Carbon.Maps.Tests;
 
@@ -47,7 +48,7 @@ public sealed class VillageStructureKitTests
     public void EveryStructureAVillageCanEmit_IsOneTheCatalogIsRefusedWithout()
     {
         StructureCatalog shipped = StructureCatalog.LoadEmbedded();
-        VillageMaterializer.RequireKinds(shipped, VillageBuildingCatalog.Default);
+        VillageMaterializer.RequireKinds(shipped, TestStructures.Villages);
 
         foreach (StructureKind type in EmittedKinds(shipped))
         {
@@ -57,7 +58,7 @@ public sealed class VillageStructureKitTests
             entries.Remove(entries.Single(e => (string?)e!["id"] == definition.Id));
             StructureCatalog without = StructureCatalog.Parse(root.ToJsonString());
 
-            InvalidDataException refused = Assert.Throws<InvalidDataException>(() => VillageMaterializer.RequireKinds(without, VillageBuildingCatalog.Default));
+            InvalidDataException refused = Assert.Throws<InvalidDataException>(() => VillageMaterializer.RequireKinds(without, TestStructures.Villages));
             Assert.Contains(type.ToString(), refused.Message, StringComparison.Ordinal);
         }
     }
@@ -78,7 +79,7 @@ public sealed class VillageStructureKitTests
                         (int w, int h) = template.RotatedSize(0);
                         VillagePlot plot = new(template, role, style, 0, 0, 0, (byte)w, (byte)h);
                         placements.Clear();
-                        VillageBlueprint.Expand(VillageBuildingCatalog.Default, structures, plot, placements);
+                        VillageBlueprint.Expand(TestStructures.Villages, structures, plot, placements);
                         foreach (VillagePlacement p in placements)
                         {
                             _ = emitted.Add(p.Type);

@@ -6,22 +6,23 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -42,16 +43,13 @@ public sealed class KillLootWorldTests
             SqliteCharacterStore characters = new(factory);
             RecordingOutboundSink sink = new();
             GameEconomy economy = KillLootPickupTests.AlwaysGoldEconomy;
-            AuthoritativeWorld world = new(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                characters,
-                sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                CharacterStore = characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             AchievementProbe achievements = new();
             world.Achievements = achievements.Ledger;
@@ -77,7 +75,7 @@ public sealed class KillLootWorldTests
             mob.Should().NotBeNull("wilderness chunks should populate a slime/skeleton/orc/demon");
 
             Guid accountId = Guid.NewGuid();
-            (await accounts.TryCreateAsync(new AccountRecord(accountId, "slayer", "SLAYER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await accounts.TryCreateAsync(new AccountRecord(accountId, "slayer", "SLAYER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
             CharacterRecord slayer = template with { Id = Guid.NewGuid(), AccountId = accountId, Name = "Slayer", PositionX = mob!.Value.PositionX + 16f, PositionY = mob.Value.PositionY };
             (await characters.TryCreateAsync(slayer).ConfigureAwait(true)).Should().BeTrue();
 

@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using FluentAssertions;
@@ -96,11 +94,9 @@ public sealed class TickTimingReport(ITestOutputHelper output)
     // A player killed by monsters stops moving and would make the later ticks cheaper than the earlier ones.
     private static void MakeImmortal(AuthoritativeWorld world)
     {
-        object players = typeof(AuthoritativeWorld).GetField("_players", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
-        IEnumerable states = (IEnumerable)players.GetType().GetProperty("Values")!.GetValue(players)!;
-        foreach (object state in states)
+        foreach (PlayerState state in WorldProbe.Players(world).Values)
         {
-            state.GetType().GetProperty("IsGodMode")!.SetValue(state, true);
+            state.IsGodMode = true;
         }
     }
 }

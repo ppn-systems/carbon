@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -13,6 +12,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

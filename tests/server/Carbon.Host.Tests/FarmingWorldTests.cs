@@ -610,7 +610,7 @@ public sealed partial class FarmingWorldTests
         private readonly int _plotLimit;
         private readonly Carbon.Abstractions.World.Sinks.IWorldOutboundSink? _sink;
         private readonly Dictionary<ulong, Guid> _ids = new() { [Owner] = Guid.NewGuid(), [Other] = Guid.NewGuid() };
-        private readonly AuthoritativeWorldMultiplayerTests.RecordingOutboundSink _recording = new();
+        private readonly RecordingOutboundSink _recording = new();
         private ulong _sequence;
 
         public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, Carbon.Abstractions.World.Sinks.IWorldOutboundSink? sink = null, ITreasureHuntStore? hunts = null)
@@ -846,12 +846,8 @@ public sealed partial class FarmingWorldTests
         {
             FarmingRules rules = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "farming.json"))
                 .Replace("\"plotLimit\": 64", $"\"plotLimit\": {_plotLimit}", StringComparison.Ordinal));
-            return new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            return TestWorld.Create(_sink ?? _recording, d => d with
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = 30,
                 ChunkDeltaStore = _stores?.ChunkDeltas ?? this.Chunks,
                 CharacterStore = _stores?.Characters ?? this.Characters,
                 FarmPlots = _stores?.FarmPlots ?? this.Store,
@@ -859,10 +855,9 @@ public sealed partial class FarmingWorldTests
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
                 Weather = _weatherOn ? this.Weather : null,
                 Time = this.Clock,
-                OutboundSink = _sink ?? _recording,
                 Economy = _hunts is null ? s_economy : s_treasureEconomy,
                 TreasureStore = _hunts,
-                Creatures = _hunts is null ? null : QuietCreatures(),
+                Creatures = _hunts is null ? d.Creatures : QuietCreatures(),
                 Entropy = TestGameplayEntropy.Create(103UL),
             });
         }

@@ -2,6 +2,7 @@
 
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.World;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using System;
 using System.Collections.Generic;
@@ -12,6 +13,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
@@ -36,7 +38,6 @@ using Carbon.Progression.Actors;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Host.Tests.ScriptedRun;
 
@@ -56,6 +57,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
         WorldDirectory directory = TestWorld.CreateDirectory(text, d => d with
         {
+            RiftStore = new InMemoryRiftStore(),
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
             FarmPlots = stores.FarmPlots,
@@ -133,7 +135,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
         long gold, params (int Slot, ItemSlot Item)[] bag)
     {
         CharacterRecord record = _cast.Character(name, worldId, at, gold, bag);
-        (await stores.Accounts.TryCreateAsync(new AccountRecord(record.AccountId, name, name, Bytes32.Zero, [1], clock.Now, false))
+        (await stores.Accounts.TryCreateAsync(new AccountRecord(record.AccountId, name, name, new PasswordVerifier(string.Empty), clock.Now, false))
             .ConfigureAwait(false)).Should().BeTrue();
         (await stores.Characters.TryCreateAsync(record).ConfigureAwait(false)).Should().BeTrue();
         text.Note("enter", directory.TryEnterWorld(connection, record));

@@ -27,10 +27,13 @@ internal sealed class CvgEntityRigDto
     public Dictionary<string, CvgAnimationDto> Animations { get; set; } = [];
 
     /// <summary>
-    /// Rig file (relative to this rig's folder) whose clips this rig plays instead of its own (ADR-042 D11): body rigs
-    /// share one skeleton, so they share every clip without copies. Mutually exclusive with <see cref="Animations"/>.
+    /// Rig file (relative to this rig's folder) whose clips this rig borrows (ADR-042 D11): rigs on one skeleton share
+    /// clips without copies. A clip of this rig's own <see cref="Animations"/> wins over the borrowed one.
     /// </summary>
     public string? AnimationsFrom { get; set; }
+
+    /// <summary>Optional face and hair of a person, drawn as a player's are.</summary>
+    public CvgRigLookDto? Look { get; set; }
 
     /// <summary>Horizontal scale of the modular chest armor, pauldrons and cape on this body (default 1).</summary>
     public float TorsoWidthScale { get; set; } = 1f;

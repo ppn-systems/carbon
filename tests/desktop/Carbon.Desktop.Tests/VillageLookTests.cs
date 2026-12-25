@@ -7,7 +7,6 @@ using System.Reflection;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.Batching.Vertices;
@@ -16,6 +15,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -64,6 +64,8 @@ public sealed class VillageLookTests : IDisposable
     [InlineData(14, 5, false)]
     [InlineData(40, 5, false)]
     [InlineData(14, 10, true)]
+    [InlineData(19, 19, false)]
+    [InlineData(19, 19, true)]
     public void Draw_VisibleHouse_StaysWithinItsQuadBudget(int wide, int high, bool stone)
     {
         (RoofRenderer roofs, BuildingGrid grid) = House(wide, high, 2, smithy: true, stone ? StructureKind.StoneWall : StructureKind.WoodWall);
@@ -93,7 +95,7 @@ public sealed class VillageLookTests : IDisposable
             }
         }
 
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         using GeometryBatch batch = new(this._device);
         FieldInfo count = typeof(GeometryBatch).GetField("_vertexCount", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -180,7 +182,7 @@ public sealed class VillageLookTests : IDisposable
             Walls(grid, 10 + (i % 8 * 12), 10 + (i / 8 * 8), 9, 5, doorColumn: 4);
         }
 
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 120f * Tile, 60f * Tile);
         FacadeRenderer facade = new(Tile, roofs.Fronts);
         List<PointLight> lights = [];
@@ -207,7 +209,7 @@ public sealed class VillageLookTests : IDisposable
         BuildingGrid grid = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
         Walls(grid, 10, 10, 7, 5, doorColumn: 3);
         Walls(grid, 16, 10, 7, 5, doorColumn: 3);
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 30f * Tile);
 
         HashSet<int> columns = [];
@@ -249,7 +251,7 @@ public sealed class VillageLookTests : IDisposable
             Place(grid, StructureKind.ForgeAnvil, 12, 11);
         }
 
-        RoofRenderer roofs = new(Tile);
+        RoofRenderer roofs = new(Tile, new ProceduralWorldGenerator(1337UL));
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         return (roofs, grid);
     }

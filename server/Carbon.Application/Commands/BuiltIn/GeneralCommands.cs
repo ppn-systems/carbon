@@ -14,6 +14,8 @@ using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.Commands.Resolution;
 using Carbon.Maps.Generators;
+using Carbon.Application.Commands.Binding;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -22,6 +24,7 @@ namespace Carbon.Application.Commands.BuiltIn;
 /// </summary>
 public sealed class GeneralCommands
 {
+    private const int PageSize = 7;
     private readonly Func<IReadOnlyList<ISlashCommand>> _getCommands;
     private readonly ICommandAuthorization _authorization;
     private readonly IOnlinePlayerRoster _roster;
@@ -46,45 +49,54 @@ public sealed class GeneralCommands
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
     }
 
-    /// <summary>Creates the general command descriptors and handlers.</summary>
-    public IReadOnlyList<ISlashCommand> CreateCommands() =>
+    /// <summary>Creates the general commands.</summary>
+    internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder) =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("help", ["?"], "/help [page]", CommandPermissions.Help), this.ExecuteHelpAsync),
-        new DelegateSlashCommand(new CommandDescriptor("list", ["who"], "/list", CommandPermissions.List), this.ExecuteListAsync),
-        new DelegateSlashCommand(new CommandDescriptor("say", ["broadcast"], "/say <message>", CommandPermissions.Say), this.ExecuteSayAsync),
-        new DelegateSlashCommand(new CommandDescriptor("seed", [], "/seed", CommandPermissions.Seed), this.ExecuteSeedAsync),
-        new DelegateSlashCommand(new CommandDescriptor("pos", [], "/pos [player]", CommandPermissions.Pos), this.ExecutePosAsync),
-        new DelegateSlashCommand(new CommandDescriptor("bounty", [], "/bounty", CommandPermissions.Bounty), this.ExecuteBountyAsync),
+        new BuiltInSlashCommand(binder, "help", CommandPermissions.Help, this.HelpGrammar(), this.ExecuteHelpAsync, aliases: ["?"]),
+        new BuiltInSlashCommand(binder, "list", CommandPermissions.List, CommandGrammar.Bare, this.ExecuteListAsync, aliases: ["who"]),
+        new BuiltInSlashCommand(binder, "say", CommandPermissions.Say, new CommandGrammar(
+            [CommandParameter.Required("message", CommandArgumentKind.Text)]), this.ExecuteSayAsync, aliases: ["broadcast"]),
+        new BuiltInSlashCommand(binder, "seed", CommandPermissions.Seed, CommandGrammar.Bare, this.ExecuteSeedAsync),
+        new BuiltInSlashCommand(binder, "pos", CommandPermissions.Pos, new CommandGrammar([CommandParameter.Self()]), this.ExecutePosAsync),
+        new BuiltInSlashCommand(binder, "bounty", CommandPermissions.Bounty, CommandGrammar.Bare, this.ExecuteBountyAsync),
     ];
 
-    private Task<CommandOutcome> ExecuteHelpAsync(CommandInvocation invocation, CancellationToken ct)
+    private CommandGrammar HelpGrammar() => new(
+    [
+        CommandParameter.Optional("page", CommandArgumentKind.Number, new ArgumentReader(
+            static word => int.TryParse(word, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
+            static (word, _) => int.TryParse(word, NumberStyles.Integer, CultureInfo.InvariantCulture, out int page) && page >= 1
+                ? page
+                : null,
+            invocation => "1.." + TotalPages(this.Allowed(invocation.Caller).Count).ToString(CultureInfo.InvariantCulture))),
+    ]);
+
+    private static int TotalPages(int commandCount) => Math.Max(1, (commandCount + PageSize - 1) / PageSize);
+
+    private List<CommandDescriptor> Allowed(CommandCaller caller)
     {
-        const int pageSize = 7;
         IReadOnlyList<ISlashCommand> all = _getCommands();
         List<CommandDescriptor> allowed = new(all.Count);
         for (int i = 0; i < all.Count; i++)
         {
             CommandDescriptor desc = all[i].Descriptor;
-            if (_authorization.CanExecute(invocation.Caller, desc.PermissionNode))
+            if (_authorization.CanExecute(caller, desc.PermissionNode))
             {
                 allowed.Add(desc);
             }
         }
 
-        int totalPages = Math.Max(1, (allowed.Count + pageSize - 1) / pageSize);
-        int page = 1;
-        if (invocation.Args.Length >= 1 && (!int.TryParse(invocation.Args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out page) || page < 1))
-        {
-            return Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], "1.." + totalPages.ToString(CultureInfo.InvariantCulture)));
-        }
+        return allowed;
+    }
 
-        if (page > totalPages)
-        {
-            page = totalPages;
-        }
+    private Task<CommandOutcome> ExecuteHelpAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
+    {
+        List<CommandDescriptor> allowed = this.Allowed(invocation.Caller);
+        int totalPages = TotalPages(allowed.Count);
+        int page = Math.Min(arguments.ValueOr("page", 1), totalPages);
 
-        int start = (page - 1) * pageSize;
-        int end = Math.Min(allowed.Count, start + pageSize);
+        int start = (page - 1) * PageSize;
+        int end = Math.Min(allowed.Count, start + PageSize);
         string pageText = page.ToString(CultureInfo.InvariantCulture);
         string totalText = totalPages.ToString(CultureInfo.InvariantCulture);
         string countText = allowed.Count.ToString(CultureInfo.InvariantCulture);
@@ -94,7 +106,7 @@ public sealed class GeneralCommands
             List<CommandOutcome> entries = new(Math.Max(0, end - start));
             for (int i = start; i < end; i++)
             {
-                entries.Add(CommandOutcome.Ok(CommandFeedbackCode.HelpEntry, allowed[i].Syntax));
+                entries.Add(CommandOutcome.Ok(CommandFeedbackCode.HelpEntry, allowed[i].Usage));
             }
 
             CommandOutcome header = CommandOutcome.Ok(CommandFeedbackCode.HelpHeader, pageText, totalText, countText);
@@ -104,13 +116,13 @@ public sealed class GeneralCommands
         List<string> usages = new(Math.Max(0, end - start));
         for (int i = start; i < end; i++)
         {
-            usages.Add(allowed[i].Syntax);
+            usages.Add(allowed[i].Usage);
         }
 
         return Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.HelpHeader, pageText, totalText, countText, string.Join(" | ", usages)));
     }
 
-    private Task<CommandOutcome> ExecuteListAsync(CommandInvocation invocation, CancellationToken ct)
+    private Task<CommandOutcome> ExecuteListAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
         List<OnlinePlayerEntry> players = [];
         _roster.CollectOnlinePlayers(players);
@@ -127,54 +139,30 @@ public sealed class GeneralCommands
             string.Join(", ", names)));
     }
 
-    private Task<CommandOutcome> ExecuteSayAsync(CommandInvocation invocation, CancellationToken ct)
+    private Task<CommandOutcome> ExecuteSayAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length == 0)
-        {
-            return Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/say <message>"));
-        }
-
-        string msg = string.Join(' ', invocation.Args);
-        _chatModeration.BroadcastAnnouncement(invocation.Caller.CharacterName, msg);
+        _chatModeration.BroadcastAnnouncement(invocation.Caller.CharacterName, arguments.Word("message")!);
         return Task.FromResult(new CommandOutcome(CommandFeedbackCode.None, IsError: false));
     }
 
-    private Task<CommandOutcome> ExecuteSeedAsync(CommandInvocation invocation, CancellationToken ct) =>
+    private Task<CommandOutcome> ExecuteSeedAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
         Task.FromResult(CommandOutcome.Ok(
             CommandFeedbackCode.Seed,
             _world.GetWorldSeed(invocation.Caller.ConnectionId).ToString(CultureInfo.InvariantCulture)));
 
-    private async Task<CommandOutcome> ExecutePosAsync(CommandInvocation invocation, CancellationToken ct)
-    {
-        CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
-            invocation.Caller,
-            _roster,
-            _world,
-            invocation.Args.Length >= 1 ? invocation.Args[0] : null,
-            missingMeansSelf: true,
-            "/pos <player>",
-            ct).ConfigureAwait(false);
-        if (!resolved.Succeeded)
+    private Task<CommandOutcome> ExecutePosAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
+        CommandTargetResolver.ForTargetsAsync(invocation.Caller, _roster, _world, arguments, async (target, token) =>
         {
-            return resolved.Error;
-        }
+            WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+                new WorldAdminRequest(WorldAdminActionKind.QueryPosition, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId),
+                ct: token).ConfigureAwait(false);
 
-        return await CommandTargetResolver.ForEachAsync(
-            resolved.Targets,
-            async (target, token) =>
-            {
-                WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(WorldAdminActionKind.QueryPosition, invocation.Caller.ConnectionId, TargetConnectionId: target.ConnectionId),
-                    ct: token).ConfigureAwait(false);
+            return res.Status == OpStatus.Ok
+                ? CommandOutcome.Ok(CommandFeedbackCode.Pos, res.Arg1, res.Arg2, res.Arg3, res.Arg0)
+                : WorldFailureMapper.Map(res, target.Name);
+        }, ct);
 
-                return res.Status == OpStatus.Ok
-                    ? CommandOutcome.Ok(CommandFeedbackCode.Pos, res.Arg1, res.Arg2, res.Arg3, res.Arg0)
-                    : WorldFailureMapper.Map(res, target.Name);
-            },
-            ct).ConfigureAwait(false);
-    }
-
-    private Task<CommandOutcome> ExecuteBountyAsync(CommandInvocation invocation, CancellationToken ct)
+    private Task<CommandOutcome> ExecuteBountyAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
         WorldEnvironmentSnapshot env = _world.GetEnvironmentSnapshot();
         int day = Math.Max(1, WorldProgression.ComputeDayNumber(env.ServerTick, env.TimeOffsetTicks, _tickRate));

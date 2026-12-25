@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
@@ -28,7 +29,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -60,7 +61,7 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public AuthoritativeWorld World { get; private set; }
 
-    public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; private set; } = new();
+    public RecordingOutboundSink Sink { get; private set; } = new();
 
     public GameEconomy Economy { get; }
 
@@ -93,7 +94,7 @@ internal sealed class DefenceWorldFixture : IDisposable
     {
         Guid accountId = Guid.NewGuid();
         IAccountStore accounts = _database.Accounts;
-        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, $"d{connectionId}", $"D{connectionId}", Bytes32.Zero, [3], DateTimeOffset.UtcNow, false)).ConfigureAwait(false);
+        _ = await accounts.TryCreateAsync(new AccountRecord(accountId, $"d{connectionId}", $"D{connectionId}", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(false);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         if (horns > 0)
         {
@@ -307,7 +308,7 @@ internal sealed class DefenceWorldFixture : IDisposable
     public async Task RestartAsync((ulong OwnerId, ulong GuestId)[]? grants = null)
     {
         await this.World.FlushDirtyPersistenceAsync().ConfigureAwait(false);
-        this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
+        this.Sink = new RecordingOutboundSink();
         this.World = this.CreateWorld(WorldKind.Overworld);
         this.World.LoadBuildPermissions(grants ?? []);
         await this.World.InitializeFromStoreAsync().ConfigureAwait(false);
@@ -322,16 +323,14 @@ internal sealed class DefenceWorldFixture : IDisposable
         }
     }
 
-    private AuthoritativeWorld CreateWorld(WorldKind kind) => new(new AuthoritativeWorldDependencies
+    private AuthoritativeWorld CreateWorld(WorldKind kind) => TestWorld.Create(_quietSink ?? this.Sink, d => d with
     {
         WorldSeed = Seed,
         TileSize = TileSize,
-        Frequency = 0.0008f,
         TickRate = TickRate,
         WorldKind = kind,
         ChunkDeltaStore = _stores.ChunkDeltas,
         CharacterStore = _database.Characters,
-        OutboundSink = _quietSink ?? this.Sink,
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(Seed),
         Time = this.Clock,

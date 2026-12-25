@@ -428,9 +428,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the forge hammer animation (outcome VFX and SFX cues, ADR-020).</summary>
     public ForgeEnhancementVfx ForgeVfx => this.ForgeWindow.Widget.Vfx;
 
-    /// <summary>Gives the protection scroll the next forge attempt spends; <see langword="false"/> while the picked one is missing.</summary>
-    public bool TryResolveForgeProtection(IWorldReadModel world, out ushort scrollItemId) => this.ForgeWindow.Widget.TryResolveProtection(world, out scrollItemId);
-
     /// <summary>Gets the window-pixel centre of inventory slot <paramref name="slotIndex"/> (screenshot previews).</summary>
     public Vector2 GetInventorySlotCenter(int slotIndex, int viewportWidth, int viewportHeight)
     {
@@ -516,7 +513,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         _animTime += frameDt;
         _state.IsCreativeMode = world.IsLocalPlayerCreative;
-        _state.CreativeCatalog.SearchInput.Step(frameDt);
         this.ForgeWindow.Step(frameDt, world);
         HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: _state.HasActiveModal || _state.ModalTransition.IsVisible);
         _elements.Step(HudComposition.StepOrder, in step);

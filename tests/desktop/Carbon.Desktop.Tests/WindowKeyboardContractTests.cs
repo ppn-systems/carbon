@@ -450,7 +450,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         for (int frame = 0; frame < 3; frame++)
         {
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
-            interaction.HandleWindowInput(input, Width, Height, 0.016f);
+            interaction.HandleWindowInput(input, Width, Height);
         }
     }
 

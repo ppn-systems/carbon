@@ -23,6 +23,7 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     private readonly DenseArtTable<CompiledVectorRig> _monsters = new(256);
     private readonly DenseArtTable<CompiledVectorRig> _npcs = new(256);
     private readonly DenseArtTable<CompiledItemVectorArt> _items = new(64);
+    private readonly Dictionary<uint, CompiledMountArt> _mounts = new(8);
     private readonly DenseArtTable<CompiledPropArt> _props = new(32);
     private readonly DenseArtTable<CompiledBiomeArt> _biomes = new(32);
     private readonly DenseArtTable<CompiledStructureArt> _structures = new(16);
@@ -52,6 +53,9 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     /// <summary>Gets total loaded biome visual blueprints.</summary>
     public int BiomeCount => _biomes.Count;
 
+    /// <summary>Gets total loaded mounts.</summary>
+    public int MountCount => _mounts.Count;
+
     /// <summary>Gets total loaded structure blueprints.</summary>
     public int StructureCount => _structures.Count;
 
@@ -80,6 +84,8 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     internal void SetNpcRig(ushort id, CompiledVectorRig compiled) => _npcs.Set(id, compiled);
 
     internal void SetItemArt(uint id, CompiledItemVectorArt compiled) => _items.Set(id, compiled);
+
+    internal void SetMountArt(CompiledMountArt compiled) => _mounts[compiled.ItemId] = compiled;
 
     internal void SetUiIcon(string id, CompiledItemVectorArt compiled) => _uiIcons[id] = compiled;
 
@@ -121,6 +127,10 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
         _items.TryGet(itemId, out item);
 
     /// <inheritdoc/>
+    public bool TryGetMount(uint itemId, [NotNullWhen(true)] out CompiledMountArt? mount) =>
+        _mounts.TryGetValue(itemId, out mount);
+
+    /// <inheritdoc/>
     public bool TryGetTreeSapling([NotNullWhen(true)] out CompiledPropArt? sapling)
     {
         sapling = _treeSapling;
@@ -139,5 +149,8 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     public bool TryGetStructure(byte structureType, [NotNullWhen(true)] out CompiledStructureArt? structureArt) =>
         _structures.TryGet(structureType, out structureArt);
 
-    private static string NormalizeRigPath(string file) => file.Replace('\\', '/').TrimStart('.', '/');
+    // Every frame looks up a rig by its path, so the characters to trim are not built per call.
+    private static readonly char[] s_rigPathPrefix = ['.', '/'];
+
+    private static string NormalizeRigPath(string file) => file.Replace('\\', '/').TrimStart(s_rigPathPrefix);
 }

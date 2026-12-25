@@ -14,6 +14,8 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Resolution;
 using Carbon.Application.Identity;
+using Carbon.Application.Commands.Binding;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -52,43 +54,50 @@ public sealed class ModerationCommands
         _kicked = kicked;
     }
 
-    /// <summary>Creates the moderation command descriptors and handlers.</summary>
-    public IReadOnlyList<ISlashCommand> CreateCommands() =>
-    [
-        new DelegateSlashCommand(new CommandDescriptor("mute", [], "/mute <player> [seconds]", CommandPermissions.Mute), this.ExecuteMuteAsync),
-        new DelegateSlashCommand(new CommandDescriptor("unmute", [], "/unmute <player>", CommandPermissions.Unmute), this.ExecuteUnmuteAsync),
-        new DelegateSlashCommand(new CommandDescriptor("kick", [], "/kick <player> [reason]", CommandPermissions.Kick), this.ExecuteKickAsync),
-        new DelegateSlashCommand(new CommandDescriptor("ban", [], "/ban <accountOrPlayer> [reason]", CommandPermissions.Ban), this.ExecuteBanAsync),
-        new DelegateSlashCommand(new CommandDescriptor("unban", [], "/unban <account>", CommandPermissions.Unban), this.ExecuteUnbanAsync),
-    ];
-
-    private async Task<CommandOutcome> ExecuteMuteAsync(CommandInvocation invocation, CancellationToken ct)
+    /// <summary>Creates the moderation commands.</summary>
+    internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder)
     {
-        if (invocation.Args.Length < 1)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/mute <player> [seconds]");
-        }
+        CommandParameter player = CommandParameter.Required("player", CommandArgumentKind.Players);
+        CommandParameter reason = CommandParameter.Optional("reason", CommandArgumentKind.Text);
 
-        int seconds = 600;
-        if (invocation.Args.Length >= 2 && (!int.TryParse(invocation.Args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out seconds) || seconds <= 0))
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[1], ">0");
-        }
+        return
+        [
+            new BuiltInSlashCommand(binder, "mute", CommandPermissions.Mute, new CommandGrammar(
+                [player, CommandParameter.Optional("seconds", CommandArgumentKind.Number, MuteSeconds())]), this.ExecuteMuteAsync),
+            new BuiltInSlashCommand(binder, "unmute", CommandPermissions.Unmute, new CommandGrammar([player]), this.ExecuteUnmuteAsync),
+            new BuiltInSlashCommand(binder, "kick", CommandPermissions.Kick, new CommandGrammar([player, reason]), this.ExecuteKickAsync),
+            new BuiltInSlashCommand(binder, "ban", CommandPermissions.Ban, new CommandGrammar(
+                [CommandParameter.Required("accountOrPlayer", CommandArgumentKind.Player), reason]), this.ExecuteBanAsync),
+            new BuiltInSlashCommand(binder, "unban", CommandPermissions.Unban, new CommandGrammar(
+                [CommandParameter.Required("account", CommandArgumentKind.Account)]), this.ExecuteUnbanAsync),
+        ];
+    }
 
+    private static ArgumentReader MuteSeconds() => new(
+        static word => int.TryParse(word, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
+        static (word, _) => int.TryParse(word, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seconds) && seconds > 0
+            ? seconds
+            : null,
+        static _ => ">0");
+
+    private async Task<CommandOutcome> ExecuteMuteAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
+    {
+        string query = arguments.Word("player")!;
+        int seconds = arguments.ValueOr("seconds", 600);
         CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
             invocation.Caller,
             _roster,
             _world,
-            invocation.Args[0],
+            query,
             missingMeansSelf: false,
-            "/mute <player> [seconds]",
+            arguments.ConsoleUsage,
             ct).ConfigureAwait(false);
         if (!resolved.Succeeded)
         {
             return resolved.Error;
         }
 
-        if (!this.TryFilterTargetsByHierarchy(invocation.Caller, resolved.Targets, invocation.Args[0], out List<OnlinePlayerEntry> allowed, out CommandOutcome denied))
+        if (!this.TryFilterTargetsByHierarchy(invocation.Caller, resolved.Targets, query, out List<OnlinePlayerEntry> allowed, out CommandOutcome denied))
         {
             return denied;
         }
@@ -104,22 +113,18 @@ public sealed class ModerationCommands
             ct).ConfigureAwait(false);
     }
 
-    private async Task<CommandOutcome> ExecuteUnmuteAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteUnmuteAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length < 1)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/unmute <player>");
-        }
-
-        if (TargetSelector.LooksLikeSelector(invocation.Args[0]))
+        string query = arguments.Word("player")!;
+        if (TargetSelector.LooksLikeSelector(query))
         {
             CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
                 invocation.Caller,
                 _roster,
                 _world,
-                invocation.Args[0],
+                query,
                 missingMeansSelf: false,
-                "/unmute <player>",
+                arguments.ConsoleUsage,
                 ct).ConfigureAwait(false);
             if (!resolved.Succeeded)
             {
@@ -136,40 +141,36 @@ public sealed class ModerationCommands
                 ct).ConfigureAwait(false);
         }
 
-        if (!await _chatModeration.UnmutePlayerAsync(invocation.Args[0], ct).ConfigureAwait(false))
+        if (!await _chatModeration.UnmutePlayerAsync(query, ct).ConfigureAwait(false))
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, invocation.Args[0]);
+            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, query);
         }
 
-        return CommandOutcome.Ok(CommandFeedbackCode.PlayerUnmuted, invocation.Args[0]);
+        return CommandOutcome.Ok(CommandFeedbackCode.PlayerUnmuted, query);
     }
 
-    private async Task<CommandOutcome> ExecuteKickAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteKickAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length < 1)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/kick <player> [reason]");
-        }
-
+        string query = arguments.Word("player")!;
         CommandTargetResolver.Outcome resolved = await CommandTargetResolver.ResolvePlayersAsync(
             invocation.Caller,
             _roster,
             _world,
-            invocation.Args[0],
+            query,
             missingMeansSelf: false,
-            "/kick <player> [reason]",
+            arguments.ConsoleUsage,
             ct).ConfigureAwait(false);
         if (!resolved.Succeeded)
         {
             return resolved.Error;
         }
 
-        if (!this.TryFilterTargetsByHierarchy(invocation.Caller, resolved.Targets, invocation.Args[0], out List<OnlinePlayerEntry> allowed, out CommandOutcome denied))
+        if (!this.TryFilterTargetsByHierarchy(invocation.Caller, resolved.Targets, query, out List<OnlinePlayerEntry> allowed, out CommandOutcome denied))
         {
             return denied;
         }
 
-        string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]) : string.Empty;
+        string reason = arguments.Word("reason") ?? string.Empty;
         return await CommandTargetResolver.ForEachAsync(
             [.. allowed],
             (target, _) =>
@@ -187,25 +188,21 @@ public sealed class ModerationCommands
             ct).ConfigureAwait(false);
     }
 
-    private async Task<CommandOutcome> ExecuteBanAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteBanAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length < 1)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/ban <accountOrPlayer> [reason]");
-        }
-
+        string query = arguments.Word("accountOrPlayer")!;
         AccountRecord? account = await AccountTargetResolver.ResolveAsync(
             invocation.Caller,
-            invocation.Args[0],
+            query,
             _roster,
             _world,
             _roleTracker,
             _accounts,
-            "/ban <accountOrPlayer>",
+            arguments.ConsoleUsage,
             ct).ConfigureAwait(false);
         if (account is null)
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, invocation.Args[0]);
+            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, query);
         }
 
         CompiledRole targetRole = _roleTracker.ResolveEffectiveRole(account.Username, account.RoleId);
@@ -217,24 +214,20 @@ public sealed class ModerationCommands
         _ = await _accounts.SetBannedAsync(account.Id, true, ct).ConfigureAwait(false);
         _ = await _rememberTokens.RevokeAccountAsync(account.Id, ct).ConfigureAwait(false);
 
-        string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]) : string.Empty;
+        string reason = arguments.Word("reason") ?? string.Empty;
         _world.ExpelAccount(account.Id);
         _disconnectPort?.DisconnectAccount(account.Id, 0UL, reason);
 
         return CommandOutcome.Ok(CommandFeedbackCode.PlayerBanned, account.Username, reason);
     }
 
-    private async Task<CommandOutcome> ExecuteUnbanAsync(CommandInvocation invocation, CancellationToken ct)
+    private async Task<CommandOutcome> ExecuteUnbanAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        if (invocation.Args.Length < 1)
-        {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/unban <account>");
-        }
-
-        AccountRecord? account = await _accounts.FindByUsernameAsync(invocation.Args[0].Trim().ToUpperInvariant(), ct).ConfigureAwait(false);
+        string query = arguments.Word("account")!;
+        AccountRecord? account = await _accounts.FindByUsernameAsync(query.Trim().ToUpperInvariant(), ct).ConfigureAwait(false);
         if (account is null)
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, invocation.Args[0]);
+            return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, query);
         }
 
         _ = await _accounts.SetBannedAsync(account.Id, false, ct).ConfigureAwait(false);

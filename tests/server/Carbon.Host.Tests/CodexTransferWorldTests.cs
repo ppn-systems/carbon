@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Players;
@@ -14,9 +15,8 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Items.Catalog;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -88,19 +88,16 @@ public sealed class CodexTransferWorldTests
     private static async Task<AuthoritativeWorld> WorldAsync(
         string id, TestDatabase database, PersistenceStores stores, ICodexStore codex, CodexTransferCache cache)
     {
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
         {
+            WorldSeed = 0UL,
             WorldId = id,
             WorldKind = WorldKind.TownHub,
             GeneratorKind = "town_hub",
-            TileSize = 32f,
-            TickRate = 30,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
             CodexStore = codex,
             SharedCodexCache = cache,
-            OutboundSink = new NullOutboundSink(),
-            Logger = NullLogger.Instance,
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         return world;
@@ -109,7 +106,7 @@ public sealed class CodexTransferWorldTests
     private static async Task<CharacterRecord> CharacterAsync(TestDatabase database)
     {
         Guid account = Guid.NewGuid();
-        (await database.Accounts.TryCreateAsync(new AccountRecord(account, "traveller", "TRAVELLER", Bytes32.Zero, [1], DateTimeOffset.UtcNow, false))
+        (await database.Accounts.TryCreateAsync(new AccountRecord(account, "traveller", "TRAVELLER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false))
             .ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord record = new(
             Guid.NewGuid(), account, "Traveller", 1UL, default, 0f, 0f, 100f, 100f, 0,

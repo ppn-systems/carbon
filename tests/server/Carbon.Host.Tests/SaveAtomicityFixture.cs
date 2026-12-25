@@ -10,6 +10,7 @@ using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.Auction;
 using Carbon.Application.World;
@@ -29,7 +30,7 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -57,7 +58,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     public PowerSwitch Power { get; }
 
-    public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Outbound { get; } = new();
+    public RecordingOutboundSink Outbound { get; } = new();
 
     public AuctionFixture.AuctionSink AuctionSink { get; } = new();
 
@@ -139,7 +140,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
     {
         Guid accountId = Guid.NewGuid();
         string login = "a" + accountId.ToString("N")[..20];
-        (await _stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, false))
+        (await _stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
             .ConfigureAwait(true)).Should().BeTrue();
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         foreach ((int slot, uint item, int quantity) in items)
@@ -291,21 +292,12 @@ internal sealed class SaveAtomicityFixture : IDisposable
             new CrashingFarm(_stores.FarmPlots, this.Power));
 
     private WorldDirectory NewWorld(ICharacterStore characters, IChunkDeltaStore chunks, IFarmPlotStore farm) =>
-        new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Outbound) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
             FarmPlots = farm,
-            OutboundSink = this.Outbound,
             Economy = this.Economy,
-            Logger = NullLogger.Instance,
         });
 
     private PlayerTradeStatusSnapshot LastTrade(ulong connection) =>

@@ -27,9 +27,26 @@ For every scenario the script:
 3. stops the server, then converts the BMP captures to PNG and builds the contact sheet
    (`contact_sheet.py`, `python3 -I` with Pillow).
 
+The script has one part for each job: `server.sh` (starting, watching and stopping the server), `companion.sh` (the
+table of companion kinds) and `evidence.sh` (what a failed scenario leaves). `tools/screenshots/capture.sh --self-test`
+(`capture_test.sh`) plays the server and the clients with stand-ins, so it needs no build and no display; CI and
+`tools/ci/verify.sh` run it.
+
 Requirements: the .NET SDK (`$HOME/.dotnet` is added to `PATH`), `xvfb-run`, Mesa (`libgl1-mesa-dri`), and
 `python3` with Pillow. Neither `capture.sh` nor `filmstrip.sh` needs a system GLFW: both take the one the `Ultz.Native.GLFW` NuGet
 package puts under the client's `runtimes/<rid>/native/` (`client_libs.sh`).
+
+## A scenario that fails
+
+The script first asks whether the server still lives. If it is gone, it prints the exit code or signal and the last 60
+lines of the server's log, before what the client says. Beside where the picture would be it leaves
+`<name>.server.log`, `<name>.client.log` and `<name>.companion.log`; a scenario that succeeds leaves none, and old ones
+of the same name are removed before the run.
+
+The Debug server runs with the runtime's crash report on (`DOTNET_DbgEnableMiniDump=1`, `DOTNET_DbgMiniDumpType=1`,
+`DOTNET_EnableCrashReport=1`). A server that dies of a signal or an unhandled exception leaves
+`<name>.crashreport.json` (the stacks of all threads). The dump itself (`<name>.dmp`) is kept only with `KEEP_DUMP=1`:
+it is a copy of the process's memory, so share it with care.
 
 ## A scene that is not reached
 
@@ -92,7 +109,10 @@ they are active.
 | `CARBON_PLAYER_TRADE=target\|invite\|request\|accept` | Drive player-to-player trade by itself (ADR-059): `target` targets the nearest player (the player target frame) and leaves incoming requests on screen, `invite` does the same and waits for one, `request` also asks them to trade, `accept` accepts requests; once a trade opens, `request` and `accept` offer their first bag stacks and some gold, then lock. Every step is a real request the server checks. The capture waits for the target frame (`target`), also for the request notice (`invite`), or for both offers locked (`accept`). |
 | `CARBON_MAIL=send\|inbox\|write\|claim` | Drive mail by itself (ADR-110), next to a mailbox: `send` mails the nearest player two bag stacks and some gold, `inbox` opens the first letter received, `claim` also claims it, `write` fills in a new letter to the nearest player without sending it. Every step is a real request. The capture waits for the state the mode names. |
 | `CARBON_COMPANION_MAIL=<mode>` | Like `CARBON_COMPANION_TRADE`, with `CARBON_MAIL=<mode>` (the `mail_*` scenarios). |
-| `CARBON_COMPANION=1` | Log a second client into the same world at the same spawn, named `COMPANION_CHARACTER` (default `bartholomewvale`). It walks east, or in the `CARBON_COMPANION_WALK=x,y` direction, until something stops it, so pick a spawn with an obstacle where it should stand (the `armour_fx_*` scenarios). Read by `capture.sh`, as is `CARBON_COMPANION_WALK`. The script variable `COMPANION_ENV`, when set, replaces the walk with those client env words. |
+| `CARBON_COMPANION=1` | Log a second client into the same world at the same spawn, named `COMPANION_CHARACTER` (default `bartholomewvale`). It walks east, or in the `CARBON_COMPANION_WALK=x,y` direction, until something stops it, so pick a spawn with an obstacle where it should stand (the `armour_fx_*` scenarios). Read by `capture.sh`, as is `CARBON_COMPANION_WALK`. The script variable `COMPANION_ENV`, when set, adds those client env words to every companion, over its own (`CARBON_AUTO_WALK=0,0` replaces the walk). |
+| `CARBON_DUEL=invite\|accept\|forfeit` | Drive a duel by itself (ADR-084): challenge the nearest player, accept, or accept and give up. The capture of `accept` waits for the fight. |
+| `CARBON_COMPANION_DUEL=<mode>` | Log a second client into the same world with `CARBON_DUEL=<mode>` (the `duel_ring` scenario). Read by `capture.sh`. |
+| `CARBON_CAPTURE_TRAVEL=<worldId>` | Board the airship balloon next to the player with the real request of the interact key and capture the flight to that world (`airship_flight`); set `CARBON_CAPTURE_FRAMES` so the flight runs at a fixed step. |
 | `CARBON_EQUIP_ARMOR=1` | Equip the iron armour in the bag with real inventory requests before the capture (the companion does too), then wait for the pickup notices to fade. The `armour_fx_plain` scenario uses it. |
 | `CARBON_CAPTURE_STEPS=furnace-take\|craft:<recipeId>\|bag-full` | Send real requests before the capture so its notice shows: take ingots and ore out of the open furnace (with `CARBON_OPEN_FURNACE=1`), ask for a recipe, or drop the first bag stack and take the worn helmet off into its place. The `notice_*` scenarios use it. |
 | `CARBON_CAPTURE_CAST=<skillId>` | Use the skill scroll in the first hotbar slot (give it with `CARBON_DEBUG_STARTER_ITEMS`), cast that skill due east and capture from the cast on. The `cast_*` scenarios use it. |
@@ -107,7 +127,7 @@ they are active.
 `--lang <code>` (or `CARBON_LANG`) sets the client language for every scenario; the code must have a file in
 `resources/localization/` (`<code>.ini`, ADR-023). Capture `en` and `vi` into separate output directories to compare them.
 
-Script knobs: `SKIP_BUILD=1`, `SERVER_ARTIFACTS` (artifacts tree of the Debug host, default `artifacts/`), `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `WIDTH`/`HEIGHT`,
+Script knobs: `SKIP_BUILD=1`, `SERVER_ARTIFACTS` (artifacts tree of the Debug host, default `artifacts/`), `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `KEEP_DUMP=1` (keep the dump of a server that crashed), `WIDTH`/`HEIGHT`,
 `CLIENT_TIMEOUT`, `SERVER_BOOT_TIMEOUT`, `SCENARIOS` (alternative scenario file).
 
 ## HUD before/after
@@ -143,9 +163,20 @@ attack animation before and after (`docs/art/combat-animation.md`). `SKIP_BUILD=
 
 ## Smoke test
 
-`tools/screenshots/smoke.sh [out_dir]` captures `lush_plains` and `smoke_pair` and fails when a capture is missing, when
-one colour covers more than 98% of its pixels (`check_frame.py`), or, in the second scene, when the companion client never
-appears on screen. No pixel is compared with a reference. CI runs it in the job "Debug build and drawn frame" when contracts,
-graphics, server, desktop or `tools/screenshots` change, after building the host in Debug into an artifacts tree of its own
-(`SERVER_ARTIFACTS`) and running `WorldDebugOverridesTests` there; the PNGs are kept as the run's `smoke-captures` artifact
-for 3 days.
+`tools/screenshots/smoke.sh [out_dir]` captures the scenes of `smoke_scenes.txt` (a plain and a village at night at High,
+two clients in Skyhaven at Low, a duel at High) and fails when a capture is missing, when one colour covers more than 98%
+of its pixels (`check_frame.py`), when the companion client of a scene never appears, or when a frame costs more than
+`frame-budgets.json` allows (`check_frame_stats.py`). No pixel is compared with a reference. CI runs it in the job "Debug
+build and drawn frame" when contracts, graphics, server, desktop or `tools/screenshots` change, after building the host in
+Debug into an artifacts tree of its own (`SERVER_ARTIFACTS`) and running `WorldDebugOverridesTests` there; the PNGs are
+kept, with the logs and the crash report of a failed scene, as the run's `smoke-captures` artifact for 7 days.
+
+### Frame budgets
+
+`frame-budgets.json` holds for each smoke scene the draw calls, vertices and managed bytes of a frame. Bytes are those of
+the quietest of at least four full 120-frame `[FrameStats]` windows after the one that holds the loading, so an event that
+happens once does not count and an allocation of every frame does; draw calls and vertices are the last window's. A budget
+is the highest of the measured runs plus a fifth, rounded up, and a budget for bytes comes from ten runs and is at most 200.
+When the check fails, spend less,
+or raise the budget in the same pull request and say why. Milliseconds are printed and never judged. The scenes force the
+Christmas event, so the date does not change their figures.

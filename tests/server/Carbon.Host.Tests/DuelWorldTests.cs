@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Duels;
@@ -18,6 +19,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Components;
@@ -30,7 +32,6 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using Carbon.Creatures.Components;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Xunit.Abstractions;
 using Carbon.Progression.Achievements;
@@ -575,23 +576,22 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             this.Factory = factory;
             this.Economy = economy;
             this.Characters = new SqliteCharacterStore(factory);
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
+                WorldSeed = 0UL,
                 WorldId = "duel",
                 WorldKind = kind,
                 GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
-                TileSize = 32f,
                 TickRate = TickRate,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = this.Characters,
-                OutboundSink = this.Sink,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
                 Creatures = TestCreatures.WithoutWanderers(),
             });
         }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public SqliteConnectionFactory Factory { get; }
 
@@ -636,7 +636,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         public async Task EnterAsync(ulong conn, string name, long gold, ulong power, (ushort Slot, ItemSlot Item)[] items)
         {
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((ushort slot, ItemSlot item) in items)

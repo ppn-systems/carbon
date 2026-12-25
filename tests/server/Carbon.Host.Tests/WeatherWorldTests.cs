@@ -26,8 +26,8 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -222,7 +222,7 @@ public sealed class WeatherWorldTests
     public void Strike_LeavesAPlayerWithOneHealth_AndDamagesNoStructure()
     {
         Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
-        f.World.Chunks.Buildings.PlaceStructure(f.HeroTileX + 1, f.HeroTileY, Carbon.Maps.Building.BuildingGrid.CreateBlueprint(StructureKind.Stove));
+        f.World.Chunks.Buildings.PlaceStructure(f.HeroTileX + 1, f.HeroTileY, TestStructures.Blueprint(StructureKind.Stove));
         f.World.Chunks.Buildings.TryGetStructure(f.HeroTileX + 1, f.HeroTileY, out StructureTile before).Should().BeTrue();
         _ = f.StepToWarning();
         f.Step(44);
@@ -413,16 +413,11 @@ public sealed class WeatherWorldTests
             GameEconomy economy = GameEconomy.Load(
                 Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"), fishingJson: fishing);
 
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
                 WorldSeed = seed,
-                TileSize = 32f,
-                Frequency = 0.0008f,
                 TickRate = TickRate,
                 WorldKind = kind,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Economy = economy,
                 Entropy = this.Entropy,
                 Time = this.Clock,
@@ -455,7 +450,7 @@ public sealed class WeatherWorldTests
 
         public AuthoritativeWorld World { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public int HeroTileX { get; }
 
@@ -515,7 +510,7 @@ public sealed class WeatherWorldTests
             this.World.Chunks.Buildings.PlaceStructure(
                 tileX,
                 tileY,
-                Carbon.Maps.Building.BuildingGrid.CreateBlueprint(StructureKind.WoodFloor) with { HasRoof = true });
+                TestStructures.Blueprint(StructureKind.WoodFloor) with { HasRoof = true });
 
         public void SetHealth(float value) =>
             this.World.Simulation.Entities.SetHealth(this.Hero.Entity, new HealthComponent(value, this.MaxHealth));

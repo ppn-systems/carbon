@@ -43,7 +43,7 @@ public sealed class ClipLoadingTests
     [Fact]
     public void BeginLoadClips_UiCuesAreUploadedFirst_InBatches()
     {
-        const int others = AudioEngine.UploadsPerUpdate * 2;
+        const int others = ClipLibrary.UploadsPerUpdate * 2;
         List<AudioCue> cues = [.. Enumerable.Range(0, others).Select(i => Cue($"sfx{i}", $"sfx{i}.ogg"))];
         cues.Add(Cue("click", "click.ogg", AudioBus.Ui));
         using GatedAssetSource assets = new();
@@ -63,7 +63,7 @@ public sealed class ClipLoadingTests
             },
             s_timeout).Should().BeTrue();
 
-        (backend.ClipCount - before).Should().BeLessThanOrEqualTo(AudioEngine.UploadsPerUpdate);
+        (backend.ClipCount - before).Should().BeLessThanOrEqualTo(ClipLibrary.UploadsPerUpdate);
         engine.Play("click").IsAssigned.Should().BeTrue("UI cues load first");
         engine.Play($"sfx{others - 1}").IsAssigned.Should().BeFalse("it is in a later batch");
 

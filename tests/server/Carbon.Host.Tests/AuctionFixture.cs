@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.Auction;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
@@ -23,7 +24,7 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -50,7 +51,7 @@ internal sealed class AuctionFixture : IDisposable
     public GameEconomy Economy { get; } = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
     /// <summary>What the worlds sent; the trade tests read the trade window's revision from it.</summary>
-    public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Outbound { get; } = new();
+    public RecordingOutboundSink Outbound { get; } = new();
 
     public AuctionSink Sink { get; } = new();
 
@@ -73,22 +74,13 @@ internal sealed class AuctionFixture : IDisposable
         };
         f.Stores = await f.Database.OpenWithSchemaAsync().ConfigureAwait(true);
         f.Characters = new GuildVaultFixture.GateCharacterStore(f.Stores.Characters);
-        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, f.Outbound) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Characters,
             FarmPlots = f.Stores.FarmPlots,
-            OutboundSink = f.Outbound,
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
-            Logger = NullLogger.Instance,
         });
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         f.Store = new GateAuctionStore(f.Stores.Auction, () => f.World.DefaultWorld.IsLockHeldByCurrentThread);
@@ -110,7 +102,7 @@ internal sealed class AuctionFixture : IDisposable
         if (await this.Stores.Accounts.FindByIdAsync(accountId).ConfigureAwait(true) is null)
         {
             string login = "a" + accountId.ToString("N")[..20];
-            (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, false))
+            (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
                 .ConfigureAwait(true)).Should().BeTrue();
         }
 

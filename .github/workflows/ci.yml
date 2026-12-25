@@ -526,15 +526,23 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I tools/screenshots/check_frame.py --self-test
+          python3 -I tools/screenshots/check_frame_stats.py --self-test
+          tools/screenshots/capture.sh --self-test
           tools/screenshots/smoke.sh artifacts/smoke
+      # The pictures, and of a failed scene its logs and the server's crash report (no dump: KEEP_DUMP is not set).
       - name: Upload the captures
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: smoke-captures
-          path: artifacts/smoke/*.png
+          path: |
+            artifacts/smoke/*.png
+            artifacts/smoke/*.server.log
+            artifacts/smoke/*.client.log
+            artifacts/smoke/*.companion.log
+            artifacts/smoke/*.crashreport.json
           if-no-files-found: ignore
-          retention-days: 3
+          retention-days: 7
 
   # The one verdict. On success it records the tree it tested for the gate of the next master push; then it
   # deletes the build output, and on a green run the test results.

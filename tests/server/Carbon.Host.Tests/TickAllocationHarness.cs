@@ -6,14 +6,15 @@ using System.IO;
 using System.Numerics;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Creatures;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Maps.Weather;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
-using Nalix.Abstractions.Primitives;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Carbon.Abstractions.World.Sinks;
@@ -85,22 +86,17 @@ internal sealed class TickAllocationHarness : IDisposable
         SqliteAccountStore accounts = new(factory);
         AuthoritativeWorld? built = null;
         TimeProvider clock = time ?? new TickClock(DefaultClockStart, 30, () => built?.CurrentTick ?? 0UL, DefaultClockTicks);
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(sink ?? new NullOutboundSink(), d => d with
         {
-            WorldSeed = 1337UL,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = 30,
-            ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = characters,
-            OutboundSink = sink ?? new NullOutboundSink(),
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1337UL),
-            BountyStore = new SqliteBountyStore(factory),
-            Logger = logger,
+            BountyStore = new SqlBountyStore(new SqliteDatabase(factory)),
+            Logger = logger ?? d.Logger,
             Weather = weather,
             Time = clock,
-            Creatures = creatures,
+            Creatures = creatures ?? d.Creatures,
         });
         built = world;
         world.InitializeFromStoreAsync().GetAwaiter().GetResult();
@@ -119,7 +115,7 @@ internal sealed class TickAllocationHarness : IDisposable
             Vector2 position = world.DefaultSpawnWorldPosition + (offset?.Invoke(i) ?? (new Vector2(i % 4, i / 4) * 64f));
             Guid accountId = Guid.NewGuid();
             CharacterRecord hero = new(Guid.NewGuid(), accountId, $"Bench{i}", 1, default, position.X, position.Y, 100f, 100f, 0, inventoryBlob ?? [], createdAt);
-            _ = accounts.TryCreateAsync(new AccountRecord(accountId, $"bench{i}", $"BENCH{i}", Bytes32.Zero, [1], createdAt, false)).GetAwaiter().GetResult();
+            _ = accounts.TryCreateAsync(new AccountRecord(accountId, $"bench{i}", $"BENCH{i}", new PasswordVerifier(string.Empty), createdAt, false)).GetAwaiter().GetResult();
             _ = characters.TryCreateAsync(hero).GetAwaiter().GetResult();
             harness.CharacterIds.Add(hero.Id);
             connections[i] = 1_000UL + (ulong)i;

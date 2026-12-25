@@ -12,12 +12,13 @@ using Carbon.Desktop.VectorArt.Dtos.Catalogs;
 namespace Carbon.Desktop.VectorArt.Compilation;
 
 /// <summary>
-/// Loads and compiles base and community-mod <c>catalog.cvg.json</c> manifests into a <see cref="VectorArtLibrary"/>
-/// through one unified compilation pipeline (ADR-069).
+/// Loads and compiles base and community-mod <c>catalog.cvg.json</c> and <c>mounts/catalog.cvg.json</c> manifests into a
+/// <see cref="VectorArtLibrary"/> through one unified compilation pipeline (ADR-069).
 /// </summary>
 internal static class VectorArtCatalogLoader
 {
     private const string CatalogFileName = "catalog.cvg.json";
+    private const string MountFolder = "mounts";
 
     public static VectorArtLibrary LoadFromDirectory(string artRoot, IReadOnlyList<string>? overlayDirectories)
     {
@@ -36,6 +37,7 @@ internal static class VectorArtCatalogLoader
 
         VectorArtLibrary lib = new();
         ApplyCatalog(lib, artRoot, catalog);
+        ApplyMountCatalog(lib, artRoot);
 
         if (overlayDirectories is not null)
         {
@@ -56,17 +58,35 @@ internal static class VectorArtCatalogLoader
         }
 
         string catalogPath = Path.Combine(artDirectory, CatalogFileName);
+        if (File.Exists(catalogPath))
+        {
+            CvgCatalogDto? catalog = JsonSerializer.Deserialize(
+                File.ReadAllText(catalogPath),
+                CvgJsonContext.Default.CvgCatalogDto);
+            if (catalog is not null)
+            {
+                ApplyCatalog(target, artDirectory, catalog);
+            }
+        }
+
+        // A mod may bring mounts alone, without a main catalogue.
+        ApplyMountCatalog(target, artDirectory);
+    }
+
+    private static void ApplyMountCatalog(VectorArtLibrary target, string artDirectory)
+    {
+        string catalogPath = Path.Combine(artDirectory, MountFolder, CatalogFileName);
         if (!File.Exists(catalogPath))
         {
             return;
         }
 
-        CvgCatalogDto? catalog = JsonSerializer.Deserialize(
+        CvgMountCatalogDto? catalog = JsonSerializer.Deserialize(
             File.ReadAllText(catalogPath),
-            CvgJsonContext.Default.CvgCatalogDto);
-        if (catalog is not null)
+            CvgJsonContext.Default.CvgMountCatalogDto);
+        for (int i = 0; i < (catalog?.Mounts.Count ?? 0); i++)
         {
-            ApplyCatalog(target, artDirectory, catalog);
+            target.SetMountArt(MountArtCompiler.Compile(artDirectory, catalog!.Mounts[i]));
         }
     }
 

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Construction;
@@ -21,8 +22,8 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -396,19 +397,16 @@ public sealed class NearbyStorageTests
         {
             _database = database;
             _stores = stores;
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                stores.ChunkDeltas,
-                database.Characters,
-                this.Sink,
-                economy: this.Economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                ChunkDeltaStore = stores.ChunkDeltas,
+                CharacterStore = database.Characters,
+                Economy = this.Economy,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
         }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public GameEconomy Economy { get; } = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
@@ -446,7 +444,7 @@ public sealed class NearbyStorageTests
         {
             Guid account = Guid.NewGuid();
             string login = "n" + account.ToString("N")[..20];
-            (await _database.Accounts.TryCreateAsync(new AccountRecord(account, login, login.ToUpperInvariant(), Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, false))
+            (await _database.Accounts.TryCreateAsync(new AccountRecord(account, login, login.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
                 .ConfigureAwait(true)).Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((int slot, uint item, int quantity) in items)

@@ -18,6 +18,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
@@ -29,6 +30,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -90,15 +92,14 @@ internal sealed class LiveHero : IAsyncDisposable
         // No wandering monsters: these tests are about what the client is shown, and one beside the hero takes their strikes.
         CreatureContent creatures = CreatureContent.LoadDefault();
         creatures.Spawning.PlayerBudget = 0;
-        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
         {
             WorldSeed = options.WorldSeed,
             TileSize = options.TileSize,
             Frequency = options.Frequency,
             TickRate = options.TickRate,
-            ChunkDeltaStore = new SqliteChunkDeltaStore(database),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
-            OutboundSink = new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance),
             Economy = GameEconomy.LoadFromDirectory(config),
             Farming = farmRules?.Farming,
             FarmingOdds = farmRules?.FarmingOdds,

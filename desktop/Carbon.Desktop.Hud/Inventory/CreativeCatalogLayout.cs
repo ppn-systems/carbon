@@ -21,7 +21,6 @@ internal static class CreativeCatalogLayout
     internal const float BaseGutterGap = 8f;
     internal const float BaseSlotSize = ItemCell.Large;
     internal const float BaseSlotGap = ItemCell.Gap;
-    internal const float BaseIconSize = 44f;
     internal const float BaseTabSize = 44f;
     internal const float BaseTabGap = 4f;
     internal const float BaseTabProtrude = 38f;

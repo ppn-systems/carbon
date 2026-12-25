@@ -19,6 +19,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
@@ -26,6 +27,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -62,15 +64,16 @@ public sealed class EnterWorldWalletResetTests
             SessionTransportRegistry transports = new();
             HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TickRate = 30, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            AuthoritativeWorld world = new(
-                hostOptions.WorldSeed,
-                hostOptions.TileSize,
-                hostOptions.Frequency,
-                hostOptions.TickRate,
-                new SqliteChunkDeltaStore(dbFactory),
-                characters,
-                new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance),
-                economy: GameEconomy.LoadFromDirectory(configDirectory));
+            AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+            {
+                WorldSeed = hostOptions.WorldSeed,
+                TileSize = hostOptions.TileSize,
+                Frequency = hostOptions.Frequency,
+                TickRate = hostOptions.TickRate,
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
+                CharacterStore = characters,
+                Economy = GameEconomy.LoadFromDirectory(configDirectory),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             NetworkApplication app = Startup.Build(

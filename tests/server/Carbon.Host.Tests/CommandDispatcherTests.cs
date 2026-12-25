@@ -3,12 +3,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
@@ -22,6 +22,7 @@ using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using Xunit;
 using Carbon.Application.Commands.Parsing;
+using Carbon.Host.Tests.Fakes;
 
 namespace Carbon.Host.Tests;
 
@@ -199,9 +200,9 @@ public sealed class CommandDispatcherTests
             Guid playerAcctId = Guid.NewGuid();
             Guid modAcctId = Guid.NewGuid();
             Guid ownerAcctId = Guid.NewGuid();
-            accounts.TryCreateAsync(new AccountRecord(playerAcctId, "normalacct", "NORMALACCT", Bytes32.Zero, [1], DateTimeOffset.UtcNow, false, "player")).GetAwaiter().GetResult();
-            accounts.TryCreateAsync(new AccountRecord(modAcctId, "modacct", "MODACCT", Bytes32.Zero, [1], DateTimeOffset.UtcNow, false, "moderator")).GetAwaiter().GetResult();
-            accounts.TryCreateAsync(new AccountRecord(ownerAcctId, "owneracct", "OWNERACCT", Bytes32.Zero, [1], DateTimeOffset.UtcNow, false, "owner")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(playerAcctId, "normalacct", "NORMALACCT", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false, "player")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(modAcctId, "modacct", "MODACCT", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false, "moderator")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(ownerAcctId, "owneracct", "OWNERACCT", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false, "owner")).GetAwaiter().GetResult();
 
             chat.OnPlayerEntered(10UL, Guid.NewGuid(), "NormalGuy", 1001UL);
             chat.OnPlayerEntered(11UL, Guid.NewGuid(), "ModGuy", 1002UL);
@@ -267,55 +268,6 @@ public sealed class CommandDispatcherTests
 
         public void SendBlockedList(ulong connectionId, string[] names)
         {
-        }
-    }
-
-    private sealed class InMemoryAccountStore : IAccountStore
-    {
-        public Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Nalix.Abstractions.Primitives.Bytes32 hash, byte[] salt, CancellationToken ct = default) =>
-            Task.FromResult(false);
-
-        private readonly Dictionary<Guid, AccountRecord> _byId = [];
-        private readonly Dictionary<string, Guid> _byName = new(StringComparer.Ordinal);
-
-        public Task<AccountRecord?> FindByUsernameAsync(string normalizedUsername, CancellationToken ct = default) =>
-            Task.FromResult(_byName.TryGetValue(normalizedUsername, out Guid id) && _byId.TryGetValue(id, out AccountRecord? r) ? r : null);
-
-        public Task<AccountRecord?> FindByIdAsync(Guid accountId, CancellationToken ct = default) =>
-            Task.FromResult(_byId.TryGetValue(accountId, out AccountRecord? r) ? r : null);
-
-        public Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
-        {
-            if (_byName.ContainsKey(account.NormalizedUsername))
-            {
-                return Task.FromResult(false);
-            }
-
-            _byId[account.Id] = account;
-            _byName[account.NormalizedUsername] = account.Id;
-            return Task.FromResult(true);
-        }
-
-        public Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default)
-        {
-            if (!_byId.TryGetValue(accountId, out AccountRecord? existing))
-            {
-                return Task.FromResult(false);
-            }
-
-            _byId[accountId] = existing with { IsBanned = isBanned };
-            return Task.FromResult(true);
-        }
-
-        public Task<bool> SetRoleAsync(Guid accountId, string roleId, CancellationToken ct = default)
-        {
-            if (!_byId.TryGetValue(accountId, out AccountRecord? existing))
-            {
-                return Task.FromResult(false);
-            }
-
-            _byId[accountId] = existing with { RoleId = roleId };
-            return Task.FromResult(true);
         }
     }
 

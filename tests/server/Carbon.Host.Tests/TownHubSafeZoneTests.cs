@@ -5,17 +5,18 @@ using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -98,19 +99,15 @@ public sealed class TownHubSafeZoneTests
             bool isHub = kind == WorldKind.TownHub;
             string worldId = isHub ? "skyhaven" : "overworld";
             SqliteCharacterStore characters = new(factory);
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
             {
                 WorldId = worldId,
                 WorldKind = kind,
                 GeneratorKind = isHub ? "skyhaven" : "procedural",
                 WorldSeed = isHub ? 50501UL : 1337UL,
-                TileSize = 32f,
                 Frequency = isHub ? 0.02f : 0.0008f,
-                TickRate = 30,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
-                OutboundSink = new NullOutboundSink(),
-                Logger = NullLogger.Instance,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
@@ -119,8 +116,7 @@ public sealed class TownHubSafeZoneTests
                 accountId,
                 "safezone",
                 "SAFEZONE",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false)).ConfigureAwait(true);
 

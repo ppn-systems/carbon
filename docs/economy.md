@@ -22,7 +22,9 @@ Stored in `Wallet` (not inventory slots): **Gold** (cap `2,000,000,000`) and **D
 
 ## 3. Loot, Gold & Diamond Faucets (`Carbon.Economy.Loot`)
 
-Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) roll on zero-allocation `Span<LootDrop>`:
+Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) roll on zero-allocation `Span<LootDrop>`.
+A table's `maxLevel` is the last level for which the income estimate (`GameEconomy.EstimateBandKillGoldPerHour`) counts
+it, not where the drop ends: a species without an upper end rolls its table at every level.
 1. **Guaranteed** entries matching `[minLevel, maxLevel]`.
 2. **Weighted** draws (`rolls` + `eliteExtraRolls` [1] / `bossExtraRolls` [3] + rank bonus rolls) against eligible entries + `nothingWeight`.
 3. **Gold**:
@@ -98,7 +100,7 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | — | gold ore (47) | gold ingot (55) | 2 | 79 | 16 | 16 |
 | fuel | wood log (2) | charcoal (5) | 1 | 3 | 0 | 1 |
 
-**Daily bounties** ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)) pay the gold, Diamonds or lucky tickets of a contract's rank. A claim pays at most `bounty.goldPerStage` × the claimer's stage in gold (`economy.json`), and the board shows the capped amount. The lucky wheel is held to its stake, the capped gold a ticket replaces, from stage 35 up; below, its prizes do not scale with the stage and a rare spin is luck, not an income. A Mythril contract names one boss of level 35 or more with a lair on land, one kill; with no such boss, an elite of that level.
+**Daily bounties** ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)) pay the gold, Diamonds or lucky tickets of a contract's rank. A claim pays at most `bounty.goldPerStage` × the claimer's stage in gold (`economy.json`), and the board shows the capped amount. With no room in the wallet for the gold or the Diamonds the claim is refused and nothing changes. Accept, abandon and claim run on the world tick; a dead character's are refused, and the board says why it refused. The lucky wheel is held to its stake, the capped gold a ticket replaces, from stage 35 up; below, its prizes do not scale with the stage and a rare spin is luck, not an income. A Mythril contract names one boss of level 35 or more with a lair on land, one kill; with no such boss, an elite of that level.
 
 The quest chain is a one-time faucet, about three hours of hunting over the first 25 quests and fifteen over the 30 after them (`quests.json`, `CurrencyReason.Quest`, [quests.md](quests.md)).
 

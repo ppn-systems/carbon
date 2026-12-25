@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
@@ -24,8 +25,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -100,20 +100,11 @@ internal sealed class GuildVaultFixture : IDisposable
         return f;
     }
 
-    public WorldDirectory NewDirectory() => new(this.Catalog(), template => new AuthoritativeWorldDependencies
+    public WorldDirectory NewDirectory() => new(this.Catalog(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
     {
-        WorldId = template.WorldId,
-        WorldKind = template.WorldKind,
-        GeneratorKind = template.GeneratorKind,
-        WorldSeed = template.WorldSeed,
-        TileSize = template.TileSize,
-        Frequency = template.Frequency,
-        TickRate = 30,
         ChunkDeltaStore = this.Stores.ChunkDeltas,
         CharacterStore = this.Characters,
-        OutboundSink = new NullOutboundSink(),
         Economy = this.Economy,
-        Logger = NullLogger.Instance,
     });
 
     // Skyhaven is a town hub, where no duel starts; the duel rule is checked with the hub marked as an ordinary world.
@@ -137,7 +128,7 @@ internal sealed class GuildVaultFixture : IDisposable
     {
         if (await this.Stores.Accounts.FindByIdAsync(_account).ConfigureAwait(true) is null)
         {
-            (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(_account, "vault", "VAULT", Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, false))
+            (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(_account, "vault", "VAULT", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
                 .ConfigureAwait(true)).Should().BeTrue();
         }
 

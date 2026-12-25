@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
@@ -23,8 +24,8 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -568,19 +569,16 @@ public sealed class ChestServiceTests
             this.Economy = economy;
             _accounts = database.Accounts;
             this.Characters = database.Characters;
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                stores.ChunkDeltas,
-                this.Characters,
-                this.Sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1337UL));
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                ChunkDeltaStore = stores.ChunkDeltas,
+                CharacterStore = this.Characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1337UL),
+            });
         }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public GameEconomy Economy { get; }
 
@@ -630,7 +628,7 @@ public sealed class ChestServiceTests
         {
             if (!_accountCreated)
             {
-                (await _accounts.TryCreateAsync(new AccountRecord(_accountId, "chesttester", "CHESTTESTER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+                (await _accounts.TryCreateAsync(new AccountRecord(_accountId, "chesttester", "CHESTTESTER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                     .Should().BeTrue();
                 _accountCreated = true;
             }

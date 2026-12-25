@@ -348,9 +348,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.Play(frame.RepairSucceeded ? AudioCueIds.Repair : AudioCueIds.UiError);
         }
 
-        if (frame.OpenDoorsNearby != _previous.OpenDoorsNearby)
+        foreach (DoorMove door in frame.DoorsMoved.Span)
         {
-            _audio.PlayAt(frame.OpenDoorsNearby > _previous.OpenDoorsNearby ? AudioCueIds.DoorOpen : AudioCueIds.DoorClose, frame.PlayerPosition);
+            _audio.PlayAt(door.Opened ? AudioCueIds.DoorOpen : AudioCueIds.DoorClose, door.Position);
         }
 
         if (!string.Equals(frame.WorldId, _previous.WorldId, StringComparison.Ordinal))
@@ -413,7 +413,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private void UpdateLoops(in WorldSoundFrame frame)
     {
-        _audio.Keep(_furnaceLoop, frame.FurnaceLit, frame.PlayerPosition);
+        _audio.Keep(_furnaceLoop, frame.HasLitFurnace, frame.FurnacePosition);
         _audio.Keep(_campfireLoop, frame.HasCampfire, frame.CampfirePosition);
         _audio.Keep(_rainLoop, frame.Rain > 0.15f && frame.WorldKind != Carbon.Contracts.Common.WorldKind.Dungeon, frame.PlayerPosition);
     }

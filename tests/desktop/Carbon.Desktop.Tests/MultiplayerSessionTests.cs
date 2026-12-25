@@ -10,6 +10,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence.Sql;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -48,6 +49,7 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 
@@ -151,7 +153,7 @@ public sealed class MultiplayerSessionTests
 
             SqliteAccountStore accounts = new(dbFactory);
             SqliteCharacterStore characters = new(dbFactory);
-            SqliteChunkDeltaStore chunkDeltas = new(dbFactory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(dbFactory));
             Pbkdf2PasswordHasher hasher = new();
             using AuthService authService = new(accounts, characters, hasher);
             SessionTransportRegistry transportRegistry = new();
@@ -169,15 +171,16 @@ public sealed class MultiplayerSessionTests
             };
 
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            AuthoritativeWorld world = new(
-                hostOptions.WorldSeed,
-                hostOptions.TileSize,
-                hostOptions.Frequency,
-                hostOptions.TickRate,
-                chunkDeltas,
-                characters,
-                outboundSink,
-                economy: GameEconomy.LoadFromDirectory(configDirectory));
+            AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
+            {
+                WorldSeed = hostOptions.WorldSeed,
+                TileSize = hostOptions.TileSize,
+                Frequency = hostOptions.Frequency,
+                TickRate = hostOptions.TickRate,
+                ChunkDeltaStore = chunkDeltas,
+                CharacterStore = characters,
+                Economy = GameEconomy.LoadFromDirectory(configDirectory),
+            });
 
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 

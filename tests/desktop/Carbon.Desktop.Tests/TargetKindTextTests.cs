@@ -10,11 +10,9 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Fonts.TrueType;
-using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Actors;
+using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -32,7 +30,7 @@ public sealed class TargetKindTextTests
         string[] keys = [.. Targets().Select(static t => t.Key).Distinct(StringComparer.Ordinal)];
         Span<char> scratch = stackalloc char[128];
 
-        keys.Should().HaveCount(61, "45 monsters, 15 villagers of the art catalog and the festival keeper");
+        keys.Should().HaveCount(60, "45 monsters and 15 villagers of the art catalog");
         List<string> wrong = [];
         foreach (string key in keys)
         {
@@ -75,7 +73,7 @@ public sealed class TargetKindTextTests
     /// <summary>Every art entry and catalog NPC with the key its kind is expected under.</summary>
     private static List<(EntityKind Kind, ushort ArchetypeId, string ArtId, string Key)> Targets()
     {
-        string root = Path.GetDirectoryName(GameFontLoader.TryFindFontsDirectory()!)!;
+        string root = Path.GetDirectoryName(GameFontFiles.TryFindDirectory()!)!;
         using JsonDocument art = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "art", "catalog.cvg.json")));
         List<(EntityKind, ushort, string, string)> targets = [];
         foreach (JsonElement entry in art.RootElement.GetProperty("monsters").EnumerateArray())
@@ -90,8 +88,8 @@ public sealed class TargetKindTextTests
             string id = entry.GetProperty("id").GetString()!;
             ushort archetypeId = entry.GetProperty("archetypeId").GetUInt16();
             _ = seen.Add(archetypeId);
-            string key = NpcCatalog.Embedded.TryGetSpec(archetypeId, out NpcArchetypeSpec spec) ? KindKey(spec) : $"npc.{id}.kind";
-            targets.Add((EntityKind.Npc, archetypeId, id, key));
+            NpcCatalog.Embedded.TryGetSpec(archetypeId, out NpcArchetypeSpec spec).Should().BeTrue($"the art entry '{id}' is a catalog NPC");
+            targets.Add((EntityKind.Npc, archetypeId, id, KindKey(spec)));
         }
 
         // A catalog NPC without art borrows the guard's rig, never its kind.
@@ -111,7 +109,7 @@ public sealed class TargetKindTextTests
 
     private static Dictionary<string, string> Kinds(string code)
     {
-        string root = Path.GetDirectoryName(GameFontLoader.TryFindFontsDirectory()!)!;
+        string root = Path.GetDirectoryName(GameFontFiles.TryFindDirectory()!)!;
         Dictionary<string, string> texts = new(StringComparer.Ordinal);
         string section = string.Empty;
         foreach (string line in File.ReadLines(Path.Combine(root, "localization", code + ".ini")))
@@ -135,9 +133,6 @@ public sealed class TargetKindTextTests
     private static BitmapFont Bake(string code)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
-        return TrueTypeFontLoader.CreateFont(
-            TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(locale, GameFontLoader.TryFindFontsDirectory()!), UnicodeGlyphRanges.LatinFull, 1f),
-            Substitute.For<ITexture>(),
-            1f);
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale));
     }
 }

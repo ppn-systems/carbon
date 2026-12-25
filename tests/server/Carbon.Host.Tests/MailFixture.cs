@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Application.Mail;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
@@ -23,6 +24,7 @@ using Carbon.Survival.Food;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -79,18 +81,10 @@ internal sealed class MailFixture : IDisposable
         };
 
         f.Stores = await f._database.OpenWithSchemaAsync().ConfigureAwait(true);
-        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Stores.Characters,
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
             Logger = f.Log,
@@ -114,7 +108,7 @@ internal sealed class MailFixture : IDisposable
     {
         Guid accountId = Guid.NewGuid();
         string login = "a" + accountId.ToString("N")[..20];
-        (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), Nalix.Abstractions.Primitives.Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, false))
+        (await this.Stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
             .ConfigureAwait(true)).Should().BeTrue();
         InventoryContainer container = new(PlayerInventoryLayout.TotalCapacity);
         foreach ((int slot, ItemSlot item) in bag)

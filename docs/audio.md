@@ -6,7 +6,7 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 
 | Piece | Where | Role |
 | :--- | :--- | :--- |
-| `AudioEngine` | `graphics/Carbon.Graphics.Audio` | Buses, voice pool, cooldowns, 2D pan, crossfaded streams. No game types. |
+| `AudioEngine` | `graphics/Carbon.Graphics.Audio` | The door to the audio: buses, cues, crossfaded streams. No game types. Its parts: `ClipLibrary` (decoding and uploads), `CueVoices` (voice pool, cooldowns, 2D pan, load cap) and `BedDuck` (the level of music and ambience). |
 | `OpenAlAudioBackend` / `NullAudioBackend` | same | OpenAL Soft output, or silence when there is no device. |
 | `OggAssetSource` | same | Decodes and streams `.ogg` with NVorbis. |
 | `GameAudio` | `desktop/Carbon.Desktop.Audio` | One per process: settings, window focus, output device, UI hover/click. |
@@ -17,7 +17,7 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 ## Loading
 
 Streamed cues (music, ambience) open when they are played. Every other clip is decoded once, on worker threads, after
-the window opens; UI cues come first. The main thread hands at most `AudioEngine.UploadsPerUpdate` decoded clips to
+the window opens; UI cues come first. The main thread hands at most `ClipLibrary.UploadsPerUpdate` decoded clips to
 OpenAL per frame, and no OpenAL call runs on a worker.
 
 - A cue played before all its files are in is silent. Nothing is queued: a one-shot is dropped, and a loop starts on a
@@ -37,7 +37,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 - **Mute all** silences every bus.
 - **Music** off silences only the music bus.
 - **Mute in background** silences everything while the window has no focus. It is on by default.
-- **Ducking:** a cue with `duckDb` (negative) lowers the music and ambience by that many dB while its clip plays. The dip takes 50 ms to reach and 0.6 s to recover. Overlapping ducks use the deepest dip and the latest end. The shipped cues use it for level-up (−8), boss roar and enrage, forge and enchant success, and player death (−6), and for portal and airship travel (−4).
+- **Ducking:** a cue with `duckDb` (negative) lowers the music and ambience by that many dB while a voice of it plays; a voice that is stopped, replaced or cleared lets the music rise at once. A full fall of the level takes 50 ms and a full rise 0.6 s. Overlapping ducks use the deepest dip of the voices still playing. The shipped cues use it for level-up (−8), boss roar and enrage, forge and enchant success, and player death (−6), and for portal and airship travel (−4).
 - **Low health** holds music and ambience 4 dB down (`AudioEngine.HoldBedDuck`). A held dip ends by itself when the caller stops asking; under a deeper cue duck the deeper one wins.
 - **Combat music** off keeps exploration music during fights.
 - **Output** cycles from Default through each listed device. The change is applied live.
@@ -49,7 +49,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 - When the pool is full, the voice with the lowest `priority` is stolen (the oldest if several are tied). A cue never steals from a higher priority voice.
 - `cooldownMs` blocks a retrigger that comes too soon after the last one.
 - A spatial cue farther than `maxDistance` from the camera is not started at all.
-- **Load cap:** the SFX voices' gains before the bus (cue volume × jitter × distance) are summed every frame. When the sum is over `AudioEngine.MaxSfxLoad` (3.0), every SFX voice is scaled by the same factor. A crowded fight gets denser, not louder. UI, music and ambience are not affected.
+- **Load cap:** the SFX voices' gains before the bus (cue volume × jitter × distance) are summed every frame. When the sum is over `CueVoices.MaxSfxLoad` (3.0), every SFX voice is scaled by the same factor. A crowded fight gets denser, not louder. UI, music and ambience are not affected.
 - The OpenAL context is created with OpenAL Soft's output limiter turned on (`ALC_SOFT_output_limiter`). This is the last safety net against output clipping.
 
 ## Cue table (`resources/audio/audio.json`)
@@ -70,9 +70,9 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Movement | `move_jump`, `move_land`, `move_splash`, `move_swim` | Jump height edges and water state changes. |
 | Harvest | `harvest_chop/mine/pick/break`, `build_break` | A prop impact (tree, ore, bush, destroyed structure). |
 | Loot | `loot_item`, `loot_gold`, `loot_diamond` | The bag, gold or diamond count goes up outside a modal. |
-| World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door toggles nearby; a place action; the nearest campfire within 7 tiles; rain above 0.15. |
+| World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door within 4 tiles opens or shuts (or is held open), heard from that door; a place action; the nearest campfire within 7 tiles (the furnace loop likewise follows the nearest lit furnace); rain above 0.15. |
 | Forge | `forge_charge/hammer/success/no_change/crack/shatter` | `ForgeEnhancementVfx.SfxCue`. |
-| Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | Furnace lit; enchant and repair result serials change; gold changes while trading; an item is used up (see [What is used up](#what-is-used-up)); world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
+| Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | A lit furnace within 7 tiles, heard where it stands, its window open or shut; enchant and repair result serials change; gold changes while trading; an item is used up (see [What is used up](#what-is-used-up)); world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `ui_error`, `ui_notify` | Menu buttons, clicks inside modals, modal open/close, refusals (blocked harvest, failed repair), toasts. |
 | Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky` | Biome under the hero plus day/night, held as in [Biome changes](#biome-changes); crossfades over 3 s. |
 | Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; 8 s after the last local strike or hit; a boss engaged. |

@@ -27,6 +27,7 @@ using Carbon.Maps.Worlds;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
+using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests.Live;
 
@@ -44,6 +45,8 @@ internal sealed class LiveServer : IAsyncDisposable
     private AuthService _auth = null!;
     private SocialService _social = null!;
     private NetworkApplication _app = null!;
+    private readonly SessionTransportRegistry _transports = new();
+    private ICharacterStore _characters = null!;
 
     private LiveServer()
     {
@@ -53,17 +56,20 @@ internal sealed class LiveServer : IAsyncDisposable
 
     public GameEconomy Economy { get; private set; } = null!;
 
-    public ICharacterStore Characters => _stores.Characters;
+    public ICharacterStore Characters => _characters;
+
+    public int ConnectionCount => _transports.ResolveHub()!.ListConnections().Count;
 
     public ushort TcpPort { get; private set; }
 
     /// <summary>Gets the packets that reached a handler.</summary>
     public SentPackets Sent { get; } = new();
 
-    public static async Task<LiveServer> StartAsync()
+    /// <summary>Starts the server; <paramref name="characters"/> may stand in front of the character store.</summary>
+    public static async Task<LiveServer> StartAsync(Func<ICharacterStore, ICharacterStore>? characters = null)
     {
         LiveServer server = new();
-        await server.BuildAsync().ConfigureAwait(true);
+        await server.BuildAsync(characters).ConfigureAwait(true);
         return server;
     }
 
@@ -103,11 +109,12 @@ internal sealed class LiveServer : IAsyncDisposable
         return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
     }
 
-    private async Task BuildAsync()
+    private async Task BuildAsync(Func<ICharacterStore, ICharacterStore>? characters)
     {
         _stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={_dbPath}");
         await _stores.Schema.EnsureAsync().ConfigureAwait(true);
-        SessionTransportRegistry transports = new();
+        _characters = characters?.Invoke(_stores.Characters) ?? _stores.Characters;
+        SessionTransportRegistry transports = _transports;
         WorldOutboundSink sink = new(transports, NullLogger<WorldOutboundSink>.Instance);
         this.TcpPort = FreeTcpPort();
         HostRuntimeOptions options = new()
@@ -130,18 +137,12 @@ internal sealed class LiveServer : IAsyncDisposable
         WorldTemplateCatalog templates = WorldTemplateCatalog.LoadFromFileOrEmbedded(Path.Combine(configDir, "worlds.json"));
         ChatRules chatRules = ChatRules.LoadFromFileOrDefault(Path.Combine(configDir, "chat.json"));
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
-        this.Worlds = new WorldDirectory(templates, template => new AuthoritativeWorldDependencies
+        this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sink) with
         {
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
             TileSize = TileSize,
-            Frequency = template.Frequency,
             TickRate = options.TickRate,
             ChunkDeltaStore = _stores.ChunkDeltas,
-            CharacterStore = _stores.Characters,
-            OutboundSink = sink,
+            CharacterStore = _characters,
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
             Economy = data.Economy,
@@ -153,6 +154,7 @@ internal sealed class LiveServer : IAsyncDisposable
             StatusEffects = data.StatusEffects,
             Stamina = data.Stamina,
             BountyStore = _stores.Bounties,
+            RiftStore = _stores.Rift,
             CodexStore = _stores.Codex,
             Skills = data.Skills,
             Npcs = data.Npcs,
@@ -197,7 +199,7 @@ internal sealed class LiveServer : IAsyncDisposable
         Pbkdf2PasswordHasher hasher = new();
         LoginAttemptGate attempts = new(new LoginRateLimiter(), TimeProvider.System);
         _auth = new AuthService(
-            _stores.Accounts, _stores.Characters, hasher, rememberTokens: _stores.RememberTokens, attempts: attempts, hashGate: _hashGate);
+            _stores.Accounts, _characters, hasher, rememberTokens: _stores.RememberTokens, attempts: attempts, hashGate: _hashGate);
         PasswordChangeService passwords = new(
             _stores.Accounts, hasher, _stores.RememberTokens, attempts, _hashGate, _auth.Kicked, transports);
         _app = Startup.Build(

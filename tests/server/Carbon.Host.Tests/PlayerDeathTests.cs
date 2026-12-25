@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Application.World.Hosting;
 using Carbon.AI.Threat;
 using Carbon.AI.Components;
@@ -14,9 +15,9 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -33,19 +34,14 @@ public sealed class PlayerDeathTests
     [Fact]
     public async Task MonsterKillsPlayer_RespawnRequest_RespawnsAtSanctuaryWithFullResources()
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         // Fixed clock and gameplay secret: combat rolls (dodge, crits, AI) are keyed by them (ADR-026), so the fight
         // plays out identically on every run.
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            sink,
-            new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
-            entropy: TestGameplayEntropy.Create(EntropyLabel));
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            Time = new FixedTime(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L)),
+            Entropy = TestGameplayEntropy.Create(EntropyLabel),
+        });
         EntitySpawnSnapshot mob = FindMonster(world, sink);
 
         const ulong victimConn = 900UL;
@@ -106,10 +102,11 @@ public sealed class PlayerDeathTests
     [Fact]
     public void DropAggro_OneOfTwoAttackersGoesDown_TheMonsterTurnsToTheOtherAndGoesHomeWhenNoneIsLeft()
     {
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = new(
-            1337UL, 32f, 0.0008f, 30, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), sink,
-            entropy: TestGameplayEntropy.Create(EntropyLabel));
+        RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            Entropy = TestGameplayEntropy.Create(EntropyLabel),
+        });
         EntitySpawnSnapshot snapshot = FindMonster(world, sink);
         world.Simulation.TryGetEntityByNetworkId(snapshot.NetworkId, out Entity mob).Should().BeTrue();
         Vector2 at = new(snapshot.PositionX, snapshot.PositionY);
@@ -136,6 +133,68 @@ public sealed class PlayerDeathTests
         (brain.State, brain.TargetEntity).Should().Be((AiState.ReturnHome, Entity.Null));
     }
 
+    [Fact]
+    public void DropAggro_MarcherWhoseVictimGoesDown_MarchesOnAndDoesNotHeal()
+    {
+        (AuthoritativeWorld world, Entity mob, Entity victim, Vector2 at) = ChasingMonster();
+        Vector2 post = at + new Vector2(200f, 0f);
+        ref AiBrainComponent brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
+        brain = brain with { Marches = true, HomePosition = post };
+
+        Fell(world, victim, at);
+        brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
+        (brain.State, brain.TargetEntity).Should().Be((AiState.Idle, Entity.Null), "a marcher does not walk home");
+        world.StepFixedTick();
+        world.StepFixedTick();
+
+        world.Simulation.Entities.GetComponent<AiBrainComponent>(mob).State.Should().Be(AiState.Idle);
+        HealthComponent health = world.Simulation.Entities.GetHealth(mob);
+        health.Current.Should().Be(health.Max * 0.5f, "a marcher never heals on its way");
+    }
+
+    [Fact]
+    public void DropAggro_MonsterStuckInItsChase_WalksHomeFromWhereItStands()
+    {
+        (AuthoritativeWorld world, Entity mob, Entity victim, Vector2 at) = ChasingMonster();
+        Vector2 home = at + new Vector2(200f, 0f);
+        ref AiBrainComponent brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
+        brain = brain with { HomePosition = home, StuckTicks = 159, LastProgressPosition = at };
+
+        Fell(world, victim, at);
+        world.StepFixedTick();
+
+        world.Simulation.Entities.GetComponent<AiBrainComponent>(mob).State.Should().Be(AiState.ReturnHome);
+        Vector2.Distance(world.Simulation.Entities.GetTransform(mob).Position, home).Should().BeGreaterThan(100f, "it walks, it is not moved");
+        HealthComponent health = world.Simulation.Entities.GetHealth(mob);
+        health.Current.Should().BeLessThan(health.Max * 0.6f, "it only heals at the walking rate");
+    }
+
+    // A hurt monster of the open world chasing a player who stands beside it, and nothing else in its table.
+    private static (AuthoritativeWorld World, Entity Mob, Entity Victim, Vector2 At) ChasingMonster()
+    {
+        RecordingOutboundSink sink = new();
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with { Entropy = TestGameplayEntropy.Create(EntropyLabel) });
+        EntitySpawnSnapshot snapshot = FindMonster(world, sink);
+        world.Simulation.TryGetEntityByNetworkId(snapshot.NetworkId, out Entity mob).Should().BeTrue();
+        Vector2 at = new(snapshot.PositionX, snapshot.PositionY);
+        Entity victim = Join(world, 901UL, "First", at + new Vector2(20f, 0f));
+        world.Simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(mob, out ThreatTable? threats).Should().BeTrue();
+        threats!.Clear();
+        threats.AddThreat(victim, 50f);
+        HealthComponent health = world.Simulation.Entities.GetHealth(mob);
+        world.Simulation.Entities.SetHealth(mob, new HealthComponent(health.Max * 0.5f, health.Max));
+        ref AiBrainComponent brain = ref world.Simulation.Entities.GetComponent<AiBrainComponent>(mob);
+        brain = brain with { State = AiState.Chase, TargetEntity = victim };
+        return (world, mob, victim, world.Simulation.Entities.GetTransform(mob).Position);
+    }
+
+    private static void Fell(AuthoritativeWorld world, Entity victim, Vector2 at)
+    {
+        HealthComponent health = world.Simulation.Entities.GetHealth(victim);
+        world.Simulation.Entities.SetHealth(victim, new HealthComponent(0f, health.Max));
+        ((IPlayerFates)world).DropAggro(victim, at);
+    }
+
     private static Entity Join(AuthoritativeWorld world, ulong connectionId, string name, Vector2 at)
     {
         EnterWorldOutcome entered = world.TryEnterWorld(connectionId, Character(name) with { PositionX = at.X, PositionY = at.Y });
@@ -144,7 +203,7 @@ public sealed class PlayerDeathTests
         return entity;
     }
 
-    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink)
+    private static EntitySpawnSnapshot FindMonster(AuthoritativeWorld world, RecordingOutboundSink sink)
     {
         for (int probeX = 1; probeX <= 12; probeX++)
         {

@@ -13,11 +13,15 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 7. **Empty space is calm, detail comes in clusters.** No evenly scattered marks: groups with bare ground between them. One focal point per screen; the HUD never outshines it.
 8. **Motion has weight.** Anticipate, strike, settle. UI enters in 160 to 220 ms (ease-out-back, s = 1.4) and leaves in 110 to 150 ms (ease-in). Positions snap to whole pixels. `ReduceMotion` stops slides, scaling, bounce and kicks and leaves fades; nature's sway of up to 2 art pixels stays. `ReduceFlashes` scales white flashes to 35 % and turns pulses into a steady state.
 9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline; the one coloured ring is the ember one around what is chosen. No ornament.
-10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame, at most +0.3 ms CPU p50 per change on the reference scene (`CARBON_FRAME_STATS=360`, before and after). The Low preset draws static shapes only.
+10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame. A frame is budgeted in draw calls, vertices and bytes, which [`frame-budgets.json`](../../tools/screenshots/frame-budgets.json) holds for the scenes CI measures ([how to read them](../performance.md#client-frame-budgets)). Milliseconds only compare two builds on one machine, each run three times. The Low preset draws static shapes only.
 
 ## Shared parts
 
-The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own. Items, rows, cards, tabs, scroll bars, fields, dialogs and money are drawn by the parts listed in [hud-ui.md](hud-ui.md); a window does not draw its own.
+The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own. Items, rows, cards, tabs, scroll bars, fields, dialogs and money have shared parts, listed in [hud-ui.md](hud-ui.md) with the windows that still draw their own; a new window draws none of its own.
+
+## Roofs
+
+A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Every room has a roof, up to the largest the engine calls a room; a large roof keeps its house's quad budget and gets wider rows and shingles. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
 
 ## Captures
 
@@ -26,3 +30,7 @@ The first screens on these rules, before above and after below, at 1280x720: [ti
 ## Titles
 
 A language's titles come from one face. Titles (`fonts.display`) and rare names (`fonts.arcane`) are Cinzel and Uncial Antiqua in English and Playfair Display SC Bold in Vietnamese, because neither English face draws every Vietnamese letter. The game's name is Cinzel in every language (`wordmark` in `locales.ini`). `LocalizationTests` fails when a letter of a language is missing from the first face of a stack.
+
+## Villagers
+
+A keeper is read from the outline before the colour: the merchant's belly and feathered hat, the wanderer's pack, the ore broker's helmet lamp and pick, the pointed hood, the two-tipped cap. Each rig carries its trade in its hands and works at it inside one idle loop, borrows the merchant's stroll, wears a lamp at the belt at every hour, and turns to a player within talking reach (`VillagerGaze`). Look at `villagers.png` from `tools/screenshots/filmstrip.sh` before changing one: its last rows show every villager in solid black. Pairs from the first pass, before above and after below: [village](../screenshots/villagers-by-trade/village.jpg), [hub](../screenshots/villagers-by-trade/hub.jpg), [night](../screenshots/villagers-by-trade/night.jpg), [trades](../screenshots/villagers-by-trade/trades.jpg).

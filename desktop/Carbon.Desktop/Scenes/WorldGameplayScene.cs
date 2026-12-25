@@ -420,7 +420,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudRenderer?.InventoryDialog.Close();
         }
 
-        if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight, (float)dt) &&
+        if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight) &&
             !_hudState.Chat.IsTyping && !chatUsedClick &&
             !this.HandleHudButtons(in input, context.WindowWidth, context.WindowHeight))
         {

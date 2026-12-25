@@ -10,6 +10,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -21,6 +22,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -45,20 +47,17 @@ public sealed class DawnCombatGuardTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+            RecordingOutboundSink sink = new();
             CreatureContent creatures = CreatureContent.LoadDefault();
             // This test pins the dawn despawn guard, not stamina pacing: free swings keep the fight continuous (ADR-033).
-            AuthoritativeWorld world = new(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                new SqliteChunkDeltaStore(factory),
-                new SqliteCharacterStore(factory),
-                sink,
-                creatures: creatures,
-                entropy: TestGameplayEntropy.Create(DawnFightSecret),
-                stamina: StaminaTestConfig.CreateWithFreeSwings());
+            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            {
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                CharacterStore = new SqliteCharacterStore(factory),
+                Creatures = creatures,
+                Entropy = TestGameplayEntropy.Create(DawnFightSecret),
+                Stamina = StaminaTestConfig.CreateWithFreeSwings(),
+            });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             _ = world.ApplyDebugOverrides(new WorldDebugOverrides { StartHour = 4.98f });
 

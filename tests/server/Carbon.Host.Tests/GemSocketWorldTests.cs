@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
@@ -19,9 +20,9 @@ using Carbon.Items.Serialization;
 using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -193,16 +194,13 @@ public sealed class GemSocketWorldTests
             _stores = stores;
             this.Economy = economy;
             this.Characters = database.Characters;
-            this.World = new AuthoritativeWorld(
-                1337UL,
-                32f,
-                0.0008f,
-                30,
-                stores.ChunkDeltas,
-                this.Characters,
-                this.Sink,
-                economy: economy,
-                entropy: TestGameplayEntropy.Create(1UL));
+            this.World = TestWorld.Create(this.Sink, d => d with
+            {
+                ChunkDeltaStore = stores.ChunkDeltas,
+                CharacterStore = this.Characters,
+                Economy = economy,
+                Entropy = TestGameplayEntropy.Create(1UL),
+            });
         }
 
         public TestDatabase Database { get; }
@@ -211,7 +209,7 @@ public sealed class GemSocketWorldTests
 
         public ICharacterStore Characters { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
+        public RecordingOutboundSink Sink { get; } = new();
 
         public AuthoritativeWorld World { get; }
 
@@ -231,7 +229,7 @@ public sealed class GemSocketWorldTests
             }
 
             (await database.Accounts.TryCreateAsync(new AccountRecord(
-                fixture._accountId, $"gem-{fixture._accountId:N}"[..24], $"GEM-{fixture._accountId:N}"[..24], Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+                fixture._accountId, $"gem-{fixture._accountId:N}"[..24], $"GEM-{fixture._accountId:N}"[..24], new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }

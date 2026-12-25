@@ -96,17 +96,15 @@ internal sealed class SpeciesSpawnTables
         private readonly float[] _dayWeights;
         private readonly float[] _nightWeights;
         private readonly float[] _bloodMoonWeights;
-        private readonly int[] _minLevels;
-        private readonly int[] _maxLevels;
+        private readonly MonsterDefinition[] _definitions;
 
-        private Table(ushort[] monsters, float[] dayWeights, float[] nightWeights, float[] bloodMoonWeights, int[] minLevels, int[] maxLevels)
+        private Table(ushort[] monsters, float[] dayWeights, float[] nightWeights, float[] bloodMoonWeights, MonsterDefinition[] definitions)
         {
             _monsters = monsters;
             _dayWeights = dayWeights;
             _nightWeights = nightWeights;
             _bloodMoonWeights = bloodMoonWeights;
-            _minLevels = minLevels;
-            _maxLevels = maxLevels;
+            _definitions = definitions;
         }
 
         /// <summary>Reads the entries of one table.</summary>
@@ -118,8 +116,7 @@ internal sealed class SpeciesSpawnTables
             float[] day = new float[count];
             float[] night = new float[count];
             float[] bloodMoon = new float[count];
-            int[] minLevels = new int[count];
-            int[] maxLevels = new int[count];
+            MonsterDefinition[] definitions = new MonsterDefinition[count];
             for (int i = 0; i < count; i++)
             {
                 SpawnTableEntry entry = entries[i];
@@ -128,15 +125,13 @@ internal sealed class SpeciesSpawnTables
                     throw new ArgumentException($"Spawn table '{name}' references unknown monster '{entry.Monster}'.", nameof(entries));
                 }
 
-                MonsterDefinition def = catalog.GetDefinition(monsters[i]);
+                definitions[i] = catalog.GetDefinition(monsters[i]);
                 day[i] = entry.Weight;
                 night[i] = entry.NightWeight ?? entry.Weight;
                 bloodMoon[i] = night[i] > day[i] ? night[i] * 1.5f : night[i];
-                minLevels[i] = def.MinLevel;
-                maxLevels[i] = def.MaxLevel;
             }
 
-            return new Table(monsters, day, night, bloodMoon, minLevels, maxLevels);
+            return new Table(monsters, day, night, bloodMoon, definitions);
         }
 
         /// <summary>Weighted pick among entries whose monster level range contains <paramref name="level"/>.</summary>
@@ -183,6 +178,6 @@ internal sealed class SpeciesSpawnTables
             return true;
         }
 
-        private bool IsEligible(int i, int level) => level >= _minLevels[i] && level <= _maxLevels[i];
+        private bool IsEligible(int i, int level) => _definitions[i].IsSpawnableAt(level);
     }
 }

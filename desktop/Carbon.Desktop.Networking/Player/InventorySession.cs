@@ -21,7 +21,6 @@ using Carbon.Items.Sockets;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -398,7 +397,7 @@ internal sealed class InventorySession
         try
         {
             using PacketScope<InventoryRequest> lease = PacketFactory<InventoryRequest>.Acquire();
-            await foreach (InventorySlotItem item in tcp.StreamAsync<InventorySlotItem>(
+            await foreach (InventorySlotItem item in tcp.StreamAnsweredAsync<InventorySlotItem>(
                 lease.Value,
                 reqOpts,
                 ct).ConfigureAwait(false))

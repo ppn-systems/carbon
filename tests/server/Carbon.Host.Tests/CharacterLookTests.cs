@@ -13,6 +13,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Progression.Races;
@@ -22,6 +23,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -134,7 +136,7 @@ public sealed class CharacterLookTests : IDisposable
         CharacterRecord storedKin = (await _characters.FindByIdAsync(created.Character.Id).ConfigureAwait(true))!;
         storedKin.Look.Should().Be(kin, "the look round-trips through the database");
 
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         AuthoritativeWorld world = await this.CreateWorldAsync(sink, races).ConfigureAwait(true);
         EnterWorldOutcome enteredKin = world.TryEnterWorld(41UL, storedKin);
         EnterWorldOutcome enteredHuman = world.TryEnterWorld(42UL, (await _characters.FindByIdAsync(plain.Character.Id).ConfigureAwait(true))!);
@@ -153,7 +155,7 @@ public sealed class CharacterLookTests : IDisposable
     public async Task ApplyGameData_RaceModifierChanges_RecomputeConnectedPlayersStats()
     {
         RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
-        AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+        RecordingOutboundSink sink = new();
         AuthoritativeWorld world = await this.CreateWorldAsync(sink, RaceCatalog.LoadShippedDefaults()).ConfigureAwait(true);
         CharacterRecord kin = Character(Guid.NewGuid(), "Reloaded", new CharacterLook(4242, 0, [0, 0]));
         float before = world.TryEnterWorld(51UL, kin).MaxHealth;
@@ -188,7 +190,7 @@ public sealed class CharacterLookTests : IDisposable
         Guid account = await RegisterAsync(auth, "skin_owner").ConfigureAwait(true);
         CharacterCreateOutcome created = await auth.CreateCharacterAsync(account, "skinheroo", new CharacterLook(1, 0, [0]), 0f, 0f).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
-        AuthoritativeWorld world = await this.CreateWorldAsync(new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(), races).ConfigureAwait(true);
+        AuthoritativeWorld world = await this.CreateWorldAsync(new RecordingOutboundSink(), races).ConfigureAwait(true);
 
         CharacterLook updatedLook = new(4242, 5, [1, 2]);
         world.TryEnterWorld(1UL, created.Character!, updatedLook).Look.Should().Be(updatedLook);
@@ -238,11 +240,14 @@ public sealed class CharacterLookTests : IDisposable
     private AuthService CreateAuth(RaceCatalog races) =>
         new(new SqliteAccountStore(_factory), _characters, new Pbkdf2PasswordHasher(), races: () => races);
 
-    private async Task<AuthoritativeWorld> CreateWorldAsync(AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, RaceCatalog races)
+    private async Task<AuthoritativeWorld> CreateWorldAsync(RecordingOutboundSink sink, RaceCatalog races)
     {
-        AuthoritativeWorld world = new(
-            1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(_factory), _characters, sink,
-            entropy: TestGameplayEntropy.Create(1337UL));
+        AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+        {
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_factory)),
+            CharacterStore = _characters,
+            Entropy = TestGameplayEntropy.Create(1337UL),
+        });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         ApplyRaces(world, races);
         return world;

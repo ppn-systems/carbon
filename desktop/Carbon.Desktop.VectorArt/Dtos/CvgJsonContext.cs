@@ -8,6 +8,7 @@ namespace Carbon.Desktop.VectorArt.Dtos;
 
 [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
 [JsonSerializable(typeof(CvgCatalogDto))]
+[JsonSerializable(typeof(CvgMountCatalogDto))]
 [JsonSerializable(typeof(CvgEntityRigDto))]
 [JsonSerializable(typeof(CvgItemBlueprintDto))]
 [JsonSerializable(typeof(CvgPropBlueprintDto))]

@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Reflection;
-using Carbon.Application.World.Actors;
 using Carbon.Contracts.Entities;
 using Carbon.Progression.Actors;
 using System;
@@ -10,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
@@ -28,7 +27,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -97,9 +96,7 @@ internal sealed class GuildWarFixture : IDisposable
     }
 
     public ulong TowerKeeperNetworkId =>
-        ((Dictionary<ulong, NpcActorProfile>)typeof(AuthoritativeWorld)
-            .GetField("_actorsByNetworkId", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .GetValue(this.Town)!)
+        WorldProbe.Actors(this.Town)
         .First(actor => actor.Value.Kind == EntityKind.Npc && actor.Value.ArchetypeId == WorldActorCatalog.TowerKeeper).Key;
 
     /// <summary>Founds a guild whose first member leads it, all joined two days ago and standing in town.</summary>
@@ -128,7 +125,7 @@ internal sealed class GuildWarFixture : IDisposable
         ulong connection = ++_nextConnection;
         Guid accountId = Guid.NewGuid();
         _ = await _database.Accounts
-            .TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false))
+            .TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false))
             .ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, this.Item("copper_sword"));
@@ -248,19 +245,12 @@ internal sealed class GuildWarFixture : IDisposable
         _database.Dispose();
     }
 
-    private WorldDirectory NewDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+    private WorldDirectory NewDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, _sink) with
     {
-        WorldId = template.WorldId,
-        WorldKind = template.WorldKind,
-        GeneratorKind = template.GeneratorKind,
-        WorldSeed = template.WorldSeed,
-        TileSize = template.TileSize,
-        Frequency = template.Frequency,
         TickRate = TickRate,
         ChunkDeltaStore = _stores.ChunkDeltas,
         TowerStore = _stores.Tower,
         CharacterStore = this.Characters,
-        OutboundSink = _sink,
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(1337UL),
         Time = this.Time,
