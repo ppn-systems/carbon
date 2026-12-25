@@ -30,6 +30,14 @@ internal sealed class DefenceGrounds(
     /// <summary>Gets whether a structure broke on the tile and its battle still runs.</summary>
     public bool IsLocked(int tileX, int tileY) => _locked.Contains((tileX, tileY));
 
+    /// <summary>Puts a new battle on a guard post, under the world's raid rules.</summary>
+    public DefenceBattle Open(int postX, int postY, ulong ownerId, Guid characterId, int level)
+    {
+        DefenceBattle battle = new(postX, postY, ownerId, characterId, level, rules);
+        this.Battles.Add(battle);
+        return battle;
+    }
+
     /// <summary>
     /// Gets the battle whose plot the structure on a tile belongs to: within the plot radius of the post, and owned by
     /// the plot's owner or a linked owner.

@@ -9,17 +9,16 @@ using Carbon.Contracts.Items;
 namespace Carbon.Application.World.Defence;
 
 /// <summary>
-/// What players are told about raids (ADR-096): the refusal of a horn to its blower, and the state of a battle to the
+/// What players are told about raids (ADR-096): the refusal or return of a horn to its blower, and the state of a battle to the
 /// blower and the defenders. Call under the world lock.
 /// </summary>
 internal sealed class RaidStatus(OutboundTickBuffer outbound, PlayerRegistry players, RaidDefenders defenders, GuardPosts posts)
 {
-    /// <summary>Tells the blower why the horn did nothing. Returns false, the answer to the horn.</summary>
-    public bool Refuse(ulong connectionId, DefencePhase phase, int tileX, int tileY, ushort seconds = 0)
-    {
+    /// <summary>
+    /// Tells one player a phase of a post with no battle to show: why a horn did nothing, or that an owed horn is back.
+    /// </summary>
+    public void Tell(ulong connectionId, DefencePhase phase, int tileX, int tileY, ushort seconds = 0) =>
         outbound.Pending.DefenceStatuses.Add(new(connectionId, new DefenceSnapshot(phase, tileX, tileY, 0, 0, 0, 0f, seconds)));
-        return false;
-    }
 
     /// <summary>Tells everyone concerned where the battle stands.</summary>
     public void Push(DefenceBattle battle, DefencePhase phase)

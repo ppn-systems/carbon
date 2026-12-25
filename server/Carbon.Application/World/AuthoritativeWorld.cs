@@ -776,8 +776,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Defence.RaidDefenders raidDefenders = new(_players, _simulation, _defence, _construction.Permissions, raidRules, this.TileSize);
         Defence.GuardPosts posts = new(_chunkWorld);
         Defence.RaidMarks raidMarks = new(_chunkWorld, _flusher, _defence, raidRules, _clock, this.TickRate);
-        Defence.OwedHorns owedHorns = new(raidMarks, _players, _bagLocks, _changes, _outbound, _tables);
         Defence.RaidStatus raidStatus = new(_outbound, _players, raidDefenders, posts);
+        Defence.OwedHorns owedHorns = new(raidMarks, _players, _bagLocks, _changes, _outbound, _tables, raidStatus);
         Defence.RaidWaves raidWaves = new(_simulation, _chunkWorld, _creatures, _creatureCatalog, _entropy, _clock, this.TileSize);
         _raidMonsters = new Defence.RaidMonsters(_simulation, _actorsByNetworkId, _defence);
         Defence.RaidSiege raidSiege = new(_simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, this.TileSize);
@@ -789,7 +789,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _chunkWorld, posts, _construction, this.WorldKind, creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize);
         Defence.PlotClaims plotClaims = new(_defence, raidMarks, raidRules);
         Defence.RaidMuster raidMuster = new(_defence, raidMarks, _changes, raidDefenders, _progressionService, raidWaves, raidStatus);
-        _warHorn = new Defence.WarHorn(hornGround, plotClaims, _bagLocks, owedHorns, raidMuster, raidStatus, raidRules)
+        _warHorn = new Defence.WarHorn(hornGround, plotClaims, _bagLocks, owedHorns, raidMuster, raidStatus)
         {
             Doors = _shutdownDoors,
         };

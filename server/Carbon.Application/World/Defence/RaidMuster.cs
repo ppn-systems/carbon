@@ -14,12 +14,11 @@ internal sealed class RaidMuster(
     CharacterProgressionService progression, RaidWaves waves, RaidStatus status)
 {
     /// <summary>Puts the battle on the post, brings the first wave and tells who is concerned.</summary>
-    public void Start(PlayerState blower, int postX, int postY, ulong ownerId, DefenceRules rules)
+    public void Start(PlayerState blower, int postX, int postY, ulong ownerId)
     {
         // The highest stage among the entitled players near decides the monster level.
         int level = progression.Config.GetEquivalentStage(defenders.StrongestPower(ownerId, postX, postY, blower.Power));
-        DefenceBattle battle = new(postX, postY, ownerId, blower.SourceCharacter.Id, level, rules);
-        grounds.Battles.Add(battle);
+        DefenceBattle battle = grounds.Open(postX, postY, ownerId, blower.SourceCharacter.Id, level);
         marks.Set(postX, postY, DefenceMark.Running(ownerId, blower.SourceCharacter.Id));
         changes.MarkExchanged(blower); // the horn leaves the bag for the mark, so both are saved together
         waves.Spawn(battle);

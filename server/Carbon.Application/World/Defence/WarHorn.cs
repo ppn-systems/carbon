@@ -3,7 +3,6 @@
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items;
-using Carbon.Maps.Building.Defence;
 
 namespace Carbon.Application.World.Defence;
 
@@ -12,7 +11,7 @@ namespace Carbon.Application.World.Defence;
 /// the raid starts. Call under the world lock.
 /// </summary>
 internal sealed class WarHorn(
-    HornGround ground, PlotClaims claims, BagLocks bags, OwedHorns owed, RaidMuster muster, RaidStatus status, DefenceRules rules)
+    HornGround ground, PlotClaims claims, BagLocks bags, OwedHorns owed, RaidMuster muster, RaidStatus status)
 {
     /// <summary>Gets the doors a stopping server closes; while closed, no battle starts.</summary>
     public ShutdownDoors Doors { get; init; } = new();
@@ -29,30 +28,37 @@ internal sealed class WarHorn(
         if (this.Doors.IsClosed)
         {
             // The horn stays in the bag, as the client's line for a cancelled battle says.
-            return status.Refuse(connectionId, DefencePhase.Cancelled, tileX, tileY);
+            return this.Refuse(connectionId, DefencePhase.Cancelled, tileX, tileY);
         }
 
         if (ground.Judge(state, tileX, tileY, out int postX, out int postY, out ulong ownerId) is { } refused)
         {
-            return status.Refuse(connectionId, refused, postX, postY);
+            return this.Refuse(connectionId, refused, postX, postY);
         }
 
         if (bags.IsBagLocked(connectionId))
         {
-            return status.Refuse(connectionId, DefencePhase.BagLocked, postX, postY);
+            return this.Refuse(connectionId, DefencePhase.BagLocked, postX, postY);
         }
 
         if (owed.IsOwedAt(postX, postY))
         {
-            return status.Refuse(connectionId, DefencePhase.HornOwed, postX, postY);
+            return this.Refuse(connectionId, DefencePhase.HornOwed, postX, postY);
         }
 
         if (claims.Judge(postX, postY, ownerId, out ushort seconds) is { } claimed)
         {
-            return status.Refuse(connectionId, claimed, postX, postY, seconds);
+            return this.Refuse(connectionId, claimed, postX, postY, seconds);
         }
 
-        muster.Start(state, postX, postY, ownerId, rules);
+        muster.Start(state, postX, postY, ownerId);
         return true;
+    }
+
+    // The blower is told why, and keeps the horn.
+    private bool Refuse(ulong connectionId, DefencePhase phase, int tileX, int tileY, ushort seconds = 0)
+    {
+        status.Tell(connectionId, phase, tileX, tileY, seconds);
+        return false;
     }
 }

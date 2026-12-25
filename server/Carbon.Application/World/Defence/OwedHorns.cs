@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -19,7 +18,8 @@ namespace Carbon.Application.World.Defence;
 /// is in the world with room in a bag that is not locked. Call under the world lock.
 /// </summary>
 internal sealed class OwedHorns(
-    RaidMarks marks, PlayerRegistry players, BagLocks bags, ICharacterChanges changes, OutboundTickBuffer outbound, WorldTables tables)
+    RaidMarks marks, PlayerRegistry players, BagLocks bags, ICharacterChanges changes, OutboundTickBuffer outbound, WorldTables tables,
+    RaidStatus status)
 {
     private const string WarHornCode = "war_horn";
 
@@ -77,9 +77,7 @@ internal sealed class OwedHorns(
 
                 marks.Set(x, y, mark.HornReturned());
                 _owed.RemoveAt(i);
-                outbound.Pending.DefenceStatuses.Add(new(
-                    state.Session.ConnectionId,
-                    new DefenceSnapshot(DefencePhase.Cancelled, x, y, 0, 0, 0, 0f, 0)));
+                status.Tell(state.Session.ConnectionId, DefencePhase.Cancelled, x, y);
                 break;
             }
         }
