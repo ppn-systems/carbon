@@ -28,6 +28,7 @@ using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -116,7 +117,7 @@ public sealed class RequestRejectionTests
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "repair_tester").ConfigureAwait(true);
         string? notice = null;
-        RepairSession repair = new(() => tcp, text => notice = text, static _ => { });
+        RepairSession repair = new(Outbox.Over(tcp), text => notice = text, static _ => { });
         Stopwatch clock = new();
 
         for (int i = 0; i < Attempts && repair.LastResult.Status != OpStatus.RateLimited; i++)
@@ -164,7 +165,7 @@ public sealed class RequestRejectionTests
         using TcpListener silent = new(IPAddress.Loopback, 0);
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
         string? notice = null;
-        RepairSession repair = new(() => tcp, text => notice = text, static _ => { });
+        RepairSession repair = new(Outbox.Over(tcp), text => notice = text, static _ => { });
         Stopwatch clock = Stopwatch.StartNew();
 
         repair.TryRepair(0, 1, 1, RepairVenue.Station).Should().BeTrue();

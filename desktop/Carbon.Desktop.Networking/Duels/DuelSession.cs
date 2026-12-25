@@ -8,8 +8,10 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.C2S;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.World.Duels;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Duels;
 
@@ -17,11 +19,11 @@ namespace Carbon.Desktop.Networking.Duels;
 /// Consensual duels (ADR-084): sends intents and keeps the latest <see cref="DuelStatus"/> for the HUD. Packets arrive on
 /// the network thread; the HUD reads an immutable snapshot.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Client clock.</param>
-public sealed class DuelSession(Func<TcpSession?> tcp, TimeProvider? clock = null) : IDuelSession
+internal sealed class DuelSession(PacketOutbox outbox, TimeProvider? clock = null) : SessionFeature, IDuelSession
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private DuelView? _current;
@@ -45,7 +47,7 @@ public sealed class DuelSession(Func<TcpSession?> tcp, TimeProvider? clock = nul
     /// <inheritdoc/>
     public bool TrySend(DuelAction action, ulong targetNetworkId)
     {
-        if (_tcp() is not { IsConnected: true } session)
+        if (_outbox.Ready is not { IsConnected: true } session)
         {
             return false;
         }
@@ -112,4 +114,13 @@ public sealed class DuelSession(Func<TcpSession?> tcp, TimeProvider? clock = nul
             // A dropped connection is handled by the session's own fault path.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<DuelStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

@@ -4,9 +4,12 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -19,7 +22,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// <param name="sendRespawnRequest">Sends a <c>RespawnRequest</c> and completes with the server's <c>MutationResult</c> status.</param>
 /// <param name="resolveMonsterNameKey">Maps a monster archetype id to its name's localization key (<see langword="null"/> when unknown).</param>
 /// <param name="clock">Counts down the dropped loot; the system clock when <see langword="null"/>.</param>
-internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawnRequest, Func<ushort, string?> resolveMonsterNameKey, TimeProvider? clock = null)
+internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawnRequest, Func<ushort, string?> resolveMonsterNameKey, TimeProvider? clock = null) : SessionFeature
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Func<RespawnMode, Task<OpStatus>> _send = sendRespawnRequest ?? throw new ArgumentNullException(nameof(sendRespawnRequest));
@@ -125,4 +128,17 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
             }
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
+        subscriptions.Add(tcp.On<PlayerDeath>(this.OnPlayerDeath));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.Reset();
 }

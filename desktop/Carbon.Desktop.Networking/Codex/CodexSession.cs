@@ -6,6 +6,9 @@ using System.Threading;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Codex;
+using Carbon.Desktop.Networking.Session;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Codex;
 
@@ -13,7 +16,7 @@ namespace Carbon.Desktop.Networking.Codex;
 /// Client-side S2C Codex state receiver (ADR-079): merges incoming server-pushed
 /// <see cref="CodexStatusSync"/> and <see cref="CodexProgressSync"/> updates.
 /// </summary>
-public sealed class CodexSession
+internal sealed class CodexSession : SessionFeature
 {
     private readonly Lock _gate = new();
 
@@ -168,4 +171,17 @@ public sealed class CodexSession
             dropsCopy);
         Volatile.Write(ref _currentView, next);
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<CodexStatusSync>(this.OnStatus));
+        subscriptions.Add(tcp.On<CodexProgressSync>(this.OnProgress));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }
