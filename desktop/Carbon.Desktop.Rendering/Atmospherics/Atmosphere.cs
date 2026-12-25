@@ -43,7 +43,6 @@ internal sealed class Atmosphere
     private const float ThunderNightFloor = 0.4f;
 
     // The share of a light's brightness its one quad is drawn with: in the light map, and straight onto the scene (Low).
-    private const float LightMapShare = 0.70f;
     private const float DirectShare = 0.45f;
     private const float RingShare = 0.25f;
     private const float Cell = 1.5f;
@@ -537,7 +536,7 @@ internal sealed class Atmosphere
         float strength = MathF.Pow(this.Gloom, 1.1f);
         if (strength >= 0.02f)
         {
-            DrawGlows(batch, lamp, ring, lights, strength, LightMapShare);
+            DrawGlows(batch, lamp, ring, lights, strength, WorldLightingPass.LampShare);
         }
     }
 

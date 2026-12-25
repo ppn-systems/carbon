@@ -98,11 +98,17 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
     }
 
     /// <summary>
+    /// The share of a light's brightness its one quad is drawn with in the light map; <see cref="LampFalloff"/> is
+    /// divided by it, so that the middle of a light adds up to one.
+    /// </summary>
+    internal const float LampShare = 0.70f;
+
+    /// <summary>
     /// Gets the falloff of a light at <paramref name="distance"/> (0..1 of its reach): a soft wide pool and a brighter
     /// middle in one, so that a light is one quad.
     /// </summary>
     internal static float LampFalloff(float distance) =>
-        ((0.40f * Math.Max(0f, 1f - distance)) + (0.30f * Math.Max(0f, 1f - (distance / CoreShare)))) / 0.70f;
+        ((0.40f * Math.Max(0f, 1f - distance)) + (0.30f * Math.Max(0f, 1f - (distance / CoreShare)))) / LampShare;
 
     /// <summary>Gets the falloff of a light without a bright middle.</summary>
     internal static float RingFalloff(float distance) => Math.Max(0f, 1f - distance);

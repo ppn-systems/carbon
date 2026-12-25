@@ -38,7 +38,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class FireLightTests
 {
     private const float TileSize = 32f;
-    private const float LightMapShare = 0.70f;
+    private const float LightMapShare = WorldLightingPass.LampShare;
     private const float LowShare = 0.45f;
 
     // The grey stone the hub and the villages are paved with.
