@@ -143,7 +143,16 @@ public static class ActionVfxRenderer
             case ActionAnimationKind.PickaxeMine:
             case ActionAnimationKind.Punch:
             case ActionAnimationKind.ConsumeItem:
-            case ActionAnimationKind.PlaceStructure:
+            case ActionAnimationKind.Hammer:
+            case ActionAnimationKind.Drink:
+            case ActionAnimationKind.Reach:
+            case ActionAnimationKind.Fell:
+            case ActionAnimationKind.Till:
+            case ActionAnimationKind.Sow:
+            case ActionAnimationKind.Pour:
+            case ActionAnimationKind.Pluck:
+            case ActionAnimationKind.Dig:
+            case ActionAnimationKind.Kneel:
             default:
                 break;
         }
@@ -167,7 +176,16 @@ public static class ActionVfxRenderer
             or ActionAnimationKind.PickaxeMine
             or ActionAnimationKind.MonsterStrike
             or ActionAnimationKind.ConsumeItem
-            or ActionAnimationKind.PlaceStructure
+            or ActionAnimationKind.Hammer
+            or ActionAnimationKind.Drink
+            or ActionAnimationKind.Reach
+            or ActionAnimationKind.Fell
+            or ActionAnimationKind.Till
+            or ActionAnimationKind.Sow
+            or ActionAnimationKind.Pour
+            or ActionAnimationKind.Pluck
+            or ActionAnimationKind.Dig
+            or ActionAnimationKind.Kneel
             or ActionAnimationKind.BowShot
             or ActionAnimationKind.StaffCast
             or ActionAnimationKind.MonsterBowShot

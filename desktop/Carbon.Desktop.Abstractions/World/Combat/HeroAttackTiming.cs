@@ -59,7 +59,7 @@ public readonly record struct HeroAttackTiming(float Anticipation, float Active,
             1 => HeroAttackStyle.SlashBackhand,
             _ => HeroAttackStyle.Thrust,
         },
-        ActionAnimationKind.AxeChop or ActionAnimationKind.PickaxeMine or ActionAnimationKind.PlaceStructure => HeroAttackStyle.Overhead,
+        ActionAnimationKind.AxeChop or ActionAnimationKind.PickaxeMine => HeroAttackStyle.Overhead,
         ActionAnimationKind.BowShot => HeroAttackStyle.BowShot,
         ActionAnimationKind.StaffCast => HeroAttackStyle.StaffCast,
         ActionAnimationKind.None
@@ -77,6 +77,16 @@ public readonly record struct HeroAttackTiming(float Anticipation, float Active,
             or ActionAnimationKind.FlameBurst
             or ActionAnimationKind.LightningStrike
             or ActionAnimationKind.GuardAegis
+            or ActionAnimationKind.Hammer
+            or ActionAnimationKind.Drink
+            or ActionAnimationKind.Reach
+            or ActionAnimationKind.Fell
+            or ActionAnimationKind.Till
+            or ActionAnimationKind.Sow
+            or ActionAnimationKind.Pour
+            or ActionAnimationKind.Pluck
+            or ActionAnimationKind.Dig
+            or ActionAnimationKind.Kneel
             or _ => HeroAttackStyle.None,
     };
 

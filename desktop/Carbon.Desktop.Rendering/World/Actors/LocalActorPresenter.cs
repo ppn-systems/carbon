@@ -73,7 +73,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
         bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
-        bool consuming = !downed && action.IsActive && action.Kind == ActionAnimationKind.ConsumeItem;
+        bool consuming = !downed && action.IsActive && action.Kind is ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink;
         string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
         bool isNorm = downed || action.IsActive || world.AttackSwingTimer > 0f;
         RestMode restMode = footing.Rest;

@@ -356,8 +356,8 @@ public sealed class HeroAttackAnimationTests
     [InlineData(ActionAnimationKind.Punch, 1, HeroAttackStyle.Hook)]
     [InlineData(ActionAnimationKind.SwordSlash, 2, HeroAttackStyle.Thrust)]
     [InlineData(ActionAnimationKind.PickaxeMine, 0, HeroAttackStyle.Overhead)]
-    public void ResolveActionDuration_HeroAttack_LastsItsTiming(ActionAnimationKind kind, byte combo, HeroAttackStyle style) =>
-        ActionAnimationRules.ResolveActionDuration(kind, combo).Should().BeApproximately(HeroAttackTiming.For(style).Total, 1e-5f);
+    public void Seconds_HeroAttack_LastsItsTiming(ActionAnimationKind kind, byte combo, HeroAttackStyle style) =>
+        ActionDurations.Seconds(kind, combo).Should().BeApproximately(HeroAttackTiming.For(style).Total, 1e-5f);
 
     [Fact]
     public void KeyframeEasing_Out_LeavesTheKeyFasterThanSmoothstep()

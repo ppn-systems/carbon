@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -41,7 +42,8 @@ internal sealed class AnvilSession
         SyncedItemCatalog items,
         SessionTransport connection,
         InventorySession inventory,
-        SessionFeedback feedback)
+        SessionFeedback feedback,
+        Action<PlayerAct> began)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
@@ -50,7 +52,7 @@ internal sealed class AnvilSession
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
-        this.Forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
+        this.Forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked, began);
         this.LuckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world.Gate);
     }
 

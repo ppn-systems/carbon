@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Entities;
 using System.Collections.Generic;
 using System.Numerics;
 using System;
@@ -455,7 +456,11 @@ public sealed partial class AuthoritativeWorld
         {
             if (state.Bout is null)
             {
-                _ = _lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f);
+                ushort held = _acts.HeldItem(state.Session.ConnectionId);
+                if (_lootPickup.TryPickup(state, state.PendingPickupLootId, 84f * 84f))
+                {
+                    _acts.Tell(state, PlayerAct.Pluck, _simulation.Entities.GetTransform(state.Entity).Position, held);
+                }
             }
 
             state.PendingPickupLootId = 0UL;

@@ -50,8 +50,8 @@ internal static class WorldSoundCues
         ActionAnimationKind.Punch => "combat_swing_punch",
         ActionAnimationKind.BowShot or ActionAnimationKind.VolleyShot => "combat_bow_shot",
         ActionAnimationKind.StaffCast => "combat_staff_cast",
-        ActionAnimationKind.ConsumeItem => ConsumeCue(consumed),
-        ActionAnimationKind.PlaceStructure => AudioCueIds.BuildPlace,
+        ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink => ConsumeCue(consumed),
+        ActionAnimationKind.Hammer => AudioCueIds.BuildPlace,
         ActionAnimationKind.FlameBurst => "combat_skill_fire",
         ActionAnimationKind.LightningStrike => "combat_skill_lightning",
         ActionAnimationKind.ArcaneWave => "combat_skill_arcane",
@@ -59,7 +59,8 @@ internal static class WorldSoundCues
         ActionAnimationKind.ShadowDash => "combat_skill_shadow",
         ActionAnimationKind.GuardAegis => "combat_skill_guard",
         ActionAnimationKind.SelfAura => "combat_skill_nature",
-        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or _ => null,
+        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or ActionAnimationKind.Reach or ActionAnimationKind.Fell or ActionAnimationKind.Till or
+        ActionAnimationKind.Sow or ActionAnimationKind.Pour or ActionAnimationKind.Pluck or ActionAnimationKind.Dig or ActionAnimationKind.Kneel or _ => null,
     };
 
     private static string? ConsumeCue(ConsumedSound consumed)
@@ -85,7 +86,9 @@ internal static class WorldSoundCues
         ActionAnimationKind.BowShot or ActionAnimationKind.VolleyShot => "combat_bow_shot_other",
         ActionAnimationKind.StaffCast => "combat_staff_cast_other",
         ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.ConsumeItem or
-        ActionAnimationKind.PlaceStructure or ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or
+        ActionAnimationKind.Hammer or ActionAnimationKind.Drink or ActionAnimationKind.Reach or ActionAnimationKind.Fell or
+        ActionAnimationKind.Till or ActionAnimationKind.Sow or ActionAnimationKind.Pour or ActionAnimationKind.Pluck or
+        ActionAnimationKind.Dig or ActionAnimationKind.Kneel or ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or
         ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or
         ActionAnimationKind.EarthSlam or ActionAnimationKind.ShadowDash or ActionAnimationKind.FlameBurst or
         ActionAnimationKind.LightningStrike or ActionAnimationKind.GuardAegis or _ => null,

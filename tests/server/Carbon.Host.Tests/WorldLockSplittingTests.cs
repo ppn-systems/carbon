@@ -199,6 +199,9 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries) => this.ProbeWorldLockReleased();
 
+        public void SendPlayerActed(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, PlayerAct act, ushort itemId, float aimX, float aimY) =>
+            this.ProbeWorldLockReleased();
+
         public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY) =>
             this.ProbeWorldLockReleased();
 

@@ -18,6 +18,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Survival.Events;
 using Carbon.Survival.Systems;
 using Carbon.Application.World.Actions;
+using Carbon.Application.World.Acts;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Caverns;
@@ -169,6 +170,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Carbon.Maps.Caverns.CavePortalStreamer _cavePortals;
 
     private readonly PlayerActionService _actions;
+
+    private readonly PlayerActs _acts;
 
     private readonly WorldSimulation _simulation;
 
@@ -436,6 +439,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _protection = new Players.PlayerProtection(_simulation, _statusEffects, this.TickRate, _clock);
         _linger = new Players.LingerService(
             _players, this, !_traits.IsArena && !_traits.IsWar, this.TickRate, _clock);
+        _acts = new PlayerActs(
+            _players,
+            _simulation,
+            _outbound,
+            _clock,
+            this.TileSize,
+            this.TickRate,
+            (networkId, knowers) => _replication!.CollectKnowers(networkId, knowers));
         _actions = new PlayerActionService(
             _simulation,
             this.TickRate,
@@ -453,13 +464,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             actionHost,
             _entropy,
             _wear,
+            _acts,
             _statusEffects,
             () => _progressionService.Config);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound, this.IsAboardLocked);
         _playerEntry = new PlayerEntryService(_simulation, _tables, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
-        _commandExecutor = new WorldCommandExecutor(this);
+        _commandExecutor = new WorldCommandExecutor(this, _acts);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, _clock, _tables, _outbound, this.OnPlayerTradedLocked, _logger,
             state => _persistence.IsHeld(state.SourceCharacter.Id), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList);
@@ -483,7 +495,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _flusher.MarkTileDirty,
             this.ReplicateFurnaceLitLocked,
             this.OnBagExchangedWithChunkLocked,
-            this.IsBagLocked);
+            this.IsBagLocked)
+        {
+            Succeeded = command => _acts.TellCommand(in command),
+        };
         _chests = new ChestService(
             _players,
             _simulation,
@@ -500,7 +515,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _entropy,
             _clock,
             (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty),
-            (tx, ty) => _guildVault!.IsGuildChest(tx, ty));
+            (tx, ty) => _guildVault!.IsGuildChest(tx, ty))
+        {
+            Succeeded = command => _acts.TellCommand(in command),
+        };
         HeldCharacterSettlement settlement = _settlement = new(
             _players, _simulation, _persistence, characterWrites, _outbound, _groundLoot, _tables,
             s => _changes.MarkDirty(s, inventoryChanged: true), _clock,

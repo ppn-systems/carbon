@@ -70,6 +70,18 @@ internal sealed class OutboundTickBuffer
                 cast.SkillRank);
         }
 
+        for (int i = 0; i < batch.PlayerActs.Count; i++)
+        {
+            OutboundPlayerAct act = batch.PlayerActs[i];
+            sink.SendPlayerActed(
+                recipientsSpan.Slice(act.RecipientsOffset, act.RecipientsCount),
+                act.NetworkId,
+                act.Act,
+                act.ItemId,
+                act.AimX,
+                act.AimY);
+        }
+
         // Dispatch combat hits before despawns/deltas so a killing blow updates or removes the defender on clients
         // before TCP EntityDespawn arrives, preserving moving monster death animations and hit coordinates.
         for (int i = 0; i < batch.CombatHits.Count; i++)

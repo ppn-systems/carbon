@@ -107,6 +107,9 @@ internal sealed class OutboundBatch
 
     public List<OutboundSkillCast> SkillCasts { get; } = new(16);
 
+    /// <summary>Gets what players were seen to do this tick (ADR-135).</summary>
+    public List<OutboundPlayerAct> PlayerActs { get; } = new(16);
+
     public List<OutboundAttackPhase> AttackPhases { get; } = new(32);
 
     public List<OutboundEnhancementAnnouncement> EnhancementAnnouncements { get; } = new(4);
@@ -174,6 +177,7 @@ internal sealed class OutboundBatch
         this.PlayerDeaths.Clear();
         this.OxygenSyncs.Clear();
         this.SkillCasts.Clear();
+        this.PlayerActs.Clear();
         this.AttackPhases.Clear();
         this.EnhancementAnnouncements.Clear();
         this.SystemNotices.Clear();

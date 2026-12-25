@@ -67,7 +67,7 @@ public sealed class ChestWindowTests
     [Fact]
     public void ChestSession_OnStatus_UpdatesActive_IgnoresStaleAndClosesOnNotFound()
     {
-        ChestSession session = new(static () => null);
+        ChestSession session = new(static () => null, static (_, _, _) => { });
 
         // Unrequested status packet is ignored.
         using ChestStatus unrequested = MakeStatus(OpStatus.Ok, 10, 20, slotIndex: 2, itemId: 15, quantity: 7, capacity: 27);
