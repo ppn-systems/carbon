@@ -16,6 +16,7 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Desktop.Rendering.World.Bosses;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -90,6 +91,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly LootDropTracker _loot = new();
     private int _dyingCount;
     private readonly GroundPass _ground;
+    private readonly WorldBossOmenPainter _omen = new();
     private readonly DiverLights _diverLights = new();
     private readonly BiomeMoodField _moodField = new();
     private BiomeMood _mood = BiomeMood.Neutral;
@@ -559,7 +561,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         this.DrawHouseShadows(chunkWorld, playerPos, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
-        _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt);
+        _omen.Draw(_geometryBatch, world, _art, _impact, this.Feel, _lights, this.Quality == GraphicsQuality.Low, DateTimeOffset.UtcNow);
+        _actors.Spectacle.Collect(world, _groundRemotes, _impact, this.Feel, this.Quality == GraphicsQuality.Low, frameDt);
+        _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt, _actors.Spectacle);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
         this.DrawYSortedPass(world, tileSize, trample);
 

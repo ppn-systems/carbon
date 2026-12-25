@@ -4,6 +4,7 @@
   "designHeight": 22.0,
   "worldHeight": 26.0,
   "impactMaterial": "flesh",
+  "arrival": "rise",
   "lights": [
     { "offsetX": -12, "offsetY": -5, "radius": 34, "color": "#6FF2D0", "intensity": 0.65, "breathSeconds": 3.0 },
     { "offsetX": -2, "offsetY": -7, "radius": 34, "color": "#6FF2D0", "intensity": 0.65, "breathSeconds": 3.0 },

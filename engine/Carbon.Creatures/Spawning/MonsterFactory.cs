@@ -30,40 +30,24 @@ public static class MonsterFactory
         return def.Habitat is { } habitat ? habitat.ToTerrainMask(mask) : mask;
     }
 
-    /// <summary>
-    /// Spawns monster <paramref name="monsterIndex"/> at <paramref name="position"/> with <paramref name="stats"/>.
-    /// </summary>
+    /// <summary>Brings the monster <paramref name="birth"/> describes into the world.</summary>
     /// <param name="world">Owning world simulation.</param>
     /// <param name="catalog">Monster catalog.</param>
-    /// <param name="monsterIndex">Catalog index.</param>
-    /// <param name="position">Spawn / home position.</param>
-    /// <param name="stats">Scaled stats from <see cref="MonsterScaling.Compute"/>.</param>
-    /// <param name="monsterLayer">Collider layer of the monster.</param>
-    /// <param name="targetLayerMask">Collider layer mask of hostile targets.</param>
-    /// <param name="rankOverride">Optional explicit monster rank override instead of deriving from species flags.</param>
-    /// <param name="affixMask">Server-only champion affixes rolled by the spawner (bit per <c>ranks.affixes</c> entry).</param>
-    /// <param name="traits">Server-only per-instance trait flags rolled at spawn.</param>
+    /// <param name="birth">What is born, where and how.</param>
     /// <returns>The spawned entity.</returns>
-    public static Entity Spawn(
-        WorldSimulation world,
-        MonsterCatalog catalog,
-        ushort monsterIndex,
-        Vector2 position,
-        in ScaledMonsterStats stats,
-        uint monsterLayer,
-        uint targetLayerMask,
-        MonsterRank? rankOverride = null,
-        byte affixMask = 0,
-        MonsterTraits traits = MonsterTraits.None)
+    public static Entity Spawn(WorldSimulation world, MonsterCatalog catalog, in MonsterBirth birth)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(catalog);
 
+        ushort monsterIndex = birth.MonsterIndex;
+        Vector2 position = birth.Position;
+        ScaledMonsterStats stats = birth.Stats;
         MonsterDefinition def = catalog.GetDefinition(monsterIndex);
         EntityRegistry entities = world.Entities;
 
         Entity monster = world.SpawnEntity(position, def.Radius);
-        Collider2D collider = Collider2D.CreateCircle(def.Radius) with { Layer = monsterLayer };
+        Collider2D collider = Collider2D.CreateCircle(def.Radius) with { Layer = birth.MonsterLayer };
         collider = collider with { Mask = TerrainMaskOf(def) }; // ADR-032 D14: a water creature never leaves its water
 
         entities.SetCollider(monster, collider);
@@ -78,20 +62,24 @@ public static class MonsterFactory
         sheet.SetBase(StatKind.Defense, stats.Armor);
 
         MonsterBehaviorDefinition behavior = def.Behavior;
-        MonsterRank resolvedRank = rankOverride ?? (def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal));
+        MonsterRank resolvedRank = birth.Rank ?? (def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal));
         float nightAggro = resolvedRank >= MonsterRank.Elite
             ? MathF.Max(behavior.NightAggroMultiplier, 1.25f)
             : behavior.NightAggroMultiplier;
 
-        entities.SetComponent(monster, new AiBrainComponent(
-            def.PatrolRadius > 0f ? AiState.Patrol : AiState.Idle,
+        AiBrainComponent brain = new(
+            AiState.Idle,
             position,
             def.AggroRange,
             def.EngageRange,
             def.LeashRange,
             stats.MoveSpeed,
-            TargetLayerMask: targetLayerMask,
-            PatrolRadius: def.PatrolRadius));
+            TargetLayerMask: birth.TargetLayerMask,
+            PatrolRadius: def.PatrolRadius);
+        brain = birth.IsSeen
+            ? brain.Arriving(MonsterArrival.TicksOf(resolvedRank, world.Clock.TickRate))
+            : brain with { State = brain.BornState() };
+        entities.SetComponent(monster, brain);
         entities.SetComponent(monster, new AiTacticsComponent(
             PackId: catalog.GetPackId(monsterIndex),
             AssistRadius: behavior.AssistRadius,
@@ -102,7 +90,9 @@ public static class MonsterFactory
             SurroundRadius: behavior.SurroundRadius,
             NightAggroMultiplier: nightAggro,
             NightLeashMultiplier: behavior.NightLeashMultiplier));
-        entities.SetComponent(monster, new MonsterComponent(monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.Damage, resolvedRank, affixMask, traits));
+        entities.SetComponent(monster, new MonsterComponent(
+            monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.Damage, resolvedRank, birth.AffixMask,
+            birth.Traits));
         entities.SetComponent(monster, default(AttackStateComponent));
 
         world.PublishEvent(new MonsterSpawnedEvent(monster, monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.IsNight, position, resolvedRank));

@@ -71,7 +71,9 @@ internal sealed class TradeGoodsCard
             ItemCellState item = Item(in f, in view, stock);
 
             // A second line of one blank keeps the name on the top line; price and stock are written below it.
-            ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in item, f.World.Items.GetDisplayName(view.Trader.ItemIds[stock]), " ");
+            // A long name is cut before the stepper, which reaches up into its line.
+            float stepper = ShowsStepper(in view, in row, stock) ? row.Right - TradeModalLayout.StockStepper(in row).X : 0f;
+            ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in item, f.World.Items.GetDisplayName(view.Trader.ItemIds[stock]), " ", stepper);
 
             int price = view.Trader.UnitPrices[stock];
             bool affordable = view.Balance >= price;

@@ -116,14 +116,10 @@ public sealed class SlimeAndVillageSpawnTests
         world.Entities.SetHealth(player, new HealthComponent(1000f, 1000f));
 
         ScaledMonsterStats stats = new(Level: 1, BandIndex: 0, MaxHealth: 100f, Damage: 10f, Armor: 0f, MoveSpeed: 100f, IsNight: false);
-        Entity slime = MonsterFactory.Spawn(
-            world,
-            content.Catalog,
-            content.Catalog.GetIndex("wild_slime"),
-            new Vector2(220f, 200f),
-            in stats,
-            monsterLayer: content.Spawning.MonsterLayer,
-            targetLayerMask: content.Spawning.TargetLayerMask);
+        Entity slime = MonsterFactory.Spawn(world, content.Catalog,
+            new MonsterBirth(
+                content.Catalog.GetIndex("wild_slime"), new Vector2(220f, 200f), stats, MonsterLayer: content.Spawning.MonsterLayer,
+                TargetLayerMask: content.Spawning.TargetLayerMask));
 
         world.Entities.SetHealth(slime, new HealthComponent(10f, 100f));
         for (int i = 0; i < 4; i++)
