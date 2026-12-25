@@ -39,14 +39,15 @@ internal static class HeldItemRenderer
         float fxTime = 0f,
         ColorRgba fist = default,
         bool reduceFlashes = false,
-        float? tipAngle = null)
+        float? tipAngle = null,
+        int bend = 0)
     {
         if (!item.IsHeldVisible && !action.IsActive)
         {
             return null;
         }
 
-        item = item.InHand;
+        item = item.InHand.Bent(bend);
 
         HeldItemPose held = EquippedItemPose.Compute(rig, item, footPos, dir8, uniformScale, mirrorX, in frontArmPose, in action, swingTimer, restWeight, stretchX, stretchY, tipAngle);
         float totalRot = held.Rotation;

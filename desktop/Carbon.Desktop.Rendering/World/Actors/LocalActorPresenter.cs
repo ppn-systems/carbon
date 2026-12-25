@@ -16,6 +16,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -35,8 +36,14 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
     private const string WalkClip = "walk";
     private const ulong LocalActorTrackKey = ulong.MaxValue;
 
-    private readonly FishingChoreography _fishing = new();
+    private readonly CastDirector _fishing = new();
     private readonly HeldTip _rodTip = new();
+
+    /// <summary>Gets the plate of the catch the hero holds up, as last drawn, or <see langword="null"/>.</summary>
+    public CatchCard? Catch { get; private set; }
+
+    /// <summary>Forgets the plate of the last frame, for a frame that may not draw the hero.</summary>
+    public void ForgetCatch() => this.Catch = null;
 
     public void Draw(
         GeometryBatch batch,
@@ -90,9 +97,10 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
             ? world.GetInventorySlot(world.SelectedHotbarSlot)
             : ItemSlot.Empty;
-        bool hasRod = FishingChoreography.HoldsRod(ActorMotion.HeldDefinition(world, activeItem.ItemId), downed, riding, footing.Aboard);
+        bool hasRod = CastDirector.HoldsRod(ActorMotion.HeldDefinition(world, activeItem.ItemId), downed, riding, footing.Aboard);
         FishingView line = world.Fishing.View;
-        FishingScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime);
+        CastScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime);
+        CastPose pose = CastPoser.Of(in fishing, entityPos);
         float swingTimer = world.AttackSwingTimer;
         if (fishing.Shows)
         {
@@ -220,7 +228,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             ? animStates.StepSecondary(LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime)
             : default;
 
-        if (fishing.Clip is { } holding)
+        if (pose.Clip is { } holding)
         {
             clip = holding;
         }
@@ -237,7 +245,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         Vector2 rodTip = entityPos + new Vector2(0f, -20f);
         if (art is not null && hasRig && rig is not null)
         {
-            uint shownId = restClip is not null || ((footing.Aboard || riding) && !action.IsActive)
+            uint shownId = restClip is not null || !pose.ShowsRod || ((footing.Aboard || riding) && !action.IsActive)
                 ? 0U
                 : (action.IsActive && action.EquippedItemId != 0U ? action.EquippedItemId : activeItem.ItemId);
             CompiledItemVectorArt? equipped = null;
@@ -299,8 +307,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                     Upright = acting && feel.ReduceMotion,
                 }, world.LocalHitFlashTimer, downed),
                 reduceFlashes: feel.ReduceFlashes,
-                heldTipAngle: fishing.RodAngle,
-                heldTip: _rodTip);
+                heldTipAngle: fishing.Shows && pose.ShowsRod ? pose.RodAngle : null,
+                heldTip: _rodTip,
+                heldBend: pose.Bend);
             if (tinted)
             {
                 WadingRenderer.DrawFront(batch, bodyMark, art, tileSize, footPos, in wade, velocity, dir8, animTime, 1u, water);
@@ -334,6 +343,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
         BoatPresenter.DrawFront(batch, in boat, world.ChunkWorld);
         MountPresenter.DrawFront(batch, in mounted);
-        FishingPresenter.Draw(batch, art, in fishing, rodTip, entityPos);
+        ItemRarity rarity = world.Items.Rules.ItemCatalog.TryGet(fishing.ItemId, out ItemCatalogEntry? caught) ? caught.Rarity : ItemRarity.Common;
+        FishingPresenter.Draw(batch, art, in fishing, rodTip, entityPos, rarity);
+        this.Catch = CatchCard.Of(in fishing, entityPos);
     }
 }

@@ -57,7 +57,8 @@ public static class VectorRigRenderer
         RigPoseLayers layers = default,
         bool reduceFlashes = false,
         float? heldTipAngle = null,
-        HeldTip? heldTip = null)
+        HeldTip? heldTip = null,
+        int heldBend = 0)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -167,7 +168,7 @@ public static class VectorRigRenderer
         Vector2? tip = null;
         if (behindBody && equippedItem is not null)
         {
-            tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle);
+            tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle, heldBend);
         }
 
         bool hasCape = (isModularHuman || hasEquippedArmor) && equipment.ChestId != 0;
@@ -235,7 +236,7 @@ public static class VectorRigRenderer
 
             if (underHead && equippedItem is not null)
             {
-                tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle);
+                tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle, heldBend);
                 if (rest == HeldRestStyle.Rod)
                 {
                     // The long rod reaches past the shoulder: the head goes back over it.
@@ -276,7 +277,7 @@ public static class VectorRigRenderer
 
         if (!behindBody && !underHead && equippedItem is not null)
         {
-            tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle);
+            tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle, heldBend);
         }
 
         RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, isSide, isNorth, overlayTime, alpha, overlays);
@@ -391,8 +392,9 @@ public static class VectorRigRenderer
         float time,
         ColorRgba fist,
         bool reduceFlashes,
-        float? tipAngle) =>
-        HeldItemRenderer.Draw(batch, rig, item, footPosition, direction, uniformScale, mirrorX, in frontArm, in action, swingTimer, restWeight, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, time, fist, reduceFlashes, tipAngle);
+        float? tipAngle,
+        int bend) =>
+        HeldItemRenderer.Draw(batch, rig, item, footPosition, direction, uniformScale, mirrorX, in frontArm, in action, swingTimer, restWeight, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, time, fist, reduceFlashes, tipAngle, bend);
 
     // The same look blinks the same way; the caller's clock already tells remote players apart.
     private static int ActorSeed(in CharacterPalette look) =>

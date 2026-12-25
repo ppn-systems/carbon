@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt;
@@ -13,7 +15,16 @@ namespace Carbon.Desktop.VectorArt;
 /// </summary>
 public sealed class CompiledItemVectorArt
 {
+    /// <summary>The most steps a rod's outer part bends to either side.</summary>
+    public const int BendSteps = 4;
+
+    // Where along the shaft the bend begins, how far the tip goes at the last step and in how many pieces a line follows.
+    private const float BendFrom = 0.35f;
+    private const float BendReach = 5f;
+    private const int BendPieces = 4;
+
     private readonly CompiledItemVectorArt? _inHand;
+    private CompiledItemVectorArt?[]? _bent;
 
     /// <summary>Initializes a compiled item vector blueprint.</summary>
     public CompiledItemVectorArt(
@@ -120,6 +131,92 @@ public sealed class CompiledItemVectorArt
             this.TipPoint = value?.TipPoint ?? this.TipPoint;
         }
     }
+
+    /// <summary>
+    /// Gets this art with its outer part bent <paramref name="steps"/> steps, clockwise when positive: what lies farther
+    /// along the way from grip to tip moves farther. Each bend is made once and kept.
+    /// </summary>
+    /// <param name="steps">From minus to plus <see cref="BendSteps"/>.</param>
+    public CompiledItemVectorArt Bent(int steps)
+    {
+        steps = Math.Clamp(steps, -BendSteps, BendSteps);
+        if (steps == 0 || this.TipPoint == this.GripPoint)
+        {
+            return this;
+        }
+
+        _bent ??= new CompiledItemVectorArt?[(BendSteps * 2) + 1];
+        return _bent[steps + BendSteps] ??= this.Bend(steps);
+    }
+
+    private CompiledItemVectorArt Bend(int steps)
+    {
+        List<CompiledVectorShape> shapes = [];
+        foreach (CompiledVectorShape shape in this.Shapes)
+        {
+            switch (shape.Kind)
+            {
+                case VectorShapeKind.Line:
+                    for (int i = 0; i < BendPieces; i++)
+                    {
+                        Vector2 a = Vector2.Lerp(shape.P0, shape.P1, (float)i / BendPieces);
+                        Vector2 b = Vector2.Lerp(shape.P0, shape.P1, (float)(i + 1) / BendPieces);
+                        shapes.Add(Moved(in shape, this.Curved(a, steps), this.Curved(b, steps), null));
+                    }
+
+                    break;
+                case VectorShapeKind.Capsule:
+                    shapes.Add(Moved(in shape, this.Curved(shape.P0, steps), this.Curved(shape.P1, steps), null));
+                    break;
+                case VectorShapeKind.Polygon when shape.PolygonPoints is { Length: > 0 } points:
+                    // A ferrule keeps its shape and moves with its middle.
+                    Vector2 middle = RigShapePainter.ShapeAnchor(in shape);
+                    Vector2 by = this.Curved(middle, steps) - middle;
+                    Vector2[] moved = new Vector2[points.Length];
+                    for (int i = 0; i < points.Length; i++)
+                    {
+                        moved[i] = points[i] + by;
+                    }
+
+                    shapes.Add(Moved(in shape, shape.P0 + by, shape.P1, moved));
+                    break;
+                case VectorShapeKind.Polygon:
+                case VectorShapeKind.Ellipse:
+                case VectorShapeKind.Rect:
+                case VectorShapeKind.Ring:
+                default:
+                    shapes.Add(Moved(in shape, this.Curved(shape.P0, steps), shape.P1, shape.PolygonPoints));
+                    break;
+            }
+        }
+
+        return new CompiledItemVectorArt(
+            this.ItemId, this.Key, this.DisplayName, this.Tier, this.CategoryLabel, this.AccentColor, this.GripPoint,
+            this.RestAngleRad, this.WorldScale, [.. shapes], this.IsHeldVisible)
+        {
+            HeldRest = this.HeldRest,
+            // The end is the same end as before, wherever it went.
+            TipPoint = this.Curved(this.TipPoint, steps),
+        };
+    }
+
+    private Vector2 Curved(Vector2 point, int steps)
+    {
+        Vector2 shaft = this.TipPoint - this.GripPoint;
+        float length = shaft.Length();
+        float along = Vector2.Dot(point - this.GripPoint, shaft) / (length * length);
+        if (along <= BendFrom)
+        {
+            return point;
+        }
+
+        float share = MathF.Min(1f, (along - BendFrom) / (1f - BendFrom));
+        Vector2 aside = new(-shaft.Y / length, shaft.X / length);
+        return point + (aside * BendReach * share * share * steps / BendSteps);
+    }
+
+    private static CompiledVectorShape Moved(in CompiledVectorShape s, Vector2 p0, Vector2 p1, Vector2[]? points) =>
+        new(s.Kind, s.Bone, s.Facing, p0, p1, s.RotRad, s.Thickness, s.Color, s.HasOutline, s.OutlineColor, s.OutlineThickness, points, s.Role, s.Shade);
 
     private static Vector2 FindTip(Vector2 grip, CompiledVectorShape[] shapes)
     {

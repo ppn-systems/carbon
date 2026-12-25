@@ -2,27 +2,28 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
-/// Screenshot driver for the rod and the line (<c>CARBON_CAPTURE_FISHING=cast|wait|bite|catch,shore|shallow</c>): walks to
-/// the water's edge, casts east with the REAL request the primary action sends and holds the capture until the server has
-/// said what the shot shows.
+/// Screenshot driver for the rod and the line
+/// (<c>CARBON_CAPTURE_FISHING=cast|wait|nibble|bite|lift|catch|empty|gotaway,shore|shallow</c>): walks to the water's edge,
+/// casts east with the REAL request the primary action sends and holds the capture until the cast's story is at the moment
+/// the shot shows.
 /// </summary>
 /// <param name="session">World session.</param>
 /// <param name="plan">The plan; empty or <see langword="null"/> when the scenario does not fish.</param>
 internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
 {
     private const int FirstFrame = 30;
-    private const int WaitFrames = 30;
-    private const int BiteFrames = 3;
     private const int GiveUpFrame = 20000;
     private const float ReachTiles = 3f;
 
@@ -32,6 +33,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     // A step on the way there would call the cast off: the player has to have stood still this long.
     private const int SettleFrames = 45;
     private const int WalkFrames = 600;
+    private const float EmptyAfter = 1.2f;
 
     private readonly string _plan = plan ?? string.Empty;
     private readonly string _stage = (plan ?? string.Empty).Split(',')[0];
@@ -44,7 +46,8 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     private Vector2 _last;
     private int _still;
     private int _cast = -1;
-    private int _bit = -1;
+    private readonly CastLog _log = new();
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
     private int _reeled = -1;
     private bool _ready;
 
@@ -65,9 +68,10 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         _last = session.LocalPlayerInterpolatedPosition;
         // Something that walks into the angler calls the cast off: cast again once they stand still.
         // Called off, lost or never taken up by the server: find a stand again, away from whoever did it, and cast anew.
-        if (_cast >= 0 && _reeled < 0 && frame > _cast + SettleFrames && phase is not (FishingPhase.Waiting or FishingPhase.Bite))
+        bool lost = _stage is "empty" or "gotaway" && phase == FishingPhase.Missed;
+        if (_cast >= 0 && !lost && _reeled < 0 && frame > _cast + SettleFrames && phase is not (FishingPhase.Waiting or FishingPhase.Bite))
         {
-            (_cast, _bit) = (-1, -1);
+            _cast = -1;
             (_found, _arrived) = (false, false);
             Console.WriteLine($"[Fishing] the cast ended as {phase}: casting again");
         }
@@ -80,34 +84,36 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         if (_cast < 0)
         {
             session.SelectHotbarSlot(0);
-            _ = session.TryTriggerPrimaryAction(this.Water(), out _);
+            this.Press();
             _cast = frame;
             return;
         }
 
-        bool waiting = phase == FishingPhase.Waiting;
-        switch (_stage)
+        CastBeat beat = this.Beat();
+        bool reels = _stage switch
         {
-            case "cast":
-                _ready = waiting;
-                break;
-            case "wait":
-                _ready = waiting && frame >= _cast + WaitFrames;
-                break;
-            case "bite":
-                _bit = _bit < 0 && phase == FishingPhase.Bite ? frame : _bit;
-                _ready = _bit >= 0 && frame >= _bit + BiteFrames;
-                break;
-            default:
-                if (_reeled < 0 && phase == FishingPhase.Bite)
-                {
-                    _ = session.TryTriggerPrimaryAction(this.Water(), out _);
-                    _reeled = frame;
-                }
-
-                _ready = _reeled >= 0 && phase != FishingPhase.Bite && !waiting;
-                break;
+            "lift" or "catch" => phase == FishingPhase.Bite && beat.Age >= CastStory.TautSeconds,
+            "empty" => beat.Moment == CastMoment.Wait && beat.Age >= EmptyAfter,
+            _ => false,
+        };
+        if (_reeled < 0 && reels)
+        {
+            this.Press();
+            _reeled = frame;
         }
+
+        _ready = _stage switch
+        {
+            "cast" => beat.Moment == CastMoment.Throw && beat.Progress >= 0.6f,
+            "wait" => beat.Moment == CastMoment.Wait && beat.Age >= 1.2f,
+            "nibble" => beat.Moment == CastMoment.Nibble && beat.Progress >= 0.05f,
+            "bite" => beat.Moment == CastMoment.Bite && beat.Age >= 0.22f,
+            "lift" => beat.Moment == CastMoment.Lift && beat.Progress >= 0.6f,
+            "catch" => beat.Moment == CastMoment.Hold && beat.Age >= 0.4f,
+            "empty" => beat.Moment == CastMoment.Empty && beat.Progress >= 0.3f,
+            "gotaway" => beat.Moment == CastMoment.Snap && beat.Progress >= 0.12f,
+            _ => throw new InvalidOperationException($"Unknown fishing shot '{_plan}'"),
+        };
     }
 
     public Vector2 Steer(Vector2 move)
@@ -150,6 +156,16 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
         }
 
         return true;
+    }
+
+    private void Press() => _ = session.TryTriggerPrimaryAction(this.Water(), out _);
+
+    // The moment the world shows, read the way the renderer reads it.
+    private CastBeat Beat()
+    {
+        FishingView view = session.Fishing.View;
+        CastReport report = _log.Note(in view, session.LocalPlayerInterpolatedPosition, (float)_clock.Elapsed.TotalSeconds);
+        return CastStory.Of(report.Before, report.Now, report.Age, NibbleSchedule.SeedOf(report.TileX, report.TileY), still: false);
     }
 
     private Vector2 Water() => _stand + new Vector2(session.ChunkWorld.TileSize * ReachTiles, 0f);

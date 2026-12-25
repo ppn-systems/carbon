@@ -3,8 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.VectorArt;
@@ -21,7 +20,6 @@ namespace Carbon.Desktop.Tests;
 public sealed class RodInHandTests
 {
     private const float ArtPixel = 1.5f;
-    private const float Tile = 32f;
 
     private static readonly uint[] s_rods = [371U, 372U, 373U];
     private static readonly Vector2 s_fisher = new(200f, 200f);
@@ -67,7 +65,7 @@ public sealed class RodInHandTests
             {
                 foreach (string moment in new[] { "rest", "wait", "bite" })
                 {
-                    (string clip, float? angle) = Stance(moment, direction);
+                    (string clip, float? angle, int bend) = Stance(moment, direction);
                     // The face as the figure shows it: side on it looks ahead of the neck.
                     float ahead = direction == Direction8.East ? 1f : direction == Direction8.West ? -1f : 0f;
                     Vector2 middle = s_fisher + new Vector2(ahead * 2f * scale, -24.5f * scale);
@@ -75,7 +73,7 @@ public sealed class RodInHandTests
                     VectorRigRenderer.DrawEntityRig(bare.Batch, hero, s_fisher, direction, clip, 0.2f, isNormalized: false, art: HeroArt.Library);
                     using HeadlessGeometry held = new(ArtPixel);
                     VectorRigRenderer.DrawEntityRig(held.Batch, hero, s_fisher, direction, clip, 0.2f, isNormalized: false,
-                        equippedItem: Item(id), art: HeroArt.Library, heldTipAngle: angle);
+                        equippedItem: Item(id), art: HeroArt.Library, heldTipAngle: angle, heldBend: bend);
 
                     for (float y = -3f; y <= 2f; y += 0.5f)
                     {
@@ -96,27 +94,17 @@ public sealed class RodInHandTests
         covered.Should().BeEmpty();
     }
 
-    private static (string Clip, float? Angle) Stance(string moment, Direction8 direction)
+    private static (string Clip, float? Angle, int Bend) Stance(string moment, Direction8 direction)
     {
         if (moment == "rest")
         {
-            return ("idle", null);
+            return ("idle", null, 0);
         }
 
-        Vector2 water = s_fisher + (direction.ToVector() * Tile * 3f);
-        FishingView waiting = new(FishingPhase.Waiting, (int)MathF.Floor(water.X / Tile), (int)MathF.Floor(water.Y / Tile));
-        FishingChoreography choreography = new();
-        _ = choreography.Prepare(default, s_fisher, Tile, true, ImpactFeelOptions.Default, 1f);
-        _ = choreography.Prepare(in waiting, s_fisher, Tile, true, ImpactFeelOptions.Default, 2f);
-        FishingScene scene = choreography.Prepare(in waiting, s_fisher, Tile, true, ImpactFeelOptions.Default, 4f);
-        if (moment == "bite")
-        {
-            FishingView bite = waiting with { Phase = FishingPhase.Bite };
-            _ = choreography.Prepare(in bite, s_fisher, Tile, true, ImpactFeelOptions.Default, 5f);
-            scene = choreography.Prepare(in bite, s_fisher, Tile, true, ImpactFeelOptions.Default, 5.5f);
-        }
-
-        return (scene.Clip!, scene.RodAngle);
+        CastStage stage = new(s_fisher, s_fisher + (direction.ToVector() * CastStage.Tile * 3f));
+        CastScene scene = moment == "bite" ? stage.After(FishingPhase.Bite, 0.5f) : stage.After(FishingPhase.Waiting, 2f);
+        CastPose pose = CastPoser.Of(in scene, s_fisher);
+        return (pose.Clip!, pose.RodAngle, pose.Bend);
     }
 
     // The colour on top at a point, as the triangles were queued.

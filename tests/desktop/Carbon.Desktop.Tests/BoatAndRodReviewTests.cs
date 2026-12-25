@@ -97,15 +97,12 @@ public sealed class BoatAndRodReviewTests
     public void TheLandingRing_IsCountedFromTheLanding()
     {
         Vector2 water = new(320f, 320f);
-        FishingChoreography choreography = new();
-        FishingView view = new(FishingPhase.Waiting, 10, 10);
-        _ = choreography.Prepare(default, water - new Vector2(0f, 64f), Tile, true, ImpactFeelOptions.Default, 1f);
-        _ = choreography.Prepare(in view, water - new Vector2(0f, 64f), Tile, true, ImpactFeelOptions.Default, 2f);
-        FishingScene landed = choreography.Prepare(in view, water - new Vector2(0f, 64f), Tile, true, ImpactFeelOptions.Default, 2f + FishingFloat.FlightSeconds + 0.05f);
+        CastStage stage = new(water - new Vector2(0f, 64f), water);
+        CastScene landed = stage.After(FishingPhase.Waiting, CastStory.LandsAfter(still: false) + 0.05f);
 
         using HeadlessGeometry geometry = new(ArtPixel);
         Vector2 at = landed.Water;
-        FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in landed, at - new Vector2(0f, 60f), at - new Vector2(0f, 64f));
+        FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in landed, at - new Vector2(0f, 60f), at - new Vector2(0f, 64f), ItemRarity.Common);
 
         float reach = 0f;
         foreach (VertexColor vertex in geometry.Vertices)
@@ -145,7 +142,7 @@ public sealed class BoatAndRodReviewTests
         StillWorld world = new();
         world.Items.Rules.Items.TryGet(Rod, out ItemArchetype? shipped).Should().BeTrue();
 
-        FishingChoreography.HoldsRod(shipped! with { Capabilities = capabilities }, downed: false, riding: false, aboard: false).Should().Be(rod);
+        CastDirector.HoldsRod(shipped! with { Capabilities = capabilities }, downed: false, riding: false, aboard: false).Should().Be(rod);
     }
 
     // The own figure with a line out, drawn after the rest it was told to take.

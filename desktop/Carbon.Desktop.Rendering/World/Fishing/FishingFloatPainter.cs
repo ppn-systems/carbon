@@ -8,28 +8,40 @@ using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;
 
-/// <summary>The float, five cells by seven: ember above cream, inside one cell of outline, cut where the water covers it.</summary>
+/// <summary>
+/// The float, five cells by seven: ember above cream, inside one cell of outline, cut where the water covers it. A bare
+/// hook may hang under it.
+/// </summary>
 internal static class FishingFloatPainter
 {
     /// <summary>The cells of the float above its point on the water.</summary>
     public const int Above = 4;
 
-    private const int Height = 7;
+    public const int Height = 7;
 
     private static readonly ColorRgba s_outline = new(20, 24, 36, 255);
     private static readonly ColorRgba s_ember = new(214, 122, 62, 255);
     private static readonly ColorRgba s_lit = new(242, 168, 107, 255);
     private static readonly ColorRgba s_cream = new(224, 202, 152, 255);
     private static readonly ColorRgba s_pale = new(236, 240, 245, 255);
+    private static readonly ColorRgba s_steel = new(188, 198, 214, 255);
 
-    /// <summary>Draws the float over <paramref name="point"/>, <paramref name="under"/> cells sunk.</summary>
-    public static void Draw(GeometryBatch batch, Vector2 point, int under, bool afloat)
+    /// <summary>Gets where the line meets the float.</summary>
+    public static Vector2 Top(GeometryBatch batch, in FloatPose pose) =>
+        pose.Point + new Vector2(0f, (pose.Under - Above) * PixelGround.Pixel(batch));
+
+    public static void Draw(GeometryBatch batch, in FloatPose pose)
     {
+        if (!pose.Shown)
+        {
+            return;
+        }
+
         float px = PixelGround.Pixel(batch);
-        int x = (int)MathF.Round(point.X / px) - 2;
-        int y = (int)MathF.Round(point.Y / px) - Above + under;
+        int x = (int)MathF.Round(pose.Point.X / px) - 2;
+        int y = (int)MathF.Round(pose.Point.Y / px) - Above + pose.Under;
         // In the water nothing shows below the line it floats at; in the air the whole float does.
-        int rows = afloat ? Height - under - 1 : Height;
+        int rows = pose.Afloat ? Height - pose.Under - 1 : Height;
         for (int row = 0; row < rows; row++)
         {
             bool cap = row is 0 or Height - 1;
@@ -46,5 +58,18 @@ internal static class FishingFloatPainter
                 PixelGround.Block(batch, px, x + 1, y + row, 1, 1, row == 1 ? s_pale : s_lit);
             }
         }
+
+        if (pose.Hook)
+        {
+            Hook(batch, px, x + 2, y + Height);
+        }
+    }
+
+    // A short leader and the bend of a hook with nothing on it.
+    private static void Hook(GeometryBatch batch, float px, int column, int row)
+    {
+        PixelGround.Block(batch, px, column, row, 1, 4, s_steel);
+        PixelGround.Block(batch, px, column - 2, row + 4, 3, 1, s_steel);
+        PixelGround.Block(batch, px, column - 3, row + 2, 1, 2, s_steel);
     }
 }

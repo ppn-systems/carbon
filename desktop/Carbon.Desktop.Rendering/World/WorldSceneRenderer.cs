@@ -79,6 +79,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
     private int _actorFeetCount;
     private readonly WorldEntityOverlayRenderer _overlays;
+    private readonly CatchPlateRenderer _catchPlate = new();
     private readonly PlacementGhostRenderer _placementGhost = new();
     private readonly ConstructionSiteRenderer _constructionSites = new();
     private readonly SpriteVfxLayer _vfxLayer = new();
@@ -888,6 +889,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(screenProj);
             ReadOnlySpan<PointLight> lightSpan = CollectionsMarshal.AsSpan(_lights);
+            RectangleF heldUp = _catchPlate.Layout(_actors.LocalCatch, world, cameraRig, overlayFont, this.Feel.ReduceMotion);
             _overlays.DrawGeometry(
                 _geometryBatch,
                 world,
@@ -909,7 +911,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 showCombatNumbers,
                 fontSet,
                 staticShapes: this.Quality == GraphicsQuality.Low,
-                heroBadge: _vfxLayer.HeroBadgeBox);
+                heroBadge: heldUp.Width > 0f ? heldUp : _vfxLayer.HeroBadgeBox);
+            _catchPlate.DrawGeometry(_geometryBatch);
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -921,6 +924,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 cameraRig,
                 showCombatNumbers,
                 fontSet);
+            _catchPlate.DrawText(spriteBatch, overlayFont);
             _placementGhost.DrawText(spriteBatch, overlayFont, cameraRig, tileSize);
             _constructionSites.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);
             spriteBatch.End();

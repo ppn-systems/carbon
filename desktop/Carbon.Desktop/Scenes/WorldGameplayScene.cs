@@ -543,7 +543,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         if (_sound is not null)
         {
-            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, move, sprint, _worldRenderer!.NightFactor > 0.5f, _worldRenderer.RainIntensity);
+            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, move, sprint, _worldRenderer!.NightFactor > 0.5f, _worldRenderer.RainIntensity, _worldRenderer.Feel.ReduceMotion);
             _sound.Update(in soundFrame, _session.RemoteEntities, (float)dt);
         }
     }
