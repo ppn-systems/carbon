@@ -57,7 +57,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         Vector2 jumpOffset = new(0f, -jumpHeight);
         Vector2 facing = ActorClipResolver.Facing(in remote);
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
-        bool moving = remote.Velocity.LengthSquared() > 9f;
+        bool moving = ActorGait.IsDrawnWalking(remote.Velocity);
         bool attacking = remote.AttackAnimRemaining > 0f;
         float sessionFlash = remote.HitFlashRemaining > 0f ? Math.Clamp(remote.HitFlashRemaining / 0.16f, 0f, 0.8f) : 0f;
         float flash = feel.ScaleFlash(MathF.Max(sessionFlash, impact.FlashFor(remote.NetworkId) * 0.9f));

@@ -42,9 +42,9 @@
     "hair": "#8D8A86",
     "hairHighlight": "#C9C6C0",
     "iris": "#2B4C7E",
-    "hairPart": 2,
+    "hairPart": 0,
     "eyeStyle": 0,
-    "hairLine": -30.0
+    "hairLine": -30.6
   },
   "shapes": [
     {"kind": "polygon", "bone": "cape", "facing": "south", "points": [[-10.5, -34.0], [-7.0, -36.2], [7.0, -36.2], [10.5, -34.0], [10.5, -13.0], [8.0, -10.4], [-8.0, -10.4], [-10.5, -13.0]], "color": "$pack", "outlineColor": "$outline", "outlineThickness": 1.0},

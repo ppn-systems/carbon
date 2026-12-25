@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -200,7 +201,7 @@ internal sealed class ActorAnimationTracker
         float dt = Math.Clamp(animTime - state.GaitTime, 0f, 0.1f);
         state.GaitTime = animTime;
         state.LastSeen = animTime;
-        bool moving = velocity.LengthSquared() > 9f;
+        bool moving = ActorGait.IsDrawnWalking(velocity);
         if (moving)
         {
             state.GaitPhase = (state.GaitPhase + (velocity.Length() * dt * GaitRadiansPerUnit)) % GaitWrap;

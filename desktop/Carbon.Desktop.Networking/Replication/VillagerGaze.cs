@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Networking.Replication;
@@ -48,8 +49,7 @@ internal sealed class VillagerGaze
     /// <param name="player">Where the player stands.</param>
     public void Advance(float seconds, Vector2 position, Vector2 velocity, Vector2 player)
     {
-        // As the actor presenters do: anything faster is drawn walking.
-        if (velocity.LengthSquared() > 9f)
+        if (ActorGait.IsDrawnWalking(velocity))
         {
             _watching = false;
             _look = null;

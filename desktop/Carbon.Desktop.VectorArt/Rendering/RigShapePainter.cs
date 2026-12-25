@@ -276,6 +276,8 @@ internal static class RigShapePainter
     }
 
     // An ellipse of lines: rx and ry, turned with the shape and its bone.
+    private static Vector2 Turn(float x, float y, float cos, float sin) => new((x * cos) - (y * sin), (x * sin) + (y * cos));
+
     private static void DrawRing(
         GeometryBatch batch,
         in CompiledVectorShape s,
@@ -288,22 +290,32 @@ internal static class RigShapePainter
         float sinB,
         ColorRgba colour)
     {
-        Span<Vector2> pts = stackalloc Vector2[RingPts];
+        // Sixteen quads between an outer and an inner ellipse, sharing their edges: no wedge at a corner, nothing blended twice.
+        float scale = MathF.Max(MathF.Abs(sx), 1e-4f);
+        float pixel = MathF.Max(1f, batch.MinLineThickness);
+        float half = MathF.Max(pixel, s.Thickness * scale) * 0.5f / scale;
+        Span<Vector2> outer = stackalloc Vector2[RingPts];
+        Span<Vector2> inner = stackalloc Vector2[RingPts];
         float cosL = MathF.Cos(s.RotRad);
         float sinL = MathF.Sin(s.RotRad);
         for (int i = 0; i < RingPts; i++)
         {
             Vector2 u = s_ringCircle[i];
-            float lx = u.X * s.P1.X;
-            float ly = u.Y * s.P1.Y;
-            Vector2 local = new(s.P0.X + (lx * cosL) - (ly * sinL), s.P0.Y + (lx * sinL) + (ly * cosL));
-            pts[i] = RigSpace.Transform(local, bonePivot, in bone, origin, sx, sy, cosB, sinB);
+            Vector2 far = Turn(u.X * (s.P1.X + half), u.Y * (s.P1.Y + half), cosL, sinL) + s.P0;
+            Vector2 near = Turn(u.X * MathF.Max(0f, s.P1.X - half), u.Y * MathF.Max(0f, s.P1.Y - half), cosL, sinL) + s.P0;
+            outer[i] = RigSpace.Transform(far, bonePivot, in bone, origin, sx, sy, cosB, sinB);
+            inner[i] = RigSpace.Transform(near, bonePivot, in bone, origin, sx, sy, cosB, sinB);
         }
 
-        float thickness = MathF.Max(1f, s.Thickness * MathF.Abs(sx));
+        Span<Vector2> quad = stackalloc Vector2[4];
         for (int i = 0; i < RingPts; i++)
         {
-            batch.DrawLine(pts[i], pts[(i + 1) % RingPts], colour, thickness);
+            int next = (i + 1) % RingPts;
+            quad[0] = outer[i];
+            quad[1] = outer[next];
+            quad[2] = inner[next];
+            quad[3] = inner[i];
+            batch.FillConvexPolygon(quad, colour);
         }
     }
 

@@ -71,6 +71,8 @@ public sealed class VillagerSettingTests
                 bottom = MathF.Max(bottom, vertex.Position.Y);
             }
 
+            // Sixteen outer and sixteen inner corners, each shared by the two quads beside it: no wedge between segments.
+            geometry.Vertices.ToArray().Select(v => (v.Position.X, v.Position.Y)).Distinct().Should().HaveCount(32);
             ((right - left) / 2f).Should().BeApproximately(11.5f, 0.6f);
             ((bottom - top) / 2f).Should().BeApproximately(4.5f, 0.6f);
         }

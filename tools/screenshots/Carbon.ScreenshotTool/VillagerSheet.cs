@@ -138,7 +138,7 @@ internal static class VillagerSheet
             for (int col = 0; col < columns; col++)
             {
                 // The stroll shows its phases from the front, then from the side.
-                float t = walking ? col % walkPhases * (0.95f / walkPhases) : s_villagers[i].Seconds[col];
+                float t = walking ? col % walkPhases * (WalkSeconds(art, s_villagers[i].Id) / walkPhases) : s_villagers[i].Seconds[col];
                 Direction8 direction = walking && col >= walkPhases ? Direction8.East : Direction8.South;
                 Vector2 foot = new((i / perBlock * blockWidth) + (col * colWidth) + (colWidth * 0.5f), (i % perBlock * rowHeight) + 124f);
                 Draw(geom, art, s_villagers[i].Id, foot, direction, clip, t);
@@ -156,6 +156,10 @@ internal static class VillagerSheet
         sprites.End();
         ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
+
+    // The length of one stride, from the clip the villager plays.
+    private static float WalkSeconds(VectorArtLibrary art, ushort archetype) =>
+        art.TryGetNpc(archetype, out CompiledVectorRig? rig) && rig.TryGetAnimation("walk", out CompiledVectorAnimation? walk) ? walk.Duration : 0f;
 
     private static void Clear(IGameWindow window)
     {

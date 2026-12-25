@@ -90,8 +90,8 @@ public sealed class TargetKindTextTests
             string id = entry.GetProperty("id").GetString()!;
             ushort archetypeId = entry.GetProperty("archetypeId").GetUInt16();
             _ = seen.Add(archetypeId);
-            string key = NpcCatalog.Embedded.TryGetSpec(archetypeId, out NpcArchetypeSpec spec) ? KindKey(spec) : $"npc.{id}.kind";
-            targets.Add((EntityKind.Npc, archetypeId, id, key));
+            NpcCatalog.Embedded.TryGetSpec(archetypeId, out NpcArchetypeSpec spec).Should().BeTrue($"the art entry '{id}' is a catalog NPC");
+            targets.Add((EntityKind.Npc, archetypeId, id, KindKey(spec)));
         }
 
         // A catalog NPC without art borrows the guard's rig, never its kind.
