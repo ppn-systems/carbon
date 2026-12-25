@@ -39,6 +39,7 @@ internal sealed class ForgeAnvilModalWidget
     private readonly UiGlyphQueue _signs = new();
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private ForgeTab _tab;
+    private double _time;
 
     public ForgeAnvilModalWidget()
     {
@@ -68,6 +69,7 @@ internal sealed class ForgeAnvilModalWidget
             if (_tab != value)
             {
                 _tab = value;
+                this.Sockets.Forget();
                 _selection.DropSuggestion();
                 _gear.Top();
             }
@@ -89,15 +91,24 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     /// <summary>Advances the forge animation and picks up new server results.</summary>
-    public void Update(float dt, IWorldEconomyView world)
+    public void Update(float dt, IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
+        _time += dt;
         this.Vfx.Update(dt, world.ForgeResultSerial, world.LastForgeOutcome);
         this.Enchanting.Update(dt, world);
+        if (_tab == ForgeTab.Gems)
+        {
+            this.Sockets.Observe(world, world, this.ResolveTargetSlot(world), _time);
+        }
     }
 
     /// <summary>Forgets the chosen item: the window is closed, and its next opening may suggest one again.</summary>
-    public void Forget() => _selection.Forget();
+    public void Forget()
+    {
+        _selection.Forget();
+        this.Sockets.Forget();
+    }
 
     /// <summary>
     /// Returns the slot the forge acts on, or <c>-1</c>: the item the player picked (or this opening suggested) while it
@@ -165,6 +176,7 @@ internal sealed class ForgeAnvilModalWidget
         if (_gear.TryHit(mousePos, ox, oy, out int slot))
         {
             _selection.Pick(slot, _slots);
+            this.Sockets.Forget();
             return true;
         }
 
@@ -218,7 +230,7 @@ internal sealed class ForgeAnvilModalWidget
         }
 
         (float ox, float oy) = ComputeOrigin(viewportWidth, viewportHeight);
-        return this.Sockets.HandleClick(mousePos, ox, oy, world, this.ResolveTargetSlot(world), out submit);
+        return this.Sockets.HandleClick(mousePos, ox, oy, world, this.ResolveTargetSlot(world), _time, out submit);
     }
 
     /// <summary>

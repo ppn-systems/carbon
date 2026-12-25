@@ -29,4 +29,9 @@ internal interface ISocialPage
     }
 
     void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, in SocialFrame frame, in RectangleF content);
+
+    /// <summary>Takes what the page's controls mean this frame, for those that can change under the pointer.</summary>
+    void Observe(in SocialFrame frame)
+    {
+    }
 }

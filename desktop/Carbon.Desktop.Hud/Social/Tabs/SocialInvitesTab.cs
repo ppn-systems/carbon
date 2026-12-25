@@ -27,6 +27,10 @@ internal sealed class SocialInvitesTab : ISocialPage
     private readonly CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>[] _applicationSubs =
         CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>.Rows(CachedRows);
 
+    // An answered row leaves and the next one slides into its buttons.
+    private readonly UiChangeGuard<ChatLine?>[] _offerRows = Guards<ChatLine?>();
+    private readonly UiChangeGuard<string?>[] _applicationRows = Guards<string?>();
+
     public SocialList Offers { get; } = new();
 
     public SocialList Applications { get; } = new();
@@ -35,6 +39,23 @@ internal sealed class SocialInvitesTab : ISocialPage
     {
         this.Offers.Reset();
         this.Applications.Reset();
+        Forget(_offerRows);
+        Forget(_applicationRows);
+    }
+
+    public void Observe(in SocialFrame frame)
+    {
+        _ = this.CollectOpenOffers(frame.Chat.Log, _offers);
+        for (int i = 0; i < CachedRows; i++)
+        {
+            _offerRows[i].Show(At(_offers, this.Offers.Range.First + i), frame.Seconds);
+        }
+
+        IReadOnlyList<GuildApplicationEntry> applications = ApplicationsOf(frame.Snapshot);
+        for (int i = 0; i < CachedRows; i++)
+        {
+            _applicationRows[i].Show(NameAt(applications, this.Applications.Range.First + i), frame.Seconds);
+        }
     }
 
     internal static (string Headline, string Sub) Keys(SystemNoticeKind kind)
@@ -80,8 +101,15 @@ internal sealed class SocialInvitesTab : ISocialPage
     public bool Click(in SocialFrame frame, in RectangleF content, Vector2 mouse)
     {
         InvitesLayout layout = InvitesLayout.For(in content);
-        if (this.Offers.Press(layout.Offers, mouse) || this.Applications.Press(layout.Applications, mouse))
+        if (this.Offers.Press(layout.Offers, mouse))
         {
+            Forget(_offerRows);
+            return true;
+        }
+
+        if (this.Applications.Press(layout.Applications, mouse))
+        {
+            Forget(_applicationRows);
             return true;
         }
 
@@ -90,9 +118,9 @@ internal sealed class SocialInvitesTab : ISocialPage
         if (offers.TryHit(mouse, out int offer) && offers.TryGetRect(offer, out RectangleF offerRow) && frame.ChatSession is { } chatSession)
         {
             (RectangleF accept, RectangleF decline) = InvitesLayout.Answers(in offerRow);
-            if (accept.Contains(mouse) || decline.Contains(mouse))
+            ChatLine line = _offers[offer];
+            if ((accept.Contains(mouse) || decline.Contains(mouse)) && _offerRows[(offer - offers.Range.First) % CachedRows].Takes(line, frame.Seconds))
             {
-                ChatLine line = _offers[offer];
                 frame.Chat.CloseOffer(line);
                 _ = chatSession.TryAnswer(line.NoticeId, accept.Contains(mouse));
             }
@@ -103,7 +131,8 @@ internal sealed class SocialInvitesTab : ISocialPage
         if (rows.TryHit(mouse, out int index) && rows.TryGetRect(index, out RectangleF row))
         {
             (RectangleF accept, RectangleF decline) = InvitesLayout.Answers(in row);
-            if (accept.Contains(mouse) || decline.Contains(mouse))
+            if ((accept.Contains(mouse) || decline.Contains(mouse)) &&
+                _applicationRows[(index - rows.Range.First) % CachedRows].Takes(applications[index].Name, frame.Seconds))
             {
                 _ = frame.Social.TryGuild(
                     accept.Contains(mouse) ? GuildAction.AcceptApplication : GuildAction.DeclineApplication, applications[index].Name);
@@ -116,8 +145,19 @@ internal sealed class SocialInvitesTab : ISocialPage
     public void Drag(in SocialFrame frame, in RectangleF content, Vector2 mouse)
     {
         InvitesLayout layout = InvitesLayout.For(in content);
+        int offer = this.Offers.Range.First;
+        int application = this.Applications.Range.First;
         this.Offers.Drag(layout.Offers, mouse);
         this.Applications.Drag(layout.Applications, mouse);
+        if (offer != this.Offers.Range.First)
+        {
+            Forget(_offerRows);
+        }
+
+        if (application != this.Applications.Range.First)
+        {
+            Forget(_applicationRows);
+        }
     }
 
     public bool Wheel(in SocialFrame frame, in RectangleF content, Vector2 mouse, int notches)
@@ -127,6 +167,7 @@ internal sealed class SocialInvitesTab : ISocialPage
         {
             _ = this.Offers.Rows(layout.Offers, this.CollectOpenOffers(frame.Chat.Log, _offers));
             this.Offers.Wheel(notches);
+            Forget(_offerRows);
             return true;
         }
 
@@ -134,6 +175,7 @@ internal sealed class SocialInvitesTab : ISocialPage
         {
             _ = this.Applications.Rows(layout.Applications, ApplicationsOf(frame.Snapshot).Count);
             this.Applications.Wheel(notches);
+            Forget(_applicationRows);
             return true;
         }
 
@@ -172,6 +214,30 @@ internal sealed class SocialInvitesTab : ISocialPage
         Header(spriteBatch, fonts, layout.ApplicationsCard, "social.invites.apps_title");
         this.DrawOffers(spriteBatch, fonts, in frame, in layout);
         this.DrawApplications(spriteBatch, fonts, in frame, in layout);
+    }
+
+    private static ChatLine? At(List<ChatLine> offers, int index) => index < offers.Count ? offers[index] : null;
+
+    private static string? NameAt(IReadOnlyList<GuildApplicationEntry> applications, int index) =>
+        index < applications.Count ? applications[index].Name : null;
+
+    private static UiChangeGuard<T>[] Guards<T>()
+    {
+        UiChangeGuard<T>[] guards = new UiChangeGuard<T>[CachedRows];
+        for (int i = 0; i < CachedRows; i++)
+        {
+            guards[i] = new UiChangeGuard<T>();
+        }
+
+        return guards;
+    }
+
+    private static void Forget<T>(UiChangeGuard<T>[] rows)
+    {
+        for (int i = 0; i < rows.Length; i++)
+        {
+            rows[i].Forget();
+        }
     }
 
     // Friend, guild, party and war offers are all answered here; trade and duel requests are over too soon to be listed.
