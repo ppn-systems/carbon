@@ -58,7 +58,6 @@ internal sealed class MenuFlow : IDisposable
     private ModAssetRoots _localModAssets;
     private SyncedServerModAssets _serverModAssets;
     private SyncedServerModAssets? _pendingServerAssets;
-    private int _pendingServerAssetsDirty;
     private readonly SharedVectorArt _vectorArt;
     private RaceCatalog? _shippedRaces;
 
@@ -193,9 +192,9 @@ internal sealed class MenuFlow : IDisposable
             return;
         }
 
-        this.Audio.Engine.StopAllVoices();
-        this.Audio.Engine.PlayAmbience(null);
-        this.Audio.Engine.PlayMusic(AudioCueIds.MusicMenu);
+        this.Audio.StopAllVoices();
+        this.Audio.PlayAmbience(null);
+        this.Audio.PlayMusic(AudioCueIds.MusicMenu);
     }
 
     private string? _notice;
@@ -265,21 +264,33 @@ internal sealed class MenuFlow : IDisposable
             : this.Session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
     }
 
+    /// <summary>
+    /// Forgets whatever is remembered for <paramref name="server"/>. The file is cleared even when nothing can be read
+    /// from it, so a sign-in that stays on the disk is always said.
+    /// </summary>
+    public Task ForgetSignInAsync(GameServer server)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+        if (this.Accounts.LoadForServer(server.Host, server.Port) is { } remembered)
+        {
+            return this.ForgetAsync(remembered);
+        }
+
+        _ = this.TryClear(() => this.Accounts.Clear(server.Host, server.Port));
+        return Task.CompletedTask;
+    }
+
     /// <summary>Deletes the local copy of a remembered sign-in, or of all of them; says so when the file cannot be written.</summary>
     /// <returns>Whether it is gone.</returns>
-    public bool TryClearRemembered(RememberedAccount? account)
+    public bool TryClearRemembered(RememberedAccount? account) => this.TryClear(account is null
+        ? this.Accounts.Clear
+        : () => this.Accounts.Clear(account.ServerHost, account.ServerPort));
+
+    private bool TryClear(Action clear)
     {
         try
         {
-            if (account is null)
-            {
-                this.Accounts.Clear();
-            }
-            else
-            {
-                this.Accounts.Clear(account.ServerHost, account.ServerPort);
-            }
-
+            clear();
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -336,11 +347,10 @@ internal sealed class MenuFlow : IDisposable
         string name = CharacterNameRules.IsValid(profile.CharacterName)
             ? profile.CharacterName
             : UiSettings.DefaultCharacterName;
-        (bool created, string createMsg) = await this.Session.CreateCharacterAsync(name, desiredLook, ct).ConfigureAwait(false);
-        if (!created)
+        CharacterCreationOutcome created = await this.Session.CreateCharacterAsync(name, desiredLook, ct).ConfigureAwait(false);
+        if (!created.Succeeded)
         {
-            bool nameTaken = string.Equals(createMsg, GameText.Get("auth.name_taken"), StringComparison.Ordinal);
-            return new WorldEntryOutcome(false, createMsg, nameTaken);
+            return new WorldEntryOutcome(false, SignInWording.Of(in created, name), created.Status == CharacterCreationStatus.NameTaken);
         }
 
         IReadOnlyList<CharacterRosterEntry> updated = await this.Session.ListCharactersAsync(ct).ConfigureAwait(false);
@@ -405,23 +415,21 @@ internal sealed class MenuFlow : IDisposable
             return;
         }
 
-        RememberedAccount? remembered = this.Accounts.LoadForServer(this.SelectedServer.Host, this.SelectedServer.Port);
+        GameServer server = this.SelectedServer;
         await this.Session.LogoutAsync().ConfigureAwait(false);
-        if (remembered is not null)
-        {
-            await this.ForgetAsync(remembered).ConfigureAwait(false);
-        }
+        await this.ForgetSignInAsync(server).ConfigureAwait(false);
     }
 
     /// <summary>Polls server-synced mod asset updates on the main thread and hot-reloads client assets (ADR-071).</summary>
     public bool PollModAssetRefresh()
     {
-        if (Interlocked.Exchange(ref _pendingServerAssetsDirty, 0) == 0)
+        // One exchange of the reference alone: nothing there means nothing new.
+        if (Interlocked.Exchange(ref _pendingServerAssets, null) is not { } next)
         {
             return false;
         }
 
-        _serverModAssets = Interlocked.Exchange(ref _pendingServerAssets, null) ?? SyncedServerModAssets.Empty;
+        _serverModAssets = next;
         // Signing in syncs a snapshot even with no mods; with no art overlay before or after, the art is unchanged.
         this.ApplyEffectiveModAssets(keepArtWithoutOverlays: true);
         return true;
@@ -434,11 +442,8 @@ internal sealed class MenuFlow : IDisposable
         this.ApplyEffectiveModAssets(keepArtWithoutOverlays: false);
     }
 
-    private void OnServerModAssetsChanged(SyncedServerModAssets next)
-    {
+    private void OnServerModAssetsChanged(SyncedServerModAssets next) =>
         _ = Interlocked.Exchange(ref _pendingServerAssets, next ?? SyncedServerModAssets.Empty);
-        Volatile.Write(ref _pendingServerAssetsDirty, 1);
-    }
 
     private void ApplyEffectiveModAssets(bool keepArtWithoutOverlays)
     {
@@ -447,7 +452,7 @@ internal sealed class MenuFlow : IDisposable
         this.ModAssets = effective;
         _ = GameText.Initialize(GameText.Current.Language, effective.Localization);
         this.Ui.ResetFonts();
-        this.Audio?.ReloadOverlays(effective.Audio, UiSettings.LoadOrDefault());
+        this.Audio?.ReloadOverlays(effective.Audio, this.LoadProfileSettings());
         if (!keepArt)
         {
             _vectorArt.Reset(effective.Art);
