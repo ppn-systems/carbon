@@ -13,7 +13,6 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -24,6 +23,7 @@ using Carbon.Survival.Food;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -80,19 +80,10 @@ internal sealed class MailFixture : IDisposable
         };
 
         f.Stores = await f._database.OpenWithSchemaAsync().ConfigureAwait(true);
-        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+        f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
         {
-            RiftStore = new InMemoryRiftStore(),
-            WorldId = template.WorldId,
-            WorldKind = template.WorldKind,
-            GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
-            TileSize = template.TileSize,
-            Frequency = template.Frequency,
-            TickRate = 30,
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Stores.Characters,
-            OutboundSink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
             Logger = f.Log,

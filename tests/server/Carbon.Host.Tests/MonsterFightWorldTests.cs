@@ -28,8 +28,8 @@ using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -158,15 +158,9 @@ public sealed class MonsterFightWorldTests
 
         public Fight()
         {
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.World = TestWorld.Create(new NullOutboundSink(), d => d with
             {
-                WorldSeed = 1337UL,
                 TileSize = Tile,
-                Frequency = 0.0008f,
-                TickRate = 30,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = new NullOutboundSink(),
                 Creatures = _content,
                 Entropy = TestGameplayEntropy.Create(4UL),
             });

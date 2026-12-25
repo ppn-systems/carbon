@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
@@ -20,8 +19,7 @@ using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using FluentAssertions;
-using NSubstitute;
-using RecordingOutboundSink = Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests.RecordingOutboundSink;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -44,16 +42,11 @@ internal sealed class BountyBoardFixture
         this.Service = new BountyService(
             new GameplayEntropy(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30),
             new InMemoryBountyStore());
-        _world = new AuthoritativeWorld(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            Substitute.For<IChunkDeltaStore>(),
-            Substitute.For<ICharacterStore>(),
-            this.Sink,
-            economy: economy,
-            entropy: TestGameplayEntropy.Create(1UL));
+        _world = TestWorld.Create(this.Sink, d => d with
+        {
+            Economy = economy,
+            Entropy = TestGameplayEntropy.Create(1UL),
+        });
         _world.BountyCoordinator.SetBountyService(this.Service);
 
         Vector2 spawn = _world.DefaultSpawnWorldPosition;
@@ -103,12 +96,5 @@ internal sealed class BountyBoardFixture
     public void Kill(ushort archetypeId, int dayNumber) => _world.BountyCoordinator.OnMonsterKilledLocked(this.Hero, archetypeId, dayNumber);
 
     /// <summary>Kills the hero by the server's own death path.</summary>
-    public void Die()
-    {
-        lock (typeof(AuthoritativeWorld).GetField("_gate", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!)
-        {
-            _ = typeof(AuthoritativeWorld).GetMethod("KillPlayerLocked", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(_world, [this.Hero, 0UL, _world.DefaultSpawnWorldPosition, DeathCause.Unknown]);
-        }
-    }
+    public void Die() => WorldProbe.Kill(_world, this.Hero);
 }

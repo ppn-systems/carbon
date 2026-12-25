@@ -33,8 +33,8 @@ using Carbon.Maps.Biomes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -596,15 +596,11 @@ public sealed class PetWorldTests
 
             _creatures = _creatures with { Pets = PetRules.LoadFromJson(pets, _creatures.Catalog) };
             this.Time = new AdjustableTime();
-            this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
-            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            this.Sink = new RecordingOutboundSink();
+            this.World = TestWorld.Create(this.Sink, d => d with
             {
-                WorldSeed = 1337UL,
                 TickRate = TickRate,
                 GeneratorKind = generator,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = Substitute.For<ICharacterStore>(),
-                OutboundSink = this.Sink,
                 Economy = this.Economy,
                 Creatures = _creatures,
                 Entropy = TestGameplayEntropy.Create(104UL),
@@ -630,7 +626,7 @@ public sealed class PetWorldTests
 
         public AdjustableTime Time { get; }
 
-        public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; }
+        public RecordingOutboundSink Sink { get; }
 
         public List<Entity> Spawned { get; } = [];
 
