@@ -89,10 +89,10 @@ public sealed class SkillCatalogTests
         skills.Count.Should().Be(15, "Human (raceId=1) accesses all active and passive skills");
 
         SkillCatalog.Skills.TryGet(TestSkillIds.FlameBurstId, out SkillDefinition? flameBurst).Should().BeTrue();
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 1, CharacterSkillMask.None)
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, CharacterSkillMask.None)
             .Should().BeTrue("player level gating is retired (ADR-080)");
 
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 99, level: 20, CharacterSkillMask.None)
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 99, CharacterSkillMask.None)
             .Should().BeFalse("unlisted raceId=99 cannot learn Human-only skills");
 
         List<SkillDefinition> otherRaceSkills = [];

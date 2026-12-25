@@ -164,7 +164,7 @@ public sealed class InventorySlotCommandTests
         ushort helmet = (ushort)h.Rules.ItemCatalog.ResolveId("iron_helmet");
         h.Player.Inventory.SetSlot(9, new ItemSlot(helmet, 1));
 
-        InventorySlotRules.Move(h.Rules, h.Player.Inventory, 9, PlayerInventoryLayout.HeadSlot, playerLevel: 7, [])
+        InventorySlotRules.Move(h.Rules, h.Player.Inventory, 9, PlayerInventoryLayout.HeadSlot, [])
             .Should().Be(OpStatus.Ok, "ADR-080 removed item level gates");
         h.Player.Inventory.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(helmet);
     }
@@ -306,7 +306,7 @@ public sealed class InventorySlotCommandTests
                 slot.Quantity.Should().Be(1, $"slot {i} holds a non-stackable item");
             }
 
-            PlayerInventoryLayout.CanAcceptSlotItem(h.Rules, i, in slot, 99).Should().BeTrue($"slot {i} must accept {slot.ItemId}");
+            PlayerInventoryLayout.CanAcceptSlotItem(h.Rules, i, in slot).Should().BeTrue($"slot {i} must accept {slot.ItemId}");
             if (i >= PlayerInventoryLayout.BagLimit)
             {
                 h.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def).Should().BeTrue();

@@ -870,7 +870,7 @@ public sealed class PlayerActionServiceTests
         public void RecomputeDerivedStats(PlayerState state)
         {
             this.StatRecomputes++;
-            state.Stats = CharacterStatCalculator.Compute(s_rules, s_progression, this.EffectiveLevel, state.Inventory, state.Session.SelectedHotbarSlot, state.Progression);
+            state.Stats = CharacterStatCalculator.Compute(s_rules, s_progression, state.Inventory, state.Session.SelectedHotbarSlot, state.Progression);
         }
 
         public void BroadcastEquipment(PlayerState state) => this.EquipmentBroadcasts++;

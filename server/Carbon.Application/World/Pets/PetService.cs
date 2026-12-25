@@ -641,8 +641,7 @@ internal sealed class PetService
         ItemSlot held = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
             ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
             : ItemSlot.Empty;
-        ItemSlot wielded = ToolUsagePolicy.GetWieldable(_itemRules(), held, ushort.MaxValue);
-        float strike = ToolUsagePolicy.EvaluateCombatStrike(_itemRules(), in wielded, state.Stats.DamageBonus).Damage * state.Stats.AttackMultiplier;
+        float strike = ToolUsagePolicy.EvaluateCombatStrike(_itemRules(), in held, state.Stats.DamageBonus).Damage * state.Stats.AttackMultiplier;
         _petBiteTarget[0] = target;
         companion.IsBiting = true;
         _ = _combat.ApplyMonsterHits(

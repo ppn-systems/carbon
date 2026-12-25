@@ -62,16 +62,39 @@ public sealed class CompiledVectorRig
     }
 
     /// <summary>Pre-computed design-space South facing bounds <c>(minX, minY, maxX, maxY)</c> for O(1) portrait framing.</summary>
-    public Vector4 SouthPortraitBounds { get; }
+    public Vector4 SouthPortraitBounds { get; private set; }
 
     /// <summary>Pre-computed design-space Side facing bounds <c>(minX, minY, maxX, maxY)</c> for O(1) portrait framing.</summary>
-    public Vector4 SidePortraitBounds { get; }
+    public Vector4 SidePortraitBounds { get; private set; }
 
     /// <summary>Pre-computed design-space North facing bounds <c>(minX, minY, maxX, maxY)</c> for O(1) portrait framing.</summary>
-    public Vector4 NorthPortraitBounds { get; }
+    public Vector4 NorthPortraitBounds { get; private set; }
 
     /// <summary>Whether modular skin/hair/face and armor overlays composite onto this rig.</summary>
     public bool SupportsModularHuman { get; }
+
+    /// <summary>
+    /// Gets this rig without the shapes of <paramref name="bones"/>, framed to what is left. Everything else, clips
+    /// included, is this rig's. A portrait without legs is such a copy.
+    /// </summary>
+    public CompiledVectorRig Without(params ReadOnlySpan<VectorBoneId> bones)
+    {
+        List<CompiledVectorShape> kept = new(this.Shapes.Length);
+        foreach (CompiledVectorShape shape in this.Shapes)
+        {
+            if (!bones.Contains(shape.Bone))
+            {
+                kept.Add(shape);
+            }
+        }
+
+        CompiledVectorRig copy = (CompiledVectorRig)this.MemberwiseClone();
+        copy.Shapes = [.. kept];
+        copy.SouthPortraitBounds = ComputePortraitBounds(copy.Shapes, VectorFacingFilter.South, copy.DesignHeight);
+        copy.SidePortraitBounds = ComputePortraitBounds(copy.Shapes, VectorFacingFilter.Side, copy.DesignHeight);
+        copy.NorthPortraitBounds = ComputePortraitBounds(copy.Shapes, VectorFacingFilter.North, copy.DesignHeight);
+        return copy;
+    }
 
     /// <summary>Gets the anatomical joint rotation pivot (in design-space pixels relative to feet) for <paramref name="bone"/>.</summary>
     public Vector2 GetBonePivot(VectorBoneId bone)
@@ -111,7 +134,7 @@ public sealed class CompiledVectorRig
     public Vector2 NorthGrip { get; }
 
     /// <summary>Ordered vector primitives composing the rig.</summary>
-    public CompiledVectorShape[] Shapes { get; }
+    public CompiledVectorShape[] Shapes { get; private set; }
 
     /// <summary>Gets the highest point the head, headgear, body and cape draw, in rig units (negative is up).</summary>
     public float DrawnTop { get; init; }

@@ -109,4 +109,7 @@ internal enum HudElement : byte
 
     /// <summary>The arrows at the screen edge to the quest mark (ADR-122).</summary>
     WayArrows,
+
+    /// <summary>The local player's frame at the head of the left column.</summary>
+    PlayerFrame,
 }

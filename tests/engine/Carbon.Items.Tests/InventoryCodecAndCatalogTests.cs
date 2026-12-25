@@ -112,9 +112,9 @@ public sealed class InventoryCodecAndCatalogTests
         inv.SetSlot(10, new ItemSlot(StarterGameCatalog.WoodLog, 5));
 
         ItemSlot logSlot = inv.GetSlot(10);
-        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot, 99).Should().BeFalse();
+        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot).Should().BeFalse();
 
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 99).Should().BeTrue();
+        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeTrue();
         inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(StarterGameCatalog.IronHelmet);
 
         ItemSlot helmet = inv.GetSlot(PlayerInventoryLayout.HeadSlot);
@@ -122,7 +122,7 @@ public sealed class InventoryCodecAndCatalogTests
         ItemEnhancementPolicy.GetUpgradeLevel(in upgraded).Should().Be(5);
         inv.SetSlot(PlayerInventoryLayout.HeadSlot, in upgraded);
 
-        DerivedCharacterStats stats = CharacterStatCalculator.Compute(s_rules, s_progression, 8, inv, byte.MaxValue, null);
+        DerivedCharacterStats stats = CharacterStatCalculator.Compute(s_rules, s_progression, inv, byte.MaxValue, null);
         stats.Defense.Should().BeGreaterThan(10f);
         stats.MaxHealth.Should().BeGreaterThan(s_progression.BaseStats.MaxHealth);
         stats.MaxMana.Should().Be(s_progression.BaseStats.MaxMana, "level-ups grant attribute points rather than automatic mana");
@@ -219,8 +219,8 @@ public sealed class InventoryCodecAndCatalogTests
         mageBag.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(StarterGameCatalog.LeatherCap);
         mageBag.GetSlot(PlayerInventoryLayout.ChestSlot).ItemId.Should().Be(StarterGameCatalog.LeatherTunic);
         mageBag.GetSlot(PlayerInventoryLayout.FeetSlot).ItemId.Should().Be(StarterGameCatalog.LeatherBoots);
-        DerivedCharacterStats baseStats = CharacterStatCalculator.Compute(s_rules, s_progression, 1, mageBag, byte.MaxValue, null);
-        DerivedCharacterStats staffStats = CharacterStatCalculator.Compute(s_rules, s_progression, 1, mageBag, 2, null);
+        DerivedCharacterStats baseStats = CharacterStatCalculator.Compute(s_rules, s_progression, mageBag, byte.MaxValue, null);
+        DerivedCharacterStats staffStats = CharacterStatCalculator.Compute(s_rules, s_progression, mageBag, 2, null);
         staffStats.MaxMana.Should().BeGreaterThan(baseStats.MaxMana);
 
         ItemSlot bowSlot = rangerBag.GetSlot(2);
@@ -256,8 +256,8 @@ public sealed class InventoryCodecAndCatalogTests
         CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, TestSkillIds.ArcaneNovaId).Should().BeTrue();
         CharacterSkillMasks.HasSkill(decodedProg.UnlockedSkillMask, SkillCatalog.VitalSurgeId).Should().BeFalse();
 
-        DerivedCharacterStats boosted = CharacterStatCalculator.Compute(s_rules, s_progression, 5, mageBag, 2, allocated);
-        DerivedCharacterStats unboosted = CharacterStatCalculator.Compute(s_rules, s_progression, 5, mageBag, 2, null);
+        DerivedCharacterStats boosted = CharacterStatCalculator.Compute(s_rules, s_progression, mageBag, 2, allocated);
+        DerivedCharacterStats unboosted = CharacterStatCalculator.Compute(s_rules, s_progression, mageBag, 2, null);
         boosted.MaxHealth.Should().BeGreaterThan(unboosted.MaxHealth);
         boosted.MaxMana.Should().BeGreaterThan(unboosted.MaxMana);
         boosted.AttackMultiplier.Should().BeGreaterThan(unboosted.AttackMultiplier);
