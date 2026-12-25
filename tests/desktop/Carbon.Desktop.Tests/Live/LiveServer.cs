@@ -206,7 +206,7 @@ internal sealed class LiveServer : IAsyncDisposable
             _stores.Mail,
             this.Worlds,
             sink,
-            _stores.ChatModeration,
+            chat.Moderation,
             chatRules.MaskedWords,
             () => this.Worlds.DefaultWorld.MailTerms,
             name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,

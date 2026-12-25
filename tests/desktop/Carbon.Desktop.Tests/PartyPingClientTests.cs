@@ -16,7 +16,6 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Networking.Parties;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.VectorArt;
-using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -60,8 +59,7 @@ public sealed class PartyPingClientTests : IDisposable
             new InventoryInputController(_session),
             new InteractionController(_session),
             new TradeInteraction(_session, _hud, new DesktopOptions(), static (in _) => false, static () => false, static () => { }, _clock),
-            new Camera2D(Width, Height),
-            static () => false);
+            new InteractionWindows(_session, _hud, static () => false, openBountyBoard: null));
     }
 
     public void Dispose()

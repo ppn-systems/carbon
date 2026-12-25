@@ -292,6 +292,17 @@ p2p_req            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBO
 p2p_win            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=accept CARBON_CHARACTER=aria CARBON_CAPTURE_MOUSE=802,163
 # duel (ADR-084): a companion challenges, the player accepts; macro view to fit the ring
 duel_ring          | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_DUEL=accept CARBON_COMPANION_DUEL=invite CARBON_MACRO_VIEW=1
+# prompt 257: the invitation card, the banner from the countdown to the word of the ending, a fighter past the ring, the ring at night,
+# three cards at once, and a war's three flags (one of each holder; far and near)
+duel_invited       | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_DUEL=invited CARBON_COMPANION_DUEL=invite
+duel_count         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_DUEL=counting CARBON_COMPANION_DUEL=invite
+duel_fight         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_DUEL=accept CARBON_COMPANION_DUEL=invite
+duel_outside       | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=duel-outside CARBON_COMPANION_DUEL=accept
+duel_won           | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_DUEL=won CARBON_COMPANION_DUEL=yield
+duel_night         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=0 CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_DUEL=accept CARBON_COMPANION_DUEL=invite CARBON_MACRO_VIEW=1
+invite_cards       | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=invite-cards CARBON_DUEL=invited CARBON_COMPANION_DUEL=invite
+war_flags          | CARBON_DEBUG_SPAWN_WORLD=warfield CARBON_DEBUG_SPAWN_TILE=23,13 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=war-flags CARBON_MACRO_VIEW=1
+war_flags_near     | CARBON_DEBUG_SPAWN_WORLD=warfield CARBON_DEBUG_SPAWN_TILE=23,13 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=war-flags
 
 # --- server link banner (CARBON_UI_PREVIEW=reconnecting|offline|signed-out: the banner state only; the session stays connected) ---
 link_reconnecting  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=reconnecting

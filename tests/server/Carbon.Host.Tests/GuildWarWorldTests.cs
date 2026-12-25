@@ -68,6 +68,31 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Last(a[0]).Result.Should().Be(GuildWarResult.Declined);
     }
 
+    [Fact]
+    public async Task AFighterWhoLeavesAsTheWarDeploys_IsNotWaitedFor()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 4).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 4).ConfigureAwait(true);
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        (await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        foreach (ulong connection in a.Concat(b))
+        {
+            (await f.CommandAsync(connection, GuildWarAction.SignUp).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        }
+
+        // Asked when the sign-up closes (struck off, then listed) and once more when deploying: gone before the move.
+        Guid leaver = f.Roster.Members[a[3]].CharacterId;
+        f.Roster.Leaving = (leaver, 3);
+        f.StepSeconds(GuildWarRules.SignUpSeconds);
+        f.War.Matches[0].War.SignUps.Of(0).Should().Contain(leaver, "they left after the list was struck");
+
+        _ = f.Roster.Guilds.Remove(f.Roster.Members[b[0]].GuildId);
+        f.StepSeconds(GuildWarRules.ResultSeconds + 5);
+
+        f.Wars.Should().Be(0, "nobody is on the way, so the ended war does not wait for an arrival");
+    }
+
     [Theory]
     [OnEachProvider]
     public async Task AFifthWar_IsRefused(DatabaseProvider provider)
@@ -390,18 +415,13 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         StatusEffectBuffer burning = f.Field.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>()
             .GetOrAdd(f.Player(b[0]).Entity, static () => new StatusEffectBuffer());
         _ = burning.ApplyOrRefresh(new ActiveStatusEffect(
-            EffectId: 900U,
-            Caster: f.Player(a[0]).Entity,
-            ControlMask: CrowdControlMask.None,
-            MagnitudePerStack: 0.1f,
-            RemainingTicks: 300U,
-            PulseIntervalTicks: 30U,
-            TicksUntilNextPulse: 30U,
-            Stacks: 1,
-            MaxStacks: 1,
-            IsDamage: true,
-            Lethal: true,
-            IsPercentMaxHealth: true));
+            900U,
+            StatusStacking.Stack,
+            1,
+            new StatusEffectValues(
+                1, CrowdControlMask.None, new StatusModifiers(1f, 1f, 1f, 1f, 1f), new StatusPulse(0.1f, 30U, Lethal: true, IsPercentMaxHealth: true), false, default),
+            new StatusOrigin(f.Player(a[0]).Entity, StatusSource.None, 0, 0f),
+            new StatusTimer(300U, 0U, 30U)));
         f.Step(31);
         f.Health(b[0]).Current.Should().BeLessThan(f.Health(b[0]).Max, "the control: it burns while its caster is there");
 

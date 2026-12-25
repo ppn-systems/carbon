@@ -113,52 +113,28 @@ internal sealed class InteractionController(IWorldSession session)
     public void Aim(Vector2 world) => _aim = world;
 
     /// <summary>Acts on <see cref="Current"/>.</summary>
-    /// <param name="openForge">Opens the forge window (the scene owns it).</param>
-    /// <param name="openBountyBoard">Optional callback opening the bounty board modal at <c>(tileX, tileY)</c>.</param>
-    /// <param name="openSkillMaster">Optional callback opening the Skill Master training modal for the target NPC network ID.</param>
-    /// <param name="openLuckyWheel">Optional callback opening the Fortune Teller Lucky Wheel modal for the target NPC network ID.</param>
-    /// <param name="openTower">Optional callback opening the challenge tower window for the target NPC network ID.</param>
-    /// <param name="openQuests">Optional callback opening the quest book beside the target NPC network ID.</param>
-    /// <param name="openFestival">Optional callback opening the festival shop for the target NPC network ID.</param>
-    /// <param name="openRift">Optional callback opening the party rift window for the target NPC network ID.</param>
-    /// <param name="openWaystone">Optional callback opening the waystone window at <c>(tileX, tileY)</c>.</param>
+    /// <param name="windows">Opens the window of a target that has one.</param>
     /// <returns><see langword="true"/> when a request was sent or a window opened.</returns>
-    public bool TryInteract(
-        Func<bool> openForge,
-        Func<int, int, bool>? openBountyBoard = null,
-        Func<ulong, bool>? openSkillMaster = null,
-        Func<ulong, bool>? openLuckyWheel = null,
-        Func<ulong, bool>? openTower = null,
-        Func<ulong, bool>? openQuests = null,
-        Func<ulong, bool>? openFestival = null,
-        Func<ulong, bool>? openRift = null,
-        Func<int, int, bool>? openWaystone = null)
+    public bool TryInteract(IWindowOpener windows)
     {
-        ArgumentNullException.ThrowIfNull(openForge);
+        ArgumentNullException.ThrowIfNull(windows);
         InteractionTarget target = this.Current;
         (_farmRepeat ??= new FarmRepeat(_session)).Begin(in target);
         return target.Kind switch
         {
             InteractionKind.PickUp or InteractionKind.PickUpFull => _session.TryPickupLoot(target.NetworkId),
             InteractionKind.Trade => _session.Trading.TryOpen(target.NetworkId),
-            InteractionKind.SkillMaster => openSkillMaster is not null && openSkillMaster(target.NetworkId),
-            InteractionKind.LuckyWheel => openLuckyWheel is not null && openLuckyWheel(target.NetworkId),
-            InteractionKind.Tower => openTower is not null && openTower(target.NetworkId),
-            InteractionKind.Quest => openQuests is not null && openQuests(target.NetworkId),
-            InteractionKind.Festival => openFestival is not null && openFestival(target.NetworkId),
-            InteractionKind.Rift => openRift is not null && openRift(target.NetworkId),
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
-            InteractionKind.Forge => openForge(),
+            InteractionKind.Forge or InteractionKind.SkillMaster or InteractionKind.LuckyWheel or InteractionKind.Tower
+                or InteractionKind.Quest or InteractionKind.Festival or InteractionKind.Rift or InteractionKind.Waystone
+                or InteractionKind.BountyBoard or InteractionKind.Auction => windows.TryOpen(in target),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
             InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
             InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
-            InteractionKind.Waystone => openWaystone is not null && openWaystone(target.TileX, target.TileY),
             InteractionKind.Shrine => _session.TryPrayAtShrine(target.TileX, target.TileY),
-            InteractionKind.BountyBoard => openBountyBoard is not null && openBountyBoard(target.TileX, target.TileY),
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
             InteractionKind.GuildVault => _session.Social.Vault.TryOpen(),
-            InteractionKind.Auction => _session.Auction.TryOpen(),
             InteractionKind.FarmPlant => _session.TryFarm(FarmActionKind.Plant, target.TileX, target.TileY),
             InteractionKind.FarmWater or InteractionKind.FarmFill => _session.TryFarm(FarmActionKind.Water, target.TileX, target.TileY),
             InteractionKind.FarmHarvest => _session.TryFarm(FarmActionKind.Harvest, target.TileX, target.TileY),
@@ -336,13 +312,8 @@ internal sealed class InteractionController(IWorldSession session)
 
         // A trading blacksmith trades on E (its forge stays on U); a forge artisan who does not trade opens the forge.
         NpcCapabilities caps = _session.GetNpcCapabilities(e.ArchetypeId);
-        // A talk goal wins over the NPC's own service; a quest giver has no other.
-        return (caps & NpcCapabilities.Quest) != 0 || _session.IsQuestGoalNpc(e.ArchetypeId) ? (InteractionKind.Quest, TalkRadius)
-            : (caps & NpcCapabilities.Auction) != 0 ? (InteractionKind.Auction, TalkRadius)
-            : (caps & NpcCapabilities.Tower) != 0 ? (InteractionKind.Tower, TalkRadius)
-            : (caps & NpcCapabilities.Festival) != 0 ? (InteractionKind.Festival, TalkRadius)
-            : (caps & NpcCapabilities.Rift) != 0 ? (InteractionKind.Rift, TalkRadius)
-            : (caps & NpcCapabilities.LuckyWheel) != 0 ? (InteractionKind.LuckyWheel, TalkRadius)
+        InteractionKind window = NpcServices.WindowOf(caps, _session.IsQuestGoalNpc(e.ArchetypeId));
+        return window != InteractionKind.None ? (window, TalkRadius)
             : (caps & NpcCapabilities.SkillMaster) != 0 ? (InteractionKind.SkillMaster, TalkRadius)
             : (caps & NpcCapabilities.Trader) != 0 ? (InteractionKind.Trade, TalkRadius)
             : (caps & NpcCapabilities.ForgeArtisan) != 0 ? (InteractionKind.Forge, ForgeRadius)

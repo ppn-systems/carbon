@@ -35,7 +35,6 @@ using Carbon.Progression.Achievements;
 namespace Carbon.Host.Tests;
 
 /// <summary>Fishing through a real world (ADR-083): cast, wait, bite, reel, every way a cast breaks and every refusal.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class FishingWorldTests
 {
     private const ulong Conn = 71UL;

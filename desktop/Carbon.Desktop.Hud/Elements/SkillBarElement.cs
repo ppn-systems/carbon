@@ -34,6 +34,21 @@ public sealed class SkillBarElement : HudElementView
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
         _skillBar.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, _hoveredSkill, hideBar: _surface.State.IsBuildPaletteShown);
 
+    /// <summary>Gets whether <paramref name="mousePos"/> is on the drawn plate, on a slot or beside one.</summary>
+    public bool IsOverSkillBar(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (!_surface.State.IsVisible || _surface.State.IsBuildPaletteShown || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        Span<ushort> equipped = stackalloc ushort[HudBarLayout.SkillBarSlotCount];
+        int shown = SkillBarWidget.CountVisibleSlots(world, equipped);
+        return shown > 0 && HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, shown).Contains(mousePos);
+    }
+
     /// <summary>Hit-tests screen-space coordinates against the 5-slot active skill bar above vitals.</summary>
     public bool TryHitTestSkill(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
     {
