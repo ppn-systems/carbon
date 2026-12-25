@@ -4,6 +4,7 @@
   "designHeight": 24.0,
   "worldHeight": 40.0,
   "impactMaterial": "slime",
+  "arrival": "gather",
   "deathStyle": "splat",
   "headTopOffset": 24.0,
   "accentColor": "#EAB308",

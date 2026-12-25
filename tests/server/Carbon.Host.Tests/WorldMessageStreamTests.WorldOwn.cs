@@ -95,9 +95,11 @@ public sealed partial class WorldMessageStreamTests
             {
                 _ = creatures.Catalog.TryGetIndex(id, out ushort index);
                 ScaledMonsterStats stats = new MonsterScaling(creatures.Spawning).Compute(0f, false, creatures.Catalog.GetDefinition(index));
-                Entity monster = MonsterFactory.Spawn(
-                    world.Simulation, creatures.Catalog, index, Position(world, hero.Entity) + new Vector2(32f * tiles, 0f), in stats,
-                    creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask, rankOverride: rank);
+                Entity monster = MonsterFactory.Spawn(world.Simulation, creatures.Catalog,
+                    new MonsterBirth(
+                        index, Position(world, hero.Entity) + new Vector2(32f * tiles, 0f), stats, creatures.Spawning.MonsterLayer,
+                        creatures.Spawning.TargetLayerMask)
+                    { Rank = rank });
                 world.Simulation.Entities.SetHealth(monster, new HealthComponent(max * health, max));
                 step(1);
                 return monster;

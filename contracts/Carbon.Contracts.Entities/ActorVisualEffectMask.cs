@@ -46,4 +46,7 @@ public enum ActorVisualEffectMask : ushort
 
     /// <summary>Thrown off their mount by a hit (ADR-105 D4): others draw them on foot.</summary>
     Unsaddled = 1 << 10,
+
+    /// <summary>Born in sight and not yet acting (ADR-134): clients draw its arrival.</summary>
+    Arriving = 1 << 11,
 }

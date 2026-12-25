@@ -10,7 +10,7 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
-/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|boss|petfight|swim|dive|fallen|companion</c>): holds
+/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|boss|arrival|arrival_boss|petfight|swim|dive|fallen|companion</c>): holds
 /// the automatic capture until a monster or another player is on screen, the player swims or dives, or the player lies
 /// fallen in a rift, for at most
 /// <see cref="MaxWaitFrames"/> frames (<see cref="MaxFallWaitFrames"/> for a fall), then logs
@@ -75,6 +75,8 @@ internal sealed class CaptureSubject(string subject)
         {
             "monster" => CountMonstersOnScreen(world, worldToScreen, width, height, bossOnly: false),
             "boss" => CountMonstersOnScreen(world, worldToScreen, width, height, bossOnly: true),
+            "arrival" => CountArrivalsOnScreen(world, worldToScreen, width, height, bossOnly: false),
+            "arrival_boss" => CountArrivalsOnScreen(world, worldToScreen, width, height, bossOnly: true),
             "petfight" => CountPetFightsOnScreen(world, worldToScreen, width, height),
             "companion" => CountPlayersOnScreen(world, worldToScreen, width, height),
             "swim" => water.SwimState == SwimState.Swimming ? 1 : 0,
@@ -89,7 +91,8 @@ internal sealed class CaptureSubject(string subject)
             return false;
         }
 
-        if (framed != 0 || frame >= (_subject == "fallen" ? MaxFallWaitFrames : MaxWaitFrames))
+        bool longWait = _subject is "fallen" or "arrival_boss";
+        if (framed != 0 || frame >= (longWait ? MaxFallWaitFrames : MaxWaitFrames))
         {
             _reported = true;
             if (framed > 0)
@@ -100,7 +103,7 @@ internal sealed class CaptureSubject(string subject)
             {
                 this.Failure = framed == 0
                     ? $"{_subject} after {frame} frames (player {water.SwimState})"
-                    : $"unknown subject '{_subject}' (use monster, boss, petfight, swim, dive, fallen or companion)";
+                    : $"unknown subject '{_subject}' (use monster, boss, arrival, arrival_boss, petfight, swim, dive, fallen or companion)";
             }
 
             return false;
@@ -166,6 +169,24 @@ internal sealed class CaptureSubject(string subject)
             Vector2 screen = worldToScreen(world[i].Position);
             if (screen.X >= width * SideMargin && screen.X <= width * (1f - SideMargin) &&
                 screen.Y >= height * TopMargin && screen.Y <= height * (1f - BottomMargin))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    // A newcomer is taken where it is born, also above the middle of the screen: the boss of an arena stands there.
+    private static int CountArrivalsOnScreen(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, int width, int height, bool bossOnly)
+    {
+        int count = 0;
+        for (int i = 0; i < world.Count; i++)
+        {
+            Vector2 screen = worldToScreen(world[i].Position);
+            if (world[i].Kind == EntityKind.Monster && (!bossOnly || world[i].Rank == MonsterRank.Boss) &&
+                world[i].VisualEffects.HasFlag(ActorVisualEffectMask.Arriving) &&
+                screen.X >= 0f && screen.X <= width && screen.Y >= -height && screen.Y <= height)
             {
                 count++;
             }
