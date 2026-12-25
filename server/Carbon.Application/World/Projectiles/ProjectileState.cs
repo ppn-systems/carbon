@@ -21,4 +21,5 @@ internal readonly record struct ProjectileState(
     byte ProcLevel = 1,
     bool IsWeaponShot = false,
     uint BoutId = 0U,
-    Carbon.Progression.Characters.DamageKind DamageKind = Carbon.Progression.Characters.DamageKind.Physical);
+    Carbon.Progression.Characters.DamageKind DamageKind = Carbon.Progression.Characters.DamageKind.Physical,
+    Combat.MonsterBlow? Blow = null);

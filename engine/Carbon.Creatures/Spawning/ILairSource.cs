@@ -13,7 +13,10 @@ public interface ILairSource
     /// <summary>Gets the width of a terrain chunk in world units (a fight in the boss's chunk keeps it in the world).</summary>
     float ChunkSize { get; }
 
-    /// <summary>Finds the lair of a cell, if it has one. Called once per cell; the result is cached by the caller.</summary>
+    /// <summary>
+    /// Finds the lair of a cell, if it has one. Called when a scan first reaches the cell and again before each rise, so a
+    /// source whose ground can be built on answers with the place that is free now.
+    /// </summary>
     /// <param name="cellX">Lair cell X.</param>
     /// <param name="cellY">Lair cell Y.</param>
     /// <param name="anchor">The lair's anchor in world units.</param>

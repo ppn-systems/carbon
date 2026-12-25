@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -87,7 +88,8 @@ internal sealed class ShrineService
             return failure.Status;
         }
 
-        if (_isRiding(state) || !_simulation.Entities.HasHealth(state.Entity))
+        // No praying in a duel, from the countdown on: its end puts the effects back, and the blessing would be lost.
+        if (state.Bout is DuelFighter || _isRiding(state) || !_simulation.Entities.HasHealth(state.Entity))
         {
             return OpStatus.Forbidden;
         }
@@ -164,6 +166,7 @@ internal sealed class ShrineService
 
     private bool IsBroken(PlayerState state, in ShrinePrayer prayer) =>
         state.IsDead ||
+        state.Bout is DuelFighter || // an accepted duel ends the prayer; the shrine stays unused
         !_simulation.Entities.HasTransform(state.Entity) ||
         !_simulation.Entities.HasHealth(state.Entity) ||
         _simulation.Entities.GetHealth(state.Entity).Current < prayer.Health ||

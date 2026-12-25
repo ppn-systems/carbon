@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -160,7 +161,6 @@ public sealed class SharedAddressLiveTests
                 WorldSeed = 1337UL,
                 TileSize = 32f,
                 Frequency = 0.0008f,
-                TickRate = 30,
                 WebSocketPort = 0,
                 TcpPort = host.Port,
                 UdpPort = FreeUdpPort(),
@@ -174,13 +174,13 @@ public sealed class SharedAddressLiveTests
                 WorldSeed = options.WorldSeed,
                 TileSize = options.TileSize,
                 Frequency = options.Frequency,
-                TickRate = options.TickRate,
+                TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(host._database)),
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(config),
                 Creatures = creatures,
                 // Moves with the ticks, from 12:30: no world event falls into an hour of them.
-                Time = new TickClock(ManualClock.DefaultStart, options.TickRate, () => host._world?.CurrentTick ?? 0UL, Live.LiveServer.ClockTicks),
+                Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => host._world?.CurrentTick ?? 0UL, Live.LiveServer.ClockTicks),
             });
             await host._world.InitializeFromStoreAsync().ConfigureAwait(true);
             host._app = Startup.Build(options, host._auth, host._world, transports, NullLogger.Instance, GameConfigStore.Load(config));
