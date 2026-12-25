@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -38,7 +39,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private const float NightWashAlpha = 0.22f;
     private const int WashSegments = 48;
 
-    private static readonly ColorRgba s_mapBackground = new(14, 20, 30, 255);
+    private static readonly ColorRgba s_mapBackground = MapColors.Plate;
     private static readonly ColorRgba s_nightWash = new(34, 52, 110, 255);
 
     private readonly MinimapTerrainCache _cache = new();

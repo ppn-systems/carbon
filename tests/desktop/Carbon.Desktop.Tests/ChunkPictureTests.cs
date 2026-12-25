@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Hud.Minimap.Land;
+using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;
 
@@ -11,14 +12,22 @@ namespace Carbon.Desktop.Tests;
 public sealed class ChunkPictureTests
 {
     [Fact]
-    public void Compose_EveryNeighbourExplored_KeepsEveryPixel()
+    public void Compose_EveryNeighbourExplored_TouchesNoTile()
     {
         byte[] ground = new byte[ChunkPicture.PixelByteCount];
         new Random(7).NextBytes(ground);
         byte[] picture = new byte[ChunkPicture.PixelByteCount];
 
-        ChunkPicture.Compose(new ChunkGround(ground, new byte[ChunkPicture.PixelByteCount / 4], 3, -2, ExploredNeighbours.All), picture);
+        ChunkPicture.Compose(new ChunkGround(ground, Bare(), 3, -2, ExploredNeighbours.All), picture);
 
         picture.Should().Equal(ground);
+    }
+
+    // A beach shows no signs, so what is left is the fog's work alone.
+    private static byte[] Bare()
+    {
+        byte[] biomes = new byte[ChunkPicture.PixelByteCount / 4];
+        Array.Fill(biomes, (byte)BiomeKind.BeachSand);
+        return biomes;
     }
 }

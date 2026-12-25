@@ -114,13 +114,12 @@ internal sealed class WorldMapModalWidget : IDisposable
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         UiWindowFrame.Draw(spriteBatch, skin, in layout.Window, UiButton.Resolve(in layout.CloseButton, mouse, pointerDown));
         WorldMapToolbar.DrawSkin(spriteBatch, skin, in layout, state, mouse, pointerDown);
-        _terrain.DrawSkin(spriteBatch, skin, in layout, in view);
+        _terrain.DrawSkin(spriteBatch, skin, in layout, in view, now);
         spriteBatch.End();
 
         batch.Begin(screenProj);
         UiWindowFrame.DrawCloseGlyph(batch, in layout.Window);
         WorldMapToolbar.DrawGlyphs(batch, in layout);
-        WorldMapTerrainPainter.DrawGeometry(batch, chunks, in layout, in view);
         _markers.Draw(batch, world, chunks, pins, way, state, in view, in plot, this.Pings, this.Party);
         WorldMapMarkerPainter.DrawGhost(batch, state, in plot, mouse);
         batch.DrawRectangle(in layout.MapViewport, UiPalette.Hairline, 1f);
