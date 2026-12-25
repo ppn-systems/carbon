@@ -18,7 +18,7 @@ internal sealed class ShoreEdges
 
     // A shore has at most this many bands on one side, and an edge this many blocks of columns.
     private const int Layers = 4;
-    private const int Blocks = (GroundEdge.Columns / EdgeStrip.Block) + 3;
+    private const int Blocks = (GroundEdge.Columns / BandReach.Block) + 3;
     private const int Reaches = 2 * Layers * Blocks;
 
     private readonly List<ShoreEdgeRecord> _records = new();

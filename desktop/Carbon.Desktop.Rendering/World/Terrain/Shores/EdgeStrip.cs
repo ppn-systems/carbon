@@ -13,17 +13,12 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 /// </summary>
 internal static class EdgeStrip
 {
-    /// <summary>The columns between two readings of a swinging reach.</summary>
-    public const int Block = 8;
-
-    // How many columns to each side the far end of a cut's band is held against.
-    private const int Smooth = 4;
-
-    private const float Diagonal = 1.41421356f;
+    // Two art pixels, the highest step a pair of columns may leave.
+    private const float Riser = (2f * ArtPixels.Size) + 0.01f;
 
     /// <summary>
     /// Paints <paramref name="strip"/> along <paramref name="edge"/>, whose line is <paramref name="line"/>. A swinging
-    /// reach worked out for one cell is kept in <paramref name="reaches"/> for the next (zeroed, one per <see cref="Block"/> columns).
+    /// reach worked out for one cell is kept in <paramref name="reaches"/> for the next (zeroed, one per <see cref="BandReach.Block"/> columns).
     /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static void Paint(ChunkMeshBuilder builder, in CellRect cell, in GroundEdge edge, ReadOnlySpan<sbyte> line, in Strip strip, Span<byte> reaches = default)
@@ -50,6 +45,14 @@ internal static class EdgeStrip
         int first = Math.Max(ArtPixels.At(start), firstColumn);
         int last = Math.Min((int)MathF.Ceiling(end / ArtPixels.Size), firstColumn + line.Length);
 
+        // Along a cut every column has its own rectangle, so two are drawn as one wherever that keeps the steps small.
+        bool slanted = edge.IsDiagonal && strip.Kind == StripKind.Band;
+        Span<int> raw = slanted ? stackalloc int[GroundEdge.Columns + (2 * BandReach.Smooth) + 2] : default;
+        if (slanted)
+        {
+            BandReach.ReadFarEnds(in edge, line, first, last, in strip, reaches, raw);
+        }
+
         float runStart = 0f;
         float runEnd = 0f;
         float runNear = 0f;
@@ -66,9 +69,28 @@ internal static class EdgeStrip
                 (s0, s1, outside) = (MathF.Max(s0, edge.From), MathF.Min(s1, edge.To), 0f);
             }
 
-            if (s1 <= s0 || !Cover(in edge, line, column, centre, outside, in strip, reaches, out float p0, out float p1))
+            ReadOnlySpan<int> held = slanted ? raw[(column - first)..] : default;
+            if (s1 <= s0 || !Cover(in edge, line, column, centre, outside, held, in strip, reaches, out float p0, out float p1))
             {
                 continue;
+            }
+
+            if (slanted && (column & 1) == 0 && column + 2 < last && outside <= 0f &&
+                Cover(in edge, line, column + 2, centre + (2f * ArtPixels.Size), outside, raw[(column + 2 - first)..], in strip,
+                    reaches, out float n0, out float n1) &&
+                MathF.Abs(n0 - p0) <= Riser && MathF.Abs(n1 - p1) <= Riser)
+            {
+                s1 = MathF.Min((column + 2) * ArtPixels.Size, high);
+                s1 = strip.Caps ? s1 : MathF.Min(s1, edge.To);
+
+                // From the slanted edge the pair takes the end that reaches further, so no slit is left along it.
+                if (strip.FromEdge)
+                {
+                    float next = edge.PerpAt(centre + ArtPixels.Size);
+                    (p0, p1) = edge.Inland > 0 ? (p0, MathF.Max(p1, next)) : (MathF.Min(p0, next), p1);
+                }
+
+                column++;
             }
 
             p0 = MathF.Max(p0, near);
@@ -107,8 +129,8 @@ internal static class EdgeStrip
     // The span across the edge that one column covers, in world units, lowest first. Every strip runs towards the land
     // (a band into the water: from the water towards the line); nothing where it would run the other way.
     private static bool Cover(
-        in GroundEdge edge, ReadOnlySpan<sbyte> lines, int column, float centre, float outside, in Strip strip,
-        Span<byte> reaches, out float low, out float high)
+        in GroundEdge edge, ReadOnlySpan<sbyte> lines, int column, float centre, float outside, ReadOnlySpan<int> held,
+        in Strip strip, Span<byte> reaches, out float low, out float high)
     {
         float exact = edge.PerpAt(centre);
         float step = edge.Inland * ArtPixels.Size;
@@ -136,14 +158,16 @@ internal static class EdgeStrip
                 break;
             case StripKind.Band:
             default:
-                if (outside > 0f && ReachAt(in edge, column, outside, in strip, reaches) <= 0f)
+                if (outside > 0f && BandReach.At(in edge, column, outside, in strip, reaches) <= 0f)
                 {
                     (low, high) = (0f, 0f);
                     return false;
                 }
 
                 // The far end follows the drawn line, wherever the near one is.
-                float end = edge.Across(centre, FarEnd(in edge, lines, column, outside, in strip, reaches));
+                float end = edge.Across(centre, held.IsEmpty
+                    ? BandReach.FarEnd(in edge, line, column, outside, in strip, reaches)
+                    : BandReach.Held(held));
                 if (strip.FromEdge)
                 {
                     at = exact;
@@ -158,74 +182,9 @@ internal static class EdgeStrip
         return edge.Inland * (to - from) > 0f;
     }
 
-    // Where a band ends, in art pixels into the land from the edge. A straight one moves in steps of two, which costs
-    // half the rectangles; a cut one is held so that it never steps further than that past its own slant.
-    private static int FarEnd(
-        in GroundEdge edge, ReadOnlySpan<sbyte> lines, int column, float outside, in Strip strip, Span<byte> reaches)
-    {
-        if (!edge.IsDiagonal)
-        {
-            float deep = lines[column - edge.FirstColumn] + (strip.Sign * ReachAt(in edge, column, outside, in strip, reaches));
-            return strip.Least == strip.Most ? (int)MathF.Round(deep) : 2 * (int)MathF.Round(deep * 0.5f);
-        }
-
-        int held = int.MaxValue;
-        for (int k = -Smooth; k <= Smooth; k++)
-        {
-            int near = Math.Clamp(column + k - edge.FirstColumn, 0, lines.Length - 1);
-            float reach = ReachAt(in edge, column + k, outside, in strip, reaches) * Diagonal;
-            held = Math.Min(held, (int)MathF.Round(lines[near] + (strip.Sign * reach)) + Math.Abs(k));
-        }
-
-        return held;
-    }
-
     // Past the end of the edge a flood or a spit rounds off too.
     private static float Rounded(int depth, float outside) =>
         outside < depth ? MathF.Round(MathF.Sqrt((depth * depth) - (outside * outside))) : 0f;
-
-    // Past the end of the edge a band rounds off: it reaches as far as a circle about the end does.
-    private static float ReachAt(in GroundEdge edge, int column, float outside, in Strip strip, Span<byte> reaches)
-    {
-        float reach = strip.Least + strip.Beyond;
-        if (strip.Least != strip.Most)
-        {
-            // The swing is slow: it is read every eight columns and runs straight between.
-            int block = column & ~(Block - 1);
-            float t = (column - block) / (float)Block;
-            float here = Swing(in edge, block, in strip, reaches);
-            reach = here + ((Swing(in edge, block + Block, in strip, reaches) - here) * t) + strip.Beyond;
-        }
-
-        if (outside <= 0f)
-        {
-            return reach;
-        }
-
-        return outside < reach ? MathF.Sqrt((reach * reach) - (outside * outside)) : 0f;
-    }
-
-    // One reading per block, whichever cell or neighbour asks.
-    private static int Swing(in GroundEdge edge, int block, in Strip strip, Span<byte> reaches)
-    {
-        int slot = (block - (edge.FirstColumn & ~(Block - 1))) / Block;
-        bool kept = (uint)slot < (uint)reaches.Length;
-        if (kept && reaches[slot] != 0)
-        {
-            return reaches[slot] - 1;
-        }
-
-        // Carried on past the ends, so the next tile's edge reads the same.
-        float slope = (edge.PerpTo - edge.PerpFrom) / (edge.To - edge.From);
-        int perp = ArtPixels.At(edge.PerpFrom + (slope * (((block + 0.5f) * ArtPixels.Size) - edge.From)));
-        int reach = ShoreLine.Reach(edge.Upright ? perp : block, edge.Upright ? block : perp, strip.Least, strip.Most, strip.Salt);
-        if (kept)
-        {
-            reaches[slot] = (byte)(reach + 1);
-        }
-
-        return reach;
-    }
 
     private static void Emit(
         ChunkMeshBuilder builder, in GroundEdge edge, in Strip strip, float s0, float s1, float p0, float p1)
