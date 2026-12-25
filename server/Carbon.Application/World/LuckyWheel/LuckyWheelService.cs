@@ -36,7 +36,7 @@ namespace Carbon.Application.World.LuckyWheel;
 internal sealed class LuckyWheelService
 {
     private readonly ConcurrentQueue<PendingLuckyWheelSpin> _luckyWheelSpins = new();
-    private readonly ConcurrentDictionary<ulong, int> _pendingLuckyWheelByConnection = new();
+    private readonly WaitingRequests _waiting = new();
     private ulong _luckyWheelSpinNonce;
 
     private readonly Lock _gate;
@@ -81,10 +81,8 @@ internal sealed class LuckyWheelService
     /// <summary>Queues a spin for the next tick.</summary>
     public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount)
     {
-        int pending = _pendingLuckyWheelByConnection.AddOrUpdate(connectionId, 1, static (_, count) => count + 1);
-        if (pending > WorldCommandQueue.MaxPendingPerConnection)
+        if (!_waiting.TryTake(connectionId))
         {
-            this.ReleaseLuckyWheelSlot(connectionId);
             return ValueTask.FromResult(LuckyWheelSpinReceipt.Refused(OpStatus.RateLimited, LuckyWheelError.InvalidRequest));
         }
 
@@ -103,7 +101,7 @@ internal sealed class LuckyWheelService
 
         for (int i = 0; i < budget && _luckyWheelSpins.TryDequeue(out PendingLuckyWheelSpin? pending); i++)
         {
-            this.ReleaseLuckyWheelSlot(pending.ConnectionId);
+            _waiting.Release(pending.ConnectionId);
             try
             {
                 LuckyWheelSpinReceipt receipt = this.ExecuteLuckyWheelSpinLocked(pending.ConnectionId, pending.NpcNetworkId, pending.SpinCount);
@@ -120,7 +118,7 @@ internal sealed class LuckyWheelService
     {
         while (_luckyWheelSpins.TryDequeue(out PendingLuckyWheelSpin? pending))
         {
-            this.ReleaseLuckyWheelSlot(pending.ConnectionId);
+            _waiting.Release(pending.ConnectionId);
             _ = pending.Completion.TrySetResult(LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.InvalidRequest));
         }
     }
@@ -226,24 +224,6 @@ internal sealed class LuckyWheelService
         LuckyWheelRefusal.WalletCapReached => LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.WalletCapReached),
         LuckyWheelRefusal.None or _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "A spin that is not refused has no refusal receipt."),
     };
-
-    private void ReleaseLuckyWheelSlot(ulong connectionId)
-    {
-        while (_pendingLuckyWheelByConnection.TryGetValue(connectionId, out int current))
-        {
-            if (current <= 1)
-            {
-                if (_pendingLuckyWheelByConnection.TryRemove(new KeyValuePair<ulong, int>(connectionId, current)))
-                {
-                    return;
-                }
-            }
-            else if (_pendingLuckyWheelByConnection.TryUpdate(connectionId, current - 1, current))
-            {
-                return;
-            }
-        }
-    }
 
     private sealed class PendingLuckyWheelSpin(ulong connectionId, ulong npcNetworkId, byte spinCount)
     {
