@@ -173,6 +173,40 @@ public sealed class MonsterRankAndBossTests
     }
 
     [Fact]
+    public void LandBossLairSource_WideActivationRing_PlacesNoLairNearerThanItsNearestDistance()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
+        BossLairConfig crimson = CreatureTestData.LoadSpawning().LandBossLairs[0];
+        BossLairConfig wide = new()
+        {
+            Monster = crimson.Monster,
+            Biomes = crimson.Biomes,
+            LairChance = 1f,
+            ActivationRadius = 20_000f,
+            RespawnTicks = crimson.RespawnTicks,
+            IdleDespawnTicks = crimson.IdleDespawnTicks,
+            CombatGraceTicks = crimson.CombatGraceTicks
+        };
+        float nearest = LandBossLairSource.NearestLairDistance(wide);
+        LandBossLairSource source = new(world, wide);
+
+        List<float> distances = [];
+        for (int cy = -4; cy <= 3; cy++)
+        {
+            for (int cx = -4; cx <= 3; cx++)
+            {
+                if (source.TryGetLair(cx, cy, out Vector2 anchor))
+                {
+                    distances.Add(Vector2.Distance(anchor, world.SpawnWorldPosition));
+                }
+            }
+        }
+
+        nearest.Should().Be(28_000f, "a lair lies 1.4 activation radii out once that passes 1,800");
+        distances.Should().NotBeEmpty().And.OnlyContain(distance => distance >= nearest);
+    }
+
+    [Fact]
     public void AttackSystem_MultiProjectileFanPublishesAllShotsAndUtilityEvent()
     {
         AttackProfile[] profiles =

@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Enchanting;
@@ -60,6 +61,30 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
         }
 
         return rows;
+    }
+
+    /// <summary>Flags a tier whose +10 or full enchant takes hours outside the owner's targets.</summary>
+    public static void Check(IReadOnlyList<UpgradeCostRow> upgrades, List<Violation> violations)
+    {
+        foreach (UpgradeCostRow row in upgrades)
+        {
+            (double min, double max) = row.Tier switch
+            {
+                <= 2 => (10d, 20d),
+                <= 4 => (40d, 80d),
+                _ => (120d, double.MaxValue),
+            };
+            if (row.ForgeHours < min || row.ForgeHours > max)
+            {
+                violations.Add(new Violation(Severity.Critical, "forge-grind", Invariant($"tier {row.Tier}"), Invariant($"+0 → +10 {row.Weapon} takes {row.ForgeHours:0.0} h of kill gold ({row.IncomePerHour:N0} g/h), target {min:0}–{(max == double.MaxValue ? "∞" : max.ToString("0", CultureInfo.InvariantCulture))} h")));
+            }
+
+            double minEnchant = row.Tier == 1 ? 17d : 20d;
+            if (row.EnchantHours < minEnchant || row.EnchantHours > 40d)
+            {
+                violations.Add(new Violation(Severity.Critical, "enchant-grind", Invariant($"tier {row.Tier}"), Invariant($"a full {row.EnchantLines}-line enchant takes {row.EnchantHours:0.0} h of kill gold, target {minEnchant:0}–40 h")));
+            }
+        }
     }
 
     private (double Gold, double Attempts, double Catalysts, double Destroys) Forge(ItemCatalogEntry weapon, int tier)
@@ -216,29 +241,6 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
     private uint Ingot(EnhancementStep step) => step.MaterialSpan[0].ItemId;
 
     private double Price(uint itemId) => content.Economy.Items.TryGet(itemId, out ItemCatalogEntry? item) ? item.BasePrice : 0d;
-}
 
-/// <summary>Cost of +10 and a full enchant on a tier's weapon.</summary>
-/// <param name="Tier">Tier.</param>
-/// <param name="Weapon">Kit weapon code.</param>
-/// <param name="IncomePerHour">Expected kill gold per hour over the tier's reference band (the owner targets' income).</param>
-/// <param name="ForgeGold">Expected gold (fees, materials, scrolls, replacements) to +10.</param>
-/// <param name="ForgeAttempts">Expected attempts.</param>
-/// <param name="Catalysts">Expected catalysts (boss materials).</param>
-/// <param name="Destroys">Expected destroyed items.</param>
-/// <param name="ForgeHours">Hours of income.</param>
-/// <param name="EnchantLines">Line cap.</param>
-/// <param name="EnchantGold">Expected gold to fill the lines.</param>
-/// <param name="EnchantHours">Hours of income.</param>
-internal sealed record UpgradeCostRow(
-    int Tier,
-    string Weapon,
-    double IncomePerHour,
-    double ForgeGold,
-    double ForgeAttempts,
-    double Catalysts,
-    double Destroys,
-    double ForgeHours,
-    int EnchantLines,
-    double EnchantGold,
-    double EnchantHours);
+    private static string Invariant(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
+}
