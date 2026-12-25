@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -113,59 +114,12 @@ public sealed class VectorArtCatalogTests
         string[] allCvgFiles = Directory.GetFiles(artRoot, "*.cvg.json", SearchOption.AllDirectories);
         allCvgFiles.Should().NotBeEmpty();
 
-        Span<Vector2> pts = stackalloc Vector2[12];
         foreach (string file in allCvgFiles)
         {
-            if (string.Equals(Path.GetFileName(file), "catalog.cvg.json", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
             using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(file));
-            if (!doc.RootElement.TryGetProperty("shapes", out JsonElement shapes))
+            foreach (JsonElement polygon in Polygons(doc.RootElement))
             {
-                continue;
-            }
-
-            foreach (JsonElement shape in shapes.EnumerateArray())
-            {
-                if (!shape.TryGetProperty("kind", out JsonElement kindEl) ||
-                    !string.Equals(kindEl.GetString(), "polygon", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                JsonElement ptsEl = shape.GetProperty("points");
-                int count = ptsEl.GetArrayLength();
-                count.Should().BeInRange(3, 12, $"polygon in {Path.GetFileName(file)} must have 3..12 vertices");
-
-                for (int i = 0; i < count; i++)
-                {
-                    pts[i] = new Vector2(ptsEl[i][0].GetSingle(), ptsEl[i][1].GetSingle());
-                }
-
-                int sign = 0;
-                for (int i = 0; i < count; i++)
-                {
-                    Vector2 a = pts[i];
-                    Vector2 b = pts[(i + 1) % count];
-                    Vector2 c = pts[(i + 2) % count];
-                    float cross = ((b.X - a.X) * (c.Y - b.Y)) - ((b.Y - a.Y) * (c.X - b.X));
-                    if (MathF.Abs(cross) > 1e-4f)
-                    {
-                        int s = cross > 0f ? 1 : -1;
-                        if (sign == 0)
-                        {
-                            sign = s;
-                        }
-                        else
-                        {
-                            sign.Should().Be(s, $"polygon in {Path.GetFileName(file)} must be convex");
-                        }
-                    }
-                }
-
-                sign.Should().NotBe(0, $"polygon in {Path.GetFileName(file)} must be non-degenerate");
+                ShouldBeConvex(polygon, Path.GetFileName(file));
             }
         }
 
@@ -214,5 +168,53 @@ public sealed class VectorArtCatalogTests
             anims.TryGetProperty(parts[1], out JsonElement clip).Should().BeTrue($"{parts[0]} must define {parts[1]}");
             clip.GetProperty("tracks").GetArrayLength().Should().BeGreaterThanOrEqualTo(4);
         }
+    }
+
+    // Every polygon of a file, wherever it sits: views, clips, open shapes, stages, remnants and decals.
+    private static IEnumerable<JsonElement> Polygons(JsonElement node)
+    {
+        if (node.ValueKind == JsonValueKind.Array)
+        {
+            return node.EnumerateArray().SelectMany(Polygons);
+        }
+
+        if (node.ValueKind != JsonValueKind.Object)
+        {
+            return [];
+        }
+
+        bool isPolygon = node.TryGetProperty("kind", out JsonElement kind)
+            && kind.ValueKind == JsonValueKind.String
+            && string.Equals(kind.GetString(), "polygon", StringComparison.OrdinalIgnoreCase);
+        return isPolygon ? [node] : node.EnumerateObject().SelectMany(property => Polygons(property.Value));
+    }
+
+    private static void ShouldBeConvex(JsonElement polygon, string file)
+    {
+        Vector2[] points = [.. polygon.GetProperty("points").EnumerateArray().Select(p => new Vector2(p[0].GetSingle(), p[1].GetSingle()))];
+        points.Length.Should().BeInRange(3, 12, $"polygon in {file} must have 3..12 vertices");
+
+        int sign = 0;
+        for (int i = 0; i < points.Length; i++)
+        {
+            Vector2 a = points[i];
+            Vector2 b = points[(i + 1) % points.Length];
+            Vector2 c = points[(i + 2) % points.Length];
+            float cross = ((b.X - a.X) * (c.Y - b.Y)) - ((b.Y - a.Y) * (c.X - b.X));
+            if (MathF.Abs(cross) > 1e-4f)
+            {
+                int s = cross > 0f ? 1 : -1;
+                if (sign == 0)
+                {
+                    sign = s;
+                }
+                else
+                {
+                    sign.Should().Be(s, $"polygon in {file} must be convex: {polygon.GetProperty("points").GetRawText()}");
+                }
+            }
+        }
+
+        sign.Should().NotBe(0, $"polygon in {file} must be non-degenerate");
     }
 }
