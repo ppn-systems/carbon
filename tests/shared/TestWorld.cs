@@ -33,6 +33,9 @@ internal static class TestWorld
     /// <summary>The ticks in a second of every world a test builds.</summary>
     public const int TickRate = 30;
 
+    /// <summary>The time one tick of such a world takes.</summary>
+    public static readonly TimeSpan TickStep = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / TickRate);
+
     /// <summary>
     /// The overworld of the shipped catalog at 30 Hz, with the shipped rules, stores that keep nothing and no log.
     /// A test changes what it cares about with a <c>with</c> expression. No economy and no optional store means that
@@ -53,7 +56,7 @@ internal static class TestWorld
             ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
             CharacterStore = Substitute.For<ICharacterStore>(),
             OutboundSink = outbound,
-            Time = TimeProvider.System,
+            Time = new ManualClock(),
             NeedsConfig = needs,
             FoodCatalog = new FoodCatalog([], needs.FoodMax),
             Economy = null,

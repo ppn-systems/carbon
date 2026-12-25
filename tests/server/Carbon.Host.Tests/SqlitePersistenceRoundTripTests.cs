@@ -13,6 +13,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
@@ -87,7 +88,7 @@ public sealed class SqlitePersistenceRoundTripTests
         unauthorizedLookup.Should().BeNull();
 
         byte[] payload = [1, 2, 3, 4, 42];
-        ChunkDeltaRecord delta = new(3, -2, 7U, 12, payload, DateTimeOffset.UtcNow);
+        ChunkDeltaRecord delta = new(3, -2, 7U, 12, payload, ManualClock.DefaultStart);
         await chunks.SaveBatchAsync([delta]).ConfigureAwait(true);
 
         IReadOnlyList<ChunkDeltaRecord> loaded = await chunks.LoadAllAsync().ConfigureAwait(true);
@@ -96,7 +97,7 @@ public sealed class SqlitePersistenceRoundTripTests
         // RBAC role, ban flag, and token revocation (ADR-065).
         IRememberTokenStore tokens = database.RememberTokens;
         Bytes32 tokenHash = new([.. new byte[32]]);
-        await tokens.InsertAsync(new RememberTokenRecord(tokenHash, registered.AccountId, DateTimeOffset.UtcNow.AddDays(7)), 5).ConfigureAwait(true);
+        await tokens.InsertAsync(new RememberTokenRecord(tokenHash, registered.AccountId, ManualClock.DefaultStart.AddDays(7)), 5).ConfigureAwait(true);
 
         (await accounts.SetRoleAsync(registered.AccountId, "gm").ConfigureAwait(true)).Should().BeTrue();
         (await accounts.SetBannedAsync(registered.AccountId, true).ConfigureAwait(true)).Should().BeTrue();
@@ -120,11 +121,11 @@ public sealed class SqlitePersistenceRoundTripTests
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;
         Guid accountId = Guid.NewGuid();
-        (await accounts.TryCreateAsync(new AccountRecord(accountId, "owner", "OWNER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+        (await accounts.TryCreateAsync(new AccountRecord(accountId, "owner", "OWNER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
             .Should().BeTrue();
 
-        CharacterRecord first = new(Guid.NewGuid(), accountId, "Alice", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
-        CharacterRecord collision = new(Guid.NewGuid(), accountId, "alice", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+        CharacterRecord first = new(Guid.NewGuid(), accountId, "Alice", 1, default, 0f, 0f, 100f, 100f, 0, [], ManualClock.DefaultStart);
+        CharacterRecord collision = new(Guid.NewGuid(), accountId, "alice", 1, default, 0f, 0f, 100f, 100f, 0, [], ManualClock.DefaultStart);
 
         (await characters.TryCreateAsync(first).ConfigureAwait(true)).Should().BeTrue();
         (await characters.TryCreateAsync(collision).ConfigureAwait(true)).Should().BeFalse();

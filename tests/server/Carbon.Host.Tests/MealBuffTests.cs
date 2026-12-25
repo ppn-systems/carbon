@@ -21,9 +21,9 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -199,7 +199,7 @@ public sealed class MealBuffTests
                 100f,
                 0,
                 InventoryBinaryCodec.Serialize(bag),
-                DateTimeOffset.UtcNow,
+                ManualClock.DefaultStart,
                 NeedsFood: 20f,
                 StatusEffects: statuses)).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();

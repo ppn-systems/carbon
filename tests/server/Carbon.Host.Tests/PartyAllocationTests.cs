@@ -80,7 +80,10 @@ public sealed class PartyAllocationTests
     {
         PartyFixture.FakeNotices notices = new();
         QuietSink sink = new();
-        PartyParts parties = new(new PartyRules(), sink, notices, static _ => "skyhaven", time: new SteppingTime());
+        // Every read is ten seconds after the last, so no ping is over the limit.
+        ManualClock time = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
+        time.Reading = () => time.Advance(TimeSpan.FromSeconds(10));
+        PartyParts parties = new(new PartyRules(), sink, notices, static _ => "skyhaven", time: time);
         for (ulong connection = 1UL; connection <= 5UL; connection++)
         {
             string name = connection.ToString(CultureInfo.InvariantCulture);
@@ -103,14 +106,6 @@ public sealed class PartyAllocationTests
         sink.Pings.Should().BeGreaterThanOrEqualTo(100, "every ping passed the limit and was relayed");
         recipients.Should().HaveCount(5);
         window.Bytes.Should().Be(0, $"{window}");
-    }
-
-    /// <summary>Every read is ten seconds after the last, so no ping is over the limit.</summary>
-    private sealed class SteppingTime : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now = _now.AddSeconds(10);
     }
 
     private sealed class QuietSink : IPartyOutboundSink

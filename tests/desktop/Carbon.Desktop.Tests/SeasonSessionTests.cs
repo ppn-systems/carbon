@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -15,23 +16,23 @@ public sealed class SeasonSessionTests
     [Fact]
     public void Firework_IsShownWithItsAge_ThenGoes()
     {
-        Clock clock = new();
+        ManualClock clock = new();
         FireworkShow show = new(clock);
         FireworkView[] shown = new FireworkView[24];
 
         show.Add(new Vector2(3f, 4f), 2);
-        clock.Advance(1.0);
+        clock.Advance(TimeSpan.FromSeconds(1.0));
 
         show.Copy(shown).Should().Be(1);
         shown[0].Should().Be(new FireworkView(new Vector2(3f, 4f), 2, 1f));
-        clock.Advance(2.0);
+        clock.Advance(TimeSpan.FromSeconds(2.0));
         show.Copy(shown).Should().Be(0);
     }
 
     [Fact]
     public void Fireworks_BeyondTheCapacity_ReplaceTheOldest_AndClearForgetsThem()
     {
-        FireworkShow show = new(new Clock());
+        FireworkShow show = new(new ManualClock());
         FireworkView[] shown = new FireworkView[24];
         for (int i = 0; i < 30; i++)
         {
@@ -41,16 +42,5 @@ public sealed class SeasonSessionTests
         show.Copy(shown).Should().Be(24);
         show.Clear();
         show.Copy(shown).Should().Be(0);
-    }
-
-    private sealed class Clock : TimeProvider
-    {
-        private long _ticks;
-
-        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-        public override long GetTimestamp() => _ticks;
-
-        public void Advance(double seconds) => _ticks += (long)(seconds * TimeSpan.TicksPerSecond);
     }
 }

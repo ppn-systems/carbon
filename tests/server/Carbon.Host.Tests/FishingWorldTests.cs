@@ -486,7 +486,7 @@ public sealed class FishingWorldTests
                 MaxHealth: 100f,
                 SelectedHotbarSlot: 0,
                 InventoryBlob: InventoryBinaryCodec.Serialize(bag),
-                UpdatedAtUtc: DateTimeOffset.UtcNow,
+                UpdatedAtUtc: ManualClock.DefaultStart,
                 Flags: CharacterTraits.StarterLoadoutGranted);
             EnterWorldOutcome entered = this.World.TryEnterWorld(connection, hero);
             entered.Status.Should().Be(OpStatus.Ok);
