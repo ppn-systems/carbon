@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud;
@@ -171,6 +172,23 @@ public sealed class QuietFrameAllocationTests
         Type entities = typeof(ReplicatedWorld).GetProperty(nameof(ReplicatedWorld.RemoteEntities))!.PropertyType;
 
         entities.GetMethod(nameof(IEnumerable.GetEnumerator), Type.EmptyTypes)!.ReturnType.IsValueType.Should().BeTrue();
+    }
+
+    [Fact]
+    public void VoyageDriver_ABoatSailingItsCourse_DoesNotReadThePlanAgainEveryFrame()
+    {
+        IWorldSession session = Substitute.For<IWorldSession>();
+        session.IsReady.Returns(true);
+        VoyageCaptureDriver rest = new(session, "rest:1,0");
+        VoyageCaptureDriver turn = new(session, "turn");
+        rest.Update(40);
+        turn.Update(40);
+
+        // Both ask the session the same, so what one costs above the other is its own.
+        long resting = Quietest(() => _ = rest.Steer(Vector2.Zero));
+        long turning = Quietest(() => _ = turn.Steer(Vector2.Zero));
+
+        resting.Should().BeLessThanOrEqualTo(turning);
     }
 
     // The least a call of several windows costs: a send that went asynchronous does not count.
