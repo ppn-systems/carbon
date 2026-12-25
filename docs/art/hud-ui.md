@@ -46,6 +46,16 @@ One contract for every in-world window (`HudModalKind`), held by `WindowKeyboard
 
 A window adds its controls in its `CollectFocus`, from the same rectangles it draws and hit-tests. While a control has the focus, windows take the pointer to be at its centre, so hover looks and item cards follow the keyboard until the pointer moves. The audio sliders take their value from where they are clicked, so Tab skips them. The Mods page of the pause menu is a picker of two lists and moves its own focus, as the menu lists do ([menu-ui.md](menu-ui.md), rule 6).
 
+### The chat line
+
+The line has a caret (`ChatDraft`); it has no selection and no clipboard. Other text fields have no caret to move: they take Backspace only.
+
+1. **Left** and **Right** move by one letter, its marks included; **Ctrl** with them moves by words between spaces. **Home** and **End** go to the ends.
+2. Typing, **Backspace** and **Delete** work at the caret. A held key repeats as Backspace does. The length limit counts the whole line.
+3. A line put into the field leaves the caret at its end: history, opening with `/`, a refused line.
+4. **Tab** completes what fits the line up to the caret: it replaces the whole word the caret is in, keeps the rest, adds no second space and puts the caret after the word and its space. A completion that would not fit changes nothing.
+5. The caret is one art pixel wide, as tall as the letters, in the box's ember. It blinks, and stands lit while keys are pressed; with Reduce Motion it does not blink. A line longer than the box shows the part that holds the caret.
+
 ## Key bindings
 
 Every key is one table, `KeyBindings`: the input controller polls it, the Controls page edits it, and hints, keycaps and slot corners name keys from it.
@@ -72,6 +82,15 @@ The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate
 No text is cut in silence: the chat input stops at the message's limit and counts the last 20 letters, and a name beside a state or a count is shortened with dots before it reaches it.
 
 `ReduceMotion` leaves fades only, `ReduceFlashes` weakens the phase flash and the hurt wash, and the Low preset draws no motes and no portrait motion.
+
+## Invitations and the duel banner
+
+The two things another player can put on the screen, on `HudPlate`:
+
+1. **Invitation card** (`InvitationStack`): trade, duel and party share one card, 232 x 44, above the minimap, which moves down for it. At most three, in the order they came. It holds the glyph of what is asked, who asks, a two-word line, a bar of the time left and round accept and decline buttons. One's own request has only the take-back button. A name that does not fit ends in dots and is whole on hover. The stack alone knows the places: drawing and clicking both ask it.
+2. **Duel banner**: 520 x 52 at the top centre, in the stack of the top cards. The own side is left. The two health bars fill from the outer ends, so a loss opens at the middle, between the fighters, with the pale remainder of the vitals following it. The clock stands between them, the flag that gives up at the own end. Countdown numbers and the start word strike in large type under it. The ending is one word and the other's name on a plate under the banner, gold motes for a victory only; the way back to the ring stands on its own plate, bone text with the number in ember. An achievement earned in a duel waits until the banner has gone.
+
+Pictures are in [docs/screenshots/two-who-agreed](../screenshots/two-who-agreed/).
 
 ## Making windows
 

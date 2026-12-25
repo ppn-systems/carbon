@@ -5,6 +5,7 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 ## 1. Pipeline & State Machine
 
 - `AiBehaviorSystem` (`Carbon.AI`): `Idle/Patrol → Chase → Attack → Flee → ReturnHome` (leash + 12.5% HP/s regen while walking home, full heal on arrival). A chase that makes no progress for 160 ticks gives up and walks home; only a walk home that itself stalls for 120 ticks teleports.
+- A newcomer somebody can see is born into `Arriving` ([ADR-134](adr/ADR-134-a-monster-arrives.md)): it stands, faces its target and starts no attack for 0.6 s (a boss 2 s, `MonsterArrival`), then takes up the state it was born for. A blow or a call for help gives it its target without cutting the time short.
 - One class per state (`Carbon.AI/States`); what the body lets the mind do is `IAiBody`, which `CreatureAiBody` implements for creatures.
 - The brain decides where, the attack system decides when: a chaser enters `Attack` with the target in reach and sight and leaves it beyond 1.18 × the attack range or out of sight. A wind-up that is under way holds it in `Attack` (`IAiBody.IsWindingUp`, read from `AttackStateComponent`).
 - `MonsterBrainSystem` (`Carbon.Creatures`): Owns positioning and attack selection while in `Attack`.
@@ -39,4 +40,4 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 - **Knockback**: a hit moves a monster at the full speed of the weapon or skill for 5 ticks; elite, champion and mythic monsters at half; bosses and rooted monsters not at all, nor a monster winding up or making a leap, which lands where it announced. Walls stop it, and a water creature stays in its water.
 - **Walls**: monster melee, cone, circle and leap damage needs the line of sight a player's strike needs. It is taken from the monster, or from the targeted point for a ground circle (from the monster when it cannot see that point, or the point is inside a wall). A water creature sees through its own water.
 - **Enrage**: a boss at or below 45% health is faster while chasing as well as while attacking.
-- **Constraints**: Bit-identical determinism (no `System.Random` or trig), zero steady-state allocations (`stackalloc` + reused buffers), ~4.6 ms/tick for 500 monsters + 50 players, simulation-only (`AiState` not replicated). Verified by `tests/engine/Carbon.Creatures.Tests/MonsterTacticsTests.cs`.
+- **Constraints**: Bit-identical determinism (no `System.Random` or trig), zero steady-state allocations (`stackalloc` + reused buffers), ~4.6 ms/tick for 500 monsters + 50 players, simulation-only (of `AiState` only `Arriving` reaches clients, as a visual effect bit). Verified by `tests/engine/Carbon.Creatures.Tests/MonsterTacticsTests.cs`.

@@ -67,7 +67,8 @@ public sealed class AiBehaviorSystem : ISimulationSystem
             new ChaseState(targets, sight, new ChaseSteering(paths, new CrowdSeparation(separationLayerMask)), locomotion, flee),
             new AttackState(targets, sight, flee),
             new FleeState(locomotion),
-            new ReturnHomeState(sight, paths, locomotion));
+            new ReturnHomeState(sight, paths, locomotion),
+            new ArrivingState());
     }
 
     /// <inheritdoc/>

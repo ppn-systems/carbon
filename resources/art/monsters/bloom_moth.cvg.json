@@ -4,6 +4,8 @@
   "designHeight": 31.0,
   "worldHeight": 30.0,
   "impactMaterial": "chitin",
+  "arrival": "leap",
+  "flies": true,
   "deathStyle": "dissolve",
   "headTopOffset": 30.0,
   "accentColor": "#F472B6",

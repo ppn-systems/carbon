@@ -160,6 +160,23 @@ internal sealed class RemoteEntitySession : SessionFeature
         }
     }
 
+    /// <summary>Holds every arrival to the frames of a capture: each call is <paramref name="step"/> seconds of it.</summary>
+    public void HoldArrivals(float step)
+    {
+        lock (_world.Gate)
+        {
+            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
+            {
+                RemoteEntityState rs = kvp.Value;
+                if (float.IsFinite(rs.ArrivalSeconds))
+                {
+                    rs.HeldArrivalSeconds = rs.HeldArrivalSeconds < 0f ? 0f : rs.HeldArrivalSeconds + step;
+                    rs.ArrivalSeconds = rs.HeldArrivalSeconds;
+                }
+            }
+        }
+    }
+
     /// <summary>Advances remote entities under the world lock and marks the views stale when any is shown.</summary>
     public void AdvanceLocked(float fdt)
     {
@@ -169,6 +186,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         {
             RemoteEntityState rs = kvp.Value;
             rs.SpawnAgeSeconds += fdt;
+            rs.ArrivalSeconds += fdt;
             if (_avatar.IsReady)
             {
                 rs.Gaze?.Advance(fdt, rs.Position, rs.Velocity, _avatar.PositionLocked);
@@ -176,7 +194,8 @@ internal sealed class RemoteEntitySession : SessionFeature
 
             if (rs.AttackAnimTimer > 0f)
             {
-                rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);
+                rs.AttackAnimTimer = rs.Run.Advance(
+                    rs.ActiveActionKind, rs.AttackAnimTimer, rs.AttackAnimDuration, fdt, ActorGait.IsDrawnWalking(rs.Velocity));
                 if (rs.AttackAnimTimer <= 0f)
                 {
                     rs.ActiveActionKind = ActionAnimationKind.None;
@@ -298,7 +317,7 @@ internal sealed class RemoteEntitySession : SessionFeature
 
         lock (_world.Gate)
         {
-            EntitySnapshotApplier.ApplySpawn(state, _clock.Time, _world.RemoteEntities);
+            EntitySnapshotApplier.ApplySpawn(state, _clock.Time, _world.RemoteEntities, _avatar.Position);
             _remoteViewsDirty = true;
         }
     }
@@ -443,6 +462,7 @@ internal sealed class RemoteEntitySession : SessionFeature
             }
 
             actor.StartSwing(kind, _action.Clock);
+            actor.ActItemId = pkt.ItemId;
             _remoteViewsDirty = true;
         }
     }
@@ -679,7 +699,9 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.ArmorFx,
             s.VisualEffects,
             s.Power,
-            s.ImpactDistance);
+            s.ImpactDistance,
+            s.ArrivalSeconds,
+            s.ActItemId);
     }
 
     /// <summary>

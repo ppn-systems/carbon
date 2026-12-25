@@ -379,6 +379,12 @@ internal sealed class OutboundTickBuffer
             sink.SendTraderStock(trader.ConnectionId, in snapshot);
         }
 
+        for (int i = 0; i < batch.ActionRefusals.Count; i++)
+        {
+            OutboundActionRefusal refusal = batch.ActionRefusals[i];
+            sink.SendActionRefused(refusal.ConnectionId, refusal.RequestOpCode, refusal.Status);
+        }
+
         for (int i = 0; i < batch.PlayerDeaths.Count; i++)
         {
             OutboundPlayerDeath outbound = batch.PlayerDeaths[i];

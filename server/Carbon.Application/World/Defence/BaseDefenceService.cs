@@ -62,7 +62,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
     private readonly FurnaceService _furnaces;
-    private readonly FarmingService _farming;
+    private readonly BuiltPlots? _plots;
     private readonly CharacterProgressionService _progressionService;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly EconomyService _commerce;
@@ -96,7 +96,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         ConstructionService construction,
         DefenceGrounds defence,
         FurnaceService furnaces,
-        FarmingService farming,
+        BuiltPlots? plots,
         CharacterProgressionService progressionService,
         WorldPersistenceFlusher flusher,
         EconomyService commerce,
@@ -123,7 +123,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         _construction = construction;
         _defence = defence;
         _furnaces = furnaces;
-        _farming = farming;
+        _plots = plots;
         _progressionService = progressionService;
         _flusher = flusher;
         _commerce = commerce;
@@ -412,15 +412,11 @@ internal sealed class BaseDefenceService : IBaseDefenders
             MonsterDefinition definition = _creatureCatalog.GetDefinition(index);
             ScaledMonsterStats stats = _creatures.Spawner.Scaling.ComputeAtLevel(battle.Level, 0, isNight: false, definition);
             Vector2 at = this.PickWaveSpawnLocked(battle, ref random);
-            Entity monster = MonsterFactory.Spawn(
-                _simulation,
-                _creatureCatalog,
-                index,
-                at,
-                in stats,
-                _monsterLayer,
-                _playerLayer,
-                rankOverride: isElite ? MonsterRank.Elite : MonsterRank.Normal);
+            MonsterBirth birth = new(index, at, stats, _monsterLayer, _playerLayer)
+            {
+                Rank = isElite ? MonsterRank.Elite : MonsterRank.Normal,
+            };
+            Entity monster = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
 
             // ADR-096 D2: they walk on the post, fight who stands in the way, and never give up or run.
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(monster);
@@ -554,7 +550,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         }
         else
         {
-            _farming.DropBrokenPlotLocked(anchorX, anchorY);
+            _plots?.DropBroken(anchorX, anchorY);
         }
 
         return restored;

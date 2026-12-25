@@ -4,6 +4,7 @@
   "designHeight": 38.0,
   "worldHeight": 41.0,
   "impactMaterial": "spectral",
+  "arrival": "gather",
   "deathStyle": "dissolve",
   "headTopOffset": 36.0,
   "accentColor": "#A855F7",

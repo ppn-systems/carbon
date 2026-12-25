@@ -4,6 +4,7 @@
   "designHeight": 33.0,
   "worldHeight": 39.0,
   "impactMaterial": "bone",
+  "arrival": "rise",
   "deathStyle": "dissolve",
   "headTopOffset": 34.0,
   "accentColor": "#34D399",

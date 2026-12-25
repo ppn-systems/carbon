@@ -179,6 +179,32 @@ public sealed class GeometryBatch : IDisposable
     }
 
     /// <summary>
+    /// Starts a group of shapes that <see cref="EndVeil"/> may cut and darken. The group is kept in one draw call as long as
+    /// it has no more than <paramref name="vertices"/> vertices; no draw call is added when they still fit.
+    /// </summary>
+    /// <param name="vertices">Room the group may need.</param>
+    /// <returns>The mark to hand to <see cref="EndVeil"/>.</returns>
+    public int BeginVeil(int vertices = 4096)
+    {
+        this.EnsureActive();
+        this.EnsureCapacity(vertices, vertices * 2);
+        return _shapes.NextVertex;
+    }
+
+    /// <summary>
+    /// Cuts what was drawn since <paramref name="mark"/> to the heights between <paramref name="top"/> and
+    /// <paramref name="bottom"/>, and takes its colours <paramref name="mix"/> of the way to <paramref name="colour"/>.
+    /// Vertices beyond a cut move onto it, so nothing is clipped exactly and nothing is added.
+    /// </summary>
+    /// <param name="mark">What <see cref="BeginVeil"/> returned.</param>
+    /// <param name="top">Nothing is drawn above this height (screen space: smaller is higher).</param>
+    /// <param name="bottom">Nothing is drawn below this height.</param>
+    /// <param name="colour">The colour of the veil.</param>
+    /// <param name="mix">How far the colours go to it, 0 to 1.</param>
+    public void EndVeil(int mark, float top, float bottom, ColorRgba colour, float mix) =>
+        _shapes.Veil(mark, top, bottom, colour.PackedValue, mix);
+
+    /// <summary>
     /// Draws a solid filled triangle.
     /// </summary>
     /// <param name="p0">First vertex coordinate.</param>

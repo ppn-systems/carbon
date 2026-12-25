@@ -23,5 +23,8 @@ public enum AiState : byte
     ReturnHome = 4,
 
     /// <summary>Running away from the current target at low health (see <see cref="AiTacticsComponent.FleeHealthFraction"/>).</summary>
-    Flee = 5
+    Flee = 5,
+
+    /// <summary>Just born in sight (ADR-134): stands, takes note of who strikes or calls it and starts no attack.</summary>
+    Arriving = 6
 }

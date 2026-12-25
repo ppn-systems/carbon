@@ -4,6 +4,7 @@
   "designHeight": 33.0,
   "worldHeight": 33.2,
   "impactMaterial": "flesh",
+  "arrival": "leap",
   "secondary": {
     "cape": {
       "stiffness": 140,

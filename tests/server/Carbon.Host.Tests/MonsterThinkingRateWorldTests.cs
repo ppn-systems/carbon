@@ -23,7 +23,6 @@ using Conn = Carbon.Host.Tests.DefenceWorldFixture;
 namespace Carbon.Host.Tests;
 
 /// <summary>ADR-112 in a real world: which actors may think less often, and who counts as near.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class MonsterThinkingRateWorldTests
 {
     // The view radius is 24 tiles and ADR-112 D1 adds 8.
@@ -165,9 +164,11 @@ public sealed class MonsterThinkingRateWorldTests
     {
         MonsterDefinition definition = s_creatures.Catalog.GetDefinition(0);
         ScaledMonsterStats stats = new MonsterScaling(s_creatures.Spawning).Compute(0f, false, definition);
-        Entity monster = MonsterFactory.Spawn(
-            f.World.Simulation, s_creatures.Catalog, 0, f.World.DefaultSpawnWorldPosition + fromSpawn, in stats,
-            s_creatures.Spawning.MonsterLayer, s_creatures.Spawning.TargetLayerMask, rankOverride: rank);
+        Entity monster = MonsterFactory.Spawn(f.World.Simulation, s_creatures.Catalog,
+            new MonsterBirth(
+                0, f.World.DefaultSpawnWorldPosition + fromSpawn, stats, s_creatures.Spawning.MonsterLayer,
+                s_creatures.Spawning.TargetLayerMask)
+            { Rank = rank });
         f.Step(1);
         return monster;
     }

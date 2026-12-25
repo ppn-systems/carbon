@@ -397,6 +397,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _needsStatuses = new NeedsStatusEffects(_simulation, () => _statusEffects.Catalog);
         _monsterHits = new MonsterHitStatuses(_statusEffects, _creatureCatalog, _entropy);
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, savedStatuses, _time, characterWrites);
+        _owed = new Persistence.OwedCharacters(dependencies.FarmPlots is null ? null : farmBook, _persistence, _players, _flusher);
         Hosting.Late<Quests.QuestService> questLog = new();
         Hosting.Late<Persistence.WorldSaveService> saves = new();
         _changes = new Persistence.CharacterChanges(_persistence, _codex, questLog);
@@ -634,7 +635,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _changes.MarkDirty,
             _power.Grant,
-            (pos, drop, owner) => this.SpawnOwnedRewardLocked(pos, in drop, owner),
+            (pos, drop, owner) => _groundLoot.SpawnReward(pos, in drop, owner.SourceCharacter.Id, owner.Session.PlayerNetworkId),
             _logger,
             _commands,
             _chat,
@@ -652,8 +653,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _creatures.Spawner.ViewHalfExtent = _replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
 
         // ADR-111: the features that are classes of their own.
-        _fastTravel = new FastTravel.FastTravelService(
-            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _logger);
         _luckyWheel = new LuckyWheel.LuckyWheelService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _tables, _entropy, _outbound, _outboundSink,
             _clock, _changes, _bagLocks, _updates);
@@ -682,15 +681,56 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishing, _vehicles);
 
         _revival = new Death.PlayerRevival(_simulation, _chunkWorld, this.WorldKind, _survival, _changes);
-        _farming = new Farming.FarmingService(
-            dependencies, _gate, _players, _simulation, _chunkWorld, _construction, farmBook, _commands, _tables, _codex, _entropy,
-            _outbound, _time, _logger, _fishing, _defence, _weatherRules, _treasureLedger, _flusher, _persistence, this.WorldId,
-            this.WorldKind, this.TileSize, _clock, this.TickRate, _changes, _bagLocks, _vehicles, _chat, saves, _area.AppendTileRecipients, _playerDeeds);
+        // Farming (ADR-103): a world without fields has no parts of it, and still answers a build.
+        Farming.OwnerNotices ownerNotices = new(_players, _chat);
+        Farming.NoFarmland noFarmland = new(ownerNotices);
+        if (this.WorldKind == WorldKind.Overworld && dependencies.Farming is { } farmRules && dependencies.FarmingOdds is { } farmOdds)
+        {
+            Farming.FieldClimate climate = new(farmRules, _weatherRules, _entropy, _time);
+            Farming.SprinklerCoverage sprinklers = new(_chunkWorld, _construction, _defence, farmRules);
+            Farming.PlotNews plotNews = new(climate, _outbound, _area.AppendTileRecipients);
+            Farming.PlotFootings footings = new(_chunkWorld, farmBook, sprinklers, _defence, climate, plotNews);
+            Farming.PlotShelter shelter = new(_chunkWorld, farmBook, sprinklers, climate, plotNews);
+            Farming.BuiltPlots builtPlots = new(farmBook, sprinklers, footings, shelter);
+            Farming.HandBag handBag = new(_outbound, _changes);
+            Farming.HarvestSavePace? pace = dependencies.FarmPlots is null ? null : new(_gate, _treasureLedger, saves, _clock, this.TickRate, _logger);
+            Farming.PlotReaping reaping = new(
+                climate, new Farming.HarvestRoll(farmOdds, _entropy, _clock), _tables, _codex, _playerDeeds, _construction);
+            Farming.PlotWork work = new(
+                _construction, new Farming.PlotTending(climate), reaping, new Farming.WorkedPlot(farmBook, plotNews, handBag, _persistence, pace));
+            Farming.FarmHand hand = new(
+                _gate,
+                new Farming.HandReach(_players, _simulation, _bagLocks, _vehicles, _construction, this.TileSize),
+                new Farming.HeldItems(_tables),
+                new Farming.FieldPlots(_chunkWorld, builtPlots, farmBook),
+                work,
+                new Farming.WateringCanFill(farmRules, _fishing, _tables, handBag));
+            _fields = new Farming.FarmFields(
+                hand,
+                builtPlots,
+                shelter,
+                new(_gate, _players, _simulation, farmBook, climate, plotNews, this.TileSize),
+                new(dependencies.FarmPlots, _chunkWorld, farmBook, sprinklers, footings, builtPlots, climate),
+                pace,
+                new(_chunkWorld, footings, farmBook, climate));
+            _construction.PlotGate = new Farming.PlotPermission(
+                farmRules, _chunkWorld, farmBook, sprinklers, ownerNotices, noFarmland).Check;
+            _construction.FootprintChanged = builtPlots.Follow;
+        }
+        else
+        {
+            _construction.PlotGate = (ownerId, _, _, _) => noFarmland.Refuse(ownerId);
+        }
+
         HeldCharacterSettlement settlement = _settlement = new(
             _players, _simulation, _persistence, characterWrites, _outbound, _groundLoot, _tables,
             s => _changes.MarkDirty(s, inventoryChanged: true), _clock,
-            _farming.SaveHarvestBeforeHoldLockedAsync,
+            _fields?.Pace is { } harvests ? harvests.SaveBeforeHoldAsync : static _ => Task.CompletedTask,
             saves);
+        _travel = new FastTravel.TravelRules(_persistence, _clock, this.TickRate, _traits.IsWar);
+        _fastTravel = new FastTravel.FastTravelService(
+            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _travel,
+            recall => _settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), _outbound, _logger);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, _tables, _npcReach.IsNearAuctioneer,
             this.IsPerishableFoodLocked, s => _changes.MarkDirty(s, inventoryChanged: true), _bagLocks.IsBagLocked, _clock);
@@ -727,7 +767,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         };
         _baseDefence = new Defence.BaseDefenceService(
             _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaces,
-            _farming, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
+            _fields?.Built, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds)
         {
             Doors = _shutdownDoors,
@@ -748,11 +788,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             riftLedger, _partyShare, _traits.IsRift, this.TileSize, this.TickRate, _arenas, _clock, _changes, _bagLocks, _revival, _aggro, _chat, _riftPayouts,
             new Rift.RiftItemRewards(_tables, _outbound, _changes, _bagLocks), _playerDeeds);
         _warfield = new War.WarfieldService(
-            _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _tradeTable, _guildVault,
-            _persistence, _clock, _playerDeeds, _baseDefence, () => this.Notices, _protection)
-        {
-            Doors = _shutdownDoors,
-        };
+            _gate,
+            new War.WarGround(_players, _simulation, _statusEffects, _protection, _outbound, new War.WarTicks(_clock, this.TickRate), this.TileSize),
+            _playerDeeds, _time, _logger, () => this.Notices, _shutdownDoors);
+        _warReadiness = new War.WarReadiness(_gate, _players, _tradeTable, _guildVault, _persistence, _baseDefence);
         Pets.LivingMonsters livingMonsters = new(_simulation);
         Pets.PetBag petBag = new(_bagLocks, _outbound);
         _petStable = new Pets.PetStable(_gate, _players, creatureContent.Pets, petBag, _changes);
@@ -796,7 +835,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, _clock, _combat, _warfield, _survival, _mounts);
 
         _claims = new Combat.KillClaims(_worldBoss, _treasure);
-        _spoils = new Combat.KillSpoils(_groundLoot, _treasure, _seasons);
+        _spoils = new Combat.KillSpoils(_treasure, _seasons);
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, _playerDeeds, _changes,
@@ -832,7 +871,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Admin.WorldAdminEnvironmentService(this.TickRate, _environment, _players, _outbound, _clock));
 
         _enchanting = new Enchanting.EnchantingService(
-            _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock);
+            _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock, _bagLocks);
         _sockets = new Sockets.SocketService(
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, _changes, _clock, _playerDeeds, _chat);
         _wallets = new Commerce.PlayerWalletService(
@@ -880,7 +919,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, _deaths, _clock, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
 
         _saves = new Persistence.WorldSaveService(
-            _gate, _players, _traderSales, _treasureLedger, _persistence, _flusher, _worldBounties, _codexSaver, _towerBests, _rift, _farming, _clock, _time,
+            _gate, _players, _traderSales, _treasureLedger, _persistence, _flusher, _worldBounties, _codexSaver, _towerBests, _rift, _owed, _clock, _time,
             _warfield,
             _logger);
         saves.Set(_saves);
@@ -1224,7 +1263,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal async Task InitializeFromStoreAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct)
     {
         IReadOnlyList<TraderStockRecord> sales = await _traderSales.ReadAsync(ct).ConfigureAwait(false);
-        IReadOnlyList<FarmPlotRecord> plots = await _farming.ReadFarmPlotsAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<FarmPlotRecord> plots = _fields is null ? [] : await _fields.Import.ReadAsync(this.WorldId, ct).ConfigureAwait(false);
         lock (_gate)
         {
             _traderSales.ImportLocked(sales);
@@ -1284,7 +1323,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _population.PopulateAround(originSpawn);
 
             // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
-            _farming.ImportFarmPlotsLocked(plots, _baseDefence.CancelSavedDefenceLocked());
+            List<(int X, int Y)> rebuilt = _baseDefence.CancelSavedDefenceLocked();
+            _fields?.Import.Import(plots, rebuilt);
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
@@ -1292,7 +1332,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _doors.CloseAutoOpenedLocked();
 
             // Last: who is watered takes the plots, the sprinklers built again and the rights, which the host loaded before this.
-            _farming.RestoreSprinklersLocked();
+            _fields?.Import.RestoreSprinklers();
         }
     }
 
@@ -1531,7 +1571,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _persistence.DiscardPending(characterId);
         if (snapshot is not null)
         {
-            _farming.OweUnsavedPlotsLocked(snapshot, exchanged);
+            _owed.OweUnsaved(snapshot, exchanged);
         }
     }
 
@@ -2131,9 +2171,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _survival.WakeLocked(state);
         _cooldowns.Keep(_cooldownLedger, state.SourceCharacter.Id, state.Entity, this.TickRate, _time.GetUtcNow());
         _persistence.SnapshotOnLeave(state);
-        _farming.ReplaceOwedLocked(state.SourceCharacter);
+        _owed.Replace(state.SourceCharacter);
         // After the snapshot: it must hold the values from before the war (ADR-097).
-        this.War?.RemoveLocked(state);
+        this.War?.Fighters.RemoveLocked(state);
         _treasure.LeaveTreasureLocked(state.SourceCharacter.Id);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _codexSaver.OnPlayerRemovedLocked(state);
@@ -2167,7 +2207,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             // A vault commit in flight (ADR-085) holds this world's record; the player moves on once it is known. So does
             // a world that still has to save them with their plots.
-            if (_persistence.IsHeld(state.SourceCharacter.Id) || _persistence.IsOwedElsewhere(state.SourceCharacter.Id))
+            if (_travel.IsRecordHeld(state))
             {
                 snapshot = null;
                 leaveX = 0f;
@@ -2246,12 +2286,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         // Before the first await: a save that fails must leave the record to be retried with the plots.
         lock (_gate)
         {
-            _farming.HoldTransferLocked(transferredRecord);
+            _owed.HoldTransfer(transferredRecord);
         }
 
         await _treasure.FlushTreasureAsync(ct).ConfigureAwait(false);
         await _rift.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
-        await _farming.SaveTransferredCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
+        await _saves.SaveTransferredAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
         await _codexSaver.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
     }
@@ -2342,7 +2382,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _playerTrade.FailPendingCommands();
         _duels.FailPendingCommands();
-        this.War?.FailPendingCommands();
+        this.War?.Inbox.FailPendingCommands();
         lock (_gate)
         {
             // No more ticks: end duels so the final flush saves restored players, and let the lingering leave.
@@ -2509,7 +2549,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             if (overrides.UseFarmField)
             {
-                _farming.PlantDebugFarmLocked(spawnX, spawnY);
+                _fields?.Debug.Plant(spawnX, spawnY);
             }
 
             if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))

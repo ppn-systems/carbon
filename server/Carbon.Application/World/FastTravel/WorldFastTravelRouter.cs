@@ -66,16 +66,22 @@ internal sealed class WorldFastTravelRouter
     }
 
     /// <summary>Executes a post-tick home recall triggered by a consumable scroll.</summary>
-    public Task ExecuteHomeRecallAsync(ulong connectionId) =>
+    public Task<WorldTransferOutcome> ExecuteHomeRecallAsync(ulong connectionId) =>
         this.ExecuteHomeRecallCoreAsync(connectionId, WorldTransferPurpose.Recall).AsTask();
 
     // A journey asked for by packet starts at a waystone the player stands at; only the recall scroll works from anywhere.
     private ValueTask<WorldTransferOutcome> ExecuteHomeFromWaystoneAsync(ulong connectionId, int portalTileX, int portalTileY)
     {
         AuthoritativeWorld source = _resolveForConnection(connectionId);
-        return source.TryValidateStructureAccess(connectionId, portalTileX, portalTileY, StructureKind.Waystone, out ulong ownerId)
+        if (!source.TryValidateStructureAccess(connectionId, portalTileX, portalTileY, StructureKind.Waystone, out ulong ownerId))
+        {
+            return ValueTask.FromResult(WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange));
+        }
+
+        OpStatus allowed = source.CheckTravel(connectionId, WorldTransferPurpose.Waystone);
+        return allowed == OpStatus.Ok
             ? this.ExecuteHomeRecallCoreAsync(connectionId, WorldTransferPurpose.Waystone)
-            : ValueTask.FromResult(WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange));
+            : ValueTask.FromResult(WorldTransferOutcome.Failed(allowed));
     }
 
     /// <summary>Renames the waystone used, or only lists its destinations (ADR-126 D6, D8).</summary>
@@ -117,9 +123,10 @@ internal sealed class WorldFastTravelRouter
             return WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange);
         }
 
-        if (source.IsTravelBarred(connectionId))
+        OpStatus allowed = source.CheckTravel(connectionId, WorldTransferPurpose.Waystone);
+        if (allowed != OpStatus.Ok)
         {
-            return WorldTransferOutcome.Failed(OpStatus.Forbidden);
+            return WorldTransferOutcome.Failed(allowed);
         }
 
         AuthoritativeWorld hub = _getDefaultWorld();

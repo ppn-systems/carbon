@@ -34,6 +34,7 @@ Findings
 * ``id-mismatch``     catalog string ``id`` differs from the data's name for the same key (art drawn for the wrong
                       thing, or a stale name).
 * ``unread-field``    a catalog entry field whose DTO property is never read outside ``CvgJsonModels.cs``.
+* ``no-arrival``      a monster rig whose ``arrival`` is missing or not one of the four ways (the client refuses it).
 """
 
 from __future__ import annotations
@@ -104,6 +105,27 @@ def find_text(sources: dict[str, str], needle: str) -> str:
         if needle in text:
             return rel
     return ""
+
+
+ARRIVALS = ("rise", "leap", "gather", "burn")
+
+
+def arrival_findings(root: str) -> list[tuple[str, str, str, str, str]]:
+    """Every monster rig of the catalogue names one of the four ways to arrive (ADR-134)."""
+    art = os.path.join(root, "resources", "art")
+    with open(os.path.join(art, "catalog.cvg.json"), encoding="utf-8") as fh:
+        entries = json.load(fh)["monsters"]
+    rows = []
+    for entry in entries:
+        path = os.path.join(art, entry["file"])
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            way = json.load(fh).get("arrival")
+        if way not in ARRIVALS:
+            rows.append(("no-arrival", "monsters", entry.get("id", entry["file"]), f"resources/art/{entry['file']}",
+                         f"arrival {way!r} is not one of {', '.join(ARRIVALS)}"))
+    return rows
 
 
 def main() -> int:
@@ -258,13 +280,15 @@ def main() -> int:
                              f"loaded from all {len(entries)} entries, never read"
                              + ("; entry is also passed whole to a method (verify)" if whole else "")))
 
+    rows.extend(arrival_findings(root))
+
     if args.tsv:
         print("kind\tsection\titem\twhere\tevidence")
         for r in rows:
             print("\t".join(r))
         return 0
     print("# Vector art audit\n")
-    for kind in ("orphan-file", "missing-file", "dead-entry", "no-art", "id-mismatch", "unread-field"):
+    for kind in ("orphan-file", "missing-file", "dead-entry", "no-art", "id-mismatch", "unread-field", "no-arrival"):
         sel = [r for r in rows if r[0] == kind]
         print(f"## {kind} — {len(sel)}\n")
         if sel:

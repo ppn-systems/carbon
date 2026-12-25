@@ -100,9 +100,10 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         WorldDirectory directory, AuthoritativeWorld wild, CreatureContent creatures, ScriptStage stage, CharacterRecord faller)
     {
         ScaledMonsterStats stats = new MonsterScaling(creatures.Spawning).Compute(0f, false, creatures.Catalog.GetDefinition(0));
-        _ = MonsterFactory.Spawn(
-            wild.Simulation, creatures.Catalog, 0, ScriptStage.Position(wild, Faller) + new Vector2(16f, 0f), in stats,
-            creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask);
+        _ = MonsterFactory.Spawn(wild.Simulation, creatures.Catalog,
+            new MonsterBirth(
+                0, ScriptStage.Position(wild, Faller) + new Vector2(16f, 0f), stats, creatures.Spawning.MonsterLayer,
+                creatures.Spawning.TargetLayerMask));
         stage.Step(3 * TestWorld.TickRate);
         text.Note("leave", directory.LeaveWorld(Faller));
         _services.Flush();

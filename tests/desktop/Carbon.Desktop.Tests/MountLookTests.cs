@@ -140,18 +140,9 @@ public sealed class MountLookTests
         float time = 10f;
 
         // Warm up: the trackers make their entries, standing and moving.
-        for (int frame = 0; frame < 240; frame++)
-        {
-            Ride(stage, geometry, mounts, frame, time += 1f / 60f);
-        }
+        AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 240, frame => Ride(stage, geometry, mounts, frame, time += 1f / 60f));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int frame = 0; frame < 600; frame++)
-        {
-            Ride(stage, geometry, mounts, frame, time += 1f / 60f);
-        }
-
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+        window.Bytes.Should().Be(0, window.ToString());
     }
 
     [Fact]

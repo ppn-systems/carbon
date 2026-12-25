@@ -22,6 +22,33 @@ public sealed class StatusEffectServiceTests
     private const ushort Stunned = 4;
 
     [Fact]
+    public void GiveBack_EffectsThatChangeTheLook_MarksTheBody()
+    {
+        StatusRig rig = new(entropyLabel: 1UL);
+        _ = rig.Service.Apply(rig.Player, "burning", StatusSource.None);
+        ActiveStatusEffect[] held = rig.Buffer.ActiveEffects.ToArray();
+        rig.Service.Clear(rig.Player);
+        rig.Simulation.ClearAllDirtyFlags();
+
+        rig.Service.GiveBack(rig.Player, held);
+
+        rig.Simulation.GetDirtyFlags(rig.Player).HasFlag(EntityDirtyMask.Custom).Should().BeTrue();
+        rig.Buffer.ActiveEffects.ToArray().Should().Equal(held);
+    }
+
+    [Fact]
+    public void Apply_ToAnEntityNoLongerAlive_IsRefused()
+    {
+        StatusRig rig = new(entropyLabel: 1UL);
+        Entity gone = rig.Simulation.SpawnEntity(System.Numerics.Vector2.Zero, radius: 4f);
+        rig.Simulation.DespawnEntity(gone);
+
+        rig.Service.Apply(gone, "burning", StatusSource.None).Should().BeFalse();
+
+        rig.Service.TryGetBuffer(gone, out _).Should().BeFalse();
+    }
+
+    [Fact]
     public void OnMonsterHit_FixedEntropy_SlimeProcsSlowOnThePinnedTicks()
     {
         List<ulong> procTicks = ProcTicks(entropyLabel: 7UL);
@@ -42,8 +69,8 @@ public sealed class StatusEffectServiceTests
 
         h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, NoProcArchetype, dealt: 25f, victimMaxHealth: 100f, tick: 2UL).Should().BeTrue();
         h.Buffer.TryGet(Stunned, out ActiveStatusEffect stun).Should().BeTrue();
-        stun.RemainingTicks.Should().Be(15U);
-        stun.Source.Should().Be(StatusSource.HeavyHit);
+        stun.Time.RemainingTicks.Should().Be(15U);
+        stun.Origin.Source.Should().Be(StatusSource.HeavyHit);
         h.Buffer.IsStunned.Should().BeTrue();
         h.Buffer.MoveSpeedScale.Should().Be(0f);
     }
@@ -97,7 +124,7 @@ public sealed class StatusEffectServiceTests
         h.Service.TryGrantRested(h.Player).Should().BeTrue();
         h.Buffer.StaminaRegenMultiplier.Should().Be(1.25f);
         h.Buffer.TryGet(9, out ActiveStatusEffect rested).Should().BeTrue();
-        rested.RemainingTicks.Should().Be(18_000U);
+        rested.Time.RemainingTicks.Should().Be(18_000U);
     }
 
     [Fact]
@@ -124,11 +151,11 @@ public sealed class StatusEffectServiceTests
         loaded.Service.Restore(loaded.Player, persisted, loaded.Needs);
 
         loaded.Buffer.TryGet(1, out ActiveStatusEffect poison).Should().BeTrue();
-        poison.Level.Should().Be(3, "poison III restores with its level-3 damage");
-        poison.MagnitudePerStack.Should().BeApproximately(0.04f, 1e-6f);
+        poison.Values.Level.Should().Be(3, "poison III restores with its level-3 damage");
+        poison.Values.Pulse.MagnitudePerStack.Should().BeApproximately(0.04f, 1e-6f);
         loaded.Buffer.TryGet(3, out ActiveStatusEffect bleed).Should().BeTrue();
-        bleed.Level.Should().Be(2);
-        bleed.MagnitudePerStack.Should().BeApproximately(0.015f, 1e-6f);
+        bleed.Values.Level.Should().Be(2);
+        bleed.Values.Pulse.MagnitudePerStack.Should().BeApproximately(0.015f, 1e-6f);
     }
 
     [Fact]
@@ -143,7 +170,7 @@ public sealed class StatusEffectServiceTests
         v1.Service.Restore(v1.Player, "v1;poisoned:4000:1:0;bleeding:4000:1:200;rested:1000:1", v1.Needs);
         v1.Buffer.TryGet(1, out _).Should().BeFalse("level 0 is not a level");
         v1.Buffer.TryGet(3, out ActiveStatusEffect bleed).Should().BeTrue();
-        bleed.Level.Should().Be(5, "a level above maxLevel clamps to it");
+        bleed.Values.Level.Should().Be(5, "a level above maxLevel clamps to it");
         v1.Buffer.TryGet(9, out _).Should().BeFalse("a v1 row needs four fields per entry");
     }
 
@@ -155,9 +182,9 @@ public sealed class StatusEffectServiceTests
         h.Service.Restore(h.Player, "v1;poisoned:4000:2:1;bogus:1000:1:1;bleeding:x:1:1;slowed:2000:1:1;rested:999999999:1:1;bleeding:1000:1", h.Needs);
 
         h.Buffer.TryGet(1, out ActiveStatusEffect poison).Should().BeTrue();
-        (poison.RemainingTicks, poison.Stacks).Should().Be((120U, 2));
+        (poison.Time.RemainingTicks, poison.Stacks).Should().Be((120U, 2));
         h.Buffer.TryGet(9, out ActiveStatusEffect rested).Should().BeTrue();
-        rested.RemainingTicks.Should().Be(18_000U, "rested is clamped to its 600 s duration");
+        rested.Time.RemainingTicks.Should().Be(18_000U, "rested is clamped to its 600 s duration");
         h.Buffer.Count.Should().Be(2, "unknown, malformed, never-saved and three-field entries are skipped");
     }
 
@@ -226,7 +253,7 @@ public sealed class StatusEffectServiceTests
             if (h.Hits.OnMonsterHit(h.Player, 10UL, Entity.Null, 20UL, WildSlimeArchetype, dealt: 5f, victimMaxHealth: 100f, tick))
             {
                 h.Buffer.TryGet(Slowed, out ActiveStatusEffect slow).Should().BeTrue();
-                slow.SourceId.Should().Be(WildSlimeArchetype);
+                slow.Origin.SourceId.Should().Be(WildSlimeArchetype);
                 ticks.Add(tick);
             }
         }

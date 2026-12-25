@@ -9,6 +9,7 @@ using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -84,17 +85,20 @@ public sealed class ExploredMapSaveTests : IDisposable
     {
         ExploredMap archive = this.Explore();
         // The smallest of several saves: one of them may also grow a thread-pool queue.
-        long smallest = long.MaxValue;
+        archive.Way.TrackPin(0);
+        archive.TrySave();
+        await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
+        AllocationResult? quietest = null;
         for (int i = 0; i < 5; i++)
         {
             archive.Way.TrackPin(0);
-            long before = GC.GetAllocatedBytesForCurrentThread();
+            AllocationWindow window = AllocationProbe.Start();
             archive.TrySave();
-            smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
+            quietest = AllocationProbe.Quieter(quietest, window.Stop(1));
             await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        smallest.Should().BeLessThan(2048, "nine chunks are 46 KB; the frame only takes references to them");
+        quietest!.Value.Bytes.Should().BeLessThan(2048, "nine chunks are 46 KB; the frame only takes references to them");
     }
 
     [Fact]

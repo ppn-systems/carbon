@@ -53,7 +53,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private float _swimTimer;
     private float _combatTimer;
     private ulong _bossId;
-    private bool _bossEnraged;
 
     // The blow that kills a boss is presented after the boss has left view, so it is remembered for a moment.
     private const float BossMemorySeconds = 3f;
@@ -63,6 +62,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly SoundLoop _campfireLoop = new(AudioCueIds.Campfire);
     private readonly SoundLoop _rainLoop = new(AudioCueIds.Rain);
     private readonly ActorVoices _voices;
+    private readonly BossEntranceVoice _bossVoice;
     private readonly ThunderQueue _thunder = new();
     private BiomeBed _bed;
     private bool _lowHealth;
@@ -74,6 +74,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     {
         _audio = audio ?? throw new ArgumentNullException(nameof(audio));
         _voices = new ActorVoices(audio);
+        _bossVoice = new BossEntranceVoice(audio);
     }
 
     /// <summary>Gets the music cue the director last asked for (tests, diagnostics).</summary>
@@ -176,7 +177,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.PlayAt(AudioCueIds.BossDeath, hit.WorldPosition);
             _rememberedBossId = 0;
             _bossId = 0;
-            _bossEnraged = false;
         }
         else if (defender == DefenderVoice.Unknown)
         {
@@ -288,11 +288,24 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         }
     }
 
+    // A meal and a swing are heard as they start; the hammer when it lands (ADR-135).
+    private static bool IsHeard(in ActionState action, in ActionState before)
+    {
+        bool fresh = IsNewAction(in action, in before);
+        if (ActAnimations.ActOf(action.Kind) != PlayerAct.Hammer)
+        {
+            return fresh;
+        }
+
+        float contact = ActPicture.ContactFraction(action.Kind, action.Mends);
+        return action.IsActive && action.Progress >= contact && (fresh || before.Progress < contact);
+    }
+
     private void UpdateEdges(in WorldSoundFrame frame)
     {
         ActionState action = frame.Action;
         ActionState before = _previous.Action;
-        if (IsNewAction(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Consumed, action.OnTile) is string actionCue)
+        if (IsHeard(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Consumed, action.OnTile) is string actionCue)
         {
             _audio.Play(actionCue);
         }
@@ -437,7 +450,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         int seenStatus = 0;
         ulong boss = 0;
         float bossDistance = float.MaxValue;
-        bool bossEnraged = false;
+        bool bossArrived = false;
         Vector2 bossPosition = default;
         for (int i = 0; i < remotes.Count; i++)
         {
@@ -486,15 +499,16 @@ public sealed class WorldSoundDirector : IWorldSoundSink
                 }
             }
 
-            if (entity.Rank == MonsterRank.Boss && entity.CurrentHealth > 0f && entity.CurrentHealth < entity.MaxHealth)
+            if (entity.Kind == EntityKind.Monster && entity.Rank == MonsterRank.Boss && entity.CurrentHealth > 0f)
             {
                 float distance = Vector2.Distance(entity.Position, frame.PlayerPosition);
-                if (distance < BossEngageDistance && distance < bossDistance)
+                _bossVoice.Observe(in entity, entity.Position, distance < BossEngageDistance);
+                if (entity.CurrentHealth < entity.MaxHealth && distance < BossEngageDistance && distance < bossDistance)
                 {
                     boss = entity.NetworkId;
                     bossDistance = distance;
                     bossPosition = entity.Position;
-                    bossEnraged = BossEnrage.IsEnraged(entity.Rank, entity.CurrentHealth, entity.MaxHealth);
+                    bossArrived = BossEntranceVoice.Arrived(in entity);
                 }
             }
         }
@@ -516,19 +530,13 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _statusActorCount = seenStatus;
         _remotesPrimed = true;
 
-        if (boss != 0 && boss != _bossId)
+        // A boss seen arriving has roared already; one that was there all along roars at its first wound.
+        if (boss != 0 && boss != _bossId && !bossArrived)
         {
             _audio.PlayAt(AudioCueIds.BossRoar, bossPosition);
-            _bossEnraged = false;
-        }
-
-        if (boss != 0 && bossEnraged && !_bossEnraged)
-        {
-            _audio.PlayAt(AudioCueIds.BossEnrage, bossPosition);
         }
 
         _bossId = boss;
-        _bossEnraged = boss != 0 && bossEnraged;
         if (boss != 0)
         {
             _rememberedBossId = boss;

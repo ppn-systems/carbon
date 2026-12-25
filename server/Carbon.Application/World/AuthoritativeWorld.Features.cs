@@ -89,6 +89,7 @@ public sealed partial class AuthoritativeWorld :
     ILingerHost
 {
     private readonly FastTravelService _fastTravel;
+    private readonly TravelRules _travel;
 
     private readonly LuckyWheelService _luckyWheel;
 
@@ -162,12 +163,14 @@ public sealed partial class AuthoritativeWorld :
     private readonly PropRegrowthService _propRegrowth;
 
     private readonly WarfieldService _warfield;
+    private readonly WarReadiness _warReadiness;
 
     private readonly WorldBossService _worldBoss;
     private readonly Hosting.ArrivalGround? _arrivalGround;
     private readonly Rift.RiftPayouts _riftPayouts;
 
-    private readonly FarmingService _farming;
+    private readonly FarmFields? _fields;
+    private readonly Persistence.OwedCharacters _owed;
 
     private readonly BaseDefenceService _baseDefence;
 
@@ -233,8 +236,6 @@ public sealed partial class AuthoritativeWorld :
     internal TreasureService Treasure => _treasure;
 
     internal GroundLootService GroundLoot => _groundLoot;
-
-    internal FarmingService Farming => _farming;
 
     internal DefenceGrounds Defence => _defence;
 
@@ -390,7 +391,7 @@ public sealed partial class AuthoritativeWorld :
         (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.X / this.TileSize),
         (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.Y / this.TileSize));
 
-    internal void SetHomeRecallCallback(Func<ulong, Task> callback) => _fastTravel.SetHomeRecallCallback(callback);
+    internal void SetHomeRecallCallback(Func<ulong, Task<WorldTransferOutcome>> callback) => _fastTravel.SetHomeRecallCallback(callback);
 
     /// <inheritdoc/>
     public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _fastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
@@ -430,13 +431,14 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    /// <summary>Gets whether a fight holds the player where they are: no waystone journey then (ADR-126 D7).</summary>
-    internal bool IsTravelBarred(ulong connectionId)
+    /// <summary>Asks <see cref="FastTravel.TravelRules"/> for the connection's player.</summary>
+    internal OpStatus CheckTravel(ulong connectionId, WorldTransferPurpose purpose)
     {
         lock (_gate)
         {
-            return _players.TryGetByConnection(connectionId, out PlayerState? state) &&
-                (state.Bout is not null || state.IsInCombat(_clock.CurrentTick, this.TickRate));
+            return _players.TryGetByConnection(connectionId, out PlayerState? state)
+                ? _travel.Check(state, purpose)
+                : OpStatus.NotFound;
         }
     }
 
@@ -569,13 +571,6 @@ public sealed partial class AuthoritativeWorld :
         _enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
 
     // A reward the bag had no room for stays its owner's while it lies there.
-    private void SpawnOwnedRewardLocked(Vector2 worldPos, in ItemSlot item, PlayerState owner)
-    {
-        ulong lifetime = (_tables.Economy?.Config.GroundLoot ?? new GroundLootConfig()).LifetimeTicks(this.TickRate);
-        LootClaim claim = new(owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
-        _groundLoot.SpawnClaimed(worldPos, in item, in claim);
-    }
-
     // Building, harvesting and chunk changes.
 
     /// <inheritdoc/>
@@ -686,7 +681,7 @@ public sealed partial class AuthoritativeWorld :
 
         lock (_gate)
         {
-            _farming.RefreshSprinklersLocked();
+            _fields?.Shelter.RefreshSprinklers();
         }
     }
 
@@ -779,7 +774,7 @@ public sealed partial class AuthoritativeWorld :
         lock (_gate)
         {
             _persistence.AddUnsaved(_players.Values, characters);
-            characters.UnionWith(_farming.OwedCharacters);
+            characters.UnionWith(_owed.Ids);
             return _flusher.CountUnsavedChunksLocked();
         }
     }
@@ -961,16 +956,18 @@ public sealed partial class AuthoritativeWorld :
     internal GuildWarService? War => _warfield.War;
 
     /// <inheritdoc cref="WarfieldService.AttachGuildWarAsync"/>
-    internal Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, Action<GuildWarMove> onMove) =>
-        _warfield.AttachGuildWarAsync(roster, store, onMove);
+    internal Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover) =>
+        _warfield.AttachGuildWarAsync(roster, store, recruits, mover);
 
     /// <inheritdoc cref="WarfieldService.ExpectWarFighter"/>
     internal void ExpectWarFighter(CharacterRecord home, uint matchId) => _warfield.ExpectWarFighter(home, matchId);
 
     internal WarfieldService Warfield => _warfield;
 
-    /// <inheritdoc cref="WarfieldService.IsFreeForWar"/>
-    internal bool IsFreeForWar(ulong connectionId) => _warfield.IsFreeForWar(connectionId);
+    internal WarReadiness WarReadiness => _warReadiness;
+
+    /// <inheritdoc cref="War.WarReadiness.IsFreeForWar"/>
+    internal bool IsFreeForWar(ulong connectionId) => _warReadiness.IsFreeForWar(connectionId);
 
     // World boss.
 
@@ -1043,25 +1040,42 @@ public sealed partial class AuthoritativeWorld :
     // Farming.
 
     /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
-    internal bool OwesCharacterSaves => _farming.OwesCharacterSaves;
+    internal bool OwesCharacterSaves
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _owed.Any;
+            }
+        }
+    }
 
     /// <summary>Gets the save started by the latest harvest.</summary>
-    internal Task HarvestSave => _farming.HarvestSave;
+    internal Task HarvestSave => _fields?.Pace?.HarvestSave ?? Task.CompletedTask;
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
-        _farming.SubmitFarmActionAsync(connectionId, action, tileX, tileY);
+    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY)
+    {
+        Commands.WorldCommandKind kind = FarmHand.CommandOf(action);
+        return kind == default
+            ? ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0))
+            : _commands.SubmitAsync(kind, connectionId, tileX: tileX, tileY: tileY);
+    }
 
     /// <summary>
     /// Plants, waters, harvests or clears the plot with the held item. Synchronous form used by the tick and tests;
     /// handlers use <see cref="SubmitFarmActionAsync"/>. A refused request changes nothing.
     /// </summary>
     public OpStatus TryFarmAction(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
-        _farming.TryFarmAction(connectionId, action, tileX, tileY);
+        _fields?.Hand.Act(connectionId, action, tileX, tileY) ?? OpStatus.Forbidden;
 
     /// <inheritdoc/>
-    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet) =>
-        _farming.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
+    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        return _fields?.Chunks.TryPopulate(connectionId, chunkX, chunkY, start, packet) ?? false;
+    }
 
     // Base defence.
 

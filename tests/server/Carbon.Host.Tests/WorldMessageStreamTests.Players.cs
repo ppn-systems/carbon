@@ -134,9 +134,9 @@ public sealed partial class WorldMessageStreamTests
             {
                 MonsterScaling scaling = new(creatures.Spawning);
                 ScaledMonsterStats stats = scaling.Compute(0f, false, creatures.Catalog.GetDefinition((ushort)definition));
-                return MonsterFactory.Spawn(
-                    world.Simulation, creatures.Catalog, (ushort)definition, at, in stats,
-                    creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask, rankOverride: rank);
+                return MonsterFactory.Spawn(world.Simulation, creatures.Catalog,
+                    new MonsterBirth((ushort)definition, at, stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask)
+                    { Rank = rank });
             }
 
             void Clear()

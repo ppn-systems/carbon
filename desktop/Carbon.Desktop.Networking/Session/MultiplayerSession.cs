@@ -261,10 +261,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey);
         void ActAtTile(PlayerAct act, int tileX, int tileY) => _ownActs!.BeginAtTile(act, tileX, tileY);
         void ActHere(PlayerAct act) => _ownActs!.Begin(act);
+        void MendHere(PlayerAct act) => _ownActs!.Begin(act, mends: true);
         _farming = new FarmingSession(outbox, _feedback, ActAtTile);
         _quests = new QuestSession(outbox, _gameData.Quests, _gameData.Npcs, _feedback);
         _season = new SeasonSession(Tcp, _gameData.Items);
-        _repair = new RepairSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); }, ActHere);
+        _repair = new RepairSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); }, MendHere);
         _playerTrade = new PlayerTradeSession(outbox);
         _duels = new DuelSession(outbox);
         _guildWars = new GuildWarSession(outbox);
@@ -367,6 +368,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _remotes.Views;
+
+    internal void AdvanceRemoteEntityPresentation(float fdt) => _remotes.Advance(fdt);
+
+    /// <summary>Moves every arrival by one frame of <paramref name="step"/> seconds, for a capture slower than real time.</summary>
+    internal void HoldArrivals(float step) => _remotes.HoldArrivals(step);
 
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _remotes.CopyDyingMonstersTo(destination);
@@ -773,7 +779,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         {
             _action.TickTimers(fdt);
             _anvil.Forge.TickLocked(fdt);
-            _action.TickAction(fdt);
+            _action.TickAction(fdt, _world.Simulation is { } running && running.Entities.HasVelocity(_avatar.Entity) &&
+                ActorGait.IsDrawnWalking(running.Entities.GetVelocity(_avatar.Entity).Linear));
             _inventory.AgePerishableSlotsLocked(fdt);
             _inventory.AnnounceGainsLocked(fdt);
             _local.TickCooldowns(fdt);

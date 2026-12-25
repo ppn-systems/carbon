@@ -171,6 +171,9 @@ internal sealed class TranscriptSink : IWorldOutboundSink
     public void SendBlockedList(ulong connectionId, string[] names) =>
         this.Record(nameof(SendBlockedList), connectionId, names);
 
+    public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status) =>
+        this.Record(nameof(SendActionRefused), connectionId, requestOpCode, status);
+
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>
         this.Record(nameof(SendPlayerDeath), connectionId, death);
 

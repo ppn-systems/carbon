@@ -25,7 +25,6 @@ internal sealed class DeathCellPainter
     private const float BurstSeconds = 0.25f;
     private const float DustSeconds = 0.4f;
 
-
     private const int BodyCells = 10;
     private const int BossBurstCells = 10;
     private const int BossDustCells = 16;
@@ -80,8 +79,8 @@ internal sealed class DeathCellPainter
             }
 
             Vector2 at = foot + new Vector2(
-                (Noise(seed, i, 0) - 0.5f) * width,
-                -(Noise(seed, i, 1) * height) - ((18f + (Noise(seed, i, 2) * 26f)) * t));
+                (CellNoise.At(seed, i, 0) - 0.5f) * width,
+                -(CellNoise.At(seed, i, 1) * height) - ((18f + (CellNoise.At(seed, i, 2) * 26f)) * t));
             this.Cell(batch, at, ShadeOf(material, i), t < RiseSeconds * 0.55f ? (byte)255 : (byte)150, pixel);
         }
     }
@@ -99,8 +98,8 @@ internal sealed class DeathCellPainter
         float out01 = 1f - ((1f - k) * (1f - k));
         for (int i = 0; i < count; i++)
         {
-            float angle = (i + (Noise(seed, i, 0) * 0.6f)) / count * MathF.Tau;
-            float distance = reach * (0.35f + (out01 * (0.55f + (Noise(seed, i, 1) * 0.45f))));
+            float angle = (i + (CellNoise.At(seed, i, 0) * 0.6f)) / count * MathF.Tau;
+            float distance = reach * (0.35f + (out01 * (0.55f + (CellNoise.At(seed, i, 1) * 0.45f))));
             Vector2 at = centre + new Vector2(MathF.Cos(angle) * distance, (MathF.Sin(angle) * distance * 0.7f) + (14f * k * k));
             this.Cell(batch, at, ShadeOf(material, i), k < 0.6f ? (byte)255 : (byte)150, pixel);
         }
@@ -120,8 +119,8 @@ internal sealed class DeathCellPainter
         for (int i = 0; i < count; i++)
         {
             float side = (i & 1) == 0 ? -1f : 1f;
-            float distance = reach * (0.55f + (Noise(seed, i, 0) * 0.45f)) * (0.45f + (0.75f * out01));
-            Vector2 at = foot + new Vector2(side * distance, ((Noise(seed, i, 1) - 0.5f) * 10f) - (7f * out01 * Noise(seed, i, 2)));
+            float distance = reach * (0.55f + (CellNoise.At(seed, i, 0) * 0.45f)) * (0.45f + (0.75f * out01));
+            Vector2 at = foot + new Vector2(side * distance, ((CellNoise.At(seed, i, 1) - 0.5f) * 10f) - (7f * out01 * CellNoise.At(seed, i, 2)));
             ColorRgba colour = water ? JumpDustVfx.Spray : (i % 3 == 0 ? JumpDustVfx.DustShade : JumpDustVfx.DustLight);
             this.Cell(batch, at, colour, k < 0.55f ? (byte)255 : (byte)140, pixel);
         }
@@ -129,15 +128,6 @@ internal sealed class DeathCellPainter
 
     private static ColorRgba ShadeOf(ImpactMaterial material, int index) =>
         index % 3 == 0 ? ImpactMaterialColors.Glint(material) : ImpactMaterialColors.Body(material);
-
-    // A number in [0, 1) that depends only on whose square this is.
-    private static float Noise(ulong seed, int index, int channel)
-    {
-        ulong x = unchecked((seed * 0x9E3779B97F4A7C15UL) + ((ulong)((index * 3) + channel + 1) * 0xBF58476D1CE4E5B9UL));
-        x ^= x >> 31;
-        x = unchecked(x * 0x94D049BB133111EBUL);
-        return (x >> 40) / (float)(1UL << 24);
-    }
 
     // A square of two cells: one quad, as the frame's budget counts it.
     private void Cell(GeometryBatch batch, Vector2 centre, ColorRgba colour, byte alpha, float pixel)
@@ -148,7 +138,6 @@ internal sealed class DeathCellPainter
         }
 
         _left--;
-        float size = WildPixels.Length(CellUnits, pixel);
-        WildPixels.Box(batch, centre, size, size, colour.WithAlpha(alpha), pixel);
+        CellSquare.Draw(batch, centre, CellUnits, CellUnits, colour.WithAlpha(alpha), pixel);
     }
 }

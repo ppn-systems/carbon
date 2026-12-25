@@ -479,8 +479,8 @@ internal sealed class TowerService
 
     private void SpawnTowerMonsterLocked(int arena, int ordinal, string monsterId, int level, MonsterRank rank, float healthScale = 1f)
     {
-        (int x, int y) = TowerArenaLayout.GetSpawnTile(arena, ordinal);
-        _grounds.SpawnMonster(monsterId, level, rank, new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize), healthScale);
+        (int x, int y) = TowerArenaLayout.GetOrigin(arena);
+        _grounds.SpawnMonster(monsterId, level, rank, x, y, ordinal, healthScale);
     }
 
     private void RecordTowerBestLocked(Guid characterId, int floor)

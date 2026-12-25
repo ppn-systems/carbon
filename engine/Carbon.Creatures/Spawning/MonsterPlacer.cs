@@ -239,17 +239,13 @@ internal sealed class MonsterPlacer
         ScaledMonsterStats baseStats = _scaling.Compute(originDistance, now.IsNight, pickedDef, now.IsBloodMoon);
         ScaledMonsterStats rankedStats = MonsterRankPolicy.ApplyRank(ranks, in baseStats, rolledRank);
         ScaledMonsterStats stats = MonsterRankPolicy.ApplyAffixes(ranks, in rankedStats, affixMask);
-        Entity monster = MonsterFactory.Spawn(
-            world,
-            _catalog,
-            monsterIndex,
-            position,
-            in stats,
-            _config.MonsterLayer,
-            _config.TargetLayerMask,
-            rolledRank,
-            affixMask,
-            traits);
+        MonsterBirth birth = new(monsterIndex, position, stats, _config.MonsterLayer, _config.TargetLayerMask)
+        {
+            Rank = rolledRank,
+            AffixMask = affixMask,
+            Traits = traits,
+        };
+        Entity monster = MonsterFactory.Spawn(world, _catalog, in birth);
 
         _budgets.Pay(anchors, position);
         _monsters.Add(world, anchors, monster, pickedDef, position, stats.MaxHealth, nightOnly, now.Sight);

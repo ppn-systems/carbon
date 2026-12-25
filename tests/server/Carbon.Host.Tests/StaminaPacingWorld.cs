@@ -152,8 +152,8 @@ internal sealed class StaminaPacingWorld
                 world.TryEnterWorld(probe, scout).Status.Should().Be(OpStatus.Ok);
                 world.StepFixedTick(); // loads the ground
                 ScaledMonsterStats stats = scaling.Compute(originDistance, isNight: false, creatures.Catalog.GetDefinition(index), isBloodMoon: false);
-                Entity placed = MonsterFactory.Spawn(
-                    world.Simulation, creatures.Catalog, index, at, in stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask);
+                Entity placed = MonsterFactory.Spawn(world.Simulation, creatures.Catalog,
+                    new MonsterBirth(index, at, stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask));
                 world.StepFixedTick();
                 EntitySpawnSnapshot? mob = sink.Spawns
                     .Where(s => s.ConnectionId == probe && s.Snapshot.Kind == EntityKind.Monster && FightableMonster.IsFightable(world, s.Snapshot))

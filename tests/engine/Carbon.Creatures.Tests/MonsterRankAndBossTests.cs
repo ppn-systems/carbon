@@ -340,8 +340,10 @@ public sealed class MonsterRankAndBossTests
         WorldSimulation world = new(tickRate: 30);
         ScaledMonsterStats stats = new(Level: 5, BandIndex: 0, MaxHealth: 100f, Damage: 10f, Armor: 2f, MoveSpeed: 80f, IsNight: false);
 
-        Entity normal = MonsterFactory.Spawn(world, catalog, slimeIdx, Vector2.Zero, in stats, monsterLayer: 4U, targetLayerMask: 2U, rankOverride: MonsterRank.Normal);
-        Entity mythic = MonsterFactory.Spawn(world, catalog, slimeIdx, new Vector2(32f, 0f), in stats, monsterLayer: 4U, targetLayerMask: 2U, rankOverride: MonsterRank.Mythic);
+        Entity normal = MonsterFactory.Spawn(world, catalog,
+            new MonsterBirth(slimeIdx, Vector2.Zero, stats, MonsterLayer: 4U, TargetLayerMask: 2U) { Rank = MonsterRank.Normal });
+        Entity mythic = MonsterFactory.Spawn(world, catalog,
+            new MonsterBirth(slimeIdx, new Vector2(32f, 0f), stats, MonsterLayer: 4U, TargetLayerMask: 2U) { Rank = MonsterRank.Mythic });
 
         float normalMargin = world.Entities.GetComponent<Carbon.AI.Components.AiTacticsComponent>(normal).ThreatSwitchMargin;
         float mythicMargin = world.Entities.GetComponent<Carbon.AI.Components.AiTacticsComponent>(mythic).ThreatSwitchMargin;

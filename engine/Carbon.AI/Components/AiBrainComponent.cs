@@ -28,6 +28,7 @@ namespace Carbon.AI.Components;
 /// <param name="UnstuckStrafeSign">Perpendicular unstuck steering direction (<c>-1</c> or <c>+1</c>) used when wedged.</param>
 /// <param name="Marches">With nobody to fight it walks on to <paramref name="HomePosition"/> and never walks home healing (ADR-096).</param>
 /// <param name="SlowsWhenUnwatched">May think less often while nobody is near (ADR-112); off for bosses, arena, battle and guard actors.</param>
+/// <param name="ArrivalTicks">Ticks left of an <see cref="AiState.Arriving"/> episode (ADR-134).</param>
 public readonly record struct AiBrainComponent(
     AiState State,
     Vector2 HomePosition,
@@ -48,4 +49,5 @@ public readonly record struct AiBrainComponent(
     ushort StuckTicks = 0,
     sbyte UnstuckStrafeSign = 0,
     bool Marches = false,
-    bool SlowsWhenUnwatched = false);
+    bool SlowsWhenUnwatched = false,
+    uint ArrivalTicks = 0);

@@ -92,18 +92,10 @@ public sealed partial class OperatorStatusTests
     public void RecordTick_AllocatesNothing()
     {
         TickStatistics statistics = new(TickRate, new ManualClock());
-        for (int i = 0; i < 100; i++)
-        {
-            statistics.RecordTick(statistics.Timestamp());
-        }
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 5_000; i++)
-        {
-            statistics.RecordTick(statistics.Timestamp());
-        }
+        AllocationResult window = AllocationProbe.Measure(5_000, warmupIterations: 1_000, _ => statistics.RecordTick(statistics.Timestamp()));
 
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+        window.Bytes.Should().Be(0, window.ToString());
     }
 #endif
 

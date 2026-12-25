@@ -616,8 +616,8 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     {
         MonsterDefinition def = _creatureCatalog.GetDefinition(index);
         ScaledMonsterStats stats = _creatures.Spawner.Scaling.Compute(originDistance, _creatures.Spawner.IsNight, def);
-        Entity guard = MonsterFactory.Spawn(
-            _simulation, _creatureCatalog, index, position, in stats, _guardLayer, _targetLayer, rankOverride: MonsterRank.Normal);
+        MonsterBirth birth = new(index, position, stats, _guardLayer, _targetLayer) { Rank = MonsterRank.Normal, IsSeen = true };
+        Entity guard = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
         hunt.Guards.Add(guard);
         _ = _treasureGuards.Add(guard);
     }
@@ -710,7 +710,10 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
             return;
         }
 
-        this.DropTreasureMapLocked(_partyShare.NextLootOwner(attacker), table.MapForLevel(meta.Level).ItemId, position);
+        PlayerState owner = _partyShare.NextLootOwner(attacker);
+        LootClaim claim = LootClaim.ForKill(
+            _tables.Economy.Config.GroundLoot, owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _clock.CurrentTick, _tickRate);
+        this.DropTreasureMapLocked(table.MapForLevel(meta.Level).ItemId, position, in claim);
     }
 
     public void TryFishUpMap(PlayerState state, Vector2 position)
@@ -723,7 +726,9 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, state.Session.PlayerNetworkId);
         if (random.NextFloat() < table.Settings.FishingMapChance)
         {
-            this.DropTreasureMapLocked(state, table.MapForLevel(_creatures.Spawner.GetAreaLevel(position)).ItemId, position);
+            LootClaim claim = LootClaim.FromRules(
+                _tables.Economy.Config.GroundLoot, state.SourceCharacter.Id, state.Session.PlayerNetworkId, _clock.CurrentTick, _tickRate);
+            this.DropTreasureMapLocked(table.MapForLevel(_creatures.Spawner.GetAreaLevel(position)).ItemId, position, in claim);
         }
     }
 
@@ -742,14 +747,8 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
             : 0U;
     }
 
-    private void DropTreasureMapLocked(PlayerState owner, uint itemId, Vector2 position)
+    private void DropTreasureMapLocked(uint itemId, Vector2 position, in LootClaim claim)
     {
-        LootClaim claim = LootClaim.FromRules(
-            _tables.Economy!.Config.GroundLoot,
-            owner.SourceCharacter.Id,
-            owner.Session.PlayerNetworkId,
-            _clock.CurrentTick,
-            _tickRate);
         ItemSlot map = new(itemId, 1);
         _groundLoot.SpawnClaimed(position + new Vector2(-10f, 8f), in map, in claim);
     }

@@ -82,8 +82,8 @@ public sealed partial class AuthoritativeWorld
             _playerTrade.TickLocked();
             _duels.DrainLocked();
             _duels.TickLocked();
-            this.War?.DrainLocked();
-            this.War?.TickLocked();
+            this.War?.Inbox.DrainLocked();
+            this.War?.Round.TickLocked();
             _chat.DrainNearbyLookupsLocked();
             _chat.DrainFeeChargesLocked();
             _admin.DrainLocked();
@@ -160,7 +160,7 @@ public sealed partial class AuthoritativeWorld
             _weather.StepLightningLocked(_blows);
             this.ProcessDespawnedEntitiesLocked();
             _fishing.StepLocked();
-            _farming.StepHarvestSaveLocked();
+            _fields?.Pace?.Step();
             _tower.StepTowerLocked();
             this.StepRiftLocked();
 
@@ -217,13 +217,6 @@ public sealed partial class AuthoritativeWorld
                 }
 
                 this.RegenerateHealthLocked(observer);
-
-                // Friendly NPCs near settlements slowly mend damaged tools, blades, and armor within 110px.
-                if ((_clock.CurrentTick % (ulong)(this.TickRate * 2)) == 0UL &&
-                    _npcReach.HasFriendlyNpcNear(obsPos, 110f * 110f))
-                {
-                    _ = _inventory.MendNearbyEquipment(observer);
-                }
 
                 // Auto-collect nearby stackable/bag ground loot within 32px after brief drop grace period.
                 if (!observer.IsDead && observer.Bout is null)

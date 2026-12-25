@@ -4,6 +4,7 @@
   "designHeight": 44.0,
   "worldHeight": 60.0,
   "impactMaterial": "flesh",
+  "arrival": "rise",
   "windupTremble": 0.8,
   "deathStyle": "topple",
   "headTopOffset": 40.0,

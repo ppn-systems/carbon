@@ -49,6 +49,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -79,6 +80,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private readonly List<HudNotice> _notificationsScratch = new(16);
 
     private CameraRig2D? _cameraRig;
+    private readonly BossEntranceLean _bossLean = new();
     private WorldSceneRenderer? _worldRenderer;
     private HudOverlayRenderer? _hudRenderer;
     private readonly WindowKeyboard _windowKeyboard = new();
@@ -93,6 +95,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private PlayerTradeInteraction? _playerTrade;
     private readonly TreasureInteraction _treasure = new();
     private DuelInteraction? _duels;
+    private ArenaGroundFeed? _arenaGround;
     private GuildWarInteraction? _guildWars;
     private PartyInteraction? _party;
     private RepairInteraction? _repair;
@@ -198,6 +201,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _playerTrade.SfxCue += _sound.OnPlayerTradeCue;
         }
         _duels = new DuelInteraction(_session, _hudRenderer, _options);
+        _arenaGround = new ArenaGroundFeed(_session, _hudState);
+        if (_sound is not null)
+        {
+            _duels.FightStarted += _sound.OnNotification;
+        }
+
         _guildWars = new GuildWarInteraction(_session, _hudRenderer, _options);
         _party = new PartyInteraction(_session, _hudRenderer, _options);
         _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
@@ -205,7 +214,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
         _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudRenderer.ForgeVfx, _hudState, _inventoryInput, _options);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, _forge.Toggle);
-        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow, _bountyBoard.Open);
+        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade,
+            new InteractionWindows(_session, _hudRenderer, this.OpenForgeWindow, _bountyBoard.Open));
         _modalRouter = new WorldModalInputRouter(
             _session,
             _hudRenderer,
@@ -259,14 +269,14 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         base.Enter(context);
         _boundTextInput = context.Input;
         _boundTextInput.CharacterReceived += this.OnCharacterReceived;
-        _boundTextInput.BackspaceTyped += this.OnBackspaceTyped;
+        _boundTextInput.EditingKeyTyped += this.OnEditingKeyTyped;
     }
 
     /// <inheritdoc/>
     public override void Leave(SceneContext context)
     {
         _boundTextInput?.CharacterReceived -= this.OnCharacterReceived;
-        _boundTextInput?.BackspaceTyped -= this.OnBackspaceTyped;
+        _boundTextInput?.EditingKeyTyped -= this.OnEditingKeyTyped;
         _boundTextInput = null;
         ArgumentNullException.ThrowIfNull(context);
         _modalRouter?.SaveModChoicesOnLeave(leavingWorld: true);
@@ -392,7 +402,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _repair?.Update((float)dt, _frameCount);
-        _textEntry?.Step(input.BackspacePressed, input.BackspaceDown, (float)dt);
+        _textEntry?.Step(context.Input.Keyboard, (float)dt);
         _inventoryInput.RepeatDialogStep(in input, context.WindowWidth, context.WindowHeight, (float)dt);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
@@ -492,6 +502,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _cameraRig.Update(playerPos, inside, in room, rateDt);
+        _bossLean.Apply(_camera!, playerPos, _session.RemoteEntities, tileSize, !inside && !_worldRenderer.Feel.ReduceMotion, rateDt);
         this.PlaySounds(move, sprint, dt);
     }
 
@@ -532,8 +543,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldRenderer.QualityChoice = _hudRenderer.Settings.GraphicsQuality; // cosmetic only (ADR-041)
         _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
         _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;
-        _worldRenderer.DuelRing = _hudState.Duel is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } ring ? (ring.Center, ring.Radius) : null;
-        _worldRenderer.WarFlags = _hudState.GuildWar is { OnField: true } war ? (war.Arena, war.CentreFlag, war.NorthFlag, war.SouthFlag) : null;
+        _arenaGround?.Show(_worldRenderer.DuelRing, _worldRenderer.WarFlags);
         _worldRenderer.Render(
             _session,
             _cameraRig,
@@ -753,7 +763,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     private void OnCharacterReceived(char ch) => _textEntry?.Receive(ch);
 
-    private void OnBackspaceTyped() => _textEntry?.Backspace();
+    private void OnEditingKeyTyped(EditingKeyPress press) => _textEntry?.Press(press);
 
 
     // The buttons drawn over the world. A hidden HUD has none, so its click is the world's.
@@ -768,6 +778,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _playerTrade?.HandleHudClick(in input, width, height) == true)) ||
         this.HandleTreasureClick(in input, width, height));
 
+    // The server's countdown: the ring draws itself over it.
     // A click on the hunt's card must not also swing at the world behind it.
     private bool HandleTreasureClick(in DesktopInputFrame input, int width, int height)
     {

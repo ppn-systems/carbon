@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.AI.Components;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -233,6 +234,11 @@ internal sealed class AoiReplicator
             (monster.Traits & MonsterTraits.RareProc) != 0)
         {
             mask |= ActorVisualEffectMask.RareSlimedTrait;
+        }
+
+        if (_simulation.Entities.TryGetComponent(entity, out AiBrainComponent brain) && brain.State == AiState.Arriving)
+        {
+            mask |= ActorVisualEffectMask.Arriving;
         }
 
         return (ushort)mask;

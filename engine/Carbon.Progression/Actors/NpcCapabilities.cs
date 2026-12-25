@@ -11,7 +11,7 @@ public enum NpcCapabilities : ushort
     /// <summary>Standard dialogue or patrol NPC.</summary>
     None = 0,
 
-    /// <summary>Town guard providing equipment mending.</summary>
+    /// <summary>Town guard keeping watch over a settlement.</summary>
     TownGuard = 1 << 0,
 
     /// <summary>Master artisan unlocking nearby Gear Enhancement Forging.</summary>

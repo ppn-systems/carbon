@@ -210,14 +210,8 @@ internal sealed class MonsterRewardService
                         ? droppedDef.MaxDurability
                         : 0f;
                     ItemSlot gearLoot = new(droppedItemId, 1, 0, dur);
-                    if (share.IsShared(attacker))
-                    {
-                        _commerce.SpawnOwnedDrop(share.NextLootOwner(attacker), position + new Vector2(8f, -6f), in gearLoot);
-                    }
-                    else
-                    {
-                        _spoils.DropOnGround(position + new Vector2(8f, -6f), in gearLoot);
-                    }
+                    // In turn for a party, else the killer's (ADR-019 D3, ADR-101 D5).
+                    _commerce.SpawnKillDrop(share.NextLootOwner(attacker), position + new Vector2(8f, -6f), in gearLoot);
                 }
             }
         }

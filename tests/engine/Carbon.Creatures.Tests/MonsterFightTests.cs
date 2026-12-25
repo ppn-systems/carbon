@@ -76,9 +76,9 @@ public sealed class MonsterFightTests
     {
         Arena arena = new();
         Entity monster = arena.SpawnChaser("wild_slime", new Vector2(400f, 320f), MonsterRank.Normal);
-        StatusEffectCatalog.LoadShippedDefaults().TryGetByKey("slimed", out StatusEffectDefinition root).Should().BeTrue();
+        StatusEffectLoader.ShippedDefaults().TryGetByKey("slimed", out StatusEffectDefinition root).Should().BeTrue();
         _ = arena.World.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(monster, static () => new StatusEffectBuffer())
-            .ApplyOrRefresh(StatusEffectCatalog.CreateActive(root, 30, Entity.Null, StatusSource.Monster, 101, level: 1));
+            .ApplyOrRefresh(new StatusApplication(root, Entity.Null, StatusSource.Monster, 101, Level: 1).ToEffect(30, 0f));
         arena.Step(2);
         Vector2 start = arena.Position(monster);
 
@@ -237,8 +237,8 @@ public sealed class MonsterFightTests
         {
             ushort index = this.Catalog.GetIndex(id);
             ScaledMonsterStats stats = _systems.Spawner.Scaling.Compute(0f, isNight: false, this.Catalog.GetDefinition(index));
-            Entity monster = MonsterFactory.Spawn(
-                this.World, this.Catalog, index, position, in stats, _config.MonsterLayer, _config.TargetLayerMask, rankOverride: rank);
+            Entity monster = MonsterFactory.Spawn(this.World, this.Catalog,
+                new MonsterBirth(index, position, stats, _config.MonsterLayer, _config.TargetLayerMask) { Rank = rank });
             AiBrainComponent brain = this.World.Entities.GetComponent<AiBrainComponent>(monster);
             this.World.Entities.SetComponent(monster, brain with { State = AiState.Chase, TargetEntity = this.Player });
             return monster;

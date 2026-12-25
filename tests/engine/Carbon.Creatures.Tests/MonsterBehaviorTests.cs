@@ -170,7 +170,8 @@ public sealed class MonsterBehaviorTests
         {
             ushort index = _catalog.GetIndex(id);
             ScaledMonsterStats stats = this.Systems.Spawner.Scaling.Compute(0f, isNight: false, _catalog.GetDefinition(index));
-            return MonsterFactory.Spawn(this.World, _catalog, index, position, in stats, _config.MonsterLayer, _config.TargetLayerMask);
+            return MonsterFactory.Spawn(this.World, _catalog,
+                new MonsterBirth(index, position, stats, _config.MonsterLayer, _config.TargetLayerMask));
         }
 
         public void Step() => _ = this.World.Update(TickSeconds);

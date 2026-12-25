@@ -24,6 +24,7 @@ Previously, `VendorService.TryRepair` repaired an item to full durability for go
 - **D6 — Venues**: `RepairVenue.Blacksmith` (NPC within 175 px, tier 3, charges fee) or `RepairVenue.Station` (intact forge anvil tier 2 or workbench tier 1 within 5 tiles, no fee).
 - **D8 — Server**: Tick-queued (ADR-017) via `AuthoritativeWorld.TryRepairItem`, packing error and steps into `WorldMutationOutcome.Revision` (`RepairReceipt`); syncs changed slots, stats, and wallet, and marks character dirty.
 - **D10 — Client**: Single-item repair UI (bag + equipment) reading `ItemRules.Repair`, offering full or max-affordable steps (`RepairTable.GetAffordableSteps`), localized `[repair]` errors, and a `.cvg.json` hammer-on-anvil animation while waiting for server result.
+- **D11 — Nothing mends by itself** except a Renewal Weave line ([ADR-052](ADR-052-enchanting.md)), which skips a bag spoken for by a trade, a duel or a commit; no NPC, guard or station restores durability without a repair.
 
 ## Wire & Persistence
 

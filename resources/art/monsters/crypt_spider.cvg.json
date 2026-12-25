@@ -4,6 +4,7 @@
   "designHeight": 20.0,
   "worldHeight": 25.0,
   "impactMaterial": "chitin",
+  "arrival": "leap",
   "deathStyle": "dissolve",
   "headTopOffset": 20.0,
   "accentColor": "#A3E635",

@@ -19,6 +19,7 @@ namespace Carbon.Desktop.Abstractions.World.Bosses;
 /// <param name="Gold">Gold paid to the player.</param>
 /// <param name="Items">Units of material paid to the player.</param>
 /// <param name="NoBuildTiles">Tiles around the appearance where the server refuses to build.</param>
+/// <param name="Species">Archetype of the boss, for the signs before it rises.</param>
 public readonly record struct WorldBossView(
     WorldBossPhase Phase,
     string NameKey,
@@ -31,7 +32,8 @@ public readonly record struct WorldBossView(
     bool Qualified,
     long Gold,
     int Items,
-    int NoBuildTiles)
+    int NoBuildTiles,
+    ushort Species = 0)
 {
     /// <summary>Gets whether there is a turn to show.</summary>
     public bool IsShown => this.Phase != WorldBossPhase.None;

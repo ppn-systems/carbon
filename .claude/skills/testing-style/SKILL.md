@@ -25,6 +25,7 @@ Tests mirror the source layers; put a test in the project that matches the code.
 - What another thread, a socket or a process brings about is waited for with `Eventually` (30 seconds of real time and a reason), never with a fixed number of rounds. Stepping a world in the test's own thread is not waiting.
 - Fixed keys for rolls. No dependence on test order, fixed ports or external services.
 - Clean up temporary files. Restore process-wide state and do not run such tests in parallel.
+- A Host test class runs beside the others. It joins `PacketRegistryTestGroup`, which runs alone, only when it changes state of the process (`HostCollectionGuardTests` names the calls) or has the reason written at the attribute.
 
 ## Doubles
 
@@ -34,6 +35,7 @@ Tests mirror the source layers; put a test in the project that matches the code.
 ## Budgets and guards
 
 - Allocation tests count in Release only. Never loosen a budget to get green.
+- Allocated bytes are read only through `tests/shared/AllocationProbe.cs` (`Measure`, or `Start`/`Stop` for work that cannot be repeated), after a warm-up that reaches steady state.
 - Before you delete or loosen a test, name the rule it protects. If the rule stands, show that the replacement fails when the rule is broken.
 - Allowlists only shrink.
 - A guard that scans source proves that it finds a violation.

@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.VectorArt.Animation;
@@ -184,6 +185,12 @@ public sealed class CompiledVectorRig
 
     /// <summary>Gets how a killed monster with this rig leaves the world (<c>deathStyle</c>).</summary>
     public MonsterDeathStyle DeathStyle { get; init; }
+
+    /// <summary>Gets how the monster arrives; <see langword="null"/> for a rig that is no monster's.</summary>
+    public ArrivalKind? Arrival { get; init; }
+
+    /// <summary>Gets whether it flies.</summary>
+    public bool Flies { get; init; }
 
     /// <summary>Gets what the rig is made of when it is struck (<c>impactMaterial</c>).</summary>
     public ImpactMaterial ImpactMaterial { get; init; }

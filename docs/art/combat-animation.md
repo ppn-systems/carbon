@@ -92,9 +92,50 @@ The blow is shown when the blade arrives, not when its packet does: a struck pro
 
 **Reduce Motion:** nothing falls, hops or is pushed; a body or a tree stays where it was struck and fades in the last 200 ms of its time, and no chips fly. **Low:** the stump and the drops appear at once, without a falling prop, leaf or rubble; deaths keep the old 550 ms without squares. **Reduce Hit Flashes** softens the white to 35 % and holds the glint of ore steady.
 
+### 3.11 How a monster arrives
+
+A monster born in sight (ADR-134) is played in over the time the server holds it still: 0.6 s, a boss 2 s. Its rig names the way under `arrival`; each way is one `IArrivalWay` class in `Desktop.VectorArt/Animation/Poses/Arrivals`, a pure function of the seconds, the species and the ground.
+
+| `arrival` | What is seen |
+| :--- | :--- |
+| `rise` | A heap of turf and soil grows and breaks, the figure pushes up from a fifth of its height, clods fly (drops and foam over water). |
+| `leap` | It comes down an arc from the side away from the nearest player and lands with a squash and a ring of dust; a flyer (`flies`) comes from above and does not land. |
+| `gather` | Squares of its body colour draw in along a spiral and the figure fills from the feet up. |
+| `burn` | A ring of pixel flame opens; a dark shape stands in it and takes on its colours. |
+
+A boss is told first (0.6 s of a shadow growing on the ground, its rim dithered, and jumping pebbles), straightens at 1.4 s with a thump, and roars at 1.5 s, when its health bar comes in; the view leans up to 72 units towards it. Under 70 % and 45 % of its health it rears once, and a ring in its rage colour runs out. The world boss is told from ten minutes ahead by a cracked ring that widens, motes and jumping pebbles, and at the end light from the cracks. All arrivals and phases share 120 squares a frame.
+
+**Reduce Motion:** no hop, lean or trembling; the figure fades in over the same time inside a ring. **Reduce Hit Flashes:** flames and light do not flicker. **Low:** the figure's motion and a ring on the ground, no flying squares.
+
 ## 4. Tooling
 
 - `tools/screenshots/filmstrip.sh [out_dir]` → renders `hero_attacks.png` offline along with skill and `anim_*.png` filmstrip pages (transitions, locomotion, walk cycles, hurt, death, jump, secondary motion).
 - Clip switches cross-fade, hits add a hurt pose and capes and tails spring on top of the clip; the layer order and the rig fields are in [ADR-063](../adr/ADR-063-rig-animation-layering-model.md).
 - `cast_day`, `cast_night` and `cast_badge` scenarios learn a skill from a scroll and cast it on open ground (a town refuses both).
 - `combat_fists` / `combat_sword` scenarios with `CARBON_FRAME_STATS=1200` measure steady-state CPU/alloc/draws.
+
+## 5. Acts: hands at work (ADR-135)
+
+What a player does with their hands, drawn for themself and for others. The lengths are `PlayerActDurations`; the contact is when chips, drops, seeds and sound start.
+
+| Act | Length | What is read at a glance | Contact |
+| :--- | ---: | :--- | ---: |
+| `reach` | 0.30 s | a step of the arm forward, the hand on the leaf or lid | 0.12 s |
+| `hammer` | 0.42 s | up, down | 0.18 s |
+| `fell` | 0.48 s | both hands, from the side | 0.22 s |
+| `till` | 0.55 s | the hoe swings over the shoulder and pulls back | 0.25 s |
+| `sow` | 0.45 s | the hand goes to the belt and casts in a half circle | 0.20 s |
+| `pour` | 0.80 s | the can tilts, water falls for 0.45 s | 0.20 s |
+| `pluck` | 0.40 s | bend, take, the thing goes to the bag | 0.17 s |
+| `dig` | 0.70 s, repeats | spade down with the foot, throw aside | 0.24 s |
+| `kneel` | 1.2 s | down on one knee, head bowed, up again | 0.42 s |
+| `drink` | 0.60 s | head back | 0.21 s |
+| `eat` | 0.56 s | the hand at the mouth | 0.20 s |
+
+- Contacts are `ActPicture.ContactFraction`, and every clip marks the same point as `windupEnd`.
+- Cells come from a fixed pool (`ActCells`, at most 40 an act) and fly only above Low and without Reduce Motion. The hammer is heard at its contact, and another player's is placed in the world and quieter.
+- `reach`, `sow`, `pluck`, `eat` and `drink` keep the legs walking (on foot and wading only). Every other act ends once its actor walks away and does not come back (`ActRun`). A dig is four strokes, about the three seconds the server digs.
+- Mending is two quick strokes with the contact at 0.13 s, for oneself only: the wire tells others a hammer, and they see one stroke.
+- Cells are drawn over the figures and props, under the roofs; facing north they rise beside the figure.
+- In a boat, on a mount and in water only `eat`, `drink` and `reach` are drawn.
+- Film strips: `tools/screenshots/filmstrip.sh` writes `acts_*`; the `act_*` scenarios of `capture.sh` show the work in the world.

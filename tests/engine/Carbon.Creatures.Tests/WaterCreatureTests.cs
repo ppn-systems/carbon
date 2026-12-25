@@ -211,7 +211,7 @@ public sealed class WaterCreatureTests
         SpawningConfig config = CreatureTestData.LoadSpawning();
         ushort index = catalog.GetIndex(id);
         ScaledMonsterStats stats = new MonsterScaling(config).Compute(0f, isNight: false, catalog.GetDefinition(index));
-        return MonsterFactory.Spawn(world, catalog, index, position, in stats, config.MonsterLayer, config.TargetLayerMask);
+        return MonsterFactory.Spawn(world, catalog, new MonsterBirth(index, position, stats, config.MonsterLayer, config.TargetLayerMask));
     }
 
     private static Vector2 Centre(int tx) => new((tx + 0.5f) * Tile, (Row + 0.5f) * Tile);

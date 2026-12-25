@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
@@ -17,6 +16,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -100,19 +100,11 @@ public sealed class DeathAndFallBudgetTests(ITestOutputHelper output)
             debris.Draw(geometry.Batch);
         }
 
-        Frame();
-        Frame();
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 600; i++)
-        {
-            Frame();
-        }
-
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, _ => Frame());
 
         count.Should().Be(Deaths);
         debris.LiveParticleCount.Should().BeGreaterThanOrEqualTo(Chips);
-        allocated.Should().Be(0L);
+        window.Bytes.Should().Be(0L, window.ToString());
         int cells = dying.CellsDrawn;
         output.WriteLine($"standing {standing} felled {felled} chips {chips} cells {cells}");
         cells.Should().BeInRange(1, DeathCellPainter.FrameBudget);

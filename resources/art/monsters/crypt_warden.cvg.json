@@ -4,6 +4,7 @@
   "designHeight": 32.0,
   "worldHeight": 54.0,
   "impactMaterial": "bone",
+  "arrival": "rise",
   "deathStyle": "topple",
   "secondary": { "cape": { "stiffness": 140, "damping": 14, "velocityGain": -0.0011 } },
   "headTopOffset": 31.0,

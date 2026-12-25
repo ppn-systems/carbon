@@ -44,6 +44,30 @@ internal sealed class ShapeBuffer
         _indices[_indexCount++] = (ushort)third;
     }
 
+    /// <summary>
+    /// Changes the vertices queued since <paramref name="first"/>: their height is held between <paramref name="top"/> and
+    /// <paramref name="bottom"/>, and their colour goes <paramref name="mix"/> of the way to <paramref name="colour"/>,
+    /// keeping its alpha.
+    /// </summary>
+    public void Veil(int first, float top, float bottom, uint colour, float mix)
+    {
+        uint share = (uint)(Math.Clamp(mix, 0f, 1f) * 256f);
+        uint keep = 256u - share;
+        for (int i = Math.Max(0, first); i < _vertexCount; i++)
+        {
+            VertexColor vertex = _vertices[i];
+            uint c = vertex.Color;
+            if (share > 0u)
+            {
+                uint low = ((((c & 0x00FF00FFu) * keep) + ((colour & 0x00FF00FFu) * share)) >> 8) & 0x00FF00FFu;
+                uint green = ((((c & 0x0000FF00u) * keep) + ((colour & 0x0000FF00u) * share)) >> 8) & 0x0000FF00u;
+                c = (c & 0xFF000000u) | low | green;
+            }
+
+            _vertices[i] = new VertexColor(vertex.Position.X, Math.Clamp(vertex.Position.Y, top, bottom), c);
+        }
+    }
+
     /// <summary>Forgets every queued shape.</summary>
     public void Clear()
     {

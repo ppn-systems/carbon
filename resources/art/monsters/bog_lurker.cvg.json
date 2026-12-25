@@ -4,6 +4,7 @@
   "designHeight": 20.0,
   "worldHeight": 24.0,
   "impactMaterial": "flesh",
+  "arrival": "rise",
   "secondary": { "tail": { "stiffness": 120, "damping": 12, "velocityGain": 0.0016 } },
   "headTopOffset": 15.0,
   "accentColor": "#A3E635",

@@ -28,7 +28,6 @@ using Climber = Carbon.Host.Tests.TowerWorldFixture.Climber;
 namespace Carbon.Host.Tests;
 
 /// <summary>The bosses of the rift and tower bands fight inside a closed arena, and what they call belongs to it.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class ArenaBossTests
 {
     private const float Tile = 32f;
@@ -184,12 +183,12 @@ public sealed class ArenaBossTests
     {
         WorldSimulation simulation = Simulation(f.Tower);
         int arena = ArenaOf(f.Position(climber));
-        (int x, int y) = TowerArenaLayout.GetSpawnTile(arena, 2);
+        (int x, int y) = TowerArenaLayout.GetOrigin(arena);
         ArenaGrounds grounds = WorldProbe.Arenas(f.Tower);
         HashSet<ulong> before = [.. f.Monsters().Select(m => m.NetworkId)];
         lock (WorldProbe.Gate(f.Tower))
         {
-            grounds.SpawnMonster(bossId, 60, MonsterRank.Boss, new Vector2((x + 0.5f) * Tile, (y + 0.5f) * Tile));
+            grounds.SpawnMonster(bossId, 60, MonsterRank.Boss, x, y, 2);
             grounds.BindSpawned();
         }
 
@@ -199,6 +198,8 @@ public sealed class ArenaBossTests
             simulation.DespawnEntity(monster.Entity);
         }
 
+        // The fight starts across the room from the door; where a boss is born is MonsterArrivalWorldTests' matter.
+        Move(simulation, boss.Entity, new Vector2(x + 10.5f, y + 2.5f) * Tile);
         return (boss.NetworkId, boss.Entity);
     }
 

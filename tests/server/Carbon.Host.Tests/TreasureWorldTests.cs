@@ -42,7 +42,6 @@ using Carbon.Progression.Achievements;
 namespace Carbon.Host.Tests;
 
 /// <summary>Treasure maps through a real world (ADR-088): use, circle, dig, guards, payment and restart.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class TreasureWorldTests
 {
     private const ulong Conn = 81UL;
@@ -711,15 +710,8 @@ public sealed class TreasureWorldTests
         {
             Vector2 at = this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position + new Vector2(24f, 0f);
             ScaledMonsterStats stats = new MonsterScaling(_creatures.Spawning).Compute(0f, false, _creatures.Catalog.GetDefinition(0));
-            Entity monster = MonsterFactory.Spawn(
-                this.World.Simulation,
-                _creatures.Catalog,
-                0,
-                at,
-                in stats,
-                _creatures.Spawning.MonsterLayer,
-                _creatures.Spawning.TargetLayerMask,
-                rankOverride: rank);
+            Entity monster = MonsterFactory.Spawn(this.World.Simulation, _creatures.Catalog,
+                new MonsterBirth(0, at, stats, _creatures.Spawning.MonsterLayer, _creatures.Spawning.TargetLayerMask) { Rank = rank });
             this.Step(1);
             return monster;
         }

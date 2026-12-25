@@ -1,0 +1,52 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+
+namespace Carbon.Desktop.Hud.Inventory;
+
+/// <summary>What the window says of the thing under the pointer: the card of a slot, or the catalog's tip and card.</summary>
+internal sealed class InventoryPointerCards(CharacterMarks marks, CreativeCatalogPanel panel)
+{
+    /// <summary>Gets the card of the hovered slot.</summary>
+    public ItemCardPopup Slot { get; } = new();
+
+    /// <summary>Gets the tip and card of the catalog.</summary>
+    public CatalogPointerCard Catalog { get; } = new(panel);
+
+    public void Hide()
+    {
+        this.Slot.Hide();
+        this.Catalog.Hide();
+    }
+
+    /// <summary>Draws the one that applies, on top of the window.</summary>
+    public void Draw(in HudWindowFrame frame, in InventoryPage page, int hoveredSlot)
+    {
+        PlayerModalLayout layout = page.Layout;
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        frame.World.CopyInventorySlots(slots);
+        if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty)
+        {
+            RectangleF anchor = InventoryModalLayout.GetSlotRect(in layout, hoveredSlot);
+            this.Slot.Render(
+                in frame, in slots[hoveredSlot], in anchor, hoveredSlot,
+                actions: ItemCardActions.QuickMove | ItemCardActions.Split | ItemCardActions.Favorite,
+                favorite: marks.IsFavorite(slots[hoveredSlot].ItemId));
+            this.Catalog.Hide();
+            return;
+        }
+
+        this.Slot.Hide();
+        if (page.Creative)
+        {
+            this.Catalog.Draw(in frame, in layout);
+        }
+    }
+}

@@ -34,20 +34,7 @@ public static class TowerArenaLayout
     public static (int X, int Y) GetEntryTile(int arena)
     {
         (int x, int y) = GetOrigin(arena);
-        return (x + (ArenaSize / 2), y + ArenaSize - 3);
-    }
-
-    /// <summary>
-    /// Gets the tile of spawn point <paramref name="ordinal"/>: rows across the north half, away from the entry tile.
-    /// </summary>
-    public static (int X, int Y) GetSpawnTile(int arena, int ordinal)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
-        (int x, int y) = GetOrigin(arena);
-        const int PerRow = 5;
-        int column = ordinal % PerRow;
-        int row = ordinal / PerRow % 3;
-        return (x + 2 + (column * 4), y + 2 + (row * 3));
+        return (x + ArenaPlaces.Entry.X, y + ArenaPlaces.Entry.Y);
     }
 
     /// <summary>Gets whether a tile is walkable floor of any arena.</summary>

@@ -87,10 +87,9 @@ public sealed partial class WorldMessageStreamTests
             {
                 MonsterRank rank = ranks[index % ranks.Length];
                 ScaledMonsterStats stats = scaling.Compute(0f, false, creatures.Catalog.GetDefinition(index));
-                Entity monster = MonsterFactory.Spawn(
-                    world.Simulation, creatures.Catalog, index, stand + new Vector2(30f, 0f), in stats,
-                    creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask, rankOverride: rank,
-                    affixMask: (byte)(index % 16), traits: index % 3 == 0 ? MonsterTraits.RareProc : MonsterTraits.None);
+                Entity monster = MonsterFactory.Spawn(world.Simulation, creatures.Catalog,
+                    new MonsterBirth(index, stand + new Vector2(30f, 0f), stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask)
+                    { Rank = rank, AffixMask = (byte)(index % 16), Traits = index % 3 == 0 ? MonsterTraits.RareProc : MonsterTraits.None });
                 byte weapon = (byte)(index % 4);
                 this.Sink.Note("select", world.TrySelectHotbarSlot(Fighter, weapon));
                 for (int round = 0; round < 14 && world.Simulation.Entities.IsAlive(monster); round++)
@@ -137,9 +136,9 @@ public sealed partial class WorldMessageStreamTests
 
             // Left to stand: the monster wins, and the fallen player is forgotten.
             ScaledMonsterStats brute = scaling.Compute(0f, false, creatures.Catalog.GetDefinition(2));
-            _ = MonsterFactory.Spawn(
-                world.Simulation, creatures.Catalog, 2, stand + new Vector2(30f, 0f), in brute,
-                creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask, rankOverride: MonsterRank.Mythic);
+            _ = MonsterFactory.Spawn(world.Simulation, creatures.Catalog,
+                new MonsterBirth(2, stand + new Vector2(30f, 0f), brute, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask)
+                { Rank = MonsterRank.Mythic });
             Move(world, State(world, Fighter).Entity, stand);
             SetHealth(world, State(world, Fighter).Entity, 1f);
             for (int i = 0; i < 60 * TickRate && !world.IsPlayerDead(Fighter); i++)

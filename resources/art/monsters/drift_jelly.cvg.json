@@ -4,6 +4,7 @@
   "designHeight": 28.0,
   "worldHeight": 30.0,
   "impactMaterial": "slime",
+  "arrival": "rise",
   "lights": [
     { "offsetX": 0, "offsetY": -18, "radius": 70, "color": "#8FE3FF", "intensity": 0.7, "breathSeconds": 2.4 }
   ],

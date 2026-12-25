@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Tests.Fakes;
-using System;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Networking.Auction;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using NSubstitute;
 using Xunit;
 
@@ -84,13 +84,9 @@ public sealed class AuctionClientTests
         view.Labels.Refresh(contents, view, inventory, ItemSlot.Empty, null);
         Assert.Single(view.Labels.Found);
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 100; i++)
-        {
-            view.Labels.Refresh(contents, view, inventory, ItemSlot.Empty, null);
-        }
+        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ => view.Labels.Refresh(contents, view, inventory, ItemSlot.Empty, null));
 
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.True(window.Bytes == 0L, window.ToString());
     }
 
     private static AuctionPage Page() => new()

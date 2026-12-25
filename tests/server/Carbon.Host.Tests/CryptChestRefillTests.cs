@@ -31,7 +31,6 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>The crypt chest fills again after its warden dies (ADR-126).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class CryptChestRefillTests
 {
     private const ulong Conn = 126UL;
@@ -262,14 +261,8 @@ public sealed class CryptChestRefillTests
             ushort warden = this.IndexOf("crypt_warden");
             Vector2 at = this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position + new Vector2(24f, 0f);
             ScaledMonsterStats stats = new MonsterScaling(_creatures.Spawning).Compute(0f, false, _creatures.Catalog.GetDefinition(warden));
-            Entity monster = MonsterFactory.Spawn(
-                this.World.Simulation,
-                _creatures.Catalog,
-                warden,
-                at,
-                in stats,
-                _creatures.Spawning.MonsterLayer,
-                _creatures.Spawning.TargetLayerMask);
+            Entity monster = MonsterFactory.Spawn(this.World.Simulation, _creatures.Catalog,
+                new MonsterBirth(warden, at, stats, _creatures.Spawning.MonsterLayer, _creatures.Spawning.TargetLayerMask));
             this.Step(1);
             return monster;
         }

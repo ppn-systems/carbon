@@ -116,8 +116,6 @@ internal static class DesktopInputController
             ToggleRepairPressed: read.Pressed(GameAction.Repair),
             ToggleBuildPalettePressed: read.Pressed(GameAction.Build),
             RotateBlueprintPressed: read.Pressed(GameAction.Rotate),
-            BackspacePressed: keyboard.IsKeyPressed(Key.Backspace),
-            BackspaceDown: keyboard.IsKeyDown(Key.Backspace),
             ToggleSocialPressed: read.Pressed(GameAction.Social),
             ChatUpPressed: keyboard.IsKeyPressed(Key.Up),
             ChatDownPressed: keyboard.IsKeyPressed(Key.Down),

@@ -238,6 +238,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) => this.ProbeWorldLockReleased();
 
+        public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status) => this.ProbeWorldLockReleased();
+
         public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) => this.ProbeWorldLockReleased();
 
         public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen) => this.ProbeWorldLockReleased();

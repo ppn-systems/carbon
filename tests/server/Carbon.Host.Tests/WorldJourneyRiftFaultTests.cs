@@ -14,7 +14,6 @@ using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
 namespace Carbon.Host.Tests;
 
 /// <summary>A rift that cannot be started is not left hanging.</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldJourneyRiftFaultTests
 {
     [Fact]

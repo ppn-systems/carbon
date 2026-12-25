@@ -29,10 +29,6 @@ internal sealed class NpcReach
         _npcLayer = npcLayer;
     }
 
-    /// <summary>Gets whether a guard, shrine or forge keeper stands within the squared radius.</summary>
-    public bool HasFriendlyNpcNear(Vector2 worldPos, float radiusSq) =>
-        this.HasCapableNpcNear(worldPos, radiusSq, NpcCapabilities.TownGuard | NpcCapabilities.Shrine | NpcCapabilities.ForgeArtisan);
-
     /// <summary>Gets whether an NPC with any of the capabilities stands within the squared radius.</summary>
     public bool HasCapableNpcNear(Vector2 worldPos, float radiusSq, NpcCapabilities requiredCapabilities)
     {

@@ -397,6 +397,32 @@ public sealed class SoundsOfTheWorldTests
         _director.DesiredAmbience.Should().Be("amb_snow");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Hammer_IsHeardAtItsContact_OwnAndAnothers(bool own)
+    {
+        const float Seconds = 0.42f;
+        WorldSoundFrame frame = Meadow();
+        this.Step(Hammering(0f));
+        for (float elapsed = 0f; elapsed < Seconds; elapsed += 0.02f)
+        {
+            if (own)
+            {
+                frame.Action = new ActionState(ActionAnimationKind.Hammer, Seconds, Seconds - elapsed, Vector2.UnitX, 0U, 0, OnTile: true);
+            }
+
+            _director.Update(frame, own ? [] : [Hammering(Seconds - elapsed)], 0.02f);
+            _sound.Audio.Update(0.02f);
+
+            int expected = elapsed >= Seconds * ActPicture.ContactFraction(ActionAnimationKind.Hammer) ? 1 : 0;
+            _sound.Count("build_place").Should().Be(expected, $"the hammer lands at its contact ({elapsed:F2} s)");
+        }
+
+        static RemoteEntityView Hammering(float remaining) =>
+            Player(9) with { ActiveActionKind = ActionAnimationKind.Hammer, AttackAnimDuration = Seconds, AttackAnimRemaining = remaining };
+    }
+
     [Fact]
     public void Director_FightStormAndLowHealth_AllocatesNothing()
     {
@@ -470,7 +496,7 @@ public sealed class SoundsOfTheWorldTests
         world.LocalPlayerHealth.Returns(health);
         world.LocalPlayerMaxHealth.Returns(100f);
         world.LocalStatusEffects.Returns([]);
-        world.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
+        world.StatusEffectDefinitions.Returns(StatusEffectLoader.ShippedDefaults());
         world.LocalDeath.Returns((DeathView?)null);
         return world;
     }

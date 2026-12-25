@@ -47,6 +47,17 @@ internal static class AllocationProbe
         return result with { RepeatBytes = repeat.Stop(iterations).Bytes };
     }
 
+    /// <summary>
+    /// For work whose windows cannot all be quiet for a reason outside it (a countdown writes a new text when its second
+    /// turns, a thread-pool queue grows, a send goes asynchronous): the caller opens a window per run and keeps the one
+    /// with the fewest bytes. Every other test asserts on its first window.
+    /// </summary>
+    /// <param name="quietest">The quietest window so far; <see langword="null"/> before the first run.</param>
+    /// <param name="next">The window just closed.</param>
+    /// <returns>The one of the two with fewer bytes.</returns>
+    public static AllocationResult Quieter(AllocationResult? quietest, AllocationResult next) =>
+        quietest is { } kept && kept.Bytes <= next.Bytes ? kept : next;
+
     /// <summary>Starts a window around code that cannot be repeated (one-shot work on state); warm it up first.</summary>
     /// <returns>The open window.</returns>
     public static AllocationWindow Start() => new(

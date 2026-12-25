@@ -84,7 +84,7 @@ public sealed class ChatLengthTests
     {
         foreach (char c in text)
         {
-            _ = state.InputLine.Append(c);
+            _ = state.InputLine.Insert(c);
         }
     }
 }

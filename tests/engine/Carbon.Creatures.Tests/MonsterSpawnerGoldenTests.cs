@@ -187,14 +187,11 @@ public sealed class MonsterSpawnerGoldenTests(ITestOutputHelper output)
 
         public void Call(Vector2 position)
         {
-            Entity minion = MonsterFactory.Spawn(
-                this.Run.World,
-                CreatureTestData.LoadCatalog(),
-                _known[0].Monster.MonsterIndex,
-                position,
-                this.Run.Spawner.Scaling.Compute(position.Length(), false, CreatureTestData.LoadCatalog().GetDefinition(_known[0].Monster.MonsterIndex)),
-                this.Run.Config.MonsterLayer,
-                this.Run.Config.TargetLayerMask);
+            Entity minion = MonsterFactory.Spawn(this.Run.World, CreatureTestData.LoadCatalog(),
+                new MonsterBirth(
+                    _known[0].Monster.MonsterIndex, position,
+                    this.Run.Spawner.Scaling.Compute(position.Length(), false, CreatureTestData.LoadCatalog().GetDefinition(_known[0].Monster.MonsterIndex)),
+                    this.Run.Config.MonsterLayer, this.Run.Config.TargetLayerMask));
             this.Run.Spawner.TrackCalled(minion);
         }
 

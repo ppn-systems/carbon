@@ -36,7 +36,6 @@ using Carbon.Testing;
 namespace Carbon.Host.Tests;
 
 /// <summary>Every death of a monster counts the same, and a fight reaches only what it can reach (prompt 228).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class FairFightWorldTests
 {
     private const ulong Hero = 228UL;
@@ -424,11 +423,7 @@ public sealed class FairFightWorldTests
             Entity monster = MonsterFactory.Spawn(
                 this.World.Simulation,
                 _creatures.Catalog,
-                index,
-                position,
-                in stats,
-                _creatures.Spawning.MonsterLayer,
-                _creatures.Spawning.TargetLayerMask);
+                new MonsterBirth(index, position, stats, _creatures.Spawning.MonsterLayer, _creatures.Spawning.TargetLayerMask));
             this.Step(1);
             this.World.Simulation.Entities.SetTransform(monster, new Transform2D(position));
             return monster;

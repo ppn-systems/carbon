@@ -56,8 +56,8 @@ public sealed class MonsterAimTests
 
         ushort index = catalog.GetIndex("skeleton_archer");
         ScaledMonsterStats stats = systems.Spawner.Scaling.Compute(0f, isNight: false, catalog.GetDefinition(index));
-        Entity archer = MonsterFactory.Spawn(
-            world, catalog, index, new Vector2(360f, 320f), in stats, config.MonsterLayer, config.TargetLayerMask, rankOverride: rank);
+        Entity archer = MonsterFactory.Spawn(world, catalog,
+            new MonsterBirth(index, new Vector2(360f, 320f), stats, config.MonsterLayer, config.TargetLayerMask) { Rank = rank });
         AiBrainComponent brain = world.Entities.GetComponent<AiBrainComponent>(archer);
         world.Entities.SetComponent(archer, brain with { State = AiState.Chase, TargetEntity = runner });
 

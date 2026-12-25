@@ -30,7 +30,6 @@ using Xunit.Abstractions;
 namespace Carbon.Host.Tests;
 
 /// <summary>The scheduled world boss through a real world (ADR-102).</summary>
-[Collection(PacketRegistryTestGroup.Name)]
 public sealed class WorldBossWorldTests(ITestOutputHelper output)
 {
     [Fact]
@@ -533,9 +532,9 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         {
             // The recording sink keeps lists; only the world's own bytes are counted.
             f.Sink.WorldBossStatuses.Clear();
-            long start = GC.GetAllocatedBytesForCurrentThread();
+            AllocationWindow window = AllocationProbe.Start();
             f.World.WorldBoss.MeasureWorldBossTick();
-            bytes += GC.GetAllocatedBytesForCurrentThread() - start;
+            bytes += window.Stop(1).Bytes;
             f.Step(1);
         }
 

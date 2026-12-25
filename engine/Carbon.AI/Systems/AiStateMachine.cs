@@ -17,7 +17,8 @@ internal sealed class AiStateMachine
         ChaseState chase,
         AttackState attack,
         FleeState flee,
-        ReturnHomeState returnHome)
+        ReturnHomeState returnHome,
+        ArrivingState arriving)
     {
         _states[(int)AiState.Idle] = idle;
         _states[(int)AiState.Patrol] = patrol;
@@ -25,6 +26,7 @@ internal sealed class AiStateMachine
         _states[(int)AiState.Attack] = attack;
         _states[(int)AiState.Flee] = flee;
         _states[(int)AiState.ReturnHome] = returnHome;
+        _states[(int)AiState.Arriving] = arriving;
     }
 
     public void Step(in AiStepContext context, ref AiBrainComponent brain)

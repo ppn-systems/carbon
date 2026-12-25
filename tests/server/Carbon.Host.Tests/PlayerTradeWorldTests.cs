@@ -72,6 +72,34 @@ public sealed class PlayerTradeWorldTests
         (await achievements.CountAsync(f.CharacterId(ConnB), AchievementCounter.Trades).ConfigureAwait(true)).Should().Be(1U);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // a Renewal Weave line whose minute ends while the trade is open
+    public async Task Trade_OfAWornItemBesideABlacksmith_Completes(bool renewalWeave)
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        ItemSlot sword = new(f.Sword, 1, InstanceId: 0, Durability: 37.5f, Enchantments: renewalWeave ? new ItemEnchantments(28UL | (3UL << 8), 1) : default);
+        await f.EnterAsync(ConnA, "Alice", 0, (0, sword)).ConfigureAwait(true);
+        await f.EnterAsync(ConnB, "Bob", 0).ConfigureAwait(true);
+        (int x, int y) = VillageSmithy.NearestTile();
+        f.World.Simulation.Entities.SetTransform(f.Player(ConnA).Entity, new Transform2D(new Vector2((x + 0.5f) * 32f, (y + 0.5f) * 32f)));
+        f.PlaceB(tilesEast: 1f);
+        f.Step(12);
+
+        uint id = await f.OpenTradeAsync().ConfigureAwait(true);
+        await f.OfferAsync(ConnA, id, 0, (0, f.Sword, 1)).ConfigureAwait(true);
+        f.Player(ConnA).MendSeconds = 59.9f;
+        await f.LockBothAndConfirmAsync(id).ConfigureAwait(true);
+
+        f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.Completed);
+        f.Bag(ConnB).Should().ContainSingle(s => s.ItemId == f.Sword).Which.Should().Be(sword);
+
+        // The new owner's bag is free again, so a line on it mends at the next minute.
+        f.Player(ConnB).MendSeconds = 59.9f;
+        f.Step(TickRate);
+        f.Player(ConnB).Inventory.GetSlot(0).Durability.Should().Be(renewalWeave ? 39.5f : 37.5f);
+    }
+
     [Fact]
     public async Task Proximity_GatesTheRequestTheAcceptTheOpenTradeAndTheSwap()
     {

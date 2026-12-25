@@ -52,6 +52,7 @@ namespace Carbon.Host.Tests;
 /// the life of the server. A refactor compares the text of two commits: set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run
 /// this test on both.
 /// </summary>
+// Runs alone: the treasure site search runs on the thread pool, and beside other tests it can land after its ready tick.
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class WorldMessageStreamTests
 {
@@ -387,10 +388,11 @@ public sealed partial class WorldMessageStreamTests
             for (int i = 0; i < 12; i++)
             {
                 ScaledMonsterStats stats = scaling.Compute(0f, false, creatures.Catalog.GetDefinition(0));
-                Entity monster = MonsterFactory.Spawn(
-                    world.Simulation, creatures.Catalog, 0, Position(world, State(world, Hero).Entity) + new Vector2(24f, 0f), in stats,
-                    creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask,
-                    rankOverride: i % 4 == 0 ? MonsterRank.Boss : MonsterRank.Elite);
+                Entity monster = MonsterFactory.Spawn(world.Simulation, creatures.Catalog,
+                    new MonsterBirth(
+                        0, Position(world, State(world, Hero).Entity) + new Vector2(24f, 0f), stats, creatures.Spawning.MonsterLayer,
+                        creatures.Spawning.TargetLayerMask)
+                    { Rank = i % 4 == 0 ? MonsterRank.Boss : MonsterRank.Elite });
                 Step(1);
                 this.Strike(world, Hero, monster, Step);
                 Step(20);

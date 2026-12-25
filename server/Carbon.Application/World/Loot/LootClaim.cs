@@ -12,8 +12,20 @@ namespace Carbon.Application.World.Loot;
 /// <param name="LifetimeTicks">Ticks the loot lies on the ground (renewed after a partial pickup).</param>
 internal readonly record struct LootClaim(Guid OwnerCharacterId, ulong OwnerNetworkId, ulong ProtectedUntilTick, ulong LifetimeTicks)
 {
-    /// <summary>Gets a value indicating whether this is what a killed monster left its killer (a fetching pet takes nothing else).</summary>
-    public bool IsKillLoot { get; init; }
+    /// <summary>Gets a value indicating whether a kill left this (a fetching pet takes nothing else); set by <see cref="ForKill"/> alone.</summary>
+    public bool IsKillLoot { get; private init; }
+
+    /// <summary>The claim on what a kill leaves (ADR-019 D3): every drop of a kill is made with it.</summary>
+    public static LootClaim ForKill(GroundLootConfig rules, Guid ownerCharacterId, ulong ownerNetworkId, ulong currentTick, ushort tickRate) =>
+        FromRules(rules, ownerCharacterId, ownerNetworkId, currentTick, tickRate) with { IsKillLoot = true };
+
+    /// <summary>The claim on a reward the bag has no room for: its owner's for as long as it lies there.</summary>
+    public static LootClaim ForReward(GroundLootConfig rules, Guid ownerCharacterId, ulong ownerNetworkId, ulong currentTick, ushort tickRate)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ulong lifetime = rules.LifetimeTicks(tickRate);
+        return new LootClaim(ownerCharacterId, ownerNetworkId, currentTick + lifetime, lifetime);
+    }
 
     /// <summary>Builds a claim from server <c>groundLoot</c> config.</summary>
     public static LootClaim FromRules(
