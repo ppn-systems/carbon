@@ -113,37 +113,13 @@ public sealed class InventoryTab : HudPlayerTab
     /// <summary>Clicks or drags the vertical Creative Catalog scrollbar (ADR-078).</summary>
     public bool TryScrubCreativeScrollbar(Vector2 mousePos, int viewportWidth, int viewportHeight, bool mousePressed, bool mouseDown)
     {
-        if (!_surface.State.IsVisible || !_surface.State.ShowPlayerModal || _surface.State.ActivePlayerTab != PlayerModalTab.Inventory ||
-            !_surface.State.IsCreativeMode || _surface.State.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0 ||
-            _surface.State.CreativeCatalog.MaxScrollRow <= 0)
-        {
-            _surface.State.CreativeCatalog.IsDraggingScrollbar = false;
-            return false;
-        }
-
-        if (!mouseDown)
-        {
-            _surface.State.CreativeCatalog.IsDraggingScrollbar = false;
-            return false;
-        }
-
+        CreativeCatalogState catalog = _surface.State.CreativeCatalog;
+        bool shown = _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+            _surface.State.IsCreativeMode && !catalog.IsSurvivalTab && viewportWidth > 0 && viewportHeight > 0;
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         Character.PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: true);
         RectangleF track = Inventory.CreativeCatalogLayout.GetScrollbarTrackRect(in layout);
-
-        if (mousePressed && track.Contains(mousePos))
-        {
-            _surface.State.CreativeCatalog.IsDraggingScrollbar = true;
-        }
-
-        if (!_surface.State.CreativeCatalog.IsDraggingScrollbar)
-        {
-            return false;
-        }
-
-        float t = Math.Clamp((mousePos.Y - track.Y) / MathF.Max(1f, track.Height), 0f, 1f);
-        _surface.State.CreativeCatalog.ScrollRow = (int)MathF.Round(t * _surface.State.CreativeCatalog.MaxScrollRow);
-        return true;
+        return catalog.ScrollBar.HandlePointer(in track, catalog.Rows, mousePos, mousePressed, shown && mouseDown);
     }
 
     /// <summary>Hit-tests the Creative Catalog search box and optional clear button (ADR-078).</summary>

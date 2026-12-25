@@ -342,3 +342,9 @@ cast_badge         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR
 # --- smoke test (smoke.sh): a second client enters the same world and stands at the spawn; the capture fails without it ---
 smoke_pair         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=companion CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,0
 settings_options   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=options
+
+# Prompt 175: the shared parts.
+hotbar_hover       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3,1,2,18,4x40 | CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=520,686
+creative_catalog   | CARBON_DEBUG_START_HOUR=11 CARBON_OWNER_ACCOUNTS=shots_creative_catalog | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=creative
+card_longest       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:3 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=inventory-tooltip:37
+card_keyboard      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=crafting CARBON_UI_PREVIEW=focus:12

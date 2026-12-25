@@ -182,7 +182,10 @@ internal sealed class InventoryModalWidget(HudUiState state)
             _hero.Draw(spriteBatch, skin, world, in heroCard);
         }
 
-        InventoryModalLayout.GetBag(in layout).Draw(spriteBatch, skin);
+        if (showSurvivalBody)
+        {
+            InventoryModalLayout.GetBag(in layout).Draw(spriteBatch, skin);
+        }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
@@ -331,10 +334,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
             this.DrawActionsText(spriteBatch, uiFont, world, in layout, mouseScreenPos);
         }
 
-        BagGrid bag = InventoryModalLayout.GetBag(in layout);
-        Span<ItemSlot> carriedBag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(carriedBag);
-        bag.DrawCaption(spriteBatch, uiFont, CountUsed(carriedBag));
+        if (showSurvivalBody)
+        {
+            world.CopyInventorySlots(slots);
+            InventoryModalLayout.GetBag(in layout).DrawCaption(spriteBatch, uiFont, CountUsed(slots));
+        }
 
         int slotLimit = showSurvivalBody ? PlayerInventoryLayout.TotalCapacity : PlayerInventoryLayout.HotbarCount;
         for (int idx = 0; idx < slotLimit && idx < slots.Length; idx++)

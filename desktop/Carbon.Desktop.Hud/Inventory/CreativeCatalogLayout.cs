@@ -84,32 +84,13 @@ internal static class CreativeCatalogLayout
         return new RectangleF(first.X, first.Y, track.Right - first.X, track.Height);
     }
 
+    /// <summary>Gets the scroll bar's track, in the middle of the gutter beside the grid.</summary>
     internal static RectangleF GetScrollbarTrackRect(in PlayerModalLayout layout)
     {
-        float s = layout.Scale;
         RectangleF first = GetGridSlotRect(in layout, 0);
         RectangleF last = GetGridSlotRect(in layout, CreativeCatalogState.VisibleSlots - 1);
-        float gutterX = layout.ContentX + layout.ContentW + MathF.Round(BaseGutterGap * s);
-        float slotSize = MathF.Round(BaseSlotSize * s);
-        float trackW = MathF.Round(22f * s);
-        float x = gutterX + MathF.Floor((slotSize - trackW) * 0.5f);
-        return new RectangleF(x, first.Y, trackW, last.Bottom - first.Y);
-    }
-
-    internal static RectangleF GetScrollbarThumbRect(in PlayerModalLayout layout, int scrollRow, int totalRows, int maxScroll)
-    {
-        float s = layout.Scale;
-        RectangleF track = GetScrollbarTrackRect(in layout);
-        if (maxScroll <= 0 || totalRows <= CreativeCatalogState.GridRows)
-        {
-            return track;
-        }
-
-        float frac = Math.Clamp((float)CreativeCatalogState.GridRows / totalRows, 0.14f, 1f);
-        float thumbH = MathF.Max(MathF.Round(26f * s), MathF.Round(track.Height * frac));
-        float scrollFrac = Math.Clamp((float)scrollRow / maxScroll, 0f, 1f);
-        float thumbY = track.Y + MathF.Round((track.Height - thumbH) * scrollFrac);
-        return new RectangleF(track.X + MathF.Round(2f * s), thumbY, track.Width - MathF.Round(4f * s), thumbH);
+        float x = layout.ContentX + layout.ContentW + BaseGutterGap + MathF.Floor((BaseSlotSize - UiScrollBar.Width) * 0.5f);
+        return new RectangleF(x, first.Y, UiScrollBar.Width, last.Bottom - first.Y);
     }
 
     internal static RectangleF GetHotbarDividerRect(in PlayerModalLayout layout)
@@ -118,7 +99,7 @@ internal static class CreativeCatalogLayout
         RectangleF hotbar0 = InventoryModalLayout.GetSlotRect(in layout, 0);
         float y = hotbar0.Y - MathF.Round(8f * s);
         float fullW = layout.ContentW + MathF.Round(BaseRightGutter * s);
-        return new RectangleF(layout.ContentX, y, fullW, MathF.Max(2f, MathF.Round(2f * s)));
+        return new RectangleF(layout.ContentX, y, fullW, 1f);
     }
 
     internal static RectangleF GetDestroySlotRect(in PlayerModalLayout layout)

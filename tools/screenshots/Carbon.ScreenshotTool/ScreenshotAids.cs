@@ -480,6 +480,18 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return null;
         }
 
+        // focus:N presses Tab N times in the window the scenario opened, so what follows the keyboard can be reviewed.
+        if (hud is not null && options.UiPreview is { } focus && focus.StartsWith("focus:", StringComparison.Ordinal) &&
+            hud.Input.FocusedRect is null && int.TryParse(focus.AsSpan("focus:".Length), NumberStyles.Integer, CultureInfo.InvariantCulture, out int presses))
+        {
+            for (int i = 0; i < presses; i++)
+            {
+                hud.Input.MoveFocus(session, backwards: false, viewportWidth, viewportHeight);
+            }
+
+            return null;
+        }
+
         if (hud is null || options.UiPreview is not { Length: > 0 } preview || !preview.StartsWith("inventory", StringComparison.Ordinal))
         {
             return null;
