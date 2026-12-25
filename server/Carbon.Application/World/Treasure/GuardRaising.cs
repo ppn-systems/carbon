@@ -28,7 +28,7 @@ internal sealed class GuardRaising(
     /// </summary>
     public bool TryRaiseLocked(TreasureTable table, PlayerState state, TreasureHunt hunt)
     {
-        DeterministicRandom random = rolls.NextLocked(state.Session.PlayerNetworkId);
+        DeterministicRandom random = rolls.NextLocked(rolls.Key, state.Session.PlayerNetworkId);
         int wanted = random.NextInt(table.Settings.MinGuards, table.Settings.MaxGuards + 1);
         Vector2 centre = ground.CentreOf(hunt.Record.TileX, hunt.Record.TileY);
         for (int attempt = 0; attempt < 96 && hunt.Guards.Count < wanted; attempt++)

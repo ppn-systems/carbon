@@ -32,7 +32,7 @@ internal sealed class SiteSearches(
         PlayerX = from.X,
         PlayerY = from.Y,
         ReadyTick = clock.CurrentTick + (ulong)(StudySeconds * tickRate),
-        Site = this.Search(table, ownerId, from.X, from.Y),
+        Site = this.SearchAsync(table, ownerId, from.X, from.Y),
     };
 
     public bool IsReady(TreasureSearch search) => clock.CurrentTick >= search.ReadyTick && search.Site.IsCompleted;
@@ -45,7 +45,7 @@ internal sealed class SiteSearches(
             return false;
         }
 
-        search.Site = this.Search(table, ownerId, search.PlayerX, search.PlayerY);
+        search.Site = this.SearchAsync(table, ownerId, search.PlayerX, search.PlayerY);
         return true;
     }
 
@@ -53,9 +53,9 @@ internal sealed class SiteSearches(
     public (int X, int Y)? SiteOf(TreasureSearch search) =>
         search.Site.IsCompletedSuccessfully && search.Site.Result is { } site && !this.IsBuiltOn(site) ? site : null;
 
-    private Task<(int X, int Y)?> Search(TreasureTable table, ulong ownerId, int x, int y)
+    private Task<(int X, int Y)?> SearchAsync(TreasureTable table, ulong ownerId, int x, int y)
     {
-        ulong seed = rolls.NextLocked(ownerId).NextULong();
+        ulong seed = rolls.NextLocked(rolls.Key, ownerId).NextULong();
         IWorldGenerator generator = chunkWorld.Generator;
         float scale = frequency;
         int margin = creatures.Spawner.VillageSafeMarginTiles;

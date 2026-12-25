@@ -25,7 +25,7 @@ internal sealed class BitingFish(
         FishingLine line = state.Fishing;
         FishingTable table = tables.Economy!.Fishing!;
         _ = table.TryGetRod(line.RodItemId, out FishingRod rod);
-        DeterministicRandom random = rolls.NextLocked(state.Session.PlayerNetworkId);
+        DeterministicRandom random = rolls.NextLocked(rolls.Key, state.Session.PlayerNetworkId);
         int hour = (int)environment.ComputeTimeOfDayHours(clock.CurrentTick, tickRate) % 24;
         Vector2 floating = new((line.TileX + 0.5f) * tileSize, (line.TileY + 0.5f) * tileSize);
         return table.RollFish(chunkWorld.GetWaterTierAt(floating), hour, line.Biome, rod.Rank, ref random);

@@ -57,7 +57,7 @@ internal sealed class RunningHunts(
     /// </summary>
     public TreasureHunt BeginLocked(TreasureTable table, PlayerState state, byte tier, (int X, int Y) tile)
     {
-        DeterministicRandom random = rolls.NextLocked(state.Session.PlayerNetworkId);
+        DeterministicRandom random = rolls.NextLocked(rolls.Key, state.Session.PlayerNetworkId);
         (int centreX, int centreY) = table.RollCircleCentre(tile.X, tile.Y, ref random);
         TreasureHunt hunt = this.RestoreLocked(
             new TreasureHuntRecord(state.SourceCharacter.Id, tier, ground.WorldId, tile.X, tile.Y, centreX, centreY));

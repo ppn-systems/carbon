@@ -15,11 +15,14 @@ internal sealed class TreasureRolls(GameplayEntropy entropy, IWorldClock clock)
 {
     private ulong _nonce;
 
+    /// <summary>The secret key of now, which every generator here is created from (ADR-026).</summary>
+    public GameplayKey Key => entropy.KeyAt(clock.CurrentTick);
+
     /// <summary>A generator of its own for one decision about one owner. Call under the world lock.</summary>
-    public DeterministicRandom NextLocked(ulong ownerId) =>
-        entropy.KeyAt(clock.CurrentTick).CreateRandom(GameplayDomain.Treasure, clock.CurrentTick, ownerId, ++_nonce);
+    public DeterministicRandom NextLocked(GameplayKey key, ulong ownerId) =>
+        key.CreateRandom(GameplayDomain.Treasure, clock.CurrentTick, ownerId, ++_nonce);
 
     /// <summary>The generator of one filling of a chest: the fill time is in the key, so two fills roll apart (ADR-126 D4).</summary>
-    public DeterministicRandom ForChestLocked(int tileX, int tileY, long filledAtUnixMs) =>
-        entropy.KeyAt(clock.CurrentTick).CreateRandom(GameplayDomain.Treasure, (ulong)filledAtUnixMs, (ulong)Chunk2D.PackKey(tileX, tileY));
+    public static DeterministicRandom ForChest(GameplayKey key, int tileX, int tileY, long filledAtUnixMs) =>
+        key.CreateRandom(GameplayDomain.Treasure, (ulong)filledAtUnixMs, (ulong)Chunk2D.PackKey(tileX, tileY));
 }

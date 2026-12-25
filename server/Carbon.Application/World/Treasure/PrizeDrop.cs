@@ -35,7 +35,7 @@ internal sealed class PrizeDrop(
 
     private void DropLocked(TreasureTable table, TreasurePayment payment)
     {
-        DeterministicRandom random = rolls.NextLocked(payment.NetworkId);
+        DeterministicRandom random = rolls.NextLocked(rolls.Key, payment.NetworkId);
         Span<TreasureDrop> drops = stackalloc TreasureDrop[TreasureTable.MaxDrops];
         int count = table.Roll(table.MapOfTier(payment.Tier), ref random, drops, out long gold);
         PlayerState? state = players.FindByCharacter(payment.CharacterId);

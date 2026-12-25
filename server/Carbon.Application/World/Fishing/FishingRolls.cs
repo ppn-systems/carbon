@@ -11,7 +11,10 @@ internal sealed class FishingRolls(GameplayEntropy entropy, IWorldClock clock)
 {
     private ulong _nonce;
 
+    /// <summary>The secret key of now, which every generator here is created from (ADR-026).</summary>
+    public GameplayKey Key => entropy.KeyAt(clock.CurrentTick);
+
     /// <summary>A generator of its own for one decision about one fisher. Call under the world lock.</summary>
-    public DeterministicRandom NextLocked(ulong ownerId) =>
-        entropy.KeyAt(clock.CurrentTick).CreateRandom(GameplayDomain.Fishing, clock.CurrentTick, ownerId, ++_nonce);
+    public DeterministicRandom NextLocked(GameplayKey key, ulong ownerId) =>
+        key.CreateRandom(GameplayDomain.Fishing, clock.CurrentTick, ownerId, ++_nonce);
 }

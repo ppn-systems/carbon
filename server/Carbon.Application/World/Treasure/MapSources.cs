@@ -30,7 +30,7 @@ internal sealed class MapSources(
             return;
         }
 
-        DeterministicRandom random = rolls.NextLocked(monsterNetworkId);
+        DeterministicRandom random = rolls.NextLocked(rolls.Key, monsterNetworkId);
         if (!table.RollKillMap(meta.Rank, ref random) ||
             !commerce.ShouldDropFallbackLoot(attackerStage, meta.Level, meta.Rank == MonsterRank.Boss, ref random))
         {
@@ -48,7 +48,7 @@ internal sealed class MapSources(
             return;
         }
 
-        DeterministicRandom random = rolls.NextLocked(state.Session.PlayerNetworkId);
+        DeterministicRandom random = rolls.NextLocked(rolls.Key, state.Session.PlayerNetworkId);
         if (table.RollFishingMap(ref random))
         {
             loot.DropMapLocked(
@@ -65,7 +65,7 @@ internal sealed class MapSources(
             return 0U;
         }
 
-        DeterministicRandom random = rolls.ForChestLocked(tileX, tileY, filledAtUnixMs);
+        DeterministicRandom random = TreasureRolls.ForChest(rolls.Key, tileX, tileY, filledAtUnixMs);
         return table.RollCryptChestMap(ref random)
             ? table.MapForLevel(creatures.Spawner.GetAreaLevel(ground.CentreOf(tileX, tileY))).ItemId
             : 0U;
