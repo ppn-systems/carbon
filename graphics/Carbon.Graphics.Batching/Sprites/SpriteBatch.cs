@@ -34,7 +34,7 @@ public sealed class SpriteBatch : IDisposable
 
     private readonly SpriteBatchItem[] _items = new SpriteBatchItem[MaxBatchItems];
     private readonly Vertex2D[] _vertexScratch = new Vertex2D[MaxVertices];
-    private readonly int[] _sortIndices = new int[MaxBatchItems];
+    private readonly int[] _order = new int[MaxBatchItems];
     private int _itemCount;
 
     private bool _hasBegun;
@@ -44,6 +44,9 @@ public sealed class SpriteBatch : IDisposable
     private Matrix4x4 _lastViewProj;
     private bool _hasViewProj;
     private bool _disposed;
+
+    /// <summary>Gets the sprites queued and not yet flushed, in the order they were drawn.</summary>
+    internal ReadOnlySpan<SpriteBatchItem> PendingItems => _items.AsSpan(0, _itemCount);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SpriteBatch"/> class.
@@ -246,14 +249,7 @@ public sealed class SpriteBatch : IDisposable
         _stateCache.SetBlendState(in _blendState);
         _vao.Bind();
 
-        if (_sortMode == DepthSortMode.Immediate)
-        {
-            this.RenderUnsorted();
-        }
-        else
-        {
-            this.RenderSorted();
-        }
+        this.RenderQueued();
 
         _itemCount = 0;
     }
@@ -274,85 +270,40 @@ public sealed class SpriteBatch : IDisposable
         _hasBegun = false;
     }
 
-    private void RenderUnsorted()
+    // One upload for the whole queue, then one draw call for each run of sprites that share a texture.
+    private void RenderQueued()
     {
         for (int i = 0; i < _itemCount; i++)
         {
+            _order[i] = i;
+        }
+
+        if (_sortMode == DepthSortMode.YSorted)
+        {
+            _order.AsSpan(0, _itemCount).Sort(new SpriteItemComparer(_items));
+        }
+
+        for (int i = 0; i < _itemCount; i++)
+        {
+            ref readonly SpriteBatchItem item = ref _items[_order[i]];
             int vBase = i * VerticesPerItem;
-            _vertexScratch[vBase + 0] = _items[i].VertexTL;
-            _vertexScratch[vBase + 1] = _items[i].VertexTR;
-            _vertexScratch[vBase + 2] = _items[i].VertexBR;
-            _vertexScratch[vBase + 3] = _items[i].VertexBL;
+            _vertexScratch[vBase + 0] = item.VertexTL;
+            _vertexScratch[vBase + 1] = item.VertexTR;
+            _vertexScratch[vBase + 2] = item.VertexBR;
+            _vertexScratch[vBase + 3] = item.VertexBL;
         }
 
         _vbo.ReplaceData(_vertexScratch.AsSpan(0, _itemCount * VerticesPerItem));
 
-        int batchStart = 0;
-        ITexture? currentTexture = null;
-
-        for (int i = 0; i < _itemCount; i++)
+        int runStart = 0;
+        for (int i = 1; i <= _itemCount; i++)
         {
-            ITexture itemTexture = _items[i].Texture;
-            if (currentTexture is null)
+            ITexture texture = _items[_order[runStart]].Texture;
+            if (i == _itemCount || _items[_order[i]].Texture.Handle != texture.Handle)
             {
-                currentTexture = itemTexture;
+                this.DrawIndexedRange(runStart, i - runStart, texture);
+                runStart = i;
             }
-            else if (currentTexture.Handle != itemTexture.Handle)
-            {
-                this.DrawIndexedRange(batchStart, i - batchStart, currentTexture);
-                currentTexture = itemTexture;
-                batchStart = i;
-            }
-        }
-
-        if (currentTexture is not null && _itemCount > batchStart)
-        {
-            this.DrawIndexedRange(batchStart, _itemCount - batchStart, currentTexture);
-        }
-    }
-
-    private void RenderSorted()
-    {
-        for (int i = 0; i < _itemCount; i++)
-        {
-            _sortIndices[i] = i;
-        }
-
-        _sortIndices.AsSpan(0, _itemCount).Sort(new SpriteItemComparer(_items));
-
-        for (int i = 0; i < _itemCount; i++)
-        {
-            int itemIndex = _sortIndices[i];
-            int vBase = i * VerticesPerItem;
-            _vertexScratch[vBase + 0] = _items[itemIndex].VertexTL;
-            _vertexScratch[vBase + 1] = _items[itemIndex].VertexTR;
-            _vertexScratch[vBase + 2] = _items[itemIndex].VertexBR;
-            _vertexScratch[vBase + 3] = _items[itemIndex].VertexBL;
-        }
-
-        _vbo.ReplaceData(_vertexScratch.AsSpan(0, _itemCount * VerticesPerItem));
-
-        int batchStart = 0;
-        ITexture? currentTexture = null;
-
-        for (int i = 0; i < _itemCount; i++)
-        {
-            ITexture itemTexture = _items[_sortIndices[i]].Texture;
-            if (currentTexture is null)
-            {
-                currentTexture = itemTexture;
-            }
-            else if (currentTexture.Handle != itemTexture.Handle)
-            {
-                this.DrawIndexedRange(batchStart, i - batchStart, currentTexture);
-                currentTexture = itemTexture;
-                batchStart = i;
-            }
-        }
-
-        if (currentTexture is not null && _itemCount > batchStart)
-        {
-            this.DrawIndexedRange(batchStart, _itemCount - batchStart, currentTexture);
         }
     }
 

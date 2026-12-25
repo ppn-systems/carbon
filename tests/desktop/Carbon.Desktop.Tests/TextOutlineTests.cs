@@ -3,7 +3,6 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
@@ -47,7 +46,7 @@ public sealed class TextOutlineTests : IDisposable
 
         _sprites.Begin();
         _sprites.DrawOutlinedString(font, "I", Vector2.Zero, ColorRgba.White, ColorRgba.Black, 1, scale);
-        int count = (int)typeof(SpriteBatch).GetField("_itemCount", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_sprites)!;
+        int count = BatchContents.SpriteCount(_sprites);
         _sprites.End();
 
         count.Should().Be(copies, "the face is one of the quads and the outline the rest");

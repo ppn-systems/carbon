@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -417,7 +416,6 @@ public sealed class LivingWildsTests : IDisposable
         return (world, centre);
     }
 
-    // The batch keeps its vertex count to itself; four vertices are one quad.
-    private int Quads() =>
-        (int)typeof(GeometryBatch).GetField("_vertexCount", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_batch)! / 4;
+    // Four vertices are one quad.
+    private int Quads() => BatchContents.VertexCount(_batch) / 4;
 }

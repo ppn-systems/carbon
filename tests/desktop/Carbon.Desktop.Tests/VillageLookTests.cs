@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
@@ -72,7 +71,7 @@ public sealed class VillageLookTests : IDisposable
 
         roofs.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 40f * Tile, 40f * Tile, 1f, 0.8f, SunShadow.At(10f, 0f));
 
-        int vertices = (int)typeof(GeometryBatch).GetField("_vertexCount", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(batch)!;
+        int vertices = BatchContents.VertexCount(batch);
         vertices.Should().BeLessThanOrEqualTo(RoofRenderer.MaxQuadsPerHouse * 4).And.BeGreaterThan(400);
     }
 
@@ -96,7 +95,6 @@ public sealed class VillageLookTests : IDisposable
         RoofRenderer roofs = new(Tile);
         roofs.Refresh(grid, 0f, 0f, 40f * Tile, 40f * Tile);
         using GeometryBatch batch = new(this._device);
-        FieldInfo count = typeof(GeometryBatch).GetField("_vertexCount", BindingFlags.Instance | BindingFlags.NonPublic)!;
         SunShadow.State sun = SunShadow.At(10f, 0f);
         long allocated = 0;
         int vertices = 0;
@@ -106,7 +104,7 @@ public sealed class VillageLookTests : IDisposable
             long before = GC.GetAllocatedBytesForCurrentThread();
             roofs.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 40f * Tile, 40f * Tile, 1f, 0.8f, sun);
             allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            vertices = (int)count.GetValue(batch)!;
+            vertices = BatchContents.VertexCount(batch);
             batch.End();
         }
 
