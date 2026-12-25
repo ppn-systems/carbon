@@ -2,7 +2,6 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Config.S2C;
@@ -118,8 +117,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             return;
         }
 
-        _connection.DisableAutoReconnect();
-        Volatile.Write(ref _playedElsewhereFlag, 1);
+        _connection.Dismiss();
     }
 
     private void SubscribeUdp(DatagramSession udp, CompositeSubscription udpSubs)

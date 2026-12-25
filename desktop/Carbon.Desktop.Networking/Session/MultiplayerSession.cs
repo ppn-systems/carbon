@@ -83,7 +83,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly SignInSession _signIn;
     private readonly ServerClock _clock = new();
     private int _signedOutFlag;
-    private int _playedElsewhereFlag;
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
     private readonly FishingSession _fishing;
@@ -636,7 +635,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public SessionLinkState LinkState =>
-        Volatile.Read(ref _playedElsewhereFlag) != 0 ? SessionLinkState.PlayedElsewhere
+        _connection.IsDismissed ? SessionLinkState.PlayedElsewhere
         : Volatile.Read(ref _signedOutFlag) != 0 ? SessionLinkState.SignedOut
         : this.IsConnected ? SessionLinkState.Online
         : _connection.IsTcpReconnectInFlight ? SessionLinkState.Reconnecting
@@ -810,7 +809,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     private void ClearWorldState()
     {
-        Volatile.Write(ref _playedElsewhereFlag, 0);
         _gameData.ModAssets.ClearSessionAssets();
         _chat.Reset();
         this.DropServerViews();
