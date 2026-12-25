@@ -23,6 +23,7 @@ namespace Carbon.Application.Social;
 internal sealed partial class GuildVaultCommands
 {
     private readonly SocialState _state;
+    private readonly GuildRegistry _registry;
     private readonly ISocialOutboundSink _sink;
     private readonly IGuildVaultStore _store;
     private readonly IGuildVaultWorld _world;
@@ -34,6 +35,7 @@ internal sealed partial class GuildVaultCommands
 
     public GuildVaultCommands(
         SocialState state,
+        GuildRegistry registry,
         ISocialOutboundSink sink,
         IGuildVaultStore store,
         IGuildVaultWorld world,
@@ -41,6 +43,7 @@ internal sealed partial class GuildVaultCommands
         TimeProvider time)
     {
         _state = state;
+        _registry = registry;
         _sink = sink;
         _store = store;
         _world = world;
@@ -314,7 +317,7 @@ internal sealed partial class GuildVaultCommands
     {
         lock (_state.Gate)
         {
-            if (_state.ByConnection.TryGetValue(connectionId, out SocialMember? me) && _state.GuildOf.TryGetValue(me.CharacterId, out Guild? guild))
+            if (_state.ByConnection.TryGetValue(connectionId, out SocialMember? me) && _registry.TryGetGuildOfLocked(me.CharacterId, out Guild guild))
             {
                 int index = guild.IndexOf(me.CharacterId);
                 if (index >= 0)
