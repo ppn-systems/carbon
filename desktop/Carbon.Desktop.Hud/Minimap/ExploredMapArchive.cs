@@ -10,6 +10,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Biomes;
@@ -67,12 +68,8 @@ public sealed class ExploredMapArchive
     /// Optional storage folder; pass <see langword="null"/> for default <c>%LOCALAPPDATA%/Carbon/maps</c>, or
     /// <see cref="string.Empty"/> for in-memory only (tests).
     /// </param>
-    public ExploredMapArchive(string? storageDirectory = null)
-    {
-        // Resolved once, here: asking the system for the folder on a journey would read the disk on the frame.
-        _directory = storageDirectory ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Carbon", "maps");
-    }
+    public ExploredMapArchive(string? storageDirectory = null) =>
+        _directory = storageDirectory ?? PlayerDataFolder.Of("maps");
 
     /// <summary>
     /// Gets or sets where the world is played: the server's address and port, or the single-player world (ADR-116). It
