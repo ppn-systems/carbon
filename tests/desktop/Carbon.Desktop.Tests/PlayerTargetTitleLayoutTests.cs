@@ -10,10 +10,8 @@ using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Fonts.TrueType;
-using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -62,14 +60,11 @@ public sealed class PlayerTargetTitleLayoutTests
     }
 
     private static string GameTextTables() =>
-        Path.Combine(Path.GetDirectoryName(GameFontLoader.TryFindFontsDirectory()!)!, "localization");
+        Path.Combine(Path.GetDirectoryName(GameFontFiles.TryFindDirectory()!)!, "localization");
 
     private static BitmapFont Bake()
     {
         LocaleInfo vi = GameText.Current.Locales.Single(static locale => locale.Code == "vi");
-        return TrueTypeFontLoader.CreateFont(
-            TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(vi, GameFontLoader.TryFindFontsDirectory()!), UnicodeGlyphRanges.LatinFull, 1f),
-            Substitute.For<ITexture>(),
-            1f);
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(vi));
     }
 }

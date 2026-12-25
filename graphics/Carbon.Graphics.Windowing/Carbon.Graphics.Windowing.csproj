@@ -5,6 +5,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Graphics.Windowing.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Silk.NET.Windowing" />
         <PackageReference Include="Silk.NET.Input" />
         <ProjectReference Include="..\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />
