@@ -119,7 +119,7 @@ internal sealed partial class ChunkGeometryBaker : CliffBaker.ISurroundings
                     ChestPair pair = ChestPairing.Resolve(world.Buildings, wtx, wty);
                     if (pair.IsDouble)
                     {
-                        SmartStructureBaker.BakeDoubleChestHalf(builder, x, y, s, pair.RequestedHalf);
+                        DoubleChestBaker.BakeHalf(builder, x, y, s, pair.RequestedHalf);
                         break;
                     }
                 }

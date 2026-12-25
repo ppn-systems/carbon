@@ -6,7 +6,8 @@ using Carbon.Maps.Building.Storage;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
-internal static partial class SmartStructureBaker
+/// <summary>Bakes the halves of two chests drawn as one.</summary>
+internal static class DoubleChestBaker
 {
     private static readonly ColorRgba s_chestWood = new(146, 64, 14, 255);
     private static readonly ColorRgba s_chestWoodLight = new(180, 83, 9, 255);
@@ -14,7 +15,7 @@ internal static partial class SmartStructureBaker
     private static readonly ColorRgba s_chestLock = new(251, 191, 36, 255);
 
     /// <summary>Bakes one half of a seamless paired double chest into <paramref name="builder"/>.</summary>
-    public static void BakeDoubleChestHalf(ChunkMeshBuilder builder, float x, float y, float s, ChestHalfKind half)
+    public static void BakeHalf(ChunkMeshBuilder builder, float x, float y, float s, ChestHalfKind half)
     {
         StructureSurface target = new(builder, null, 255);
         float u = s / 32f;

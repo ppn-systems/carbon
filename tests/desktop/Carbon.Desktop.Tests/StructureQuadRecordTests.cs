@@ -455,7 +455,7 @@ public sealed class StructureQuadRecordTests
         SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, type, world, s);
 
     private static void BakeDoubleChestHalf(ChunkMeshBuilder builder, float x, float y, float s, ChestHalfKind half) =>
-        SmartStructureBaker.BakeDoubleChestHalf(builder, x, y, s, half);
+        DoubleChestBaker.BakeHalf(builder, x, y, s, half);
 
     private static void BakeContactShade(ChunkMeshBuilder builder, float x, float y, float s, int wide, int high) =>
         SmartStructureBaker.BakeContactShade(builder, x, y, s, wide, high);
