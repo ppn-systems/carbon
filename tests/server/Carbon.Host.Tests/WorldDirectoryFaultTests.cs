@@ -89,8 +89,8 @@ public sealed class WorldDirectoryFaultTests
             PositionY = fields.DefaultSpawnWorldPosition.Y,
         };
         directory.TryEnterWorld(Watcher, watcher).Status.Should().Be(OpStatus.Ok);
-        fields.Chunks.SetTileAtWorld(x + 1, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
-        fields.Chunks.SetTileAtWorld(x + 2, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        fields.Chunks.LayTile(x + 1, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        fields.Chunks.LayTile(x + 2, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
         fields.PlaceOwnedStructure(friend.Id, x + 1, y, StructureKind.FarmPlot, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
         fields.PlaceOwnedStructure(owner.Id, x + 2, y, StructureKind.Sprinkler, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
         Sprinkled(fields, x + 1, y).Should().BeFalse("the owner of the sprinkler has given no right yet");

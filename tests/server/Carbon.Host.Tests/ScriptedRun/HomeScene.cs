@@ -72,7 +72,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         {
             for (int tx = x - 5; tx <= x + 5; tx++)
             {
-                world.Chunks.SetTileAtWorld(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                world.Chunks.LayTile(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
             }
         }
 

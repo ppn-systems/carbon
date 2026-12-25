@@ -53,25 +53,6 @@ public sealed class ChunkDeltaStore
     public bool TryGet(int chunkX, int chunkY, out ChunkDelta? delta) =>
         _deltas.TryGetValue(Chunk2D.PackKey(chunkX, chunkY), out delta);
 
-    /// <summary>Gets the edited tile at a local position of a chunk, if any.</summary>
-    /// <param name="chunkX">Chunk X.</param>
-    /// <param name="chunkY">Chunk Y.</param>
-    /// <param name="localX">Local X.</param>
-    /// <param name="localY">Local Y.</param>
-    /// <param name="tile">The edited tile.</param>
-    /// <returns><c>true</c> when the tile was edited.</returns>
-    public bool TryGetTile(int chunkX, int chunkY, int localX, int localY, out MapTile tile)
-    {
-        if (this.TryGet(chunkX, chunkY, out ChunkDelta? delta) && delta != null &&
-            delta.Tiles.TryGetValue(ChunkDelta.ToLocalIndex(localX, localY), out tile))
-        {
-            return true;
-        }
-
-        tile = default;
-        return false;
-    }
-
     /// <summary>Gets the delta of a chunk, creating an empty one. Call under the world lock.</summary>
     /// <param name="chunkX">Chunk X.</param>
     /// <param name="chunkY">Chunk Y.</param>

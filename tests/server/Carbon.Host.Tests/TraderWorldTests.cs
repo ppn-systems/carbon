@@ -745,7 +745,7 @@ public sealed partial class TraderWorldTests
     {
         foreach ((int dx, int dy) in new[] { (0, 2), (0, -2), (-2, 0), (2, 0), (2, 2), (-2, -2), (2, -2), (-2, 2), (1, 2), (-1, -2), (3, 0), (-3, 0) })
         {
-            world.Chunks.SetTileAtWorld(tileX + dx, tileY + dy, new Carbon.Maps.Data.MapTile(Carbon.Maps.Biomes.BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+            world.Chunks.LayTile(tileX + dx, tileY + dy, new Carbon.Maps.Data.MapTile(Carbon.Maps.Biomes.BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
             if (world.TryPlaceStructure(Conn, tileX + dx, tileY + dy, Carbon.Maps.Building.Structures.StructureKind.FarmPlot).Status == OpStatus.Ok)
             {
                 return true;

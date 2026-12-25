@@ -3,11 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Nalix.Abstractions;
@@ -29,13 +27,6 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
     private int _chunkX;
     private int _chunkY;
     private uint _revision;
-
-    private int _tileCount;
-    private ushort[] _tileIndices = [];
-    private byte[] _tileBiomes = [];
-    private byte[] _tileHeightLevels = [];
-    private byte[] _tileVariants = [];
-    private byte[] _tileTraits = [];
 
     private int _propCount;
     private ushort[] _propIndices = [];
@@ -85,31 +76,6 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         _chunkX = delta.ChunkX;
         _chunkY = delta.ChunkY;
         _revision = delta.Revision;
-
-        _tileCount = delta.Tiles.Count;
-        if (_tileCount > 0)
-        {
-            if (_tileIndices.Length < _tileCount)
-            {
-                int cap = ComputeCapacity(_tileCount);
-                _tileIndices = new ushort[cap];
-                _tileBiomes = new byte[cap];
-                _tileHeightLevels = new byte[cap];
-                _tileVariants = new byte[cap];
-                _tileTraits = new byte[cap];
-            }
-
-            int ti = 0;
-            foreach (KeyValuePair<int, MapTile> kvp in delta.Tiles)
-            {
-                _tileIndices[ti] = (ushort)kvp.Key;
-                _tileBiomes[ti] = (byte)kvp.Value.Biome;
-                _tileHeightLevels[ti] = kvp.Value.HeightLevel;
-                _tileVariants[ti] = kvp.Value.Variant;
-                _tileTraits[ti] = (byte)(kvp.Value.IsSolid ? MapTileTraits.Solid : MapTileTraits.None);
-                ti++;
-            }
-        }
 
         _propCount = delta.PropStates.Count;
         if (_propCount > 0)
@@ -263,12 +229,6 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         target.ChunkY = _chunkY;
         target.Revision = _revision;
 
-        target.TileIndices = _tileIndices.AsMemory(0, _tileCount);
-        target.TileBiomes = _tileBiomes.AsMemory(0, _tileCount);
-        target.TileHeightLevels = _tileHeightLevels.AsMemory(0, _tileCount);
-        target.TileVariants = _tileVariants.AsMemory(0, _tileCount);
-        target.TileTraits = _tileTraits.AsMemory(0, _tileCount);
-
         target.PropIndices = _propIndices.AsMemory(0, _propCount);
         target.PropDurabilities = _propDurabilities.AsMemory(0, _propCount);
         target.PropDestroyed = _propDestroyed.AsMemory(0, _propCount);
@@ -303,12 +263,6 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
     public static void ClearPacket(MapChunkDelta target)
     {
         ArgumentNullException.ThrowIfNull(target);
-
-        target.TileIndices = ReadOnlyMemory<ushort>.Empty;
-        target.TileBiomes = ReadOnlyMemory<byte>.Empty;
-        target.TileHeightLevels = ReadOnlyMemory<byte>.Empty;
-        target.TileVariants = ReadOnlyMemory<byte>.Empty;
-        target.TileTraits = ReadOnlyMemory<byte>.Empty;
 
         target.PropIndices = ReadOnlyMemory<ushort>.Empty;
         target.PropDurabilities = ReadOnlyMemory<float>.Empty;
@@ -346,16 +300,6 @@ public sealed class ChunkDeltaColumns : IPoolable, IPoolStateTracked
         _chunkX = 0;
         _chunkY = 0;
         _revision = 0;
-        _tileCount = 0;
-        if (_tileIndices.Length > MaxRetainedCapacity)
-        {
-            _tileIndices = [];
-            _tileBiomes = [];
-            _tileHeightLevels = [];
-            _tileVariants = [];
-            _tileTraits = [];
-        }
-
         _propCount = 0;
         if (_propIndices.Length > MaxRetainedCapacity)
         {

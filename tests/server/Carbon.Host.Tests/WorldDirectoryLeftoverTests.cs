@@ -330,7 +330,7 @@ public sealed class WorldDirectoryLeftoverTests
         {
             AuthoritativeWorld overworld = this.World("overworld");
             (int sx, int sy) = SpawnTile(overworld);
-            overworld.Chunks.SetTileAtWorld(sx, sy + 2, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+            overworld.Chunks.LayTile(sx, sy + 2, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
             _directory.TryEnterWorld(connection, this.Records[connection] with
             {
                 WorldId = "overworld",

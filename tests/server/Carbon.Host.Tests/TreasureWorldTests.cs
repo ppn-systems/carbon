@@ -358,7 +358,7 @@ public sealed class TreasureWorldTests
         Fixture f = new(certainMaps: true);
         int x = (int)f.SpawnTile.X + 3;
         int y = (int)f.SpawnTile.Y;
-        f.World.Chunks.SetTileAtWorld(x, y, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
+        f.World.Chunks.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
 
         f.World.Crypts.SeedCavernChestLocked(x, y);
 
@@ -422,7 +422,7 @@ public sealed class TreasureWorldTests
             {
                 if (dx != 0 || dy != 0)
                 {
-                    f.World.Chunks.SetTileAtWorld(
+                    f.World.Chunks.LayTile(
                         record.TileX + dx,
                         record.TileY + dy,
                         new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, IsSolid: true, Variant: 0));

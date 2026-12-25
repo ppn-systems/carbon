@@ -11,11 +11,13 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
-using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Items.Catalog;
+using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
@@ -23,9 +25,8 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Items.Catalog;
-using Carbon.Items.Catalog.Tools;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -193,7 +194,7 @@ public sealed class WorldChangesWhileAwayLiveTests
 
             foreach ((int tx, int ty) in farm ? [scene.Wall, scene.Door, scene.Jamb, scene.Plot, scene.Site] : Array.Empty<(int, int)>())
             {
-                scene.World.Chunks.SetTileAtWorld(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                scene.World.Chunks.LayTile(tx, ty, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
             }
 
             await scene.PlaceAsync(scene.Wall, StructureKind.WoodWall).ConfigureAwait(true);

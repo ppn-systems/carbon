@@ -5,7 +5,6 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Text;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Furnaces;
@@ -23,9 +22,8 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal static class ChunkDeltaCodec
 {
-    private const byte FormatVersion = 5;
+    private const byte FormatVersion = 6;
     private const int HeaderSize = 1 + 2 + 4 + 4 + 4;
-    private const int TileSize = 2 + 1 + 4 + 4 + 4 + 1 + 1 + 1;
     private const int PropSize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
     private const int StructureSize = 2 + 1 + 1 + 1 + 4;
     private const int SiteBaseSize = 2 + 1 + 1 + 1 + 1 + 1 + 8 + 4 + 1;
@@ -62,7 +60,6 @@ internal static class ChunkDeltaCodec
         }
 
         int totalSize = HeaderSize +
-            2 + (delta.Tiles.Count * TileSize) +
             2 + (delta.PropStates.Count * PropSize) +
             2 + (delta.Structures.Count * StructureSize) +
             2 + siteBytes +
@@ -93,9 +90,7 @@ internal static class ChunkDeltaCodec
         BinaryPrimitives.WriteUInt32LittleEndian(span[11..], delta.Revision);
 
         int maxKeys = Math.Max(
-            delta.RawTiles.Count,
-            Math.Max(
-                delta.RawPropStates.Count,
+            delta.RawPropStates.Count,
                 Math.Max(
                     delta.RawStructures.Count,
                     Math.Max(
@@ -104,12 +99,11 @@ internal static class ChunkDeltaCodec
                             delta.RawRecords.Count,
                             Math.Max(
                                 delta.RawPlanted.Count,
-                                Math.Max(delta.RawNoRoof.Count, Math.Max(delta.RawFurnaces.Count, Math.Max(delta.RawChests.Count, delta.RawNames.Count)))))))));
+                                Math.Max(delta.RawNoRoof.Count, Math.Max(delta.RawFurnaces.Count, Math.Max(delta.RawChests.Count, delta.RawNames.Count))))))));
         int[]? keyBuffer = maxKeys > 0 ? ArrayPool<int>.Shared.Rent(maxKeys) : null;
         try
         {
             int o = HeaderSize;
-            o = WriteTiles(delta, span, o, keyBuffer);
             o = WritePropStates(delta, currentTick, span, o, keyBuffer);
             o = WriteStructures(delta, span, o, keyBuffer);
             o = WriteSites(delta, span, o, keyBuffer);
@@ -152,7 +146,6 @@ internal static class ChunkDeltaCodec
         ChunkDelta delta = ChunkDelta.CreateDeserialized(chunkX, chunkY, generatorVersion);
 
         int o = HeaderSize;
-        o = ReadTiles(delta, data, o);
         o = ReadPropStates(delta, data, o, currentTick);
         o = ReadStructures(delta, data, o, structures);
         o = ReadSites(delta, data, o);
@@ -170,28 +163,6 @@ internal static class ChunkDeltaCodec
         delta.DropLeftOutRecords();
         delta.RestoreRevision(revision);
         return delta;
-    }
-
-    private static int WriteTiles(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
-    {
-        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawTiles, keyBuffer);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
-        o += 2;
-        foreach (int key in keys)
-        {
-            MapTile t = delta.RawTiles[key];
-            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
-            span[o + 2] = (byte)t.Biome;
-            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 3)..], t.Elevation);
-            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 7)..], t.Temperature);
-            BinaryPrimitives.WriteSingleLittleEndian(span[(o + 11)..], t.Moisture);
-            span[o + 15] = t.IsSolid ? (byte)1 : (byte)0;
-            span[o + 16] = t.Variant;
-            span[o + 17] = t.HeightLevel;
-            o += TileSize;
-        }
-
-        return o;
     }
 
     private static int WritePropStates(ChunkDelta delta, ulong currentTick, Span<byte> span, int o, int[]? keyBuffer)
@@ -637,29 +608,9 @@ internal static class ChunkDeltaCodec
         return o;
     }
 
-    private static int ReadTiles(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
-    {
-        int tiles = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
-        o += 2;
-        Require(data, o + (tiles * TileSize) + 2);
-        for (int i = 0; i < tiles; i++, o += TileSize)
-        {
-            int key = ReadIndex(data[o..]);
-            delta.RawTiles[key] = new MapTile(
-                (BiomeKind)data[o + 2],
-                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 3)..]),
-                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 7)..]),
-                BinaryPrimitives.ReadSingleLittleEndian(data[(o + 11)..]),
-                data[o + 15] != 0,
-                data[o + 16],
-                data[o + 17]);
-        }
-
-        return o;
-    }
-
     private static int ReadPropStates(ChunkDelta delta, ReadOnlySpan<byte> data, int o, ulong currentTick)
     {
+        Require(data, o + 2);
         int props = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
         o += 2;
         Require(data, o + (props * PropSize));

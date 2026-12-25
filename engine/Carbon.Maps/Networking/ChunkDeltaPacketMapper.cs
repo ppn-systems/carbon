@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -70,21 +68,6 @@ public static class ChunkDeltaPacketMapper
     {
         ArgumentNullException.ThrowIfNull(packet);
         ArgumentNullException.ThrowIfNull(structures);
-
-        ReadOnlySpan<ushort> tileIndices = packet.TileIndices.Span;
-        ReadOnlySpan<byte> tileBiomes = packet.TileBiomes.Span;
-        ReadOnlySpan<byte> tileHeightLevels = packet.TileHeightLevels.Span;
-        ReadOnlySpan<byte> tileVariants = packet.TileVariants.Span;
-        ReadOnlySpan<byte> tileTraits = packet.TileTraits.Span;
-
-        int tileCount = tileIndices.Length;
-        if (tileBiomes.Length != tileCount ||
-            tileHeightLevels.Length != tileCount ||
-            tileVariants.Length != tileCount ||
-            tileTraits.Length != tileCount)
-        {
-            throw new ArgumentException("Tile array lengths in MapChunkDelta must match TileIndices.", nameof(packet));
-        }
 
         ReadOnlySpan<ushort> propIndices = packet.PropIndices.Span;
         ReadOnlySpan<float> propDurabilities = packet.PropDurabilities.Span;
@@ -155,28 +138,6 @@ public static class ChunkDeltaPacketMapper
 
         ChunkDelta delta = new(packet.ChunkX, packet.ChunkY);
         int maxLocalIndex = (Chunk2D.Size * Chunk2D.Size) - 1;
-
-        for (int i = 0; i < tileCount; i++)
-        {
-            int idx = tileIndices[i];
-            if ((uint)idx > (uint)maxLocalIndex)
-            {
-                continue;
-            }
-
-            int lx = idx % Chunk2D.Size;
-            int ly = idx / Chunk2D.Size;
-            bool isSolid = ((MapTileTraits)tileTraits[i] & MapTileTraits.Solid) != 0;
-            MapTile tile = new(
-                (BiomeKind)tileBiomes[i],
-                Elevation: 0f,
-                Temperature: 0f,
-                Moisture: 0f,
-                IsSolid: isSolid,
-                Variant: tileVariants[i],
-                HeightLevel: tileHeightLevels[i]);
-            delta.SetTile(lx, ly, in tile);
-        }
 
         for (int i = 0; i < plantedIndices.Length; i++)
         {
