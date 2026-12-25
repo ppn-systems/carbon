@@ -53,7 +53,7 @@ internal sealed class SurvivalService
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
     private readonly CodexDiscoveries _codex;
-    private readonly PlayerActionService _actions;
+    private readonly ConsumableEffects _consumables;
     private readonly RoomComfort _comfort;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
@@ -76,7 +76,7 @@ internal sealed class SurvivalService
         StatusEffectService statusEffects,
         OutboundTickBuffer outbound,
         CodexDiscoveries codex,
-        PlayerActionService actions,
+        ConsumableEffects consumables,
         RoomComfort comfort,
         float tileSize,
         ushort tickRate,
@@ -98,7 +98,7 @@ internal sealed class SurvivalService
         _statusEffects = statusEffects;
         _outbound = outbound;
         _codex = codex;
-        _actions = actions;
+        _consumables = consumables;
         _comfort = comfort;
         _tileSize = tileSize;
         _tickRate = tickRate;
@@ -322,7 +322,7 @@ internal sealed class SurvivalService
                 }
             }
 
-            _ = _actions.ApplyConsumableEffects(state, def, restoreScale);
+            _ = _consumables.Apply(state, def, restoreScale);
         }
 
         _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot updated);
