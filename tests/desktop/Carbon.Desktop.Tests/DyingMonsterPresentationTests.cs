@@ -140,10 +140,11 @@ public sealed class DyingMonsterPresentationTests
         RemoteEntityView old = new(8UL, EntityKind.LootDrop, "Bone", new Vector2(108f, 100f), Vector2.Zero, 4f, 0f, 0f);
         RemoteEntityView early = new(9UL, EntityKind.LootDrop, "Pelt", new Vector2(110f, 100f), Vector2.Zero, 4f, 0f, 0f);
         loot.Observe([old], Vector2.Zero, 1f);
-        loot.Observe([old, early], Vector2.Zero, 2f);
+        loot.Observe([old, early], Vector2.Zero, 3f);
+        loot.IsHeld(early.NetworkId).Should().BeTrue("what threw it may only be known a frame later");
 
-        loot.NoteDeath(Wolf, new Vector2(100f, 100f), landsAt: 2.3f);
-        loot.Observe([old, early], Vector2.Zero, 2.02f);
+        loot.NoteDeath(Wolf, new Vector2(100f, 100f), landsAt: 3.3f);
+        loot.Observe([old, early], Vector2.Zero, 3.02f);
 
         loot.IsHeld(early.NetworkId).Should().BeTrue();
         loot.IsHeld(old.NetworkId).Should().BeFalse();

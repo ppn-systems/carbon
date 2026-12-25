@@ -38,6 +38,7 @@ internal sealed class LootDropTracker
     private readonly float[] _firstSeen = new float[Capacity];
     private readonly bool[] _thrown = new bool[Capacity];
     private readonly bool[] _seen = new bool[Capacity];
+    private readonly bool[] _fresh = new bool[Capacity];
     private readonly Vector2[] _at = new Vector2[Capacity];
     private readonly Vector2[] _deathAt = new Vector2[MaxDeaths];
     private readonly ulong[] _deathIds = new ulong[MaxDeaths];
@@ -114,7 +115,11 @@ internal sealed class LootDropTracker
             }
 
             int slot = Array.IndexOf(_ids, remote.NetworkId);
-            if (slot < 0)
+            if (slot >= 0)
+            {
+                _fresh[slot] = false;
+            }
+            else
             {
                 slot = Array.IndexOf(_ids, 0UL);
                 if (slot < 0)
@@ -127,6 +132,7 @@ internal sealed class LootDropTracker
                 _at[slot] = remote.Position;
                 _thrown[slot] = this.WasThrown(remote.Position, playerPos, time, wasFull, out float landsAt);
                 _firstSeen[slot] = MathF.Max(time, landsAt);
+                _fresh[slot] = true;
             }
 
             _seen[slot] = true;
@@ -150,11 +156,14 @@ internal sealed class LootDropTracker
             : LootMotion.Sample(time - _firstSeen[slot], ((networkId * 2654435761UL) & 0x100UL) == 0UL ? -1f : 1f);
     }
 
-    /// <summary>Whether a drop is not to be shown yet: what dropped it has not met the ground. It can be picked up already.</summary>
+    /// <summary>
+    /// Whether a drop is not to be shown yet: what dropped it has not met the ground. A thrown drop is also held for the
+    /// frame it arrives in, as the blow or death that threw it may only be known in the next. It can be picked up already.
+    /// </summary>
     public bool IsHeld(ulong networkId)
     {
         int slot = Array.IndexOf(_ids, networkId);
-        return slot >= 0 && _firstSeen[slot] > _now;
+        return slot >= 0 && (_firstSeen[slot] > _now || (_fresh[slot] && _thrown[slot]));
     }
 
     private bool WasThrown(Vector2 position, Vector2 playerPos, float time, bool wasFull, out float landsAt)
