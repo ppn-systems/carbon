@@ -1,0 +1,54 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Maps.Building;
+
+namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
+
+/// <summary>
+/// Keeps the houses in view current: finds them again, and lays out their fronts and irregular roofs, when the grid
+/// changed or the view left the scanned area. Steady frames do nothing.
+/// </summary>
+internal sealed class HouseSurvey(
+    float tileSize, HousesInView houses, RoomFinder finder, BuildingGrouper grouper, HouseFrontLayout fronts, IrregularRoofLayout roofs)
+{
+    private const int ScanMargin = 12;
+
+    private int _revision = -1;
+    private TileBounds _scanned;
+
+    public void Refresh(BuildingGrid grid, float minX, float minY, float maxX, float maxY)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        int vMinX = (int)MathF.Floor(minX / tileSize);
+        int vMinY = (int)MathF.Floor(minY / tileSize);
+        int vMaxX = (int)MathF.Floor(maxX / tileSize);
+        int vMaxY = (int)MathF.Floor(maxY / tileSize);
+        bool inside = vMinX >= _scanned.MinX && vMinY >= _scanned.MinY && vMaxX <= _scanned.MaxX && vMaxY <= _scanned.MaxY;
+        if (grid.Revision == _revision && inside)
+        {
+            return;
+        }
+
+        _revision = grid.Revision;
+        _scanned = new TileBounds(vMinX - ScanMargin, vMinY - ScanMargin, vMaxX + ScanMargin, vMaxY + ScanMargin);
+        houses.Clear();
+        finder.Find(grid, _scanned, houses);
+        grouper.Group(houses);
+
+        fronts.Clear();
+        roofs.Clear();
+        for (int i = 0; i < houses.RoomCount; i++)
+        {
+            RoofRoom room = houses.Room(i);
+            fronts.AddRoom(grid, in room, houses.FloorOf(i), houses.RoofedTiles);
+        }
+
+        // Every front first: an irregular roof must leave a neighbour's front open too.
+        for (int i = 0; i < houses.RoomCount; i++)
+        {
+            RoofRoom room = houses.Room(i);
+            roofs.AddRoom(grid, in room, houses.FloorOf(i), fronts.AllSpans);
+        }
+    }
+}

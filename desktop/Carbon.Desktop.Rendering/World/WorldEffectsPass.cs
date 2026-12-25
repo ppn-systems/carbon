@@ -10,11 +10,11 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
-using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -43,7 +43,7 @@ internal sealed class WorldEffectsPass
         GraphicsQuality quality,
         in SkyFrame sky,
         List<PointLight> lights,
-        RoofRenderer? roofs,
+        HousesInView? houses,
         CombatFeedbackTracker feedback,
         float frameDt,
         float animTime,
@@ -65,7 +65,7 @@ internal sealed class WorldEffectsPass
         }
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
-        this.DrawBiomeParticles(batch, world, chunkWorld, cameraRig, quality, in sky, lights, roofs, frameDt, animTime, minX, minY, maxX, maxY);
+        this.DrawBiomeParticles(batch, world, chunkWorld, cameraRig, quality, in sky, lights, houses, frameDt, animTime, minX, minY, maxX, maxY);
 
         feedback.DrawDebrisParticles(batch);
         WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion);
@@ -81,7 +81,7 @@ internal sealed class WorldEffectsPass
         GraphicsQuality quality,
         in SkyFrame sky,
         List<PointLight> lights,
-        RoofRenderer? roofs,
+        HousesInView? houses,
         float frameDt,
         float animTime,
         float minX,
@@ -109,6 +109,6 @@ internal sealed class WorldEffectsPass
             _biomeParticles.Fade.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
         }
 
-        _biomeParticles.Draw(batch, animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), quality, sky.Night, lights, outdoorOpacity, chunkWorld.Buildings, tileSize, roofs, sky.Rain);
+        _biomeParticles.Draw(batch, animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), quality, sky.Night, lights, outdoorOpacity, chunkWorld.Buildings, tileSize, houses, sky.Rain);
     }
 }

@@ -122,8 +122,8 @@ public sealed class TreeGrowthTests
         ChunkDelta reloaded = ChunkDelta.Deserialize(delta!.Serialize(currentTick: 150UL), currentTick: 0UL, TestStructures.Shipped);
 
         int key = ChunkDelta.ToLocalIndex(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y));
-        Assert.Equal(new TreeGrowth(TreeGrowthStage.Stump, mature.Type), reloaded.GrowthAt(key));
-        Assert.True(reloaded.TryGetRespawnTick(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out ulong growsAt));
+        Assert.Equal(new TreeGrowth(TreeGrowthStage.Stump, mature.Type), reloaded.Props.GrowthAt(key));
+        Assert.True(reloaded.Props.TryGetRespawnTick(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out ulong growsAt));
         Assert.Equal(100UL + s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate) - 150UL, growsAt);
     }
 
@@ -183,7 +183,7 @@ public sealed class TreeGrowthTests
         (int x, int y, MapProp mature) = FindTree(server);
         FellToStump(server, x, y, mature, atTick: 0UL);
         Assert.True(server.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
-        using MapChunkDelta packet = ChunkDeltaPacketMapper.ToPacket(delta!);
+        using MapChunkDelta packet = SentChunk.Of(delta!);
         using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
 
         ChunkWorld2D client = new(new ProceduralWorldGenerator(Seed));

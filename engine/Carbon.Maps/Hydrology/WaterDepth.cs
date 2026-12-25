@@ -8,8 +8,8 @@ namespace Carbon.Maps.Hydrology;
 
 /// <summary>
 /// The continuous water depth field and the tiers cut from it (ADR-032). Depth is measured in elevation units
-/// below the water surface and is stored in a water tile as <c>Elevation = SeaLevel - depth</c>, so chunk deltas
-/// and every existing reader of <see cref="MapTile.Elevation"/> keep working.
+/// below the water surface and is stored in a water tile as <c>Elevation = SeaLevel - depth</c>,
+/// so every reader of <see cref="MapTile.Elevation"/> sees it.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">

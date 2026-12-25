@@ -639,7 +639,7 @@ public sealed class GuildVaultTests
     private static int ChestLogs(GuildVaultFixture f, int x, int y)
     {
         if (!f.World.DefaultWorld.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) ||
-            !delta!.TryGetChest(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out ChestState? chest))
+            !delta!.Contents.TryGetChest(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out ChestState? chest))
         {
             return 0;
         }

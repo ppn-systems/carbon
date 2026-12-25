@@ -51,30 +51,30 @@ public sealed class StoredStructureTests
     public void Deserialize_KindTheCatalogDoesNotKnow_LeavesItOutWithItsRecordAndCountsIt()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
-        delta.SetStructure(2, 1, TestStructures.Blueprint(StructureKind.StoneWall));
-        delta.SetStructureRecord(1, 1, new(7UL, 0, 0, StructureRotation.North, StructureKind.None));
-        delta.SetStructureName(1, 1, "Gate");
+        delta.Buildings.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
+        delta.Buildings.SetStructure(2, 1, TestStructures.Blueprint(StructureKind.StoneWall));
+        delta.Buildings.SetStructureRecord(1, 1, new(7UL, 0, 0, StructureRotation.North, StructureKind.None));
+        delta.Contents.SetStructureName(1, 1, "Gate");
         StructureCatalog without = Edit(StructureKind.WoodWall, (structures, wall) => structures.Remove(wall));
 
         ChunkDelta loaded = ChunkDelta.Deserialize(delta.Serialize(currentTick: 0UL), currentTick: 0UL, without);
 
-        loaded.LeftOutStructureCount.Should().Be(1);
-        loaded.Structures.Should().ContainSingle().Which.Value.Type.Should().Be(StructureKind.StoneWall);
-        loaded.StructureRecords.Should().BeEmpty();
-        loaded.StructureNameAt(1, 1).Should().BeEmpty();
+        loaded.Buildings.LeftOutStructureCount.Should().Be(1);
+        loaded.Buildings.Structures.Should().ContainSingle().Which.Value.Type.Should().Be(StructureKind.StoneWall);
+        loaded.Buildings.StructureRecords.Should().BeEmpty();
+        loaded.Contents.StructureNameAt(1, 1).Should().BeEmpty();
     }
 
     [Fact]
     public void Deserialize_DurabilityAboveTheMaximumOfTheCatalog_IsLoweredToIt()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
+        delta.Buildings.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
         StructureCatalog weaker = Edit(StructureKind.WoodWall, (_, wall) => wall["hitPoints"] = 5);
 
         ChunkDelta loaded = ChunkDelta.Deserialize(delta.Serialize(currentTick: 0UL), currentTick: 0UL, weaker);
 
-        StructureTile tile = loaded.Structures[ChunkDelta.ToLocalIndex(1, 1)];
+        StructureTile tile = loaded.Buildings.Structures[ChunkDelta.ToLocalIndex(1, 1)];
         (tile.CurrentDurability, tile.MaxDurability).Should().Be((5f, 5f));
     }
 
@@ -87,10 +87,10 @@ public sealed class StoredStructureTests
             wall["hitPoints"] = 777;
         });
         ChunkDelta delta = new(0, 0);
-        delta.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
+        delta.Buildings.SetStructure(1, 1, TestStructures.Blueprint(StructureKind.WoodWall));
 
-        using MapChunkDelta packet = ChunkDeltaPacketMapper.ToPacket(delta);
-        StructureTile tile = ChunkDeltaPacketMapper.FromPacket(packet, edited).Structures[ChunkDelta.ToLocalIndex(1, 1)];
+        using MapChunkDelta packet = SentChunk.Of(delta);
+        StructureTile tile = ChunkDeltaPacketMapper.FromPacket(packet, edited).Buildings.Structures[ChunkDelta.ToLocalIndex(1, 1)];
 
         tile.IsSolid.Should().BeFalse();
         tile.MaxDurability.Should().Be(777f);

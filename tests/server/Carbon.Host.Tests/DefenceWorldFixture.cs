@@ -218,13 +218,13 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public void SetFurnace(int x, int y, in FurnaceState state)
     {
-        this.Delta(x, y).SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in state);
+        this.Delta(x, y).Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in state);
         this.World.Furnaces.RebuildLocked();
     }
 
     public FurnaceState Furnace(int x, int y)
     {
-        _ = this.Delta(x, y).TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState state);
+        _ = this.Delta(x, y).Contents.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState state);
         return state;
     }
 
