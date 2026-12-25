@@ -5,7 +5,7 @@ using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.Achievements;
 
-/// <summary>One character's progress, kept while online or until it is saved. Guarded by the ledger's gate.</summary>
+/// <summary>One character's progress, kept while online or until it is saved. Guarded by the book's lock.</summary>
 internal sealed class AchievementEntry(Guid characterId, AchievementCatalog catalog)
 {
     public Guid CharacterId { get; } = characterId;

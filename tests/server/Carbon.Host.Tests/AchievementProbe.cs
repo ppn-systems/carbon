@@ -16,7 +16,7 @@ using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>A real ledger over an in-memory store, recording what it sends, to attach to a test world (ADR-108).</summary>
+/// <summary>A real ledger and its parts over an in-memory store, recording what it sends, to attach to a test world (ADR-108).</summary>
 internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNoticeService
 {
     public AchievementProbe(IAchievementStore? store = null, IAchievementHistory? history = null, IGuildChannel? guild = null)
