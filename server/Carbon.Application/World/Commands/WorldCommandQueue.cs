@@ -15,18 +15,15 @@ namespace Carbon.Application.World.Commands;
 /// </summary>
 internal sealed class WorldCommandQueue
 {
-    /// <summary>Maximum queued commands per connection; further submissions are rejected (ADR-017 D4).</summary>
-    public const int MaxPendingPerConnection = 16;
-
     private readonly ConcurrentQueue<WorldCommand> _queue = new();
-    private readonly ConcurrentDictionary<ulong, int> _pendingByConnection = new();
+    private readonly WaitingRequests _waiting = new();
 
     /// <summary>Gets the number of queued commands.</summary>
     internal int Count => _queue.Count;
 
     /// <summary>
     /// Queues a command and returns a task that completes once a tick has processed it, or immediately with
-    /// <see cref="OpStatus.RateLimited"/> when the connection already has <see cref="MaxPendingPerConnection"/> queued.
+    /// <see cref="OpStatus.RateLimited"/> when the connection already has <see cref="WaitingRequests.Limit"/> queued.
     /// </summary>
     public ValueTask<WorldMutationOutcome> SubmitAsync(
         WorldCommandKind kind,
@@ -96,11 +93,8 @@ internal sealed class WorldCommandQueue
 
     private ValueTask<WorldMutationOutcome> EnqueueAsync(WorldCommand command)
     {
-        ulong connectionId = command.ConnectionId;
-        int pending = _pendingByConnection.AddOrUpdate(connectionId, 1, static (_, n) => n + 1);
-        if (pending > MaxPendingPerConnection)
+        if (!_waiting.TryTake(command.ConnectionId))
         {
-            this.ReleaseSlot(connectionId);
             return ValueTask.FromResult(new WorldMutationOutcome(OpStatus.RateLimited, 0));
         }
 
@@ -121,7 +115,7 @@ internal sealed class WorldCommandQueue
         int budget = _queue.Count;
         for (int i = 0; i < budget && _queue.TryDequeue(out WorldCommand command); i++)
         {
-            this.ReleaseSlot(command.ConnectionId);
+            _waiting.Release(command.ConnectionId);
             try
             {
                 _ = command.Completion.TrySetResult(execute(command));
@@ -139,26 +133,8 @@ internal sealed class WorldCommandQueue
     {
         while (_queue.TryDequeue(out WorldCommand command))
         {
-            this.ReleaseSlot(command.ConnectionId);
+            _waiting.Release(command.ConnectionId);
             _ = command.Completion.TrySetResult(new WorldMutationOutcome(status, 0));
-        }
-    }
-
-    private void ReleaseSlot(ulong connectionId)
-    {
-        while (_pendingByConnection.TryGetValue(connectionId, out int current))
-        {
-            if (current <= 1)
-            {
-                if (_pendingByConnection.TryRemove(new System.Collections.Generic.KeyValuePair<ulong, int>(connectionId, current)))
-                {
-                    return;
-                }
-            }
-            else if (_pendingByConnection.TryUpdate(connectionId, current - 1, current))
-            {
-                return;
-            }
         }
     }
 }
