@@ -88,9 +88,9 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
-            await Console.Error.WriteLineAsync($"[Auth] Profile check failed: {ex.Message}").ConfigureAwait(false);
-            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, GameText.Get("auth.server_unreachable"));
+            await this.DropFailedConnectionAsync(ex).ConfigureAwait(false);
+            string message = ex is ServerBusyException ? ex.Message : GameText.Get("auth.server_unreachable");
+            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, message);
         }
     }
 
@@ -138,11 +138,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
-
-            // The exception text names sockets and addresses: log it for developers, show the player plain words.
-            await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
-            return new AuthenticationOutcome(AuthenticationStatus.Unreachable);
+            return await this.FailedSignInAsync(ex).ConfigureAwait(false);
         }
     }
 
@@ -205,11 +201,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
-
-            // The exception text names sockets and addresses: log it for developers, show the player plain words.
-            await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
-            return new AuthenticationOutcome(AuthenticationStatus.Unreachable);
+            return await this.FailedSignInAsync(ex).ConfigureAwait(false);
         }
     }
 
@@ -255,9 +247,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
-            await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
-            return new AuthenticationOutcome(AuthenticationStatus.Unreachable);
+            return await this.FailedSignInAsync(ex).ConfigureAwait(false);
         }
     }
 
@@ -432,6 +422,25 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         {
             lease.Value.Token = Bytes32.Zero; // the pooled request must not keep the secret
         }
+    }
+
+    // Drops the connection that failed. A server that said it is busy is not an error to log.
+    private async Task DropFailedConnectionAsync(Exception failure)
+    {
+        await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+        if (failure is not ServerBusyException)
+        {
+            // The exception text names sockets and addresses: log it for developers, show the player plain words.
+            await Console.Error.WriteLineAsync($"[Auth] Connection failed: {failure.Message}").ConfigureAwait(false);
+        }
+    }
+
+    private async Task<AuthenticationOutcome> FailedSignInAsync(Exception failure)
+    {
+        await this.DropFailedConnectionAsync(failure).ConfigureAwait(false);
+        return failure is ServerBusyException busy
+            ? new AuthenticationOutcome(AuthenticationStatus.ServerBusy, RetryAfter: busy.RetryAfter)
+            : new AuthenticationOutcome(AuthenticationStatus.Unreachable);
     }
 
     // A rejected sign-in reached the server: the text says so instead of "unreachable".

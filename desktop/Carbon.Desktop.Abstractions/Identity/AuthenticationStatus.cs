@@ -49,4 +49,7 @@ public enum AuthenticationStatus
 
     /// <summary>Too many requests; try again later.</summary>
     TooFast,
+
+    /// <summary>The server refused the connection: it is busy; see <see cref="AuthenticationOutcome.RetryAfter"/>.</summary>
+    ServerBusy,
 }

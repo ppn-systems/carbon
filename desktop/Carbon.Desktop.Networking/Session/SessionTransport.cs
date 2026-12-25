@@ -266,7 +266,7 @@ internal sealed class SessionTransport : IAsyncDisposable
         _subscribeTcp(tcp, tcpSubs);
 
         _tcpSession = tcp;
-        _ = await tcp.ConnectWithResumeAsync(host, tcpPort, ct).ConfigureAwait(false);
+        await HandshakeRefusal.ConnectAsync(tcp, host, tcpPort, ct).ConfigureAwait(false);
         if (HasResumeState(tcp.State))
         {
             _resumeState = CloneResumeState(tcp.State);

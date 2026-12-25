@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 
@@ -24,6 +25,9 @@ internal static class SignInWording
         AuthenticationStatus.ServerClosing => GameText.Get("auth.server_closing"),
         AuthenticationStatus.Unreachable => GameText.Get("auth.server_unreachable"),
         AuthenticationStatus.TooFast => GameText.Get("net.rate_limited"),
+        AuthenticationStatus.ServerBusy when outcome.RetryAfter > TimeSpan.Zero =>
+            GameText.Format("net.server_busy_wait", new TextArg("seconds", (int)Math.Ceiling(outcome.RetryAfter.TotalSeconds))),
+        AuthenticationStatus.ServerBusy => GameText.Get("net.server_busy"),
         AuthenticationStatus.Refused or _ => GameText.Format("auth.error_status", new TextArg("status", outcome.Reason)),
     };
 
