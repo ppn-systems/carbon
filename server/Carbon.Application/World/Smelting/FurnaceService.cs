@@ -1,116 +1,41 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Construction;
-using Carbon.Application.World.Loot;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Items.Smelting;
-using Carbon.Maps.Building.Furnaces;
-using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Data;
-using Carbon.Maps.Streaming;
-using Carbon.Simulation.World;
-using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Application.World.Smelting;
 
 /// <summary>
-/// Furnaces on the server (ADR-053). A furnace with an owner is used like a chest (<see cref="StructureAccess"/>). Players open a furnace window and move items between their bag and its input, fuel
-/// and output slots through queued commands (ADR-017); the world tick then advances only the <em>active</em> furnaces
-/// (those that can make progress) with <see cref="FurnaceSmelter"/>, whether or not anyone is near, so a furnace keeps
-/// smelting while its owner walks away or logs off. Contents live in the chunk delta of the furnace tile and are saved
-/// with it; the lit state travels as the furnace structure's door state. Everything runs under the world lock, and the
-/// tick path allocates nothing.
+/// The furnace port of the world (ADR-053): a request to open a window or move a stack is queued and run on the tick
+/// (ADR-017).
 /// </summary>
 internal sealed class FurnaceService : IWorldSmeltingService
 {
-    /// <summary>Ticks between sweeps that spill the contents of demolished furnaces on the ground.</summary>
-    public const int SweepIntervalTicks = 30;
-
     private readonly WorldCommandQueue _commands = new();
-
-    /// <summary>Gets what is told each command that succeeded on this queue.</summary>
-    public Action<WorldCommand>? Succeeded { get; init; }
-    private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
-    private readonly PlayerRegistry _players;
-    private readonly FurnaceReach _reach;
-    private readonly FurnaceTiles _tiles;
-    private readonly ChunkWorld2D _chunkWorld;
-    private readonly ushort _tickRate;
-    private readonly WorldTables _tables;
-    private readonly OutboundTickBuffer _outbound;
-    private readonly Func<ulong, bool> _isBagFrozen;
-    private readonly BurningFurnaces _burning;
-    private readonly FurnaceWatchers _watchers;
-    private readonly FurnaceChanges _changes;
-    private readonly FurnaceSpill _spill;
-    private readonly FurnaceRebuild _rebuild;
     private readonly FurnaceHand _hand;
+    private readonly FurnaceWatchers _watchers;
+    private readonly Func<ulong, bool> _isBagFrozen;
+    private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
 
     /// <summary>Initializes a new instance of the <see cref="FurnaceService"/> class.</summary>
-    /// <param name="players">Players in the world.</param>
-    /// <param name="simulation">The simulation (player positions).</param>
-    /// <param name="chunkWorld">The chunk world (furnace structures and the deltas that hold their contents).</param>
-    /// <param name="permissions">Who may build for whom, which is who may use an owned furnace.</param>
-    /// <param name="tileSize">Tile size in world units.</param>
-    /// <param name="tickRate">World ticks per second.</param>
-    /// <param name="tables">The tables as they are when read.</param>
-    /// <param name="outbound">Outbound tick buffer.</param>
-    /// <param name="groundLoot">Ground loot, for the contents of a demolished furnace.</param>
-    /// <param name="markChunkDirty">Marks a tile's chunk for saving.</param>
-    /// <param name="onLitChanged">Replicates a furnace whose lit state changed.</param>
-    /// <param name="markInventoryDirty">Marks a player's inventory for saving.</param>
+    /// <param name="hand">What moves stacks between bags and furnaces.</param>
+    /// <param name="watchers">Who watches which furnace.</param>
     /// <param name="isBagFrozen">Whether a player's bag is frozen by an open player-to-player trade (ADR-059).</param>
-    public FurnaceService(
-        PlayerRegistry players,
-        WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
-        IBuildPermissions permissions,
-        float tileSize,
-        ushort tickRate,
-        WorldTables tables,
-        OutboundTickBuffer outbound,
-        GroundLootService groundLoot,
-        Action<int, int> markChunkDirty,
-        Action<int, int> onLitChanged,
-        Action<PlayerState> markInventoryDirty,
-        Func<ulong, bool>? isBagFrozen = null)
+    public FurnaceService(FurnaceHand hand, FurnaceWatchers watchers, Func<ulong, bool> isBagFrozen)
     {
-        _players = players ?? throw new ArgumentNullException(nameof(players));
-        _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
-        _tiles = new FurnaceTiles(_chunkWorld);
-        _reach = new FurnaceReach(_players, simulation, _chunkWorld, permissions, _tiles, tileSize);
-        _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
-        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
-        _burning = new BurningFurnaces(_chunkWorld, onLitChanged);
-        _watchers = new FurnaceWatchers(_reach, _tiles, _players, _burning, _tables, _outbound, _tickRate);
-        _changes = new FurnaceChanges(_watchers, markChunkDirty);
-        _spill = new FurnaceSpill(_tiles, _chunkWorld, groundLoot, tileSize, markChunkDirty);
-        _rebuild = new FurnaceRebuild(_chunkWorld, _burning, _spill, _tables, markChunkDirty);
-        _hand = new FurnaceHand(_reach, _spill, _burning, _changes, _tables, _outbound, markInventoryDirty);
-        _isBagFrozen = isBagFrozen ?? (static _ => false);
+        _hand = hand ?? throw new ArgumentNullException(nameof(hand));
+        _watchers = watchers ?? throw new ArgumentNullException(nameof(watchers));
+        _isBagFrozen = isBagFrozen ?? throw new ArgumentNullException(nameof(isBagFrozen));
         _execute = this.Execute;
     }
 
-    /// <summary>Gets the hand between bags and furnaces.</summary>
-    internal FurnaceHand Hand => _hand;
-
-    /// <summary>Gets what rebuilds the furnaces after boot and after a raid.</summary>
-    internal FurnaceRebuild Rebuild => _rebuild;
-
-    /// <summary>Gets the spill of demolished furnaces.</summary>
-    internal FurnaceSpill Spill => _spill;
-
-    /// <summary>Gets the number of furnaces the tick advances.</summary>
-    internal int ActiveCount => _burning.Count;
+    /// <summary>Gets what is told each command that succeeded on this queue.</summary>
+    public Action<WorldCommand>? Succeeded { get; init; }
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFurnaceOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
@@ -140,69 +65,11 @@ internal sealed class FurnaceService : IWorldSmeltingService
     /// <summary>Runs the queued furnace requests. Call on the tick, under the world lock.</summary>
     public void DrainLocked() => _commands.Drain(_execute);
 
-    /// <summary>Stops sending furnace updates to a player leaving the world. Call under the world lock.</summary>
-    /// <param name="connectionId">The leaving player's connection.</param>
-    public void RemoveViewerLocked(ulong connectionId) => _watchers.Remove(connectionId);
-
-    /// <summary>
-    /// Advances every active furnace by one tick; furnaces that run out of input, fuel or room go out and leave the active
-    /// set. Every <see cref="SweepIntervalTicks"/> ticks the contents of furnaces that were demolished are spilled on the
-    /// ground. Call on the tick, under the world lock. Allocation-free.
-    /// </summary>
-    /// <param name="tick">The current world tick.</param>
-    public void TickLocked(ulong tick)
-    {
-        if (_burning.Count > 0)
-        {
-            SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
-            for (int i = _burning.Count - 1; i >= 0; i--)
-            {
-                long key = _burning[i];
-                (int tileX, int tileY) = FurnaceTiles.Tile(key);
-                if (!_tiles.TryGet(tileX, tileY, out ChunkDelta? delta, out FurnaceState furnace))
-                {
-                    _burning.RemoveAt(i);
-                    continue;
-                }
-
-                bool wasSmelting = furnace.IsSmelting;
-                FurnaceStep step = FurnaceSmelter.Advance(ref furnace, table, _tickRate);
-                delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in furnace);
-                switch (step)
-                {
-                    case FurnaceStep.Smelting when wasSmelting:
-                        break;
-                    case FurnaceStep.Smelting:
-                    case FurnaceStep.Produced:
-                        _burning.SetLit(tileX, tileY, lit: true);
-                        _changes.Publish(tileX, tileY, in furnace);
-                        break;
-                    case FurnaceStep.Idle:
-                    case FurnaceStep.NoFuel:
-                    case FurnaceStep.OutputBlocked:
-                    default:
-                        _burning.RemoveAt(i);
-                        _burning.SetLit(tileX, tileY, lit: false);
-                        _changes.Publish(tileX, tileY, in furnace);
-                        break;
-                }
-            }
-        }
-
-        if (tick % SweepIntervalTicks == 0)
-        {
-            _spill.SweepLocked();
-            _watchers.DismissGone();
-        }
-    }
-
-    /// <summary>Opens or closes a furnace window (synchronous form for the tick and tests). Call under the world lock.</summary>
-    public OpStatus OpenLocked(ulong connectionId, int tileX, int tileY, bool open) => _watchers.Open(connectionId, tileX, tileY, open);
-
     private WorldMutationOutcome Execute(WorldCommand command)
     {
         // Only the two furnace kinds are ever queued here; a bag frozen by a player-to-player trade moves nothing (ADR-059).
-        OpStatus status = command.Kind == WorldCommandKind.FurnaceOpen ? _watchers.Open(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
+        OpStatus status = command.Kind == WorldCommandKind.FurnaceOpen
+            ? _watchers.Open(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
             : _isBagFrozen(command.ConnectionId) ? OpStatus.Forbidden
             : _hand.TransferLocked(
                 command.ConnectionId,

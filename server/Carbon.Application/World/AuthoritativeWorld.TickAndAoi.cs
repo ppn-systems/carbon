@@ -72,7 +72,7 @@ public sealed partial class AuthoritativeWorld
 
             _luckyWheel.DrainSpinsLocked();
             _furnaces.DrainLocked();
-            _furnaces.TickLocked(_clock.CurrentTick);
+            _furnaceRound.TickLocked(_clock.CurrentTick);
             _chests.DrainLocked();
             _chests.TickLocked(_clock.CurrentTick);
             _guildVault.Commits.DrainLocked();

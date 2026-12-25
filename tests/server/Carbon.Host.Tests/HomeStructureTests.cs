@@ -276,17 +276,17 @@ public sealed class HomeStructureTests
                 FuelCount = 5,
             };
             this.Delta(x, y).Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
-            this.World.Furnaces.Rebuild.RebuildLocked();
+            this.World.FurnaceRebuild.RebuildLocked();
         }
 
-        public OpStatus Open(ulong connectionId, int x, int y) => this.World.Furnaces.OpenLocked(connectionId, x, y, open: true);
+        public OpStatus Open(ulong connectionId, int x, int y) => this.World.FurnaceWatchers.Open(connectionId, x, y, open: true);
 
         public OpStatus Put(ulong connectionId, int x, int y, ushort quantity) =>
-            this.World.Furnaces.Hand.TransferLocked(
+            this.World.FurnaceHand.TransferLocked(
                 connectionId, x, y, FurnaceSlot.Input, take: false, OreSlot, quantity, (ushort)this.Economy.Items.ResolveId("copper_ore"));
 
         public OpStatus Take(ulong connectionId, int x, int y) =>
-            this.World.Furnaces.Hand.TransferLocked(
+            this.World.FurnaceHand.TransferLocked(
                 connectionId, x, y, FurnaceSlot.Input, take: true, 0, 0, (ushort)this.Economy.Items.ResolveId("copper_ore"));
 
         public FurnaceState Furnace(int x, int y)

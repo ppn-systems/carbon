@@ -128,6 +128,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Seasons.SeasonService _seasons;
 
     private readonly FurnaceService _furnaces;
+    private readonly BurningFurnaces _burningFurnaces;
+    private readonly FurnaceWatchers _furnaceWatchers;
+    private readonly FurnaceHand _furnaceHand;
+    private readonly FurnaceRebuild _furnaceRebuild;
+    private readonly FurnaceRound _furnaceRound;
 
     private readonly ChestService _chests;
 
@@ -549,20 +554,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             traderBook, traderStockMessage, _outbound, _clock, _time, s => _changes.MarkDirty(s));
         _trade = new TradeService(traderCounter, _bagLocks.IsBagLocked);
         _traderSales = new TraderSalesLedger(traderBook, dependencies.TraderStock);
-        _furnaces = new FurnaceService(
-            _players,
-            _simulation,
-            _chunkWorld,
-            _construction.Permissions,
-            this.TileSize,
-            this.TickRate,
-            _tables,
-            _outbound,
-            _groundLoot,
-            _flusher.MarkTileDirty,
-            this.ReplicateFurnaceLitLocked,
-            this.OnBagExchangedWithChunkLocked,
-            _bagLocks.IsBagLocked)
+        FurnaceTiles furnaceTiles = new(_chunkWorld);
+        FurnaceReach furnaceReach = new(_players, _simulation, _chunkWorld, _construction.Permissions, furnaceTiles, this.TileSize);
+        _burningFurnaces = new BurningFurnaces(_chunkWorld, this.ReplicateFurnaceLitLocked);
+        _furnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, _players, _burningFurnaces, _tables, _outbound, this.TickRate);
+        FurnaceChanges furnaceChanges = new(_furnaceWatchers, _flusher.MarkTileDirty);
+        FurnaceSpill furnaceSpill = new(furnaceTiles, _chunkWorld, _groundLoot, this.TileSize, _flusher.MarkTileDirty);
+        _furnaceRebuild = new FurnaceRebuild(_chunkWorld, _burningFurnaces, furnaceSpill, _tables, _flusher.MarkTileDirty);
+        _furnaceHand = new FurnaceHand(
+            furnaceReach, furnaceSpill, _burningFurnaces, furnaceChanges, _tables, _outbound, this.OnBagExchangedWithChunkLocked);
+        _furnaceRound = new FurnaceRound(
+            furnaceTiles, _burningFurnaces, furnaceChanges, furnaceSpill, _furnaceWatchers, _tables, this.TickRate);
+        _furnaces = new FurnaceService(_furnaceHand, _furnaceWatchers, _bagLocks.IsBagLocked)
         {
             Succeeded = command => _acts.TellCommand(in command),
         };
@@ -601,7 +604,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _clock,
             this.TileSize);
         Action<int, int> structureRemoved = _chests.OnStructureRemovedLocked;
-        structureRemoved += _furnaces.Spill.OnStructureRemovedLocked;
+        structureRemoved += furnaceSpill.OnStructureRemovedLocked;
         _construction.SetStructureLifecycleCallbacks(structureRemoved, this.OnStructureCompletedLocked);
         _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
         {
@@ -768,7 +771,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Doors = _shutdownDoors,
         };
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaces.Rebuild,
+            _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaceRebuild,
             _fields?.Built, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds)
         {
@@ -1187,7 +1190,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal ChunkWorld2D Chunks => _chunkWorld;
 
     /// <summary>Test seam: the furnaces (ADR-053).</summary>
-    internal FurnaceService Furnaces => _furnaces;
+    internal BurningFurnaces BurningFurnaces => _burningFurnaces;
+
+    internal FurnaceWatchers FurnaceWatchers => _furnaceWatchers;
+
+    internal FurnaceHand FurnaceHand => _furnaceHand;
+
+    internal FurnaceRebuild FurnaceRebuild => _furnaceRebuild;
+
+    internal FurnaceRound FurnaceRound => _furnaceRound;
 
     /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
     internal PlayerTradeService PlayerTrades => _playerTrade;
@@ -1330,7 +1341,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _fields?.Import.Import(plots, rebuilt);
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
-            _furnaces.Rebuild.RebuildLocked();
+            _furnaceRebuild.RebuildLocked();
             _chests.RebuildLocked();
             _doors.CloseAutoOpenedLocked();
 
@@ -2151,7 +2162,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _simulation.MarkDirty(state.Entity, EntityDirtyMask.Velocity);
         }
 
-        _furnaces.RemoveViewerLocked(connectionId);
+        _furnaceWatchers.Remove(connectionId);
         _chests.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);
         _chunkWorld.ReleaseStream(connectionId);
@@ -2181,7 +2192,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _codexSaver.OnPlayerRemovedLocked(state);
         _petSpawner.RemoveLocked(state);
-        _furnaces.RemoveViewerLocked(connectionId);
+        _furnaceWatchers.Remove(connectionId);
         _chests.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);
         _chunkWorld.ReleaseStream(connectionId);
@@ -2594,7 +2605,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             OutputCount = 2,
         };
         delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
-        _furnaces.Rebuild.RebuildLocked();
+        _furnaceRebuild.RebuildLocked();
     }
 
     private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(
