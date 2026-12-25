@@ -208,6 +208,42 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         loading.ErrorMessage.Should().Be(GameText.Format("settings.mods_left_out_broken", new TextArg("pack", "junk.zip")));
     }
 
+    [Fact]
+    public async Task LocalWorld_ThatCannotStartForASharedCommand_NamesBothModsAndTheCommand()
+    {
+        string mods = Path.Combine(_dir, "mods");
+        foreach (string id in new[] { "alpha", "beta" })
+        {
+            string scripts = Path.Combine(mods, id, "scripts");
+            _ = Directory.CreateDirectory(scripts);
+            await File.WriteAllTextAsync(Path.Combine(mods, id, "mod.json"), $$"""{"id":"{{id}}","name":"{{id}}","version":"1.0.0"}""").ConfigureAwait(true);
+            await File.WriteAllTextAsync(
+                Path.Combine(scripts, "warp.script.json"),
+                """{"rules":[{"id":"warp","event":"on_command","command":"warp","actions":[{"type":"reply","text":"ok"}]}]}""").ConfigureAwait(true);
+        }
+
+        _localWorld.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>())
+            .Returns<LocalWorldEndpoint>(_ => throw new InvalidOperationException("the host stopped"));
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = new Abstractions.Configuration.DesktopOptions { ModsDirectory = mods },
+            Worlds = _worlds,
+            LocalWorld = _localWorld,
+        }.Build();
+        using WorldLoadingScene loading = new(flow, _worlds.Create("Realm", 7UL));
+
+        loading.Enter(_context);
+        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+        loading.Update(_context, 0.016);
+
+        loading.ErrorMessage.Should().Be(GameText.Format(
+            "singleplayer.error.shared_command",
+            new TextArg("first", "alpha"),
+            new TextArg("second", "beta"),
+            new TextArg("command", "warp")));
+    }
+
     private sealed class DesktopOptionsForWorlds(string dir)
     {
         public Abstractions.Configuration.DesktopOptions Value { get; } = new() { WorldsDirectory = Path.Combine(dir, "worlds") };
