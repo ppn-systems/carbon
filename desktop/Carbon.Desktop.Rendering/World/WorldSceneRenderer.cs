@@ -567,10 +567,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         if (cameraRig.InteriorBlend > 0.005f && _roofs is not null)
         {
+            float minLine = _geometryBatch.MinLineThickness;
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(viewProj);
             _roofs.DrawExteriorMask(_geometryBatch, chunkWorld.Buildings, playerPos, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
             _geometryBatch.End();
+            _geometryBatch.MinLineThickness = minLine;
         }
 
         this.DrawLightning(world, in viewProj, tileSize);
