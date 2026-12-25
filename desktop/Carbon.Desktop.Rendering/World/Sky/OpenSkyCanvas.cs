@@ -58,7 +58,7 @@ internal sealed class OpenSkyCanvas(SkyAtlas atlas) : ICellCanvas
         {
             // One tile row at a time: whole tiles of sky stay whole rectangles.
             int tileY = this.TileOf(top);
-            int rowEnd = Math.Min(bottom, this.FirstCellOf((tileY + 1) * _tileSize));
+            int rowEnd = Math.Min(bottom, SkyView.FirstCell((tileY + 1) * _tileSize, _cell));
             rowEnd = Math.Max(rowEnd, top + 1);
             this.FillRow(left, right, top, rowEnd, tileY, color);
             top = rowEnd;
@@ -71,9 +71,9 @@ internal sealed class OpenSkyCanvas(SkyAtlas atlas) : ICellCanvas
         int run = NoRun;
         for (int column = left; column < right; tileX++)
         {
-            int end = Math.Min(right, Math.Max(column + 1, this.FirstCellOf((tileX + 1) * _tileSize)));
+            int end = Math.Min(right, Math.Max(column + 1, SkyView.FirstCell((tileX + 1) * _tileSize, _cell)));
             byte tile = _tiles.At(tileX, tileY);
-            if (ChunkSkySurvey.BiomeOf(tile) == BiomeKind.SkyAbyss)
+            if (ChunkSkySurvey.IsOpen(tile))
             {
                 run = run == NoRun ? column : run;
             }
@@ -81,7 +81,7 @@ internal sealed class OpenSkyCanvas(SkyAtlas atlas) : ICellCanvas
             {
                 this.Flush(ref run, column, top, bottom, color);
                 RimShape shape = ChunkSkySurvey.ShapeOf(tile);
-                if (shape != RimShape.Straight)
+                if (shape != RimShape.Straight && ChunkSkySurvey.BiomeOf(tile) != BiomeKind.SkyAbyss)
                 {
                     this.FillBelowSlant(new RimTile(tileX, tileY, shape, default, false, false), column, end, top, bottom, color);
                 }
@@ -97,7 +97,7 @@ internal sealed class OpenSkyCanvas(SkyAtlas atlas) : ICellCanvas
     {
         for (int column = left; column < right; column++)
         {
-            int lip = (int)MathF.Round(rim.LipAt((column + 0.5f) * _cell, _tileSize) / _cell);
+            int lip = rim.LipRow(column, _cell, _tileSize);
             int from = Math.Max(top, lip);
             if (from < bottom)
             {
@@ -119,6 +119,4 @@ internal sealed class OpenSkyCanvas(SkyAtlas atlas) : ICellCanvas
     // The tile the centre of an art pixel lies in.
     private int TileOf(int cell) => (int)MathF.Floor((cell + 0.5f) * _cell / _tileSize);
 
-    // The first art pixel whose centre lies at or past a world coordinate.
-    private int FirstCellOf(float world) => (int)MathF.Ceiling((world / _cell) - 0.5f);
 }

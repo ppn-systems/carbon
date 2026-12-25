@@ -6,16 +6,16 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Sky;
 
-/// <summary>Draws the night's stars: single cells in three sizes of light, a few of which twinkle.</summary>
+/// <summary>Draws the night's stars: points of three sizes of light, the clearer two wider than a cell,, a few of which twinkle.</summary>
 internal static class StarPainter
 {
     private const float Parallax = 0.96f;
     private const int MostPins = 40;
+    private const int HangTiles = 4;
 
     private static readonly ColorRgba s_bright = new(0xFF, 0xFF, 0xFF);
     private static readonly ColorRgba s_clear = new(0xD4, 0xE2, 0xFF);
@@ -77,13 +77,27 @@ internal static class StarPainter
                 }
 
                 Vector2 at = new((view.CellOf(star.X + offset.X) + 1) * view.Cell, (view.CellOf(star.Y + offset.Y) + 1) * view.Cell);
-                if (atlas.BiomeAt(world, (int)MathF.Floor(at.X / view.TileSize), (int)MathF.Floor(at.Y / view.TileSize)) == BiomeKind.SkyAbyss)
+                if (ClearAbove(atlas, world, (int)MathF.Floor(at.X / view.TileSize), (int)MathF.Floor(at.Y / view.TileSize)))
                 {
                     lights.Add(new PointLight(at, star.Light == 2 ? 7f : 4.5f, s_clear, (star.Light == 2 ? 1f : 0.7f) * showing));
                     lit++;
                 }
             }
         }
+    }
+
+    // Rock and falls hang under an island, so a light there would shine on what hides the star.
+    private static bool ClearAbove(SkyAtlas atlas, ChunkWorld2D world, int x, int y)
+    {
+        for (int up = 0; up <= HangTiles; up++)
+        {
+            if (!atlas.IsOpen(world, x, y - up))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // A faint milk of dithered cells under the densest stars of the band.

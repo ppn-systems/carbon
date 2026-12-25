@@ -31,6 +31,15 @@ internal readonly record struct SkyView(
     /// <summary>The art pixel of a view that does not snap to one.</summary>
     public const float DefaultCell = 1.5f;
 
+    /// <summary>
+    /// Gets the side of the art pixel the island's shapes are made in: the view's own at the camera's resting zoom, so
+    /// an easing zoom neither changes nor remakes them.
+    /// </summary>
+    public float Unit { get; init; } = DefaultCell;
+
     /// <summary>Returns the art pixel at or left of a world coordinate.</summary>
     public int CellOf(float world) => (int)System.MathF.Floor(world / this.Cell);
+
+    /// <summary>Returns the first art pixel of side <paramref name="cell"/> whose centre lies at or past a world coordinate.</summary>
+    public static int FirstCell(float world, float cell) => (int)System.MathF.Ceiling((world / cell) - 0.5f);
 }

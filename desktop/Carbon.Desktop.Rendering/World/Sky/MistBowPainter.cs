@@ -18,6 +18,9 @@ internal static class MistBowPainter
     public static float ShowingAt(float hour, float night, float rain) =>
         night > 0.15f || rain > 0.2f || hour is < 7f or > 18f ? 0f : 1f - (night / 0.15f);
 
+    /// <summary>Returns how far in art pixels the bow of a fall may stand from its middle.</summary>
+    public static int Reach(int width) => Radius(width) + (Radius(width) / 3);
+
     public static void Paint(ICellCanvas canvas, in SkyView view, int middle, int foot, int width)
     {
         float showing = view.Low ? 0f : ShowingAt(view.Hour, view.Night, view.Rain);
@@ -26,7 +29,7 @@ internal static class MistBowPainter
             return;
         }
 
-        int radius = (width / 2) + 20;
+        int radius = Radius(width);
         int cx = middle + (radius / 3);
         int cy = foot + 8;
         for (int band = 0; band < s_bands.Length; band++)
@@ -44,4 +47,6 @@ internal static class MistBowPainter
             }
         }
     }
+
+    private static int Radius(int width) => (width / 2) + 20;
 }

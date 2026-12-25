@@ -15,10 +15,13 @@ internal sealed class OverheadSky(Wilds wilds)
     /// <summary>Gets the falling rain.</summary>
     public RainField Rain { get; } = new();
 
-    /// <summary>Draws over the view.</summary>
-    public void Draw(GeometryBatch batch, in SkyFrame sky, float minX, float minY, float maxX, float maxY)
+    /// <summary>Draws over the view; a town in the sky has flocks of its own, so it asks for no <paramref name="birds"/>.</summary>
+    public void Draw(GeometryBatch batch, in SkyFrame sky, float minX, float minY, float maxX, float maxY, bool birds = true)
     {
-        AmbientLife.DrawSky(batch, sky.Time, new Vector2(minX, minY), new Vector2(maxX, maxY), AmbientLife.DayActivity(sky.Night, sky.Rain));
+        if (birds)
+        {
+            AmbientLife.DrawSky(batch, sky.Time, new Vector2(minX, minY), new Vector2(maxX, maxY), AmbientLife.DayActivity(sky.Night, sky.Rain));
+        }
 
         if (sky.Rain > 0.02f)
         {

@@ -13,6 +13,9 @@ namespace Carbon.Desktop.Rendering.World.Sky;
 /// <param name="OpenEast">No rim tile joins it on the east.</param>
 internal readonly record struct RimTile(int X, int Y, RimShape Shape, BiomeKind Biome, bool OpenWest, bool OpenEast)
 {
+    /// <summary>Returns the first art pixel row under the land in an art pixel column of the tile.</summary>
+    public int LipRow(int column, float cell, float tileSize) => (int)System.MathF.Round(this.LipAt((column + 0.5f) * cell, tileSize) / cell);
+
     /// <summary>Returns how far down the land reaches at a world coordinate inside the tile's columns.</summary>
     public float LipAt(float worldX, float tileSize)
     {

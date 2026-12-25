@@ -1,13 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Sky;
 
 /// <summary>
-/// The tiles a view shows, read once a frame, with a running count of the land among them, so that a rectangle over
+/// The tiles a view shows, read once a frame, with a running count of what is not sky among them, so that a rectangle over
 /// nothing but sky is known at once.
 /// </summary>
 internal sealed class OpenTiles(SkyAtlas atlas)
@@ -44,7 +43,7 @@ internal sealed class OpenTiles(SkyAtlas atlas)
             {
                 byte tile = atlas.TileAt(world, _left + x, _top + y);
                 _tiles[(y * _width) + x] = tile;
-                row += ChunkSkySurvey.BiomeOf(tile) == BiomeKind.SkyAbyss ? 0 : 1;
+                row += ChunkSkySurvey.IsOpen(tile) ? 0 : 1;
                 _land[((y + 1) * (_width + 1)) + x + 1] = _land[(y * (_width + 1)) + x + 1] + row;
             }
         }

@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Rendering.World.Sky;
 internal static class FallBaker
 {
     // No fall is wider; a lake's whole south shore would still end here.
-    private const int Widest = 24;
+    public const int Widest = 24;
 
     public static void Bake(ChunkSky sky, ChunkWorld2D world, float cell, float tileSize)
     {
@@ -34,10 +34,10 @@ internal static class FallBaker
         int first = sky.FallColumns.Count;
         for (int tile = 0; tile < Widest; tile++)
         {
-            int end = RockBaker.FirstColumn((rim.X + 1) * tileSize, cell);
-            for (int column = RockBaker.FirstColumn(rim.X * tileSize, cell); column < end; column++)
+            int end = SkyView.FirstCell((rim.X + 1) * tileSize, cell);
+            for (int column = SkyView.FirstCell(rim.X * tileSize, cell); column < end; column++)
             {
-                sky.FallColumns.Add(new FallColumn(column, RockBaker.LipRow(in rim, column, cell, tileSize)));
+                sky.FallColumns.Add(new FallColumn(column, rim.LipRow(column, cell, tileSize)));
             }
 
             if (!TryNext(world, rim.X + 1, rim.Y, out rim))

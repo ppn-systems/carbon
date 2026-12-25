@@ -16,8 +16,6 @@ internal sealed class CellSprite(CellRun[] runs, int width, int height)
 
     public int Height { get; } = height;
 
-    public ReadOnlySpan<CellRun> Runs => _runs;
-
     /// <summary>
     /// Paints the sprite with its upper left corner at cell (x, y), each raster cell <paramref name="scale"/> art
     /// pixels wide, tone n in colour n-1 of <paramref name="colors"/>.

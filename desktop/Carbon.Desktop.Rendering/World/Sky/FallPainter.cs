@@ -14,8 +14,8 @@ internal sealed class FallPainter
     public void Paint(ICellCanvas canvas, in SkyView view, ChunkSky sky, in CloudTones cloud)
     {
         ArgumentNullException.ThrowIfNull(sky);
-        int left = view.CellOf(view.Bounds.X) - 24;
-        int right = view.CellOf(view.Bounds.X + view.Bounds.Width) + 24;
+        int left = view.CellOf(view.Bounds.X);
+        int right = view.CellOf(view.Bounds.X + view.Bounds.Width) + 1;
         int top = view.CellOf(view.Bounds.Y) - FallShape.Length - 30;
         int bottom = view.CellOf(view.Bounds.Y + view.Bounds.Height) + 2;
         this.Tint(view.Night);
@@ -23,7 +23,9 @@ internal sealed class FallPainter
         {
             FallColumn first = sky.FallColumns[fall.First];
             FallColumn last = sky.FallColumns[fall.First + fall.Count - 1];
-            if (first.X > right || last.X < left || Math.Min(first.Lip, last.Lip) > bottom || Math.Max(first.Lip, last.Lip) < top)
+            // The spray and the bow stand well past the sheet: they stay while any of them shows.
+            int reach = Math.Max(SprayPainter.Reach(fall.Count), MistBowPainter.Reach(fall.Count));
+            if (first.X - reach > right || last.X + reach < left || Math.Min(first.Lip, last.Lip) > bottom || Math.Max(first.Lip, last.Lip) < top)
             {
                 continue;
             }

@@ -10,6 +10,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
@@ -23,6 +24,8 @@ public sealed class TownSkyTests
     private const float TileSize = 32f;
     private const float Cell = 1.5f;
 
+    private static readonly ColorRgba[] s_rockColors = [.. Enumerable.Repeat(ColorRgba.White, RockTone.Count)];
+
     // The south rim of Skyhaven, seen by a camera over its edge.
     private static SkyView SouthEdge(float shift = 0f, float time = 3f, float night = 0f, bool reduceMotion = false) => new(
         new RectangleF((-10f * TileSize) + shift, 38f * TileSize, 20f * TileSize, 16f * TileSize),
@@ -32,13 +35,63 @@ public sealed class TownSkyTests
     public void Rock_UnderTheRim_IsTheSameWhicheverViewSeesIt()
     {
         ChunkWorld2D world = new(new SkyhavenGenerator(), tileSize: TileSize);
+        IslandSky islands = new(new SkyAtlas());
+        int compared = 0;
+        for (int left = -56; left < 48; left++)
+        {
+            Dictionary<(int X, int Y), ColorRgba> here = Islands(islands, world, Strip(left, Cell));
+            Dictionary<(int X, int Y), ColorRgba> beside = Islands(islands, world, Strip(left + 1, Cell));
 
-        Dictionary<(int X, int Y), ColorRgba> here = Rock(world, SouthEdge());
-        Dictionary<(int X, int Y), ColorRgba> moved = Rock(world, SouthEdge(shift: TileSize));
-        (int X, int Y)[] shared = [.. here.Keys.Where(k => k.X * Cell >= -8f * TileSize && k.X * Cell < 9f * TileSize)];
+            // The cells both views hold, away from their sides.
+            (int X, int Y)[] shared = [.. here.Keys.Where(k =>
+                k.X * Cell >= (left + 2) * TileSize && k.X * Cell < (left + 6) * TileSize &&
+                k.Y * Cell >= 36f * TileSize && k.Y * Cell < 52f * TileSize)];
+            compared += shared.Length;
+            shared.Where(k => !beside.TryGetValue(k, out ColorRgba color) || color != here[k])
+                .Should().BeEmpty("the view starting at column {0} and the one beside it see the same rim", left);
+        }
 
-        shared.Should().NotBeEmpty("the view holds the south rim");
-        shared.Should().OnlyContain(k => moved.ContainsKey(k) && moved[k] == here[k]);
+        compared.Should().BeGreaterThan(0, "the walk passes the south rim");
+    }
+
+    [Fact]
+    public void Rock_LowerEdge_StaysWhereItIsWhileTheCameraZooms()
+    {
+        ChunkWorld2D world = new(new SkyhavenGenerator(), tileSize: TileSize);
+        IslandSky islands = new(new SkyAtlas());
+        const float Closer = 1.2f;
+
+        Dictionary<int, float> far = LowerEdge(Islands(islands, world, Strip(-4, Cell)), Cell);
+        Dictionary<int, float> near = LowerEdge(Islands(islands, world, Strip(-4, Closer)), Closer);
+
+        int[] shared = [.. far.Keys.Intersect(near.Keys)];
+        shared.Should().NotBeEmpty();
+        shared.Where(x => Math.Abs(far[x] - near[x]) > Cell + Closer).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void OpenSky_PaintsNothingOverABridge()
+    {
+        ChunkWorld2D world = new(new SkyhavenGenerator(), tileSize: TileSize);
+        for (int y = -25; y <= -23; y++)
+        {
+            for (int x = 26; x <= 34; x++)
+            {
+                world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodBridge);
+            }
+        }
+
+        OpenSkyCanvas open = new(new SkyAtlas());
+        RecordedCells cells = new();
+        SkyView view = SouthEdge() with { Bounds = new RectangleF(22f * TileSize, -29f * TileSize, 18f * TileSize, 11f * TileSize) };
+        open.Begin(cells, world, in view);
+
+        open.Fill(view.CellOf(view.Bounds.X), view.CellOf(view.Bounds.Y), view.CellOf(view.Bounds.Width), view.CellOf(view.Bounds.Height), ColorRgba.White);
+
+        cells.Cells.Should().NotBeEmpty();
+        cells.Cells.Keys.Where(k => OnBridge((k.X + 0.5f) * Cell, (k.Y + 0.5f) * Cell)).Should().BeEmpty();
+
+        static bool OnBridge(float x, float y) => x >= 26f * TileSize && x < 35f * TileSize && y >= -25f * TileSize && y < -22f * TileSize;
     }
 
     [Fact]
@@ -142,8 +195,8 @@ public sealed class TownSkyTests
     {
         ChunkWorld2D world = new(new SkyhavenGenerator(), tileSize: TileSize);
 
-        Dictionary<(int X, int Y), ColorRgba> early = Rock(world, SouthEdge(time: 1f, reduceMotion: true));
-        Dictionary<(int X, int Y), ColorRgba> late = Rock(world, SouthEdge(time: 2.4f, reduceMotion: true));
+        Dictionary<(int X, int Y), ColorRgba> early = Stones(world, SouthEdge(time: 1f, reduceMotion: true));
+        Dictionary<(int X, int Y), ColorRgba> late = Stones(world, SouthEdge(time: 2.4f, reduceMotion: true));
 
         late.Should().BeEquivalentTo(early);
     }
@@ -168,21 +221,34 @@ public sealed class TownSkyTests
         capture.Batch.End();
     }
 
-    private static Dictionary<(int X, int Y), ColorRgba> Rock(ChunkWorld2D world, SkyView view)
+    // Eight tiles of the south rim from a column on.
+    private static SkyView Strip(int left, float cell) => SouthEdge() with
     {
-        SkyAtlas atlas = new();
-        RockBaker baker = new();
-        RockPainter painter = new();
+        Bounds = new RectangleF(left * TileSize, 36f * TileSize, 8f * TileSize, 16f * TileSize),
+        Cell = cell,
+    };
+
+    private static Dictionary<(int X, int Y), ColorRgba> Islands(IslandSky islands, ChunkWorld2D world, SkyView view)
+    {
         RecordedCells cells = new();
-        painter.Tint(view.Hour, view.Night);
-        for (int cy = 0; cy <= 1; cy++)
+        islands.Paint(cells, world, in view, SkyTones.At(view.Hour, view.Night, view.Rain).NearCloud);
+        return cells.Cells;
+    }
+
+    // The lowest painted world coordinate of each stretch of eight units across.
+    private static Dictionary<int, float> LowerEdge(Dictionary<(int X, int Y), ColorRgba> cells, float cell) =>
+        cells.Keys.Where(k => k.X * cell >= -3f * TileSize && k.X * cell < 3f * TileSize)
+            .GroupBy(k => (int)MathF.Floor(k.X * cell / 8f))
+            .ToDictionary(g => g.Key, g => g.Max(k => (k.Y + 1) * cell));
+
+    // What grows and floats under the south rim; the falls run whatever the player asks.
+    private static Dictionary<(int X, int Y), ColorRgba> Stones(ChunkWorld2D world, SkyView view)
+    {
+        IslandShapes shapes = new(new SkyAtlas());
+        RecordedCells cells = new();
+        for (int cx = -2; cx <= 1; cx++)
         {
-            for (int cx = -2; cx <= 1; cx++)
-            {
-                ChunkSky sky = atlas.At(world, cx, cy);
-                baker.Bake(sky, world, view.Cell, view.TileSize);
-                painter.Paint(cells, in view, sky);
-            }
+            HangingPainter.Paint(cells, in view, shapes.At(world, cx, 1, TileSize, Cell), s_rockColors);
         }
 
         return cells.Cells;

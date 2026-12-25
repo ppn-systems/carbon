@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Sky;
@@ -16,16 +15,11 @@ namespace Carbon.Desktop.Rendering.World.Sky;
 /// </summary>
 internal sealed class TownSky
 {
-    // The rock and the falls hang this many tiles below their rim.
-    private const int HangTiles = 7;
-
     private readonly SkyAtlas _atlas = new();
     private readonly OpenSkyCanvas _open;
     private readonly CloudPainter _clouds = new();
     private readonly FarLandPainter _farLand = new();
-    private readonly RockBaker _rockBaker = new();
-    private readonly RockPainter _rock = new();
-    private readonly FallPainter _falls = new();
+    private readonly IslandSky _islands;
     private readonly PetalPainter _petals;
     private readonly MotePainter _motes;
     private GeometryCellCanvas? _canvas;
@@ -37,6 +31,7 @@ internal sealed class TownSky
     public TownSky()
     {
         _open = new OpenSkyCanvas(_atlas);
+        _islands = new IslandSky(_atlas);
         _petals = new PetalPainter(_atlas);
         _motes = new MotePainter(_atlas);
     }
@@ -75,7 +70,7 @@ internal sealed class TownSky
             _clouds.Paint(_open, in view, CloudLayer.Near, _cloudDrift, tones.NearCloud);
         }
 
-        this.DrawIslands(canvas, world, in view, tones.NearCloud);
+        _islands.Paint(canvas, world, in view, tones.NearCloud);
     }
 
     /// <summary>Draws the petals, motes, fireflies and sparks over canopies and roofs, with their lights.</summary>
@@ -103,46 +98,5 @@ internal sealed class TownSky
 
         _canvas!.CellSize = cell;
         return _canvas;
-    }
-
-    // The rock and the falls of every chunk whose rim can hang into the view.
-    private void DrawIslands(GeometryCellCanvas canvas, ChunkWorld2D world, in SkyView view, in CloudTones cloud)
-    {
-        float chunk = Chunk2D.Size * view.TileSize;
-        float side = 2f * view.TileSize;
-        int firstX = (int)MathF.Floor((view.Bounds.X - side) / chunk);
-        int lastX = (int)MathF.Floor((view.Bounds.X + view.Bounds.Width + side) / chunk);
-        int firstY = (int)MathF.Floor((view.Bounds.Y - (HangTiles * view.TileSize)) / chunk);
-        int lastY = (int)MathF.Floor((view.Bounds.Y + view.Bounds.Height + view.TileSize) / chunk);
-        _rock.Tint(view.Hour, view.Night);
-        for (int cy = firstY; cy <= lastY; cy++)
-        {
-            for (int cx = firstX; cx <= lastX; cx++)
-            {
-                _rock.Paint(canvas, in view, this.Shaped(world, cx, cy, view.Cell, view.TileSize));
-            }
-        }
-
-        // Every fall lies over all the rock, so no chunk's rock cuts its neighbour's water.
-        for (int cy = firstY; cy <= lastY; cy++)
-        {
-            for (int cx = firstX; cx <= lastX; cx++)
-            {
-                _falls.Paint(canvas, in view, this.Shaped(world, cx, cy, view.Cell, view.TileSize), in cloud);
-            }
-        }
-    }
-
-    private ChunkSky Shaped(ChunkWorld2D world, int chunkX, int chunkY, float cell, float tileSize)
-    {
-        ChunkSky sky = _atlas.At(world, chunkX, chunkY);
-        if (sky.BakedCell != cell)
-        {
-            _rockBaker.Bake(sky, world, cell, tileSize);
-            FallBaker.Bake(sky, world, cell, tileSize);
-            sky.BakedCell = cell;
-        }
-
-        return sky;
     }
 }

@@ -11,6 +11,11 @@ internal static class SprayPainter
 {
     private const int Puffs = 10;
     private const float Life = 3.2f;
+    private const int Drift = 26;
+    private const int Largest = 17;
+
+    /// <summary>Returns how far in art pixels the spray of a fall may stand from its middle.</summary>
+    public static int Reach(int width) => (width / 2) + 7 + Drift + Largest;
 
     public static void Paint(ICellCanvas canvas, in SkyView view, int middle, int foot, int width, in CloudTones cloud)
     {
@@ -21,7 +26,7 @@ internal static class SprayPainter
         {
             float age = view.Low ? 0.3f : ((view.Time / Life) + CellHash.Value(middle + i, 611)) % 1f;
             int spread = (width / 2) + 7;
-            int x = middle + (int)((((i + 0.5f) / puffs) - 0.5f) * 2f * spread) + (int)(age * age * 26f);
+            int x = middle + (int)((((i + 0.5f) / puffs) - 0.5f) * 2f * spread) + (int)(age * age * Drift);
             int y = foot + CellHash.Range(middle + i, 612, -5, 7) + (int)(age * 6f);
             int radius = 6 + (int)(age * 6f) + CellHash.Range(middle + i, 613, 0, 3);
             byte alpha = (byte)(245f * Math.Min(1f, Math.Min(age * 5f, (1f - age) * 1.5f)));

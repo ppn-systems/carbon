@@ -23,7 +23,7 @@ internal sealed class ChunkSky
     public List<RimTile> Rim { get; } = [];
 
     /// <summary>Gets or sets the art pixel the shapes below were made for; zero before they are made.</summary>
-    public float BakedCell { get; set; }
+    public float BakedUnit { get; set; }
 
     public List<CellRun> Rock { get; } = [];
 

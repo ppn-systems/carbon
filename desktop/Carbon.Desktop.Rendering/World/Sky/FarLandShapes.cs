@@ -45,15 +45,15 @@ internal sealed class FarLandShapes
     // An island with a ragged coast: shallows, a strip of sand, ground with groves.
     private static void Coast(ToneRaster raster)
     {
-        Patch(raster, Water, 0, 1.0f, 301);
-        Patch(raster, Shore, 0, 0.88f, 301);
-        Patch(raster, Ground, 0, 0.80f, 301);
+        Patch(raster, Water, 1.0f, 301);
+        Patch(raster, Shore, 0.88f, 301);
+        Patch(raster, Ground, 0.80f, 301);
         Groves(raster, 302, 14, 0.5f);
     }
 
     private static void River(ToneRaster raster)
     {
-        Patch(raster, Ground, 0, 0.92f, 311);
+        Patch(raster, Ground, 0.92f, 311);
         for (int x = 6; x < Wide - 6; x++)
         {
             int y = (High / 2) + (int)(12f * MathF.Sin(x * 0.083f)) + (int)(9f * CellNoise.At(x, 15, 312)) - 5;
@@ -71,16 +71,16 @@ internal sealed class FarLandShapes
 
     private static void Wood(ToneRaster raster)
     {
-        Patch(raster, Ground, 0, 0.78f, 321);
+        Patch(raster, Ground, 0.78f, 321);
         Groves(raster, 322, 46, 0.62f);
     }
 
     // A ragged ellipse.
-    private static void Patch(ToneRaster raster, byte tone, int lift, float size, int seed)
+    private static void Patch(ToneRaster raster, byte tone, float size, int seed)
     {
         for (int y = 0; y < High; y++)
         {
-            float dy = (y - (High / 2) + lift) / ((High / 2) - 2f);
+            float dy = (y - (High / 2)) / ((High / 2) - 2f);
             for (int x = 0; x < Wide; x++)
             {
                 float dx = (x - (Wide / 2)) / ((Wide / 2) - 2f);

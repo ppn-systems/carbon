@@ -46,6 +46,8 @@ internal sealed class SkyAtlas
 
     public BiomeKind BiomeAt(ChunkWorld2D world, int x, int y) => ChunkSkySurvey.BiomeOf(this.TileAt(world, x, y));
 
+    public bool IsOpen(ChunkWorld2D world, int x, int y) => ChunkSkySurvey.IsOpen(this.TileAt(world, x, y));
+
     /// <summary>Forgets a chunk whose tiles changed, and its neighbours, whose edges may run on into it.</summary>
     public void Invalidate(int chunkX, int chunkY)
     {

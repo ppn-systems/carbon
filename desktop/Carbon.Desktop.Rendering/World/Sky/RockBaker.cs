@@ -25,25 +25,19 @@ internal sealed class RockBaker
         }
     }
 
-    /// <summary>Returns the first art pixel column whose centre lies at or past a world coordinate.</summary>
-    public static int FirstColumn(float world, float cell) => (int)MathF.Ceiling((world / cell) - 0.5f);
-
-    public static int LipRow(in RimTile rim, int column, float cell, float tileSize) =>
-        (int)MathF.Round(rim.LipAt((column + 0.5f) * cell, tileSize) / cell);
-
     private void BakeTile(ChunkSky sky, ChunkWorld2D world, in RimTile rim, float cell, float tileSize)
     {
-        int first = FirstColumn(rim.X * tileSize, cell);
-        int end = FirstColumn((rim.X + 1) * tileSize, cell);
-        int a = LipRow(in rim, first, cell, tileSize);
-        int b = LipRow(in rim, end - 1, cell, tileSize);
+        int first = SkyView.FirstCell(rim.X * tileSize, cell);
+        int end = SkyView.FirstCell((rim.X + 1) * tileSize, cell);
+        int a = rim.LipRow(first, cell, tileSize);
+        int b = rim.LipRow(end - 1, cell, tileSize);
         int top = Math.Min(a, b) - RockRaster.LipAbove - 1;
         _raster.Clear(end - first, Math.Max(a, b) - top + RockShape.MaxDepth + 2);
         int limit = this.LandBelow(world, in rim, cell, tileSize) - top;
         bool water = world.PeekTileAtWorld(rim.X, rim.Y).Biome == BiomeKind.ShallowWater;
         for (int column = first; column < end; column++)
         {
-            int lip = LipRow(in rim, column, cell, tileSize) - top;
+            int lip = rim.LipRow(column, cell, tileSize) - top;
             RockColumn rock = ColumnAt(in rim, column, first, end);
             int west = Bottom(in rim, column - 1, first, end, cell, tileSize) - top;
             int east = Bottom(in rim, column + 1, first, end, cell, tileSize) - top;
@@ -82,7 +76,7 @@ internal sealed class RockBaker
         }
 
         float slope = rim.Shape == RimShape.SlopeEast ? -1f : rim.Shape == RimShape.SlopeWest ? 1f : 0f;
-        int lip = LipRow(in rim, Math.Clamp(column, first, end - 1), cell, tileSize) + (int)(slope * (column - Math.Clamp(column, first, end - 1)));
+        int lip = rim.LipRow(Math.Clamp(column, first, end - 1), cell, tileSize) + (int)(slope * (column - Math.Clamp(column, first, end - 1)));
         return lip + ColumnAt(in rim, column, first, end).Depth;
     }
 
@@ -90,7 +84,7 @@ internal sealed class RockBaker
     {
         for (int k = 1; k <= Below; k++)
         {
-            if (world.PeekTileAtWorld(rim.X, rim.Y + k).Biome != BiomeKind.SkyAbyss)
+            if (!ChunkSkySurvey.IsOpen(world, rim.X, rim.Y + k))
             {
                 return (int)((rim.Y + k) * tileSize / cell);
             }

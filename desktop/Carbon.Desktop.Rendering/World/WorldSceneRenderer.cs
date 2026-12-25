@@ -53,6 +53,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
     private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
 
+    // The zoom a new camera rests at (CameraRig2D).
+    private const float RestingZoom = 1.95f;
     private const int MaxActorFeet = 64;
 
     private readonly IGraphicsDevice _device;
@@ -450,7 +452,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _townSky.DrawBelow(_geometryBatch, chunkWorld, new SkyView(
                 new RectangleF(minX, minY, maxX - minX, maxY - minY), cameraPos, _animTime, _sky.Clock.Hour, skyFrame.Night, skyFrame.Rain,
                 tileSize, _geometryBatch.MinLineThickness > 0f ? _geometryBatch.MinLineThickness : SkyView.DefaultCell,
-                this.Quality == GraphicsQuality.Low, this.Feel.ReduceMotion));
+                this.Quality == GraphicsQuality.Low, this.Feel.ReduceMotion)
+            {
+                // The island is shaped for the zoom the camera rests at, not the one it is easing through.
+                Unit = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, RestingZoom) : SkyView.DefaultCell,
+            });
         }
 
         // Under the ripples and the waterfalls, which lie on the water.
@@ -466,7 +472,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
 
             AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
-            AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
+            // A town in the sky draws its own falls.
+            if (world.WorldKind != Contracts.Common.WorldKind.TownHub)
+            {
+                AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
+            }
         }
 
         if (!isDungeon)
@@ -565,7 +575,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
-        this.DrawWeatherOverlay(cameraRig, in skyFrame, minX, minY, maxX, maxY, isDungeon);
+        this.DrawWeatherOverlay(cameraRig, world.WorldKind, in skyFrame, minX, minY, maxX, maxY);
 
         _geometryBatch.End();
 
@@ -912,11 +922,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
-    private void DrawWeatherOverlay(CameraRig2D cameraRig, in SkyFrame sky, float minX, float minY, float maxX, float maxY, bool isDungeon)
+    private void DrawWeatherOverlay(CameraRig2D cameraRig, Contracts.Common.WorldKind kind, in SkyFrame sky, float minX, float minY, float maxX, float maxY)
     {
-        if (!isDungeon && cameraRig.InteriorBlend < 0.5f)
+        if (kind != Contracts.Common.WorldKind.Dungeon && cameraRig.InteriorBlend < 0.5f)
         {
-            _sky.Overhead.Draw(_geometryBatch, in sky, minX, minY, maxX, maxY);
+            _sky.Overhead.Draw(_geometryBatch, in sky, minX, minY, maxX, maxY, birds: kind != Contracts.Common.WorldKind.TownHub);
         }
 
         if (cameraRig.InteriorBlend > 0.01f)
