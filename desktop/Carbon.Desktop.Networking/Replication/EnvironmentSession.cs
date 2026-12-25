@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Networking.World;
@@ -10,11 +11,13 @@ namespace Carbon.Desktop.Networking.Replication;
 
 /// <summary>The server's sky: time of day, day and moon, weather and night events, as the client last heard them.</summary>
 /// <param name="clock">The server's time.</param>
+/// <param name="worldGate">The session's world lock, under which the clock moves.</param>
 /// <param name="farming">Told the weather, which waters the plots.</param>
 /// <param name="online">Whether a world is loaded and the connection is up; without it nothing is known.</param>
-internal sealed class EnvironmentSession(ServerClock clock, FarmingSession farming, Func<bool> online)
+internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, FarmingSession farming, Func<bool> online)
 {
     private readonly ServerClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    private readonly Lock _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
     private readonly FarmingSession _farming = farming ?? throw new ArgumentNullException(nameof(farming));
     private readonly Func<bool> _online = online ?? throw new ArgumentNullException(nameof(online));
     private volatile State? _state;
@@ -143,8 +146,10 @@ internal sealed class EnvironmentSession(ServerClock clock, FarmingSession farmi
     {
         if (pkt.ServerTick > 0UL && _clock.TickRate > 0)
         {
-            double pktTime = pkt.ServerTick / (double)_clock.TickRate;
-            _clock.Time = pktTime;
+            lock (_worldGate)
+            {
+                _clock.Advance(pkt.ServerTick / (double)_clock.TickRate);
+            }
         }
 
         _state = new State(

@@ -39,6 +39,21 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     string global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldId => this.WorldId;
 
+    /// <summary>Gets or sets the hunt shown, for the same reason.</summary>
+    public global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView Treasure { get; set; }
+
+    global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.LocalTreasure => this.Treasure;
+
+    /// <summary>Gets the digs asked for.</summary>
+    public int Digs { get; private set; }
+
+    /// <summary>Gets the hunts given up.</summary>
+    public int GivenUp { get; private set; }
+
+    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDigTreasure() => ++this.Digs > 0;
+
+    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TryGiveUpTreasure() => ++this.GivenUp > 0;
+
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
         new global::Carbon.Desktop.Networking.Social.SocialSession(() => null);

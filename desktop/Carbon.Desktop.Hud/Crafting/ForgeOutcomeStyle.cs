@@ -56,8 +56,6 @@ internal static class ForgeOutcomeStyle
         _ => UiPalette.TextMuted,
     };
 
-    private static readonly CachedText s_outcomeText = new();
-
     internal static void DrawChance(SpriteBatch spriteBatch, BitmapFont font, string label, int permille, Vector2 pos, ColorRgba color)
     {
         Span<char> buf = stackalloc char[64];
@@ -91,11 +89,11 @@ internal static class ForgeOutcomeStyle
             1f);
     }
 
-    internal static string DescribeOutcome(EnhancementOutcome outcome, byte newLevel) => outcome switch
+    internal static string DescribeOutcome(CachedText text, EnhancementOutcome outcome, byte newLevel) => outcome switch
     {
-        EnhancementOutcome.Success => s_outcomeText.Format("forge.outcome.success", new TextArg("level", newLevel)),
+        EnhancementOutcome.Success => text.Format("forge.outcome.success", new TextArg("level", newLevel)),
         EnhancementOutcome.NoChange => GameText.Get("forge.outcome.no_change"),
-        EnhancementOutcome.Downgrade => s_outcomeText.Format("forge.outcome.downgrade", new TextArg("level", newLevel)),
+        EnhancementOutcome.Downgrade => text.Format("forge.outcome.downgrade", new TextArg("level", newLevel)),
         EnhancementOutcome.Destroyed => GameText.Get("forge.outcome.destroyed"),
         EnhancementOutcome.None => string.Empty,
         _ => string.Empty,

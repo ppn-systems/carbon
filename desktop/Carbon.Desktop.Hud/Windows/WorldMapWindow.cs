@@ -38,7 +38,7 @@ public sealed class WorldMapWindow : HudWindow
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Fonts, f.World, _exploration.Archive, map, f.Art, f.ViewportWidth, f.ViewportHeight);
+        _widget.DrawText(f.SpriteBatch, f.Fonts, f.World, _exploration.Archive, map, f.ViewportWidth, f.ViewportHeight);
         f.SpriteBatch.End();
     }
 
