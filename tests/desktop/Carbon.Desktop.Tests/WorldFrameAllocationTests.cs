@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Desktop.Rendering.Camera;
@@ -19,7 +20,7 @@ namespace Carbon.Desktop.Tests;
 
 /// <summary>A whole world frame of a still world allocates nothing, and its draw calls stay under their ceiling.</summary>
 [Collection("GameText")]
-public sealed class WorldFrameAllocationTests(ITestOutputHelper output)
+public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDisposable
 {
     private const int Width = 1280;
     private const int Height = 720;
@@ -27,13 +28,17 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output)
     private const int Frames = 30;
     private const long DrawCeiling = 6L;
 
+    private readonly ILocalizer _previous = GameText.Current;
+
+    public void Dispose() => GameText.Current = _previous;
+
     [Theory]
     [InlineData(GraphicsQuality.Low)]
     [InlineData(GraphicsQuality.Medium)]
     [InlineData(GraphicsQuality.High)]
     public void Render_StillWorldAfterWarmUp_StaysInItsBudget(GraphicsQuality quality)
     {
-        using EnglishText english = new();
+        GameText.Current = EnglishText.Create();
         StillWorld world = new();
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);

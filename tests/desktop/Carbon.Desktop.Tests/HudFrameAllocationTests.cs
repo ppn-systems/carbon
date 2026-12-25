@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
@@ -22,7 +23,7 @@ namespace Carbon.Desktop.Tests;
 /// ceiling of draw calls. A class that still allocates has its own named allowance, never a sum over the frame.
 /// </summary>
 [Collection("GameText")]
-public sealed class HudFrameAllocationTests(ITestOutputHelper output)
+public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposable
 {
     private const int Width = 1280;
     private const int Height = 720;
@@ -41,6 +42,10 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output)
         PlayerTrade,
     }
 
+    private readonly ILocalizer _previous = GameText.Current;
+
+    public void Dispose() => GameText.Current = _previous;
+
     [Theory]
     [InlineData(Window.None, 3, 0L)]
     [InlineData(Window.Bag, 4, 0L)]
@@ -48,7 +53,7 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output)
     [InlineData(Window.PlayerTrade, 4, 0L)]
     public void UpdateAndRender_FilledModelAfterWarmUp_StaysInItsBudget(Window window, int drawCeiling, long allowedBytes)
     {
-        using EnglishText english = new();
+        GameText.Current = EnglishText.Create();
         StillWorld world = new();
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
