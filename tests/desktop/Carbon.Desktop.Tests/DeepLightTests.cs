@@ -280,8 +280,8 @@ public sealed class DeepLightTests
     {
         PointLight lamp = new(default, 180f, new ColorRgba(191, 239, 255), 1f);
 
-        (byte whole, bool wholeRing) = Atmosphere.QuadOf(in lamp, strength: 1f, share: 0.45f);
-        (byte ring, bool ringOnly) = Atmosphere.QuadOf(lamp with { Coreless = true }, strength: 1f, share: 0.45f);
+        (byte whole, bool wholeRing) = LampQuads.QuadOf(in lamp, strength: 1f, share: 0.45f);
+        (byte ring, bool ringOnly) = LampQuads.QuadOf(lamp with { Coreless = true }, strength: 1f, share: 0.45f);
 
         wholeRing.Should().BeFalse();
         ringOnly.Should().BeTrue("a coreless light is drawn without its bright middle");
