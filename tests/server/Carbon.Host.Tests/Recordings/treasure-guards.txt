@@ -1,4 +1,3 @@
-SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
 > select Ok
 SendEntityEquipmentChanged [71,] 1001 0 0 0 0 385 0 100 100 0 ArmorVfxSnapshot{HeadLevel=0;HeadGlow=0;ChestLevel=0;ChestGlow=0;LegsLevel=0;LegsGlow=0;FeetLevel=0;FeetGlow=0;}
 = map in hand
