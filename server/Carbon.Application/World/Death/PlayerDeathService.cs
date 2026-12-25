@@ -14,7 +14,6 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
@@ -26,6 +25,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Application.World.War;
+using Carbon.Application.World.Needs;
 
 namespace Carbon.Application.World.Death;
 
@@ -40,7 +41,7 @@ internal sealed class PlayerDeathService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly OutboundTickBuffer _outbound;
-    private readonly Func<GameEconomy?> _economy;
+    private readonly WorldTables _tables;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly StatusEffectService _statusEffects;
     private readonly CharacterPersistenceService _persistence;
@@ -52,9 +53,9 @@ internal sealed class PlayerDeathService
     private readonly bool _isRiftWorld;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly ISurvivalStates _survival;
+    private readonly SurvivalService _survival;
     private readonly IPlayerFates _fates;
-    private readonly IWarFallen _war;
+    private readonly WarfieldService _war;
     private readonly IArenaFallen _arenas;
     private readonly PlayerProtection _protection;
 
@@ -64,7 +65,7 @@ internal sealed class PlayerDeathService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         OutboundTickBuffer outbound,
-        Func<GameEconomy?> economy,
+        WorldTables tables,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         StatusEffectService statusEffects,
         CharacterPersistenceService persistence,
@@ -76,9 +77,9 @@ internal sealed class PlayerDeathService
         bool isRiftWorld,
         IWorldClock clock,
         ICharacterChanges characters,
-        ISurvivalStates survival,
+        SurvivalService survival,
         IPlayerFates fates,
-        IWarFallen war,
+        WarfieldService war,
         IArenaFallen arenas,
         PlayerProtection protection)
     {
@@ -88,7 +89,7 @@ internal sealed class PlayerDeathService
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _outbound = outbound;
-        _economy = economy;
+        _tables = tables;
         _actorsByNetworkId = actorsByNetworkId;
         _statusEffects = statusEffects;
         _persistence = persistence;
@@ -130,7 +131,7 @@ internal sealed class PlayerDeathService
 
             if (mode == RespawnMode.InPlaceWithDiamond)
             {
-                long diamondCost = _economy()?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1L;
+                long diamondCost = _tables.Economy?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1L;
                 if (diamondCost > 0L)
                 {
                     if (!state.Wallet.TrySpend(CurrencyKind.Diamond, diamondCost, CurrencyReason.InPlaceRevive, _clock.CurrentTick).IsOk)
@@ -181,7 +182,7 @@ internal sealed class PlayerDeathService
         // ADR-097 D5: nobody dies on the guild war battlefield.
         if (victim.Bout is War.WarFighter)
         {
-            _war.Down(victim, byEnemy: false);
+            _war.DownLocked(victim, byEnemy: false);
             return;
         }
 
@@ -222,7 +223,7 @@ internal sealed class PlayerDeathService
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Died);
         victim.EatingSlot = -1;
         victim.Build.Clear();
-        _survival.Wake(victim);
+        _survival.WakeLocked(victim);
         _fates.DropAggro(victim.Entity, deathPos);
         _statusEffects.Clear(victim.Entity); // ADR-029: death clears every status effect
 
@@ -240,7 +241,7 @@ internal sealed class PlayerDeathService
         long goldDropped = _persistence.IsHeld(victim.SourceCharacter.Id) || _persistence.IsOwedElsewhere(victim.SourceCharacter.Id)
             ? 0L
             : _commerce.DropDeathGold(victim, deathPos, _progression.Config.GetEquivalentStage(victim.Power));
-        ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(_economy()?.Config.DeathPenalty.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
+        ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(_tables.Economy?.Config.DeathPenalty.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
         _outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
             victim.Session.ConnectionId,
             new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds)));
@@ -272,7 +273,7 @@ internal sealed class PlayerDeathService
 
         state.IsDead = false;
         OxygenService.RefillBreath(state); // a full breath at the sanctuary
-        _survival.ResetAfterDeath(state);
+        _survival.ResetNeedsAfterDeathLocked(state);
         state.RefillVitals();
         state.IsStatsDirty = true;
         _characters.MarkDirty(state, inventoryChanged: false);

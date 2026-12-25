@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Social;
 using System;
 using System.Collections.Generic;
@@ -67,7 +68,7 @@ internal sealed class DuelService : IWorldDuelService
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly bool _allowed;
-    private readonly Func<ulong> _tick;
+    private readonly IWorldClock _clock;
     private readonly Func<ulong, bool> _isTrading;
     private readonly Func<IChatBlockList?> _blocks;
     private readonly Action<PlayerState> _onStarted;
@@ -85,7 +86,7 @@ internal sealed class DuelService : IWorldDuelService
         float tileSize,
         ushort tickRate,
         bool allowed,
-        Func<ulong> tick,
+        IWorldClock clock,
         Func<ulong, bool> isTrading,
         Func<IChatBlockList?> blocks,
         Action<PlayerState> onStarted,
@@ -97,7 +98,7 @@ internal sealed class DuelService : IWorldDuelService
         _tileSize = tileSize;
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
         _allowed = allowed;
-        _tick = tick ?? throw new ArgumentNullException(nameof(tick));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _isTrading = isTrading ?? throw new ArgumentNullException(nameof(isTrading));
         _blocks = blocks ?? throw new ArgumentNullException(nameof(blocks));
         _onStarted = onStarted ?? throw new ArgumentNullException(nameof(onStarted));
@@ -188,7 +189,7 @@ internal sealed class DuelService : IWorldDuelService
 
         duel.Center = (this.PositionOf(other) + this.PositionOf(self)) * 0.5f;
         duel.Phase = DuelPhase.Countdown;
-        duel.PhaseEndTick = _tick() + ((ulong)CountdownSeconds * _tickRate);
+        duel.PhaseEndTick = _clock.CurrentTick + ((ulong)CountdownSeconds * _tickRate);
         this.Hold(duel, 0, other, self);
         this.Hold(duel, 1, self, other);
         this.QueueStatus(duel);
@@ -198,7 +199,7 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary>Runs the clocks and the ring. Call on the tick, under the world lock. Allocation-free.</summary>
     public void TickLocked()
     {
-        if (_sent.Count > 0 && _tick() % _tickRate == 0UL)
+        if (_sent.Count > 0 && _clock.CurrentTick % _tickRate == 0UL)
         {
             this.ForgetOldChallenges();
         }
@@ -208,7 +209,7 @@ internal sealed class DuelService : IWorldDuelService
             return;
         }
 
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         for (int i = _duels.Count - 1; i >= 0; i--)
         {
             ActiveDuel duel = _duels[i];
@@ -344,7 +345,7 @@ internal sealed class DuelService : IWorldDuelService
     // The sent table only limits challenges within a minute: a challenger whose newest one is older leaves it.
     private void ForgetOldChallenges()
     {
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         foreach (KeyValuePair<Guid, (ulong First, ulong Second, ulong Third)> entry in _sent)
         {
             if (now - entry.Value.First >= this.ChallengeWindowTicks)
@@ -362,7 +363,7 @@ internal sealed class DuelService : IWorldDuelService
             return this.Refuse(connectionId, DuelResult.NotFound, null);
         }
 
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         Guid key = self.Session.CharacterId;
         _ = _sent.TryGetValue(key, out (ulong First, ulong Second, ulong Third) sent);
 
@@ -407,7 +408,7 @@ internal sealed class DuelService : IWorldDuelService
             return DuelResult.Busy;
         }
 
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         if (a.IsInCombat(now, _tickRate, CombatWindowSeconds) || b.IsInCombat(now, _tickRate, CombatWindowSeconds))
         {
             return DuelResult.InCombat;
@@ -528,7 +529,7 @@ internal sealed class DuelService : IWorldDuelService
         }
 
         _ = _players.TryGetByConnection(duel.ConnectionOf(1 - side), out PlayerState? other);
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         ulong out0 = duel.OutSinceTick[side];
         _outbound.Pending.DuelStatuses.Add(new OutboundDuelStatus(
             connectionId,

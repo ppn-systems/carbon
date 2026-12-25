@@ -1,0 +1,97 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Building.Structures;
+
+namespace Carbon.Desktop.Rendering.World.Structures;
+
+/// <summary>
+/// The one table of which structure gives which light, and how a light flickers and enters the frame's list. Every kind
+/// that has a <c>lightRadius</c> in structures.json has a row here.
+/// </summary>
+internal static class StationLights
+{
+    private const float FireFlicker = 0.07f;
+    private const float LampFlicker = 0.03f;
+
+    private static readonly ColorRgba s_fire = new(0xFF, 0xBC, 0x44);
+    private static readonly ColorRgba s_waystone = new(0x6F, 0xC8, 0xFF);
+    private static readonly ColorRgba s_star = new(0xFF, 0x6A, 0x5A);
+    private static readonly ColorRgba s_pumpkin = new(0xFF, 0x9A, 0x3C);
+
+    // Where each light sits on its tile, its radius and brightness, its colour and how far it flickers.
+    private static readonly (StructureKind Kind, StationLight Light)[] s_table =
+    [
+        (StructureKind.Campfire, new(new Vector2(16f, 12f), 155f, 0.88f, s_fire, FireFlicker)),
+        (StructureKind.StandingTorch, new(new Vector2(16f, 6f), 176f, 0.88f, s_fire, FireFlicker)),
+        (StructureKind.WallTorch, new(new Vector2(16f, 8f), 164f, 0.84f, s_fire, FireFlicker)),
+        (StructureKind.CookingPot, new(new Vector2(16f, 19f), 118f, 0.72f, s_fire, FireFlicker)),
+        (StructureKind.Furnace, new(new Vector2(16f, 24f), 120f, 0.80f, s_fire, FireFlicker)),
+        (StructureKind.Waystone, new(new Vector2(16f, 8f), 132f, 0.80f, s_waystone, LampFlicker)),
+        (StructureKind.Fireplace, new(new Vector2(16f, 24f), 120f, 0.80f, s_fire, FireFlicker)),
+        (StructureKind.Chandelier, new(new Vector2(16f, 14f), 130f, 0.60f, s_fire, LampFlicker)),
+        (StructureKind.StarLantern, new(new Vector2(16f, 13f), 80f, 0.60f, s_star, LampFlicker)),
+        (StructureKind.JackOLantern, new(new Vector2(16f, 19f), 70f, 0.60f, s_pumpkin, LampFlicker)),
+    ];
+
+    private static readonly StructureKind[] s_kinds = Array.ConvertAll(s_table, static row => row.Kind);
+
+    /// <summary>
+    /// Gets the light of a stall's lantern, which hangs on a pillar and has no tile offset of its own: a fire's colour,
+    /// wider and softer, because two campfires and a lamp often meet.
+    /// </summary>
+    public static StationLight StallLamp => new(default, 140f, 0.55f, s_fire, LampFlicker);
+
+    /// <summary>Gets the kinds that give light.</summary>
+    public static ReadOnlySpan<StructureKind> Kinds => s_kinds;
+
+    /// <summary>Gets the light of a kind; a furnace has it only while it is lit, which its index decides.</summary>
+    public static bool TryGet(StructureKind kind, out StationLight light)
+    {
+        foreach ((StructureKind of, StationLight found) in s_table)
+        {
+            if (of == kind)
+            {
+                light = found;
+                return true;
+            }
+        }
+
+        light = default;
+        return false;
+    }
+
+    /// <summary>
+    /// Adds a light at <paramref name="at"/> when its own reach touches <paramref name="view"/>, flickering on its own time.
+    /// </summary>
+    /// <param name="lights">The frame's lights.</param>
+    /// <param name="light">What shines.</param>
+    /// <param name="at">World position.</param>
+    /// <param name="time">Animation time in seconds.</param>
+    /// <param name="seed">What keeps two lights from flickering together.</param>
+    /// <param name="steady">No flicker (<c>reduce_flashes</c>).</param>
+    /// <param name="view">The view in world units.</param>
+    /// <param name="share">How much of its brightness it has now.</param>
+    public static void Shine(
+        List<PointLight> lights, in StationLight light, Vector2 at, float time, float seed, bool steady, in RectangleF view, float share = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(lights);
+        float dx = MathF.Max(0f, MathF.Max(view.X - at.X, at.X - (view.X + view.Width)));
+        float dy = MathF.Max(0f, MathF.Max(view.Y - at.Y, at.Y - (view.Y + view.Height)));
+        float reach = light.Radius * (1f + light.Flicker);
+        if (share <= 0f || (dx * dx) + (dy * dy) > reach * reach)
+        {
+            return;
+        }
+
+        float phase = seed * MathF.Tau;
+        float flicker = steady
+            ? 1f
+            : 1f + (light.Flicker * ((0.65f * MathF.Sin((time * 11.5f) + phase)) + (0.35f * MathF.Cos((time * 18.7f) + phase))));
+        lights.Add(new PointLight(at, light.Radius * flicker, light.Color, light.Intensity * share * flicker));
+    }
+}

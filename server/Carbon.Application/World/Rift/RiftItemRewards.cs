@@ -8,7 +8,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Economy;
 using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -22,7 +21,7 @@ namespace Carbon.Application.World.Rift;
 /// progress which earned it is stored.
 /// </summary>
 internal sealed class RiftItemRewards(
-    Func<GameEconomy?> economy, OutboundTickBuffer outbound, ICharacterChanges characters, IBagLocks bags)
+    WorldTables tables, OutboundTickBuffer outbound, ICharacterChanges characters, IBagLocks bags)
 {
     private readonly Lock _lettersGate = new();
     private List<RiftLetter> _letters = [];
@@ -34,7 +33,7 @@ internal sealed class RiftItemRewards(
     /// <returns><see langword="true"/> when they go by mail.</returns>
     public bool GiveLocked(PlayerState? state, ulong connectionId, Guid characterId, string name, int shards, int scrolls)
     {
-        if (this.Stacks(shards, scrolls) is not { Length: > 0 } stacks || economy()?.Items is not { } items)
+        if (this.Stacks(shards, scrolls) is not { Length: > 0 } stacks || tables.Economy?.Items is not { } items)
         {
             return false;
         }
@@ -96,7 +95,7 @@ internal sealed class RiftItemRewards(
 
     private ItemSlot[] Stacks(int shards, int scrolls)
     {
-        if (economy()?.Items is not { } items)
+        if (tables.Economy?.Items is not { } items)
         {
             return [];
         }

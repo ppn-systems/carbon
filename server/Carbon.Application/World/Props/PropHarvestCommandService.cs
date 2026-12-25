@@ -10,7 +10,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Combat;
@@ -40,7 +39,7 @@ internal sealed class PropHarvestCommandService
     private readonly PlayerUpdateReplicator _updates;
     private readonly OutboundTickBuffer _outbound;
     private readonly IWorldOutboundSink _sink;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
     private readonly IPlayerVehicles _riders;
     private readonly ushort _tickRate;
@@ -59,7 +58,7 @@ internal sealed class PropHarvestCommandService
         PlayerUpdateReplicator updates,
         OutboundTickBuffer outbound,
         IWorldOutboundSink sink,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         IWorldClock clock,
         IPlayerVehicles riders,
         ushort tickRate,
@@ -76,7 +75,7 @@ internal sealed class PropHarvestCommandService
         _updates = updates;
         _outbound = outbound;
         _sink = sink;
-        _itemRules = itemRules;
+        _tables = tables;
         _clock = clock;
         _riders = riders;
         _tickRate = tickRate;
@@ -146,7 +145,7 @@ internal sealed class PropHarvestCommandService
                     : ItemSlot.Empty;
 
                 // ADR-033: the harvest key swings the held tool, so it pays the same stamina as a tick-path swing.
-                if (!state.IsCreative && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, _itemRules(), in activeSlot)))
+                if (!state.IsCreative && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, _tables.ItemRules, in activeSlot)))
                 {
                     return new WorldMutationOutcome(OpStatus.RateLimited, 0);
                 }

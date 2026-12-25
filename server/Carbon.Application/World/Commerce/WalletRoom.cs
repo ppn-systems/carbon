@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Globalization;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Currency;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Commerce;
 
@@ -19,7 +19,7 @@ internal static class WalletRoom
         state.Wallet.CanReceive(CurrencyKind.Gold, gold) && state.Wallet.CanReceive(CurrencyKind.Diamond, diamonds);
 
     /// <summary>Tells the player which amounts do not fit, one line a currency.</summary>
-    public static void Tell(ISystemNotices notices, PlayerState state, long gold, long diamonds)
+    public static void Tell(WorldChatService notices, PlayerState state, long gold, long diamonds)
     {
         if (!state.Wallet.CanReceive(CurrencyKind.Gold, gold))
         {
@@ -32,6 +32,6 @@ internal static class WalletRoom
         }
     }
 
-    private static void Queue(ISystemNotices notices, PlayerState state, string currency, long amount) =>
-        notices.Queue(state.Session.ConnectionId, SystemNoticeKind.WalletFull, [currency, amount.ToString(CultureInfo.InvariantCulture)]);
+    private static void Queue(WorldChatService notices, PlayerState state, string currency, long amount) =>
+        notices.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.WalletFull, [currency, amount.ToString(CultureInfo.InvariantCulture)]);
 }

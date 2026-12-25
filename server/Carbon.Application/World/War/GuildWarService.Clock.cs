@@ -27,7 +27,7 @@ internal sealed partial class GuildWarService
             return;
         }
 
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         bool second = now % _tickRate == 0UL;
         for (int i = _matches.Count - 1; i >= 0; i--)
         {
@@ -169,7 +169,7 @@ internal sealed partial class GuildWarService
         }
 
         match.Phase = GuildWarPhase.Deploying;
-        match.PhaseEndTick = _tick() + ((ulong)GuildWarRules.DeploySeconds * _tickRate);
+        match.PhaseEndTick = _clock.CurrentTick + ((ulong)GuildWarRules.DeploySeconds * _tickRate);
         for (int i = 0; i < _online.Count; i++)
         {
             _ = this.Refuse(_online[i].ConnectionId, GuildWarResult.Busy);
@@ -441,7 +441,7 @@ internal sealed partial class GuildWarService
     {
         match.Phase = GuildWarPhase.Ended;
         match.Outcome = outcome;
-        match.PhaseEndTick = _tick() + ((ulong)GuildWarRules.ResultSeconds * _tickRate);
+        match.PhaseEndTick = _clock.CurrentTick + ((ulong)GuildWarRules.ResultSeconds * _tickRate);
         for (int side = 0; side < 2; side++)
         {
             for (int i = 0; i < match.Sides[side].Count; i++)
@@ -554,7 +554,7 @@ internal sealed partial class GuildWarService
     {
         GuildWarSide own = match.Sides[side];
         GuildWarSide enemy = match.Sides[1 - side];
-        ulong now = _tick();
+        ulong now = _clock.CurrentTick;
         bool ended = match.Phase == GuildWarPhase.Ended;
         bool onField = match.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting or GuildWarPhase.Ended;
         GuildWarResult result = !ended ? GuildWarResult.None
