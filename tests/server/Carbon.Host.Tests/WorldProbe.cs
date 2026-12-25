@@ -21,9 +21,12 @@ using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Pets;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
+using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
 
 namespace Carbon.Host.Tests;
@@ -59,7 +62,42 @@ internal static class WorldProbe
 
     public static RiftService Rift(AuthoritativeWorld world) => Field<RiftService>(world, "_rift");
 
-    public static PetService Pets(AuthoritativeWorld world) => Field<PetService>(world, "_pets");
+    /// <summary>What one blow records for taming, without the blow.</summary>
+    public static void NoteTameDamage(AuthoritativeWorld world, PlayerState attacker, ulong monsterNetworkId, float damage)
+    {
+        if (Actors(world).TryGetValue(monsterNetworkId, out NpcActorProfile meta))
+        {
+            _ = Field<TameClaims>(world, "_tameClaims").NoteDamageLocked(attacker, monsterNetworkId, meta, damage);
+        }
+    }
+
+    public static PetIdentities PetIdentities(AuthoritativeWorld world) => Field<PetIdentities>(world, "_petIdentities");
+
+    public static bool HasStatus(AuthoritativeWorld world, Entity entity, string key) =>
+        Field<StatusEffectService>(world, "_statusEffects").HasActiveKey(entity, key);
+
+    /// <summary>Puts a pet into a state that only play would reach otherwise.</summary>
+    public static void SetPet(
+        PetRecord pet, byte? level = null, uint? experience = null, float? fullness = null, float? health = null, long? knockedOutUntilMs = null)
+    {
+        Set(nameof(PetRecord.Level), level);
+        Set(nameof(PetRecord.Experience), experience);
+        Set(nameof(PetRecord.Fullness), fullness);
+        Set(nameof(PetRecord.Health), health);
+        Set(nameof(PetRecord.KnockedOutUntilMs), knockedOutUntilMs);
+
+        void Set(string property, object? value)
+        {
+            if (value is not null)
+            {
+                typeof(PetRecord).GetProperty(property)!.SetValue(pet, value);
+            }
+        }
+    }
+
+    /// <summary>Whether the table of pet identities still holds <paramref name="networkId"/>.</summary>
+    public static bool HoldsPetIdentity(AuthoritativeWorld world, ulong networkId) =>
+        Field<Dictionary<ulong, PlayerState>>(PetIdentities(world), "_owners").ContainsKey(networkId);
 
     public static void OnPlayerDeed(AuthoritativeWorld world, PlayerState state, PlayerDeed deed, uint subject, int count) =>
         PlayerDeeds(world)(state, deed, subject, count);

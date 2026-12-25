@@ -16,11 +16,12 @@ public sealed class PetRosterTests
         roster.TryAdd(103).Should().BeTrue();
         roster.TryChoose(1).Should().BeTrue();
         roster.AddMiss(118);
-        roster[1].Level = 12;
-        roster[1].Experience = 77U;
-        roster[1].Fullness = 40f;
-        roster[1].Health = 0.25f;
-        roster[1].KnockedOutUntilMs = 1_800_000_180_000L;
+        PetRules rules = CreatureContent.LoadDefault().Pets!;
+        _ = roster[0].Grow(rules.ExperienceToNext(1) + 5U, rules);
+        roster[0].TakeHit(0.75f * rules.MaxHealth(2) / rules.Settings.DamageTakenFraction, rules);
+        _ = roster[0].Starve(rules.Settings.HungerMinutes * 60f * 0.6f, rules);
+        roster[1].TakeHit(1_000_000f, rules);
+        roster[1].TryKnockOut(1_800_000_000_000L, rules).Should().BeTrue();
 
         PetRoster read = PetRoster.Deserialize(roster.Serialize());
 
@@ -28,6 +29,12 @@ public sealed class PetRosterTests
         read.ActiveSlot.Should().Be(1);
         read.MissesOf(118).Should().Be(1);
         read.Active.Should().BeEquivalentTo(roster.Active);
+        read[0].Should().BeEquivalentTo(roster[0]);
+        read[0].Level.Should().Be(2);
+        read[0].Experience.Should().Be(5U);
+        read[0].Health.Should().BeApproximately(0.25f, 0.0001f);
+        read[0].Fullness.Should().BeApproximately(40f, 0.001f);
+        read[1].KnockedOutUntilMs.Should().Be(1_800_000_180_000L);
     }
 
     [Fact]
