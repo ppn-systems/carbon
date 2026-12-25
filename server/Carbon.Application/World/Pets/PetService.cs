@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -88,7 +89,7 @@ internal sealed class PetService
     private readonly WorldBossService _boss;
     private readonly IGuardedMonsters _guards;
     private readonly PlayerVehicles _vehicles;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
 
     public PetService(
         Lock gate,
@@ -120,7 +121,7 @@ internal sealed class PetService
         WorldBossService boss,
         IGuardedMonsters guards,
         PlayerVehicles vehicles,
-        IPlayerDeeds deeds)
+        PlayerDeeds deeds)
     {
         _deeds = deeds;
         _gate = gate;

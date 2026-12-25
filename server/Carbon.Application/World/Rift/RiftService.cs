@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using Carbon.Application.Persistence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Parties;
@@ -13,7 +14,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
@@ -49,7 +49,7 @@ internal sealed class RiftService
     private readonly RiftRun?[] _riftRuns = new RiftRun?[RiftArenaLayout.ZoneCount];
     private readonly RiftPayouts _payouts;
     private readonly RiftItemRewards _rewards;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private ulong _riftRollOrdinal;
     private ulong _riftWaveOrdinal;
     private readonly Lock _gate;
@@ -86,7 +86,7 @@ internal sealed class RiftService
         OutboundTickBuffer outbound,
         TimeProvider time,
         ILogger logger,
-        IRiftStore? riftStore,
+        RiftLedger? ledger,
         PartyShare partyShare,
         bool isRiftWorld,
         float tileSize,
@@ -99,12 +99,9 @@ internal sealed class RiftService
         WorldChatService notices,
         RiftPayouts payouts,
         RiftItemRewards rewards,
-        IPlayerDeeds deeds)
+        PlayerDeeds deeds)
     {
-        // Only the rift world clears rifts, and it cannot without the progress it pays by.
-        this.RiftLedger = isRiftWorld || riftStore is not null
-            ? new RiftLedger(riftStore ?? throw new ArgumentNullException(nameof(riftStore)))
-            : null;
+        this.RiftLedger = ledger;
         _deeds = deeds;
         _rewards = rewards;
         _payouts = payouts;

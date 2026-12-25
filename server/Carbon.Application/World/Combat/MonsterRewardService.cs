@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -46,7 +47,7 @@ internal sealed class MonsterRewardService
     private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
     private readonly IWorldClock _clock;
     private readonly PowerAwardService _power;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private readonly ICharacterChanges _changes;
     private readonly IKillClaims _claims;
     private readonly IKillSharing _sharing;
@@ -74,7 +75,7 @@ internal sealed class MonsterRewardService
         FrozenDictionary<ushort, string> monsterIdByArchetype,
         IWorldClock clock,
         PowerAwardService power,
-        IPlayerDeeds deeds,
+        PlayerDeeds deeds,
         ICharacterChanges changes,
         IKillClaims claims,
         IKillSharing sharing,

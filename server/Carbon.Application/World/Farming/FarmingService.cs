@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -85,7 +86,7 @@ internal sealed class FarmingService
     private readonly PlayerVehicles _vehicles;
     private readonly WorldChatService _systemNotices;
     private readonly IGatedSaves _saves;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly SprinklerCoverage _sprinklers;
@@ -133,7 +134,7 @@ internal sealed class FarmingService
         WorldChatService systemNotices,
         IGatedSaves saves,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
-        IPlayerDeeds deeds)
+        PlayerDeeds deeds)
     {
         _deeds = deeds;
         _farmingRules = dependencies.Farming;

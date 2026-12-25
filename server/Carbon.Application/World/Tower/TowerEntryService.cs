@@ -64,7 +64,7 @@ internal sealed class TowerEntryService
             return TowerStatusSnapshot.Refused(error == TowerError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Invalid, error);
         }
 
-        int unsavedBest = _tower.GetUnsavedTowerBest(characterId);
+        int unsavedBest = _tower.Bests.Unsaved(characterId);
         if (action == TowerAction.Claim)
         {
             return await source.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor, unsavedBest).ConfigureAwait(false);

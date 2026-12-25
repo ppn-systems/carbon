@@ -146,6 +146,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly BagLocks _bagLocks;
     private readonly PlayerVehicles _vehicles;
+    private readonly Tower.TowerBests _towerBests;
+    private readonly Quests.StoredBests _storedBests;
+    private readonly Deeds.PlayerDeeds _playerDeeds;
     private readonly IWornGear _gear;
 
     private readonly Duels.DuelService _duels;
@@ -407,6 +410,21 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, _clock, _bagLocks);
         _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _outboundSink, _tables, _clock);
         _power = new Progression.PowerAwardService(_simulation, _progressionService, _updates);
+        _achievementRecorder = new Deeds.AchievementRecorder(_traits.IsRift);
+        _towerBests = new Tower.TowerBests(_gate, dependencies.TowerStore, _logger);
+        // Only the rift world clears rifts, and it cannot without the progress it pays by.
+        Rift.RiftLedger? riftLedger = _traits.IsRift || dependencies.RiftStore is not null
+            ? new Rift.RiftLedger(dependencies.RiftStore ?? throw new ArgumentNullException(nameof(dependencies), "A rift world needs a rift store."))
+            : null;
+        QuestRules quests = QuestRules.Compile(
+            dependencies.Quests, _creatureCatalog, _tables.ItemRules.ItemCatalog, _npcs);
+        _storedBests = new Quests.StoredBests(_towerBests, riftLedger, _logger);
+        _questService = new Quests.QuestService(
+            _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, _tables,
+            _persistence, quests, _traits.IsRift, _clock, _bagLocks, _changes, _chat, _power, _updates, _storedBests);
+        questLog.Set(_questService);
+
+        _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questService);
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,
             _tables, _outbound, _flusher.MarkTileDirty, this.AppendTileRecipientsLocked, this.IsWithinInteractRangeLocked, _clock, _changes);
@@ -604,7 +622,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, _tables, _entropy, _groundLoot, _outbound, _time, _logger,
             this.WorldKind, _traits.IsArena, _traits.IsWar, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks,
-            this, _power, () => this.Notices, _chat, _area)
+            _playerDeeds, _power, () => this.Notices, _chat, _area)
         {
             CountedAsKind = this.CountBossKindLocked,
         };
@@ -615,34 +633,34 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _actorsByNetworkId, _simulation, _creatures, _creatureCatalog, this.TileSize, WorldLayers.Monster, WorldLayers.Player, this);
         _tower = new Tower.TowerService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, _tables, _entropy, _outbound,
-            _time, _logger, dependencies.TowerStore, _traits.IsTower, this.TileSize, this.TickRate, _arenas, _clock, _changes, _bagLocks, this);
+            _time, _logger, dependencies.TowerStore, _towerBests, _traits.IsTower, this.TileSize, this.TickRate, _arenas, _clock, _changes, _bagLocks, _playerDeeds);
         _riftPayouts = dependencies.SharedRiftPayouts;
         _rift = new Rift.RiftService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, _tables, _entropy, _outbound, _time, _logger,
-            dependencies.RiftStore, _partyShare, _traits.IsRift, this.TileSize, this.TickRate, _arenas, _clock, _changes, _bagLocks, this, _chat, _riftPayouts,
-            new Rift.RiftItemRewards(_tables, _outbound, _changes, _bagLocks), this);
+            riftLedger, _partyShare, _traits.IsRift, this.TileSize, this.TickRate, _arenas, _clock, _changes, _bagLocks, this, _chat, _riftPayouts,
+            new Rift.RiftItemRewards(_tables, _outbound, _changes, _bagLocks), _playerDeeds);
         _treasure = new Treasure.TreasureService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _tables, _entropy, _outbound,
             _groundLoot, _commerce, _partyShare, _treasureLedger, _logger, this.WorldId, this.WorldKind, this.TileSize, this.TickRate,
-            this.Frequency, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, this);
+            this.Frequency, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds);
         _fishing = new Fishing.FishingService(
             _gate, _players, _simulation, _chunkWorld, _environment, _tables, _entropy, _outbound, _groundLoot,
-            _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, _clock, _changes, _bagLocks, this,
+            _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, _clock, _changes, _bagLocks, _playerDeeds,
             _wear, _treasure);
         _farming = new Farming.FarmingService(
             dependencies, _gate, _players, _simulation, _chunkWorld, _construction, farmBook, _commands, _tables, _codex, _entropy,
             _outbound, _time, _logger, _fishing, _defence, _weatherRules, _treasureLedger, _flusher, _persistence, this.WorldId,
-            this.WorldKind, this.TileSize, _clock, this.TickRate, _changes, _bagLocks, _vehicles, _chat, this, this.AppendTileRecipientsLocked, this);
+            this.WorldKind, this.TileSize, _clock, this.TickRate, _changes, _bagLocks, _vehicles, _chat, this, this.AppendTileRecipientsLocked, _playerDeeds);
         _baseDefence = new Defence.BaseDefenceService(
             _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaces,
             _farming, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
-            creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, this)
+            creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds)
         {
             Doors = _shutdownDoors,
         };
         _warfield = new War.WarfieldService(
             _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _playerTrade, _guildVault,
-            _persistence, _clock, this, _baseDefence, () => this.Notices, _protection)
+            _persistence, _clock, _playerDeeds, _baseDefence, () => this.Notices, _protection)
         {
             Doors = _shutdownDoors,
         };
@@ -650,16 +668,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _combat, _statusEffects, _groundLoot, _lootPickup, _partyShare,
             _creatureCatalog, _monsterIdByArchetype, creatureContent.Pets, _tables, _ids, _entropy, _outbound,
             _time, _traits.IsArena, this.TileSize, this.TickRate, WorldLayers.Monster, DefaultEntityRadius, _clock, _changes, _bagLocks, _worldBoss, _treasure,
-            _vehicles, this);
-
-        _achievementRecorder = new Deeds.AchievementRecorder(_traits.IsRift);
-
-        QuestRules quests = QuestRules.Compile(
-            dependencies.Quests, _creatureCatalog, _tables.ItemRules.ItemCatalog, _npcs);
-        _questService = new Quests.QuestService(
-            _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, _tables,
-            _persistence, quests, _traits.IsRift, _clock, _bagLocks, _changes, _chat, _power, _updates, this);
-        questLog.Set(_questService);
+            _vehicles, _playerDeeds);
 
         _partyRewards = new Parties.PartyRewards(
             _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, _clock, _changes, _power);
@@ -668,7 +677,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _survival = new Needs.SurvivalService(
             _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, _actions,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
-            _traits.IsArena, _clock, _changes, this, this, _combat, bouts, _fishing, _vehicles);
+            _traits.IsArena, _clock, _changes, _playerDeeds, this, _combat, bouts, _fishing, _vehicles);
 
         _death = new Death.PlayerDeathService(
             _gate, _players, _simulation, _chunkWorld, _outbound, _tables, _actorsByNetworkId, _statusEffects, _persistence,
@@ -706,15 +715,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _enchanting = new Enchanting.EnchantingService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock);
         _sockets = new Sockets.SocketService(
-            _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, _changes, _clock, this, _chat);
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, _changes, _clock, _playerDeeds, _chat);
         _wallets = new Commerce.PlayerWalletService(
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, _changes, _clock);
         _bag = new Inventory.InventoryCommandService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock,
-            _chunkWorld, _codex, _power, this, _fishing, this.TileSize, _traits.IsArena, _chests);
+            _chunkWorld, _codex, _power, _playerDeeds, _fishing, this.TileSize, _traits.IsArena, _chests);
         _enhancement = new Inventory.ForgeEnhancementService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, _tables, _progressionService, _changes, _clock,
-            _power, this);
+            _power, _playerDeeds);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
         _shrines = new Shrines.ShrineService(
             _players, _simulation, _chunkWorld, _reach, _statusEffects, _outbound, _clock, _changes, _time, state => _mounts.IsRidingLocked(state), this.TickRate);
@@ -750,14 +759,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, _tables, _partyShare,
-            _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, this, _changes,
+            _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, _clock, _power, _playerDeeds, _changes,
             this, this, this, this.WorldId, this.TickRate, _traits.IsArena,
             (archetypeId, home) => _crypts.OnMonsterDiedLocked(archetypeId, home));
         _siege = new Construction.MonsterSiegeService(
             _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, _clock, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
 
         _saves = new Persistence.WorldSaveService(
-            _gate, _players, _trade, _treasureLedger, _persistence, _flusher, _worldBounties, _codex, _tower, _rift, _farming, _clock, _time,
+            _gate, _players, _trade, _treasureLedger, _persistence, _flusher, _worldBounties, _codex, _towerBests, _rift, _farming, _clock, _time,
             () => this.War?.Saves,
             _logger);
 

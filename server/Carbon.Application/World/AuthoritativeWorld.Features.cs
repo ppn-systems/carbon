@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Progression.Quests;
-using Carbon.Application.Persistence;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -74,7 +72,6 @@ using Carbon.Maps.Networking;
 using Carbon.Maps.Weather;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
-using Carbon.Progression.Achievements;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
 using Carbon.Simulation.ECS.Components;
@@ -89,11 +86,11 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint,
-    IPlayerHitReactions, IPlayerDeeds, IMonsterBinding,
+    IPlayerHitReactions, IMonsterBinding,
     IPlayerFates, IGatedSaves,
     INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
+    IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils
 {
     private readonly FastTravelService _fastTravel;
 
@@ -257,13 +254,6 @@ public sealed partial class AuthoritativeWorld :
 
     Task<List<Exception>?> IGatedSaves.SaveRowsGatedAsync(CancellationToken ct) => this.SaveRowsGatedAsync(ct);
 
-    void IPlayerDeeds.RecordDeed(PlayerState state, AchievementDeed deed, uint subject, uint amount) =>
-        this.OnAchievementDeedLocked(state, deed, subject, amount);
-
-    void IPlayerDeeds.RecordQuestDeed(PlayerState state, PlayerDeed deed, uint target, int count) => this.OnPlayerDeedLocked(state, deed, target, count);
-
-    void IPlayerDeeds.ReachCounter(Guid characterId, AchievementCounter counter, uint value) => this.Achievements?.Reach(characterId, counter, value);
-
     void IMonsterBinding.BindSpawnedMonsters() => _monsterSpawns.BindSpawned();
 
     bool ISpawnedMonsterRules.IsBattleMonster(Entity monster) => _baseDefence.IsBattleMonsterLocked(monster);
@@ -293,13 +283,11 @@ public sealed partial class AuthoritativeWorld :
 
     private void FailPendingTowerPayments() => _tower.FailPendingTowerPayments();
 
-    private Task SaveTowerBestAsync(CancellationToken ct) => _tower.SaveTowerBestAsync(ct);
-
     private void DispatchTowerOutputs()
     {
         if (_arenas.Dispatch())
         {
-            _ = this.SaveTowerBestAsync(CancellationToken.None);
+            _ = _towerBests.SaveAsync(CancellationToken.None);
             this.SaveRiftProgress();
         }
     }
@@ -1381,37 +1369,13 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
     internal Task QuestBestRead => _questService.BestRead;
 
+    /// <summary>Gets the bests this world holds itself.</summary>
+    internal IStoredBests OwnBests => _storedBests;
+
     /// <summary>Sets where quests read the best floor and tier; a world alone asks itself.</summary>
     internal IStoredBests StoredBests
     {
         set => _questService.Bests = value;
-    }
-
-    async Task<int> IStoredBests.ReadBestAsync(QuestGoalKind kind, Guid characterId)
-    {
-        try
-        {
-            if (kind == QuestGoalKind.TowerFloor)
-            {
-                return _tower.HasStore
-                    ? (await _tower.LoadTowerProgressAsync(characterId, _tower.GetUnsavedTowerBest(characterId)).ConfigureAwait(false)).HighestFloor
-                    : 0;
-            }
-
-            if (_rift.RiftLedger is not { } ledger)
-            {
-                return 0;
-            }
-
-            await ledger.LoadAsync(characterId).ConfigureAwait(false);
-            return ledger.Get(characterId).BestTier;
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // The next entry reads again, and clearing the floor or tier reports it anyway.
-            _logger.StoreFailed(ex, "Quest best");
-            return 0;
-        }
     }
 
     /// <inheritdoc cref="WorldBountyCoordinator.TryActLocked"/>

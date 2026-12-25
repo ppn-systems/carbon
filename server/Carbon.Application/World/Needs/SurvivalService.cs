@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Codex;
@@ -58,7 +59,7 @@ internal sealed class SurvivalService
     private readonly bool _isArenaWorld;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IPlayerDeeds _deeds;
+    private readonly PlayerDeeds _deeds;
     private readonly IPlayerFates _fates;
     private readonly CombatService _hits;
     private readonly Late<BoutService> _bouts;
@@ -82,7 +83,7 @@ internal sealed class SurvivalService
         bool isArenaWorld,
         IWorldClock clock,
         ICharacterChanges characters,
-        IPlayerDeeds deeds,
+        PlayerDeeds deeds,
         IPlayerFates fates,
         CombatService hits,
         Late<BoutService> bouts,

@@ -31,7 +31,7 @@ internal sealed class WorldSaveService
     private readonly WorldPersistenceFlusher _flusher;
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly WorldCodexCoordinator _codex;
-    private readonly TowerService _tower;
+    private readonly TowerBests _towerBests;
     private readonly RiftService _rift;
     private readonly FarmingService _farming;
     private readonly IWorldClock _clock;
@@ -51,7 +51,7 @@ internal sealed class WorldSaveService
         WorldPersistenceFlusher flusher,
         WorldBountyCoordinator worldBounties,
         WorldCodexCoordinator codex,
-        TowerService tower,
+        TowerBests towerBests,
         RiftService rift,
         FarmingService farming,
         IWorldClock clock,
@@ -67,7 +67,7 @@ internal sealed class WorldSaveService
         _flusher = flusher;
         _worldBounties = worldBounties;
         _codex = codex;
-        _tower = tower;
+        _towerBests = towerBests;
         _rift = rift;
         _farming = farming;
         _clock = clock;
@@ -262,7 +262,7 @@ internal sealed class WorldSaveService
     public async Task FlushAsync(CancellationToken ct)
     {
         List<Exception>? failures = null;
-        await _tower.SaveTowerBestAsync(ct).ConfigureAwait(false);
+        await _towerBests.SaveAsync(ct).ConfigureAwait(false);
 
         // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
