@@ -33,6 +33,8 @@ public sealed class CraftLiveTests
             {
                 WorldId = LiveWorld.Overworld,
                 Tile = (x, y),
+                // The station fee is paid, so only the lantern can refuse.
+                Gold = 100_000,
                 Bag = bag =>
                 {
                     bag.SetSlot(0, new ItemSlot(lantern, 1, Enchantments: new ItemEnchantments(0x0101UL, 1)));

@@ -818,7 +818,7 @@ internal sealed class PlayerActionService
 
         // Asked before anything is spent: a refused dash costs nothing.
         if (_simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(state.Entity, out StatusEffectBuffer? statuses) &&
-            StatusFold.ForbidsCast(skillDef.EffectKind == SkillEffectKind.DashStrike, statuses.ActiveControlMask))
+            StatusFold.ForbidsCast(skillDef.MovesCaster, statuses.ActiveControlMask))
         {
             return;
         }

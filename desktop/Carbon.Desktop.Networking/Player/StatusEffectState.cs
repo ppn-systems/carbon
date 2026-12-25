@@ -65,21 +65,7 @@ internal sealed class StatusEffectState
     public float StaminaRegenMultiplier() => this.Fold().StaminaRegen;
 
     /// <summary>Gets the crowd control of the effects together.</summary>
-    public CrowdControlMask ControlMask()
-    {
-        LocalStatusEffect[] effects = _effects;
-        StatusEffectCatalog definitions = _definitions;
-        CrowdControlMask mask = CrowdControlMask.None;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
-            {
-                mask |= def.ControlMaskAt(effects[i].Level);
-            }
-        }
-
-        return mask;
-    }
+    public CrowdControlMask ControlMask() => this.Fold().Control;
 
     /// <summary>Gets whether <paramref name="effects"/> throw the rider.</summary>
     public bool HasUnsaddled(LocalStatusEffect[] effects)
