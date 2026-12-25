@@ -46,7 +46,8 @@ internal sealed class QuestLetter
         int count = Needed(quest);
         UiGauge.Draw(f.SpriteBatch, f.Skin, in gauge, (float)progress / count, progress >= count ? UiPalette.SuccessText : UiPalette.Ember);
         RectangleF line = QuestWindowLayout.RewardCells(in panel);
-        QuestReward.DrawSkin(in f, quest, in line);
+        _reward.Fill(in f, quest, in line);
+        _reward.Cells.DrawSkin(in f);
         if (SpeakerOf(f.World, npcNetworkId) != 0)
         {
             RectangleF portrait = QuestWindowLayout.Portrait(in panel);
@@ -72,10 +73,9 @@ internal sealed class QuestLetter
         }
     }
 
-    public void DrawGeometry(in HudWindowFrame f, QuestDefinition quest, ulong npcNetworkId, in RectangleF panel)
+    public void DrawGeometry(in HudWindowFrame f, ulong npcNetworkId, in RectangleF panel)
     {
-        RectangleF line = QuestWindowLayout.RewardCells(in panel);
-        QuestReward.DrawGeometry(in f, quest, in line);
+        _reward.Cells.DrawGeometry(in f);
         int speaker = SpeakerOf(f.World, npcNetworkId);
         if (speaker == 0 || f.Art is not { } art || !art.TryGetNpc((ushort)speaker, out CompiledVectorRig? rig))
         {
@@ -119,10 +119,12 @@ internal sealed class QuestLetter
         this.DrawActions(in f, npcNetworkId, in panel, pointerDown, askingToSkip);
     }
 
-    public void DrawCard(in HudWindowFrame f, QuestDefinition quest, in RectangleF panel)
+    public void DrawCard(in HudWindowFrame f)
     {
-        RectangleF line = QuestWindowLayout.RewardCells(in panel);
-        _reward.DrawCard(in f, quest, in line);
+        if (!_reward.Cells.DrawCard(in f))
+        {
+            _reward.Cells.HideCard();
+        }
     }
 
     /// <summary>The archetype of the character the player talks to, or 0 when the book was opened with its key.</summary>

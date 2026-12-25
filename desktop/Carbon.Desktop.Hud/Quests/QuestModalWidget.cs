@@ -52,7 +52,7 @@ internal sealed class QuestModalWidget
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
         if (quest is not null)
         {
-            _letter.DrawGeometry(in f, quest, npcNetworkId, in panel);
+            _letter.DrawGeometry(in f, npcNetworkId, in panel);
         }
 
         f.Geometry.End();
@@ -76,7 +76,7 @@ internal sealed class QuestModalWidget
         f.SpriteBatch.End();
         if (quest is not null)
         {
-            _letter.DrawCard(in f, quest, in panel);
+            _letter.DrawCard(in f);
         }
     }
 

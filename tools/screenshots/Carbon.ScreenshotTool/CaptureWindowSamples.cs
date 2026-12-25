@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Linq;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Social;
@@ -10,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
@@ -50,6 +50,7 @@ internal static class CaptureWindowSamples
                 return true;
             case "tower":
                 state.OpenTower(0UL);
+                Tower(world);
                 return true;
             case "waystone":
                 state.OpenWaystone(0, 0);
@@ -84,7 +85,7 @@ internal static class CaptureWindowSamples
             SlotIndices = [0, 1, 2, 3, 4, 5, 6, 7],
             ObjectiveKinds = [1, 1, 1, 1, 1, 1, 1, 1],
             SlotStates = [0, 0, (byte)BountySlotState.Completed, 0, 0, 0, 0, 0],
-            TargetIds = [0, 0, world.MonsterIds.FirstOrDefault(), 0, 0, 0, 0, 0],
+            TargetIds = [0, 0, FirstMonster(world), 0, 0, 0, 0, 0],
             RequiredCounts = [0, 0, 8, 0, 0, 0, 0, 0],
             CurrentCounts = [0, 0, 8, 0, 0, 0, 0, 0],
             RewardGolds = [40, 90, 180, 400, 900, 2000, 4000, 9000],
@@ -92,6 +93,42 @@ internal static class CaptureWindowSamples
             MaxDailyTurns = 10,
         };
         bounties.OnStatus(status);
+    }
+
+    // Twelve floors climbed with the first reward taken: a claimed, a claimable and three locked rows.
+    private static void Tower(IWorldReadModel world)
+    {
+        if (world is not MultiplayerSession session)
+        {
+            return;
+        }
+
+        ItemCatalog catalog = world.Items.Rules.ItemCatalog;
+        ushort bread = (ushort)catalog.ResolveId("bread");
+        ushort ingot = (ushort)catalog.ResolveId("iron_ingot");
+        using TowerStatus status = new()
+        {
+            IsReply = true,
+            HighestFloor = 12,
+            ClaimedMask = 1,
+            RewardGolds = [200, 500, 900, 1500, 2400],
+            RewardItemIds = [bread, 0, ingot, bread, ingot, 0, ingot, bread, ingot, bread],
+            RewardItemCounts = [5, 0, 4, 10, 8, 0, 12, 10, 20, 15],
+        };
+        session.OnTowerStatus(status);
+    }
+
+    private static ushort FirstMonster(IWorldReadModel world)
+    {
+        for (ushort id = 1; id < ushort.MaxValue; id++)
+        {
+            if (world.ResolveMonsterNameKey(id) is not null)
+            {
+                return id;
+            }
+        }
+
+        return 0;
     }
 
     // A level 2 guild's vault with a few stacks and a few lines of its log.
