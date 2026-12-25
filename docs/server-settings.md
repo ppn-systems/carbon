@@ -3,6 +3,23 @@
 The server writes `config/server.ini` when it first starts and reads it on every start. A `CARBON_*` variable, where
 one exists, wins over the file.
 
+## The owner's account
+
+List the owners in `[HostRuntime] OwnerAccounts` (`CARBON_OWNER_ACCOUNTS`), separated by commas. At start the server
+creates each listed account that does not exist yet, with a random password, and writes it to `owner-<name>.txt` beside
+`server.ini`, readable for the server's own user only. The log names the file, never the password.
+
+Sign in with that password, change it under Settings, Account, and delete the file. A listed name that already has an
+account stays as it is: the server changes no password and writes no file. A listed name that no player could register
+(not 3 to 24 letters, digits, `_` or `-`) is skipped with a warning. The log lists the owners at every start.
+Singleplayer creates nothing.
+
+## Stopping the server
+
+`/stop` asks for the shutdown once its answer is sent. The shutdown saves the world, in up to four tries within 15 s,
+before the process ends; a world that could not be saved gives a failing exit code. `/stop <seconds>` announces the stop
+first. `/save` and `/backup` say that they have begun when they take longer than two seconds, and run to their end.
+
 ## Limits per client address
 
 Every player of one house, cafe or mobile operator reaches the server from the same address. What one player sends is
