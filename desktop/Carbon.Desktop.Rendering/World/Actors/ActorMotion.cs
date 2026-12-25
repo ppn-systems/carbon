@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -35,4 +38,12 @@ internal static class ActorMotion
 
     internal static ItemArchetype? HeldDefinition(IWorldReadModel world, uint itemId) =>
         itemId != 0U && world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) ? def : null;
+
+    /// <summary>Gets the best build tool the player's bag holds, 0 for none (<see cref="ItemRules.GetBestBuildTool"/>).</summary>
+    public static uint BagBuildTool(IWorldReadModel world)
+    {
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        return world.Items.Rules.GetBestBuildTool(slots);
+    }
 }
