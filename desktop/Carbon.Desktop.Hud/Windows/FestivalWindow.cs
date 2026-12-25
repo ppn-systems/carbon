@@ -32,7 +32,7 @@ public sealed class FestivalWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(UiPalette.Scrim.A);
-        _rows = Offers(f.World.Festivals, f.World.Season.Season);
+        _rows = Offers(f.World.Season.Festivals, f.World.Season.View.Season);
         _widget.Render(in f, _surface.State.PointerDown, _surface.State.FestivalVisit);
     }
 
@@ -46,7 +46,7 @@ public sealed class FestivalWindow : HudWindow
 
     internal override bool HandlePointer(in HudPointer p)
     {
-        _rows = Offers(p.World.Festivals, p.World.Season.Season);
+        _rows = Offers(p.World.Season.Festivals, p.World.Season.View.Season);
         RectangleF panel = FestivalWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight, _rows);
         if (!panel.Contains(p.Mouse) || FestivalWindowLayout.Close(in panel).Contains(p.Mouse))
         {
@@ -54,10 +54,10 @@ public sealed class FestivalWindow : HudWindow
             return true;
         }
 
-        uint item = FestivalShopWidget.HitTest(p.World.Festivals.Get(p.World.Season.Season), in panel, p.Mouse);
+        uint item = FestivalShopWidget.HitTest(p.World.Season.Festivals.Get(p.World.Season.View.Season), in panel, p.Mouse);
         if (item != 0U)
         {
-            _ = p.Controller.TrySeasonExchange(_surface.State.FestivalKeeperNetworkId, (ushort)item, p.Shift ? BulkBuy : (ushort)1);
+            _ = p.World.Season.TryExchange(_surface.State.FestivalKeeperNetworkId, (ushort)item, p.Shift ? BulkBuy : (ushort)1);
         }
 
         return true;
@@ -65,7 +65,7 @@ public sealed class FestivalWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        _rows = Offers(world.Festivals, world.Season.Season);
+        _rows = Offers(world.Season.Festivals, world.Season.View.Season);
         RectangleF panel = FestivalWindowLayout.Panel(width, height, _rows);
         for (int i = 0; i < _rows; i++)
         {

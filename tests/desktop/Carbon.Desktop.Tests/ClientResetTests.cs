@@ -44,12 +44,12 @@ public sealed class ClientResetTests : IAsyncDisposable
         using DuelStatus duel = new() { Phase = DuelPhase.Fighting, TimeLeftMs = 60_000U };
         this.Feed("_death", "OnPlayerDeath", death);
         this.Feed("_duels", "OnStatus", duel);
-        _client.LocalDeath.Should().NotBeNull();
+        _client.Death.View.Should().NotBeNull();
         _client.Duels.Current.Should().NotBeNull();
 
         typeof(MultiplayerSession).GetMethod("OnConnectionLost", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_client, null);
 
-        _client.LocalDeath.Should().BeNull();
+        _client.Death.View.Should().BeNull();
         _client.Duels.Current.Should().BeNull();
     }
 
@@ -70,7 +70,7 @@ public sealed class ClientResetTests : IAsyncDisposable
         };
         _client.Feature<WorldEntrySession>().OnWorldZoneTransfer(home);
 
-        _client.LocalDeath.Should().BeNull();
+        _client.Death.View.Should().BeNull();
     }
 
     [Fact]

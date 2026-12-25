@@ -172,7 +172,7 @@ public sealed class HudInput
             return 0;
         }
 
-        if (world.LocalDeath is not null)
+        if (world.Death.View is not null)
         {
             DeathScreenElement.CollectFocus(_focusTargets, world, width, height);
         }

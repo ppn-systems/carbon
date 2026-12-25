@@ -560,7 +560,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             ChatPanelLayout.GetPanelRect(viewportWidth, _resources.UiScale.CanvasHeight).Y,
             shared ? _playerTarget.Count : 0,
             shared ? _state.Party?.Members.Count ?? 0 : 0,
-            PetFrameWidget.IsShown(world.Pets));
+            PetFrameWidget.IsShown(world.Pets.View));
     }
 
     /// <summary>Gets where the left column's frames stand this frame (drawing and hit testing).</summary>
@@ -653,13 +653,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _modalLayer.Render(in windowFrame);
 
         // The death screen covers everything else while the player is dead (ADR-031).
-        if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)
+        if ((_state.DeathPreview ?? world.Death.View) is DeathView death)
         {
             HudFrame deathFrame = frame with
             {
                 BackgroundMouse = mouseScreenPos,
                 Death = death,
-                RespawnPending = _state.DeathPreview is null && world.IsRespawnPending,
+                RespawnPending = _state.DeathPreview is null && world.Death.IsRespawnPending,
             };
             this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);
             this.DrawElements(HudComposition.DeathScreen, spriteBatch, screenProj, in deathFrame);
@@ -670,7 +670,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawFocusRing(in focused, in screenProj);
         }
 
-        if (_state.HasActiveModal || _state.ModalTransition.IsVisible || (_state.DeathPreview ?? world.LocalDeath) is not null)
+        if (_state.HasActiveModal || _state.ModalTransition.IsVisible || (_state.DeathPreview ?? world.Death.View) is not null)
         {
             this.DrawElements(HudComposition.CoveredNotices, spriteBatch, screenProj, in frame);
         }

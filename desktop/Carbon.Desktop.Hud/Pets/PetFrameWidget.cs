@@ -45,7 +45,7 @@ internal sealed class PetFrameWidget
     /// <summary>Says each result of the server once.</summary>
     public void Step(IWorldReadModel world, ToastFeedWidget toasts)
     {
-        PetView pets = world.Pets;
+        PetView pets = world.Pets.View;
         if (pets.Serial == _seen)
         {
             return;
@@ -69,7 +69,7 @@ internal sealed class PetFrameWidget
 
     public static void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, float top, float animTime)
     {
-        PetView pets = world.Pets;
+        PetView pets = world.Pets.View;
         if (!IsShown(pets))
         {
             return;
@@ -101,7 +101,7 @@ internal sealed class PetFrameWidget
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, float top)
     {
-        PetView pets = world.Pets;
+        PetView pets = world.Pets.View;
         if (!IsShown(pets))
         {
             return;

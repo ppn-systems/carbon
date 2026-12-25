@@ -40,7 +40,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// inventory command it receives, in order. Members input code has no business touching throw, so a test fails
 /// loudly if a controller starts reaching into networking, rendering state or the simulation.
 /// </summary>
-internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession
+internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Carbon.Desktop.Abstractions.World.IDeathSession
 {
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -93,6 +93,12 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession
 
     /// <summary>Gets or sets the death the death screen reads (ADR-031); <see langword="null"/> while alive.</summary>
     public DeathView? LocalDeath { get; set; }
+
+    DeathView? Carbon.Desktop.Abstractions.World.IDeathSession.View => this.LocalDeath;
+
+    bool Carbon.Desktop.Abstractions.World.IDeathSession.IsRespawnPending => false;
+
+    public Carbon.Desktop.Abstractions.World.IDeathSession Death => this;
 
     /// <summary>Gets or sets what <see cref="TryRequestRespawn"/> does; by default it records <c>Respawn(mode)</c>.</summary>
     public Func<RespawnMode, bool>? RespawnHandler { get; set; }
@@ -259,6 +265,16 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession
     public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => Unused<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>();
     public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => Unused<global::Carbon.Desktop.Abstractions.Mail.IMailSession>();
     public global::Carbon.Desktop.Abstractions.World.Storage.IChestSession Storage => this.Chests ?? Unused<global::Carbon.Desktop.Abstractions.World.Storage.IChestSession>();
+    public Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession Season => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Quests.IQuestSession Quests => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Pets.IPetSession Pets => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Codex.ICodexSession Codex => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession Achievements => QuietFeatures.Instance;
+
     public global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => new RecordingBounties(this);
     public global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession Duels => Unused<global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession>();
 
@@ -294,6 +310,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession
         public bool TryClaim(byte slotIndex, int tileX = 0, int tileY = 0) => owner.Record($"Claim({slotIndex})");
 
         public bool TryAbandon(byte slotIndex, int tileX = 0, int tileY = 0) => owner.Record($"Abandon({slotIndex})");
+
+        public BountyBoardView Board => owner.BountyBoard;
 
         public void AskAbandon(byte? slotIndex) => owner.BountyBoard = owner.BountyBoard with { PendingAbandonSlot = slotIndex };
     }

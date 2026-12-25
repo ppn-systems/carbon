@@ -194,7 +194,7 @@ internal sealed class MinimapOverlayPainter
             }
         }
 
-        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out QuestMarker quest))
+        if (world is IWorldReadModel model && model.Quests.TryGetMarker(out QuestMarker quest))
         {
             Vector2 goal = view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
             if (quest.Kind == QuestMarkerKind.Area)

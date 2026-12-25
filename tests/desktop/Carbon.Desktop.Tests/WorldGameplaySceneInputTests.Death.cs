@@ -28,24 +28,24 @@ public sealed partial class WorldGameplaySceneInputTests
     [InlineData(true)]
     public void DeathScreen_TakesOnlyAPressThatBeginsHalfASecondAfterItCame(bool enter)
     {
-        _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+        _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
         Vector2 respawn = Centre(DeathScreenWidget.GetRespawnButtonRect(1280, 720));
 
         this.Watch(0.4);
         this.Answer(enter, respawn);
         this.Watch(0.2);
 
-        _session.DidNotReceiveWithAnyArgs().TryRequestRespawn(default);
+        _session.Death.DidNotReceiveWithAnyArgs().TryRequestRespawn(default);
 
         this.Answer(enter, respawn);
 
-        _session.Received(1).TryRequestRespawn(RespawnMode.Sanctuary);
+        _session.Death.Received(1).TryRequestRespawn(RespawnMode.Sanctuary);
     }
 
     [Fact]
     public void DeathScreen_ThePressHeldFromBeforeItWokeDoesNotCount()
     {
-        _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+        _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
         Vector2 respawn = Centre(DeathScreenWidget.GetRespawnButtonRect(1280, 720));
 
         this.Hold(respawn, wasDown: false);
@@ -55,7 +55,7 @@ public sealed partial class WorldGameplaySceneInputTests
             this.Draw();
         }
 
-        _session.DidNotReceiveWithAnyArgs().TryRequestRespawn(default);
+        _session.Death.DidNotReceiveWithAnyArgs().TryRequestRespawn(default);
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public sealed partial class WorldGameplaySceneInputTests
             scene.Update(_context, 1.0 / 60.0);
         }
 
-        _session.LocalDeath.Returns(new DeathView(DeathCause.Drowning, 0));
+        _session.Death.View.Returns(new DeathView(DeathCause.Drowning, 0));
         scene.Update(_context, 1.0 / 60.0);
 
         audio.Count("player_death").Should().Be(1);

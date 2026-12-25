@@ -16,7 +16,7 @@ internal sealed class PetFrameElement(HudSurface surface, ToastFeedWidget toasts
 
     internal override void Step(in HudStep step) => _widget.Step(step.World, toasts);
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => PetFrameWidget.DrawSkin(spriteBatch, f.Skin, f.World.Pets, this.Top);
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => PetFrameWidget.DrawSkin(spriteBatch, f.Skin, f.World.Pets.View, this.Top);
 
     internal override void DrawGeometry(in HudFrame f) => PetFrameWidget.DrawGeometry(f.Geometry, f.World, f.Art, this.Top, f.AnimTime);
 

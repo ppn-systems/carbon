@@ -95,8 +95,8 @@ public sealed class QuestChapterUiTests
     public void Skip_AsksBeforeTheRewardIsGivenUp()
     {
         IWorldSession world = Substitute.For<IWorldSession>();
-        world.Quests.Returns(QuestCatalog.Embedded);
-        world.Quest.Returns(new QuestView(true, QuestCatalog.Embedded.IndexOf("together_rift_one"), true, 0, true));
+        world.Quests.Catalog.Returns(QuestCatalog.Embedded);
+        world.Quests.View.Returns(new QuestView(true, QuestCatalog.Embedded.IndexOf("together_rift_one"), true, 0, true));
         ManualClock clock = new();
         IGameplayController controller = Substitute.For<IGameplayController>();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
@@ -110,13 +110,13 @@ public sealed class QuestChapterUiTests
         clock.Advance(TimeSpan.FromSeconds(0.1));
         _ = window.HandlePointer(in press);
 
-        controller.DidNotReceiveWithAnyArgs().TrySendQuestCommand(default, default, default);
+        world.Quests.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
         window.IsAskingToSkip(world).Should().BeTrue();
 
         clock.Advance(TimeSpan.FromSeconds(1.0));
         _ = window.HandlePointer(in press);
 
-        controller.Received(1).TrySendQuestCommand(QuestAction.Skip, 0UL, false);
+        world.Quests.Received(1).TrySend(QuestAction.Skip, 0UL, false);
     }
 
     private static void Use(string language)

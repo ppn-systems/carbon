@@ -29,7 +29,7 @@ public sealed class DeathScreenElement : HudElementView
     internal override void Step(in HudStep step)
     {
         _surface.Death.ReduceMotion = _surface.Settings.ReduceMotion;
-        bool dead = (_surface.State.DeathPreview ?? step.World.LocalDeath) is not null;
+        bool dead = (_surface.State.DeathPreview ?? step.World.Death.View) is not null;
         _surface.Death.Step(step.FrameDt, dead);
         _wake.Step(step.FrameDt, dead);
     }
@@ -57,7 +57,7 @@ public sealed class DeathScreenElement : HudElementView
     internal static void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         targets.Add(DeathScreenWidget.GetRespawnButtonRect(width, height));
-        if (world.LocalDeath is DeathView death && death.AffordsRevival(world.LocalPlayerDiamonds))
+        if (world.Death.View is DeathView death && death.AffordsRevival(world.LocalPlayerDiamonds))
         {
             targets.Add(DeathScreenWidget.GetReviveInPlaceButtonRect(width, height));
         }

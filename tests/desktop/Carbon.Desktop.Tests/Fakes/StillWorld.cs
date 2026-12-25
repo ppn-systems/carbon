@@ -133,6 +133,20 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public Carbon.Desktop.Abstractions.World.Lightning.ILightningSession Lightning => QuietFeatures.Instance;
 
     public Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession WorldBoss => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession Season => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Quests.IQuestSession Quests => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Pets.IPetSession Pets => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Codex.ICodexSession Codex => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession Achievements => QuietFeatures.Instance;
+
+    public Carbon.Desktop.Abstractions.World.IDeathSession Death => QuietFeatures.Instance;
     public bool IsLocalPlayerCreativeFlying { get; set; }
     public float GetSkillCooldown(ushort skillId) => 0f;
     public HeroArchetypeClass LocalPlayerClass => default;

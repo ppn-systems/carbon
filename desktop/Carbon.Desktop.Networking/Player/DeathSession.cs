@@ -21,9 +21,12 @@ namespace Carbon.Desktop.Networking.Player;
 /// </summary>
 /// <param name="sendRespawnRequest">Sends a <c>RespawnRequest</c> and completes with the server's <c>MutationResult</c> status.</param>
 /// <param name="resolveMonsterNameKey">Maps a monster archetype id to its name's localization key (<see langword="null"/> when unknown).</param>
+/// <param name="canSend">Whether a request can be sent now.</param>
 /// <param name="clock">Counts down the dropped loot; the system clock when <see langword="null"/>.</param>
-internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawnRequest, Func<ushort, string?> resolveMonsterNameKey, TimeProvider? clock = null) : SessionFeature
+internal sealed class DeathSession(
+    Func<RespawnMode, Task<OpStatus>> sendRespawnRequest, Func<ushort, string?> resolveMonsterNameKey, Func<bool> canSend, TimeProvider? clock = null) : SessionFeature, IDeathSession
 {
+    private readonly Func<bool> _canSend = canSend ?? throw new ArgumentNullException(nameof(canSend));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Func<RespawnMode, Task<OpStatus>> _send = sendRespawnRequest ?? throw new ArgumentNullException(nameof(sendRespawnRequest));
     private readonly Func<ushort, string?> _monsterNameKey = resolveMonsterNameKey ?? throw new ArgumentNullException(nameof(resolveMonsterNameKey));
@@ -33,7 +36,7 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
     private uint _number; // which death this is, so that an answer meant for an earlier one ends nothing
 
     /// <summary>Gets the current death, or <see langword="null"/> while alive.</summary>
-    public DeathView? Death
+    public DeathView? View
     {
         get
         {
@@ -76,6 +79,11 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
     /// <returns><see langword="true"/> when a request was sent.</returns>
     public bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary)
     {
+        if (!_canSend())
+        {
+            return false;
+        }
+
         uint number;
         lock (_gate)
         {

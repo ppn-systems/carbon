@@ -28,12 +28,12 @@ public sealed class BountyRefusalTests
 
         Apply(session, status, 1);
 
-        session.CurrentView.Refusal.Should().Be(shown);
-        session.CurrentView.Contracts.Should().ContainSingle();
+        session.Board.Refusal.Should().Be(shown);
+        session.Board.Contracts.Should().ContainSingle();
 
         Apply(session, OpStatus.Ok, slots: 1);
 
-        session.CurrentView.Refusal.Should().Be(BountyRefusal.None);
+        session.Board.Refusal.Should().Be(BountyRefusal.None);
     }
 
     [Fact]
@@ -44,8 +44,8 @@ public sealed class BountyRefusalTests
 
         Apply(session, OpStatus.NotFound, slots: 0);
 
-        session.CurrentView.Refusal.Should().Be(BountyRefusal.NotPossible);
-        session.CurrentView.Contracts.Should().ContainSingle();
+        session.Board.Refusal.Should().Be(BountyRefusal.NotPossible);
+        session.Board.Contracts.Should().ContainSingle();
     }
 
     [Theory]
@@ -67,7 +67,7 @@ public sealed class BountyRefusalTests
             session.OnNotice(notice);
         }
 
-        session.CurrentView.Refusal.Should().Be(BountyRefusal.NoRoom);
+        session.Board.Refusal.Should().Be(BountyRefusal.NoRoom);
     }
 
     [Theory]

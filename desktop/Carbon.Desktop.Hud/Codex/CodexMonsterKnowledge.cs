@@ -16,5 +16,5 @@ internal readonly record struct CodexMonsterKnowledge(uint Kills, bool Boss, boo
     public bool Drops => this.Creative || BestiaryTiers.KnowsDrops(this.Kills, this.Boss);
 
     public static CodexMonsterKnowledge Of(IWorldReadModel world, MonsterDefinition monster) =>
-        new(world.Codex.GetKillCount(monster.ArchetypeId), monster.IsBoss, world.IsLocalPlayerCreative);
+        new(world.Codex.View.GetKillCount(monster.ArchetypeId), monster.IsBoss, world.IsLocalPlayerCreative);
 }

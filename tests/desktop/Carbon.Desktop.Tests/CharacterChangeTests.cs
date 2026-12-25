@@ -65,7 +65,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             }),
         ["AuctionSession"] = new(static c => Get(c, "_auction._active"), static c => Fill(c, "_auction._active")),
         ["BountySession"] = new(
-            static c => c.BountyBoard.DayNumber,
+            static c => c.Bounties.Board.DayNumber,
             static c =>
             {
                 using BountyStatusSync status = new() { DayNumber = 3, SlotIndices = [0] };
@@ -74,14 +74,14 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["ChatSession"] = new(static c => c.Chat.WorldFeeDiamonds, static c => Set(c, "_chat._worldFee", 5)),
         ["ChestSession"] = new(static c => Get(c, "_chest._active"), static c => Fill(c, "_chest._active")),
         ["CodexSession"] = new(
-            static c => c.Codex.IsItemDiscovered(1),
+            static c => c.Codex.View.IsItemDiscovered(1),
             static c =>
             {
                 using CodexStatusSync status = new() { DiscoveredItemIds = [1] };
                 Feed(c, "_codex", "OnStatus", status);
             }),
         ["DeathSession"] = new(
-            static c => c.LocalDeath,
+            static c => c.Death.View,
             static c =>
             {
                 using PlayerDeath death = new();
@@ -170,7 +170,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Feed(c, "_playerTrade", "OnInvite", invite);
             }),
         ["QuestSession"] = new(
-            static c => c.Quest,
+            static c => c.Quests.View,
             static c =>
             {
                 using QuestStatus status = new() { Completed = 1 };
@@ -180,7 +180,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c => c.Rift.Phase,
             static c => Set(c, "_rift._view", new RiftView { Phase = RiftPhase.Offer })),
         ["SeasonSession"] = new(
-            static c => c.Season,
+            static c => c.Season.View,
             static c =>
             {
                 using SeasonStatus status = new() { Season = SeasonKind.Tet, EndsAtUnixSeconds = 1L };

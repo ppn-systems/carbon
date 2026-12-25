@@ -1,69 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Pets;
-using Carbon.Desktop.Abstractions.World.Quests;
-using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Travel;
-using Carbon.Economy.Seasons;
-using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Networking.Session;
 
 /// <summary>What the interfaces ask of a single feature, forwarded to the class that owns it.</summary>
 public sealed partial class MultiplayerSession
 {
-    /// <inheritdoc/>
-    public DeathView? LocalDeath => _death.Death;
-
-    /// <inheritdoc/>
-    public bool IsRespawnPending => _death.IsRespawnPending;
-
-    /// <inheritdoc/>
-    public bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary) =>
-        this.IsReady && _connection.IsConnected && _death.TryRequestRespawn(mode);
-
-    /// <inheritdoc/>
-    public QuestView Quest => _quests.View;
-
-    /// <inheritdoc/>
-    public QuestCatalog Quests => _quests.Catalog;
-
-    /// <inheritdoc/>
-    public bool IsQuestGoalNpc(ushort archetypeId) => _quests.IsGoalNpc(archetypeId);
-
-    /// <inheritdoc/>
-    public bool TryGetQuestMarker(out QuestMarker marker)
-    {
-        if (_world.ChunkWorld is not { } world)
-        {
-            marker = default;
-            return false;
-        }
-
-        return _quests.TryGetMarker(world.Generator, this.LocalPlayerInterpolatedPosition / MathF.Max(1f, world.TileSize), out marker);
-    }
-
-    /// <inheritdoc/>
-    public bool TrySendQuestCommand(QuestAction action, ulong npcNetworkId, bool tracked) => _quests.TrySend(action, npcNetworkId, tracked);
-
-    /// <inheritdoc/>
-    public int CopyFireworks(Span<FireworkView> destination) => _season.CopyFireworks(destination);
-
-    /// <inheritdoc/>
-    public SeasonView Season => _season.View;
-
-    /// <inheritdoc/>
-    public FestivalCatalog Festivals => _season.Festivals;
-
-    /// <inheritdoc/>
-    public bool TrySeasonExchange(ulong keeperNetworkId, ushort itemId, ushort quantity = 1) => _season.TryExchange(keeperNetworkId, itemId, quantity);
-
     /// <inheritdoc/>
     public RiftView Rift => _rift.View;
 
@@ -123,12 +70,6 @@ public sealed partial class MultiplayerSession
 
     /// <inheritdoc/>
     public uint LuckyWheelResultSerial => _anvil.LuckyWheel.ResultSerial;
-
-    /// <inheritdoc/>
-    public PetView Pets => _pets.Current;
-
-    /// <inheritdoc/>
-    public bool TrySendPetCommand(PetAction action, byte slot, byte bagSlot) => _pets.TrySend(action, slot, bagSlot);
 
     /// <inheritdoc/>
     public bool LocalPlayerStaminaExhausted => _locomotion.Stamina.IsExhausted;

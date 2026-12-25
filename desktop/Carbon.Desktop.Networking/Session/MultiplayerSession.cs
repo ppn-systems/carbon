@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Abstractions.World.Lightning;
 using Carbon.Desktop.Abstractions.World.Defence;
@@ -64,7 +67,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
-using Carbon.Progression.Achievements;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -78,8 +80,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
-    IAchievementSession
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 {
     private readonly DesktopOptions _options;
     private readonly GameConfigSession _gameData;
@@ -170,6 +171,27 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public IWorldBossSession WorldBoss => _worldBoss;
 
     /// <inheritdoc/>
+    public IDeathSession Death => _death;
+
+    /// <inheritdoc/>
+    public IQuestSession Quests => _quests;
+
+    /// <inheritdoc/>
+    public ISeasonSession Season => _season;
+
+    /// <inheritdoc/>
+    public IPetSession Pets => _pets;
+
+    /// <inheritdoc/>
+    public ICodexSession Codex => _codex;
+
+    /// <inheritdoc/>
+    public IBountySession Bounties => _bounties;
+
+    /// <inheritdoc/>
+    public IAchievementSession Achievements => _achievements;
+
+    /// <inheritdoc/>
     public ITraderSession Trading => _trading;
 
     /// <inheritdoc/>
@@ -188,15 +210,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public IChestSession Storage => _chest;
 
     /// <inheritdoc/>
-    public BountyBoardView BountyBoard => _bounties.CurrentView;
-
-    /// <inheritdoc/>
-    public IBountySession Bounties => _bounties;
-
-    /// <inheritdoc/>
-    public CodexView Codex => _codex.CurrentView;
-
-    /// <inheritdoc/>
     public IPlayerTradeSession PlayerTrade => _playerTrade;
 
     /// <inheritdoc/>
@@ -213,24 +226,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public ISocialSession Social => _social;
-
-    /// <inheritdoc/>
-    public AchievementView Achievements => _achievements.View;
-
-    /// <inheritdoc/>
-    public AchievementCatalog AchievementCatalog => _gameData.Achievements.Current;
-
-    /// <inheritdoc/>
-    public string GetPlayerTitle(string playerName) => _achievements.GetTitle(playerName);
-
-    /// <inheritdoc/>
-    public void RefreshAchievements() => _achievements.RefreshAchievements();
-
-    /// <inheritdoc/>
-    public void SelectTitle(string titleId) => _achievements.SelectTitle(titleId);
-
-    /// <inheritdoc/>
-    public bool TryTakeEarnedAchievement(out string achievementId) => _achievements.TryTakeEarnedAchievement(out achievementId);
 
     /// <inheritdoc/>
     public string GetGuildTag(string playerName) => _social.GetGuildTag(playerName);
@@ -273,11 +268,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         void Answer(string key) => _feedback.Notify(HudNotice.Info(GameText.Get(key)));
         _treasure = new TreasureSession(Tcp, Answer, ActHere);
         _defence = new DefenceSession((phase, seconds) => _feedback.Notify(DefenceSession.NoticeFor(phase, seconds)));
-        _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey);
+        _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey, () => this.IsReady && _connection.IsConnected);
         void ActAtTile(PlayerAct act, int tileX, int tileY) => _ownActs!.BeginAtTile(act, tileX, tileY);
         void ActHere(PlayerAct act) => _ownActs!.Begin(act);
         _farming = new FarmingSession(outbox, _feedback, ActAtTile);
-        _quests = new QuestSession(outbox, _gameData.Quests, _gameData.Npcs, _feedback);
+        _quests = new QuestSession(outbox, _gameData.Quests, _gameData.Npcs, _feedback, _world, _avatar);
         _season = new SeasonSession(Tcp, _gameData.Items);
         _repair = new RepairSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); }, ActHere);
         _playerTrade = new PlayerTradeSession(outbox);
@@ -292,14 +287,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _chest = new ChestSession(outbox, ActAtTile);
         _bounties = new BountySession(outbox);
         _chat = new ChatSession(outbox);
-        _achievements = new AchievementSession(outbox);
+        _achievements = new AchievementSession(outbox, _gameData.Achievements);
         _social = new SocialSession(outbox, () => ActHere(PlayerAct.Reach), _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
         _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback, _gameData.Foods);
         _ownActs = new OwnActs(_world, _avatar, _action, _inventory, _gameData.Items, _gameData.Foods);
         _locomotion = new LocomotionSession(
             _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
-            () => this.LocalDeath is not null,
+            () => _death.View is not null,
             () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
         _movement = new MovementSession(
             _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _inventory, _gameData, _commands,
@@ -310,7 +305,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             (position, firework) => _season.AddFirework(position, firework),
             () =>
             {
-                if (_bounties.CurrentView.HasActiveContract)
+                if (_bounties.Board.HasActiveContract)
                 {
                     _ = _bounties.TryQuery();
                 }

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Graphics.Batching.Sprites;
@@ -25,7 +24,7 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
 
     public void Show(string achievementId, bool hold) => _widget.Show(achievementId, hold: hold);
 
-    internal override void Step(in HudStep step) => _widget.Step(step.FrameDt, step.World as IAchievementSession, step.Covered);
+    internal override void Step(in HudStep step) => _widget.Step(step.FrameDt, step.World.Achievements, step.Covered);
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {

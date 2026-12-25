@@ -1,5 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Codex;
+using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Progression.Achievements;
+using Carbon.Progression.Quests;
+using Carbon.Economy.Seasons;
+using Carbon.Contracts.Entities;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps;
@@ -23,7 +34,14 @@ internal sealed class QuietFeatures :
     ITreasureSession,
     IDefenceSession,
     ILightningSession,
-    IWorldBossSession
+    IWorldBossSession,
+    IDeathSession,
+    ISeasonSession,
+    IQuestSession,
+    IPetSession,
+    ICodexSession,
+    IBountySession,
+    IAchievementSession
 {
     public static QuietFeatures Instance { get; } = new();
 
@@ -46,4 +64,72 @@ internal sealed class QuietFeatures :
     (uint Count, Vector2 Position) ILightningSession.Landed() => default;
 
     WorldBossView IWorldBossSession.View => default;
+
+    DeathView? IDeathSession.View => null;
+
+    bool IDeathSession.IsRespawnPending => false;
+
+    bool IDeathSession.TryRequestRespawn(RespawnMode mode) => false;
+
+    SeasonView ISeasonSession.View => default;
+
+    FestivalCatalog ISeasonSession.Festivals => FestivalCatalog.Embedded;
+
+    int ISeasonSession.CopyFireworks(Span<FireworkView> destination) => 0;
+
+    bool ISeasonSession.TryExchange(ulong keeperNetworkId, ushort itemId, ushort quantity) => false;
+
+    QuestView IQuestSession.View => default;
+
+    QuestCatalog IQuestSession.Catalog => QuestCatalog.Embedded;
+
+    bool IQuestSession.IsGoalNpc(ushort archetypeId) => false;
+
+    bool IQuestSession.TryGetMarker(out QuestMarker marker)
+    {
+        marker = default;
+        return false;
+    }
+
+    bool IQuestSession.TrySend(QuestAction action, ulong npcNetworkId, bool tracked) => false;
+
+    PetView IPetSession.View => PetView.Empty;
+
+    bool IPetSession.TrySend(PetAction action, byte slot, byte bagSlot) => false;
+
+    CodexView ICodexSession.View => CodexView.Empty;
+
+    BountyBoardView IBountySession.Board => BountyBoardView.Empty;
+
+    bool IBountySession.TryQuery(int tileX, int tileY) => false;
+
+    bool IBountySession.TryAccept(byte slotIndex, int tileX, int tileY) => false;
+
+    bool IBountySession.TryClaim(byte slotIndex, int tileX, int tileY) => false;
+
+    bool IBountySession.TryAbandon(byte slotIndex, int tileX, int tileY) => false;
+
+    void IBountySession.AskAbandon(byte? slotIndex)
+    {
+    }
+
+    AchievementView IAchievementSession.View => AchievementView.Empty;
+
+    AchievementCatalog IAchievementSession.Catalog => AchievementCatalog.Embedded;
+
+    string IAchievementSession.GetTitle(string playerName) => string.Empty;
+
+    void IAchievementSession.RefreshAchievements()
+    {
+    }
+
+    void IAchievementSession.SelectTitle(string titleId)
+    {
+    }
+
+    bool IAchievementSession.TryTakeEarnedAchievement(out string achievementId)
+    {
+        achievementId = string.Empty;
+        return false;
+    }
 }

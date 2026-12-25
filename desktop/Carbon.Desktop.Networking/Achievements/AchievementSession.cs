@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Achievements;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -21,11 +23,13 @@ namespace Carbon.Desktop.Networking.Achievements;
 /// the network thread; the HUD reads an immutable view.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class AchievementSession(PacketOutbox outbox) : SessionFeature, IAchievementSession
+/// <param name="catalog">The synced achievements.</param>
+internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementCatalog catalog) : SessionFeature, IAchievementSession
 {
     private const int MaxQueuedBanners = 8;
 
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
+    private readonly SyncedAchievementCatalog _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly Lock _gate = new();
     private readonly Dictionary<string, string> _titles = new(StringComparer.OrdinalIgnoreCase);
     private readonly Queue<string> _earned = new();
@@ -35,6 +39,9 @@ internal sealed class AchievementSession(PacketOutbox outbox) : SessionFeature, 
     public AchievementView View => Volatile.Read(ref _view);
 
     /// <summary>Gets the title id a player shows, or empty.</summary>
+    public AchievementCatalog Catalog => _catalog.Current;
+
+    /// <inheritdoc/>
     public string GetTitle(string playerName)
     {
         if (string.IsNullOrEmpty(playerName))

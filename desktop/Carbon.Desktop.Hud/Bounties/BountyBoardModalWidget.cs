@@ -54,7 +54,7 @@ internal sealed class BountyBoardModalWidget
         ArgumentNullException.ThrowIfNull(world);
 
         (float ox, float oy) = BountyBoardLayout.Origin(viewportWidth, viewportHeight);
-        BountyBoardView board = world.BountyBoard;
+        BountyBoardView board = world.Bounties.Board;
         IReadOnlyList<BountyContractView> contracts = board.Contracts;
         int count = Math.Min(contracts.Count, BountyBoardLayout.MaxSlots);
         bool hasActive = board.HasActiveContract;

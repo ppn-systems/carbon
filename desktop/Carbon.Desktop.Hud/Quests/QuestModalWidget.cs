@@ -24,8 +24,8 @@ internal sealed class QuestModalWidget
     public void Render(in HudWindowFrame f, QuestLog log, ulong npcNetworkId, bool pointerDown, bool askingToSkip)
     {
         RectangleF panel = QuestWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
-        QuestView view = f.World.Quest;
-        QuestCatalog quests = f.World.Quests;
+        QuestView view = f.World.Quests.View;
+        QuestCatalog quests = f.World.Quests.Catalog;
         log.Sync(quests, view.Received ? view.Completed : 0, QuestWindowLayout.List(in panel));
         int chosen = view.Received ? log.Chosen : -1;
         QuestDefinition? quest = chosen >= 0 ? quests[chosen] : null;

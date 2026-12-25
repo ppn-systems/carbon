@@ -228,7 +228,7 @@ internal sealed class WorldInteractionInput
                             break;
                         }
 
-                        if (((npcCaps & NpcCapabilities.Quest) != 0 || _session.IsQuestGoalNpc(entity.ArchetypeId)) &&
+                        if (((npcCaps & NpcCapabilities.Quest) != 0 || _session.Quests.IsGoalNpc(entity.ArchetypeId)) &&
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
                             Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
                         {

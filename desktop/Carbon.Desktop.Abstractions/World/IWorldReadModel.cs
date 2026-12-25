@@ -27,25 +27,10 @@ public interface IWorldReadModel :
     IWorldInventoryView,
     IWorldEconomyView,
     IWorldConstructionView,
-    IWorldDyingMonsterView,
-    IWorldBountyView,
-    IWorldCodexView,
-    IWorldPetView,
-    IWorldQuestView,
-    IWorldAchievementView
+    IWorldDyingMonsterView
 {
     /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
     ModAssetSyncProgress ModAssetSyncProgress => ModAssetSyncProgress.Idle;
-
-    /// <inheritdoc/>
-    /// <summary>Gets the seasonal event the server last told (ADR-109).</summary>
-    Seasons.SeasonView Season => default;
-
-    /// <summary>Gets the synced festival goods.</summary>
-    Carbon.Economy.Seasons.FestivalCatalog Festivals => Carbon.Economy.Seasons.FestivalCatalog.Embedded;
-
-    /// <summary>Copies the fireworks still on screen and returns how many.</summary>
-    int CopyFireworks(System.Span<Seasons.FireworkView> destination) => 0;
 
     NpcCapabilities INpcCapabilityLookup.GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;
 
@@ -53,4 +38,22 @@ public interface IWorldReadModel :
     /// <param name="playerName">Character name.</param>
     /// <returns>The tag, or empty.</returns>
     string GetGuildTag(string playerName) => string.Empty;
+
+    /// <summary>Gets the season feature.</summary>
+    Seasons.ISeasonSession Season { get; }
+
+    /// <summary>Gets the quest feature.</summary>
+    IQuestSession Quests { get; }
+
+    /// <summary>Gets the pet feature.</summary>
+    IPetSession Pets { get; }
+
+    /// <summary>Gets the codex feature.</summary>
+    ICodexSession Codex { get; }
+
+    /// <summary>Gets the bounty feature.</summary>
+    IBountySession Bounties { get; }
+
+    /// <summary>Gets the achievement feature.</summary>
+    IAchievementSession Achievements { get; }
 }

@@ -81,7 +81,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
             skin.DrawFill(spriteBatch, new RectangleF(row.X + 8f, row.Y + 6f, 12f, 12f), swatch);
         }
 
-        ReadOnlySpan<ushort> drops = knows.Drops ? frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId) : default;
+        ReadOnlySpan<ushort> drops = knows.Drops ? frame.World.Codex.View.GetUnlockedDrops(chosen.ArchetypeId) : default;
         for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.Cells; d++)
         {
             RectangleF cell = layout.DropRect(d);
@@ -116,7 +116,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
                 art: frame.Art);
         }
 
-        ReadOnlySpan<ushort> drops = knows.Drops ? frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId) : default;
+        ReadOnlySpan<ushort> drops = knows.Drops ? frame.World.Codex.View.GetUnlockedDrops(chosen.ArchetypeId) : default;
         for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.Cells; d++)
         {
             RectangleF cell = layout.DropRect(d);
@@ -168,7 +168,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
             return;
         }
 
-        ReadOnlySpan<ushort> drops = frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId);
+        ReadOnlySpan<ushort> drops = frame.World.Codex.View.GetUnlockedDrops(chosen.ArchetypeId);
         for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.Cells; d++)
         {
             RectangleF cell = layout.DropRect(d);
@@ -228,7 +228,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
             }
         }
 
-        ReadOnlySpan<ushort> drops = knows.Drops ? world.Codex.GetUnlockedDrops(chosen.ArchetypeId) : default;
+        ReadOnlySpan<ushort> drops = knows.Drops ? world.Codex.View.GetUnlockedDrops(chosen.ArchetypeId) : default;
         for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.Cells; d++)
         {
             if (layout.DropRect(d).Contains(point))
@@ -274,7 +274,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
             targets.Add(layout.HabitatRect(i));
         }
 
-        int drops = knows.Drops ? world.Codex.GetUnlockedDrops(chosen.ArchetypeId).Length : 0;
+        int drops = knows.Drops ? world.Codex.View.GetUnlockedDrops(chosen.ArchetypeId).Length : 0;
         for (int d = 0; d < drops && d < CodexBestiaryLayout.Cells; d++)
         {
             targets.Add(layout.DropRect(d));
@@ -348,7 +348,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
 
         CodexText.At(spriteBatch, font, GameText.Get("codex.drops_header"), left, layout.DropsCaptionY, width, UiPalette.TextWarm);
         float dropsY = layout.DropRect(0).Y;
-        ReadOnlySpan<ushort> drops = frame.World.Codex.GetUnlockedDrops(monster.ArchetypeId);
+        ReadOnlySpan<ushort> drops = frame.World.Codex.View.GetUnlockedDrops(monster.ArchetypeId);
         if (!knows.Drops)
         {
             CodexText.Wrapped(

@@ -21,4 +21,7 @@ public interface IBountySession
 
     /// <summary>Marks <paramref name="slotIndex"/> as asked about on the board (<see cref="BountyBoardView.PendingAbandonSlot"/>).</summary>
     void AskAbandon(byte? slotIndex);
+
+    /// <summary>Gets the board as the server last described it.</summary>
+    BountyBoardView Board { get; }
 }

@@ -58,7 +58,7 @@ internal sealed class CodexAtlasPage : ICodexPage
         CodexAtlasLayout layout = new(frame.Layout);
         BitmapFont font = frame.Font;
         RectangleF left = frame.Layout.LeftPane;
-        int found = frame.World.IsLocalPlayerCreative ? CodexBiomeNames.Count : BitOperations.PopCount(frame.World.Codex.DiscoveredBiomeMask);
+        int found = frame.World.IsLocalPlayerCreative ? CodexBiomeNames.Count : BitOperations.PopCount(frame.World.Codex.View.DiscoveredBiomeMask);
         CodexText.At(
             spriteBatch,
             font,

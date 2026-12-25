@@ -69,7 +69,7 @@ internal sealed class WayArrowsElement(HudSurface surface) : HudElementView
         at = default;
         towards = default;
         tiles = 0;
-        if (f.World is not IWorldQuestView quests || !quests.TryGetQuestMarker(out marker))
+        if (!f.World.Quests.TryGetMarker(out marker))
         {
             return false;
         }

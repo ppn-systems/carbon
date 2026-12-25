@@ -9,10 +9,10 @@ namespace Carbon.Desktop.Hud.Codex;
 internal static class CodexDiscovery
 {
     public static bool Item(IWorldReadModel world, uint itemId) =>
-        itemId is > 0U and <= ushort.MaxValue && (world.IsLocalPlayerCreative || world.Codex.IsItemDiscovered((ushort)itemId));
+        itemId is > 0U and <= ushort.MaxValue && (world.IsLocalPlayerCreative || world.Codex.View.IsItemDiscovered((ushort)itemId));
 
     public static bool Biome(IWorldReadModel world, BiomeKind biome) =>
-        world.IsLocalPlayerCreative || world.Codex.IsBiomeDiscovered(biome);
+        world.IsLocalPlayerCreative || world.Codex.View.IsBiomeDiscovered(biome);
 
     /// <summary>The text key of a biome's name; one never entered has none.</summary>
     public static string BiomeNameKey(IWorldReadModel world, BiomeKind biome) =>

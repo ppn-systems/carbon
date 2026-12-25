@@ -91,7 +91,7 @@ internal sealed class WorldSoundProbe
             WorldId = session.WorldId,
             Action = session.CurrentAction,
             Consumed = SoundOf(session, session.CurrentAction.EquippedItemId),
-            Dead = session.LocalDeath is not null,
+            Dead = session.Death.View is not null,
             Level = session.IsReady ? (session.Progression.Current?.PowerRealms.ResolveTier(session.LocalPlayerPower) ?? (ushort)1) : (ushort)0,
             Gold = session.LocalPlayerGold,
             Diamonds = session.LocalPlayerDiamonds,

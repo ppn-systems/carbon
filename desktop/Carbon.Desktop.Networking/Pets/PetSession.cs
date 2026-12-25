@@ -21,14 +21,14 @@ namespace Carbon.Desktop.Networking.Pets;
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Client clock.</param>
-internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null) : SessionFeature
+internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null) : SessionFeature, IPetSession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private PetView _current = PetView.Empty;
 
     /// <summary>Gets the latest stable.</summary>
-    public PetView Current => Volatile.Read(ref _current);
+    public PetView View => Volatile.Read(ref _current);
 
     /// <summary>Sends one request; false while there is no session.</summary>
     public bool TrySend(PetAction action, byte slot, byte bagSlot)
@@ -65,7 +65,7 @@ internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null
         }
 
         Volatile.Write(ref _current, new PetView(
-            this.Current.Serial + 1U,
+            this.View.Serial + 1U,
             pkt.Result,
             pkt.Presence,
             pkt.ActiveSlot < slots.Length ? pkt.ActiveSlot : -1,

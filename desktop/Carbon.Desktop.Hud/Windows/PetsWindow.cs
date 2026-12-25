@@ -52,12 +52,12 @@ public sealed class PetsWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        for (int i = 0; i < world.Pets.Slots.Count; i++)
+        for (int i = 0; i < world.Pets.View.Slots.Count; i++)
         {
             targets.Add(PetWindowLayout.Row(width, height, i));
         }
 
-        for (int i = 0; i < 3 && world.Pets.Slots.Count > 0; i++)
+        for (int i = 0; i < 3 && world.Pets.View.Slots.Count > 0; i++)
         {
             targets.Add(PetWindowLayout.Button(width, height, i));
         }

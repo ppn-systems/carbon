@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Networking.Codex;
 /// Client-side S2C Codex state receiver (ADR-079): merges incoming server-pushed
 /// <see cref="CodexStatusSync"/> and <see cref="CodexProgressSync"/> updates.
 /// </summary>
-internal sealed class CodexSession : SessionFeature
+internal sealed class CodexSession : SessionFeature, ICodexSession
 {
     private readonly Lock _gate = new();
 
@@ -27,7 +27,7 @@ internal sealed class CodexSession : SessionFeature
     private CodexView _currentView = CodexView.Empty;
 
     /// <summary>Gets the latest immutable Codex snapshot.</summary>
-    public CodexView CurrentView => Volatile.Read(ref _currentView);
+    public CodexView View => Volatile.Read(ref _currentView);
 
     /// <summary>Forgets the character: the server sends another one's codex on entry.</summary>
     public void Reset()

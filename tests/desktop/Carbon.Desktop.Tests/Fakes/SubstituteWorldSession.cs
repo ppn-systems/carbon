@@ -20,19 +20,13 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the substitute every member except the inventory copy forwards to.</summary>
     public IWorldSession Inner { get; } = Substitute.For<IWorldSession>();
 
-    /// <summary>Gets the festival exchanges asked for: the member has a default body, which a substitute does not record.</summary>
+    /// <summary>Gets the festival exchanges asked for: the substitute serves no season.</summary>
     public global::System.Collections.Generic.List<(ulong Keeper, ushort Item, ushort Quantity)> SeasonExchanges { get; } = [];
 
-    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySeasonExchange(ulong keeperNetworkId, ushort itemId, ushort quantity)
-    {
-        this.SeasonExchanges.Add((keeperNetworkId, itemId, quantity));
-        return true;
-    }
-
-    /// <summary>Gets or sets the season shown: the member has a default body, so the substitute cannot serve it.</summary>
+    /// <summary>Gets or sets the season shown.</summary>
     public global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView Season { get; set; }
 
-    global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Season => this.Season;
+    global::Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Season => new RecordingSeason(this);
 
     /// <summary>Gets or sets the world the hero is in: the member has a default body, so the substitute cannot serve it.</summary>
     public string WorldId { get; set; } = "skyhaven";
@@ -60,6 +54,18 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldBoss => this.Inner.WorldBoss;
 
+    global::Carbon.Desktop.Abstractions.World.Quests.IQuestSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Quests => this.Inner.Quests;
+
+    global::Carbon.Desktop.Abstractions.World.Pets.IPetSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Pets => this.Inner.Pets;
+
+    global::Carbon.Desktop.Abstractions.World.Codex.ICodexSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Codex => this.Inner.Codex;
+
+    global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Bounties => this.Inner.Bounties;
+
+    global::Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Achievements => this.Inner.Achievements;
+
+    global::Carbon.Desktop.Abstractions.World.IDeathSession global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Death => this.Inner.Death;
+
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
         new global::Carbon.Desktop.Networking.Social.SocialSession(global::Carbon.Desktop.Tests.Fakes.Outbox.Offline, static () => { });
@@ -86,7 +92,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the equipped skill slots <c>CopyEquippedSkillSlots</c> serves.</summary>
     public ushort[] EquippedSkills { get; } = new ushort[CharacterProgressionState.MaxEquippedSkillSlots];
 
-
     global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.ProfileStatusOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.CheckProfileStatusAsync(global::System.String host, global::System.UInt16 tcpPort, global::System.String profileName, global::System.Threading.CancellationToken ct) => this.Inner.CheckProfileStatusAsync(host, tcpPort, profileName, ct);
 
     global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.AuthenticationOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.LoginAsync(global::System.String host, global::System.UInt16 tcpPort, global::System.String username, global::System.String password, global::System.Threading.CancellationToken ct) => this.Inner.LoginAsync(host, tcpPort, username, password, ct);
@@ -106,8 +111,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.InitializeAsync(global::System.Threading.CancellationToken ct) => this.Inner.InitializeAsync(ct);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.Session.IConnectionStatus.IsConnected => this.Inner.IsConnected;
-
-
 
     global::Carbon.Desktop.Abstractions.Session.SessionLinkState global::Carbon.Desktop.Abstractions.Session.IConnectionStatus.LinkState => this.Inner.LinkState;
 
@@ -214,18 +217,13 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Single? global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.AuthoritativeTimeHour => this.Inner.AuthoritativeTimeHour;
 
-    global::Carbon.Desktop.Abstractions.World.DeathView? global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalDeath => this.Inner.LocalDeath;
-
     global::Carbon.Desktop.Abstractions.World.WaterView global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.LocalWater => this.Inner.LocalWater;
-
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsRespawnPending => this.Inner.IsRespawnPending;
 
     global::System.Boolean? global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.AuthoritativeIsNight => this.Inner.AuthoritativeIsNight;
 
     global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LockedTargetNetworkId => this.Inner.LockedTargetNetworkId;
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.ForgeFeedbackTimer => this.Inner.ForgeFeedbackTimer;
-
 
     global::Carbon.Contracts.Common.EnhancementOutcome global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastForgeOutcome => this.Inner.LastForgeOutcome;
 
@@ -297,9 +295,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.Auction.IAuctionSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Auction => this.Inner.Auction;
     global::Carbon.Desktop.Abstractions.Mail.IMailSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Mail => this.Inner.Mail;
     global::Carbon.Desktop.Abstractions.World.Storage.IChestSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Storage => this.Inner.Storage;
-    global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession global::Carbon.Desktop.Abstractions.World.IGameplayController.Bounties => this.Inner.Bounties;
-    global::Carbon.Desktop.Abstractions.World.Bounties.BountyBoardView global::Carbon.Desktop.Abstractions.World.Bounties.IWorldBountyView.BountyBoard => this.Inner.BountyBoard;
-    global::Carbon.Desktop.Abstractions.World.Codex.CodexView global::Carbon.Desktop.Abstractions.World.Codex.IWorldCodexView.Codex => this.Inner.Codex;
     global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedMonsterCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Monsters => this.Inner.Monsters;
     global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Duels => this.Inner.Duels;
     global::Carbon.Desktop.Abstractions.World.GuildWars.IGuildWarSession global::Carbon.Desktop.Abstractions.World.IGameplayController.GuildWars => this.Inner.GuildWars;
@@ -354,7 +349,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryUpdateBuildPermission(global::System.String targetCharacterName, global::System.Boolean allow) => this.Inner.TryUpdateBuildPermission(targetCharacterName, allow);
 
-
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryCastSkill(global::System.UInt16 skillId, global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryCastSkill(skillId, aimWorldPosition);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryMoveInventorySlot(global::System.UInt16 fromSlot, global::System.UInt16 toSlot) => this.Inner.TryMoveInventorySlot(fromSlot, toSlot);
@@ -368,7 +362,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySplitInventorySlot(global::System.UInt16 fromSlot, global::System.Int32 quantity) => this.Inner.TrySplitInventorySlot(fromSlot, quantity);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySortInventory() => this.Inner.TrySortInventory();
-
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDestroyInventoryItem(global::System.UInt16 slotIndex, global::System.Int32 quantity) => this.Inner.TryDestroyInventoryItem(slotIndex, quantity);
 
@@ -392,8 +385,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.IsCreativeBuildMode => this.Inner.IsCreativeBuildMode;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRequestRespawn(global::Carbon.Contracts.Entities.RespawnMode mode) => this.Inner.TryRequestRespawn(mode);
-
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryCreativeSpawnItem(global::System.UInt16 itemId, global::System.UInt16 quantity, global::System.UInt16 targetSlot, global::Carbon.Contracts.Items.CreativeInventoryOp operation) => this.Inner.TryCreativeSpawnItem(itemId, quantity, targetSlot, operation);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
@@ -408,7 +399,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
         remove => this.Inner.ServerModAssetsChanged -= value;
     }
 
-
     global::System.Threading.Tasks.ValueTask global::System.IAsyncDisposable.DisposeAsync() => this.Inner.DisposeAsync();
 
     private sealed class RecordingHunt(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession
@@ -418,5 +408,20 @@ internal sealed class SubstituteWorldSession : IWorldSession
         public bool TryDig() => ++owner.Digs > 0;
 
         public bool TryGiveUp() => ++owner.GivenUp > 0;
+    }
+
+    private sealed class RecordingSeason(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession
+    {
+        public global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView View => owner.Season;
+
+        public global::Carbon.Economy.Seasons.FestivalCatalog Festivals => global::Carbon.Economy.Seasons.FestivalCatalog.Embedded;
+
+        public int CopyFireworks(global::System.Span<global::Carbon.Desktop.Abstractions.World.Seasons.FireworkView> destination) => 0;
+
+        public bool TryExchange(ulong keeperNetworkId, ushort itemId, ushort quantity)
+        {
+            owner.SeasonExchanges.Add((keeperNetworkId, itemId, quantity));
+            return true;
+        }
     }
 }

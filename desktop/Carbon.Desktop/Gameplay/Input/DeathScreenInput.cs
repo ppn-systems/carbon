@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>
 /// Input while the death screen is open (ADR-031): Enter or a click on Respawn asks the server to respawn, and every other
-/// gameplay input is swallowed. Neither counts before the screen is awake (<see cref="Hud.Banners.DeathScreenWake"/>). <see cref="Abstractions.World.IGameplayController.TryRequestRespawn"/> sends at most one request until the server answers.
+/// gameplay input is swallowed. Neither counts before the screen is awake (<see cref="Hud.Banners.DeathScreenWake"/>). <see cref="Abstractions.World.IDeathSession.TryRequestRespawn"/> sends at most one request until the server answers.
 /// </summary>
 internal static class DeathScreenInput
 {
@@ -20,7 +20,7 @@ internal static class DeathScreenInput
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(hud);
-        if (session.LocalDeath is not DeathView death)
+        if (session.Death.View is not DeathView death)
         {
             return false;
         }
@@ -39,11 +39,11 @@ internal static class DeathScreenInput
 
         if (clickedReviveHere)
         {
-            _ = session.TryRequestRespawn(RespawnMode.InPlaceWithDiamond);
+            _ = session.Death.TryRequestRespawn(RespawnMode.InPlaceWithDiamond);
         }
         else if (confirmPressed || clickedRespawn)
         {
-            _ = session.TryRequestRespawn(RespawnMode.Sanctuary);
+            _ = session.Death.TryRequestRespawn(RespawnMode.Sanctuary);
         }
 
         return true;

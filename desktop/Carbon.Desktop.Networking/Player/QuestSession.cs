@@ -29,12 +29,17 @@ namespace Carbon.Desktop.Networking.Player;
 /// <param name="catalog">The synced quest chain.</param>
 /// <param name="npcs">The synced NPCs, for the goal of a talk quest.</param>
 /// <param name="feedback">Where a refusal is told.</param>
-internal sealed class QuestSession(PacketOutbox outbox, SyncedQuestCatalog catalog, SyncedNpcCatalog npcs, SessionFeedback feedback) : SessionFeature
+/// <param name="world">The world the player is in.</param>
+/// <param name="avatar">The player.</param>
+internal sealed class QuestSession(
+    PacketOutbox outbox, SyncedQuestCatalog catalog, SyncedNpcCatalog npcs, SessionFeedback feedback, ReplicatedWorld world, LocalAvatar avatar) : SessionFeature, IQuestSession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly SyncedQuestCatalog _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly SyncedNpcCatalog _npcs = npcs ?? throw new ArgumentNullException(nameof(npcs));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+    private readonly ReplicatedWorld _world = world ?? throw new ArgumentNullException(nameof(world));
+    private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
     private readonly QuestGuide _guide = new();
     private Snapshot _quest = new(default);
 
@@ -47,6 +52,18 @@ internal sealed class QuestSession(PacketOutbox outbox, SyncedQuestCatalog catal
     /// <summary>Gets whether talking to <paramref name="archetypeId"/> is the current goal.</summary>
     public bool IsGoalNpc(ushort archetypeId) =>
         this.TryGetTalkGoal(out NpcArchetypeSpec npc) && npc.ArchetypeId == archetypeId;
+
+    /// <inheritdoc/>
+    public bool TryGetMarker(out QuestMarker marker)
+    {
+        if (_world.ChunkWorld is not { } world)
+        {
+            marker = default;
+            return false;
+        }
+
+        return this.TryGetMarker(world.Generator, _avatar.Position / MathF.Max(1f, world.TileSize), out marker);
+    }
 
     /// <summary>Gets where the accepted quest's unfinished goal is in the world of <paramref name="generator"/>.</summary>
     /// <param name="generator">The terrain generator of the world the player is in.</param>

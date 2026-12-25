@@ -578,8 +578,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
                 break;
             case HudModalKind.Festival:
-                _fake.Inner.Season.Returns(new SeasonView(SeasonKind.Christmas, 0L, null));
-                _fake.Inner.Festivals.Returns(FestivalCatalog.Embedded);
+                _fake.Inner.Season.View.Returns(new SeasonView(SeasonKind.Christmas, 0L, null));
+                _fake.Inner.Season.Festivals.Returns(FestivalCatalog.Embedded);
                 _state.OpenFestival(1UL);
                 break;
             case HudModalKind.Auction:

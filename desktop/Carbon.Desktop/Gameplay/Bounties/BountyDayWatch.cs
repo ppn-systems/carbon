@@ -34,7 +34,7 @@ internal sealed class BountyDayWatch(IWorldSession session, Func<double>? delayS
             return;
         }
 
-        if (_day is int last && day > last && (boardOpen || _session.BountyBoard.HasActiveContract))
+        if (_day is int last && day > last && (boardOpen || _session.Bounties.Board.HasActiveContract))
         {
             _askAt = now + _delaySeconds();
         }

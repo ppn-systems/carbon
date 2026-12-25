@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Quests;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
@@ -10,7 +9,6 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Abstractions.World.Parties;
@@ -27,7 +25,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <summary>
 /// Role-segregated gameplay command dispatch port for movement, combat, harvesting, crafting, and construction (ISP).
 /// </summary>
-public interface IGameplayController : IQuestActions
+public interface IGameplayController
 {
     /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
     void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);
@@ -56,9 +54,6 @@ public interface IGameplayController : IQuestActions
     /// <summary>Gets storage chests (ADR-072).</summary>
     IChestSession Storage { get; }
 
-    /// <summary>Gets daily bounty board commands (ADR-077).</summary>
-    IBountySession Bounties { get; }
-
     /// <summary>Gets player-to-player trade (ADR-059).</summary>
     IPlayerTradeSession PlayerTrade { get; }
 
@@ -67,9 +62,6 @@ public interface IGameplayController : IQuestActions
 
     /// <summary>Gets the scheduled guild wars (ADR-097).</summary>
     IGuildWarSession GuildWars { get; }
-
-    /// <summary>Asks to summon, dismiss, feed or release a pet (ADR-104); false when nothing was sent.</summary>
-    bool TrySendPetCommand(PetAction action, byte slot, byte bagSlot) => false;
 
     /// <summary>Gets the party session (ADR-101).</summary>
     IPartySession Parties { get; }
@@ -198,10 +190,6 @@ public interface IGameplayController : IQuestActions
     /// <returns><see langword="false"/> when it could not be sent.</returns>
     bool TrySendTowerCommand(TowerAction action, ulong npcNetworkId, byte floor) => false;
 
-    /// <summary>Asks the festival keeper for <paramref name="quantity"/> of an offer (ADR-109).</summary>
-    /// <returns><see langword="false"/> when it could not be sent.</returns>
-    bool TrySeasonExchange(ulong keeperNetworkId, ushort itemId, ushort quantity = 1) => false;
-
     /// <summary>Sends a party rift command (ADR-106).</summary>
     /// <param name="action">What to do.</param>
     /// <param name="npcNetworkId">The nearby Rift Keeper, for a query or a new offer; otherwise 0.</param>
@@ -225,12 +213,6 @@ public interface IGameplayController : IQuestActions
     /// </summary>
     /// <returns><see langword="true"/> when the request was sent.</returns>
     bool TryToggleRest();
-
-    /// <summary>
-    /// Asks the server to respawn the dead local player (ADR-031) either at the sanctuary or in place for diamonds.
-    /// </summary>
-    /// <returns><see langword="true"/> when a request was sent; <see langword="false"/> when alive or already waiting.</returns>
-    bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary) => false;
 
     /// <summary>
     /// Requests boarding a world portal or Skyhaven airship balloon dock (ADR-050).

@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// <summary>The seasonal event (ADR-109): what the server says runs, its fireworks, and the keeper's exchange.</summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
 /// <param name="items">The synced items, which the festival goods refer to.</param>
-internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog items) : SessionFeature
+internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog items) : SessionFeature, ISeasonSession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));

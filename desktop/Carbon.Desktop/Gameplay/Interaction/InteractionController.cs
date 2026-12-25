@@ -337,7 +337,7 @@ internal sealed class InteractionController(IWorldSession session)
         // A trading blacksmith trades on E (its forge stays on U); a forge artisan who does not trade opens the forge.
         NpcCapabilities caps = _session.GetNpcCapabilities(e.ArchetypeId);
         // A talk goal wins over the NPC's own service; a quest giver has no other.
-        return (caps & NpcCapabilities.Quest) != 0 || _session.IsQuestGoalNpc(e.ArchetypeId) ? (InteractionKind.Quest, TalkRadius)
+        return (caps & NpcCapabilities.Quest) != 0 || _session.Quests.IsGoalNpc(e.ArchetypeId) ? (InteractionKind.Quest, TalkRadius)
             : (caps & NpcCapabilities.Auction) != 0 ? (InteractionKind.Auction, TalkRadius)
             : (caps & NpcCapabilities.Tower) != 0 ? (InteractionKind.Tower, TalkRadius)
             : (caps & NpcCapabilities.Festival) != 0 ? (InteractionKind.Festival, TalkRadius)

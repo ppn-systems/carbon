@@ -97,7 +97,7 @@ public sealed class QuestBookTests : System.IDisposable
             _ = window.HandlePointer(in press);
         }
 
-        controller.DidNotReceiveWithAnyArgs().TrySendQuestCommand(default, default, default);
+        world.Quests.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
         HudFocusTargetsContain(window, world, QuestWindowLayout.Primary(in panel)).Should().BeFalse();
     }
 
@@ -110,7 +110,7 @@ public sealed class QuestBookTests : System.IDisposable
         QuestOffer.CanTurnIn(world, 0UL).Should().BeFalse();
         QuestOffer.BlockedKey(world, 0UL).Should().Be("quest.need_goal");
 
-        world.Quest.Returns(new QuestView(true, index, true, s_quests[index].Count, true));
+        world.Quests.View.Returns(new QuestView(true, index, true, s_quests[index].Count, true));
         QuestOffer.CanTurnIn(world, 0UL).Should().BeTrue();
         QuestOffer.BlockedKey(world, 0UL).Should().BeNull();
     }
@@ -169,8 +169,8 @@ public sealed class QuestBookTests : System.IDisposable
     private static IWorldSession World(int completed, bool accepted = false, long progress = 0L)
     {
         IWorldSession world = Substitute.For<IWorldSession>();
-        world.Quests.Returns(s_quests);
-        world.Quest.Returns(new QuestView(true, completed, accepted, progress, false));
+        world.Quests.Catalog.Returns(s_quests);
+        world.Quests.View.Returns(new QuestView(true, completed, accepted, progress, false));
         return world;
     }
 
