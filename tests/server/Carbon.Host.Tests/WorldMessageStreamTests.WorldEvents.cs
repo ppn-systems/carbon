@@ -53,7 +53,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int x = fromX; x <= toX; x++)
                 {
-                    world.Chunks.SetTileAtWorld(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+                    world.Chunks.LayTile(x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
                 }
             }
         }

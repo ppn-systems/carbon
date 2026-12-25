@@ -15,6 +15,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -30,8 +31,8 @@ public sealed class FishingSessionTests
 
     public FishingSessionTests()
     {
-        _world.SetTileAtWorld(1, 0, new MapTile(BiomeKind.ShallowWater, WaterDepth.ToElevation(0.02f), 0.5f, 0.5f, false, 0));
-        _world.SetTileAtWorld(2, 0, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        _world.LayTile(1, 0, new MapTile(BiomeKind.ShallowWater, WaterDepth.ToElevation(0.02f), 0.5f, 0.5f, false, 0));
+        _world.LayTile(2, 0, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
     }
 
     [Fact]
