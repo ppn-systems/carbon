@@ -5,6 +5,7 @@ using System.Linq;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.ItemCells;
@@ -88,6 +89,40 @@ public sealed class MakingWindowTextTests
 
         font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width
             .Should().BeLessThanOrEqualTo(CraftingModalLayout.GetCountRect(in layout).Width, count);
+    });
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void StationName_OfEveryStation_IsWholeWhereverItStands(string code) => In(code, (font, items) =>
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        float head = CraftingModalLayout.GetRightPaneRect(in layout).Right - UiMetrics.CardInset
+            - CraftingModalLayout.GetOutputIconRect(in layout).Right - UiMetrics.Space2;
+        // The row's note ends where ItemRow cuts it: 14 units from the row's end, inside its 4 unit insets.
+        float note = CraftingModalLayout.GetListBounds(in layout).Width - 14f - 8f - ItemCell.Small - UiMetrics.Space2;
+        float codex = new CodexCompendiumLayout(CodexModalLayout.Compute(1280, 720)).UsesColumn.Width;
+        long fee = items.Rules.Recipes.All.ToArray().Max(recipe => items.TryGetCraftingFee(recipe, out long gold) ? gold : 0L);
+        fee.Should().BeGreaterThan(0);
+        CraftingText text = new();
+
+        foreach (CraftingStation station in Enum.GetValues<CraftingStation>())
+        {
+            string name = GameText.Get(CraftingStationNames.Key(station));
+            string tracked = PinnedTrackerWidget.MetaLine(name, fee);
+            Width(font, tracked, PinnedTrackerWidget.TextScale).Should().BeLessThanOrEqualTo(PinnedTrackerWidget.TextWidth, tracked);
+            Width(font, name, UiMetrics.CaptionScale).Should().BeLessThanOrEqualTo(codex, name);
+            foreach (bool inReach in (bool[])[true, false])
+            {
+                string said = text.Station(station, inReach);
+                Width(font, said, UiMetrics.BodyScale).Should().BeLessThanOrEqualTo(head, said);
+            }
+
+            string needs = GameText.Format("craft.need_station", new TextArg("station", name));
+            Width(font, needs, UiMetrics.CaptionScale).Should().BeLessThanOrEqualTo(note, needs);
+            string blocked = text.Reason(CraftBlock.Station, station);
+            FitsTwoLines(font, blocked, CraftingModalLayout.GetReasonRect(in layout).Width, UiMetrics.BodyScale).Should().BeTrue(blocked);
+        }
     });
 
     private static void In(string code, Action<BitmapFont, SyncedItemCatalog> check)
