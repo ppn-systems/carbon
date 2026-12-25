@@ -2,7 +2,6 @@
 
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
@@ -14,16 +13,12 @@ using Carbon.Contracts.Entities;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Streaming;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Quests;
@@ -38,11 +33,8 @@ internal sealed class QuestService
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly ChunkWorld2D _chunkWorld;
-    private readonly ConstructionService _construction;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly OutboundTickBuffer _outbound;
-    private readonly CharacterProgressionService _progression;
     private readonly WorldTables _tables;
     private readonly CharacterPersistenceService _persistence;
     private readonly QuestRules _quests;
@@ -53,38 +45,33 @@ internal sealed class QuestService
     private readonly PowerAwardService _power;
     private readonly PlayerUpdateReplicator _updates;
     private readonly QuestJournal _journal;
-    private readonly QuestGoals _goals;
+    private readonly QuestAcceptance _acceptance;
+    private readonly QuestStoredBest _storedBest;
 
     public QuestService(
         Lock gate,
         PlayerRegistry players,
         WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
-        ConstructionService construction,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         OutboundTickBuffer outbound,
-        CharacterProgressionService progression,
         WorldTables tables,
         CharacterPersistenceService persistence,
         QuestRules quests,
         QuestJournal journal,
-        QuestGoals goals,
+        QuestAcceptance acceptance,
+        QuestStoredBest storedBest,
         IWorldClock clock,
         BagLocks bags,
         ICharacterChanges characters,
         WorldChatService notices,
         PowerAwardService power,
-        PlayerUpdateReplicator updates,
-        IStoredBests bests)
+        PlayerUpdateReplicator updates)
     {
         _gate = gate;
         _players = players;
         _simulation = simulation;
-        _chunkWorld = chunkWorld;
-        _construction = construction;
         _actorsByNetworkId = actorsByNetworkId;
         _outbound = outbound;
-        _progression = progression;
         _tables = tables;
         _persistence = persistence;
         _quests = quests;
@@ -95,15 +82,9 @@ internal sealed class QuestService
         _power = power;
         _updates = updates;
         _journal = journal;
-        _goals = goals;
-        this.Bests = bests;
+        _acceptance = acceptance;
+        _storedBest = storedBest;
     }
-
-    /// <summary>Gets or sets where a best floor or tier is read.</summary>
-    public IStoredBests Bests { get; set; }
-
-    /// <summary>Gets the last read of a stored tower or rift best.</summary>
-    public Task BestRead { get; private set; } = Task.CompletedTask;
 
     /// <summary>Accepts the current quest; what the player already has counts at once.</summary>
     public OpStatus TryAcceptQuest(ulong connectionId)
@@ -121,7 +102,7 @@ internal sealed class QuestService
                 return verdict == QuestVerdict.ChainOver ? OpStatus.NotFound : OpStatus.Conflict;
             }
 
-            this.AcceptQuestLocked(state);
+            _acceptance.AcceptLocked(state);
             return OpStatus.Ok;
         }
     }
@@ -242,12 +223,12 @@ internal sealed class QuestService
         this.PlaceByIdLocked(state);
         if (state.Quest is { Completed: 0, Accepted: false })
         {
-            this.AcceptQuestLocked(state);
+            _acceptance.AcceptLocked(state);
         }
         else
         {
             _journal.Tell(state);
-            this.ReadStoredBestLocked(state);
+            _storedBest.ReadLocked(state);
         }
     }
 
@@ -260,60 +241,6 @@ internal sealed class QuestService
         }
     }
 
-    // The bests are read from their owners off the tick.
-    private void ReadStoredBestLocked(PlayerState state)
-    {
-        int index = state.Quest.Completed;
-        if (!state.Quest.Accepted || state.IsCreative || QuestChainRules.IsOver(_quests.Catalog, index))
-        {
-            return;
-        }
-
-        QuestDefinition quest = _quests.Catalog[index];
-        if (QuestGoalRules.HasStoredBest(quest.Kind))
-        {
-            Guid characterId = state.SourceCharacter.Id;
-            this.BestRead = Task.Run(() => this.ApplyStoredBestAsync(characterId, quest));
-        }
-    }
-
-    private async Task ApplyStoredBestAsync(Guid characterId, QuestDefinition quest)
-    {
-        int best = await this.Bests.ReadBestAsync(quest.Kind, characterId).ConfigureAwait(false);
-        lock (_gate)
-        {
-            foreach (KeyValuePair<ulong, PlayerState> entry in _players)
-            {
-                PlayerState state = entry.Value;
-                if (state.SourceCharacter.Id == characterId && state.Quest.Accepted && state.Quest.QuestId == quest.Id)
-                {
-                    _goals.AdvanceLocked(state, best);
-                    return;
-                }
-            }
-        }
-    }
-
-    private void AcceptQuestLocked(PlayerState state)
-    {
-        _journal.Write(state, state.Quest.Accept(_quests.Catalog));
-
-        int index = state.Quest.Completed;
-        QuestDefinition quest = _quests.Catalog[index];
-        uint target = _quests.TargetOf(index);
-        if (quest.Kind == QuestGoalKind.Build && this.HasBuiltLocked(state, (StructureKind)target))
-        {
-            _goals.AdvanceLocked(state, quest.Count);
-        }
-        else if (quest.Kind == QuestGoalKind.Reach && this.HasReachedLocked(state, (BiomeKind)target))
-        {
-            _goals.AdvanceLocked(state, quest.Count);
-        }
-
-        _goals.RefreshLocked(state);
-        this.ReadStoredBestLocked(state);
-    }
-
     private bool IsBesideNpcLocked(PlayerState state, ulong npcNetworkId, ushort archetypeId) =>
         _actorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npc) &&
         npc.Kind == EntityKind.Npc && npc.ArchetypeId == archetypeId &&
@@ -322,22 +249,4 @@ internal sealed class QuestService
         Vector2.DistanceSquared(
             _simulation.Entities.GetTransform(state.Entity).Position,
             _simulation.Entities.GetTransform(entity).Position) <= EconomyService.VendorRangeSq;
-
-    // A finished structure of the kind that this character owns, among the chunks in memory.
-    private bool HasBuiltLocked(PlayerState state, StructureKind kind)
-    {
-        ulong owner = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
-        foreach (KeyValuePair<(int X, int Y), StructureTile> placed in _chunkWorld.Buildings.PlacedStructures)
-        {
-            if (placed.Value.Type == kind && _construction.IsOwnedBy(placed.Key.X, placed.Key.Y, owner))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private bool HasReachedLocked(PlayerState state, BiomeKind biome) =>
-        (byte)biome < 32 && ((state.Codex.DiscoveredBiomeMask & (1u << (byte)biome)) != 0U);
 }

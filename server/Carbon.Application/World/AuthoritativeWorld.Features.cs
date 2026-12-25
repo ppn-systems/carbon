@@ -180,6 +180,7 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly QuestService _questService;
     private readonly QuestGoals _questGoals;
+    private readonly QuestStoredBest _questBest;
 
     private readonly WorldChatService _chat;
 
@@ -1152,7 +1153,7 @@ public sealed partial class AuthoritativeWorld :
     public OpStatus TrySkipQuest(ulong connectionId) => _questService.TrySkipQuest(connectionId);
 
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
-    internal Task QuestBestRead => _questService.BestRead;
+    internal Task QuestBestRead => _questBest.LastRead;
 
     /// <summary>Gets the bests this world holds itself.</summary>
     internal IStoredBests OwnBests => _storedBests;
@@ -1160,7 +1161,7 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>Sets where quests read the best floor and tier; a world alone asks itself.</summary>
     internal IStoredBests StoredBests
     {
-        set => _questService.Bests = value;
+        set => _questBest.Source = value;
     }
 
     /// <inheritdoc cref="WorldBountyCoordinator.TryActLocked"/>

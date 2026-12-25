@@ -459,9 +459,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _questGoals = new Quests.QuestGoals(quests, questJournal, _progressionService, _traits.IsRift);
         // What is built above reads it only inside lambdas, so it waits for the goals it reads again.
         _changes = new Persistence.CharacterChanges(_persistence, _codex, _questGoals);
+        _questBest = new Quests.QuestStoredBest(_gate, _players, quests, _questGoals, _storedBests);
+        QuestAcceptance questAcceptance = new(quests, questJournal, _questGoals, new Quests.QuestHeadStart(_chunkWorld, _construction), _questBest);
         _questService = new Quests.QuestService(
-            _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, _tables,
-            _persistence, quests, questJournal, _questGoals, _clock, _bagLocks, _changes, _chat, _power, _updates, _storedBests);
+            _gate, _players, _simulation, _actorsByNetworkId, _outbound, _tables,
+            _persistence, quests, questJournal, questAcceptance, _questBest, _clock, _bagLocks, _changes, _chat, _power, _updates);
 
         _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questGoals);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
