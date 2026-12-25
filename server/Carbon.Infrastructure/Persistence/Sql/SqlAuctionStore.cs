@@ -13,23 +13,15 @@ using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
-using Carbon.Infrastructure.Persistence.Sql;
 
-namespace Carbon.Infrastructure.Persistence;
+namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>
 /// The auction house over plain ADO.NET (ADR-086; tables <c>auction_listings</c> and <c>auction_claims</c>). A listing leaves the active state by one conditional update, always the first write of its
 /// transaction, so of two racing steps exactly one changes the row.
 /// </summary>
-public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
+public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
 {
-    /// <summary>Initializes a new instance of the <see cref="SqlAuctionStore"/> class.</summary>
-    /// <param name="database">The database the store runs on.</param>
-    protected SqlAuctionStore(SqlDatabase database)
-        : base(database)
-    {
-    }
-
     private const string ItemColumns = "item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count, sockets";
 
     private const string ListingColumns =
@@ -81,6 +73,13 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
     private const string CommittedSql =
         "SELECT (SELECT COUNT(*) FROM auction_listings WHERE created_op = @op OR closed_op = @op) + " +
         "(SELECT COUNT(*) FROM auction_claims WHERE claimed_op = @op);";
+
+    /// <summary>Initializes a new instance of the <see cref="SqlAuctionStore"/> class.</summary>
+    /// <param name="database">The database the store runs on.</param>
+    public SqlAuctionStore(SqlDatabase database)
+        : base(database)
+    {
+    }
 
     /// <inheritdoc/>
     public async Task ExpireAsync(long nowUnixMs, CancellationToken ct = default)

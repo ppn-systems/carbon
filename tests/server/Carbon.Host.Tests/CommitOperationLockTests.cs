@@ -78,7 +78,7 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task AuctionStore_CommitAndLookUp_TakeTheOperationLockBeforeAnythingElse()
     {
-        AuctionStore store = new(this);
+        SqlAuctionStore store = new(new LockingDatabase(this));
         Guid operation = Guid.NewGuid();
         AuctionCommit commit = new(
             operation, AuctionRequestKind.Claim, null, new AuctionListingRecord(1L, Guid.NewGuid(), Guid.NewGuid(), "a", default, 0, 0, 1L, 0L),
@@ -142,6 +142,4 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     }
 
     private sealed class VaultStore(CommitOperationLockTests test) : SqlGuildVaultStore(new LockingDatabase(test));
-
-    private sealed class AuctionStore(CommitOperationLockTests test) : SqlAuctionStore(new LockingDatabase(test));
 }
