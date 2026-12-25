@@ -46,10 +46,11 @@ internal static class Startup
     /// empty manifest. Every reload that changes it pushes the new manifest to all signed-in clients. Without
     /// <paramref name="chat"/> the chat handlers are not mapped (ADR-058), and without
     /// <paramref name="social"/> the friend and guild handlers are not mapped (ADR-060). <paramref name="probe"/> is for
-    /// tests: it sees every packet a handler is about to receive.
+    /// tests: it sees every packet a handler is about to receive. <paramref name="loopbackOnly"/> is a singleplayer world:
+    /// only the local machine signs in.
     /// </remarks>
     internal static NetworkApplication Build(
-        HostRuntimeOptions options,
+        ListenerSettings listeners,
         IAuthService authService,
         IAuthoritativeWorld world,
         SessionTransportRegistry transportRegistry,
@@ -66,9 +67,10 @@ internal static class Startup
         Carbon.Abstractions.Mail.IMailService? mail = null,
         IPasswordChangeService? passwords = null,
         IPacketMiddleware<IPacket>? probe = null,
-        ICommandAnswerPort? commandAnswers = null)
+        ICommandAnswerPort? commandAnswers = null,
+        bool loopbackOnly = false)
     {
-        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(listeners);
         ArgumentNullException.ThrowIfNull(authService);
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(transportRegistry);
@@ -92,7 +94,7 @@ internal static class Startup
 
         builder = HostStartupBindings.RegisterHandlers(
             builder,
-            options,
+            loopbackOnly,
             authService,
             world,
             transportRegistry,
@@ -111,7 +113,7 @@ internal static class Startup
             commandAnswers,
             shutdownToken);
         // NALIX044 looks for MapTcp only in the method that calls Build.
-        builder = HostStartupBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), options);
+        builder = HostStartupBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), listeners);
 
         // Pass on the instances Carbon already resolves: registering another one disposes the previous one, which would
         // drop its connections and split buffers across two pools.

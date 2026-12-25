@@ -277,6 +277,19 @@ public sealed partial class OperatorStatusTests
         read.Should().Throw<InvalidOperationException>().WithMessage($"{name}*");
     }
 
+    [Theory]
+    [InlineData("CARBON_LOG_LEVEL")]
+    [InlineData("CARBON_STOP_NOTICE_SECONDS")]
+    [InlineData("CARBON_BACKUP_DIR")]
+    [InlineData("CARBON_BACKUP_INTERVAL_MINUTES")]
+    [InlineData("CARBON_BACKUP_KEEP")]
+    public void Options_ABlankVariable_IsNotSet(string name)
+    {
+        OperationsOptions options = OperationsOptions.FromEnvironment(key => key == name ? "  " : null);
+
+        options.Should().Be(OperationsOptions.FromEnvironment(_ => null));
+    }
+
     [Fact]
     public void Options_TakeTheLongestStopNoticeAndALogLevel()
     {
