@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.AI.Steering;
 using Carbon.AI.Systems;
 using Carbon.Simulation.ECS;
 
@@ -17,13 +18,13 @@ internal sealed class AttackState : IAiState
     private const float DisengageRangeFactor = 1.18f;
 
     private readonly AiTargetSelector _targets;
-    private readonly AiNavigationSteerer _steerer;
+    private readonly AiSight _sight;
     private readonly FleeOnset _flee;
 
-    public AttackState(AiTargetSelector targets, AiNavigationSteerer steerer, FleeOnset flee)
+    public AttackState(AiTargetSelector targets, AiSight sight, FleeOnset flee)
     {
         _targets = targets;
-        _steerer = steerer;
+        _sight = sight;
         _flee = flee;
     }
 
@@ -52,7 +53,7 @@ internal sealed class AttackState : IAiState
         Vector2 targetPosition = context.Entities.GetTransform(brain.TargetEntity).Position;
         float disengageRange = brain.AttackRange * DisengageRangeFactor;
         if (Vector2.DistanceSquared(position, targetPosition) > disengageRange * disengageRange ||
-            !_steerer.HasLineOfSight(context.World, in context.Terrain, position, targetPosition))
+            !_sight.HasLineOfSight(context.World, in context.Terrain, position, targetPosition))
         {
             brain = brain.Chasing(brain.TargetEntity);
         }

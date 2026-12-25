@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.AI.Steering;
 using Carbon.AI.Systems;
 
 namespace Carbon.AI.States;
@@ -15,13 +16,13 @@ internal sealed class PatrolState : IAiState
 
     private readonly Lookout _lookout;
     private readonly AiLocomotion _locomotion;
-    private readonly AiNavigationSteerer _steerer;
+    private readonly PatrolSteering _steering;
 
-    public PatrolState(Lookout lookout, AiLocomotion locomotion, AiNavigationSteerer steerer)
+    public PatrolState(Lookout lookout, AiLocomotion locomotion, PatrolSteering steering)
     {
         _lookout = lookout;
         _locomotion = locomotion;
-        _steerer = steerer;
+        _steering = steering;
     }
 
     public void Step(in AiStepContext context, ref AiBrainComponent brain)
@@ -44,29 +45,20 @@ internal sealed class PatrolState : IAiState
             return;
         }
 
-        Vector2 position = context.Position;
         float speed = brain.MoveSpeed * PaceShare * (AiLocomotion.GroundSpeed(in context) * context.StatusSpeedScale);
 
         // An actor that thinks every few ticks walks on between them: closer than that step counts as arrived, or it
         // would pass the waypoint and turn back for ever.
         float arrivalRadius = context.ElapsedTicks > 1
-            ? MathF.Max(AiNavigationSteerer.PatrolArrivalRadius, speed * context.DeltaTime)
-            : AiNavigationSteerer.PatrolArrivalRadius;
-        if (_steerer.TryGetPatrolDirection(context.World, position, context.EntityRadius, brain.PatrolDestination, arrivalRadius, in context.Terrain, out Vector2 direction))
+            ? MathF.Max(PatrolSteering.ArrivalRadius, speed * context.DeltaTime)
+            : PatrolSteering.ArrivalRadius;
+        if (_steering.TryGetDirection(in context, brain.PatrolDestination, arrivalRadius, out Vector2 direction))
         {
             _locomotion.Walk(in context, direction * speed);
             return;
         }
 
-        Vector2 chosen = _steerer.SelectPatrolWaypoint(
-            context.World,
-            context.Entity,
-            position,
-            context.EntityRadius,
-            brain.HomePosition,
-            brain.PatrolRadius,
-            in context.Terrain,
-            context.TickIndex);
+        Vector2 chosen = _steering.NextWaypoint(in context, brain.HomePosition, brain.PatrolRadius);
         AiLocomotion.Stop(context.World, context.Entity);
         brain = brain with
         {

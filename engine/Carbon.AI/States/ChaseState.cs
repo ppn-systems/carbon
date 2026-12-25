@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.AI.Components;
-using Carbon.AI.Navigation;
+using Carbon.AI.Steering;
 using Carbon.AI.Systems;
 using Carbon.AI.Tactics;
 using Carbon.Simulation.ECS;
@@ -16,14 +16,16 @@ internal sealed class ChaseState : IAiState
     private const int GiveUpStuckTicks = 160;
 
     private readonly AiTargetSelector _targets;
-    private readonly AiNavigationSteerer _steerer;
+    private readonly AiSight _sight;
+    private readonly ChaseSteering _steering;
     private readonly AiLocomotion _locomotion;
     private readonly FleeOnset _flee;
 
-    public ChaseState(AiTargetSelector targets, AiNavigationSteerer steerer, AiLocomotion locomotion, FleeOnset flee)
+    public ChaseState(AiTargetSelector targets, AiSight sight, ChaseSteering steering, AiLocomotion locomotion, FleeOnset flee)
     {
         _targets = targets;
-        _steerer = steerer;
+        _sight = sight;
+        _steering = steering;
         _locomotion = locomotion;
         _flee = flee;
     }
@@ -53,17 +55,13 @@ internal sealed class ChaseState : IAiState
 
         Vector2 targetPosition = entities.GetTransform(brain.TargetEntity).Position;
         float distanceSquared = Vector2.DistanceSquared(targetPosition, position);
-        bool hasClearance = _steerer.HasNavigationClearance(context.World, in context.Terrain, position, targetPosition, context.EntityRadius);
+        bool hasClearance = _sight.HasNavigationClearance(context.World, in context.Terrain, position, targetPosition, context.EntityRadius);
         bool canEngage = hasClearance ||
-            (context.Terrain.IsWaterBound && _steerer.HasLineOfSight(context.World, in context.Terrain, position, targetPosition));
+            (context.Terrain.IsWaterBound && _sight.HasLineOfSight(context.World, in context.Terrain, position, targetPosition));
         if (canEngage && distanceSquared <= brain.AttackRange * brain.AttackRange)
         {
             AiLocomotion.Stop(context.World, context.Entity);
-            if (entities.GetAttachmentStore<PathWaypointBuffer>().TryGet(context.Entity, out PathWaypointBuffer? path))
-            {
-                path.Clear();
-            }
-
+            PathFollower.Drop(in context);
             brain = brain.Striking();
             return;
         }
@@ -89,21 +87,7 @@ internal sealed class ChaseState : IAiState
         }
 
         float ground = AiLocomotion.GroundSpeed(in context);
-        Vector2 toTarget = targetPosition - position;
-        Vector2 direction = _steerer.ComputeChaseDirection(
-            context.World,
-            context.Entity,
-            position,
-            targetPosition,
-            hasClearance,
-            in context.Terrain,
-            context.Entities.GetAttachmentStore<PathWaypointBuffer>(),
-            ref brain,
-            in context.Tactics,
-            toTarget.LengthSquared(),
-            toTarget,
-            context.NeighborScratch,
-            ref context.Budget);
+        Vector2 direction = _steering.Direction(in context, targetPosition, hasClearance, ref brain);
         if (brain.StuckTicks >= UnstuckTicks && direction != Vector2.Zero &&
             AiSteering.TryFindOpenDirection(context.World, position, direction, AiSteering.ProbeDistance, brain.UnstuckStrafeSign, out Vector2 open))
         {

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.AI.Steering;
 using Carbon.AI.Threat;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -15,9 +16,9 @@ namespace Carbon.AI.Systems;
 /// </summary>
 internal sealed class AiTargetSelector
 {
-    private readonly AiNavigationSteerer _steerer;
+    private readonly AiSight _sight;
 
-    public AiTargetSelector(AiNavigationSteerer steerer) => _steerer = steerer;
+    public AiTargetSelector(AiSight sight) => _sight = sight;
 
     /// <summary>Whom an actor with nobody to fight takes on: whom it holds something against, else whoever it sees.</summary>
     public Entity SelectTarget(in AiStepContext context, in AiBrainComponent brain)
@@ -75,7 +76,7 @@ internal sealed class AiTargetSelector
 
             Vector2 candidatePos = world.Entities.GetTransform(candidate).Position;
             float dSq = Vector2.DistanceSquared(origin, candidatePos);
-            if (dSq < bestDistSq && _steerer.HasLineOfSight(world, in terrain, origin, candidatePos))
+            if (dSq < bestDistSq && _sight.HasLineOfSight(world, in terrain, origin, candidatePos))
             {
                 bestDistSq = dSq;
                 best = candidate;

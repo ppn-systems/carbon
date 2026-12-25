@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.AI.Steering;
 using Carbon.AI.Systems;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -12,9 +13,9 @@ namespace Carbon.AI.States;
 /// <summary>How an actor moves its body: how fast the ground lets it, standing still and walking.</summary>
 internal sealed class AiLocomotion
 {
-    private readonly AiNavigationSteerer _steerer;
+    private readonly CliffJump _jump;
 
-    public AiLocomotion(AiNavigationSteerer steerer) => _steerer = steerer;
+    public AiLocomotion(CliffJump jump) => _jump = jump;
 
     /// <summary>Gets what the ground under the actor does to its speed (1 = nothing).</summary>
     public static float GroundSpeed(in AiStepContext context) =>
@@ -25,7 +26,7 @@ internal sealed class AiLocomotion
     /// <summary>Walks at <paramref name="velocity"/>, taking a single cliff that lies ahead in a jump.</summary>
     public void Walk(in AiStepContext context, Vector2 velocity)
     {
-        _steerer.TryJumpAcrossCliff(context.World, context.Entity, context.Position, context.EntityRadius, in context.Terrain, velocity);
+        _jump.TryStart(in context, velocity);
         SetVelocity(context.World, context.Entity, velocity);
     }
 

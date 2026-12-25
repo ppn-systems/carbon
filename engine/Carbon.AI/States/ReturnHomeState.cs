@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.AI.Steering;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Simulation.ECS.Components;
@@ -22,12 +23,16 @@ internal sealed class ReturnHomeState : IAiState
     /// <summary>Share of max health a leashed monster regains per second while walking home.</summary>
     private const float RegenFractionPerSecond = 0.125f;
 
-    private readonly AiNavigationSteerer _steerer;
+    private const uint RepathIntervalTicks = 15;
+
+    private readonly AiSight _sight;
+    private readonly PathFollower _paths;
     private readonly AiLocomotion _locomotion;
 
-    public ReturnHomeState(AiNavigationSteerer steerer, AiLocomotion locomotion)
+    public ReturnHomeState(AiSight sight, PathFollower paths, AiLocomotion locomotion)
     {
-        _steerer = steerer;
+        _sight = sight;
+        _paths = paths;
         _locomotion = locomotion;
     }
 
@@ -53,19 +58,28 @@ internal sealed class ReturnHomeState : IAiState
         }
 
         float ground = AiLocomotion.GroundSpeed(in context) * context.StatusSpeedScale;
-        Vector2 direction = _steerer.ComputeReturnDirection(
-            context.World,
-            context.Entity,
-            context.EntityRadius,
-            position,
-            brain.HomePosition,
-            in context.Terrain,
-            context.Entities.GetAttachmentStore<Carbon.AI.Navigation.PathWaypointBuffer>(),
-            ref brain,
-            distanceSquared,
-            toHome,
-            ref context.Budget);
+        Vector2 direction = this.WayHome(in context, toHome, distanceSquared, ref brain);
         _locomotion.Walk(in context, direction * (brain.MoveSpeed * ground));
+    }
+
+    // Along a path while something stands between, else straight.
+    private Vector2 WayHome(in AiStepContext context, Vector2 toHome, float distanceSquared, ref AiBrainComponent brain)
+    {
+        Vector2 home = brain.HomePosition;
+        if (!_sight.HasNavigationClearance(context.World, in context.Terrain, context.Position, home, context.EntityRadius) &&
+            context.Terrain.EntityGrid is not null)
+        {
+            if (_paths.TryFollow(in context, home, RepathIntervalTicks, ref brain, out Vector2 along))
+            {
+                return along;
+            }
+        }
+        else
+        {
+            PathFollower.Drop(in context);
+        }
+
+        return distanceSquared > 1e-6f ? toHome / MathF.Sqrt(distanceSquared) : Vector2.Zero;
     }
 
     private static void Arrive(in AiStepContext context, Vector2 position, ref AiBrainComponent brain)

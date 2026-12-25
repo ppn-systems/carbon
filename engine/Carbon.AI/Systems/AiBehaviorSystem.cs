@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.States;
+using Carbon.AI.Steering;
 using Carbon.AI.Threat;
 using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
@@ -34,7 +35,6 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     private static readonly AiTacticsComponent s_noTactics = new(PackId: 0);
 
     private readonly ITileWalkabilityGrid? _walkabilityGrid;
-    private readonly AiNavigationSteerer _steerer;
     private readonly AiStateMachine _stateMachine;
     private readonly AiWatchers _watchers = new();
 
@@ -57,23 +57,24 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tileSize);
         _walkabilityGrid = walkabilityGrid;
-        _steerer = new AiNavigationSteerer(tileSize, separationLayerMask);
-        _stateMachine = Compose(_steerer);
+        _stateMachine = Compose(tileSize, separationLayerMask);
     }
 
-    private static AiStateMachine Compose(AiNavigationSteerer steerer)
+    private static AiStateMachine Compose(float tileSize, uint separationLayerMask)
     {
-        AiTargetSelector targets = new(steerer);
-        AiLocomotion locomotion = new(steerer);
+        AiSight sight = new(tileSize);
+        PathFollower paths = new(tileSize);
+        AiLocomotion locomotion = new(new CliffJump(tileSize));
+        AiTargetSelector targets = new(sight);
         Lookout lookout = new(targets, locomotion);
         FleeOnset flee = new();
         return new AiStateMachine(
             new IdleState(lookout),
-            new PatrolState(lookout, locomotion, steerer),
-            new ChaseState(targets, steerer, locomotion, flee),
-            new AttackState(targets, steerer, flee),
+            new PatrolState(lookout, locomotion, new PatrolSteering(sight, tileSize)),
+            new ChaseState(targets, sight, new ChaseSteering(paths, new CrowdSeparation(separationLayerMask)), locomotion, flee),
+            new AttackState(targets, sight, flee),
             new FleeState(locomotion),
-            new ReturnHomeState(steerer, locomotion));
+            new ReturnHomeState(sight, paths, locomotion));
     }
 
     /// <inheritdoc/>
