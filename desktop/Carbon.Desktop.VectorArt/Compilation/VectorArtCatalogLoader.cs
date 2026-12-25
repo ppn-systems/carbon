@@ -80,6 +80,13 @@ internal static class VectorArtCatalogLoader
 
     private static void ApplyCatalog(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
     {
+        ApplyRigs(target, artDirectory, catalog);
+        ApplyItems(target, artDirectory, catalog);
+        ApplyScenery(target, artDirectory, catalog);
+    }
+
+    private static void ApplyRigs(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
+    {
         Dictionary<string, CompiledVectorRig> compiledCache = new(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < catalog.Characters.Count; i++)
@@ -117,7 +124,10 @@ internal static class VectorArtCatalogLoader
                 entry.AccentColor);
             target.SetNpcRig(entry.ArchetypeId, compiled);
         }
+    }
 
+    private static void ApplyItems(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
+    {
         for (int i = 0; i < catalog.Items.Count; i++)
         {
             CvgItemCatalogDto entry = catalog.Items[i];
@@ -130,7 +140,10 @@ internal static class VectorArtCatalogLoader
             CvgUiIconCatalogDto entry = catalog.UiIcons[i];
             target.SetUiIcon(entry.Id, ItemArtCompiler.Compile(Path.Combine(artDirectory, entry.File)));
         }
+    }
 
+    private static void ApplyScenery(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)
+    {
         if (catalog.TreeSapling is { File.Length: > 0 } sapling)
         {
             target.SetTreeSapling(PropArtCompiler.Compile(Path.Combine(artDirectory, sapling.File)));
