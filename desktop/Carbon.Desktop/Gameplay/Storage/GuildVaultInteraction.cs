@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;

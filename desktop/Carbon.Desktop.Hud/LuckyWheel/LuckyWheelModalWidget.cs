@@ -198,10 +198,6 @@ internal sealed class LuckyWheelModalWidget
         this.DrawCard(in f, table, hovered, in anchor);
     }
 
-    /// <summary>Gets the line under the wheel.</summary>
-    internal (string Text, ColorRgba Color) ResolveStatusBanner(IWorldReadModel world, LuckyWheelTable table, bool pending) =>
-        _status.Resolve(world, table, _spin, pending);
-
     private void DrawSkin(
         in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, int hovered, bool pending, bool pointerDown)
     {
@@ -266,7 +262,7 @@ internal sealed class LuckyWheelModalWidget
             LuckyWheelDisc.DrawAmounts(in f, in layout, table, _spin);
         }
 
-        (status, ColorRgba color) = this.ResolveStatusBanner(f.World, table, pending);
+        (status, ColorRgba color) = _status.Resolve(f.World, table, _spin, pending);
         RectangleF statusBox = layout.Status;
         bool cut = status.Length > 0 && TwoLineText.Draw(f.SpriteBatch, f.Font, status, in statusBox, color, centered: true);
 

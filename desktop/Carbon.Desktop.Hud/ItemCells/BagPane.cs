@@ -27,10 +27,6 @@ internal readonly record struct BagPane(Vector2 Origin, ItemCellSize Size)
         }
     }
 
-    public static float WidthOf(ItemCellSize size) => new BagPane(default, size).Card.Width;
-
-    public static float HeightOf(ItemCellSize size) => new BagPane(default, size).Card.Height;
-
     public RectangleF SlotRect(int slot) => this.Grid.SlotRect(slot);
 
     public bool TryHit(Vector2 point, out int slot) => this.Grid.TryHit(point, out slot);

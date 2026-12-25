@@ -12,7 +12,6 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Input;

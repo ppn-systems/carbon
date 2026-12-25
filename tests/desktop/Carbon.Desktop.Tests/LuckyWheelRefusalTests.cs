@@ -66,7 +66,7 @@ public sealed class LuckyWheelRefusalTests : IDisposable
     [Theory]
     [InlineData(LuckyWheelError.InsufficientTickets, "lucky_wheel.err_insufficient_tickets", "cost")]
     [InlineData(LuckyWheelError.InventoryFull, "lucky_wheel.err_inventory_full", "slots")]
-    public async Task ResolveStatusBanner_WhenTheServerRefusesATenSpin_NamesTen(LuckyWheelError error, string key, string argument)
+    public async Task StatusLine_WhenTheServerRefusesATenSpin_NamesTen(LuckyWheelError error, string key, string argument)
     {
         ILocalizer previous = GameText.Current;
         Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
@@ -82,6 +82,8 @@ public sealed class LuckyWheelRefusalTests : IDisposable
                 world.Inventory[0] = new ItemSlot(items.Rules.LuckyWheel.TicketItemId, 10);
                 LuckyWheelModalWidget widget = new();
                 widget.OnOpened(world);
+                LuckyWheelSpin spin = new();
+                spin.Reset(world);
                 RectangleF multi = LuckyWheelLayout.For(1280, 720).SpinMany;
                 widget.TryHandleClick(world, new Vector2(multi.X + 4f, multi.Y + 4f), 1280, 720, out _)
                     .Should().Be(LuckyWheelModalWidget.ActionKind.SpinMulti);
@@ -92,7 +94,11 @@ public sealed class LuckyWheelRefusalTests : IDisposable
                     world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, 1280, 720, null, 0f, 1f);
                 widget.Render(in frame, pointerDown: false);
 
-                widget.ResolveStatusBanner(world, items.Rules.LuckyWheel, pending: false).Text
+                // The same request and answer, read by the status line.
+                spin.ClearForRequest((byte)items.Rules.LuckyWheel.MultiSpinCount);
+                world.Inner.LuckyWheelResultSerial.Returns(2U);
+                spin.Advance(world, items.Rules.LuckyWheel, 0f);
+                new LuckyWheelStatus().Resolve(world, items.Rules.LuckyWheel, spin, pending: false).Text
                     .Should().Be(GameText.Format(key, new TextArg(argument, 10)));
             }
         }

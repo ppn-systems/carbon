@@ -23,16 +23,30 @@ internal sealed class AuctionSalePanel
     private readonly ItemCellState[] _bag = new ItemCellState[PlayerInventoryLayout.BagLimit];
     private AuctionSaleState _state;
 
+    /// <summary>Gets the text key of why the sale cannot be listed, or <see langword="null"/> when it can.</summary>
+    public string? ReasonKey => _state switch
+    {
+        AuctionSaleState.Ready => null,
+        AuctionSaleState.NoItem => "auction.sell.need_item",
+        AuctionSaleState.NoPrice => "auction.sell.need_price",
+        AuctionSaleState.PriceOutOfRange or _ => "auction.error.price_out_of_range",
+    };
+
     public void Read(
-        in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
+        ItemRules rules, Vector2? mouse, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
     {
         ItemSlot chosen = Chosen(view, bag);
         _state = AuctionSale.Check(in chosen, view.Price.Text, contents.Terms);
         BagPane pane = layout.Bag;
         for (int i = 0; i < _bag.Length; i++)
         {
-            bool hover = !bag[i].IsEmpty && f.Mouse is { } at && pane.SlotRect(i).Contains(at);
-            _bag[i] = ItemCellState.Of(f.World.Items.Rules, in bag[i]) with { Chosen = i == view.SellSlot, Hover = hover };
+            bool hover = !bag[i].IsEmpty && mouse is { } at && pane.SlotRect(i).Contains(at);
+            _bag[i] = ItemCellState.Of(rules, in bag[i]) with
+            {
+                Chosen = i == view.SellSlot,
+                Refused = bag[i].IsPerishable,
+                Hover = hover,
+            };
         }
     }
 
@@ -55,7 +69,7 @@ internal sealed class AuctionSalePanel
         }
 
         RectangleF sell = layout.Sell;
-        UiButton.Draw(f.SpriteBatch, f.Skin, in sell, UiButtonKind.Primary, this.SellState(in f, in sell, pointerDown));
+        UiButton.Draw(f.SpriteBatch, f.Skin, in sell, UiButtonKind.Primary, this.SellState(f.Mouse, in sell, pointerDown));
     }
 
     public void DrawIcons(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
@@ -87,29 +101,23 @@ internal sealed class AuctionSalePanel
                 long gold = Amount(view, line);
                 MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, gold, AmountAt(in f, in at, gold), diamond: false);
             }
-            else if (line < 2)
+            else
             {
-                AuctionWords.Right(in f, line == 0 ? view.Labels.FeeRate : view.Labels.TaxRate, at.Right, at, UiPalette.TextMuted);
+                // Before there is an amount, the fee and the tax show their rates and the proceeds a dash.
+                string none = line == 0 ? view.Labels.FeeRate : line == 1 ? view.Labels.TaxRate : "—";
+                AuctionWords.Right(in f, none, at.Right, at, UiPalette.TextMuted);
             }
         }
 
-        if (_state != AuctionSaleState.Ready)
+        if (this.ReasonKey is { } reason)
         {
-            AuctionWords.Left(
-                in f,
-                GameText.Get(_state switch
-                {
-                    AuctionSaleState.NoItem => "auction.sell.need_item",
-                    AuctionSaleState.NoPrice => "auction.sell.need_price",
-                    AuctionSaleState.PriceOutOfRange or AuctionSaleState.Ready or _ => "auction.error.price_out_of_range",
-                }),
-                layout.SaleReason.X, layout.SaleReason, UiPalette.TextWarm);
+            AuctionWords.Left(in f, GameText.Get(reason), layout.SaleReason.X, layout.SaleReason, UiPalette.TextWarm);
         }
 
         RectangleF sell = layout.Sell;
         UiButton.DrawLabel(
             f.SpriteBatch, f.Font, GameText.Get(view.ConfirmSell ? "auction.confirm" : "auction.sell.button"), in sell,
-            this.SellState(in f, in sell, pointerDown));
+            this.SellState(f.Mouse, in sell, pointerDown));
     }
 
     private static long Amount(AuctionViewState view, int line) =>
@@ -118,6 +126,6 @@ internal sealed class AuctionSalePanel
     private static Vector2 AmountAt(in HudWindowFrame f, in RectangleF line, long gold) =>
         new(MathF.Floor(line.Right - MoneyText.Measure(f.Skin, f.Font, gold)), line.Y + (line.Height * 0.5f));
 
-    private UiButtonState SellState(in HudWindowFrame f, in RectangleF sell, bool pointerDown) =>
-        UiButton.Resolve(in sell, f.Mouse, pointerDown, _state == AuctionSaleState.Ready);
+    public UiButtonState SellState(Vector2? mouse, in RectangleF sell, bool pointerDown) =>
+        UiButton.Resolve(in sell, mouse, pointerDown, _state == AuctionSaleState.Ready);
 }

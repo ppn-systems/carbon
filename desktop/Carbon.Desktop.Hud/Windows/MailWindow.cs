@@ -77,7 +77,7 @@ public sealed class MailWindow : HudWindow
                     targets.Add(layout.Reply);
                 }
 
-                targets.Add(layout.Action);
+                targets.Add(MailLetterCard.Action(in layout, opened));
             }
 
             targets.Add(UiPager.PreviousRect(layout.Pager));

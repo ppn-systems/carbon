@@ -41,12 +41,16 @@ internal readonly record struct MailLayout(Vector2 Origin)
 
     public RectangleF Reply => new(this.Detail.Right - UiMetrics.CardInset - 92f, this.Detail.Y + 8f, 92f, 26f);
 
-    /// <summary>Claim, or Delete once nothing is left to claim.</summary>
-    public RectangleF Action => new(
+    public RectangleF Claim => new(
         this.Detail.Right - UiMetrics.CardInset - ActionWidth, this.Detail.Bottom - UiMetrics.CardInset - ButtonHeight,
         ActionWidth, ButtonHeight);
 
-    public RectangleF LetterGold => new(this.Detail.X + UiMetrics.CardInset, this.Action.Y - 28f, 200f, 20f);
+    /// <summary>
+    /// Not where <see cref="Claim"/> is: a second press on Claim, landing after the answer arrived, must not delete the letter.
+    /// </summary>
+    public RectangleF Delete => this.Claim with { X = this.Detail.X + UiMetrics.CardInset };
+
+    public RectangleF LetterGold => new(this.Detail.X + UiMetrics.CardInset, this.Claim.Y - 28f, 200f, 20f);
 
     public CellGrid Attachments => new(
         new Vector2(this.Detail.X + UiMetrics.CardInset, this.LetterGold.Y - UiMetrics.Space2 - ItemCell.Side(ItemCellSize.Medium)),
@@ -112,8 +116,8 @@ internal readonly record struct MailLayout(Vector2 Origin)
         }
 
         index = 0;
-        // Claim and Delete share a place: the controller takes the one the opened letter has.
-        return this.Action.Contains(point) ? MailTarget.Claim
+        return this.Claim.Contains(point) ? MailTarget.Claim
+            : this.Delete.Contains(point) ? MailTarget.Delete
             : this.Reply.Contains(point) ? MailTarget.Reply
             : UiPager.PreviousRect(this.Pager).Contains(point) ? MailTarget.Previous
             : UiPager.NextRect(this.Pager).Contains(point) ? MailTarget.Next

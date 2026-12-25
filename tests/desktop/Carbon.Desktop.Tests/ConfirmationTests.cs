@@ -131,6 +131,25 @@ public sealed class ConfirmationTests : IDisposable
     }
 
     [Fact]
+    public void MailClaim_ASecondPressAfterTheAnswer_DeletesNothing()
+    {
+        MailInteraction mail = new(_session, _hud, time: _clock);
+        _state.Mail = Letter(gold: 50L);
+        _state.MailView.Selected = 3UL;
+        MailLayout layout = MailLayout.For(Width, Height);
+        DesktopInputFrame press = At(layout.Claim);
+
+        mail.HandleWindowInput(press, Width, Height, 0.016f);
+        _state.Mail = Letter(gold: 0L);
+        mail.HandleWindowInput(press, Width, Height, 0.016f);
+
+        _ = _session.Inner.Mail.Received(1).TryClaim(3UL);
+        _ = _session.Inner.Mail.DidNotReceiveWithAnyArgs().TryDelete(default);
+        mail.HandleWindowInput(At(layout.Delete), Width, Height, 0.016f);
+        _ = _session.Inner.Mail.Received(1).TryDelete(3UL);
+    }
+
+    [Fact]
     public void GuildDonation_DoubleClick_DoesNotDonate_AndALevelGainedAsksAgain()
     {
         ISocialSession social = Substitute.For<ISocialSession>();
@@ -190,6 +209,9 @@ public sealed class ConfirmationTests : IDisposable
         basket.PressSell(trader, Trader, 11.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
         basket.PressSell(trader, Trader, 12.0).Should().Be(TradeBasketStep.Sent);
     }
+
+    private static MailContents Letter(long gold) =>
+        new(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", gold, 60, [])], 20L, 30L, 2, 100_000L);
 
     private static GuildVaultContents Vault(long next) =>
         new(2, 27, 10_000L, 10_000L, next, 5, new ItemSlot[54], []);

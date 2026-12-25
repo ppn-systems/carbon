@@ -16,6 +16,21 @@ public static class GuildVaultRules
     /// <summary>Bag or vault slot meaning "anywhere".</summary>
     public const int AnySlot = -1;
 
+    /// <summary>Rooms of the whole vault: six rows.</summary>
+    public const int MaxRooms = 6 * RoomsPerRow;
+
+    private const int RoomsPerRow = PlayerInventoryLayout.HotbarCount;
+
+    /// <summary>Gets the rooms a vault of <paramref name="level"/> owns: two rows at level 1 and one more per level (ADR-085 D1).</summary>
+    /// <param name="level">Guild level, from 1.</param>
+    /// <returns>Rooms, at most <see cref="MaxRooms"/>.</returns>
+    public static int Rooms(int level) => Math.Min(MaxRooms, (level + 1) * RoomsPerRow);
+
+    /// <summary>Gets the level that opens a room.</summary>
+    /// <param name="room">Room index, from 0.</param>
+    /// <returns>The lowest level whose <see cref="Rooms"/> holds it.</returns>
+    public static int OpeningLevel(int room) => Math.Max(1, room / RoomsPerRow);
+
     /// <summary>Gets the level <paramref name="donated"/> gold reaches, never below <paramref name="floorLevel"/>.</summary>
     /// <param name="config">Guild tunables.</param>
     /// <param name="donated">Total gold given.</param>

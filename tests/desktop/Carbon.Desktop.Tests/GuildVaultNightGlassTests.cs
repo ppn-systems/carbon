@@ -59,14 +59,6 @@ public sealed class GuildVaultNightGlassTests
         confirmed.Should().Be(0, "Confirm sends the donation that was asked about, wherever it was pressed");
     }
 
-    [Theory]
-    [InlineData(1, 18, 18, 2)]
-    [InlineData(1, 18, 53, 5)]
-    [InlineData(2, 27, 27, 3)]
-    [InlineData(4, 45, 53, 5)]
-    public void ALockedRoom_TellsTheLevelThatOpensIt(int level, int slots, int room, int expected) =>
-        GuildVaultText.OpeningLevel(new GuildVaultContents((byte)level, (byte)slots, 0L, 0L, 1L, 5, new ItemSlot[54], []), room).Should().Be(expected);
-
     [Fact]
     public void Gold_ReadsAsInEveryOtherWindow() =>
         GuildVaultText.DonateLabel(new GuildVaultContents(1, 18, 15L, 0L, 50_000L, 5, new ItemSlot[54], []), 2, confirming: true)

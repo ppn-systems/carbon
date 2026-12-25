@@ -12,7 +12,6 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Trade;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
@@ -156,17 +155,15 @@ internal sealed class TradeInteraction(
             return;
         }
 
-        // The window is laid out on the UI-scale canvas (docs/art/menu-ui.md rule 21): hit-test and drag there.
-        UiScaleState ui = _hud.UiScale;
-        ui.Resize(width, height);
-        mouse = ui.ToCanvas(mouse);
+        // The window is laid out on the UI-scale canvas: hit-test and drag there.
+        (mouse, int canvasWidth, int canvasHeight) = CanvasPointer.Of(_hud, mouse, width, height);
         // The bars of the two lists keep the pointer while it pages or drags them.
-        if (_hud.TradeWindow.HandleScrollBars(mouse, input.LeftClickPressed, input.LeftMouseDown, ui.CanvasWidth, ui.CanvasHeight))
+        if (_hud.TradeWindow.HandleScrollBars(mouse, input.LeftClickPressed, input.LeftMouseDown, canvasWidth, canvasHeight))
         {
             return;
         }
 
-        TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, _hud.State.TradeBasket, _session, ui.CanvasWidth, ui.CanvasHeight, _hud.State.TradeStockScrollOffset);
+        TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, _hud.State.TradeBasket, _session, canvasWidth, canvasHeight, _hud.State.TradeStockScrollOffset);
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.Repair)
         {
             if (trader.Kind == Contracts.Items.TraderKind.ScrollMerchant)

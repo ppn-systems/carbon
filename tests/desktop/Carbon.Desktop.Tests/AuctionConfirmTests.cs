@@ -13,6 +13,8 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using NSubstitute;
 using FluentAssertions;
@@ -73,6 +75,29 @@ public sealed class AuctionConfirmTests : IDisposable
 
         Assert.Equal(0UL, _state.AuctionView.ConfirmBuy);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
+    }
+
+    [Theory]
+    [InlineData(-1, "40", "auction.sell.need_item")]
+    [InlineData(0, "", "auction.sell.need_price")]
+    [InlineData(0, "999999999", "auction.error.price_out_of_range")]
+    [InlineData(0, "40", null)]
+    public void SaleCard_DisablesTheButtonAndSaysWhy(int slot, string price, string? reason)
+    {
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        bag[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
+        AuctionViewState view = new() { SellSlot = slot };
+        view.Price.SetText(price);
+        AuctionContents contents = new(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
+        AuctionLayout layout = AuctionLayout.For(Width, Height);
+        AuctionSalePanel panel = new();
+
+        panel.Read(new SyncedItemCatalog().Rules, null, in layout, contents, view, bag);
+
+        panel.ReasonKey.Should().Be(reason);
+        RectangleF sell = layout.Sell;
+        panel.SellState(sell.Center, in sell, pointerDown: false)
+            .Should().Be(reason is null ? UiButtonState.Hover : UiButtonState.Disabled);
     }
 
     [Theory]

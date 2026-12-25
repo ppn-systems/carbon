@@ -24,17 +24,17 @@ public sealed class LuckyWheelNightGlassTests
     }
 
     [Fact]
-    public async Task ResolveStatusBanner_Idle_CarriesNoInstructionSentence()
+    public async Task StatusLine_Idle_CarriesNoInstructionSentence()
     {
         SyncedItemCatalog items = new();
         SubstituteWorldSession world = new();
         await using (world.ConfigureAwait(true))
         {
             world.Inner.Items.Returns(items);
-            LuckyWheelModalWidget widget = new();
-            widget.OnOpened(world);
+            LuckyWheelSpin spin = new();
+            spin.Reset(world);
 
-            widget.ResolveStatusBanner(world, items.Rules.LuckyWheel, pending: false).Text.Should().BeEmpty();
+            new LuckyWheelStatus().Resolve(world, items.Rules.LuckyWheel, spin, pending: false).Text.Should().BeEmpty();
         }
     }
 }

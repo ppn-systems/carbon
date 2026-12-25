@@ -6,7 +6,6 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Hud.Storage;
 
@@ -88,13 +87,6 @@ public static class GuildVaultText
         GuildVaultResult.StorageFailed => "guild_vault.error.storage_failed",
         GuildVaultResult.Invalid or GuildVaultResult.Ok or _ => "guild_vault.error.invalid",
     });
-
-    /// <summary>Gets the level that opens room <paramref name="slot"/>: each level opens one more row (ADR-085 D1).</summary>
-    public static int OpeningLevel(GuildVaultContents vault, int slot)
-    {
-        ArgumentNullException.ThrowIfNull(vault);
-        return vault.Level + ((slot - vault.SlotCount) / PlayerInventoryLayout.HotbarCount) + 1;
-    }
 
     private static string Number(long value)
     {

@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Input;
@@ -166,7 +165,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Claim when opened is { HasContents: true }:
                 _ = _session.Mail.TryClaim(opened.Id);
                 break;
-            case MailTarget.Claim when opened is not null:
+            case MailTarget.Delete when opened is { HasContents: false }:
                 _ = _session.Mail.TryDelete(opened.Id);
                 break;
             case MailTarget.Reply when opened is { Sender.Length: > 0 }:
@@ -200,6 +199,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Close:
             case MailTarget.Letter:
             case MailTarget.Claim:
+            case MailTarget.Delete:
             case MailTarget.Recipient:
             case MailTarget.Message:
             case MailTarget.Gold:

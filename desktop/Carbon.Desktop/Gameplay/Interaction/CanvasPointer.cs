@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Ui.Skin;
 
-namespace Carbon.Desktop.Gameplay.Trade;
+namespace Carbon.Desktop.Gameplay.Interaction;
 
 /// <summary>
 /// The pointer on the UI-scale canvas a window is laid out on (docs/art/menu-ui.md rule 21), with that canvas's size:

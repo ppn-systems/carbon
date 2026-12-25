@@ -33,7 +33,7 @@ internal sealed class AuctionModalWidget
         f.World.CopyInventorySlots(_bag);
         ItemSlot chosen = AuctionSalePanel.Chosen(view, _bag);
         view.Labels.Refresh(contents, view, f.World, in chosen, f.Font);
-        _sale.Read(in f, in layout, contents, view, _bag);
+        _sale.Read(f.World.Items.Rules, f.Mouse, in layout, contents, view, _bag);
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         UiWindowFrame.Draw(f.SpriteBatch, f.Skin, layout.Window, UiButton.Resolve(layout.Close, f.Mouse, pointerDown));

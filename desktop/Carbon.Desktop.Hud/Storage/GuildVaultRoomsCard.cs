@@ -9,6 +9,7 @@ using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Economy.Vault;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -77,7 +78,7 @@ internal sealed class GuildVaultRoomsCard
         if (f.Mouse is { } mouse && layout.Rooms.TryHit(mouse, out int room) && room >= vault.SlotCount)
         {
             string opens = _opens.Get(
-                (GuildVaultText.OpeningLevel(vault, room), GameText.Current.Version),
+                (GuildVaultRules.OpeningLevel(room), GameText.Current.Version),
                 static k => GameText.Format("guild_vault.locked", new TextArg("level", k.Level)));
             TextTip.Draw(f.SpriteBatch, f.Skin, f.Font, opens, layout.Rooms.SlotRect(room), f.ViewportWidth, f.ViewportHeight);
         }

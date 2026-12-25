@@ -28,7 +28,12 @@ internal sealed class MailWritePage
         for (int i = 0; i < _bag.Length; i++)
         {
             bool hover = !bag[i].IsEmpty && f.Mouse is { } at && pane.SlotRect(i).Contains(at);
-            _bag[i] = ItemCellState.Of(f.World.Items.Rules, in bag[i]) with { SetAside = view.Attached.Contains(i), Hover = hover };
+            _bag[i] = ItemCellState.Of(f.World.Items.Rules, in bag[i]) with
+            {
+                SetAside = view.Attached.Contains(i),
+                Refused = bag[i].IsPerishable,
+                Hover = hover,
+            };
         }
 
         CellGrid grid = layout.Attached;

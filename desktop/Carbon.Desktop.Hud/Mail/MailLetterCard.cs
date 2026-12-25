@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Hud.Mail;
 
 /// <summary>
 /// The opened letter: who wrote it, its text, the attachments and gold, and one button, ember Claim while there is
-/// something to take and a plain Delete afterwards.
+/// something to take and a plain Delete, in another place, afterwards.
 /// </summary>
 internal sealed class MailLetterCard
 {
@@ -53,7 +53,7 @@ internal sealed class MailLetterCard
             UiButton.Draw(f.SpriteBatch, f.Skin, in reply, UiButtonKind.Secondary, UiButton.Resolve(in reply, f.Mouse, pointerDown));
         }
 
-        RectangleF action = layout.Action;
+        RectangleF action = Action(in layout, opened);
         UiButton.Draw(
             f.SpriteBatch, f.Skin, in action, opened.HasContents ? UiButtonKind.Primary : UiButtonKind.Secondary,
             UiButton.Resolve(in action, f.Mouse, pointerDown));
@@ -91,11 +91,14 @@ internal sealed class MailLetterCard
             UiButton.DrawLabel(f.SpriteBatch, f.Font, GameText.Get("mail.reply"), in reply, UiButton.Resolve(in reply, f.Mouse, pointerDown));
         }
 
-        RectangleF action = layout.Action;
+        RectangleF action = Action(in layout, opened);
         UiButton.DrawLabel(
             f.SpriteBatch, f.Font, GameText.Get(opened.HasContents ? "mail.claim" : "mail.delete"), in action,
             UiButton.Resolve(in action, f.Mouse, pointerDown));
     }
+
+    /// <summary>The one button the opened letter has.</summary>
+    public static RectangleF Action(in MailLayout layout, MailEntry opened) => opened.HasContents ? layout.Claim : layout.Delete;
 
     private static Vector2 GoldAt(in RectangleF line) => new(line.X, line.Y + (line.Height * 0.5f));
 }
