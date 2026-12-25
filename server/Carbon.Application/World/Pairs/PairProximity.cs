@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.PlayerTrade;
+namespace Carbon.Application.World.Pairs;
 
 /// <summary>What a trade and a duel ask of the two alike: where they stand and whether they are fighting.</summary>
 /// <param name="simulation">The simulation (player positions).</param>

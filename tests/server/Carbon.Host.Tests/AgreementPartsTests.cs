@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Application.World.Pairs;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
@@ -87,19 +88,55 @@ public sealed class AgreementPartsTests
     }
 
     [Fact]
-    public void TradeTick_WithATradeOpenARequestWaitingAndLimitsToForget_AllocatesNothing()
+    public void TradeTick_WithATradeOpenAndARequestWaiting_AllocatesNothing()
     {
         AgreementFixture f = new();
+        f.Enter(Dave, "Dave");
         PlayerTradeService trades = f.World.PlayerTrades;
         trades.RequestLocked(Alice, f.NetworkId(Bob)).Should().Be(PlayerTradeResult.None);
         trades.RespondLocked(Bob, f.NetworkId(Alice), accept: true).Should().Be(PlayerTradeResult.None);
-        trades.RequestLocked(Carol, f.NetworkId(Bob)).Should().Be(PlayerTradeResult.Busy);
-        f.World.PlayerTrades.SessionCount.Should().Be(1);
+        trades.RequestLocked(Dave, f.NetworkId(Carol)).Should().Be(PlayerTradeResult.None);
+        f.World.TradeTable.Count.Should().Be(2);
 
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => trades.TickLocked());
 
         window.Bytes.Should().Be(0, window.ToString());
-        trades.SessionCount.Should().Be(1);
+        f.World.TradeTable.Count.Should().Be(2);
+    }
+
+    [Fact]
+    public void RequestLimit_Forget_WhileEntriesExpire_AllocatesNothing()
+    {
+        // One entry runs out at every call, so each measured call removes one.
+        const int Entries = 2_200;
+        RequestLimit limit = new(max: 3, windowTicks: 100);
+        for (int i = 0; i < Entries; i++)
+        {
+            limit.Record(Guid.NewGuid(), (ulong)i);
+        }
+
+        ulong now = 99UL;
+        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => limit.Forget(++now));
+
+        window.Bytes.Should().Be(0, window.ToString());
+        limit.Count.Should().Be(0, "the measured calls are the ones that removed the entries");
+    }
+
+    [Fact]
+    public void DeclineCooldowns_Forget_WhileEntriesExpire_AllocatesNothing()
+    {
+        const int Entries = 2_200;
+        DeclineCooldowns cooldowns = new(ticks: 100);
+        for (int i = 0; i < Entries; i++)
+        {
+            cooldowns.Start(Guid.NewGuid(), s_other, (ulong)i);
+        }
+
+        ulong now = 99UL;
+        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => cooldowns.Forget(++now));
+
+        window.Bytes.Should().Be(0, window.ToString());
+        cooldowns.Count.Should().Be(0, "the measured calls are the ones that removed the entries");
     }
 
     [Fact]

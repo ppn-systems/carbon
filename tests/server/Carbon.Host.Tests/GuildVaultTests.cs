@@ -609,7 +609,7 @@ public sealed class GuildVaultTests
         }
 
         _ = await TickedAsync(f, trade.SubmitTradeRespondAsync(Bob, f.NetworkIds[Ann], accept: true)).ConfigureAwait(true);
-        if (!f.World.DefaultWorld.PlayerTrades.TryGetSession(Ann, out ActivePlayerTrade? session))
+        if (!f.World.DefaultWorld.TradeTable.TryGet(Ann, out ActivePlayerTrade? session))
         {
             return;
         }

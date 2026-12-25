@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Deeds;
 using Carbon.Contracts.Entities;
 
 namespace Carbon.Application.World.Duels;
@@ -10,8 +9,8 @@ namespace Carbon.Application.World.Duels;
 /// <param name="duels">The invitations and running duels.</param>
 /// <param name="hold">What the fighters had.</param>
 /// <param name="announcer">What the players are told.</param>
-/// <param name="onWon">Hears a duel's winner.</param>
-internal sealed class DuelEnding(DuelTable duels, DuelHold hold, DuelAnnouncer announcer, Action<PlayerState> onWon)
+/// <param name="achievements">Counts a duel's winner (ADR-108).</param>
+internal sealed class DuelEnding(DuelTable duels, DuelHold hold, DuelAnnouncer announcer, AchievementRecorder achievements)
 {
     /// <summary>
     /// Ends <paramref name="duel"/>, unless it has ended. <paramref name="winner"/> is the winning side, or -1 when there
@@ -38,7 +37,7 @@ internal sealed class DuelEnding(DuelTable duels, DuelHold hold, DuelAnnouncer a
             announcer.Status(duel, side, mine);
             if (mine == DuelResult.Victory && duel.Fighters[side] is { } victor)
             {
-                onWon(victor.State);
+                achievements.OnAchievementDeedLocked(victor.State, AchievementDeed.DuelWon);
             }
         }
 

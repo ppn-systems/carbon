@@ -4,7 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using Carbon.Abstractions.Chat;
 
-namespace Carbon.Application.World.PlayerTrade;
+namespace Carbon.Application.World.Pairs;
 
 /// <summary>
 /// The invitations of a world on their way into chat: added under the world lock, sent after the tick's dispatch, outside

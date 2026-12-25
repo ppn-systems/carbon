@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Social;
 
-namespace Carbon.Application.World.PlayerTrade;
+namespace Carbon.Application.World.Pairs;
 
 /// <summary>A request that also lands in the invited player's chat as an Accept/Decline line (ADR-058 D9).</summary>
 /// <param name="TargetConnectionId">The invited player's connection.</param>

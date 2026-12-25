@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Carbon.Application.World.PlayerTrade;
+namespace Carbon.Application.World.Pairs;
 
 /// <summary>
 /// How many requests one character may send in a window of ticks. Kept by character, so logging off and back on does not

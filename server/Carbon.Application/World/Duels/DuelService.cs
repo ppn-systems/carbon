@@ -5,8 +5,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
@@ -51,9 +51,6 @@ internal sealed class DuelService : IWorldDuelService
 
     /// <summary>Gets the doors a stopping server closes; while closed, no duel is offered or accepted.</summary>
     public ShutdownDoors Doors { get; init; } = new();
-
-    /// <summary>Gets the number of invitations and running duels.</summary>
-    internal int Count => _duels.Count;
 
     /// <summary>Gets the number of characters whose challenges are still counted against the limit.</summary>
     internal int ChallengerCount => _requests.ChallengerCount;

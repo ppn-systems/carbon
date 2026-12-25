@@ -11,10 +11,10 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
+using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.PlayerTrade;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -141,7 +141,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 f.ClearMonsters(); // one out there would call the duel off by hitting
                 f.Place(ConnB, ActiveDuel.RingTiles + 2f);
                 f.Step((ActiveDuel.ReturnSeconds * TickRate) - 5);
-                f.World.DuelRules.Count.Should().Be(1, "five seconds are given to come back");
+                f.World.DuelTable.Count.Should().Be(1, "five seconds are given to come back");
                 f.Step(10);
                 (resultA, resultB) = (DuelResult.Victory, DuelResult.Defeat);
                 break;
@@ -159,7 +159,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             case Ending.MonsterHit:
                 Vector2 at = f.Position(ConnA);
                 _ = f.World.Projectiles.Spawn(999_999UL, 0UL, fromPlayer: false, at - new Vector2(6f, 0f), new Vector2(90f, 0f), 1, 20f, false, 30U);
-                for (int i = 0; i < 20 && f.World.DuelRules.Count > 0; i++)
+                for (int i = 0; i < 20 && f.World.DuelTable.Count > 0; i++)
                 {
                     f.Step(1);
                 }
@@ -174,7 +174,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 break;
         }
 
-        f.World.DuelRules.Count.Should().Be(0);
+        f.World.DuelTable.Count.Should().Be(0);
         f.Ended(ConnA).Should().Be(resultA);
         if (resultB is { } expected)
         {
@@ -239,7 +239,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         }
 
         f.World.Notices = null;
-        f.World.DuelRules.Count.Should().Be(0, "a refused invitation creates nothing");
+        f.World.DuelTable.Count.Should().Be(0, "a refused invitation creates nothing");
     }
 
     [Fact]
@@ -262,9 +262,9 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
         (await f.CommandAsync(ConnC, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Busy);
         f.Step((ActiveDuel.InviteSeconds * TickRate) - 5);
-        f.World.DuelRules.Count.Should().Be(1);
+        f.World.DuelTable.Count.Should().Be(1);
         f.Step(10);
-        f.World.DuelRules.Count.Should().Be(0);
+        f.World.DuelTable.Count.Should().Be(0);
         f.Ended(ConnB).Should().Be(DuelResult.Expired);
 
         for (int i = 0; i < 2; i++)
@@ -303,7 +303,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         await f.StartFightAsync().ConfigureAwait(true);
         f.SetHealth(ConnB, 0.1f);
         f.ApplyStatus(ConnB, "bleeding", caster: ConnA);
-        for (int i = 0; i < 10 * TickRate && f.World.DuelRules.Count > 0; i++)
+        for (int i = 0; i < 10 * TickRate && f.World.DuelTable.Count > 0; i++)
         {
             f.SetHealth(ConnB, 0.1f); // on the brink whenever the pulse lands, whatever regeneration does
             f.Step(1);
@@ -319,7 +319,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         ref Carbon.Survival.Components.NeedsComponent needs = ref f.World.Simulation.Entities.GetComponent<Carbon.Survival.Components.NeedsComponent>(f.Player(ConnB).Entity);
         needs.Food = 0f;
         needs.StarvationTimer = 1000f;
-        for (int i = 0; i < 30 * TickRate && f.World.DuelRules.Count > 0; i++)
+        for (int i = 0; i < 30 * TickRate && f.World.DuelTable.Count > 0; i++)
         {
             f.Step(1);
         }
@@ -475,7 +475,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         await f.StartFightAsync().ConfigureAwait(true);
         ulong start = f.World.CurrentTick;
 
-        for (int i = 0; i < 90 * TickRate && f.World.DuelRules.Count > 0; i++)
+        for (int i = 0; i < 90 * TickRate && f.World.DuelTable.Count > 0; i++)
         {
             _ = f.World.EnqueueAttackInput(ConnA, 0UL, f.Position(ConnB), 0);
             _ = f.World.EnqueueAttackInput(ConnB, 0UL, f.Position(ConnA), 0);
@@ -763,7 +763,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         public void AttackUntilOver(ulong conn)
         {
             ulong other = conn == ConnA ? ConnB : ConnA;
-            for (int i = 0; i < 90 * TickRate && this.World.DuelRules.Count > 0; i++)
+            for (int i = 0; i < 90 * TickRate && this.World.DuelTable.Count > 0; i++)
             {
                 _ = this.World.EnqueueAttackInput(conn, 0UL, this.Position(other), 0);
                 this.Player(conn).CurrentStamina = this.Player(conn).Stats.MaxStamina;
@@ -771,7 +771,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 this.Step(1);
             }
 
-            this.World.DuelRules.Count.Should().Be(0);
+            this.World.DuelTable.Count.Should().Be(0);
         }
 
         public DuelResult Ended(ulong conn) =>

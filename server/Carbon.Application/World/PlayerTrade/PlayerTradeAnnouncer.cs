@@ -24,7 +24,7 @@ internal sealed class PlayerTradeAnnouncer(PlayerRegistry players, OutboundTickB
     public void Invite(ulong connectionId, PlayerState requester) =>
         outbound.Pending.PlayerTradeInvites.Add(new OutboundPlayerTradeInvite(
             connectionId,
-            new PlayerTradeInviteSnapshot(requester.Session.PlayerNetworkId, requester.Session.CharacterName, PlayerTradeService.RequestTimeoutSeconds)));
+            new PlayerTradeInviteSnapshot(requester.Session.PlayerNetworkId, requester.Session.CharacterName, PlayerTradeTable.RequestTimeoutSeconds)));
 
     /// <summary>Tells one player why there is no trade.</summary>
     public void Refusal(ulong connectionId, PlayerTradeResult result, PlayerState? partner) =>

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using Carbon.Contracts.Social;
 using Carbon.Economy.Trading;
 
 namespace Carbon.Application.World.PlayerTrade;
@@ -14,6 +15,9 @@ namespace Carbon.Application.World.PlayerTrade;
 /// <param name="tickRate">World ticks per second.</param>
 internal sealed class PlayerTradeTable(ushort tickRate)
 {
+    /// <summary>Seconds a request waits for an answer.</summary>
+    public const int RequestTimeoutSeconds = OfferLifetimes.TradeSeconds;
+
     private readonly Dictionary<ulong, ActivePlayerTrade> _byConnection = new(8);
     private readonly Dictionary<ulong, ActivePlayerTrade> _pendingByTarget = new(8);
     private readonly List<ActivePlayerTrade> _trades = new(8);
@@ -49,7 +53,7 @@ internal sealed class PlayerTradeTable(ushort tickRate)
     {
         TradeAgreement agreement = new(
             now,
-            (ulong)PlayerTradeService.RequestTimeoutSeconds * tickRate,
+            (ulong)RequestTimeoutSeconds * tickRate,
             (ulong)MathF.Ceiling(TradeAgreement.ConfirmCountdownSeconds * tickRate));
         ActivePlayerTrade trade = new(++_nextId == 0 ? ++_nextId : _nextId, requester, target, agreement);
         _trades.Add(trade);

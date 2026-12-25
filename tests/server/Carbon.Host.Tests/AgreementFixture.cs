@@ -23,6 +23,7 @@ internal sealed class AgreementFixture
     public const ulong Alice = 701UL;
     public const ulong Bob = 702UL;
     public const ulong Carol = 703UL;
+    public const ulong Dave = 704UL;
     public const ulong Nobody = 999_999_999UL;
     public const int Second = TestWorld.TickRate;
 
@@ -88,7 +89,7 @@ internal sealed class AgreementFixture
         this.World.CurrentTick.Should().Be(tick);
     }
 
-    private void Enter(ulong connection, string name)
+    public void Enter(ulong connection, string name)
     {
         CharacterRecord record = new(
             Guid.NewGuid(),

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
@@ -21,9 +21,6 @@ namespace Carbon.Application.World.PlayerTrade;
 /// </summary>
 internal sealed class PlayerTradeService : IWorldPlayerTradeService
 {
-    /// <summary>Seconds a request waits.</summary>
-    public const int RequestTimeoutSeconds = OfferLifetimes.TradeSeconds;
-
     private readonly WorldCommandQueue _commands = new();
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly Action<ulong, ulong, bool> _answer;
@@ -52,9 +49,6 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _answer = (connectionId, requester, accept) => _ = this.SubmitTradeRespondAsync(connectionId, requester, accept).AsTask();
     }
 
-    /// <summary>Gets the number of running trades and requests.</summary>
-    internal int SessionCount => _trades.Count;
-
     /// <summary>Gets the number of characters whose requests are still counted against the limit.</summary>
     internal int RequesterCount => _requests.RequesterCount;
 
@@ -82,15 +76,6 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
 
     /// <summary>Runs the queued trade requests. Call on the tick, under the world lock.</summary>
     public void DrainLocked() => _commands.Drain(_execute);
-
-    /// <summary>
-    /// Gets whether <paramref name="connectionId"/> is in an open trade, so its bag is frozen: moves, splits, sorts, drops,
-    /// destroys, crafting, forging, repairs, enchants, trader sales and furnace transfers are refused (ADR-059).
-    /// </summary>
-    public bool IsBagFrozen(ulong connectionId) => _trades.IsBagFrozen(connectionId);
-
-    /// <summary>Gets the trade <paramref name="connectionId"/> takes part in, a request sent or waiting included.</summary>
-    public bool TryGetSession(ulong connectionId, [NotNullWhen(true)] out ActivePlayerTrade? trade) => _trades.TryGet(connectionId, out trade);
 
     /// <summary>Cancels the trade of a player leaving the world; nothing has moved yet, so nothing is lost. Call under the world lock.</summary>
     public void RemovePlayerLocked(ulong connectionId)
@@ -146,7 +131,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         ulong invited = target!.Session.ConnectionId;
         ActivePlayerTrade trade = _trades.Request(connectionId, invited, now);
         _invitations.Add(new ChatInvitation(
-            invited, requester.Session.PlayerNetworkId, requester.Session.CharacterName, SystemNoticeKind.TradeInvite, RequestTimeoutSeconds, _answer));
+            invited, requester.Session.PlayerNetworkId, requester.Session.CharacterName, SystemNoticeKind.TradeInvite, PlayerTradeTable.RequestTimeoutSeconds, _answer));
         _announcer.Invite(invited, requester);
         _announcer.Status(trade, 0, PlayerTradeResult.None);
         return PlayerTradeResult.None;

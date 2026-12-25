@@ -13,6 +13,7 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Hosting;
 using Carbon.Simulation.Networking;
 using Carbon.Survival.Events;
@@ -148,9 +149,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly CodexSaver _codexSaver;
 
     private readonly PlayerTradeService _playerTrade;
+    private readonly PlayerTradeTable _tradeTable;
     private readonly ChatInvitations _invitations = new();
 
     private readonly Duels.DuelService _duels;
+    private readonly Duels.DuelTable _duelTable;
 
     private readonly IWorldGenerator _generator;
 
@@ -464,21 +467,22 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _commandExecutor = new WorldCommandExecutor(this);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
+        _achievementRecorder = new Deeds.AchievementRecorder(_traits.IsRift);
         PairProximity proximity = new(_simulation, this.TileSize, this.TickRate);
         PlayerBlocks blocks = new(() => this.Notices as Carbon.Abstractions.Chat.IChatBlockList);
-        PlayerTradeTable trades = new(this.TickRate);
+        PlayerTradeTable trades = _tradeTable = new PlayerTradeTable(this.TickRate);
         TradePairCheck tradePair = new(proximity, _persistence, _players);
         PlayerTradeAnnouncer tradeAnnouncer = new(_players, _outbound, _clock, this.TickRate);
         PlayerTradeSwap swap = new(_tables, _outbound, this.OnPlayerTradedLocked, _logger);
         _playerTrade = new PlayerTradeService(_players, _clock, trades, tradePair, new PlayerTradeRequestRule(trades, blocks, tradePair, this.TickRate),
             new PlayerTradeWindow(trades, _players, _clock, tradePair, swap, tradeAnnouncer), _invitations, tradeAnnouncer);
-        Duels.DuelTable duels = new(this.TickRate);
+        Duels.DuelTable duels = _duelTable = new Duels.DuelTable(this.TickRate);
         Duels.DuelPairCheck duelPair = new(proximity, !_traits.IsTown && !_traits.IsArena,
-            connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), blocks);
+            connectionId => trades.TryGet(connectionId, out _) || _guildVault!.IsBusy(connectionId), blocks);
         Duels.DuelRing ring = new(_simulation, proximity, this.TileSize);
         Duels.DuelHold hold = new(_simulation, _statusEffects, this.OnDuelStartedLocked);
         Duels.DuelAnnouncer duelAnnouncer = new(_players, _outbound, _clock, this.TileSize, this.TickRate);
-        Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, state => this.OnAchievementDeedLocked(state, AchievementDeed.DuelWon));
+        Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, _achievementRecorder);
         _duels = new Duels.DuelService(_players, _clock, duels, new Duels.DuelRequests(duels, duelPair, ring, hold, ending, duelAnnouncer, this.TickRate),
             ending, ring, _invitations, duelAnnouncer)
         {
@@ -645,7 +649,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Doors = _shutdownDoors,
         };
         _warfield = new War.WarfieldService(
-            _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _playerTrade, _guildVault,
+            _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _tradeTable, _guildVault,
             _persistence, _clock, this, _baseDefence, () => this.Notices, _protection)
         {
             Doors = _shutdownDoors,
@@ -655,8 +659,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _creatureCatalog, _monsterIdByArchetype, creatureContent.Pets, _tables, _ids, _entropy, _outbound,
             _time, _traits.IsArena, this.TileSize, this.TickRate, WorldLayers.Monster, DefaultEntityRadius, _clock, _changes, this, _worldBoss, _treasure,
             this, this);
-
-        _achievementRecorder = new Deeds.AchievementRecorder(_traits.IsRift);
 
         QuestRules quests = QuestRules.Compile(
             dependencies.Quests, _creatureCatalog, _tables.ItemRules.ItemCatalog, _npcs);
@@ -693,7 +695,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _oxygen, _needs, _outbound, _actorsByNetworkId, _changes, this, _combat, _bouts, this);
 
         _creative = new Creative.CreativeModeService(
-            _gate, _players, _simulation, _tables, _playerTrade, _outbound, _outboundSink, _statsSnapshots, _codexSender, _progressionService,
+            _gate, _players, _simulation, _tables, _tradeTable, _outbound, _outboundSink, _statsSnapshots, _codexSender, _progressionService,
             DefaultEntityRadius, WorldLayers.Player, _clock, _changes, _achievementRecorder, this, _updates, _area);
         this.ConfigureAccessPolicy(
             dependencies.SingleplayerMode,
@@ -1036,6 +1038,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
     internal PlayerTradeService PlayerTrades => _playerTrade;
+
+    /// <summary>Gets the requests and running trades (test seam).</summary>
+    internal PlayerTradeTable TradeTable => _tradeTable;
+
+    /// <summary>Gets the invitations and running duels (test seam).</summary>
+    internal Duels.DuelTable DuelTable => _duelTable;
 
     /// <summary>Test seam: the wandering trader (ADR-089).</summary>
     internal WanderingTraderService Wanderer => _wanderer;
@@ -2285,7 +2293,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <inheritdoc/>
     public bool IsBagFrozen(ulong connectionId) =>
-        _playerTrade.IsBagFrozen(connectionId) ||
+        _tradeTable.IsBagFrozen(connectionId) ||
         // ADR-097 D5: nothing is used up or changed in a guild war.
         (_players.TryGetByConnection(connectionId, out PlayerState? fighter) && fighter.Bout is War.WarFighter);
 
@@ -2295,7 +2303,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// (ADR-085 D5), so the two sides would not be saved together.
     /// </summary>
     public bool IsBagLocked(ulong connectionId) =>
-        _playerTrade.IsBagFrozen(connectionId) ||
+        _tradeTable.IsBagFrozen(connectionId) ||
         (_players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Bout is not null || _persistence.IsHeld(state.SourceCharacter.Id) ||
             _persistence.IsOwedElsewhere(state.SourceCharacter.Id)));
 

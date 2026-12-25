@@ -4,7 +4,7 @@ using System;
 using Carbon.Abstractions.Chat;
 using Carbon.Application.World.Players;
 
-namespace Carbon.Application.World.PlayerTrade;
+namespace Carbon.Application.World.Pairs;
 
 /// <summary>Whether two players are kept apart by the chat block lists.</summary>
 /// <param name="blocks">The block lists, or <see langword="null"/> in a world without chat. Read on every ask.</param>
