@@ -2,8 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
@@ -26,7 +24,7 @@ public sealed class GridPathfinderTests
         for (int y = sy - 2; y <= sy + 2; y++)
         {
             StructureKind type = y == sy ? StructureKind.WoodDoor : StructureKind.StoneWall;
-            _ = world.Buildings.TryPlaceStructure(sx + 2, y, type, BiomeKind.LushPlains, false, out _);
+            world.Buildings.ForcePlaceStructure(sx + 2, y, type);
         }
 
         GridPathfinder pathfinder = new(maxNodes: 1024);
@@ -38,7 +36,7 @@ public sealed class GridPathfinderTests
         Assert.DoesNotContain((sx + 2, sy), buffer[..closedLen].ToArray());
 
         // Open the door and reuse the same pathfinder instance -> shorter straight path through the door
-        Assert.True(world.Buildings.ToggleDoor(sx + 2, sy, out _));
+        Assert.True(world.Buildings.SetDoorState(sx + 2, sy, DoorState.Open, out _));
         PathSearchStatus openStatus = pathfinder.FindPath(world.NavGrid, (sx, sy), (sx + 4, sy), buffer, out int openLen);
         Assert.Equal(PathSearchStatus.Found, openStatus);
         Assert.Contains((sx + 2, sy), buffer[..openLen].ToArray());
@@ -82,9 +80,7 @@ public sealed class GridPathfinderTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
         (int sx, int sy) = world.SpawnTile;
 
-        Assert.Equal(
-            PlacementValidationOutcome.Success,
-            world.Buildings.TryPlaceStructure(sx + 2, sy, StructureKind.WoodDoor, BiomeKind.LushPlains, false, out _));
+        world.Buildings.ForcePlaceStructure(sx + 2, sy, StructureKind.WoodDoor);
 
         Ray2D ray = new(new Vector2((sx + 0.5f) * 32f, (sy + 0.5f) * 32f), Vector2.UnitX, maxDistance: 128f);
 
@@ -94,7 +90,7 @@ public sealed class GridPathfinderTests
         Assert.Equal(-1f, closedHit.Normal.X, 0.05f);
 
         // Open door lets the ray pass past x = (sx + 2) * 32
-        Assert.True(world.Buildings.ToggleDoor(sx + 2, sy, out _));
+        Assert.True(world.Buildings.SetDoorState(sx + 2, sy, DoorState.Open, out _));
         if (world.Raycast(in ray, out RaycastHit2D openHit))
         {
             Assert.True(openHit.Distance > closedHit.Distance + 1f);
