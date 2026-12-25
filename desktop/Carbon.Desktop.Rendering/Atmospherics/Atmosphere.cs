@@ -93,6 +93,8 @@ internal sealed class Atmosphere
     private readonly PillarLampRenderer _lamps = new();
     private readonly Precipitation _precipitation = new();
     private readonly RainField _rainField = new();
+    private readonly SnowField _snowField = new();
+    private readonly RainSplashes _splashes = new();
 
     // Animation clock: always advances with frame time, so rain falls, shade drifts and fireflies move online too.
     private float _anim;
@@ -581,7 +583,7 @@ internal sealed class Atmosphere
             batch, chunkWorld, tileSize, lights, in frame, MoonPools.Intensity(moon, this.Rain), this.ReduceFlashes, this.ReduceMotion);
         if (rich)
         {
-            RainSplashes.Draw(batch, chunkWorld, in view, this.Rain * (1f - _precipitation.SnowShare), _anim);
+            _splashes.Draw(batch, chunkWorld, in view, this.Rain * (1f - _precipitation.SnowShare), _anim);
         }
 
         _fires.Draw(batch, chunkWorld, lights, in view, in scene);
@@ -660,7 +662,7 @@ internal sealed class Atmosphere
             float snow = _precipitation.SnowShare;
             _rainField.Draw(
                 batch, in view, this.Rain * (1f - snow), _anim, _rich && !this.ReduceMotion, _rich ? RainField.Streaks : RainField.LowStreaks);
-            SnowField.Draw(batch, in view, this.Rain * snow, _anim, this.ReduceMotion, _rich ? SnowField.Flakes : SnowField.LowFlakes);
+            _snowField.Draw(batch, in view, this.Rain * snow, _anim, this.ReduceMotion, _rich ? SnowField.Flakes : SnowField.LowFlakes);
         }
 
         byte flashAlpha = this.FlashOverlayAlpha;

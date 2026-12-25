@@ -140,7 +140,7 @@ internal static class FireWeatherSheet
         }
 
         RectangleF sky = new(172f, top + 62f, 38f, 14f);
-        SnowField.Draw(geom, in sky, 0.08f, 1f, reduceMotion, low ? SnowField.LowFlakes : SnowField.Flakes);
+        new SnowField().Draw(geom, in sky, 0.08f, 1f, reduceMotion, low ? SnowField.LowFlakes : SnowField.Flakes);
         RainField rain = new();
         rain.Advance(1f, 1.6f, reduceMotion);
         RectangleF shower = new(216f, top + 62f, 24f, 14f);

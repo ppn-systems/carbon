@@ -8,8 +8,8 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
-/// The falling rain: streaks fixed to the world, each with a home and its own speed, one art pixel wide and lying along
-/// their own motion, which the wind tilts. Near streaks are brighter and faster than far ones. Allocation-free.
+/// The falling rain: streaks in the world, each with its own place and speed, one art pixel wide and lying along their
+/// own motion, which the wind tilts. Near streaks are brighter and faster than far ones. Allocation-free.
 /// </summary>
 internal sealed class RainField
 {
@@ -32,6 +32,9 @@ internal sealed class RainField
     private static readonly ColorRgba s_near = new(0xC4, 0xDA, 0xF2, 175);
     private static readonly ColorRgba s_far = new(0xC4, 0xDA, 0xF2, 100);
 
+    private readonly (double X, double Y)[] _homes = Scatter();
+    private readonly int[] _turns = new int[Streaks];
+
     // The way a unit of speed has carried a streak since the start; integrated, so a change of wind bends its path.
     private double _driftX;
     private double _driftY;
@@ -52,14 +55,14 @@ internal sealed class RainField
         _driftY += dt * cos;
     }
 
-    /// <summary>Gets the lower end of streak <paramref name="i"/>, its leading one, wrapped into <paramref name="window"/>.</summary>
+    /// <summary>
+    /// Gets the lower end of streak <paramref name="i"/>, its leading one. A streak that has left
+    /// <paramref name="window"/> starts again inside it.
+    /// </summary>
     public Vector2 HeadOf(int i, in RectangleF window)
     {
         float speed = IsNear(i) ? NearStreakFall : FarStreakFall;
-        return ViewWrap.Into(
-            (AmbientAnimator.Hash01(61u, i) * HomeSpread) + (speed * _driftX),
-            (AmbientAnimator.Hash01(62u, i) * HomeSpread) + (speed * _driftY),
-            in window);
+        return ViewWrap.Hold(ref _homes[i], (speed * _driftX, speed * _driftY), ref _turns[i], i, in window);
     }
 
     /// <summary>Draws the rain over a view.</summary>
@@ -108,4 +111,15 @@ internal sealed class RainField
     }
 
     private static bool IsNear(int i) => (i & 1) == 0;
+
+    private static (double X, double Y)[] Scatter()
+    {
+        (double X, double Y)[] homes = new (double, double)[Streaks];
+        for (int i = 0; i < homes.Length; i++)
+        {
+            homes[i] = (AmbientAnimator.Hash01(61u, i) * HomeSpread, AmbientAnimator.Hash01(62u, i) * HomeSpread);
+        }
+
+        return homes;
+    }
 }

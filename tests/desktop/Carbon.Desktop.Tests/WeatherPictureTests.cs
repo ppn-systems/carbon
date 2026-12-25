@@ -126,16 +126,84 @@ public sealed class WeatherPictureTests
     {
         RectangleF window = new(0f, 0f, 800f, 600f);
         RectangleF moved = new(40f, 0f, 800f, 600f);
+        RainSplashes splashes = new();
         for (int i = 0; i < RainSplashes.Places; i++)
         {
-            (Vector2 at, float age) = RainSplashes.PlaceOf(i, 3.2f, in window);
-            (Vector2 other, float otherAge) = RainSplashes.PlaceOf(i, 3.2f, in moved);
+            (Vector2 at, float age) = splashes.PlaceOf(i, 3.2f, in window);
+            (Vector2 other, float otherAge) = splashes.PlaceOf(i, 3.2f, in moved);
             otherAge.Should().Be(age);
             if (at.X >= moved.X)
             {
                 Vector2.Distance(at, other).Should().BeLessThan(0.01f);
             }
         }
+    }
+
+    [Fact]
+    public void Weather_WhileTheZoomChanges_MovesNoDropByMoreThanItsFall()
+    {
+        const float Frame = 1f / 60f;
+        const float RainReach = (620f * Frame) + 0.1f;
+        const float SnowReach = 2f;
+        RainField rain = new();
+        SnowField snow = new();
+        RainSplashes splashes = new();
+        Vector2[] drops = new Vector2[RainField.Streaks];
+        Vector2[] flakes = new Vector2[SnowField.Flakes];
+        (Vector2 At, float Age)[] places = new (Vector2, float)[RainSplashes.Places];
+        RectangleF before = default;
+        int held = 0;
+
+        for (int frame = 0; frame < 240; frame++)
+        {
+            float grown = 40f * MathF.Sin(frame * 0.4f);
+            RectangleF view = new(1000f - grown, 500f - grown, 800f + (2f * grown), 450f + (2f * grown));
+            rain.Advance(Frame, 1.3f, straight: false);
+            for (int i = 0; i < drops.Length; i++)
+            {
+                Vector2 now = rain.HeadOf(i, in view);
+                if (frame > 0 && Inside(drops[i], before) && Inside(drops[i] + (rain.Axis * RainReach), view) && Inside(drops[i], view))
+                {
+                    Vector2.Distance(now, drops[i]).Should().BeLessThanOrEqualTo(RainReach, $"streak {i} in frame {frame}");
+                    held++;
+                }
+
+                drops[i] = now;
+            }
+
+            for (int i = 0; i < flakes.Length; i++)
+            {
+                Vector2 now = snow.PositionOf(i, frame * Frame, straight: false, in view);
+                if (frame > 0 && Inside(flakes[i], Shrunk(before, 10f)) && Inside(flakes[i], Shrunk(view, 10f)))
+                {
+                    Vector2.Distance(now, flakes[i]).Should().BeLessThanOrEqualTo(SnowReach, $"flake {i} in frame {frame}");
+                    held++;
+                }
+
+                flakes[i] = now;
+            }
+
+            for (int i = 0; i < places.Length; i++)
+            {
+                (Vector2 At, float Age) now = splashes.PlaceOf(i, frame * Frame, in view);
+                if (frame > 0 && now.Age > places[i].Age)
+                {
+                    now.At.Should().Be(places[i].At, "a splash holds its place for its turn");
+                    held++;
+                }
+
+                places[i] = now;
+            }
+
+            before = view;
+        }
+
+        held.Should().BeGreaterThan(50_000);
+
+        static bool Inside(Vector2 at, RectangleF box) =>
+            at.X > box.X && at.X < box.X + box.Width && at.Y > box.Y && at.Y < box.Y + box.Height;
+
+        static RectangleF Shrunk(RectangleF box, float by) => new(box.X + by, box.Y + by, box.Width - (2f * by), box.Height - (2f * by));
     }
 
     [Fact]
@@ -157,7 +225,7 @@ public sealed class WeatherPictureTests
         for (float time = 0f; time < 2f; time += 0.05f)
         {
             float now = time;
-            capture.Draw(b => RainSplashes.Draw(b, world, in room, 1f, now)).Should().BeEmpty();
+            capture.Draw(b => new RainSplashes().Draw(b, world, in room, 1f, now)).Should().BeEmpty();
         }
     }
 
@@ -171,8 +239,8 @@ public sealed class WeatherPictureTests
         using GeometryCapture capture = new();
 
         // A ring lives 450 ms and has four runs; a drop on land lives 200 ms and has three cells.
-        IReadOnlyList<VertexColor> onWater = capture.Draw(b => RainSplashes.Draw(b, world, in pond, 1f / RainSplashes.Places, 0.3f));
-        IReadOnlyList<VertexColor> onLand = capture.Draw(b => RainSplashes.Draw(b, World(Vector2.Zero), in land, 1f / RainSplashes.Places, 0.1f));
+        IReadOnlyList<VertexColor> onWater = capture.Draw(b => new RainSplashes().Draw(b, world, in pond, 1f / RainSplashes.Places, 0.3f));
+        IReadOnlyList<VertexColor> onLand = capture.Draw(b => new RainSplashes().Draw(b, World(Vector2.Zero), in land, 1f / RainSplashes.Places, 0.1f));
 
         (onWater.Count % 16).Should().Be(0);
         onWater.Should().NotBeEmpty();
@@ -209,7 +277,7 @@ public sealed class WeatherPictureTests
         RectangleF view = new(0f, 0f, 1200f, 700f);
 
         IReadOnlyList<VertexColor> vertices = capture.Draw(b => rain.Draw(b, in view, 3f, 1f, bands: false, limit));
-        IReadOnlyList<VertexColor> snow = capture.Draw(b => SnowField.Draw(b, in view, 3f, 1f, false, limit));
+        IReadOnlyList<VertexColor> snow = capture.Draw(b => new SnowField().Draw(b, in view, 3f, 1f, false, limit));
 
         vertices.Count.Should().Be(limit * 4);
         snow.Count.Should().Be(limit * 4);
@@ -228,6 +296,8 @@ public sealed class WeatherPictureTests
         Atmosphere atmosphere = At(23f, WeatherKind.Rain, 0.7f);
         StationFires fires = new();
         PillarLampRenderer lamps = new();
+        RainSplashes splashes = new();
+        SnowField snow = new();
         RectangleF view = new(-100f, -100f, 640f, 360f);
         using GeometryCapture capture = new();
         List<PointLight> lights = new(256);
@@ -245,11 +315,11 @@ public sealed class WeatherPictureTests
             batch.Begin();
             atmosphere.DrawCloudShadows(batch, -100f, -100f, 540f, 260f);
             FireScene scene = new(i / 60f, 1.5f, atmosphere.Rain, true, false, false, true);
-            RainSplashes.Draw(batch, world, in view, atmosphere.Rain, i / 60f);
+            splashes.Draw(batch, world, in view, atmosphere.Rain, i / 60f);
             fires.Draw(batch, world, lights, in view, in scene);
             lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, atmosphere.Gloom);
             atmosphere.DrawOverlay(batch, -100f, -100f, 540f, 260f, Vector2.Zero);
-            SnowField.Draw(batch, in view, atmosphere.Rain, i / 60f, false, SnowField.Flakes);
+            snow.Draw(batch, in view, atmosphere.Rain, i / 60f, false, SnowField.Flakes);
             batch.End();
         }
 

@@ -11,9 +11,9 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
 /// Where the drops land: three cells that jump off the ground, or a broken ring that widens on water. A roof catches the
-/// rain, and each place is a hash of its index and its turn, so nothing is stored. Allocation-free.
+/// rain. A place is chosen in the view when its turn starts and holds there for the turn. Allocation-free.
 /// </summary>
-internal static class RainSplashes
+internal sealed class RainSplashes
 {
     /// <summary>The places of a full downpour.</summary>
     public const int Places = 60;
@@ -24,19 +24,29 @@ internal static class RainSplashes
     /// <summary>How long a splash on land lasts.</summary>
     public const float LandSeconds = 0.2f;
 
-    private const double HomeSpread = 4096d;
-
     private static readonly ColorRgba s_land = new(0xD6, 0xE8, 0xF8, 230);
     private static readonly ColorRgba s_ring = new(0xB4, 0xD0, 0xEA, 220);
 
+    private readonly Vector2[] _places = new Vector2[Places];
+
+    // The turn each place was chosen for; no turn is negative, so zero marks a place never chosen.
+    private readonly int[] _chosen = new int[Places];
+
     /// <summary>Gets where place <paramref name="i"/> is now and how old its drop is, in seconds.</summary>
-    public static (Vector2 At, float Age) PlaceOf(int i, float time, in RectangleF window)
+    public (Vector2 At, float Age) PlaceOf(int i, float time, in RectangleF window)
     {
         float turns = (time / TurnSeconds) + AmbientAnimator.Hash01(81u, i);
         int turn = (int)turns;
-        uint seed = 83u + ((uint)turn * 2654435761u);
-        Vector2 at = ViewWrap.Into(AmbientAnimator.Hash01(seed, i) * HomeSpread, AmbientAnimator.Hash01(seed, i + Places) * HomeSpread, in window);
-        return (at, (turns - turn) * TurnSeconds);
+        if (_chosen[i] != turn + 1)
+        {
+            uint seed = 83u + ((uint)turn * 2654435761u);
+            _chosen[i] = turn + 1;
+            _places[i] = new Vector2(
+                window.X + (AmbientAnimator.Hash01(seed, i) * window.Width),
+                window.Y + (AmbientAnimator.Hash01(seed, i + Places) * window.Height));
+        }
+
+        return (_places[i], (turns - turn) * TurnSeconds);
     }
 
     /// <summary>Draws the splashes in a view.</summary>
@@ -45,7 +55,7 @@ internal static class RainSplashes
     /// <param name="view">The view in world units.</param>
     /// <param name="amount">How hard it rains, 0..1.</param>
     /// <param name="time">Animation time in seconds.</param>
-    public static void Draw(GeometryBatch batch, ChunkWorld2D chunkWorld, in RectangleF view, float amount, float time)
+    public void Draw(GeometryBatch batch, ChunkWorld2D chunkWorld, in RectangleF view, float amount, float time)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(chunkWorld);
@@ -54,7 +64,7 @@ internal static class RainSplashes
         float tileSize = chunkWorld.TileSize;
         for (int i = 0; i < count; i++)
         {
-            (Vector2 at, float age) = PlaceOf(i, time, in view);
+            (Vector2 at, float age) = this.PlaceOf(i, time, in view);
             int tx = (int)MathF.Floor(at.X / tileSize);
             int ty = (int)MathF.Floor(at.Y / tileSize);
             if (chunkWorld.Buildings.IsRoofedAt(tx, ty))
