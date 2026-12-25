@@ -25,6 +25,11 @@ public sealed class FarLandsTests
 
     private const int FewestSpecies = 3;
 
+    // Deep water is not for newcomers (issue #564): the lowest species of these two tiers live there from these levels on.
+    private const int DeepWaterFirstLevel = 10;
+
+    private const int AbyssFirstLevel = 25;
+
     private static readonly MonsterCatalog s_catalog = CreatureTestData.LoadCatalog();
 
     private static readonly SpawningConfig s_config = CreatureTestData.LoadSpawning();
@@ -68,6 +73,18 @@ public sealed class FarLandsTests
             ];
             few.Should().BeEmpty($"{table.Biome} has to offer {FewestSpecies} species from level {FewSpeciesLevel} on");
         }
+    }
+
+    [Theory]
+    [InlineData(MonsterDefinition.OpenEndedLevel - 1, false)]
+    [InlineData(MonsterDefinition.OpenEndedLevel, true)]
+    public void IsSpawnableAt_FarAboveTheMaximum_HoldsOnlyForASpeciesWithoutACap(int maxLevel, bool goesOn)
+    {
+        MonsterDefinition def = new() { MaxLevel = maxLevel };
+
+        def.HasLevelCap.Should().Be(!goesOn);
+        def.IsSpawnableAt(s_config.Level.MaxLevel).Should().Be(goesOn);
+        def.ReachesLevel(maxLevel).Should().BeTrue();
     }
 
     [Fact]
@@ -124,11 +141,10 @@ public sealed class FarLandsTests
         run.CountWithin(hero, run.Config.SpawnRadius).Should().BePositive($"LushPlains is alive at level {level}");
     }
 
-    // Deep water is not for newcomers: its lowest species live there from a later level on (issue #564).
     private static int LowestLevel(string table) => table switch
     {
-        nameof(WaterDepthTier.Deep) => 10,
-        nameof(WaterDepthTier.Abyss) => 25,
+        nameof(WaterDepthTier.Deep) => DeepWaterFirstLevel,
+        nameof(WaterDepthTier.Abyss) => AbyssFirstLevel,
         _ => 1,
     };
 

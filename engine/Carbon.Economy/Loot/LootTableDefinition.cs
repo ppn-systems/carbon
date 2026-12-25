@@ -30,7 +30,10 @@ public sealed record LootTableDefinition
     /// <summary>Gets the lowest level this source is designed to spawn at (balance tests sample this range).</summary>
     public int MinLevel { get; set; } = 1;
 
-    /// <summary>Gets the highest level this source is designed to spawn at.</summary>
+    /// <summary>
+    /// Gets the last level for which the income estimate (<see cref="GameEconomy.EstimateBandKillGoldPerHour"/>) counts
+    /// this table. It is not where the drop ends: a monster above it still rolls the table.
+    /// </summary>
     public int MaxLevel { get; set; } = 1;
 
     /// <summary>Gets the gold base multiplied by the level curve (<c>0</c> for no gold).</summary>
