@@ -179,7 +179,7 @@ internal sealed class PetWindowWidget
 
         if (any)
         {
-            DrawPortrait(geometry, art, chosen.Species, new Vector2(detail.X + 44f, detail.Y + 46f), 62f, animTime);
+            DrawPortrait(geometry, art, chosen.Species, new Vector2(detail.X + 50f, detail.Y + 46f), 80f, animTime);
         }
 
         geometry.End();
@@ -255,7 +255,8 @@ internal sealed class PetWindowWidget
 
             PetSlotView pet = pets.Slots[i];
             Text(spriteBatch, font, PetText.Name(world, pet.Species), row.X + 56f, row.Y + 8f, row.Width - 108f, UiPalette.TextPrimary);
-            Text(spriteBatch, font, _rowLevels[i], row.Right - 48f, row.Y + 8f, 44f, UiPalette.TextWarm);
+            float levelWidth = font.MeasureString(_rowLevels[i], TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
+            Text(spriteBatch, font, _rowLevels[i], MathF.Round(row.Right - 10f - levelWidth), row.Y + 8f, 44f, UiPalette.TextWarm);
             string tag = pet.KnockedOutUntil is not null
                 ? GameText.Get("pets.state.knocked_out")
                 : i == pets.ActiveSlot ? GameText.Get("pets.state.chosen") : PetText.Trait(pet.Trait);
@@ -275,7 +276,7 @@ internal sealed class PetWindowWidget
         Vector2? mouse,
         bool pointerDown)
     {
-        float x = detail.X + 88f;
+        float x = detail.X + 100f;
         float width = detail.Right - x - 10f;
         Text(spriteBatch, font, PetText.Name(world, pet.Species), x, detail.Y + 12f, width, UiPalette.TextPrimary, UiMetrics.BodyScale);
         Text(spriteBatch, font, _level, x, detail.Y + 34f, width, UiPalette.TextWarm);
