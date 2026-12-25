@@ -144,7 +144,7 @@ internal static class PropFallFilmstrip
                 landed = true;
                 Vector2 ground = prop.WorldPosition + new Vector2(0f, radius * 0.5f);
                 Vector2 crown = ground + new Vector2(34f * (fall == PropFallKind.YoungTree ? 0.6f : 1f), 0f);
-                debris.SpawnCells((ground + crown) * 0.5f, 12, new ColorRgba(200, 184, 148, 255), new ColorRgba(143, 127, 98, 255), 0f, 3u);
+                debris.SpawnDust((ground + crown) * 0.5f, 12, 0f, 3u);
                 debris.SpawnCells(crown, 10, colors.Of(kind, 0), colors.Of(kind, 1), 0f, 4u);
             }
 

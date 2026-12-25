@@ -11,7 +11,6 @@ using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
@@ -48,8 +47,6 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     // Tree falls share the loot tracker's notes with monster deaths; the high bit keeps their ids apart.
     private static readonly ulong s_felled = 1UL << 63;
 
-    private static readonly ColorRgba s_dust = new(200, 184, 148, 255);
-    private static readonly ColorRgba s_dustShade = new(143, 127, 98, 255);
 
     private readonly PropChipColors _colors = new(art);
     private readonly FallingProps _falls = new();
@@ -310,7 +307,7 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
         }
 
         uint seed = unchecked((uint)((fallen.TileX * 73856093) ^ fallen.TileY));
-        feedback.Debris.SpawnCells((foot + crown) * 0.5f, 12, s_dust, s_dustShade, 0f, seed);
+        feedback.Debris.SpawnDust((foot + crown) * 0.5f, 12, 0f, seed);
         feedback.Debris.SpawnCells(crown, 10, _colors.Of(fallen.Prop.Type, 0), _colors.Of(fallen.Prop.Type, 1), 0f, seed + 1U);
         if (_feel.ScreenShake && Vector2.DistanceSquared(terrain.LocalPlayerInterpolatedPosition, foot) <= ThudTraumaUnits * ThudTraumaUnits)
         {

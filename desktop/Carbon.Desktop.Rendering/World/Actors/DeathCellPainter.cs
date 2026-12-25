@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Graphics.Batching.Common;
@@ -25,8 +26,6 @@ internal sealed class DeathCellPainter
     private const float DustSeconds = 0.4f;
 
     private static readonly ColorRgba s_ink = new(20, 24, 36, 255);
-    private static readonly ColorRgba s_dustLight = new(200, 184, 148, 255);
-    private static readonly ColorRgba s_dustShade = new(143, 127, 98, 255);
     private static readonly ColorRgba s_spray = new(191, 212, 230, 255);
 
     private const int BodyCells = 10;
@@ -122,7 +121,7 @@ internal sealed class DeathCellPainter
             float side = (i & 1) == 0 ? -1f : 1f;
             float distance = reach * (0.55f + (Noise(seed, i, 0) * 0.45f)) * (0.45f + (0.75f * out01));
             Vector2 at = foot + new Vector2(side * distance, ((Noise(seed, i, 1) - 0.5f) * 10f) - (7f * out01 * Noise(seed, i, 2)));
-            ColorRgba colour = water ? s_spray : (i % 3 == 0 ? s_dustShade : s_dustLight);
+            ColorRgba colour = water ? s_spray : (i % 3 == 0 ? JumpDustVfx.DustShade : JumpDustVfx.DustLight);
             this.Cell(batch, at, colour, k < 0.55f ? (byte)255 : (byte)140, pixel);
         }
     }

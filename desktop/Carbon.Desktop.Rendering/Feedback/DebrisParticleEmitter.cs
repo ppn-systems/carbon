@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -26,8 +27,6 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
 
     private static readonly ColorRgba s_spark = new(254, 240, 138, 255);
     private static readonly ColorRgba s_ink = new(20, 24, 36, 255);
-    private static readonly ColorRgba s_dust = new(200, 184, 148, 255);
-    private static readonly ColorRgba s_dustShade = new(143, 127, 98, 255);
 
     private readonly DebrisParticle[] _particles = new DebrisParticle[MaxDebrisParticles];
     private int _nextParticleCursor;
@@ -199,8 +198,12 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
             });
         }
 
-        this.SpawnCells(foot, 8, s_dust, s_dustShade, delay, seed);
+        this.SpawnDust(foot, 8, delay, seed);
     }
+
+    /// <summary>Throws <paramref name="count"/> cells of the dust of the ground.</summary>
+    public void SpawnDust(Vector2 foot, int count, float delay, uint seed) =>
+        this.SpawnCells(foot, count, JumpDustVfx.DustLight, JumpDustVfx.DustShade, delay, seed);
 
     /// <summary>Throws <paramref name="count"/> small cells of two colours up from a point, to fall and lie by it.</summary>
     public void SpawnCells(Vector2 foot, int count, ColorRgba light, ColorRgba shade, float delay, uint seed, float height = 0f)
