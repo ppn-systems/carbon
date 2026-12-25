@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Data;
@@ -12,7 +14,9 @@ namespace Carbon.Application.World.Defence;
 /// The raid marks of guard post tiles by owner (ADR-096 D7, D8): the only writer of the marks of the chunk deltas, which
 /// it mirrors so that no lookup scans them. Call under the world lock.
 /// </summary>
-internal sealed class RaidMarks(ChunkWorld2D chunkWorld, WorldPersistenceFlusher flusher, DefenceGrounds grounds, DefenceRules rules)
+internal sealed class RaidMarks(
+    ChunkWorld2D chunkWorld, WorldPersistenceFlusher flusher, DefenceGrounds grounds, DefenceRules rules, IWorldClock clock,
+    ushort tickRate)
 {
     private readonly Dictionary<(int X, int Y, ulong OwnerId), DefenceMark> _marks = new();
 
@@ -30,20 +34,31 @@ internal sealed class RaidMarks(ChunkWorld2D chunkWorld, WorldPersistenceFlusher
     /// <summary>Gets the mark of an owner on a tile that has one.</summary>
     public DefenceMark Of(int tileX, int tileY, ulong ownerId) => _marks[(tileX, tileY, ownerId)];
 
-    /// <summary>Finds a plot overlapping this post that still rests from a raid on a linked owner.</summary>
-    public bool TryFindCooling(int postX, int postY, ulong ownerId, ulong tick, out ulong untilTick)
+    /// <summary>Lets the plot of a battle that is over rest for the cooldown.</summary>
+    public void Rest(DefenceBattle battle) =>
+        this.Set(
+            battle.PostX,
+            battle.PostY,
+            DefenceMark.Cooling(battle.OwnerId, battle.CharacterId, clock.CurrentTick + ((ulong)rules.CooldownSeconds * tickRate)));
+
+    /// <summary>
+    /// Finds a plot overlapping this post that still rests from a raid on a linked owner, and the whole seconds it still
+    /// will.
+    /// </summary>
+    public bool IsResting(int postX, int postY, ulong ownerId, out ushort seconds)
     {
+        ulong tick = clock.CurrentTick;
         foreach (KeyValuePair<(int X, int Y, ulong OwnerId), DefenceMark> mark in _marks)
         {
             if (mark.Value.IsCoolingAt(tick) && grounds.AreLinked(mark.Key.OwnerId, ownerId) &&
                 DefencePlots.Overlap(rules, postX, postY, mark.Key.X, mark.Key.Y))
             {
-                untilTick = mark.Value.CooldownUntilTick;
+                seconds = (ushort)Math.Min((mark.Value.CooldownUntilTick - tick) / tickRate, ushort.MaxValue);
                 return true;
             }
         }
 
-        untilTick = 0UL;
+        seconds = 0;
         return false;
     }
 }

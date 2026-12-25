@@ -772,7 +772,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         DefenceRules raidRules = _construction.Catalog.Rules.Defence;
         Defence.RaidDefenders raidDefenders = new(_players, _simulation, _defence, _construction.Permissions, raidRules, this.TileSize);
         Defence.GuardPosts posts = new(_chunkWorld);
-        Defence.RaidMarks raidMarks = new(_chunkWorld, _flusher, _defence, raidRules);
+        Defence.RaidMarks raidMarks = new(_chunkWorld, _flusher, _defence, raidRules, _clock, this.TickRate);
         Defence.OwedHorns owedHorns = new(raidMarks, _players, _bagLocks, _changes, _outbound, _tables);
         Defence.RaidStatus raidStatus = new(_outbound, _players, raidDefenders, posts);
         Defence.RaidWaves raidWaves = new(_simulation, _chunkWorld, _creatures, _creatureCatalog, _entropy, _clock, this.TileSize);
@@ -780,8 +780,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Defence.RaidSiege raidSiege = new(_simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, this.TileSize);
         Defence.RaidRuins raidRuins = new(_defence, _construction, _furnaceRebuild, _fields?.Built);
         Defence.RaidReward raidReward = new(_players, raidDefenders, _playerDeeds, _commerce, this.TileSize);
+        Defence.RaidEnd raidEnd = new(_raidMonsters, _defence, raidRuins, raidMarks, raidStatus, raidReward);
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, raidDefenders, posts, raidReward, raidRuins, raidSiege, _raidMonsters, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _construction, _defence, _progressionService, this.WorldKind,
+            _players, _simulation, raidDefenders, posts, raidEnd, raidRuins, raidSiege, _raidMonsters, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _construction, _defence, _progressionService, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, _clock, _changes, _bagLocks)
         {
             Doors = _shutdownDoors,

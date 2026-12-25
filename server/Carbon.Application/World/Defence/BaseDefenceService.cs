@@ -33,7 +33,7 @@ internal sealed class BaseDefenceService
     private readonly WorldSimulation _simulation;
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
-    private readonly RaidReward _reward;
+    private readonly RaidEnd _end;
     private readonly RaidRuins _ruins;
     private readonly RaidSiege _siege;
     private readonly RaidMonsters _monsters;
@@ -58,7 +58,7 @@ internal sealed class BaseDefenceService
         WorldSimulation simulation,
         RaidDefenders defenders,
         GuardPosts posts,
-        RaidReward reward,
+        RaidEnd end,
         RaidRuins ruins,
         RaidSiege siege,
         RaidMonsters monsters,
@@ -82,7 +82,7 @@ internal sealed class BaseDefenceService
         _simulation = simulation;
         _defenders = defenders;
         _posts = posts;
-        _reward = reward;
+        _end = end;
         _ruins = ruins;
         _siege = siege;
         _monsters = monsters;
@@ -164,10 +164,9 @@ internal sealed class BaseDefenceService
             }
         }
 
-        if (_marks.TryFindCooling(postX, postY, ownerId, _clock.CurrentTick, out ulong restsUntil))
+        if (_marks.IsResting(postX, postY, ownerId, out ushort rests))
         {
-            ulong seconds = (restsUntil - _clock.CurrentTick) / _tickRate;
-            return _status.Refuse(connectionId, DefencePhase.Cooldown, postX, postY, (ushort)Math.Min(seconds, ushort.MaxValue));
+            return _status.Refuse(connectionId, DefencePhase.Cooldown, postX, postY, rests);
         }
 
         if (_defence.Battles.Count >= this.DefenceRules.MaxBattles)
@@ -217,13 +216,13 @@ internal sealed class BaseDefenceService
             switch (verdict)
             {
                 case RaidVerdict.PostFallen:
-                    this.EndDefenceLocked(battle, DefencePhase.PostFallen);
+                    _end.Close(battle, DefencePhase.PostFallen);
                     continue;
                 case RaidVerdict.Abandoned:
-                    this.EndDefenceLocked(battle, DefencePhase.Abandoned);
+                    _end.Close(battle, DefencePhase.Abandoned);
                     continue;
                 case RaidVerdict.Won:
-                    this.EndDefenceLocked(battle, DefencePhase.Won);
+                    _end.Close(battle, DefencePhase.Won);
                     continue;
                 case RaidVerdict.NextWave:
                     _waves.Spawn(battle);
@@ -241,24 +240,6 @@ internal sealed class BaseDefenceService
             {
                 _status.Push(battle, DefencePhase.Active);
             }
-        }
-    }
-
-    private void EndDefenceLocked(DefenceBattle battle, DefencePhase outcome)
-    {
-        _monsters.Dismiss(battle);
-        _ = _defence.Battles.Remove(battle);
-        foreach ((int x, int y) in battle.Broken)
-        {
-            _ = _ruins.Rebuild(x, y);
-        }
-
-        ulong cooldown = (ulong)this.DefenceRules.CooldownSeconds * _tickRate;
-        _marks.Set(battle.PostX, battle.PostY, DefenceMark.Cooling(battle.OwnerId, battle.CharacterId, _clock.CurrentTick + cooldown));
-        _status.Push(battle, outcome);
-        if (outcome == DefencePhase.Won)
-        {
-            _reward.Pay(battle);
         }
     }
 
