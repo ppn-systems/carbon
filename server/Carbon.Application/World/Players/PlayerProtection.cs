@@ -28,7 +28,7 @@ internal sealed class PlayerProtection(WorldSimulation simulation, StatusEffectS
 
         state.ProtectedUntilTick = tick() + (ulong)(seconds * tickRate);
         simulation.Entities.SetComponent(state.Entity, default(UntargetableComponent));
-        _ = statusEffects.TryApply(state.Entity, StatusEffectKeys.Protected, StatusSource.None, 0, seconds);
+        _ = statusEffects.Apply(state.Entity, StatusEffectKeys.Protected, StatusSource.None, 0, seconds);
     }
 
     /// <summary>Ends the protection now; does nothing for a player without one.</summary>

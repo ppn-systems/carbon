@@ -4,18 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.World;
-using Carbon.Survival.Components;
-using Carbon.Survival.Config;
 using FluentAssertions;
 using Xunit;
 
@@ -29,7 +24,7 @@ public sealed class StatusEffectRecordedRunTests
     [Fact]
     public void MonsterHits_FixedEntropy_KeepTheRecordedOutcome()
     {
-        Run run = new(entropyLabel: 7UL);
+        StatusRig run = new(entropyLabel: 7UL);
         List<string> transcript = [];
         for (ulong tick = 1UL; tick <= 200UL; tick++)
         {
@@ -39,8 +34,8 @@ public sealed class StatusEffectRecordedRunTests
                 _ = run.Service.Apply(run.Player, "dungeon_ward", StatusSource.None);
             }
 
-            MonsterDefinition attacker = run.Monster(s_attackers[(int)(tick % (ulong)s_attackers.Length)]);
-            bool changed = run.Service.OnMonsterHit(
+            MonsterDefinition attacker = Monster(run, s_attackers[(int)(tick % (ulong)s_attackers.Length)]);
+            bool changed = run.Hits.OnMonsterHit(
                 run.Player,
                 10UL,
                 Entity.Null,
@@ -59,7 +54,7 @@ public sealed class StatusEffectRecordedRunTests
                 rareProcEffectKey: tick % 11UL == 0UL ? null : "burning",
                 rareProcChance: 0.25f,
                 rareProcLevel: (byte)(tick % 2UL));
-            transcript.Add(string.Create(CultureInfo.InvariantCulture, $"{tick}:{changed}:{run.Describe()}"));
+            transcript.Add(string.Create(CultureInfo.InvariantCulture, $"{tick}:{changed}:{Describe(run)}"));
         }
 
         string all = string.Join('\n', transcript);
@@ -84,16 +79,16 @@ public sealed class StatusEffectRecordedRunTests
                 continue;
             }
 
-            Run saved = new(entropyLabel: 1UL);
+            StatusRig saved = new(entropyLabel: 1UL);
             _ = saved.Service.Apply(saved.Player, definition.Key, StatusSource.Monster, level: definition.MaxLevel);
             _ = saved.Service.Apply(saved.Player, definition.Key, StatusSource.Monster, level: definition.MaxLevel);
-            string text = saved.Service.Serialize(saved.Player);
+            string text = saved.SavedText();
             texts.Add($"{definition.Key}={text}");
 
-            Run loaded = new(entropyLabel: 1UL);
+            StatusRig loaded = new(entropyLabel: 1UL);
             loaded.Service.Restore(loaded.Player, text, loaded.Needs);
-            loaded.Service.Serialize(loaded.Player).Should().Be(text, definition.Key);
-            loaded.Describe().Should().Be(definition.Persist ? saved.Describe() : string.Empty, definition.Key);
+            loaded.SavedText().Should().Be(text, definition.Key);
+            Describe(loaded).Should().Be(definition.Persist ? Describe(saved) : string.Empty, definition.Key);
         }
 
         texts.Should().Equal(
@@ -125,51 +120,28 @@ public sealed class StatusEffectRecordedRunTests
             "shrine_sight=v1;shrine_sight:600000:1:1");
     }
 
-    private sealed class Run
+    private static MonsterDefinition Monster(StatusRig rig, string id)
     {
-        private readonly StatusEffectCatalog _catalog = StatusEffectCatalog.LoadShippedDefaults();
-        private readonly MonsterCatalog _monsters = CreatureContent.LoadDefault().Catalog;
-
-        public Run(ulong entropyLabel)
+        foreach (MonsterDefinition definition in rig.Monsters.Definitions)
         {
-            this.Service = new StatusEffectService(this.Simulation, 30, _catalog, _monsters, TestGameplayEntropy.Create(entropyLabel));
-            this.Player = this.Simulation.SpawnEntity(Vector2.Zero, radius: 8f);
-            this.Simulation.Entities.SetComponent(this.Player, NeedsComponent.CreateFull(this.Needs));
-            _ = this.Service.Attach(this.Player);
-        }
-
-        public WorldSimulation Simulation { get; } = new(tickRate: 30);
-
-        public NeedsConfig Needs { get; } = new();
-
-        public StatusEffectService Service { get; }
-
-        public Entity Player { get; }
-
-        public MonsterDefinition Monster(string id)
-        {
-            foreach (MonsterDefinition definition in _monsters.Definitions)
+            if (definition.Id == id)
             {
-                if (definition.Id == id)
-                {
-                    return definition;
-                }
+                return definition;
             }
-
-            throw new InvalidOperationException(id);
         }
 
-        public string Describe()
+        throw new InvalidOperationException(id);
+    }
+
+    private static string Describe(StatusRig rig)
+    {
+        StringBuilder text = new();
+        foreach (ActiveStatusEffect effect in rig.Buffer.ActiveEffects)
         {
-            _ = this.Service.TryGetBuffer(this.Player, out StatusEffectBuffer buffer);
-            StringBuilder text = new();
-            foreach (ActiveStatusEffect effect in buffer.ActiveEffects)
-            {
-                _ = _catalog.TryGet(effect.EffectId, out StatusEffectDefinition definition);
-                _ = text.Append(CultureInfo.InvariantCulture, $"[{definition.Key} L{effect.Level} x{effect.Stacks} {effect.RemainingTicks}]");
-            }
-
-            return text.ToString();
+            _ = rig.Service.Catalog.TryGet(effect.EffectId, out StatusEffectDefinition definition);
+            _ = text.Append(CultureInfo.InvariantCulture, $"[{definition.Key} L{effect.Level} x{effect.Stacks} {effect.RemainingTicks}]");
         }
+
+        return text.ToString();
     }
 }

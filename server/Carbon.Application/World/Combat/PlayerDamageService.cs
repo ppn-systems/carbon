@@ -41,6 +41,7 @@ internal sealed class PlayerDamageService
     private readonly DuelService _duels;
     private readonly PlayerActionService _actions;
     private readonly StatusEffectService _statusEffects;
+    private readonly MonsterHitStatuses _monsterHits;
     private readonly CreatureSystems _creatures;
     private readonly MonsterCatalog _creatureCatalog;
     private readonly ProjectileService _projectiles;
@@ -62,6 +63,7 @@ internal sealed class PlayerDamageService
         DuelService duels,
         PlayerActionService actions,
         StatusEffectService statusEffects,
+        MonsterHitStatuses monsterHits,
         CreatureSystems creatures,
         MonsterCatalog creatureCatalog,
         ProjectileService projectiles,
@@ -79,6 +81,7 @@ internal sealed class PlayerDamageService
         _duels = duels;
         _actions = actions;
         _statusEffects = statusEffects;
+        _monsterHits = monsterHits;
         _creatures = creatures;
         _creatureCatalog = creatureCatalog;
         _projectiles = projectiles;
@@ -247,7 +250,7 @@ internal sealed class PlayerDamageService
                 }
 
                 // ADR-036 D8 + ADR-048: proc level scales with monster level, night, and elite rank.
-                _ = _statusEffects.OnMonsterHit(
+                _ = _monsterHits.OnMonsterHit(
                     targetEntity,
                     targetNetId,
                     attackerEntity,

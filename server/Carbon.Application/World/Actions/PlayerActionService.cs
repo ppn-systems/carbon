@@ -672,7 +672,7 @@ internal sealed class PlayerActionService
             if (hasStatusGrant)
             {
                 byte level = (byte)Math.Clamp(def.GrantsStatusLevel, 1, byte.MaxValue);
-                _ = _statusEffects.TryApply(
+                _ = _statusEffects.Apply(
                     state.Entity,
                     def.GrantsStatusEffect!,
                     StatusSource.Food,

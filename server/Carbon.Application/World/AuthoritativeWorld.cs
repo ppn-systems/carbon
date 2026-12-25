@@ -47,6 +47,7 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Storage;
 using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Water;
+using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
@@ -220,6 +221,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly GameplayEntropy _entropy;
 
     private readonly StatusEffectService _statusEffects;
+    private readonly NeedsStatusEffects _needsStatuses;
+    private readonly MonsterHitStatuses _monsterHits;
 
     private readonly OxygenService _oxygen;
 
@@ -437,7 +440,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.FoodCatalog,
             _entropy);
         _stamina = new StaminaService(_simulation, dependencies.Stamina, _outbound);
-        _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, _creatureCatalog, _entropy);
+        StatusSaveCodec savedStatuses = new(() => _statusEffects!.Catalog, this.TickRate);
+        _statusEffects = new StatusEffectService(_simulation, this.TickRate, dependencies.StatusEffects, savedStatuses);
+        _needsStatuses = new NeedsStatusEffects(_simulation, () => _statusEffects.Catalog);
+        _monsterHits = new MonsterHitStatuses(_statusEffects, _creatureCatalog, _entropy);
         _protection = new Players.PlayerProtection(_simulation, _statusEffects, this.TickRate, () => _currentTick);
         _linger = new Players.LingerService(
             _players, this, !this.IsArenaWorld && !this.IsWarWorld, this.TickRate, () => _currentTick);
@@ -465,7 +471,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
-        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
+        _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, savedStatuses, _time, characterWrites);
         _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, this, this);
         _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _outboundSink, () => _itemRules, this);
         _power = new Progression.PowerAwardService(_simulation, _progressionService, _updates);
@@ -677,7 +683,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _commerce, _progressionService, _duels, this.WorldKind, this.IsTowerWorld, this.IsRiftWorld, this, this, this, this, this, this, _protection);
 
         _statusPulses = new StatusEffects.StatusPulseService(
-            _players, _simulation, _statusEffects, _oxygen, _needs, _outbound, _actorsByNetworkId, this, this, this, this, this);
+            _players, _simulation, _statusEffects, _needsStatuses, new OwnerStatusList(_statusEffects, _needsStatuses, this.TickRate),
+            _oxygen, _needs, _outbound, _actorsByNetworkId, this, this, this, this, this);
 
         _bouts = new Bouts.BoutService(
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, this, this, this, this, this);
@@ -718,7 +725,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
         _shrines = new Shrines.ShrineService(
             _players, _simulation, _chunkWorld, _reach, _statusEffects, _outbound, this, this, _time, state => _mounts.IsRidingLocked(state), this.TickRate);
-        _props.YieldMultiplier = state => _statusEffects.GetHarvestYieldMultiplier(state.Entity);
+        _props.YieldMultiplier = state =>
+            _statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held) ? held.HarvestYieldMultiplier(_statusEffects.Catalog) : 1f;
         if (dependencies.ClosedArrivalGround)
         {
             _arrivalGround = new Hosting.ArrivalGround(
@@ -738,7 +746,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             ChunkRequestReach);
 
         _damage = new Combat.PlayerDamageService(
-            _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _actions, _statusEffects, _creatures,
+            _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _actions, _statusEffects, _monsterHits, _creatures,
             _creatureCatalog, _projectiles, _chunkWorld, WorldLayers.Monster, this, this, this);
         _projectileImpacts = new Combat.ProjectileImpactService(
             _players, _simulation, _combat, _statusEffects, _entropy, _damage, this, this, this, DefaultEntityRadius);
@@ -866,6 +874,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (statusEffects is not null)
             {
                 _statusEffects.Reconfigure(statusEffects);
+                _monsterHits.RebuildProcTable();
             }
 
             if (stamina is not null)
