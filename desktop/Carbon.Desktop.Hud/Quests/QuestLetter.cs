@@ -30,6 +30,8 @@ internal sealed class QuestLetter
 {
     private readonly CachedLabel<(string Id, int Version)> _text = new();
     private readonly CachedLabel<(string Id, long Progress, int Count, int Version)> _count = new();
+    private readonly CachedLabel<string> _titleKey = new();
+    private readonly CachedLabel<string> _goalKey = new();
     private readonly QuestReward _reward = new();
     private readonly PortraitBust _bust = new();
 
@@ -93,7 +95,7 @@ internal sealed class QuestLetter
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
         RectangleF words = QuestWindowLayout.Words(in panel, SpeakerOf(f.World, npcNetworkId) != 0);
-        string title = GameText.Get("quest." + quest.Id + ".title");
+        string title = GameText.Get(_titleKey.Get(quest.Id, static id => "quest." + id + ".title"));
         NineSliceUiSkin.DrawTruncatedOutlinedString(f.SpriteBatch, font, title, new Vector2(words.X, words.Y), words.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
         string text = _text.Get((quest.Id, version), static k => BodyText(k.Id));
         float top = words.Y + MathF.Round(font.LineHeight * UiMetrics.TitleScale) + UiMetrics.Space2;
@@ -169,7 +171,7 @@ internal sealed class QuestLetter
         ColorRgba color = progress >= Needed(quest) ? UiPalette.SuccessText : UiPalette.TextPrimary;
         f.SpriteBatch.DrawOutlinedString(f.Font, count, new Vector2(goal.Right - width, goal.Y), color, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
         NineSliceUiSkin.DrawTruncatedOutlinedString(
-            f.SpriteBatch, f.Font, GameText.Get("quest." + quest.Id + ".goal"), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,
+            f.SpriteBatch, f.Font, GameText.Get(_goalKey.Get(quest.Id, static id => "quest." + id + ".goal")), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,
             color, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 
