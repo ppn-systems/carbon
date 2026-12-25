@@ -227,7 +227,7 @@ public sealed class VillageLookTests : IDisposable
     {
         ChunkMeshBuilder builder = new();
 
-        SmartStructureBaker.BakeContactShade(builder, 0f, 0f, Tile, 1, 1);
+        ContactShadeBaker.Bake(builder, 0f, 0f, Tile, 1, 1);
 
         ReadOnlySpan<VertexColor> vertices = builder.Vertices;
         vertices.Length.Should().Be(8);

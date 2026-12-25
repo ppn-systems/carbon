@@ -111,7 +111,7 @@ internal sealed partial class ChunkGeometryBaker : CliffBaker.ISurroundings
                 if (isAnchor && !structure.IsDestroyed && StructureNeighbours.Stands(structure))
                 {
                     (int wide, int high) = Footprint(art, in structure, hasRecord ? (int)record.Rotation : 0);
-                    SmartStructureBaker.BakeContactShade(builder, x, y, s, wide, high);
+                    ContactShadeBaker.Bake(builder, x, y, s, wide, high);
                 }
 
                 if (structure.Type == StructureKind.WoodChest && !structure.IsDestroyed)
