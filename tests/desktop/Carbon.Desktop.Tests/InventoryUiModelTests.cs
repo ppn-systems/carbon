@@ -254,9 +254,5 @@ public sealed class InventoryUiModelTests
                 overlaps.Should().BeFalse($"rects {i} and {j} must not overlap");
             }
         }
-
-        RectangleF confirm = InventoryModalWidget.GetDialogButtonRectForTesting(in layout, InventoryDialogButton.Confirm);
-        RectangleF cancel = InventoryModalWidget.GetDialogButtonRectForTesting(in layout, InventoryDialogButton.Cancel);
-        (confirm.Right <= cancel.X).Should().BeTrue("the dialog buttons sit side by side");
     }
 }

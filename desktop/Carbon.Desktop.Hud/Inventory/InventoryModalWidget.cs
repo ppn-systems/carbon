@@ -44,12 +44,15 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     private readonly ItemCardPopup _card = new();
     private readonly InventoryHeroCard _hero = new();
-    private readonly InventoryConfirmDialog _dialog = new(state.Marks);
+    private readonly InventoryQuestion _question = new(state.Marks);
     private readonly CreativeCatalogPanel _creativePanel = new(state);
     private readonly List<SkillDefinition> _skillScratch = new(8);
 
     /// <summary>Gets the split/confirm dialog state shown on top of the bag.</summary>
-    public InventoryDialogState Dialog => _dialog.State;
+    public InventoryDialogState Dialog => _question.State;
+
+    /// <summary>Gets the question drawn over the bag.</summary>
+    internal InventoryQuestion Question => _question;
 
     /// <summary>Gets the carried slot (<see cref="HudUiState.CarriedInventorySlot"/>), drawn highlighted.</summary>
     public int CarriedSlot => state.CarriedInventorySlot;
@@ -145,7 +148,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private static RectangleF WindowRect(in PlayerModalLayout layout) => new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
 
     public InventoryDialogButton HitTestDialog(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
-        _dialog.HitTest(mousePos, viewportWidth, viewportHeight);
+        _question.HitTest(mousePos, viewportWidth, viewportHeight);
 
     public void DrawSkin(
         SpriteBatch spriteBatch,
@@ -437,7 +440,6 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (this.Dialog.IsOpen)
         {
-            _dialog.DrawGeometry(batch, world, art, in layout, mouseScreenPos, state.PointerDown, softShadows);
             return;
         }
 
@@ -472,7 +474,6 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (this.Dialog.IsOpen)
         {
-            _dialog.DrawText(spriteBatch, fonts.Ui, world, in layout, mouseScreenPos, state.PointerDown);
             return;
         }
 
@@ -534,9 +535,6 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     internal static RectangleF GetSkillsButtonRectForTesting(in PlayerModalLayout layout) =>
         InventoryModalLayout.GetSkillsButtonRect(in layout);
-
-    internal static RectangleF GetDialogButtonRectForTesting(in PlayerModalLayout layout, InventoryDialogButton button) =>
-        InventoryConfirmDialog.GetButtonRect(in layout, button);
 
     internal static RectangleF GetSlotRectForTesting(in PlayerModalLayout layout, int slotIndex) =>
         InventoryModalLayout.GetSlotRect(in layout, slotIndex);

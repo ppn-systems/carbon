@@ -55,6 +55,7 @@ public sealed class InventoryTab : HudPlayerTab
         f.SpriteBatch.End();
 
         _widget.DrawCard(in f, hoveredSlot);
+        _widget.Question.Render(in f, _surface.State.PointerDown);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => _widget.TryHitTestCloseButton(mouse, width, height);
@@ -248,10 +249,10 @@ public sealed class InventoryTab : HudPlayerTab
         PlayerModalLayout layout = InventoryModalLayout.Compute(width, height, world.IsLocalPlayerCreative);
         if (_widget.Dialog.IsOpen)
         {
-            targets.Add(InventoryConfirmDialog.GetButtonRect(in layout, InventoryDialogButton.Cancel));
-            targets.Add(InventoryConfirmDialog.GetButtonRect(in layout, InventoryDialogButton.Minus));
-            targets.Add(InventoryConfirmDialog.GetButtonRect(in layout, InventoryDialogButton.Plus));
-            targets.Add(InventoryConfirmDialog.GetButtonRect(in layout, InventoryDialogButton.Confirm));
+            targets.Add(_widget.Question.ButtonRect(InventoryDialogButton.Cancel, width, height));
+            targets.Add(_widget.Question.ButtonRect(InventoryDialogButton.Minus, width, height));
+            targets.Add(_widget.Question.ButtonRect(InventoryDialogButton.Plus, width, height));
+            targets.Add(_widget.Question.ButtonRect(InventoryDialogButton.Confirm, width, height));
             return;
         }
 

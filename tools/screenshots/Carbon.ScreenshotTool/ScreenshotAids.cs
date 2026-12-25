@@ -507,6 +507,10 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         {
             _ = hud.InventoryDialog.OpenSplit(slot, in slots[slot]);
         }
+        else if (!hud.InventoryDialog.IsOpen && !slots[slot].IsEmpty && mode == "inventory-destroy")
+        {
+            hud.InventoryDialog.OpenConfirmDestroy(slot, in slots[slot]);
+        }
 
         return null;
     }

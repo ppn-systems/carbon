@@ -374,6 +374,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         _repair?.Update((float)dt, _frameCount);
         _textEntry?.Step(input.BackspacePressed, input.BackspaceDown, (float)dt);
+        _inventoryInput.RepeatDialogStep(in input, context.WindowWidth, context.WindowHeight, (float)dt);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
         _ = _interaction.Refresh();
