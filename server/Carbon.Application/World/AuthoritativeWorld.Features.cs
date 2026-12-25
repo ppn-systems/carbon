@@ -257,6 +257,9 @@ public sealed partial class AuthoritativeWorld :
 
     internal GroundLootService GroundLoot => _groundLoot;
 
+    /// <summary>Gets what lies on the ground.</summary>
+    internal GroundLootBook LyingLoot => _lyingLoot;
+
     internal DefenceGrounds Defence => _defence;
 
     internal CreativeModeService Creative => _creative;
@@ -350,7 +353,7 @@ public sealed partial class AuthoritativeWorld :
     {
         get
         {
-            foreach (GroundDrop entry in _groundLoot.Entries)
+            foreach (GroundDrop entry in _lyingLoot.Entries)
             {
                 yield return entry.Item.ItemId;
             }

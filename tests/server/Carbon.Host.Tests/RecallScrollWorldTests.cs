@@ -93,7 +93,7 @@ public sealed class RecallScrollWorldTests
 
         Read(directory, sink);
 
-        GroundDrop dropped = world.GroundLoot.Entries.Should().ContainSingle(e => e.Item.ItemId == Scroll).Subject;
+        GroundDrop dropped = world.LyingLoot.Entries.Should().ContainSingle(e => e.Item.ItemId == Scroll).Subject;
         dropped.OwnerCharacterId.Should().Be(hero.SourceCharacter.Id);
         sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
     }

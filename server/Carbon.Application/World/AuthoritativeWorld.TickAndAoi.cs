@@ -539,13 +539,13 @@ public sealed partial class AuthoritativeWorld
             ulong netId = despawns[i].NetworkId;
             if (netId != 0UL)
             {
-                _groundLoot.Forget(netId);
+                _lyingLoot.Forget(netId);
                 _ = _actorsByNetworkId.Remove(netId);
                 _projectiles.Forget(netId);
             }
         }
 
         _simulation.Events.Clear<EntityDespawnedEvent>();
-        _groundLoot.ForgetDeadStacks();
+        _lyingLoot.ForgetDeadStacks();
     }
 }

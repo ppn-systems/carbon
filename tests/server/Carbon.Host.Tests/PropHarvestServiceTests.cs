@@ -204,8 +204,8 @@ public sealed class PropHarvestServiceTests
 
         public Harness()
         {
-            GroundLootService loot = new(this.Simulation, _tables, _ids, TestClock.At(100UL), _ => { });
-            this.Loot = loot;
+            GroundLootRig loot = new(this.Simulation, _tables, _ids, TestClock.At(100UL));
+            this.Loot = loot.Book;
             ConstructionService construction = new(
                 this.Chunks,
                 StructureCatalog.LoadEmbedded(),
@@ -227,7 +227,7 @@ public sealed class PropHarvestServiceTests
                 30,
                 TestGameplayEntropy.Create(Seed),
                 TestClock.At(100UL),
-                loot,
+                loot.Drops,
                 new StructureBlowService(construction, _tables, this.Outbound),
                 this.Outbound,
                 this.DirtyChunks,
@@ -250,7 +250,7 @@ public sealed class PropHarvestServiceTests
             init => _tables.SwapPropHarvest(value);
         }
 
-        public GroundLootService Loot { get; private set; } = null!;
+        public GroundLootBook Loot { get; private set; } = null!;
 
         public List<uint> DroppedItemIds()
         {

@@ -51,7 +51,7 @@ public sealed class EconomyServiceTests
         first.Commerce.TryRollLoot(first.Player, "slime", 3, 77UL, Vector2.Zero).Should().BeTrue();
         second.Commerce.TryRollLoot(second.Player, "slime", 3, 77UL, Vector2.Zero).Should().BeTrue();
 
-        second.GroundLoot.Count.Should().Be(first.GroundLoot.Count);
+        second.Book.Count.Should().Be(first.Book.Count);
         second.Player.Wallet.Gold.Should().Be(first.Player.Wallet.Gold);
         if (first.Player.Wallet.Sequence != 0UL)
         {
@@ -92,11 +92,11 @@ public sealed class EconomyServiceTests
             h.Commerce.TryRollLoot(h.Player, "leviathan", Level, 500UL + (ulong)kill, Vector2.Zero).Should().BeTrue();
             for (ulong id = 3001UL; id <= 3000UL + ((ulong)(kill + 1) * 16UL); id++)
             {
-                if (h.GroundLoot.TryGet(id, out GroundDrop entry) && entry.Currency == CurrencyKind.Gold && entry.SpawnTick == 50UL)
+                if (h.Book.TryGet(id, out GroundDrop entry) && entry.Currency == CurrencyKind.Gold && entry.SpawnTick == 50UL)
                 {
                     gold += entry.CurrencyAmount;
                     piles++;
-                    h.GroundLoot.Forget(id);
+                    h.Book.Forget(id);
                 }
             }
         }
@@ -125,7 +125,9 @@ public sealed class EconomyServiceTests
             ItemRules rules = economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
             WorldSimulation simulation = new();
             WorldTables tables = TestTables.Of(rules, economy);
-            this.GroundLoot = new GroundLootService(simulation, tables, _ids, TestClock.At(50UL), _ => { });
+            GroundLootRig loot = new(simulation, tables, _ids, TestClock.At(50UL));
+            this.GroundLoot = loot.Drops;
+            this.Book = loot.Book;
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, tables, TestClock.At(50UL), this.GroundLoot, this.Outbound);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
@@ -138,6 +140,8 @@ public sealed class EconomyServiceTests
 
         public GroundLootService GroundLoot { get; }
 
+        public GroundLootBook Book { get; }
+
         public EconomyService Commerce { get; }
 
         public PlayerState Player { get; }
@@ -147,7 +151,7 @@ public sealed class EconomyServiceTests
             List<(bool Currency, long Amount)> piles = [];
             for (ulong id = 3001UL; id <= _ids.Last; id++)
             {
-                if (this.GroundLoot.TryGet(id, out GroundDrop entry))
+                if (this.Book.TryGet(id, out GroundDrop entry))
                 {
                     piles.Add((entry.IsCurrency, entry.IsCurrency ? entry.CurrencyAmount : entry.Item.Quantity));
                 }

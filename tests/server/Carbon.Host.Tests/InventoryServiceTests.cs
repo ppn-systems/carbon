@@ -64,8 +64,8 @@ public sealed class InventoryServiceTests
 
         h.Player.Inventory.GetSlot(2).Quantity.Should().Be(3);
         modified.Should().Equal((2, new ItemSlot(StackableItemId, 3)));
-        h.GroundLoot.Count.Should().Be(1);
-        h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
+        h.Book.Count.Should().Be(1);
+        h.Book.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
         dropped.Item.Quantity.Should().Be(2);
         dropped.DroppedBy.Should().Be(h.Player.Session.CharacterId, "the dropper's own auto-collect must ignore it");
     }
@@ -78,7 +78,7 @@ public sealed class InventoryServiceTests
 
         h.Inventory.Drop(h.Player, 2, 0, new Vector2(100f, 100f), []).Should().Be(OpStatus.Ok);
 
-        h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
+        h.Book.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
         dropped.CanBePickedUpBy(Guid.NewGuid(), 100UL + (59UL * 30UL)).Should().BeFalse("another player waits out the drop protection");
         dropped.CanBePickedUpBy(Guid.NewGuid(), 100UL + (60UL * 30UL)).Should().BeTrue("after groundLoot.ownerProtectionSeconds (60 s) anyone may take it");
         dropped.CanBePickedUpBy(h.Player.Session.CharacterId, 100UL).Should().BeTrue("the dropper can always take it back by hand");
@@ -92,7 +92,7 @@ public sealed class InventoryServiceTests
 
         h.Inventory.Drop(h.Player, 2, 0, new Vector2(100f, 100f), []).Should().Be(OpStatus.Ok);
 
-        h.GroundLoot.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
+        h.Book.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
         dropped.LifetimeTicks.Should().Be(180UL * 30UL, "the GroundLootConfig default (180 s) at 30 Hz, not a hard-coded 120 s (audit MAGIC-1)");
     }
 
@@ -102,7 +102,7 @@ public sealed class InventoryServiceTests
         Harness h = new();
 
         h.Inventory.Drop(h.Player, 1, 0, Vector2.Zero, []).Should().Be(OpStatus.NotFound);
-        h.GroundLoot.Count.Should().Be(0);
+        h.Book.Count.Should().Be(0);
     }
 
     [Fact]
@@ -235,7 +235,9 @@ public sealed class InventoryServiceTests
 
         public Harness()
         {
-            this.GroundLoot = new GroundLootService(this.Simulation, _tables, _ids, this.Clock, _ => { });
+            GroundLootRig loot = new(this.Simulation, _tables, _ids, this.Clock);
+            this.GroundLoot = loot.Drops;
+            this.Book = loot.Book;
             this.Inventory = new InventoryService(
                 this.Simulation,
                 this.Buildings,
@@ -247,7 +249,7 @@ public sealed class InventoryServiceTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => this.DirtyMarks++);
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, _tables, this.Clock, this.Outbound, _ => this.DirtyMarks++, static (_, _) => true);
+            this.Pickup = new GroundLootPickupService(this.Simulation, loot.Book, loot.Walkover, _tables, this.Clock, this.Outbound, _ => this.DirtyMarks++, static (_, _) => true);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -282,6 +284,8 @@ public sealed class InventoryServiceTests
         public OutboundTickBuffer Outbound { get; } = new();
 
         public GroundLootService GroundLoot { get; }
+
+        public GroundLootBook Book { get; }
 
         public InventoryService Inventory { get; }
 

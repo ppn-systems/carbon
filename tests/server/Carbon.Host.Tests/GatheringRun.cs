@@ -285,7 +285,7 @@ internal sealed partial class GatheringRun
 
     private string Describe(ulong id)
     {
-        this.World.GroundLoot.TryGet(id, out GroundDrop e).Should().BeTrue();
+        this.World.LyingLoot.TryGet(id, out GroundDrop e).Should().BeTrue();
         this.World.Simulation.TryGetEntityByNetworkId(id, out Entity entity).Should().BeTrue();
         Vector2 at = this.World.Simulation.Entities.GetTransform(entity).Position;
         ulong despawn = this.World.Simulation.Entities.GetComponent<LootDropComponent>(entity).DespawnAtTick;

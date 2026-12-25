@@ -35,7 +35,7 @@ public sealed class CutSaplingTests
         }
 
         run.IsGone(x, y).Should().BeTrue();
-        run.World.GroundLoot.Entries.Select(e => e.Item.ItemId).Should().Equal(GatheringRun.Id(PropYield.SaplingCode));
+        run.World.LyingLoot.Entries.Select(e => e.Item.ItemId).Should().Equal(GatheringRun.Id(PropYield.SaplingCode));
         run.Hero.Power.Should().Be(power);
         run.Harvested.Should().Be(0U);
     }

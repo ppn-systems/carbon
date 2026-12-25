@@ -779,7 +779,7 @@ public sealed class PlayerActionServiceTests
         {
             ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
             WorldTables tables = TestTables.Of(this.Rules, skills: skills);
-            GroundLootService loot = new(this.Simulation, tables, _ids, this.Clock, _ => { });
+            GroundLootService loot = new GroundLootRig(this.Simulation, tables, _ids, this.Clock).Drops;
             HashSet<long> dirty = [];
             ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, tables, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
             CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), _ => { }, this.Clock);

@@ -44,7 +44,7 @@ public sealed class GroundLootWallTests
         f.Step(1);
 
         (f.Hero.Inventory.CountItem(Loot) - before).Should().Be(taken);
-        f.World.GroundLoot.Count.Should().Be(open ? 0 : 1);
+        f.World.LyingLoot.Count.Should().Be(open ? 0 : 1);
     }
 
     [Theory]

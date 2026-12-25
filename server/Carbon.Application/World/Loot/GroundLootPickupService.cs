@@ -11,7 +11,6 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
 using Carbon.Application.World.Parties;
@@ -26,7 +25,8 @@ namespace Carbon.Application.World.Loot;
 internal sealed class GroundLootPickupService
 {
     private readonly WorldSimulation _simulation;
-    private readonly GroundLootService _groundLoot;
+    private readonly GroundLootBook _book;
+    private readonly GroundLootWalkover _walkover;
     private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
     private readonly OutboundTickBuffer _outbound;
@@ -40,7 +40,8 @@ internal sealed class GroundLootPickupService
 
     public GroundLootPickupService(
         WorldSimulation simulation,
-        GroundLootService groundLoot,
+        GroundLootBook book,
+        GroundLootWalkover walkover,
         WorldTables tables,
         IWorldClock clock,
         OutboundTickBuffer outbound,
@@ -53,7 +54,8 @@ internal sealed class GroundLootPickupService
         _markExchanged = markExchanged;
         _hasClearLine = hasClearLine ?? throw new ArgumentNullException(nameof(hasClearLine));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
+        _book = book ?? throw new ArgumentNullException(nameof(book));
+        _walkover = walkover ?? throw new ArgumentNullException(nameof(walkover));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
@@ -66,13 +68,13 @@ internal sealed class GroundLootPickupService
     /// <summary>Picks up every ground-loot stack within auto-pickup range of <paramref name="playerPos"/> that fits.</summary>
     public void CollectNearbyGroundLoot(PlayerState state, Vector2 playerPos)
     {
-        if (_groundLoot.Count == 0)
+        if (_book.Count == 0)
         {
             return;
         }
 
         _pickupScratch.Clear();
-        _groundLoot.CollectAutoPickupCandidates(playerPos, state.Session.CharacterId, _pickupScratch);
+        _walkover.Collect(playerPos, state.Session.CharacterId, _pickupScratch);
         for (int i = 0; i < _pickupScratch.Count; i++)
         {
             _ = this.TryPickup(state, _pickupScratch[i], GroundDrop.AutoCollectRadius * GroundDrop.AutoCollectRadius);
@@ -88,18 +90,16 @@ internal sealed class GroundLootPickupService
     {
         ArgumentNullException.ThrowIfNull(state);
         if (_isBagLocked?.Invoke(state) == true ||
-            !_groundLoot.TryGet(lootNetId, out GroundDrop meta) ||
-            !_simulation.TryGetEntityByNetworkId(lootNetId, out Entity lootEnt) ||
-            !_simulation.Entities.IsAlive(lootEnt) ||
-            !_simulation.Entities.HasTransform(lootEnt) ||
+            !_book.TryLocate(lootNetId, out LocatedDrop located) ||
             !_simulation.Entities.HasTransform(state.Entity))
         {
             return false;
         }
 
         Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-        Vector2 lootPos = _simulation.Entities.GetTransform(lootEnt).Position;
-        if (Vector2.DistanceSquared(playerPos, lootPos) > maxRangeSq ||
+        GroundDrop meta = located.Drop;
+        Vector2 lootPos = located.Position;
+        if (located.DistanceSq(playerPos) > maxRangeSq ||
             !meta.CanBePickedUpBy(state.Session.CharacterId, _clock.CurrentTick) ||
             !_hasClearLine(playerPos, lootPos))
         {
@@ -108,7 +108,7 @@ internal sealed class GroundLootPickupService
 
         if (meta.IsCurrency)
         {
-            return this.TryPickupCurrency(state, lootNetId, lootEnt, lootPos, in meta);
+            return this.TryPickupCurrency(state, in located);
         }
 
         ItemSlot metaItem = meta.Item;
@@ -140,7 +140,7 @@ internal sealed class GroundLootPickupService
         }
 
         _onItemPickedUp?.Invoke(state, metaItem.ItemId);
-        _groundLoot.ApplyPickup(lootNetId, lootEnt, in meta, remainder);
+        _book.Take(in located, remainder);
         return true;
     }
 
@@ -148,11 +148,12 @@ internal sealed class GroundLootPickupService
     /// Credits a gold or diamond pile to the wallet, persists it and syncs the balance. A pile the wallet cannot take whole
     /// (at its cap) stays on the ground.
     /// </summary>
-    private bool TryPickupCurrency(PlayerState state, ulong lootNetId, Entity lootEnt, Vector2 lootPos, in GroundDrop meta)
+    private bool TryPickupCurrency(PlayerState state, in LocatedDrop located)
     {
+        GroundDrop meta = located.Drop;
         // ADR-101 D5: a monster's gold pile is split with the party members near it; the picker keeps the rest.
         long credit = meta.Currency == CurrencyKind.Gold && meta.CreditReason == CurrencyReason.MonsterLoot && _partyRewards is not null
-            ? _partyRewards.ShareGoldLocked(state, lootPos, meta.CurrencyAmount)
+            ? _partyRewards.ShareGoldLocked(state, located.Position, meta.CurrencyAmount)
             : meta.CurrencyAmount;
         if (!state.Wallet.TryCredit(meta.Currency, credit, meta.CreditReason, _clock.CurrentTick).IsOk)
         {
@@ -161,7 +162,7 @@ internal sealed class GroundLootPickupService
 
         _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
         _markInventoryDirty(state); // marks the character dirty, so the new balance is saved with it (ADR-012 D2)
-        _groundLoot.ApplyPickup(lootNetId, lootEnt, in meta, 0);
+        _book.Take(in located, 0);
         return true;
     }
 }

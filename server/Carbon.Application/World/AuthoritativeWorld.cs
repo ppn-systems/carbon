@@ -233,6 +233,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
 
     private readonly GroundLootService _groundLoot;
+    private readonly GroundLootBook _lyingLoot;
 
     private readonly GroundLootPickupService _lootPickup;
 
@@ -367,13 +368,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _aggro = new MonsterAggro(_simulation, WorldLayers.Monster);
         Hosting.Late<AoiReplicator> replication = new();
         void StackChanged(ulong lootNetId) => replication.Value.QueueSpawnRefresh(lootNetId);
-        _groundLoot = new GroundLootService(
-            _simulation,
-            _tables,
-            _ids,
-            _clock,
-            StackChanged,
-            _players.GetNetworkIdOfCharacter);
+        _lyingLoot = new GroundLootBook(_simulation, _clock, StackChanged);
+        GroundLootWalkover walkover = new(_lyingLoot, _clock);
+        _groundLoot = new GroundLootService(_simulation, _tables, _ids, _clock, _lyingLoot, walkover);
         _construction = new ConstructionService(
             _chunkWorld,
             structures,
@@ -387,7 +384,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             (pos, item) => _groundLoot.Spawn(pos, in item),
             buildRights.Table);
         _permissions = new BuildPermissionBook(buildRights);
-        _doors = new DoorService(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, _occupancy.IsFriendlyEntityOnTile, _occupancy.IsHostileNearDoor, this.TileSize);
+        _doors = new DoorService(_players, _simulation, _chunkWorld, _construction, _lyingLoot, _flusher, _occupancy.IsFriendlyEntityOnTile, _occupancy.IsHostileNearDoor, this.TileSize);
         _codexMetadata.Rebuild(_creatureCatalog, dependencies.Economy);
         CodexTransferCache codexCache = dependencies.SharedCodexCache ?? new CodexTransferCache();
         _codexSender = new CodexSender(_gate, _outboundSink, _outbound, _codexMetadata);
@@ -654,7 +651,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _skyhaven.Populate();
         }
         _petIdentities = new Pets.PetIdentities(_monsterIdByArchetype, _creatureCatalog, creatureContent.Pets);
-        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, _tables, this.TickRate, _petIdentities.TryResolve).Resolve);
+        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, new LootSpawnIdentity(_lyingLoot, _tables, _clock, _players.GetNetworkIdOfCharacter, this.TickRate), _projectiles, _tables, _petIdentities.TryResolve).Resolve);
         replication.Set(_replication);
         _creatures.Spawner.ViewHalfExtent = _replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
 
@@ -824,7 +821,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _lootPickup = new GroundLootPickupService(
             _simulation,
-            _groundLoot,
+            _lyingLoot,
+            walkover,
             _tables,
             _clock,
             _outbound,
@@ -846,7 +844,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             petBag, _simulation, _actorsByNetworkId, _entropy, _clock, _playerDeeds, _changes, _traits.IsArena);
         Pets.PetDistraction petDistraction = new(_simulation, livingMonsters, _worldBoss, _clock, this.TickRate);
         Pets.PetTraits petTraits = new(
-            new Pets.PetFetch(_groundLoot, _lootPickup, this.TileSize, DefaultEntityRadius),
+            new Pets.PetFetch(_lyingLoot, _lootPickup, _clock, this.TileSize, DefaultEntityRadius),
             new Pets.PetLookout(_simulation, livingMonsters, _chunkWorld, this.TileSize, WorldLayers.Monster),
             petDistraction, _clock, this.TickRate);
         _petSpawner = new Pets.PetSpawner(_simulation, _ids, _petIdentities, petDistraction, DefaultEntityRadius);

@@ -106,13 +106,9 @@ public sealed class DeathGoldDropTests
         {
             GameEconomy economy = KillLootPickupTests.AlwaysGoldEconomy;
             WorldTables tables = TestTables.Of(economy.ItemRules, economy);
-            this.GroundLoot = new GroundLootService(
-                this.Simulation,
-                tables,
-                _ids,
-                this.Clock,
-                _ => { },
-                _ => 0UL);
+            GroundLootRig loot = new(this.Simulation, tables, _ids, this.Clock);
+            this.GroundLoot = loot.Drops;
+            this.Book = loot.Book;
             this.Inventory = new InventoryService(
                 this.Simulation,
                 new BuildingGrid(TestStructures.Shipped),
@@ -124,7 +120,7 @@ public sealed class DeathGoldDropTests
                 this.GroundLoot,
                 this.Outbound,
                 _ => { });
-            this.Pickup = new GroundLootPickupService(this.Simulation, this.GroundLoot, tables, this.Clock, this.Outbound, _ => { }, static (_, _) => true);
+            this.Pickup = new GroundLootPickupService(this.Simulation, loot.Book, loot.Walkover, tables, this.Clock, this.Outbound, _ => { }, static (_, _) => true);
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, this.Outbound);
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
@@ -144,6 +140,8 @@ public sealed class DeathGoldDropTests
 
         public GroundLootService GroundLoot { get; }
 
+        public GroundLootBook Book { get; }
+
         public InventoryService Inventory { get; }
 
         public GroundLootPickupService Pickup { get; }
@@ -155,10 +153,10 @@ public sealed class DeathGoldDropTests
         public PlayerState Bystander { get; }
 
         public ulong[] GoldPileIds() =>
-            [.. this.LootIds().Where(id => this.GroundLoot.TryGet(id, out GroundDrop e) && e.Currency == CurrencyKind.Gold)];
+            [.. this.LootIds().Where(id => this.Book.TryGet(id, out GroundDrop e) && e.Currency == CurrencyKind.Gold)];
 
         public List<GroundDrop> GoldPiles() =>
-            [.. this.GoldPileIds().Select(id => this.GroundLoot.TryGet(id, out GroundDrop e) ? e : default)];
+            [.. this.GoldPileIds().Select(id => this.Book.TryGet(id, out GroundDrop e) ? e : default)];
 
         // Every id the harness gives goes to loot.
         private IEnumerable<ulong> LootIds()

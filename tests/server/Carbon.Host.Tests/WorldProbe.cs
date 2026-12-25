@@ -126,7 +126,7 @@ internal static class WorldProbe
     public static List<(Guid Owner, CurrencyKind Currency)> GroundStacks(AuthoritativeWorld world)
     {
         List<(Guid, CurrencyKind)> stacks = [];
-        foreach (object entry in Field<IDictionary>(world.GroundLoot, "_byNetworkId").Values)
+        foreach (object entry in Field<IDictionary>(world.LyingLoot, "_byNetworkId").Values)
         {
             Type type = entry.GetType();
             stacks.Add(((Guid)type.GetProperty("OwnerCharacterId")!.GetValue(entry)!, (CurrencyKind)type.GetProperty("Currency")!.GetValue(entry)!));
@@ -137,7 +137,7 @@ internal static class WorldProbe
 
     /// <summary>The network id of every stack on the ground.</summary>
     public static List<ulong> GroundStackIds(AuthoritativeWorld world) =>
-        [.. Field<IDictionary>(world.GroundLoot, "_byNetworkId").Keys.Cast<ulong>()];
+        [.. Field<IDictionary>(world.LyingLoot, "_byNetworkId").Keys.Cast<ulong>()];
 
     /// <summary>The world's network ids, to take the next one.</summary>
     public static NetworkIds Ids(AuthoritativeWorld world) => Field<NetworkIds>(world, "_ids");
@@ -155,7 +155,7 @@ internal static class WorldProbe
     /// <summary>A pile of monster gold that anyone may pick up, then the picker's own pickup.</summary>
     public static void DropAndPickUpGold(AuthoritativeWorld world, PlayerState picker, Vector2 at, long amount)
     {
-        IDictionary stacks = Field<IDictionary>(world.GroundLoot, "_byNetworkId");
+        IDictionary stacks = Field<IDictionary>(world.LyingLoot, "_byNetworkId");
         HashSet<ulong> before = [.. stacks.Keys.Cast<ulong>()];
         world.GroundLoot.SpawnCurrency(at, CurrencyKind.Gold, amount, new LootClaim(Guid.Empty, 0UL, 0UL, 3_000UL));
         ulong pile = stacks.Keys.Cast<ulong>().Single(id => !before.Contains(id));
