@@ -84,7 +84,7 @@ internal static class UiTextField
         }
         else
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch,
                 font,
                 field.Text.Length > 0 ? field.Text : placeholder,

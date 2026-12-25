@@ -539,7 +539,7 @@ internal sealed class ServerSelectScene : MenuScene
             _ = _list.TryGetRect(i, out RectangleF b);
             bool selected = this.Servers[i] == this.Flow.SelectedServer;
             float textW = b.Width - 68f - 64f;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, DisplayName(this.Servers[i]), new Vector2(b.X + 64f, b.Y + 10f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, DisplayName(this.Servers[i]), new Vector2(b.X + 64f, b.Y + 10f), textW, selected ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1f);
 
             ServerStatus status = _checks[i];
             string line = status.QualityKey is { } qualityKey
@@ -552,7 +552,7 @@ internal sealed class ServerSelectScene : MenuScene
                 ServerHealth.Checking => UiPalette.TextMuted,
                 _ => UiPalette.TextMuted,
             };
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(b.X + 64f, b.Y + 32f), textW, color, black, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(b.X + 64f, b.Y + 32f), textW, color, black, 1f);
         }
 
         _joinButton.DrawText(spriteBatch, font);

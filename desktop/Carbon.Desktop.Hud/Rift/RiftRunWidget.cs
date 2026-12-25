@@ -102,7 +102,7 @@ internal sealed class RiftRunWidget
         string rules = _rules.Get(
             (RiftText.Name(view.FirstModifier), RiftText.Name(view.SecondModifier)),
             static k => k.First + " · " + k.Second);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, rules, new Vector2(panel.X + 14f, panel.Y + 60f), PanelW - 28f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, rules, new Vector2(panel.X + 14f, panel.Y + 60f), PanelW - 28f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
 
         int row = 0;
         for (int i = 0; i < view.MemberCount && i < RiftRules.MaxMembers; i++)
@@ -116,16 +116,16 @@ internal sealed class RiftRunWidget
             string line = _members[i].Get(
                 (view.Member(i), state, version),
                 static k => GameText.Format(k.State == 1 ? "rift.member.down" : "rift.member.away", new TextArg("name", k.Name)));
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(panel.X + 14f, panel.Y + HeadH + (row++ * RowH)), PanelW - 28f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(panel.X + 14f, panel.Y + HeadH + (row++ * RowH)), PanelW - 28f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         }
 
         RectangleF leave = LeaveButton(viewportWidth, top);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "rift.leave_confirm" : "rift.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "rift.leave_confirm" : "rift.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         if (view.RespawnSeconds > 0)
         {
             string respawn = _respawn.Get((view.RespawnSeconds, version), static k => GameText.Format("rift.run.respawn", new TextArg("seconds", k.Seconds)));
             RectangleF below = new(panel.X, panel.Y + panel.Height + 8f, PanelW, 28f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, respawn, in below, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
+            UiText.DrawCenteredText(spriteBatch, font, respawn, in below, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
         }
     }
 }

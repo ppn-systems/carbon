@@ -201,10 +201,10 @@ internal sealed class EnchantingView
         }
 
         _ = TwoLineText.Draw(spriteBatch, font, name, new RectangleF(ox + InfoX, top, InfoWidth, 40f), UiPalette.TextPrimary, scale: UiMetrics.BodyScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _notes.Head, new Vector2(ox + InfoX, top + 46f), InfoWidth, UiPalette.TextWarm, black, UiMetrics.CaptionScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _notes.Head, new Vector2(ox + InfoX, top + 46f), InfoWidth, UiPalette.TextWarm, black, UiMetrics.CaptionScale);
         for (int i = 0; i < _notes.Budgets.Length; i++)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _notes.Budgets[i], new Vector2(ox + InfoX, top + 66f + (i * 16f)), InfoWidth, UiPalette.TextMuted, black, UiMetrics.CaptionScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, _notes.Budgets[i], new Vector2(ox + InfoX, top + 66f + (i * 16f)), InfoWidth, UiPalette.TextMuted, black, UiMetrics.CaptionScale);
         }
 
         _ = TwoLineText.Draw(spriteBatch, font, _notes.Pool, new RectangleF(ox + InfoX, top + 116f, InfoWidth, 30f), UiPalette.TextMuted);
@@ -224,7 +224,7 @@ internal sealed class EnchantingView
             float wide = row.Width - (LinePad * 2f);
             if (i >= count)
             {
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("enchanting.empty_line"), new Vector2(row.X + LinePad, middle), wide, UiPalette.TextDisabled, black, UiMetrics.BodyScale);
+                UiText.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("enchanting.empty_line"), new Vector2(row.X + LinePad, middle), wide, UiPalette.TextDisabled, black, UiMetrics.BodyScale);
                 continue;
             }
 
@@ -234,11 +234,11 @@ internal sealed class EnchantingView
             float effectWidth = font.MeasureString(effect, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
             bool oneLine = nameWidth + effectWidth + UiMetrics.Space3 <= wide;
             ColorRgba rank = EnchantRankColors.Of(target.Enchantments[i].Rank);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(row.X + LinePad, oneLine ? middle : row.Y + 2f), wide, rank, black, UiMetrics.BodyScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(row.X + LinePad, oneLine ? middle : row.Y + 2f), wide, rank, black, UiMetrics.BodyScale);
             Vector2 at = oneLine
                 ? new Vector2(MathF.Floor(row.Right - LinePad - effectWidth), middle)
                 : new Vector2(row.X + LinePad, row.Y + 18f);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, effect, at, wide, UiPalette.TextPrimary, black, UiMetrics.BodyScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, effect, at, wide, UiPalette.TextPrimary, black, UiMetrics.BodyScale);
         }
     }
 

@@ -70,7 +70,7 @@ public static class UiWindowFrame
 
     /// <summary>Draws the title at <paramref name="left"/> in the header, cut at <paramref name="maxWidth"/>.</summary>
     public static void DrawTitle(SpriteBatch spriteBatch, BitmapFont font, string title, float left, float top, float maxWidth, float scale = 1f) =>
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             title,

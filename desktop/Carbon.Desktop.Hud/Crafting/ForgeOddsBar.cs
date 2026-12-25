@@ -56,9 +56,9 @@ internal sealed class ForgeOddsBar
             RectangleF cell = EnhanceLayout.GetOddsLabelRect(ox, oy, i);
             RectangleF word = new(cell.X, cell.Y, cell.Width, cell.Height * 0.5f);
             RectangleF share = new(cell.X, word.Bottom, cell.Width, cell.Height * 0.5f);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch, font, GameText.Get(s_words[i]), in word, word.Width - 2f, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch,
                 font,
                 _percents[i].Get(permille, static p => string.Create(CultureInfo.InvariantCulture, $"{p / 10}.{p % 10}%")),

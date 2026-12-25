@@ -319,7 +319,7 @@ internal abstract class MenuScene : GameScene
             if (this.UseFullWidthBandLayout)
             {
                 RectangleF headerRect = new(0f, 14f, canvasWidth, 34f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, header, in headerRect, UiPalette.TextWarm, black, 1.15f);
+                UiText.DrawCenteredText(spriteBatch, font, header, in headerRect, UiPalette.TextWarm, black, 1.15f);
             }
             else
             {
@@ -332,7 +332,7 @@ internal abstract class MenuScene : GameScene
         if (showStatus)
         {
             ColorRgba statusColor = this.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 12f, statusPill.Y + 7f), statusPill.Width - 22f, statusColor, black, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 12f, statusPill.Y + 7f), statusPill.Width - 22f, statusColor, black, 1f);
         }
 
         spriteBatch.End();
@@ -504,7 +504,7 @@ internal abstract class MenuScene : GameScene
         }
 
         Span<char> scratch = stackalloc char[256];
-        ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
+        ReadOnlySpan<char> fitted = UiText.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
         spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
     }
 
@@ -551,7 +551,7 @@ internal abstract class MenuScene : GameScene
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         RectangleF textBox = new(box.X, box.Y, box.Width, box.Height - 5f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text, in textBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.86f);
+        UiText.DrawCenteredText(spriteBatch, font, text, in textBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.86f);
         spriteBatch.End();
     }
 

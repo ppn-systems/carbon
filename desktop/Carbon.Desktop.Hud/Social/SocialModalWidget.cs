@@ -420,7 +420,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
         }
 
         float x = titleRect.X + font.MeasureString(title, TextLayoutOptions.Default, UiMetrics.TitleScale).Width + UiMetrics.Space4;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, _answerText.AsSpan(), new Vector2(MathF.Floor(x), titleRect.Y + 7f), titleRect.Right - x,
             ChatLineFormatter.ColorOf(answer), UiPalette.TextOutline, UiMetrics.BodyScale);
     }

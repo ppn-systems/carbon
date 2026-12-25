@@ -49,11 +49,11 @@ public sealed class UiTextTests : IDisposable
         expected = name == "long" && expected == "long" ? s_long : expected ?? Cut(text, maxWidth, 1.25f);
         Span<char> scratch = new char[400];
 
-        ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(s_font, text, maxWidth, scratch, out TextMeasureOutcome measured, 1.25f);
+        ReadOnlySpan<char> fitted = UiText.TruncateToWidth(s_font, text, maxWidth, scratch, out TextMeasureOutcome measured, 1.25f);
 
         fitted.ToString().Should().Be(expected);
         measured.Should().Be(expected.Length == 0 ? default : s_font.MeasureString(expected, TextLayoutOptions.Default, 1.25f));
-        NineSliceUiSkin.TruncateToWidth(s_font, text, maxWidth, 1.25f).Should().Be(expected);
+        UiText.TruncateToWidth(s_font, text, maxWidth, 1.25f).Should().Be(expected);
     }
 
     [Theory]
@@ -70,7 +70,7 @@ public sealed class UiTextTests : IDisposable
         Vector2 at = new(12.5f, 7.25f);
         byte[] expected = this.Sprites(() => this.Plain(Cut(text, maxWidth, 1.25f), at, 1.25f));
 
-        this.Sprites(() => NineSliceUiSkin.DrawTruncatedOutlinedString(_sprites, s_font, text, at, maxWidth, s_color, s_outline, 1.25f))
+        this.Sprites(() => UiText.DrawTruncatedOutlinedString(_sprites, s_font, text, at, maxWidth, s_color, s_outline, 1.25f))
             .Should().Equal(expected);
     }
 
@@ -88,7 +88,7 @@ public sealed class UiTextTests : IDisposable
         string cut = Cut(text, maxWidth, 1.25f);
         byte[] expected = this.Sprites(() => this.Plain(cut, Centre(cut, 1.25f), 1.25f));
 
-        this.Sprites(() => NineSliceUiSkin.DrawCenteredTruncatedText(_sprites, s_font, text, in s_box, maxWidth, s_color, s_outline, 1.25f))
+        this.Sprites(() => UiText.DrawCenteredTruncatedText(_sprites, s_font, text, in s_box, maxWidth, s_color, s_outline, 1.25f))
             .Should().Equal(expected);
     }
 
@@ -103,9 +103,9 @@ public sealed class UiTextTests : IDisposable
         string text = Expand(name);
         byte[] expected = this.Sprites(() => this.Plain(text, Centre(text, 1.25f), 1.25f));
 
-        this.Sprites(() => NineSliceUiSkin.DrawCenteredText(_sprites, s_font, text, in s_box, s_color, s_outline, 1.25f))
+        this.Sprites(() => UiText.DrawCenteredText(_sprites, s_font, text, in s_box, s_color, s_outline, 1.25f))
             .Should().Equal(expected);
-        this.Sprites(() => NineSliceUiSkin.DrawCenteredText(_sprites, s_font, text.AsSpan(), in s_box, s_color, s_outline, 1.25f))
+        this.Sprites(() => UiText.DrawCenteredText(_sprites, s_font, text.AsSpan(), in s_box, s_color, s_outline, 1.25f))
             .Should().Equal(expected);
     }
 

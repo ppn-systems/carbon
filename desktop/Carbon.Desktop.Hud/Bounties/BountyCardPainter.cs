@@ -70,7 +70,7 @@ internal sealed class BountyCardPainter
     {
         ColorRgba outline = UiPalette.TextOutline;
         RectangleF rank = BountyBoardLayout.RankRect(card);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, BountyTextFormatter.GetTierName(c.Tier), new Vector2(rank.X, rank.Y), rank.Width * 0.6f,
             button.Dimmed ? UiPalette.TextMuted : BountyTierPalette.For(c.Tier).Accent, outline, UiMetrics.CaptionScale);
         if (c.State is BountySlotState.Completed or BountySlotState.Accepted)
