@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.ScreenshotTool;
 
@@ -26,6 +27,10 @@ internal sealed class ArrivalCaptureDriver(IWorldSession session)
     /// <param name="frame">Rendered frame count.</param>
     public void Update(int frame)
     {
+        // The server runs in real time and a captured frame takes longer than the 1/15 s it stands for, so the
+        // picture's clock is held to the frames: each arrival moves by one of them a frame.
+        (session as MultiplayerSession)?.HoldArrivals(1f / 15f);
+
         if (_summons.Length == 0 || _sent || frame < SummonFrame)
         {
             return;

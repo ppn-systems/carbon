@@ -12,6 +12,7 @@ using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.VectorArt.Dtos.Biomes;
 
@@ -93,11 +94,18 @@ internal static class CvgBlueprintCompiler
                 ? deathStyle
                 : throw new InvalidDataException($"Rig '{dto.Id}' deathStyle '{dto.DeathStyle}' must be collapse, splat, dissolve or topple in {filePath}"),
             ImpactMaterial = ParseImpactMaterial(dto, filePath),
+            Arrival = ParseArrival(dto, filePath),
+            Flies = dto.Flies,
             TorsoWidthScale = dto.TorsoWidthScale is > 0.5f and <= 1.5f
                 ? dto.TorsoWidthScale
                 : throw new InvalidDataException($"Rig '{dto.Id}' torsoWidthScale must be in (0.5, 1.5] in {filePath}"),
         };
     }
+
+    private static ArrivalKind? ParseArrival(CvgEntityRigDto dto, string filePath) =>
+        dto.Arrival is null ? null
+        : ArrivalKinds.TryParse(dto.Arrival, out ArrivalKind kind) ? kind
+        : throw new InvalidDataException($"Rig '{dto.Id}' arrival '{dto.Arrival}' must be rise, leap, gather or burn in {filePath}");
 
     private static CompiledRigLight[] CompileRigLights(CvgEntityRigDto dto, string filePath)
     {

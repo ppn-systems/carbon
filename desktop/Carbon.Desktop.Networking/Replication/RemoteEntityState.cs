@@ -40,6 +40,12 @@ internal sealed class RemoteEntityState
     public float HitFlashTimer { get; set; }
     /// <summary>Seconds since this entity first entered the Area of Interest (preserved across re-entry updates).</summary>
     public float SpawnAgeSeconds { get; set; }
+
+    /// <summary>The age of the arrival being played (see <see cref="ArrivalClock"/>).</summary>
+    public float ArrivalSeconds { get; set; } = float.PositiveInfinity;
+
+    /// <summary>The frames' own age of the arrival while a capture holds it; negative until it does.</summary>
+    public float HeldArrivalSeconds { get; set; } = -1f;
     public float Radius { get; init; }
     public float CurrentHealth { get; set; }
     public float MaxHealth { get; set; }
@@ -132,6 +138,7 @@ internal sealed class RemoteEntityState
         WeaponEnchantLines = pkt.WeaponEnchantLines,
         ArmorFx = ArmorFxOf(pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow, pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow),
         VisualEffects = (ActorVisualEffectMask)pkt.VisualEffects,
+        ArrivalSeconds = ArrivalClock.Start((ActorVisualEffectMask)pkt.VisualEffects),
         LootCurrency = pkt.LootCurrency,
         LootOwnerNetworkId = pkt.LootOwnerNetworkId,
         LootProtectionRemaining = pkt.LootProtectionMs / 1000f,
@@ -242,6 +249,7 @@ internal sealed class RemoteEntityState
         if (index < visualEffects.Length)
         {
             this.VisualEffects = (ActorVisualEffectMask)visualEffects[index];
+            this.ArrivalSeconds = ArrivalClock.Told(this.ArrivalSeconds, this.Rank, this.VisualEffects);
         }
 
         _ = this.Interpolation.PushSnapshot(new TransformSnapshot(

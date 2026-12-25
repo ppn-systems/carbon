@@ -30,6 +30,8 @@ internal static class EntitySnapshotApplier
         if (remotes.TryGetValue(state.NetworkId, out RemoteEntityState? existing))
         {
             state.SpawnAgeSeconds = existing.SpawnAgeSeconds;
+            // A spawn that is sent again restarts nothing.
+            state.ArrivalSeconds = ArrivalClock.Told(existing.ArrivalSeconds, state.Rank, state.VisualEffects);
         }
 
         remotes[state.NetworkId] = state;

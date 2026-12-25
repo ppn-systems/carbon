@@ -35,13 +35,17 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private DyingMonsterPresenter? _dyingMonsters;
     private LocalActorPresenter? _local;
     private MountChoreography? _mounts;
+    private MonsterSpectacle? _spectacle;
     private RemoteActorPresenter? _remote;
 
     private MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
 
     private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts);
 
-    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts);
+    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts, this.Spectacle);
+
+    /// <summary>The arrivals and phases of the monsters in view.</summary>
+    public MonsterSpectacle Spectacle => _spectacle ??= new MonsterSpectacle(art);
 
     /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
     public void BeginFrame(float dt, float animTime)

@@ -4,6 +4,7 @@
   "designHeight": 42.0,
   "worldHeight": 46.0,
   "impactMaterial": "flesh",
+  "arrival": "leap",
   "deathStyle": "topple",
   "headTopOffset": 41.0,
   "accentColor": "#E0F2FE",
