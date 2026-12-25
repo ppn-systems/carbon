@@ -32,7 +32,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     private readonly Action<PlayerAct, int, int> _reached = reached ?? throw new ArgumentNullException(nameof(reached));
     private ChestView? _active;
     private long _requested = long.MinValue;
-    private int _openFailureStatus = (int)OpStatus.Ok;
+    private int _accessLost;
 
     private StorageTotals _totals = new([], [], 0);
     private StorageWatchPurpose _watching;
@@ -131,7 +131,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
         }
 
         Volatile.Write(ref _requested, Pack(tileX, tileY));
-        Volatile.Write(ref _openFailureStatus, (int)OpStatus.Ok);
+        Volatile.Write(ref _accessLost, 0);
         _reached(PlayerAct.Reach, tileX, tileY);
         _ = PacketOutbox.SendAsync<ChestOpenRequest>(session, p =>
         {
@@ -164,7 +164,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     public void Reset()
     {
         this.Close();
-        Volatile.Write(ref _openFailureStatus, (int)OpStatus.Ok);
+        Volatile.Write(ref _accessLost, 0);
         this.ForgetWatch();
         Volatile.Write(ref _quickStackMoved, -1);
     }
@@ -186,8 +186,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     }
 
     /// <inheritdoc/>
-    public OpStatus TryTakeOpenFailure() =>
-        (OpStatus)Interlocked.Exchange(ref _openFailureStatus, (int)OpStatus.Ok);
+    public bool TryTakeAccessLost() => Interlocked.Exchange(ref _accessLost, 0) != 0;
 
     internal void ExpectTileResponse(int tileX, int tileY) => Volatile.Write(ref _requested, Pack(tileX, tileY));
 
@@ -207,7 +206,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
             {
                 Volatile.Write(ref _requested, long.MinValue);
                 Volatile.Write(ref _active, null);
-                Volatile.Write(ref _openFailureStatus, (int)pkt.Status);
+                Volatile.Write(ref _accessLost, 1);
             }
             else if (pkt.Status == OpStatus.NotFound)
             {

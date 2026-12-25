@@ -175,14 +175,14 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         this.Press(Key.E);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
-        RectangleF slot0 = InventoryModalWidget.GetSlotRectForTesting(in layout, 0);
-        RectangleF slot1 = InventoryModalWidget.GetSlotRectForTesting(in layout, 1);
+        RectangleF slot0 = InventoryModalLayout.GetSlotRect(in layout, 0);
+        RectangleF slot1 = InventoryModalLayout.GetSlotRect(in layout, 1);
 
         this.Click(MouseButton.Left, new Vector2(slot0.X + (slot0.Width * 0.5f), slot0.Y + (slot0.Height * 0.5f)));
         this.Frame();
         this.Hud.CarriedInventorySlot.Should().Be(0);
 
-        RectangleF skillsBtn = InventoryModalWidget.GetSkillsButtonRectForTesting(in layout);
+        RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue("the failed Skills switch must leave Inventory open");
@@ -670,7 +670,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.ActivePlayerTab.Should().Be(PlayerModalTab.Inventory);
 
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
-        RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
+        RectangleF detailsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();
@@ -692,7 +692,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.Press(Key.E);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
-        RectangleF detailsBtn = InventoryModalWidget.GetCharacterDetailsButtonRectForTesting(in layout);
+        RectangleF detailsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
         this.Click(MouseButton.Left, new Vector2(detailsBtn.X + (detailsBtn.Width * 0.5f), detailsBtn.Y + (detailsBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();
@@ -711,7 +711,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.Press(Key.E);
         PlayerModalLayout compactLayout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
-        RectangleF skillsBtn = InventoryModalWidget.GetSkillsButtonRectForTesting(in compactLayout);
+        RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in compactLayout);
         this.Click(MouseButton.Left, new Vector2(skillsBtn.X + (skillsBtn.Width * 0.5f), skillsBtn.Y + (skillsBtn.Height * 0.5f)));
 
         this.Hud.ShowPlayerModal.Should().BeTrue();

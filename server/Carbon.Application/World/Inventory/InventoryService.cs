@@ -7,7 +7,6 @@ using System;
 using Carbon.Economy.Vendor;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
@@ -25,7 +24,6 @@ using Carbon.Items.Repair;
 using Carbon.Maps.Building;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
-using Carbon.Items.Enhancement;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Inventory;
@@ -431,46 +429,5 @@ internal sealed class InventoryService
             clearOwnerWhenUnprotected: false);
         _groundLoot.SpawnDropped(playerPos + new Vector2(28f, 6f), in dropStack, in claim);
         return OpStatus.Ok;
-    }
-
-    /// <summary>
-    /// Slowly mends damaged durable items in <paramref name="observer"/>'s inventory while near a friendly settlement NPC,
-    /// queueing slot updates and marking persistence dirty once if any slot changed (audit SRP-10).
-    /// </summary>
-    /// <param name="observer">Player whose inventory is inspected.</param>
-    /// <param name="durabilityPerPulse">Durability points restored per mend pulse.</param>
-    /// <returns><see langword="true"/> when at least one slot was mended.</returns>
-    public bool MendNearbyEquipment(PlayerState observer, float durabilityPerPulse = 12f)
-    {
-        ArgumentNullException.ThrowIfNull(observer);
-        ItemRules rules = _tables.ItemRules;
-        bool anyMended = false;
-        for (int sIdx = 0; sIdx < observer.Inventory.Capacity; sIdx++)
-        {
-            ItemSlot curSlot = observer.Inventory.GetSlot(sIdx);
-            if (curSlot.IsEmpty || !rules.Items.TryGet(curSlot.ItemId, out ItemArchetype? itemDef))
-            {
-                continue;
-            }
-
-            float effectiveMaxDur = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, itemDef, curSlot.UpgradeLevel);
-            if (effectiveMaxDur <= 0f || curSlot.Durability >= effectiveMaxDur)
-            {
-                continue;
-            }
-
-            float mendedDur = MathF.Min(effectiveMaxDur, curSlot.Durability + durabilityPerPulse);
-            ItemSlot repaired = curSlot with { Durability = mendedDur };
-            observer.Inventory.SetSlot(sIdx, in repaired);
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(observer.Session.ConnectionId, (ushort)sIdx, repaired));
-            anyMended = true;
-        }
-
-        if (anyMended)
-        {
-            _markInventoryDirty(observer);
-        }
-
-        return anyMended;
     }
 }

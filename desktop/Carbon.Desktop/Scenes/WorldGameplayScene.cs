@@ -49,6 +49,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -79,6 +80,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private readonly List<HudNotice> _notificationsScratch = new(16);
 
     private CameraRig2D? _cameraRig;
+    private readonly BossEntranceLean _bossLean = new();
     private WorldSceneRenderer? _worldRenderer;
     private HudOverlayRenderer? _hudRenderer;
     private readonly WindowKeyboard _windowKeyboard = new();
@@ -259,14 +261,14 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         base.Enter(context);
         _boundTextInput = context.Input;
         _boundTextInput.CharacterReceived += this.OnCharacterReceived;
-        _boundTextInput.BackspaceTyped += this.OnBackspaceTyped;
+        _boundTextInput.EditingKeyTyped += this.OnEditingKeyTyped;
     }
 
     /// <inheritdoc/>
     public override void Leave(SceneContext context)
     {
         _boundTextInput?.CharacterReceived -= this.OnCharacterReceived;
-        _boundTextInput?.BackspaceTyped -= this.OnBackspaceTyped;
+        _boundTextInput?.EditingKeyTyped -= this.OnEditingKeyTyped;
         _boundTextInput = null;
         ArgumentNullException.ThrowIfNull(context);
         _modalRouter?.SaveModChoicesOnLeave(leavingWorld: true);
@@ -392,7 +394,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _repair?.Update((float)dt, _frameCount);
-        _textEntry?.Step(input.BackspacePressed, input.BackspaceDown, (float)dt);
+        _textEntry?.Step(context.Input.Keyboard, (float)dt);
         _inventoryInput.RepeatDialogStep(in input, context.WindowWidth, context.WindowHeight, (float)dt);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
@@ -492,6 +494,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _cameraRig.Update(playerPos, inside, in room, rateDt);
+        _bossLean.Apply(_camera!, playerPos, _session.RemoteEntities, tileSize, !inside && !_worldRenderer.Feel.ReduceMotion, rateDt);
         this.PlaySounds(move, sprint, dt);
     }
 
@@ -753,7 +756,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     private void OnCharacterReceived(char ch) => _textEntry?.Receive(ch);
 
-    private void OnBackspaceTyped() => _textEntry?.Backspace();
+    private void OnEditingKeyTyped(EditingKeyPress press) => _textEntry?.Press(press);
 
 
     // The buttons drawn over the world. A hidden HUD has none, so its click is the world's.

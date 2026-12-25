@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Festivals;
 using Carbon.Economy.Seasons;
+using Carbon.Testing;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -17,17 +17,9 @@ public sealed class FestivalShopLabelsTests
         SyncedItemCatalog items = new();
         Festival festival = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!;
         FestivalShopLabels labels = new();
-        // Twice: the first cache hit creates the key comparer once.
-        DrawOnce(labels, items, festival);
-        DrawOnce(labels, items, festival);
+        AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ => DrawOnce(labels, items, festival));
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 100; i++)
-        {
-            DrawOnce(labels, items, festival);
-        }
-
-        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.True(window.Bytes == 0L, window.ToString());
     }
 
     private static void DrawOnce(FestivalShopLabels labels, SyncedItemCatalog items, Festival festival)

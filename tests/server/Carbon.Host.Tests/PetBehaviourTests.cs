@@ -210,7 +210,7 @@ public sealed class PetBehaviourTests
         ushort index = catalog.GetIndex("rock_golem");
         ScaledMonsterStats stats = new MonsterScaling(creatures.Spawning).Compute(0f, false, catalog.GetDefinition(index));
         Entity monster = MonsterFactory.Spawn(
-            world.Simulation, catalog, index, at, in stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask);
+            world.Simulation, catalog, new MonsterBirth(index, at, stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask));
         world.StepFixedTick();
         world.Simulation.Entities.SetComponent(
             monster,

@@ -98,7 +98,7 @@ public sealed class PlayerActWorldTests
     {
         uint scroll = ItemRules.LoadShippedDefaults().Items.All.ToArray().First(static item => item.Code == "home_recall_scroll").Id;
         (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(scroll, 2));
-        world.SetHomeRecallCallback(static _ => Task.CompletedTask);
+        world.SetHomeRecallCallback(static _ => Task.FromResult(new WorldTransferOutcome(OpStatus.Ok)));
 
         Attack(world, spawn);
 
@@ -156,6 +156,7 @@ public sealed class PlayerActWorldTests
 
         (await first.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         (await second.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        sink.BuildRefusals.Should().ContainSingle("what does not fit the queue is said").Which.Status.Should().Be(OpStatus.Conflict);
         sink.PlayerActs.Should().ContainSingle();
         sink.PlayerActs[0].Act.Should().Be(PlayerAct.Hammer);
         sink.PlayerActs[0].AimX.Should().Be((tiles[0].X + 0.5f) * TileSize);
