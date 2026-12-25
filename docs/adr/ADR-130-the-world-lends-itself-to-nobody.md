@@ -19,6 +19,8 @@ ADR-111 asked for features that take what they need. `AuthoritativeWorld` answer
 
 ADR-111 D2 keeps its list of what stays in the world: the lock, the tick order, entering and leaving, and the `IWorld*` ports.
 
+2026-12-25 (prompt 165, part 1): the tick order is now written in `World/Hosting/WorldTickOrder` over `WorldFeatures`, and entering and leaving are classes in `World/Players`. The world keeps the lock and the ports. The counts of D4 are 16 interfaces and `this` passed on once.
+
 ## Alternatives considered
 
 - **Keep one interface per need.** Rejected: the world stays the implementation of all of them.
