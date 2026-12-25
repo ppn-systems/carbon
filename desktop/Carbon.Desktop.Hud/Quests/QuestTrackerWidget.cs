@@ -53,7 +53,7 @@ internal sealed class QuestTrackerWidget
     {
         ArgumentNullException.ThrowIfNull(world);
         QuestView view = world.Quest;
-        return view.Received && view.Tracked && view.Completed < world.Quests.Count;
+        return view.Received && view.Tracked && !QuestChainRules.IsOver(world.Quests, view.Completed);
     }
 
     /// <summary>Formats and lays out this frame's card.</summary>
@@ -161,7 +161,7 @@ internal sealed class QuestTrackerWidget
     private static bool IsReady(IWorldQuestView world)
     {
         QuestView view = world.Quest;
-        return view.Accepted && view.Completed < world.Quests.Count &&
-            world.Quests[view.Completed] is { Kind: not QuestGoalKind.Talk } quest && view.Progress >= quest.Count;
+        return view.Accepted && !QuestChainRules.IsOver(world.Quests, view.Completed) &&
+            QuestGoalRules.IsMet(world.Quests[view.Completed], view.Progress, besideNpc: false);
     }
 }

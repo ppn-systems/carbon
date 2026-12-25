@@ -45,8 +45,8 @@ internal sealed class QuestLetter
     {
         long progress = Progress(f.World, quest, current);
         RectangleF gauge = QuestWindowLayout.Gauge(in panel);
-        int count = Needed(quest);
-        UiGauge.Draw(f.SpriteBatch, f.Skin, in gauge, (float)progress / count, progress >= count ? UiPalette.SuccessText : UiPalette.Ember);
+        UiGauge.Draw(
+            f.SpriteBatch, f.Skin, in gauge, (float)progress / QuestGoalRules.Needed(quest), QuestGoalRules.IsReached(quest, progress) ? UiPalette.SuccessText : UiPalette.Ember);
         RectangleF line = QuestWindowLayout.RewardCells(in panel);
         _reward.Fill(in f, quest, in line);
         _reward.DrawSkin(in f, quest, in line);
@@ -155,11 +155,9 @@ internal sealed class QuestLetter
         return 0;
     }
 
-    private static int Needed(QuestDefinition quest) => quest.Kind == QuestGoalKind.Talk ? 1 : quest.Count;
-
     // A finished quest is full; a talk quest counts only when it is handed in.
     private static long Progress(IWorldReadModel world, QuestDefinition quest, bool current) =>
-        !current ? Needed(quest)
+        !current ? QuestGoalRules.Needed(quest)
         : quest.Kind == QuestGoalKind.Talk || !world.Quest.Accepted ? 0L
         : Math.Min(world.Quest.Progress, quest.Count);
 
@@ -167,11 +165,11 @@ internal sealed class QuestLetter
     {
         long progress = Progress(f.World, quest, current);
         string count = _count.Get(
-            (quest.Id, progress, Needed(quest), GameText.Current.Version),
+            (quest.Id, progress, QuestGoalRules.Needed(quest), GameText.Current.Version),
             static k => GameText.Format("quest.progress", new TextArg("progress", k.Progress.ToString(CultureInfo.InvariantCulture)), new TextArg("count", k.Count)));
         RectangleF goal = QuestWindowLayout.Goal(in panel);
         float width = f.Font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-        ColorRgba color = progress >= Needed(quest) ? UiPalette.SuccessText : UiPalette.TextPrimary;
+        ColorRgba color = QuestGoalRules.IsReached(quest, progress) ? UiPalette.SuccessText : UiPalette.TextPrimary;
         f.SpriteBatch.DrawOutlinedString(f.Font, count, new Vector2(goal.Right - width, goal.Y), color, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
         UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, GameText.Get(_goalKey.Get(quest.Id, static id => "quest." + id + ".goal")), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,
