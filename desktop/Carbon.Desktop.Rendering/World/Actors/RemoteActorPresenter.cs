@@ -214,7 +214,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     }
                 }
 
-                (clip, eval, norm) = MonsterClip.Of(in remote, rig, animTime, jumpHeight);
+                (clip, eval, norm) = PetPose.Over(MonsterClip.Of(in remote, rig, animTime, jumpHeight), remote.Posture, rig, dir8, feel.ReduceMotion);
                 if (staged && stage.Clip is string stageClip)
                 {
                     (clip, eval, norm) = (stageClip, stage.ClipProgress, true);
@@ -350,6 +350,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 if (arriving)
                 {
                     ArrivalVeil.End(batch, veil, in posed, stand.Y, drawnHeight);
+                }
+
+                if (remote.Posture.Act == PetAct.Shakes)
+                {
+                    PetDrops.Draw(batch, figureFoot, drawnHeight, remote.Posture.Seconds, remote.NetworkId, feel.ReduceMotion);
                 }
 
                 if (remoteAction.IsActive)

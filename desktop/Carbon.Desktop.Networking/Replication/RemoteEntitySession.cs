@@ -33,6 +33,7 @@ internal sealed class RemoteEntitySession : SessionFeature
     private readonly RemoteViewBuffer _remoteViewsA = new();
     private readonly RemoteViewBuffer _remoteViewsB = new();
     private readonly VillagerAttention _attention = new();
+    private readonly PetSettling _settling = new();
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
@@ -183,6 +184,7 @@ internal sealed class RemoteEntitySession : SessionFeature
     {
         _world.MonsterDeaths.Advance(fdt);
         _attention.Advance(fdt, _world.RemoteEntities, _avatar.IsReady ? _avatar.PositionLocked : null);
+        _settling.Advance(fdt, _world.RemoteEntities, _avatar.IsReady ? (_avatar.PositionLocked, _action.Facing) : null, _world.ChunkWorld);
 
         foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
         {
@@ -671,7 +673,7 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.CurrentHealth,
             s.MaxHealth,
             s.ArchetypeId,
-            s.Regard?.Facing(s.FacingDir) ?? s.FacingDir,
+            s.Regard?.Facing(s.FacingDir) ?? s.Repose?.Facing(s.FacingDir) ?? s.FacingDir,
             s.AttackAnimTimer,
             s.AttackAnimDuration,
             s.HitFlashTimer,
@@ -698,7 +700,8 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.Power,
             s.ImpactDistance,
             s.ArrivalSeconds,
-            s.ActItemId);
+            s.ActItemId,
+            s.Repose?.Posture ?? default);
     }
 
     /// <summary>
