@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Rendering.Water;
 internal readonly record struct SeaBedLight(Vector2 At, uint Seed, int Cells, float Strength)
 {
     public const int BlockTiles = 3;
-    public const float Speed = 6f;
+    public const float Drift = 6f;
     public const int FewestCells = 3;
     public const int MostCells = 7;
     public const byte Alpha = 28;
@@ -37,9 +37,9 @@ internal readonly record struct SeaBedLight(Vector2 At, uint Seed, int Cells, fl
         Vector2 start = new(
             (blockX + 0.2f + (0.6f * AmbientAnimator.Hash01(passSeed, 3))) * size,
             (blockY + 0.2f + (0.6f * AmbientAnimator.Hash01(passSeed, 4))) * size);
-        Vector2 drift = new Vector2(MathF.Cos(angle), MathF.Sin(angle) * 0.5f) * (Speed * Seconds * (age - 0.5f));
+        Vector2 carried = new Vector2(MathF.Cos(angle), MathF.Sin(angle) * 0.5f) * (Drift * Seconds * (age - 0.5f));
         int cells = FewestCells + (int)(AmbientAnimator.Hash01(passSeed, 5) * (MostCells - FewestCells + 1));
-        return new SeaBedLight(start + drift, passSeed, Math.Min(cells, MostCells), MathF.Sin(age * MathF.PI));
+        return new SeaBedLight(start + carried, passSeed, Math.Min(cells, MostCells), MathF.Sin(age * MathF.PI));
     }
 
     /// <summary>Gets where cell <paramref name="index"/> is from the first, in cells: a flat, ragged patch.</summary>

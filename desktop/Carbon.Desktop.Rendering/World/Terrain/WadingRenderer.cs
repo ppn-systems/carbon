@@ -32,7 +32,7 @@ internal static class WadingRenderer
     public const float DiveSinkFraction = 0.55f;
 
     /// <summary>Speed above which a body counts as moving through the water.</summary>
-    private const float MovingSpeed = 6f;
+    private const float MovingFrom = 6f;
 
     // The mouth above the sunk foot, as a share of the body height.
     private const float MouthHeight = 0.72f;
@@ -143,7 +143,7 @@ internal static class WadingRenderer
     private static void DrawRings(GeometryBatch batch, Vector2 foot, in Wade wade, Vector2 velocity, float time, uint seed, WaterFeel feel, bool near)
     {
         Span<BodyRing> rings = stackalloc BodyRing[BodyRings.Most];
-        int count = BodyRings.Resolve(time, seed, velocity.LengthSquared() > MovingSpeed * MovingSpeed, feel.Still, rings);
+        int count = BodyRings.Resolve(time, seed, velocity.LengthSquared() > MovingFrom * MovingFrom, feel.Still, rings);
         BodyWaterPainter.Rings(batch, foot, wade.HalfWidth, rings[..count], near);
     }
 
@@ -156,7 +156,7 @@ internal static class WadingRenderer
 
         Span<Bubble> bubbles = stackalloc Bubble[BreathBubbles.Most];
         int count = BreathBubbles.Resolve(time, seed, feel.Still, bubbles);
-        float side = velocity.X < -MovingSpeed ? -4f : 4f;
+        float side = velocity.X < -MovingFrom ? -4f : 4f;
         Vector2 mouth = foot + new Vector2(side, wade.Sink - (wade.BodyHeight * MouthHeight));
         BodyWaterPainter.Bubbles(batch, mouth, bubbles[..count]);
     }

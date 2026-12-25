@@ -34,7 +34,7 @@ internal sealed class MoonPools
 
     // This many crowns about a place make its shade deep.
     private const int DeepShadeTrees = 2;
-    private const float ShadeReach = 80f;
+    private const float ShadeSpan = 80f;
 
     private readonly WildSpots _spots = new(Max);
 
@@ -120,7 +120,7 @@ internal sealed class MoonPools
         foreach (Chunk2D chunk in world.ActiveChunks)
         {
             chunk.GetBounds(world.TileSize, out float minX, out float minY, out float maxX, out float maxY);
-            if (at.X < minX - ShadeReach || at.X > maxX + ShadeReach || at.Y < minY - ShadeReach || at.Y > maxY + ShadeReach)
+            if (at.X < minX - ShadeSpan || at.X > maxX + ShadeSpan || at.Y < minY - ShadeSpan || at.Y > maxY + ShadeSpan)
             {
                 continue;
             }
@@ -128,7 +128,7 @@ internal sealed class MoonPools
             for (int i = 0; i < chunk.Props.Count && crowns < DeepShadeTrees; i++)
             {
                 MapProp tree = chunk.Props[i];
-                if (tree.HasCanopy && !tree.Destructibility.IsDestroyed && Vector2.DistanceSquared(tree.WorldPosition, at) < ShadeReach * ShadeReach)
+                if (tree.HasCanopy && !tree.Destructibility.IsDestroyed && Vector2.DistanceSquared(tree.WorldPosition, at) < ShadeSpan * ShadeSpan)
                 {
                     crowns++;
                 }
