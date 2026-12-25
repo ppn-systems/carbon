@@ -231,6 +231,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _feel = value;
             _sky.Feel = value;
             _effects.ReduceMotion = value.ReduceMotion;
+            _effects.ReduceFlashes = value.ReduceFlashes;
             _houses?.Renderer.ReduceMotion = value.ReduceMotion;
         }
     }
@@ -566,6 +567,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         this.DrawArenas(tileSize, frameDt); // on the ground, under everything that stands
+        _effects.DrawGround(_geometryBatch, world, this.Quality, _lights, frameDt);
         RiftView rift = world.Rift;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
