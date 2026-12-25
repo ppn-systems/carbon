@@ -195,7 +195,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly CombatService _combat;
 
-    private readonly PropHarvestService _props;
+    private readonly PropSwing _propSwing;
 
     private readonly VillageSiteBuilder _villageSites;
     private readonly VillagePopulation _villagePopulation;
@@ -466,9 +466,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questGoals);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
+        PropChangeNotice propNotice = new(_outbound, _area.AppendTileRecipients);
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,
-            _tables, _outbound, _flusher.MarkTileDirty, _area.AppendTileRecipients, _reach.IsWithinRange, _clock, _changes);
+            _tables, _outbound, _flusher.MarkTileDirty, propNotice, _reach.IsWithinRange, _clock, _changes);
         _gear = new WornGear(_progressionService, _simulation, _updates);
         _wear = new EquipmentWearService(_tables, _outbound, _changes, _gear);
         _boats = new Boats.BoatService(_simulation, _chunkWorld, _outbound, _tables, _wear);
@@ -476,31 +477,32 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _mounts = new Mounts.MountService(
             _simulation, _chunkWorld, _statusEffects, _outbound, _tables, this.WorldKind, this.GeneratorKind, _wear, _chat);
         _vehicles = new PlayerVehicles(_boats, _mounts);
-        _props = new PropHarvestService(
-            _simulation,
-            _chunkWorld,
-            this.TileSize,
-            _propRegrowth.PropRegrowDelayTicksLocked,
-            () => _propRegrowth.Rules.Trees,
+        PropSwingTarget swingTarget = new(_chunkWorld, this.TileSize, _reach.IsInSight);
+        PropStrikeService propStrikes = new(
+            new PropDamage(
+                _chunkWorld, () => _propRegrowth.Rules.Trees, _propRegrowth.PropRegrowDelayTicksLocked, _clock, this.TickRate,
+                _flusher.DirtyChunks),
             _tables,
-            this.TickRate,
-            _entropy,
-            _clock,
-            _groundLoot,
-            new StructureBlowService(_construction, _tables, _outbound),
-            _outbound,
-            _flusher.DirtyChunks,
-            _area.AppendTileRecipients,
-            _reach.IsInSight,
-            _wear.WearActiveTool,
-            (state, xp) =>
-            {
-                _power.Grant(state, xp);
-                _changes.MarkDirty(state, inventoryChanged: false);
-            })
-        {
-            Harvested = this.OnPropHarvestedLocked,
-        };
+            _wear,
+            new PropHarvestReward(
+                state =>
+                {
+                    _persistence.MarkDirty(state, inventoryChanged: false);
+                    _persistence.MarkExchanged(state.SourceCharacter.Id);
+                },
+                state => _achievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested),
+                (state, xp) =>
+                {
+                    _power.Grant(state, xp);
+                    _changes.MarkDirty(state, inventoryChanged: false);
+                }),
+            new PropYieldOnGround(
+                _tables, _entropy, _clock, _groundLoot, this.TileSize,
+                state => _statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held)
+                    ? held.HarvestYieldMultiplier(_statusEffects.Catalog)
+                    : 1f));
+        _propSwing = new PropSwing(
+            _simulation, swingTarget, propStrikes, propNotice, _outbound, new StructureBlowService(_construction, _tables, _outbound));
         _projectiles = new ProjectileService(_simulation, _chunkWorld, WorldLayers.Monster, _ids);
 
         _stamina = new StaminaService(_simulation, dependencies.Stamina, _outbound);
@@ -920,8 +922,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _power, _playerDeeds);
         _shrines = new Shrines.ShrineService(
             _players, _simulation, _chunkWorld, _reach, _statusEffects, _outbound, _clock, _changes, _time, state => _mounts.IsRidingLocked(state), this.TickRate);
-        _props.YieldMultiplier = state =>
-            _statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held) ? held.HarvestYieldMultiplier(_statusEffects.Catalog) : 1f;
         if (dependencies.ClosedArrivalGround)
         {
             _arrivalGround = new Hosting.ArrivalGround(
@@ -936,7 +936,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, _changes, _chests, _bagLocks), this.TileSize, this.TickRate,
             _traits.IsBuildingForbidden, _chunkWorld.Buildings);
         _harvest = new Props.PropHarvestCommandService(
-            _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound,
+            _gate, _chunkWorld, propStrikes, propNotice, _reach, _cooldowns, _stamina, _needs, _updates,
             _tables, _vehicles, this.TickRate, _traits.IsBuildingForbidden);
         _chunkDeltas = new Replication.ChunkDeltaServer(
             _gate, _players, _simulation, _chunkWorld, _villageSites, _cavePortals, _flusher, _logger, _clock, this.TileSize, this.TickRate,
@@ -964,7 +964,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _combat,
             _projectiles,
-            _props,
+            swingTarget,
+            _propSwing,
             _inventory,
             _needs,
             _stamina,
@@ -2317,16 +2318,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private int StageOf(ulong power) => _progressionService.Config.GetEquivalentStage(power);
 
     // What a felled prop drops reaches the bag, so the bag is saved together with the chunk that no longer holds the prop.
-    private void OnPropHarvestedLocked(PlayerState state, bool isHarvest)
-    {
-        _persistence.MarkDirty(state, inventoryChanged: false);
-        _persistence.MarkExchanged(state.SourceCharacter.Id);
-        if (isHarvest)
-        {
-            _achievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
-        }
-    }
-
     // A chest or furnace move on its own starts no save: it only waits to be saved with its other side.
     private void OnBagExchangedWithChunkLocked(PlayerState state)
     {
