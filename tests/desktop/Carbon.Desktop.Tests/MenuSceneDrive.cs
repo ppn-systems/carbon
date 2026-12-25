@@ -2,9 +2,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Menu.Launching;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -12,7 +14,7 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>What the tests ask of the two browsing screens, told through the pages that hold it.</summary>
+/// <summary>What the tests ask of the browsing and loading screens, told through the parts that hold it.</summary>
 internal static class MenuSceneDrive
 {
     extension(ServerSelectScene scene)
@@ -105,5 +107,16 @@ internal static class MenuSceneDrive
             scene.Form.Draft.OpenEdit(world);
             scene.Take(null, MenuStep.Form);
         }
+    }
+
+    extension(WorldLoadingScene scene)
+    {
+        public float Progress => scene.Bar.Value;
+
+        public bool HasFailed => scene.Start.Phase == LocalStartPhase.Failed;
+
+        public string ErrorMessage => scene.Start.ErrorMessage;
+
+        public Task LaunchTask => scene.Start.Running;
     }
 }

@@ -129,6 +129,7 @@ public sealed class WorldDebugOverridesTests
     [InlineData("CARBON_DEBUG_PLANTED_GROVE", "1", "PlantedGrove", "True")]
     [InlineData("CARBON_DEBUG_FARM", "1", "Farm", "True")]
     [InlineData("CARBON_DEBUG_FURNACE", "1", "Furnace", "True")]
+    [InlineData("CARBON_DEBUG_MEETING", "1", "Meeting", "True")]
     [InlineData("CARBON_DEBUG_SEASON", "tet", "Season", "tet")]
     [InlineData("CARBON_DEBUG_RIFT_CLEAR", "4", "RiftClear", "4")]
     public void ReadDebugOverrides_SetRightly_IsTaken(string variable, string value, string setting, string expected)
@@ -147,6 +148,7 @@ public sealed class WorldDebugOverridesTests
             "PlantedGrove" => overrides.UsePlantedGrove,
             "Farm" => overrides.UseFarmField,
             "Furnace" => overrides.UseFurnace,
+            "Meeting" => overrides.UseMeeting,
             "Season" => overrides.Season,
             "RiftClear" => overrides.RiftClearRooms,
             _ => throw new ArgumentOutOfRangeException(nameof(setting), setting, "unknown setting"),
