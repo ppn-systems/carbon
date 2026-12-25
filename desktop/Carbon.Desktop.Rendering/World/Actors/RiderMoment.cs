@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <param name="CanChange">Whether they stand in the world alive and able to get on or off.</param>
 internal readonly record struct RiderMoment(
     ulong Key,
-    CompiledMountArt? Ridden,
+    CompiledRideArt? Ridden,
     Vector2 Foot,
     Direction8 Direction,
     Vector2 Velocity,

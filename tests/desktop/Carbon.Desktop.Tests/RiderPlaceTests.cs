@@ -15,7 +15,7 @@ public sealed class RiderPlaceTests
 {
     private static readonly Vector2 s_ground = new(200f, 200f);
 
-    private static CompiledMountArt Horse => MountStage.Mount(440U);
+    private static CompiledRideArt Horse => MountStage.Mount(440U);
 
     private static RiderPlaceInput Ridden(RigView view = RigView.Front, bool mirrored = false) =>
         new(Horse, view, mirrored, s_ground, BackNow: 0f, BackLate: 0f, Carries: true, Galloping: false, Change: null);

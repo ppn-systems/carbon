@@ -31,11 +31,14 @@ public interface IVectorArtLibrary
     /// <summary>Resolves an inventory item vector definition by item ID (<c>1..32</c>).</summary>
     bool TryGetItem(uint itemId, [NotNullWhen(true)] out CompiledItemVectorArt? item);
 
-    /// <summary>Resolves the animal a mount item calls, as <c>mounts/catalog.cvg.json</c> declares it.</summary>
+    /// <summary>
+    /// Resolves the animal or boat an item calls, as <c>mounts/catalog.cvg.json</c> or <c>boats/catalog.cvg.json</c>
+    /// declares it.
+    /// </summary>
     /// <param name="itemId">The item.</param>
-    /// <param name="mount">The compiled mount.</param>
+    /// <param name="ride">The compiled art.</param>
     /// <returns><see langword="true"/> when a catalogue lists the item.</returns>
-    bool TryGetMount(uint itemId, [NotNullWhen(true)] out CompiledMountArt? mount);
+    bool TryGetRide(uint itemId, [NotNullWhen(true)] out CompiledRideArt? ride);
 
     /// <summary>Resolves a HUD icon (e.g. <c>coin</c>, <c>diamond</c>) declared under <c>uiIcons</c> in <c>catalog.cvg.json</c>.</summary>
     bool TryGetUiIcon(string iconId, [NotNullWhen(true)] out CompiledItemVectorArt? icon);

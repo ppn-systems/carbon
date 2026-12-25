@@ -90,6 +90,8 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly TravelCaptureDriver _travel = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_TRAVEL"));
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
         private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
+        private readonly VoyageCaptureDriver _voyage = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_VOYAGE"));
+        private readonly FishingCaptureDriver _fishing = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_FISHING"));
 
         public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input, hud);
 
@@ -101,6 +103,8 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             _travel.Update(frame);
             _sample.Update(frame);
             _cast.Update(frame);
+            _voyage.Update(frame);
+            _fishing.Update(frame);
         }
 
         public Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame)
@@ -110,7 +114,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         }
 
         public Vector2 SteerMovement(Vector2 move, IReadOnlyList<RemoteEntityView> remotes, Vector2 playerPos) =>
-            _subject.Steer(move, remotes, playerPos);
+            _fishing.Steer(_voyage.Steer(_subject.Steer(move, remotes, playerPos)));
 
         // The keeper arrives a moment after the world does: open the shop once, when the keeper is in view.
         private bool OpenFestivalShop(IReadOnlyList<RemoteEntityView> remotes)
@@ -156,6 +160,8 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _notices.IsCaptureWaiting(frame) ||
                 _travel.IsCaptureWaiting(frame) ||
                 _cast.IsCaptureWaiting(frame) ||
+                _voyage.IsCaptureWaiting(frame) ||
+                _fishing.IsCaptureWaiting(frame) ||
                 _sample.IsCaptureWaiting(frame) ||
                 _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown),
                 this.Missing);
@@ -163,6 +169,6 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         private string? Missing() =>
             SceneCheck.Missing(options, hud.State, session, hud.HasOpenChatOffer) ??
-            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _travel.Failure ?? _sample.Failure ?? _cast.Failure;
+            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _travel.Failure ?? _sample.Failure ?? _cast.Failure ?? _voyage.Failure ?? _fishing.Failure;
     }
 }
