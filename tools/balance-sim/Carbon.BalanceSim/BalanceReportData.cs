@@ -1,0 +1,53 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Carbon.BalanceSim;
+
+/// <summary>Everything the report prints.</summary>
+/// <param name="Run">The simulated run.</param>
+/// <param name="Realms">Progression across all 12 Dark Fantasy Power Realms.</param>
+/// <param name="Upgrades">Forge and enchant costs per tier.</param>
+/// <param name="Builds">Legal builds, strongest first.</param>
+/// <param name="Ladder">Tier N maxed vs tier N+1 and N+2.</param>
+/// <param name="Combat">Damage and survival per stage band.</param>
+/// <param name="Outliers">Per-monster time-to-kill per band.</param>
+/// <param name="Materials">Material use.</param>
+/// <param name="Violations">Flagged problems, critical first.</param>
+/// <param name="Tower">Challenge tower milestones (ADR-095).</param>
+internal sealed record BalanceReportData(
+    SimulationResult Run,
+    IReadOnlyList<PowerRealmRow> Realms,
+    IReadOnlyList<UpgradeCostRow> Upgrades,
+    IReadOnlyList<BuildRow> Builds,
+    IReadOnlyList<LadderRow> Ladder,
+    IReadOnlyList<CombatRow> Combat,
+    IReadOnlyList<OutlierRow> Outliers,
+    IReadOnlyList<MaterialRow> Materials,
+    IReadOnlyList<Violation> Violations,
+    IReadOnlyList<TowerRow> Tower)
+{
+    /// <summary>Gets the reward of a won base defence battle against 20 minutes of hunting (ADR-096 D6).</summary>
+    public IReadOnlyList<DefenceRewardRow> Defence { get; init; } = [];
+
+    /// <summary>Gets a world boss share against 15 minutes of hunting (ADR-102 D6).</summary>
+    public IReadOnlyList<WorldBossRow> WorldBoss { get; init; } = [];
+    /// <summary>Gets the hours each event's shop takes (ADR-109 D3).</summary>
+    public IReadOnlyList<SeasonShopRow> SeasonShops { get; init; } = [];
+
+    /// <summary>Gets the party rift tiers (ADR-106).</summary>
+    public IReadOnlyList<RiftRow> Rifts { get; init; } = [];
+
+    /// <summary>Gets the gold per hour of every income source other than hunting, by stage band.</summary>
+    public IReadOnlyList<IncomeSourceRow> Income { get; init; } = [];
+
+    /// <summary>Gets one spin of the lucky wheel against its stake.</summary>
+    public IReadOnlyList<LuckyWheelRow> Wheel { get; init; } = [];
+
+    /// <summary>Gets the boss signature items.</summary>
+    public IReadOnlyList<SignatureRow> Signatures { get; init; } = [];
+
+    /// <summary>Gets the critical violations: the tool and CI fail on any of them.</summary>
+    public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);
+}
