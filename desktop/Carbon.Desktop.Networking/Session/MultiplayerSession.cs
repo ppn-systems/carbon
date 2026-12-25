@@ -254,10 +254,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey);
         void ActAtTile(PlayerAct act, int tileX, int tileY) => _ownActs!.BeginAtTile(act, tileX, tileY);
         void ActHere(PlayerAct act) => _ownActs!.Begin(act);
+        void MendHere(PlayerAct act) => _ownActs!.Begin(act, mends: true);
         _farming = new FarmingSession(ReadyTcp, _feedback, ActAtTile);
         _quests = new QuestSession(ReadyTcp, _gameData.Quests, _gameData.Npcs, _feedback);
         _season = new SeasonSession(Tcp, _gameData.Items);
-        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); }, ActHere);
+        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); }, MendHere);
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
         _guildWars = new GuildWarSession(() => this.IsReady ? _connection.Tcp : null);
@@ -738,7 +739,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         {
             _action.TickTimers(fdt);
             _anvil.Forge.TickLocked(fdt);
-            _action.TickAction(fdt, moveDir.LengthSquared() > 0f);
+            _action.TickAction(fdt, _world.Simulation is { } running && running.Entities.HasVelocity(_avatar.Entity) &&
+                ActorGait.IsDrawnWalking(running.Entities.GetVelocity(_avatar.Entity).Linear));
             _inventory.AgePerishableSlotsLocked(fdt);
             _inventory.AnnounceGainsLocked(fdt);
             _local.TickCooldowns(fdt);

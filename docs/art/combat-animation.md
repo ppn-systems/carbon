@@ -119,6 +119,8 @@ What a player does with their hands, drawn for themself and for others. The leng
 
 - Contacts are `ActPicture.ContactFraction`, and every clip marks the same point as `windupEnd`.
 - Cells come from a fixed pool (`ActCells`, at most 40 an act) and fly only above Low and without Reduce Motion. The hammer is heard at its contact, and another player's is placed in the world and quieter.
-- `reach`, `sow`, `pluck`, `eat` and `drink` keep the legs walking; every other act ends on walking away. A dig is four strokes, the three seconds the server digs.
+- `reach`, `sow`, `pluck`, `eat` and `drink` keep the legs walking (on foot and wading only). Every other act ends once its actor walks away and does not come back (`ActRun`). A dig is four strokes, about the three seconds the server digs.
+- Mending is two quick strokes with the contact at 0.13 s, for oneself only: the wire tells others a hammer, and they see one stroke.
+- Cells are drawn over the figures and props, under the roofs; facing north they rise beside the figure.
 - In a boat, on a mount and in water only `eat`, `drink` and `reach` are drawn.
 - Film strips: `tools/screenshots/filmstrip.sh` writes `acts_*`; the `act_*` scenarios of `capture.sh` show the work in the world.

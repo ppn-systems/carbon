@@ -4,6 +4,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt;
 using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
@@ -30,13 +31,13 @@ internal static class ActTool
 
     /// <summary>Gets the picture and the item it is (0 for a picture without one); both empty for bare hands.</summary>
     /// <param name="art">The art library.</param>
-    /// <param name="items">The item rules.</param>
+    /// <param name="rules">The item rules.</param>
     /// <param name="kind">The act's animation.</param>
     /// <param name="heldItemId">What the act was done with.</param>
-    /// <param name="hammerId">The hammer the actor's bag holds, where it is known; else 0.</param>
+    /// <param name="hammerId">The best build tool the actor's bag holds, where it is known; else 0.</param>
     /// <param name="west">Whether the actor is drawn mirrored.</param>
     public static (CompiledItemVectorArt? Art, uint ItemId) Of(
-        IVectorArtLibrary art, ItemCatalog items, ActionAnimationKind kind, uint heldItemId, uint hammerId, bool west)
+        IVectorArtLibrary art, ItemRules rules, ActionAnimationKind kind, uint heldItemId, uint hammerId, bool west)
     {
         PlayerAct act = ActAnimations.ActOf(kind);
         string? own = act switch
@@ -46,7 +47,7 @@ internal static class ActTool
             PlayerAct.Till => Hoe,
             PlayerAct.Fell => Axe,
             PlayerAct.Pour => west ? CanWest : CanEast,
-            PlayerAct.Hammer => HammerOf(items, IsHammer(items, heldItemId) ? heldItemId : hammerId),
+            PlayerAct.Hammer => HammerOf(rules, rules.IsBuildTool(heldItemId) ? heldItemId : hammerId),
             PlayerAct.None or PlayerAct.Swing or PlayerAct.Eat or PlayerAct.Drink or PlayerAct.Reach
                 or PlayerAct.Pluck or PlayerAct.Kneel or _ => null,
         };
@@ -61,13 +62,11 @@ internal static class ActTool
     }
 
     // The head has the tier's colour; an actor whose bag is unknown builds with the wooden one.
-    private static string HammerOf(ItemCatalog items, uint hammer) =>
-        hammer != 0U && hammer == items.ResolveId("crystal_hammer") ? "act_hammer_crystal"
-        : hammer != 0U && hammer == items.ResolveId("iron_hammer") ? "act_hammer_iron"
-        : "act_hammer_wood";
-
-    /// <summary>Gets whether <paramref name="itemId"/> is a hammer.</summary>
-    public static bool IsHammer(ItemCatalog items, uint itemId) =>
-        itemId != 0U && (itemId == items.ResolveId("wood_hammer") || itemId == items.ResolveId("iron_hammer")
-            || itemId == items.ResolveId("crystal_hammer"));
+    private static string HammerOf(ItemRules rules, uint hammer) =>
+        (rules.Items.TryGet(hammer, out ItemArchetype? tool) ? tool.HarvestTier : (byte)0) switch
+        {
+            >= 3 => "act_hammer_crystal",
+            2 => "act_hammer_iron",
+            _ => "act_hammer_wood",
+        };
 }

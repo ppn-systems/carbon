@@ -80,7 +80,7 @@ internal sealed class ActorVoices
         // An act sounds when it lands, a swing as it starts (ADR-135).
         float landsAt = entity.AttackAnimDuration * (1f - ActPicture.ContactFraction(entity.ActiveActionKind));
         bool heard = ActPicture.IsAct(entity.ActiveActionKind)
-            ? swingBefore > landsAt && entity.AttackAnimRemaining <= landsAt && entity.AttackAnimRemaining > 0f && entity.Velocity.LengthSquared() < 4f
+            ? swingBefore > landsAt && entity.AttackAnimRemaining <= landsAt && entity.AttackAnimRemaining > 0f && !ActorGait.IsDrawnWalking(entity.Velocity)
             : entity.AttackAnimRemaining > swingBefore;
         actor.SeenFrame = _frame;
         if (!known)

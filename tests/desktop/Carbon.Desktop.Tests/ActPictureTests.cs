@@ -14,6 +14,11 @@ using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
+using NSubstitute;
+using Carbon.Items.Containers;
+using Carbon.Items.Catalog;
+using Carbon.Desktop.Audio;
+using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Tests;
 
@@ -45,7 +50,7 @@ public sealed class ActPictureTests
                     string name = ActClips.Of(kind, facing, bothHands: variant, quick: variant)!;
                     clips.TryGetProperty(name, out JsonElement clip).Should().BeTrue($"{act} needs the clip {name}");
                     float mark = clip.GetProperty("phaseMarks").GetProperty("windupEnd").GetSingle();
-                    float expected = name.StartsWith("hammer_quick", StringComparison.Ordinal) ? 0.30f : ActPicture.ContactFraction(kind);
+                    float expected = ActPicture.ContactFraction(kind, mends: name.StartsWith("hammer_quick", StringComparison.Ordinal));
                     mark.Should().BeApproximately(expected, 0.02f, $"the contact of {name} is where the art strikes");
                 }
             }
@@ -71,6 +76,81 @@ public sealed class ActPictureTests
     }
 
     [Fact]
+    public void EveryActButASwing_HasAPictureThatLeadsBackToIt()
+    {
+        foreach (PlayerAct act in Enum.GetValues<PlayerAct>())
+        {
+            if (act is not (PlayerAct.None or PlayerAct.Swing))
+            {
+                ActAnimations.ActOf(ActAnimations.KindOf(act)).Should().Be(act);
+            }
+        }
+    }
+
+    [Fact]
+    public void AHammer_IsHeardAsBuildingOnATileOnly()
+    {
+        WorldSoundCues.ActionCue(ActionAnimationKind.Hammer, ConsumedSound.Silent, onTile: true).Should().Be(AudioCueIds.BuildPlace);
+        WorldSoundCues.ActionCue(ActionAnimationKind.Hammer, ConsumedSound.Silent, onTile: false).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(ActionAnimationKind.Till)]
+    [InlineData(ActionAnimationKind.Dig)]
+    public void WalkingAway_EndsTheAct_AndStoppingDoesNotBringItBack(ActionAnimationKind kind)
+    {
+        LocalActionState state = new() { Action = new ActionState(kind, 0.70f, 0.70f, Vector2.UnitX, 0U, 0) };
+        ActContactClock clock = new();
+        int bursts = 0;
+        for (int frame = 0; frame < 240; frame++)
+        {
+            // Stands through the first contact, walks a moment, stands again.
+            state.TickAction(1f / 60f, walking: frame is >= 30 and < 36);
+            ActionState action = state.Action;
+            bursts += clock.Reaches(1UL, in action) ? 1 : 0;
+            if (frame >= 30)
+            {
+                action.IsActive.Should().BeFalse();
+            }
+        }
+
+        bursts.Should().Be(1);
+    }
+
+    [Fact]
+    public void WalkingStillSeenAsAnActStarts_IsNotWalkingAwayFromIt()
+    {
+        ActRun run = ActRun.Of(ActionAnimationKind.Till);
+
+        run.Advance(ActionAnimationKind.Till, 0.55f, 0.55f, 0.02f, walking: true).Should().BeGreaterThan(0f);
+        run.Advance(ActionAnimationKind.Till, 0.53f, 0.55f, 0.02f, walking: false).Should().BeGreaterThan(0f);
+        run.Advance(ActionAnimationKind.Till, 0.51f, 0.55f, 0.02f, walking: true).Should().Be(0f);
+    }
+
+    [Fact]
+    public void NoCells_WhereTheyMayNotFly()
+    {
+        ActContactEffects effects = new(null);
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        ActionState action = new(ActionAnimationKind.Till, 0.55f, 0.20f, Vector2.UnitX, 0U, 0);
+
+        effects.Observe(1UL, in action, world, Vector2.Zero, Vector2.UnitX, flying: false);
+
+        effects.Cells.Count.Should().Be(0, "Low quality and Reduce Motion draw none");
+        _ = world.DidNotReceive().ChunkWorld;
+    }
+
+    [Fact]
+    public void TheBestBuildToolCarried_IsTheOneInTheHand()
+    {
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        ItemSlot[] bag = [new(219U, 1, 0, 1f), new(221U, 1, 0, 1f), new(220U, 1, 0, 1f)];
+
+        rules.GetBestBuildTool(bag).Should().Be(221U);
+        rules.GetBestBuildTool([]).Should().Be(0U);
+    }
+
+    [Fact]
     public void Dig_IsDrawnForTheThreeSecondsItLasts_AndEndsOnWalkingAway()
     {
         LocalActionState state = new() { Action = Dig() };
@@ -83,6 +163,7 @@ public sealed class ActPictureTests
         (frames / 60f).Should().BeApproximately(2.8f, 0.1f);
 
         state.Action = Dig();
+        state.TickAction(1f / 60f, walking: false);
         state.TickAction(1f / 60f, walking: true);
         state.Action.IsActive.Should().BeFalse();
 

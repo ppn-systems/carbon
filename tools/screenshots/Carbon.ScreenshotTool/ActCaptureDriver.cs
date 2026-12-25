@@ -13,7 +13,7 @@ namespace Carbon.ScreenshotTool;
 /// Does a piece of work before a capture (<c>CARBON_CAPTURE_ACT=&lt;work&gt;[:frames][*]</c>), so the act is on screen: ordinary
 /// requests, so the server decides what happens. The work is <c>till</c>, <c>sow</c>, <c>water</c>, <c>build</c>, <c>fell</c>
 /// or <c>door</c>; <c>:frames</c> is how long after the last request the capture is taken, and <c>*</c> keeps doing the work
-/// on further tiles, for a companion. The hotbar holds the hoe, the seeds, the can and the hammer in slots 1 to 4.
+/// on further tiles, for a companion; <c>-north</c> after the work does it to the tile north. The hotbar holds the hoe, the seeds, the can and the hammer in slots 1 to 4.
 /// </summary>
 internal sealed class ActCaptureDriver
 {
@@ -21,12 +21,15 @@ internal sealed class ActCaptureDriver
 
     /// <summary>Frames between two requests, longer than the longest act.</summary>
     private const int Step = 75;
+    /// <summary>A companion repeats a single act this often, so it is mostly caught at it.</summary>
+    private const int ShortStep = 24;
     private const int Rows = 3;
 
     private readonly IWorldSession _session;
     private readonly string _work;
     private readonly int _delay;
     private readonly bool _again;
+    private readonly bool _north;
     private readonly int _steps;
     private int _done;
     private int _last = -1;
@@ -39,7 +42,8 @@ internal sealed class ActCaptureDriver
         string value = requested ?? string.Empty;
         _again = value.EndsWith('*');
         string[] parts = value.TrimEnd('*').Split(':');
-        _work = parts[0];
+        _north = parts[0].EndsWith("-north", StringComparison.Ordinal);
+        _work = _north ? parts[0][..^"-north".Length] : parts[0];
         _delay = parts.Length > 1 ? int.Parse(parts[1], CultureInfo.InvariantCulture) : 9;
         _steps = _work switch
         {
@@ -54,7 +58,7 @@ internal sealed class ActCaptureDriver
     /// <summary>Once per frame: sends the next request when it is due.</summary>
     public void Update(int frame)
     {
-        if (_steps == 0 || (_done >= _steps && !_again) || frame < FirstFrame || (frame - FirstFrame) % Step != 0)
+        if (_steps == 0 || (_done >= _steps && !_again) || frame < FirstFrame || (frame - FirstFrame) % (_again && _steps == 1 ? ShortStep : Step) != 0)
         {
             return;
         }
@@ -63,8 +67,8 @@ internal sealed class ActCaptureDriver
         if (step == 0)
         {
             Vector2 at = _session.LocalPlayerInterpolatedPosition / _session.ChunkWorld.TileSize;
-            _tileX = (int)MathF.Floor(at.X) + 1;
-            _tileY = (int)MathF.Floor(at.Y) + (((_done / _steps) + 1) % Rows) - 1;
+            _tileX = (int)MathF.Floor(at.X) + (_north ? 0 : 1);
+            _tileY = (int)MathF.Floor(at.Y) + (_north ? -1 : (((_done / _steps) + 1) % Rows) - 1);
         }
 
         if (this.Send(step))

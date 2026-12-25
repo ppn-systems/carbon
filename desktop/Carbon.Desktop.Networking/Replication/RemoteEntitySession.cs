@@ -174,19 +174,8 @@ internal sealed class RemoteEntitySession
 
             if (rs.AttackAnimTimer > 0f)
             {
-                rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);
-                if (rs.StrokesLeft > 0 && rs.Velocity.LengthSquared() > 4f)
-                {
-                    // Walking away ends the digging.
-                    rs.StrokesLeft = 0;
-                    rs.AttackAnimTimer = 0f;
-                }
-                else if (rs.AttackAnimTimer <= 0f && rs.StrokesLeft > 0)
-                {
-                    rs.StrokesLeft--;
-                    rs.AttackAnimTimer = rs.AttackAnimDuration;
-                }
-
+                rs.AttackAnimTimer = rs.Run.Advance(
+                    rs.ActiveActionKind, rs.AttackAnimTimer, rs.AttackAnimDuration, fdt, ActorGait.IsDrawnWalking(rs.Velocity));
                 if (rs.AttackAnimTimer <= 0f)
                 {
                     rs.ActiveActionKind = ActionAnimationKind.None;

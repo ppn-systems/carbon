@@ -14,7 +14,7 @@ internal sealed class LocalActionState
 {
     private AttackComboCounter _combo;
     private ActionState _running = ActionState.None;
-    private int _strokesLeft;
+    private ActRun _run;
 
     /// <summary>Gets the running action.</summary>
     public ActionState Action
@@ -23,7 +23,7 @@ internal sealed class LocalActionState
         set
         {
             _running = value;
-            _strokesLeft = ActPicture.Strokes(value.Kind) - 1;
+            _run = ActRun.Of(value.Kind);
         }
     }
 
@@ -68,11 +68,9 @@ internal sealed class LocalActionState
         }
     }
 
-    /// <summary>
-    /// Runs the current action down by one frame. A stroke that repeats starts again, and walking away ends it.
-    /// </summary>
+    /// <summary>Runs the current action down by one frame (<see cref="ActRun"/>).</summary>
     /// <param name="fdt">The frame's seconds.</param>
-    /// <param name="walking">Whether the player is asking to move.</param>
+    /// <param name="walking">Whether the player is drawn walking.</param>
     public void TickAction(float fdt, bool walking)
     {
         if (!_running.IsActive)
@@ -80,21 +78,10 @@ internal sealed class LocalActionState
             return;
         }
 
-        if (walking && ActPicture.Strokes(_running.Kind) > 1)
+        float left = _run.Advance(_running.Kind, _running.RemainingSeconds, _running.DurationSeconds, fdt, walking);
+        if (left > 0f)
         {
-            this.Action = ActionState.None;
-            return;
-        }
-
-        float rem = _running.RemainingSeconds - fdt;
-        if (rem > 0f)
-        {
-            _running = _running with { RemainingSeconds = rem };
-        }
-        else if (_strokesLeft > 0)
-        {
-            _strokesLeft--;
-            _running = _running with { RemainingSeconds = _running.DurationSeconds };
+            _running = _running with { RemainingSeconds = left };
         }
         else
         {

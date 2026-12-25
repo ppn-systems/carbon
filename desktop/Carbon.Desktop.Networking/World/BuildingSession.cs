@@ -285,7 +285,7 @@ internal sealed class BuildingSession
             return false;
         }
 
-        _acts.BeginAtTile(PlayerAct.Hammer, tileX, tileY);
+        _acts.BeginAtTile(PlayerAct.Hammer, tileX, tileY, mends: true);
         _ = _commands.SendStructureRepairAsync(tileX, tileY);
         return true;
     }

@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Items.Catalog;
-using Carbon.Graphics.Animation.Directions;
+using Carbon.Items.Containers;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -38,21 +39,11 @@ internal static class ActorMotion
     internal static ItemArchetype? HeldDefinition(IWorldReadModel world, uint itemId) =>
         itemId != 0U && world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) ? def : null;
 
-    /// <summary>Gets the first hammer the player's bag holds, 0 for none.</summary>
-    public static uint BagHammer(IWorldReadModel world)
+    /// <summary>Gets the best build tool the player's bag holds, 0 for none (<see cref="ItemRules.GetBestBuildTool"/>).</summary>
+    public static uint BagBuildTool(IWorldReadModel world)
     {
-        for (int slot = 0; slot < PlayerInventoryLayout.BagLimit; slot++)
-        {
-            uint itemId = world.GetInventorySlot(slot).ItemId;
-            if (ActTool.IsHammer(world.Items.Rules.ItemCatalog, itemId))
-            {
-                return itemId;
-            }
-        }
-
-        return 0U;
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        return world.Items.Rules.GetBestBuildTool(slots);
     }
-
-    /// <summary>Gets whether an actor facing <paramref name="facing"/> is drawn mirrored.</summary>
-    public static bool FacesWest(Direction8 facing) => facing is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
 }

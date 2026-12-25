@@ -15,7 +15,7 @@ internal static class ActToolAngle
     private const float Degrees = MathF.PI / 180f;
 
     /// <summary>Gets the item art's rotation in radians.</summary>
-    public static float Of(ActionAnimationKind kind, float progress, float armRadians, bool mirrorX)
+    public static float Of(ActionAnimationKind kind, float progress, float armRadians, bool mirrorX, bool mends)
     {
         float side = mirrorX ? -1f : 1f;
         float tipping = MathF.Sin(Math.Clamp(progress, 0f, 1f) * MathF.PI);
@@ -45,7 +45,7 @@ internal static class ActToolAngle
             PlayerAct.None or PlayerAct.Swing or PlayerAct.Eat or PlayerAct.Drink or PlayerAct.Reach or PlayerAct.Sow
                 or PlayerAct.Pour or PlayerAct.Pluck or PlayerAct.Kneel or _ => (-72f, -72f),
         };
-        float contact = ActPicture.ContactFraction(kind);
+        float contact = ActPicture.ContactFraction(kind, mends);
         float into = Math.Clamp((progress - (contact * 0.65f)) / MathF.Max(1e-3f, contact * 0.35f), 0f, 1f);
         float back = Math.Clamp((progress - 0.7f) / 0.3f, 0f, 1f);
         float wrist = float.Lerp(float.Lerp(cocked, strike, into), cocked, back);

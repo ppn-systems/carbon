@@ -103,7 +103,7 @@ internal static class EquippedItemPose
         }
         else if (action.IsActive && ActPicture.IsAct(action.Kind))
         {
-            swingOffset = ActToolAngle.Of(action.Kind, action.Progress, frontArmPose.RotRad, mirrorX) - baseItemRot;
+            swingOffset = ActToolAngle.Of(action.Kind, action.Progress, frontArmPose.RotRad, mirrorX, action.Mends) - baseItemRot;
         }
         else if (action.IsActive)
         {

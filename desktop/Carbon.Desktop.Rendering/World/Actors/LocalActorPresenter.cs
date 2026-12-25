@@ -139,7 +139,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
         if (acting)
         {
-            clip = ActClips.Of(action.Kind, dir8, ActSpot.IsChest(world.ChunkWorld, entityPos, action.AimDirection), !action.OnTile) ?? clip;
+            clip = ActClips.Of(action.Kind, dir8, ActSpot.IsChest(world.ChunkWorld, entityPos, action.AimDirection), action.Mends) ?? clip;
         }
 
         ActionState worked = acting ? action : default;
@@ -225,7 +225,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
         CompiledVectorAnimation? legs = null;
         float legsTime = 0f;
-        if (acting && moving && hasRig && rig is not null && ActPicture.KeepsLegs(action.Kind))
+        // Walking legs only on foot and wading: a rider and a sailor keep theirs where they are.
+        if (acting && (mounted.RiderClip ?? (footing.Aboard ? boat.SailorClip ?? "idle" : null)) is { } seated && hasRig && rig is not null)
+        {
+            _ = rig.TryGetAnimation(seated, out legs);
+            legsTime = animTime;
+        }
+        else if (acting && moving && !carried && hasRig && rig is not null && ActPicture.KeepsLegs(action.Kind))
         {
             LocomotionSample stride = animStates.Locomote(LocalActorTrackKey, rig, velocity, animTime);
             _ = rig.TryGetAnimation(stride.Clip, out legs);
@@ -246,10 +252,15 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
             if (acting)
             {
-                (equipped, shownId) = ActTool.Of(art, world.Items.Rules.ItemCatalog, action.Kind, shownId, ActorMotion.BagHammer(world), ActorMotion.FacesWest(dir8));
+                (equipped, shownId) = ActTool.Of(art, world.Items.Rules, action.Kind, shownId, ActorMotion.BagBuildTool(world), VectorRigRenderer.IsMirrored(dir8));
             }
 
-            VisualEquipmentLoadout loadout = WornLoadout.Of(world, (ushort)shownId, activeItem.UpgradeLevel, world.Items.Rules.Enchantments.GetGlow(activeItem.Enchantments).Pack());
+            // The act's own tool is not the weapon in the hotbar: it has none of its sheen or glow.
+            VisualEquipmentLoadout loadout = WornLoadout.Of(
+                world,
+                (ushort)shownId,
+                acting ? (byte)0 : activeItem.UpgradeLevel,
+                acting ? (byte)0 : world.Items.Rules.Enchantments.GetGlow(activeItem.Enchantments).Pack());
 
             ActorMotion.DrawBehindFigure(batch, entityPos, world.CurrentAction);
             float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;

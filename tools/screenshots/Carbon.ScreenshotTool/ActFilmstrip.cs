@@ -63,7 +63,7 @@ internal static class ActFilmstrip
         Matrix4x4 ortho,
         string outputDir)
     {
-        ItemCatalog items = ItemRules.LoadShippedDefaults().ItemCatalog;
+        ItemRules rules = ItemRules.LoadShippedDefaults();
         foreach (string body in (ReadOnlySpan<string>)["base_hero", "human_female"])
         {
             if (!art.TryGetCharacterRig($"characters/{body}.cvg.json", out CompiledVectorRig? rig))
@@ -73,11 +73,11 @@ internal static class ActFilmstrip
 
             foreach ((string view, Direction8 facing) in (ReadOnlySpan<(string, Direction8)>)[("side", Direction8.East), ("west", Direction8.West), ("front", Direction8.South), ("back", Direction8.North)])
             {
-                Page(window, geom, sprites, font, art, items, rig, facing, ortho, 3f, false, Path.Combine(outputDir, $"acts_{body}_{view}"), $"{body} {view} x3");
+                Page(window, geom, sprites, font, art, rules, rig, facing, ortho, 3f, false, Path.Combine(outputDir, $"acts_{body}_{view}"), $"{body} {view} x3");
             }
 
-            Page(window, geom, sprites, font, art, items, rig, Direction8.East, ortho, 1f, false, Path.Combine(outputDir, $"acts_{body}_side_1x"), $"{body} side 1x");
-            Page(window, geom, sprites, font, art, items, rig, Direction8.East, ortho, 3f, true, Path.Combine(outputDir, $"acts_{body}_black"), $"{body} side solid");
+            Page(window, geom, sprites, font, art, rules, rig, Direction8.East, ortho, 1f, false, Path.Combine(outputDir, $"acts_{body}_side_1x"), $"{body} side 1x");
+            Page(window, geom, sprites, font, art, rules, rig, Direction8.East, ortho, 3f, true, Path.Combine(outputDir, $"acts_{body}_black"), $"{body} side solid");
         }
     }
 
@@ -87,7 +87,7 @@ internal static class ActFilmstrip
         SpriteBatch sprites,
         BitmapFont font,
         VectorArtLibrary art,
-        ItemCatalog items,
+        ItemRules rules,
         CompiledVectorRig rig,
         Direction8 facing,
         Matrix4x4 ortho,
@@ -98,7 +98,7 @@ internal static class ActFilmstrip
     {
         for (int first = 0; first < s_rows.Length; first += RowsPerPage)
         {
-            Sheet(window, geom, sprites, font, art, items, rig, facing, ortho, zoom, solid, $"{path}_{(first / RowsPerPage) + 1}.bmp", title, first);
+            Sheet(window, geom, sprites, font, art, rules, rig, facing, ortho, zoom, solid, $"{path}_{(first / RowsPerPage) + 1}.bmp", title, first);
         }
     }
 
@@ -108,7 +108,7 @@ internal static class ActFilmstrip
         SpriteBatch sprites,
         BitmapFont font,
         VectorArtLibrary art,
-        ItemCatalog items,
+        ItemRules rules,
         CompiledVectorRig rig,
         Direction8 facing,
         Matrix4x4 ortho,
@@ -125,14 +125,14 @@ internal static class ActFilmstrip
         for (int row = 0; row < Math.Min(RowsPerPage, s_rows.Length - first); row++)
         {
             (_, ActionAnimationKind kind, string held, bool both, bool quick) = s_rows[first + row];
-            uint heldId = held.Length == 0 ? 0U : items.ResolveId(held);
-            (CompiledItemVectorArt? item, uint itemId) = ActTool.Of(art, items, kind, heldId, 0U, ActorMotion.FacesWest(facing));
+            uint heldId = held.Length == 0 ? 0U : rules.ItemCatalog.ResolveId(held);
+            (CompiledItemVectorArt? item, uint itemId) = ActTool.Of(art, rules, kind, heldId, 0U, VectorRigRenderer.IsMirrored(facing));
             string clip = ActClips.Of(kind, facing, both, quick)!;
             for (int col = 0; col < Moments; col++)
             {
                 float progress = Math.Max(0.001f, col / (float)(Moments - 1) * 0.985f);
                 Vector2 foot = new((LabelWidth + (col * ColWidth) + (ColWidth * 0.45f)) / zoom, (FirstRowY + (row * RowHeight) + (RowHeight * 0.86f)) / zoom);
-                ActionState action = new(kind, 1f, 1f - progress, facing.ToVector(), itemId, 0);
+                ActionState action = new(kind, 1f, 1f - progress, facing.ToVector(), itemId, 0, Mends: quick);
                 VectorRigRenderer.DrawEntityRig(
                     geom,
                     rig,

@@ -546,7 +546,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _actors.DrawWakes(_geometryBatch, playerPos, this.Feel, _animTime);
         _actors.DrawJumpDust(_geometryBatch);
-        _actors.DrawActCells(_geometryBatch);
 
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
         bool trample = this.Quality != GraphicsQuality.Low;
@@ -557,6 +556,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
         this.DrawYSortedPass(world, tileSize, trample);
+        _actors.DrawActCells(_geometryBatch); // over what is worked and who works it
 
         _constructionSites.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
 

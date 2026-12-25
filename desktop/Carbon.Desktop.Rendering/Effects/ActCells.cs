@@ -43,8 +43,10 @@ internal sealed class ActCells
     /// <param name="shade">Its darker colour.</param>
     public void Burst(PlayerAct act, Vector2 foot, Vector2 toward, ColorRgba hit, ColorRgba shade)
     {
-        Vector2 ground = foot + (toward * 15f);
-        Vector2 work = foot + (toward * 14f) + new Vector2(0f, -8f);
+        // Facing north the work is behind the figure on screen: it is shown beside it, where the tool is, not on its back.
+        Vector2 aside = toward.Y < -0.7f ? new Vector2(12f, 0f) : Vector2.Zero;
+        Vector2 ground = foot + (toward * 15f) + aside;
+        Vector2 work = foot + (toward * 14f) + aside + new Vector2(0f, -8f);
         switch (act)
         {
             case PlayerAct.Hammer:

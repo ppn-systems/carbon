@@ -297,7 +297,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             return fresh;
         }
 
-        float contact = ActPicture.ContactFraction(action.Kind);
+        float contact = ActPicture.ContactFraction(action.Kind, action.Mends);
         return action.IsActive && action.Progress >= contact && (fresh || before.Progress < contact);
     }
 

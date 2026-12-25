@@ -31,7 +31,7 @@ internal sealed class ActContactClock
         float before = sameAct ? _progress[slot] : 0f;
         _kinds[slot] = action.IsActive ? action.Kind : ActionAnimationKind.None;
         _progress[slot] = action.IsActive ? action.Progress : 0f;
-        float contact = ActPicture.ContactFraction(action.Kind);
+        float contact = ActPicture.ContactFraction(action.Kind, action.Mends);
         return action.IsActive && contact > 0f && before < contact && action.Progress >= contact;
     }
 

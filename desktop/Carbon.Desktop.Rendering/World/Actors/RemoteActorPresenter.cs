@@ -233,9 +233,16 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
             {
                 Direction8 toward = DirectionExtensions.FromVector(facing, Direction8.South);
                 clip = ActClips.Of(remoteAction.Kind, toward, ActSpot.IsChest(world.ChunkWorld, remote.Position, facing)) ?? clip;
-                (remoteWeapon, uint toolId) = ActTool.Of(art, world.Items.Rules.ItemCatalog, remoteAction.Kind, remoteAction.EquippedItemId, 0U, ActorMotion.FacesWest(toward));
-                remoteLoadout = remoteLoadout with { WeaponId = (ushort)toolId };
-                if (moving && ActPicture.KeepsLegs(remoteAction.Kind))
+                (remoteWeapon, uint toolId) = ActTool.Of(art, world.Items.Rules, remoteAction.Kind, remoteAction.EquippedItemId, 0U, VectorRigRenderer.IsMirrored(toward));
+                // The act's own tool is not their weapon: it has none of its sheen or glow.
+                remoteLoadout = remoteLoadout with { WeaponId = (ushort)toolId, WeaponUpgradeLevel = 0, WeaponEnchantLines = 0 };
+                if ((mounted.RiderClip ?? (footing.Aboard ? boat.SailorClip ?? "idle" : null)) is { } seated)
+                {
+                    // Walking legs only on foot and wading: a rider and a sailor keep theirs where they are.
+                    _ = rig.TryGetAnimation(seated, out legs);
+                    legsTime = animTime;
+                }
+                else if (moving && wade.State == SwimState.Walking && ActPicture.KeepsLegs(remoteAction.Kind))
                 {
                     LocomotionSample stride = animStates.Locomote(remote.NetworkId, rig, remote.Velocity, animTime);
                     _ = rig.TryGetAnimation(stride.Clip, out legs);
@@ -302,7 +309,8 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     flash,
                     equippedItem: remoteWeapon,
                     action: remoteAction,
-                    swingTimer: remoteAction.IsActive ? 0f : remote.AttackAnimRemaining,
+                    // An act that is not shown leaves the arm at rest: it is no swing of what they hold.
+                    swingTimer: remoteAction.IsActive || ActPicture.IsAct(remote.ActiveActionKind) ? 0f : remote.AttackAnimRemaining,
                     palette: palette,
                     equipment: remoteLoadout,
                     art: art,
@@ -325,7 +333,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     reduceFlashes: feel.ReduceFlashes);
                 if (remoteAction.IsActive)
                 {
-                    WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
+                    WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remoteLoadout.WeaponUpgradeLevel);
                 }
 
                 if (!suppressWade && !boat.ShowsHull)

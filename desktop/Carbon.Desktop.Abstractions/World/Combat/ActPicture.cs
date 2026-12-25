@@ -63,4 +63,8 @@ public static class ActPicture
     /// times; every other act is one stroke.
     /// </summary>
     public static int Strokes(ActionAnimationKind kind) => kind == ActionAnimationKind.Dig ? 4 : 1;
+
+    /// <summary>Gets the contact of the clip an action plays: mending is two quick strokes and lands sooner.</summary>
+    public static float ContactFraction(ActionAnimationKind kind, bool mends) =>
+        mends && kind == ActionAnimationKind.Hammer ? 0.30f : ContactFraction(kind);
 }
