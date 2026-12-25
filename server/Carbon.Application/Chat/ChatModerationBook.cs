@@ -20,7 +20,8 @@ namespace Carbon.Application.Chat;
 /// <param name="loaded">Told when a character's saved row was applied.</param>
 internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvider time, ILogger logger, Action<ChatModeration> loaded)
 {
-    private static readonly TimeSpan s_retryPause = TimeSpan.FromSeconds(5);
+    /// <summary>The pause before a store call that failed is tried again.</summary>
+    internal static readonly TimeSpan RetryPause = TimeSpan.FromSeconds(5);
 
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, Entry> _entries = [];
@@ -112,7 +113,7 @@ internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvid
                 }
             }
 
-            await Task.Delay(s_retryPause, time).ConfigureAwait(false);
+            await Task.Delay(RetryPause, time).ConfigureAwait(false);
         }
 
         loaded(moderation);

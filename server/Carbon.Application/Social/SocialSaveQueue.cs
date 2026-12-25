@@ -36,8 +36,9 @@ internal sealed partial class SocialSaveQueue(TimeProvider time)
     /// <summary>Queues a save about one guild or character.</summary>
     public void Enqueue(Func<ISocialStore, Task> save, Guid key) => this.Add(new Entry(save, [key]));
 
-    /// <summary>Queues a save about two of them.</summary>
-    public void Enqueue(Func<ISocialStore, Task> save, Guid first, Guid second) => this.Add(new Entry(save, [first, second]));
+    /// <summary>Queues a save about two of them; <paramref name="settled"/> runs once it is written or given up.</summary>
+    public void Enqueue(Func<ISocialStore, Task> save, Guid first, Guid second, Action? settled = null) =>
+        this.Add(new Entry(save, [first, second], settled));
 
     /// <summary>Queues a guild and its member list, which is also about every member in it.</summary>
     public void EnqueueGuild(GuildRecord guild)
@@ -86,6 +87,7 @@ internal sealed partial class SocialSaveQueue(TimeProvider time)
             bool waits = _held.Overlaps(entry.Keys) || (!retry && entry.FailedSince is not null);
             if (!waits && await this.TryWriteAsync(entry, store, logger).ConfigureAwait(false))
             {
+                entry.Settled?.Invoke();
                 _ = Interlocked.Decrement(ref _count);
                 continue;
             }
@@ -132,11 +134,13 @@ internal sealed partial class SocialSaveQueue(TimeProvider time)
     [LoggerMessage(Level = LogLevel.Error, Message = "A friend or guild save has failed for an hour and is dropped; the store is behind the server.")]
     private static partial void LogDropped(ILogger logger, Exception ex);
 
-    private sealed class Entry(Func<ISocialStore, Task> save, Guid[] keys)
+    private sealed class Entry(Func<ISocialStore, Task> save, Guid[] keys, Action? settled = null)
     {
         public Func<ISocialStore, Task> Save { get; } = save;
 
         public Guid[] Keys { get; } = keys;
+
+        public Action? Settled { get; } = settled;
 
         public DateTimeOffset? FailedSince { get; set; }
     }

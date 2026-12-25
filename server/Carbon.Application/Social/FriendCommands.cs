@@ -12,8 +12,8 @@ using Carbon.Progression.Achievements;
 namespace Carbon.Application.Social;
 
 /// <summary>
-/// Friend commands (ADR-060): requests as Accept/Decline offers, accepting, removing, and the friend list and presence
-/// views the presence path sends. All state lives in <see cref="SocialState"/> under its one gate.
+/// Friend commands (ADR-060): requests as Accept/Decline offers, accepting and removing. All state lives in
+/// <see cref="SocialState"/> under its one gate.
 /// </summary>
 internal sealed class FriendCommands
 {
@@ -22,9 +22,20 @@ internal sealed class FriendCommands
     private readonly ISocialOutboundSink _sink;
     private readonly IChatBlockList? _blocks;
     private readonly TimeProvider _time;
+    private readonly FriendLists _lists;
+    private readonly FriendshipLedger _ledger;
 
-    public FriendCommands(SocialState state, SocialRules rules, ISocialOutboundSink sink, IChatBlockList? blocks, TimeProvider time)
+    public FriendCommands(
+        SocialState state,
+        SocialRules rules,
+        ISocialOutboundSink sink,
+        IChatBlockList? blocks,
+        TimeProvider time,
+        FriendLists lists,
+        FriendshipLedger ledger)
     {
+        _lists = lists;
+        _ledger = ledger;
         _state = state;
         _rules = rules;
         _sink = sink;
@@ -40,13 +51,32 @@ internal sealed class FriendCommands
         _ => _state.RefuseAsync(connectionId, SystemNoticeKind.MessageRejected),
     };
 
-    private ValueTask RequestFriendAsync(ulong connectionId, string? targetName)
+    private async ValueTask RequestFriendAsync(ulong connectionId, string? targetName)
     {
         if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name))
         {
-            return _state.RefuseAsync(connectionId, SystemNoticeKind.PlayerNotFound, SocialState.ShortName(targetName));
+            await _state.RefuseAsync(connectionId, SystemNoticeKind.PlayerNotFound, SocialState.ShortName(targetName)).ConfigureAwait(false);
+        }
+        else if (await this.HasListAsync(connectionId).ConfigureAwait(false))
+        {
+            await this.OfferFriendshipAsync(connectionId, name).ConfigureAwait(false);
+        }
+    }
+
+    // A request reads a list that could not be read before; while it cannot, nothing is judged by it.
+    private ValueTask<bool> HasListAsync(ulong connectionId)
+    {
+        SocialMember? member;
+        lock (_state.Gate)
+        {
+            _ = _state.ByConnection.TryGetValue(connectionId, out member);
         }
 
+        return member is null ? ValueTask.FromResult(false) : _lists.IsReadyAsync(member);
+    }
+
+    private ValueTask OfferFriendshipAsync(ulong connectionId, string name)
+    {
         SocialMember me;
         SocialMember target;
         lock (_state.Gate)
@@ -137,6 +167,13 @@ internal sealed class FriendCommands
                 return;
             }
 
+            // Neither an unread list nor its limit can be judged.
+            if (!requester.FriendsLoaded || !target.FriendsLoaded)
+            {
+                _state.Notices.Notify(target.ConnectionId, SystemNoticeKind.OfferExpired);
+                return;
+            }
+
             if (requester.Friends.ContainsKey(targetId))
             {
                 _state.Notices.Notify(target.ConnectionId, SystemNoticeKind.AlreadyFriends, requester.Name);
@@ -157,9 +194,9 @@ internal sealed class FriendCommands
             FriendRecord b = new(targetId, target.Name, target.Power, target.ClassId, 0L);
             requester.Friends[targetId] = b;
             target.Friends[requesterId] = a;
-            requesterView = this.BuildFriendListLocked(requester);
-            targetView = this.BuildFriendListLocked(target);
-            _state.Saves.Enqueue(store => store.AddFriendshipAsync(a, b), requesterId, targetId);
+            requesterView = _lists.BuildLocked(requester);
+            targetView = _lists.BuildLocked(target);
+            _ledger.Add(a, b);
         }
 
         _sink.SendFriendList(requester.ConnectionId, requesterView);
@@ -176,6 +213,11 @@ internal sealed class FriendCommands
         if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name))
         {
             await _state.RefuseAsync(connectionId, SystemNoticeKind.PlayerNotFound, SocialState.ShortName(targetName)).ConfigureAwait(false);
+            return;
+        }
+
+        if (!await this.HasListAsync(connectionId).ConfigureAwait(false))
+        {
             return;
         }
 
@@ -211,14 +253,13 @@ internal sealed class FriendCommands
 
             myName = me.Name;
             _ = me.Friends.Remove(friendId);
-            myView = this.BuildFriendListLocked(me);
+            myView = _lists.BuildLocked(me);
             if (_state.ById.TryGetValue(friendId, out other) && other.Friends.Remove(me.CharacterId))
             {
-                otherView = this.BuildFriendListLocked(other);
+                otherView = _lists.BuildLocked(other);
             }
 
-            Guid myId = me.CharacterId;
-            _state.Saves.Enqueue(store => store.RemoveFriendshipAsync(myId, friendId), myId, friendId);
+            _ledger.Remove(me.CharacterId, friendId);
         }
 
         _sink.SendFriendList(connectionId, myView);
@@ -230,39 +271,5 @@ internal sealed class FriendCommands
         }
 
         await _state.DrainSavesAsync().ConfigureAwait(false);
-    }
-
-    internal FriendListView BuildFriendListLocked(SocialMember member)
-    {
-        int count = member.Friends.Count;
-        string[] names = new string[count];
-        byte[] online = new byte[count];
-        ulong[] powers = new ulong[count];
-        byte[] classIds = new byte[count];
-        long[] lastOnline = new long[count];
-        int i = 0;
-        foreach (KeyValuePair<Guid, FriendRecord> kvp in member.Friends)
-        {
-            FriendRecord stored = kvp.Value;
-            names[i] = stored.FriendName;
-            if (_state.ById.TryGetValue(kvp.Key, out SocialMember? live))
-            {
-                online[i] = 1;
-                powers[i] = live.Power;
-                classIds[i] = live.ClassId;
-                lastOnline[i] = 0L;
-            }
-            else
-            {
-                online[i] = 0;
-                powers[i] = stored.Power;
-                classIds[i] = stored.ClassId;
-                lastOnline[i] = stored.LastOnlineUnixSeconds;
-            }
-
-            i++;
-        }
-
-        return new FriendListView(names, online, powers, classIds, lastOnline);
     }
 }
