@@ -15,6 +15,8 @@ using Carbon.Economy.Config;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
@@ -141,13 +143,13 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
         this.OnPlayerLeft(connectionId);
         lock (_state.Gate)
         {
-            member = new SocialMember(connectionId, characterId, characterName, Math.Max(100UL, power), classId);
+            member = new SocialMember(connectionId, characterId, characterName, CharacterPower.Shown(power), classId);
             _state.ByConnection[connectionId] = member;
             _state.ById[characterId] = member;
             _state.ByName[characterName] = member;
             if (_registry.TryGetGuildOfLocked(characterId, out Guild guild))
             {
-                guild.Refresh(member, 0L);
+                guild.Refresh(member.CharacterId, member.Name, member.Power, member.ClassId, 0L);
             }
         }
 
@@ -157,7 +159,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
     /// <inheritdoc/>
     public void OnPlayerLevelChanged(ulong connectionId, Guid characterId, ulong power)
     {
-        ulong safePower = Math.Max(100UL, power);
+        ulong safePower = CharacterPower.Shown(power);
         List<ulong> friendsOnline = [];
         List<(ulong, GuildInfoView)> infos = [];
         string name;
@@ -189,7 +191,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
 
             if (_registry.TryGetGuildOfLocked(characterId, out Guild guild))
             {
-                guild.Refresh(member, 0L);
+                guild.Refresh(member.CharacterId, member.Name, member.Power, member.ClassId, 0L);
                 _broadcast.CollectGuildInfosLocked(guild, infos);
             }
         }
@@ -248,7 +250,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
 
             if (_registry.TryGetGuildOfLocked(member.CharacterId, out Guild guild))
             {
-                guild.Refresh(member, nowUnix);
+                guild.Refresh(member.CharacterId, member.Name, member.Power, member.ClassId, nowUnix);
                 _broadcast.CollectGuildInfosLocked(guild, infos);
             }
         }

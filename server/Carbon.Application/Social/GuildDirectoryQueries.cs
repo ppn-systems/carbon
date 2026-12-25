@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
@@ -16,28 +17,18 @@ internal sealed class GuildDirectoryQueries(SocialState state, GuildRegistry reg
     private readonly GuildRegistry _registry = registry;
     private readonly GuildApplicationBook _applications = applications;
 
-    public readonly record struct RankedEntry(
-        Guild Guild,
-        ushort BxhRank,
-        string LeaderName,
-        byte MemberCount,
-        byte OnlineCount,
-        ulong TotalPowers,
-        ulong AveragePower);
-
     public (ushort Rank, ulong TotalPower) ComputeRankAndPowerLocked(Guild target)
     {
-        List<RankedEntry> ranked = this.BuildRankedListLocked();
+        List<GuildStanding> ranked = this.BuildRankedListLocked();
         for (int i = 0; i < ranked.Count; i++)
         {
             if (ranked[i].Guild.Id == target.Id)
             {
-                return (ranked[i].BxhRank, ranked[i].TotalPowers);
+                return (ranked[i].Rank, ranked[i].TotalPower);
             }
         }
 
-        ulong power = ComputeTotalPowers(target);
-        return (0, power);
+        return (0, GuildStanding.Of(target, static _ => null).TotalPower);
     }
 
     public GuildDirectoryView BuildDirectoryViewLocked(
@@ -47,20 +38,20 @@ internal sealed class GuildDirectoryQueries(SocialState state, GuildRegistry reg
         ushort requestedPage)
     {
         string cleanedQuery = CleanSearch(searchQuery);
-        List<RankedEntry> allRanked = this.BuildRankedListLocked();
+        List<GuildStanding> allRanked = this.BuildRankedListLocked();
         ushort totalAll = (ushort)Math.Min(allRanked.Count, ushort.MaxValue);
 
-        List<RankedEntry> filtered;
+        List<GuildStanding> filtered;
         if (cleanedQuery.Length == 0)
         {
             filtered = allRanked;
         }
         else
         {
-            filtered = new List<RankedEntry>(allRanked.Count);
+            filtered = new List<GuildStanding>(allRanked.Count);
             for (int i = 0; i < allRanked.Count; i++)
             {
-                RankedEntry e = allRanked[i];
+                GuildStanding e = allRanked[i];
                 if (e.Guild.Name.Contains(cleanedQuery, StringComparison.OrdinalIgnoreCase)
                     || e.Guild.Tag.Contains(cleanedQuery, StringComparison.OrdinalIgnoreCase))
                 {
@@ -69,10 +60,7 @@ internal sealed class GuildDirectoryQueries(SocialState state, GuildRegistry reg
             }
         }
 
-        if (sort != GuildDirectorySort.Rank && filtered.Count > 1)
-        {
-            filtered.Sort((a, b) => CompareBySort(a, b, sort));
-        }
+        GuildLeaderboard.Sort(filtered, sort);
 
         int pageSize = SocialLimits.GuildDirectoryPageSize;
         int totalMatching = filtered.Count;
@@ -97,15 +85,15 @@ internal sealed class GuildDirectoryQueries(SocialState state, GuildRegistry reg
 
         for (int i = 0; i < take; i++)
         {
-            RankedEntry e = filtered[start + i];
-            ranks[i] = e.BxhRank;
+            GuildStanding e = filtered[start + i];
+            ranks[i] = e.Rank;
             names[i] = e.Guild.Name;
             tags[i] = e.Guild.Tag;
             leaders[i] = e.LeaderName;
             memberCounts[i] = e.MemberCount;
             onlineCounts[i] = e.OnlineCount;
             maxMembers[i] = SocialLimits.MaxGuildMembers;
-            totalPowers[i] = e.TotalPowers;
+            totalPowers[i] = e.TotalPower;
             avgPowers[i] = e.AveragePower;
             createdUnix[i] = e.Guild.CreatedUtc.ToUnixTimeSeconds();
             notices[i] = e.Guild.Notice;
@@ -154,103 +142,20 @@ internal sealed class GuildDirectoryQueries(SocialState state, GuildRegistry reg
         return [.. tags];
     }
 
-    private List<RankedEntry> BuildRankedListLocked()
+    private List<GuildStanding> BuildRankedListLocked()
     {
-        List<RankedEntry> list = new(_registry.AllLocked.Count);
+        List<GuildStanding> list = new(_registry.AllLocked.Count);
         foreach (Guild guild in _registry.AllLocked)
         {
-            ulong totalPower = 0UL;
-            byte online = 0;
-            string leaderName = string.Empty;
-            int count = guild.Members.Count;
-            for (int i = 0; i < count; i++)
-            {
-                GuildMemberRecord m = guild.Members[i];
-                ulong effectivePower = m.Power;
-                if (_state.ById.TryGetValue(m.CharacterId, out SocialMember? onlineMember))
-                {
-                    online++;
-                    effectivePower = onlineMember.Power;
-                }
-
-                totalPower += Math.Max(100UL, effectivePower);
-                if (m.Rank == GuildRank.Leader)
-                {
-                    leaderName = m.Name;
-                }
-            }
-
-            if (leaderName.Length == 0 && count > 0)
-            {
-                leaderName = guild.Members[0].Name;
-            }
-
-            byte memberCount = (byte)Math.Min(count, byte.MaxValue);
-            ulong avg = count > 0 ? Math.Max(100UL, totalPower / (ulong)count) : 0UL;
-            list.Add(new RankedEntry(guild, 0, leaderName, memberCount, online, totalPower, avg));
+            list.Add(GuildStanding.Of(guild, this.LivePowerLocked));
         }
 
-        list.Sort(static (a, b) => CompareByLeaderboard(a, b));
-        for (int i = 0; i < list.Count; i++)
-        {
-            list[i] = list[i] with { BxhRank = (ushort)Math.Min(i + 1, ushort.MaxValue) };
-        }
-
+        GuildLeaderboard.Rank(list);
         return list;
     }
 
-    private static ulong ComputeTotalPowers(Guild guild)
-    {
-        ulong total = 0UL;
-        for (int i = 0; i < guild.Members.Count; i++)
-        {
-            total += Math.Max(100UL, guild.Members[i].Power);
-        }
-
-        return total;
-    }
-
-    private static int CompareByLeaderboard(in RankedEntry a, in RankedEntry b)
-    {
-        int cmp = b.TotalPowers.CompareTo(a.TotalPowers);
-        if (cmp != 0)
-        {
-            return cmp;
-        }
-
-        cmp = b.OnlineCount.CompareTo(a.OnlineCount);
-        if (cmp != 0)
-        {
-            return cmp;
-        }
-
-        cmp = b.MemberCount.CompareTo(a.MemberCount);
-        if (cmp != 0)
-        {
-            return cmp;
-        }
-
-        cmp = a.Guild.CreatedUtc.CompareTo(b.Guild.CreatedUtc);
-        if (cmp != 0)
-        {
-            return cmp;
-        }
-
-        return string.Compare(a.Guild.Name, b.Guild.Name, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static int CompareBySort(in RankedEntry a, in RankedEntry b, GuildDirectorySort sort)
-    {
-        int cmp = sort switch
-        {
-            GuildDirectorySort.Members => b.MemberCount.CompareTo(a.MemberCount),
-            GuildDirectorySort.Online => b.OnlineCount.CompareTo(a.OnlineCount),
-            GuildDirectorySort.Newest => b.Guild.CreatedUtc.CompareTo(a.Guild.CreatedUtc),
-            GuildDirectorySort.Rank => a.BxhRank.CompareTo(b.BxhRank),
-            _ => a.BxhRank.CompareTo(b.BxhRank),
-        };
-        return cmp != 0 ? cmp : a.BxhRank.CompareTo(b.BxhRank);
-    }
+    private ulong? LivePowerLocked(Guid characterId) =>
+        _state.ById.TryGetValue(characterId, out SocialMember? online) ? online.Power : null;
 
     internal static string CleanSearch(string? raw)
     {

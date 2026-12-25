@@ -31,11 +31,11 @@ public sealed class EatActionSystemTests
         sim.StepTicks(StewTicks - 1);
         EatActionSystem.IsEating(sim.World, player).Should().BeTrue("stew takes 6 s");
         sim.Needs(player).Food.Should().BeLessThan(20f, "no nutrition before the meal finishes");
-        sim.World.ReadEvents<MealCompletedEvent>().Length.Should().Be(0);
+        sim.World.Events.Read<MealCompletedEvent>().Length.Should().Be(0);
 
         sim.StepTicks(1);
         EatActionSystem.IsEating(sim.World, player).Should().BeFalse();
-        ReadOnlySpan<MealCompletedEvent> meals = sim.World.ReadEvents<MealCompletedEvent>();
+        ReadOnlySpan<MealCompletedEvent> meals = sim.World.Events.Read<MealCompletedEvent>();
         meals.Length.Should().Be(1);
         meals[0].Entity.Should().Be(player);
         meals[0].NutritionGained.Should().Be(60f);
@@ -53,7 +53,7 @@ public sealed class EatActionSystemTests
         sim.StepTicks(StewTicks);
 
         sim.Needs(player).Food.Should().BeApproximately(sim.Config.FoodMax, 0.01f, "excess nutrition is wasted, not stored");
-        sim.World.ReadEvents<MealCompletedEvent>()[0].NutritionGained.Should().BeLessThan(15.1f);
+        sim.World.Events.Read<MealCompletedEvent>()[0].NutritionGained.Should().BeLessThan(15.1f);
     }
 
     [Fact]
@@ -89,12 +89,12 @@ public sealed class EatActionSystemTests
         sim.StepTicks(1);
 
         EatActionSystem.IsEating(sim.World, player).Should().BeFalse("damage interrupts eating");
-        ReadOnlySpan<MealInterruptedEvent> interrupts = sim.World.ReadEvents<MealInterruptedEvent>();
+        ReadOnlySpan<MealInterruptedEvent> interrupts = sim.World.Events.Read<MealInterruptedEvent>();
         interrupts.Length.Should().Be(1);
         interrupts[0].Reason.Should().Be(MealInterruptReason.Damaged);
 
         sim.StepTicks(StewTicks);
-        sim.World.ReadEvents<MealCompletedEvent>().Length.Should().Be(0);
+        sim.World.Events.Read<MealCompletedEvent>().Length.Should().Be(0);
         sim.Needs(player).Food.Should().BeLessThan(20f);
     }
 
@@ -108,9 +108,9 @@ public sealed class EatActionSystemTests
         sim.Eating.BeginEat(sim.World, player, "bread").Should().Be(OpStatus.Ok);
         sim.StepTicks(3 * SurvivalTestWorld.TickRate);
 
-        sim.World.ReadEvents<Carbon.Combat.Events.DamageEvent>().Length.Should().BeGreaterThan(0, "a starvation pulse landed during the meal");
-        sim.World.ReadEvents<MealInterruptedEvent>().Length.Should().Be(0, "starvation must not block the meal that cures it");
-        sim.World.ReadEvents<MealCompletedEvent>().Length.Should().Be(1);
+        sim.World.Events.Read<Carbon.Combat.Events.DamageEvent>().Length.Should().BeGreaterThan(0, "a starvation pulse landed during the meal");
+        sim.World.Events.Read<MealInterruptedEvent>().Length.Should().Be(0, "starvation must not block the meal that cures it");
+        sim.World.Events.Read<MealCompletedEvent>().Length.Should().Be(1);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class EatActionSystemTests
         EatActionSystem.CancelEat(sim.World, player).Should().Be(OpStatus.Ok);
 
         EatActionSystem.IsEating(sim.World, player).Should().BeFalse();
-        sim.World.ReadEvents<MealInterruptedEvent>()[0].Reason.Should().Be(MealInterruptReason.Cancelled);
+        sim.World.Events.Read<MealInterruptedEvent>()[0].Reason.Should().Be(MealInterruptReason.Cancelled);
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public sealed class EatActionSystemTests
         sim.Eating.BeginEat(sim.World, player, "raw_meat").Should().Be(OpStatus.Ok);
         sim.StepTicks((4 * SurvivalTestWorld.TickRate) + 1);
 
-        sim.World.ReadEvents<MealCompletedEvent>()[0].Poisoned.Should().BeTrue();
+        sim.World.Events.Read<MealCompletedEvent>()[0].Poisoned.Should().BeTrue();
         NeedsComponent needs = sim.Needs(player);
         needs.IsPoisoned.Should().BeTrue();
         needs.IsHealthRegenBlocked.Should().BeTrue("food poisoning blocks regen");
@@ -206,7 +206,7 @@ public sealed class EatActionSystemTests
                 sim.StepTicks(4 * SurvivalTestWorld.TickRate);
             }
 
-            foreach (MealCompletedEvent e in sim.World.ReadEvents<MealCompletedEvent>())
+            foreach (MealCompletedEvent e in sim.World.Events.Read<MealCompletedEvent>())
             {
                 outcomes.Add(e.Poisoned);
             }

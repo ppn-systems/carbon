@@ -24,17 +24,17 @@ internal static class CastMotesPainter
             return;
         }
 
-        Vector2 hand = frame.Origin + new Vector2(0f, -7f) + (frame.Aim * 9f);
+        Vector2 hand = CastFlash.Hand(frame.Origin, frame.Aim);
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
-        PixelShapes shapes = new(grid, surface.Cell, hand, new Vector2(24f, 24f));
-        float radius = float.Lerp(18f, 7f, frame.Step / (Steps - 1f));
+        PixelShapes shapes = new(grid, surface.Cell, hand, new Vector2(12f, 12f));
+        float radius = float.Lerp(6f, 3f, frame.Step / (Steps - 1f));
         int count = surface.IsLow ? Motes / 2 : Motes;
         for (int i = 0; i < count; i++)
         {
             float angle = (i * MathF.Tau / count) + (frame.Step * 0.5f);
             Vector2 way = new(MathF.Cos(angle), MathF.Sin(angle));
             shapes.Square(hand + (way * radius), shapes.Block * 2f, 1);
-            shapes.Square(hand + (way * (radius + 4f)), shapes.Block, 1);
+            shapes.Square(hand + (way * (radius + 2f)), shapes.Block, 1);
         }
 
         Span<ColorRgba> inks = [colour];

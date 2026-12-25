@@ -11,6 +11,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
 using FluentAssertions;
 using Xunit;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -41,7 +42,7 @@ public sealed class SocialStoreTests
 
         Guid guildId = Guid.NewGuid();
         DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        List<GuildMemberRecord> members = [new(ann, "Ann", GuildRank.Leader), new(bob, "Bob", GuildRank.Officer)];
+        List<GuildMember> members = [new(ann, "Ann", GuildRank.Leader), new(bob, "Bob", GuildRank.Officer)];
         await store.SaveGuildAsync(new GuildRecord(guildId, "Rồng Lửa", "RL", created, members)).ConfigureAwait(true);
         await store.SaveGuildAsync(new GuildRecord(guildId, "Rồng Lửa", "RL", created, [members[0], new(cid, "Cid", GuildRank.Member)], "Boss 20:00")).ConfigureAwait(true);
 
@@ -51,7 +52,7 @@ public sealed class SocialStoreTests
         loaded.Tag.Should().Be("RL");
         loaded.CreatedUtc.Should().Be(created);
         loaded.Notice.Should().Be("Boss 20:00");
-        loaded.Members.Should().BeEquivalentTo([new GuildMemberRecord(ann, "Ann", GuildRank.Leader), new GuildMemberRecord(cid, "Cid", GuildRank.Member)]);
+        loaded.Members.Should().BeEquivalentTo([new GuildMember(ann, "Ann", GuildRank.Leader), new GuildMember(cid, "Cid", GuildRank.Member)]);
 
         GuildApplicationRecord app = new(guildId, bob, "Bob", created);
         await store.UpsertGuildApplicationAsync(app).ConfigureAwait(true);

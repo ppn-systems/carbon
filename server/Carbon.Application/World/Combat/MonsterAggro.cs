@@ -17,7 +17,7 @@ internal sealed class MonsterAggro(WorldSimulation simulation, uint monsterLayer
     /// <summary>Monsters around <paramref name="deathPos"/> forget <paramref name="victim"/>.</summary>
     public void Drop(Entity victim, Vector2 deathPos)
     {
-        simulation.OverlapCircle(deathPos, ForgetRadius, _nearby, out int count, monsterLayer);
+        simulation.Overlaps.Circle(deathPos, ForgetRadius, _nearby, out int count, monsterLayer);
 
         for (int i = 0; i < count; i++)
         {

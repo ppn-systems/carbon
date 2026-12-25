@@ -1,0 +1,11 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Desktop.Hud;
+
+/// <summary>The banners of the top centre that come and go: the cards that may wait for room.</summary>
+internal enum TopBanner
+{
+    LevelUp,
+    WorldEvent,
+    Achievement,
+}

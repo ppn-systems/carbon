@@ -90,7 +90,7 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
     /// <summary>Gets <see cref="Position"/> for a caller that holds the world lock.</summary>
     public Vector2 PositionLocked =>
         this.IsAliveLocked
-            ? _world.Simulation!.GetInterpolatedPosition(this.Entity) + this.VisualOffset
+            ? _world.Simulation!.History.GetInterpolatedPosition(this.Entity) + this.VisualOffset
             : Vector2.Zero;
 
     /// <summary>Gets the drawn height of the jump, zero without a player.</summary>
@@ -100,7 +100,7 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
         {
             lock (_world.Gate)
             {
-                return this.IsAliveLocked ? _world.Simulation!.GetInterpolatedJumpHeight(this.Entity) : 0f;
+                return this.IsAliveLocked ? _world.Simulation!.History.GetInterpolatedJumpHeight(this.Entity) : 0f;
             }
         }
     }

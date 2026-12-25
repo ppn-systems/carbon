@@ -1,4 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 

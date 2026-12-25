@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
@@ -99,35 +100,31 @@ internal sealed class GuildApplicationCommands
                 return;
             }
 
-            if (guild.Members.Count >= SocialLimits.MaxGuildMembers)
+            if (guild.IsFull)
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.GuildFull);
                 return;
             }
 
             IReadOnlySet<Guid>? myApps = _applications.GuildsAppliedTo(me.CharacterId);
-            if (myApps is not null)
+            GuildApplicationRefusal refusal = GuildApplicationRules.Judge(
+                myApps?.Contains(guild.Id) == true, myApps?.Count ?? 0, _applications.Of(guild.Id).Count);
+            if (refusal == GuildApplicationRefusal.AlreadyApplied)
             {
-                if (myApps.Contains(guild.Id))
-                {
-                    _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationExists, guild.Name);
-                    return;
-                }
-
-                if (myApps.Count >= SocialLimits.MaxPendingApplicationsPerPlayer)
-                {
-                    _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationLimitReached, SocialLimits.MaxPendingApplicationsPerPlayer.ToString(CultureInfo.InvariantCulture));
-                    return;
-                }
-            }
-
-            if (_applications.Of(guild.Id).Count >= SocialLimits.MaxGuildApplicationsPerGuild)
-            {
-                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationLimitReached, SocialLimits.MaxGuildApplicationsPerGuild.ToString(CultureInfo.InvariantCulture));
+                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationExists, guild.Name);
                 return;
             }
 
-            if (!me.Requests.TryTake(_time.GetUtcNow(), _rules))
+            if (refusal != GuildApplicationRefusal.None)
+            {
+                int limit = refusal == GuildApplicationRefusal.PlayerLimit
+                    ? SocialLimits.MaxPendingApplicationsPerPlayer
+                    : SocialLimits.MaxGuildApplicationsPerGuild;
+                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildApplicationLimitReached, limit.ToString(CultureInfo.InvariantCulture));
+                return;
+            }
+
+            if (!me.Requests.TryTake(_time.GetUtcNow(), _rules.MaxRequests, _rules.RequestWindowSeconds))
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.TooManyRequests);
                 return;
@@ -287,7 +284,7 @@ internal sealed class GuildApplicationCommands
                 _broadcast.CollectOnlineOfficersLocked(guild, officers);
                 officerView = _broadcast.BuildApplicationsViewLocked(guild);
             }
-            else if (guild.Members.Count >= SocialLimits.MaxGuildMembers)
+            else if (guild.IsFull)
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.GuildFull);
                 return;
@@ -309,8 +306,8 @@ internal sealed class GuildApplicationCommands
 
                 HashSet<Guid> touchedGuildIds = [];
                 long joinedAt = _time.GetUtcNow().ToUnixTimeSeconds();
-                GuildMemberRecord recruit = new(app.CharacterId, resolvedName, GuildRank.Member, appPower, appClassId, lastOnline, joinedAt);
-                _registry.JoinLocked(guild, recruit, touchedGuildIds);
+                GuildMember recruit = new(app.CharacterId, resolvedName, GuildRank.Member, appPower, appClassId, lastOnline, joinedAt);
+                _ = _registry.JoinLocked(guild, recruit, touchedGuildIds); // Neither bound nor full, as checked above.
 
                 joined = true;
                 applicantName = resolvedName;
