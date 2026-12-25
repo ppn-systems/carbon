@@ -243,14 +243,14 @@ public sealed class WorldSimulationTests
         int ticks = world.Update(0.075);
         ticks.Should().Be(1);
         world.Clock.InterpolationAlpha.Should().BeApproximately(0.5f, 0.001f);
-        world.GetInterpolatedPosition(e).X.Should().BeApproximately(5f, 0.01f);
+        world.History.GetInterpolatedPosition(e).X.Should().BeApproximately(5f, 0.01f);
 
         // Teleport inside tick snaps both PreviousTransform2D and Transform2D
         world.EnqueueCommand(SimulationCommand.Teleport(e, new Vector2(500f, 0f)));
         world.Entities.SetVelocity(e, new Velocity2D(0f, 0f));
         _ = world.Update(0.05);
-        world.GetInterpolatedPosition(e, alpha: 0f).X.Should().BeApproximately(500f, 0.001f);
-        world.GetInterpolatedPosition(e, alpha: 1f).X.Should().BeApproximately(500f, 0.001f);
+        world.History.GetInterpolatedPosition(e, alpha: 0f).X.Should().BeApproximately(500f, 0.001f);
+        world.History.GetInterpolatedPosition(e, alpha: 1f).X.Should().BeApproximately(500f, 0.001f);
     }
 
     [Fact]
@@ -411,7 +411,7 @@ public sealed class WorldSimulationTests
         world.Entities.SetPreviousTransform(rotEntity, new PreviousTransform2D(Vector2.Zero, nearPlusPi));
         world.Entities.SetTransform(rotEntity, new Transform2D(Vector2.Zero, nearMinusPi));
 
-        Transform2D mid = world.GetInterpolatedTransform(rotEntity, alpha: 0.5f);
+        Transform2D mid = world.History.GetInterpolatedTransform(rotEntity, alpha: 0.5f);
         MathF.Abs(MathF.Abs(mid.Rotation) - MathF.PI).Should().BeLessThan(0.05f);
 
         // Advance one tick so AABB mover collides cleanly with tile [64..96] -> Max.X <= 64 => X <= 56

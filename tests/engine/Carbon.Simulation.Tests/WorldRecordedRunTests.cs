@@ -308,10 +308,10 @@ public sealed class WorldRecordedRunTests
             for (int i = 0; i < 12; i++)
             {
                 Entity entity = _bodies[i * 31 % _bodies.Count];
-                Transform2D between = _world.GetInterpolatedTransform(entity, 0.25f);
+                Transform2D between = _world.History.GetInterpolatedTransform(entity, 0.25f);
                 _interpolation = Fnv.Add(Fnv.Add(_interpolation, between.Position), between.Rotation);
-                _interpolation = Fnv.Add(_interpolation, _world.GetInterpolatedPosition(entity, 0.75f));
-                _interpolation = Fnv.Add(_interpolation, MathF.Round(_world.GetInterpolatedJumpHeight(entity, 0.5f), 1));
+                _interpolation = Fnv.Add(_interpolation, _world.History.GetInterpolatedPosition(entity, 0.75f));
+                _interpolation = Fnv.Add(_interpolation, MathF.Round(_world.History.GetInterpolatedJumpHeight(entity, 0.5f), 1));
             }
         }
 
