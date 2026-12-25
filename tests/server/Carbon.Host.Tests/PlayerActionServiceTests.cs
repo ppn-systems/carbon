@@ -734,17 +734,17 @@ public sealed class PlayerActionServiceTests
 
     private sealed class Harness
     {
-        private ulong _nextNetworkId = 9000UL;
+        private readonly NetworkIds _ids = new(9000UL);
 
         public Harness(DefinitionRegistry<ushort, SkillDefinition>? skills = null, Dictionary<string, float>? itemSwingCosts = null)
         {
             ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
             WorldTables tables = new(this.Rules, null, skills ?? SkillBookCatalog.Embedded);
-            GroundLootService loot = new(this.Simulation, tables, () => ++_nextNetworkId, this.Clock, (_, _) => { });
+            GroundLootService loot = new(this.Simulation, tables, _ids, this.Clock, (_, _) => { });
             HashSet<long> dirty = [];
             ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, tables, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
             CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), (_, _, _) => { }, this.Clock);
-            this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, () => ++_nextNetworkId, new NoProjectileHits());
+            this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, _ids, new NoProjectileHits());
             NeedsService needs = new(this.Simulation, new BuildingGrid(), 32f, tables, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             InventoryService inventory = new(this.Simulation, new BuildingGrid(), 32f, TestGameplayEntropy.Create(1UL), tables, this.Clock, (_, _, _) => false, loot, this.Outbound, _ => { });
             PropHarvestService props = new(
@@ -793,7 +793,7 @@ public sealed class PlayerActionServiceTests
 
         public Entity SpawnMonster(float health)
         {
-            Entity mob = this.Simulation.SpawnNetworkEntity(++_nextNetworkId, new Vector2(5f, 0f), 8f);
+            Entity mob = this.Simulation.SpawnNetworkEntity(_ids.Next(), new Vector2(5f, 0f), 8f);
             this.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, default, false, MonsterLayer, 0U));
             this.Simulation.Entities.SetHealth(mob, new HealthComponent(health, health));
             this.Player.PendingAttackAim = new Vector2(50f, 0f);

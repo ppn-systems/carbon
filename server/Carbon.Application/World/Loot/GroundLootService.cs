@@ -36,7 +36,7 @@ internal sealed class GroundLootService
 
     private readonly WorldSimulation _simulation;
     private readonly WorldTables _tables;
-    private readonly Func<ulong> _allocateNetworkId;
+    private readonly NetworkIds _ids;
     private readonly IWorldClock _clock;
     private readonly Action<ulong, Vector2> _onStackChanged;
     private readonly Func<Guid, ulong> _ownerNetworkId;
@@ -47,7 +47,7 @@ internal sealed class GroundLootService
     /// <summary>Initializes a new instance of the <see cref="GroundLootService"/> class.</summary>
     /// <param name="simulation">The world simulation that owns the loot entities.</param>
     /// <param name="tables">The tables as they are when read.</param>
-    /// <param name="allocateNetworkId">Allocates a fresh network id for a new loot entity.</param>
+    /// <param name="ids">The network ids of the world.</param>
     /// <param name="clock">The world clock.</param>
     /// <param name="onStackChanged">Called when an existing stack's contents change, so observers can be refreshed.</param>
     /// <param name="ownerNetworkId">
@@ -57,14 +57,14 @@ internal sealed class GroundLootService
     public GroundLootService(
         WorldSimulation simulation,
         WorldTables tables,
-        Func<ulong> allocateNetworkId,
+        NetworkIds ids,
         IWorldClock clock,
         Action<ulong, Vector2> onStackChanged,
         Func<Guid, ulong>? ownerNetworkId = null)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _allocateNetworkId = allocateNetworkId ?? throw new ArgumentNullException(nameof(allocateNetworkId));
+        _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _onStackChanged = onStackChanged ?? throw new ArgumentNullException(nameof(onStackChanged));
         _ownerNetworkId = ownerNetworkId ?? (static _ => 0UL);
@@ -475,7 +475,7 @@ internal sealed class GroundLootService
 
     private ulong SpawnEntity(Vector2 worldPos, in ItemSlot item, in LootClaim claim, CurrencyKind currency, long amount, CurrencyReason creditReason = CurrencyReason.MonsterLoot)
     {
-        ulong netId = _allocateNetworkId();
+        ulong netId = _ids.Next();
         ulong now = _clock.CurrentTick;
         Entity lootEntity = _simulation.SpawnNetworkEntity(netId, worldPos, 8f);
         _simulation.Entities.SetCollider(lootEntity, new Collider2D(ColliderKind.Circle, 8f, default, IsTrigger: true, WorldLayers.Loot, 0U));

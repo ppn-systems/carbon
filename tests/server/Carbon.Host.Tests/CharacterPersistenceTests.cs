@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -245,7 +246,7 @@ public sealed class CharacterPersistenceTests
 
     private sealed class Harness
     {
-        private ulong _nextNetworkId = 600UL;
+        private readonly NetworkIds _ids = new(600UL);
 
         public Harness()
         {
@@ -263,7 +264,7 @@ public sealed class CharacterPersistenceTests
 
         public PlayerState Join(Vector2 position)
         {
-            ulong netId = ++_nextNetworkId;
+            ulong netId = _ids.Next();
             CharacterRecord character = Character() with { PositionX = position.X, PositionY = position.Y };
             ConnectedPlayerSession session = new(netId, character.AccountId, character.Id, character.Name, netId, 0, 0);
             PlayerState state = new(session, this.Simulation.SpawnNetworkEntity(netId, position, 7f), character, new InventoryContainer(4))

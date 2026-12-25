@@ -52,7 +52,7 @@ internal sealed class MonsterSpawnService
     private readonly OutboundTickBuffer _outbound;
     private readonly AreaOfInterest _area;
     private readonly WorldTables _tables;
-    private readonly Func<ulong> _nextNetworkId;
+    private readonly NetworkIds _ids;
     private readonly IWorldClock _clock;
     private readonly IEventBoss _eventBoss;
     private readonly ISpawnedMonsterRules _rules;
@@ -76,7 +76,7 @@ internal sealed class MonsterSpawnService
         OutboundTickBuffer outbound,
         AreaOfInterest area,
         WorldTables tables,
-        Func<ulong> nextNetworkId,
+        NetworkIds ids,
         IWorldClock clock,
         IEventBoss eventBoss,
         ISpawnedMonsterRules rules,
@@ -96,7 +96,7 @@ internal sealed class MonsterSpawnService
         _outbound = outbound;
         _area = area;
         _tables = tables;
-        _nextNetworkId = nextNetworkId;
+        _ids = ids;
         _clock = clock;
         _eventBoss = eventBoss;
         _rules = rules;
@@ -160,7 +160,7 @@ internal sealed class MonsterSpawnService
             }
 
             MonsterDefinition def = _creatureCatalog.GetDefinition(evt.MonsterIndex);
-            ulong netId = _nextNetworkId();
+            ulong netId = _ids.Next();
             _simulation.BindNetworkIdentity(evt.Monster, netId);
             if (evt.Rank == MonsterRank.Boss && !_eventBoss.IsEventBoss(evt.Monster) && !_isArenaWorld && _simulation.Entities.HasTransform(evt.Monster))
             {

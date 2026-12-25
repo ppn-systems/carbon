@@ -253,11 +253,11 @@ public sealed class InventoryServiceTests
     internal sealed class Harness
     {
         private readonly WorldTables _tables = TestTables.Of(ItemRules.LoadShippedDefaults());
-        private ulong _nextNetworkId = 7000UL;
+        private readonly NetworkIds _ids = new(7000UL);
 
         public Harness()
         {
-            this.GroundLoot = new GroundLootService(this.Simulation, _tables, () => this.LastLootNetworkId = ++_nextNetworkId, this.Clock, (_, _) => { });
+            this.GroundLoot = new GroundLootService(this.Simulation, _tables, _ids, this.Clock, (_, _) => { });
             this.Inventory = new InventoryService(
                 this.Simulation,
                 this.Buildings,
@@ -311,7 +311,7 @@ public sealed class InventoryServiceTests
 
         public PlayerState Player { get; }
 
-        public ulong LastLootNetworkId { get; private set; }
+        public ulong LastLootNetworkId => _ids.Last;
 
         public int DirtyMarks { get; private set; }
     }

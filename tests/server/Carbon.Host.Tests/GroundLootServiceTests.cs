@@ -189,7 +189,7 @@ public sealed class GroundLootServiceTests
 
     private sealed class Harness
     {
-        private ulong _nextNetworkId = 5000UL;
+        private readonly NetworkIds _ids = new(5000UL);
 
         public Harness()
             : this(tickRate: 30, economy: null)
@@ -204,7 +204,7 @@ public sealed class GroundLootServiceTests
             this.Loot = new GroundLootService(
                 this.Simulation,
                 this.Tables,
-                () => ++_nextNetworkId,
+                _ids,
                 this.Clock,
                 (id, _) => this.ChangedStacks.Add(id));
         }

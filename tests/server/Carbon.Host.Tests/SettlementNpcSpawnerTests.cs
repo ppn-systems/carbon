@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -266,14 +267,14 @@ public sealed class SettlementNpcSpawnerTests
 
     private sealed class Harness
     {
-        private ulong _nextNetworkId = 4000UL;
+        private readonly NetworkIds _ids = new(4000UL);
 
         public Harness(bool withVillages = false) =>
             this.Spawner = new SettlementNpcSpawner(
                 this.Simulation,
                 this.Chunks,
                 this.Actors,
-                () => ++_nextNetworkId,
+                _ids,
                 32f,
                 7f,
                 NpcLayer,

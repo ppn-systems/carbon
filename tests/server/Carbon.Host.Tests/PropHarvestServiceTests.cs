@@ -199,11 +199,11 @@ public sealed class PropHarvestServiceTests
     private sealed class Harness
     {
         private readonly WorldTables _tables = TestTables.Of(ItemRules.LoadShippedDefaults());
-        private ulong _nextNetworkId = 8000UL;
+        private readonly NetworkIds _ids = new(8000UL);
 
         public Harness()
         {
-            GroundLootService loot = new(this.Simulation, _tables, () => ++_nextNetworkId, TestClock.At(100UL), (_, _) => { });
+            GroundLootService loot = new(this.Simulation, _tables, _ids, TestClock.At(100UL), (_, _) => { });
             this.Loot = loot;
             ConstructionService construction = new(
                 this.Chunks,
@@ -254,7 +254,7 @@ public sealed class PropHarvestServiceTests
         public List<uint> DroppedItemIds()
         {
             List<uint> ids = [];
-            for (ulong id = 8001UL; id <= _nextNetworkId; id++)
+            for (ulong id = 8001UL; id <= _ids.Last; id++)
             {
                 if (this.Loot.TryGet(id, out GroundLootEntry entry))
                 {

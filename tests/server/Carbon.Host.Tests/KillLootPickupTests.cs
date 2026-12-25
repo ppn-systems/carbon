@@ -254,8 +254,7 @@ public sealed class KillLootPickupTests
 
     private sealed class Harness
     {
-        private readonly List<ulong> _lootIds = [];
-        private ulong _nextNetworkId = 5_000UL;
+        private readonly NetworkIds _ids = new(5_000UL);
 
         public Harness()
         {
@@ -264,7 +263,7 @@ public sealed class KillLootPickupTests
             this.GroundLoot = new GroundLootService(
                 this.Simulation,
                 tables,
-                this.AllocateLootId,
+                _ids,
                 this.Clock,
                 (_, _) => { },
                 characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId));
@@ -324,7 +323,7 @@ public sealed class KillLootPickupTests
 
         public bool Kill() => this.Commerce.TryRollLoot(this.Killer, "slime", 3, 77UL, Vector2.Zero);
 
-        public IEnumerable<ulong> Ids() => _lootIds.Where(id => this.GroundLoot.TryGet(id, out _));
+        public IEnumerable<ulong> Ids() => this.LootIds().Where(id => this.GroundLoot.TryGet(id, out _));
 
         public IEnumerable<GroundLootEntry> Entries() =>
             this.Ids().Select(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) ? e : default);
@@ -343,11 +342,13 @@ public sealed class KillLootPickupTests
             return piles[0];
         }
 
-        private ulong AllocateLootId()
+        // Every id the harness gives goes to loot.
+        private IEnumerable<ulong> LootIds()
         {
-            ulong id = ++_nextNetworkId;
-            _lootIds.Add(id);
-            return id;
+            for (ulong id = 5_001UL; id <= _ids.Last; id++)
+            {
+                yield return id;
+            }
         }
 
         private PlayerState CreatePlayer(ulong connectionId, ulong networkId, string name, Guid characterId = default)

@@ -98,8 +98,7 @@ public sealed class DeathGoldDropTests
 
     private sealed class Harness
     {
-        private readonly List<ulong> _lootIds = [];
-        private ulong _nextNetworkId = 5_000UL;
+        private readonly NetworkIds _ids = new(5_000UL);
 
         public Harness()
         {
@@ -108,7 +107,7 @@ public sealed class DeathGoldDropTests
             this.GroundLoot = new GroundLootService(
                 this.Simulation,
                 tables,
-                this.AllocateLootId,
+                _ids,
                 this.Clock,
                 (_, _) => { },
                 _ => 0UL);
@@ -154,16 +153,18 @@ public sealed class DeathGoldDropTests
         public PlayerState Bystander { get; }
 
         public ulong[] GoldPileIds() =>
-            [.. _lootIds.Where(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) && e.Currency == CurrencyKind.Gold)];
+            [.. this.LootIds().Where(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) && e.Currency == CurrencyKind.Gold)];
 
         public List<GroundLootEntry> GoldPiles() =>
             [.. this.GoldPileIds().Select(id => this.GroundLoot.TryGet(id, out GroundLootEntry e) ? e : default)];
 
-        private ulong AllocateLootId()
+        // Every id the harness gives goes to loot.
+        private IEnumerable<ulong> LootIds()
         {
-            ulong id = ++_nextNetworkId;
-            _lootIds.Add(id);
-            return id;
+            for (ulong id = 5_001UL; id <= _ids.Last; id++)
+            {
+                yield return id;
+            }
         }
 
         private PlayerState CreatePlayer(ulong connectionId, ulong networkId, string name)

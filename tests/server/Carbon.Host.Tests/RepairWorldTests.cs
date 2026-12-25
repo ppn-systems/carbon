@@ -200,7 +200,7 @@ public sealed class RepairWorldTests
         {
             WorldSimulation simulation = new();
             WorldTables tables = TestTables.Of(this.Rules);
-            GroundLootService loot = new(simulation, tables, () => 9_000UL, TestClock.At(50UL), (_, _) => { });
+            GroundLootService loot = new(simulation, tables, new NetworkIds(8_999UL), TestClock.At(50UL), (_, _) => { });
             this.Inventory = new InventoryService(
                 simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), tables, TestClock.At(50UL),
                 (_, _, _) => this.BlacksmithNearby, loot, new OutboundTickBuffer(), _ => { });

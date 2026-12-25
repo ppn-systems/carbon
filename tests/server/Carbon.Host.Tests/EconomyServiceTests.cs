@@ -118,14 +118,14 @@ public sealed class EconomyServiceTests
 
     private sealed class Harness
     {
-        private ulong _nextNetworkId = 3000UL;
+        private readonly NetworkIds _ids = new(3000UL);
 
         public Harness(GameEconomy? economy)
         {
             ItemRules rules = economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
             WorldSimulation simulation = new();
             WorldTables tables = TestTables.Of(rules, economy);
-            this.GroundLoot = new GroundLootService(simulation, tables, () => ++_nextNetworkId, TestClock.At(50UL), (_, _) => { });
+            this.GroundLoot = new GroundLootService(simulation, tables, _ids, TestClock.At(50UL), (_, _) => { });
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, tables, TestClock.At(50UL), this.GroundLoot, this.Outbound);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
@@ -145,7 +145,7 @@ public sealed class EconomyServiceTests
         public List<(bool Currency, long Amount)> Piles()
         {
             List<(bool Currency, long Amount)> piles = [];
-            for (ulong id = 3001UL; id <= _nextNetworkId; id++)
+            for (ulong id = 3001UL; id <= _ids.Last; id++)
             {
                 if (this.GroundLoot.TryGet(id, out GroundLootEntry entry))
                 {

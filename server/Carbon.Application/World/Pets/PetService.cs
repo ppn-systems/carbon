@@ -73,7 +73,7 @@ internal sealed class PetService
     private readonly MonsterCatalog _creatureCatalog;
     private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
     private readonly WorldTables _tables;
-    private readonly Func<ulong> _nextNetworkId;
+    private readonly NetworkIds _ids;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -105,7 +105,7 @@ internal sealed class PetService
         FrozenDictionary<ushort, string> monsterIdByArchetype,
         PetRules? petRules,
         WorldTables tables,
-        Func<ulong> nextNetworkId,
+        NetworkIds ids,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         TimeProvider time,
@@ -137,7 +137,7 @@ internal sealed class PetService
         _monsterIdByArchetype = monsterIdByArchetype;
         _petRules = petRules;
         _tables = tables;
-        _nextNetworkId = nextNetworkId;
+        _ids = ids;
         _entropy = entropy;
         _outbound = outbound;
         _time = time;
@@ -486,7 +486,7 @@ internal sealed class PetService
     {
         PetCompanion companion = state.Companion;
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position + new Vector2(-26f, 14f);
-        ulong networkId = _nextNetworkId();
+        ulong networkId = _ids.Next();
         _petOwners[networkId] = state;
         Entity entity = _simulation.SpawnNetworkEntity(networkId, position, _entityRadius);
         _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, _entityRadius, default, false, WorldLayers.Pet, 0U));
