@@ -40,6 +40,8 @@ mods/
       art/
         catalog.cvg.json
         items/*.cvg.json
+        mounts/catalog.cvg.json
+        mounts/*.cvg.json
       audio/
         audio.json
         sfx/*.ogg
@@ -96,6 +98,40 @@ Mod config files merge deterministically onto shipped `resources/config/*.json` 
 - **Localization (`assets/localization/<lang>.ini`)**: Keys override or extend base `<lang>.ini` tables (`en.ini`, `vi.ini`, etc.).
 - **Audio (`assets/audio/`)**: `audio.json` merges new or overridden cues by `id`; `.ogg` files resolve from the highest-priority mod first.
 - **VFX (`assets/vfx/`)**: Sprite sheets or `vfx.json` clip definitions override or extend base VFX clips cleanly.
+
+### Adding a mount
+
+A mount is an item and a picture of an animal; no code changes.
+
+1. In `config/items.json`, add an item with a `mountSpeed` from `1` to `3` (walking is `1`).
+2. Write `assets/art/mounts/catalog.cvg.json` with one entry. It may be the only catalogue of the pack, and an `itemId` the game already has replaces that animal.
+
+```json
+{
+  "schemaVersion": 1,
+  "mounts": [
+    {
+      "itemId": 9201,
+      "id": "red_horse",
+      "title": "Red Horse",
+      "accentColor": "#8B2D2D",
+      "file": "mounts/red_horse.cvg.json",
+      "frontFile": "mounts/red_horse_front.cvg.json",
+      "seat": { "south": { "x": 0, "y": -22 }, "side": { "x": 0, "y": -22 }, "north": { "x": 0, "y": -22 } },
+      "shadowRadius": 13
+    }
+  ]
+}
+```
+
+3. Draw two rigs. `file` is painted before the rider, `frontFile` after them (from the side the neck, mane and head; from the front the chest, neck and head; from the back the rump and tail).
+   - `frontFile` names `file` in `animationsFrom`, and both have the same `bonePivots`.
+   - `file` has the clips `idle`, `walk`, `run` and `rest` (grazing or panting); a mount without `idle`, `walk` or `run` is refused. `walk` and `run` carry a `strideLength`; give `run` the landings at 0, 0.12, 0.30 and 0.42 of its cycle (hind pair, then front pair).
+   - `seat` is where the rider's hips rest, per view, above the animal's feet (`y` below zero).
+   - Bones: `legLeft`, `legRight` (hind), `armBack`, `armFront` (front legs), `body`, `head`, `tail`, `headgear` (ears), `aura` (eyes), `cape` (tongue).
+   - Keep every polygon convex. The shipped animals use at most 26 shapes from the side for both rigs together.
+
+`resources/art/mounts/` holds the shipped horse, wolf and stag to copy from.
 
 ## 5. Tier 3 — Sandboxed Declarative Scripts (`scripts/*.script.json`)
 

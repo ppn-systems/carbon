@@ -238,10 +238,10 @@ public sealed class MountRideTests
     }
 
     [Theory]
-    [InlineData(440U, MountRenderer.Breed.Horse)]
-    [InlineData(441U, MountRenderer.Breed.Wolf)]
-    [InlineData(442U, MountRenderer.Breed.Stag)]
-    public void AnotherPlayerHoldingAMount_IsDrawnRiding_UnlessThrownOrInADungeon(uint item, MountRenderer.Breed breed)
+    [InlineData(440U)]
+    [InlineData(441U)]
+    [InlineData(442U)]
+    public void AnotherPlayerHoldingAMount_IsDrawnRiding_UnlessThrownOrInADungeon(uint item)
     {
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
         Lay(map);
@@ -254,9 +254,9 @@ public sealed class MountRideTests
         });
         rules.ItemRules.Items.TryGet(item, out ItemArchetype? held).Should().BeTrue();
 
-        MountRenderer.Resolve(map, WorldKind.Overworld, "overworld", held, ActorVisualEffectMask.None, at).Should().Be(breed);
-        MountRenderer.Resolve(map, WorldKind.Overworld, "overworld", held, ActorVisualEffectMask.Unsaddled, at).Should().Be(MountRenderer.Breed.None);
-        MountRenderer.Resolve(map, WorldKind.Dungeon, "caverns", held, ActorVisualEffectMask.None, at).Should().Be(MountRenderer.Breed.None);
+        MountRiding.Resolve(map, WorldKind.Overworld, "overworld", held, ActorVisualEffectMask.None, at).Should().Be(item);
+        MountRiding.Resolve(map, WorldKind.Overworld, "overworld", held, ActorVisualEffectMask.Unsaddled, at).Should().Be(0U);
+        MountRiding.Resolve(map, WorldKind.Dungeon, "caverns", held, ActorVisualEffectMask.None, at).Should().Be(0U);
     }
 
     private static StatusEffectSync Unsaddled() => new()
