@@ -1473,25 +1473,27 @@
           "t": 0.0,
           "bones": {
             "legLeft": {
-              "dy": 5.5,
-              "scaleY": 0.45
+              "dx": -2.4,
+              "dy": 8.2,
+              "scaleY": 0.18
             },
             "legRight": {
-              "dy": 5.5,
-              "scaleY": 0.45
+              "dx": 2.4,
+              "dy": 8.2,
+              "scaleY": 0.18
             },
             "body": {
-              "dy": 4.5,
-              "scaleX": 1.14
+              "dy": 7.6,
+              "scaleX": 1.3
             },
             "head": {
-              "dy": 2.7
+              "dy": 5.7
             },
             "headgear": {
-              "dy": 2.7
+              "dy": 5.7
             },
             "tail": {
-              "dy": 4.5
+              "dy": 7.6
             }
           }
         },
@@ -1499,25 +1501,27 @@
           "t": 0.5,
           "bones": {
             "legLeft": {
-              "dy": 5.5,
-              "scaleY": 0.45
+              "dx": -2.4,
+              "dy": 8.2,
+              "scaleY": 0.18
             },
             "legRight": {
-              "dy": 5.5,
-              "scaleY": 0.45
+              "dx": 2.4,
+              "dy": 8.2,
+              "scaleY": 0.18
             },
             "body": {
-              "dy": 4.0,
-              "scaleX": 1.14
+              "dy": 7.1,
+              "scaleX": 1.3
             },
             "head": {
-              "dy": 2.1
+              "dy": 5.1
             },
             "headgear": {
-              "dy": 2.1
+              "dy": 5.1
             },
             "tail": {
-              "dy": 4.5
+              "dy": 7.6
             }
           }
         },
@@ -1525,25 +1529,27 @@
           "t": 1.0,
           "bones": {
             "legLeft": {
-              "dy": 5.5,
-              "scaleY": 0.45
+              "dx": -2.4,
+              "dy": 8.2,
+              "scaleY": 0.18
             },
             "legRight": {
-              "dy": 5.5,
-              "scaleY": 0.45
+              "dx": 2.4,
+              "dy": 8.2,
+              "scaleY": 0.18
             },
             "body": {
-              "dy": 4.5,
-              "scaleX": 1.14
+              "dy": 7.6,
+              "scaleX": 1.3
             },
             "head": {
-              "dy": 2.7
+              "dy": 5.7
             },
             "headgear": {
-              "dy": 2.7
+              "dy": 5.7
             },
             "tail": {
-              "dy": 4.5
+              "dy": 7.6
             }
           }
         }
