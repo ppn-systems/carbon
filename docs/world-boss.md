@@ -6,7 +6,7 @@ Every two hours one ground boss appears in the Overworld for everyone to fight (
 
 | Step | What happens |
 | :--- | :--- |
-| Announcement | Ten minutes ahead, every world is told the boss and its map position. The species and the spot are chosen with a secret key, so nobody can work them out earlier. The species differs from the turn before. |
+| Announcement | Ten minutes ahead, every world is told the boss and its map position. The species and the spot are chosen with a secret key, so nobody can work them out earlier. The species differs from the turn before. The turn and an unpaid share keep it by its monster id, so a reloaded list changes neither; a species no longer listed still comes and goes, and pays without its material and signature piece. |
 | The spot | Walkable ground with nothing solid within 8 tiles, in a ring around the Overworld spawn, clear of player structures and at least the leash plus the village margin from every village, so the boss cannot be led into one. When none is found the turn is skipped and logged. |
 | The search | It starts two minutes before the announcement and takes one bounded step a tick, so it does not stall the world. The village sites of the ring are built when the world starts. |
 | No building | From the announcement until the end nobody can place a structure within the structure clearance of the spot, so the boss cannot be walled in. The client says so. |

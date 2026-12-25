@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -18,15 +19,13 @@ public sealed class WorldBossTable
     /// <summary>Server-only config file name.</summary>
     public const string FileName = "world_boss.json";
 
-    private readonly uint[] _speciesMaterials;
+    private readonly FrozenDictionary<string, (uint Material, uint Signature)> _species;
     private readonly uint[][] _bandItems;
-    private readonly uint[] _speciesSignatures;
 
-    private WorldBossTable(WorldBossDocument document, uint[] speciesMaterials, uint[] speciesSignatures, uint[][] bandItems)
+    private WorldBossTable(WorldBossDocument document, Dictionary<string, (uint Material, uint Signature)> species, uint[][] bandItems)
     {
-        _speciesSignatures = speciesSignatures;
         this.Settings = document;
-        _speciesMaterials = speciesMaterials;
+        _species = species.ToFrozenDictionary(StringComparer.Ordinal);
         _bandItems = bandItems;
     }
 
@@ -64,14 +63,10 @@ public sealed class WorldBossTable
         Require(document.Species.Count >= 3, "at least three species are needed so none repeats");
         Require(document.Materials.Count > 0 && document.Materials[0].MinStage <= 1, "the material bands must start at stage 1");
 
-        uint[] speciesMaterials = new uint[document.Species.Count];
-        uint[] speciesSignatures = new uint[document.Species.Count];
-        HashSet<string> seen = new(StringComparer.Ordinal);
-        for (int i = 0; i < speciesMaterials.Length; i++)
+        Dictionary<string, (uint Material, uint Signature)> species = new(StringComparer.Ordinal);
+        foreach (WorldBossSpecies entry in document.Species)
         {
-            Require(seen.Add(document.Species[i].Monster), "a species is listed twice");
-            speciesMaterials[i] = Resolve(items, document.Species[i].Material);
-            speciesSignatures[i] = Resolve(items, document.Species[i].Signature);
+            Require(species.TryAdd(entry.Monster, (Resolve(items, entry.Material), Resolve(items, entry.Signature))), "a species is listed twice");
         }
 
         uint[][] bandItems = new uint[document.Materials.Count][];
@@ -86,7 +81,7 @@ public sealed class WorldBossTable
             }
         }
 
-        return new WorldBossTable(document, speciesMaterials, speciesSignatures, bandItems);
+        return new WorldBossTable(document, species, bandItems);
     }
 
     /// <summary>The most gold <see cref="Roll"/> gives for <paramref name="budget"/>, whatever it draws.</summary>
@@ -95,12 +90,13 @@ public sealed class WorldBossTable
     /// <summary>
     /// Rolls the share of a player of <paramref name="stage"/>. Its expected vendor value is <paramref name="budget"/> gold:
     /// the chances of the species material and signature piece are paid for out of it, then one band material, and the rest is gold.
+    /// A <paramref name="monster"/> that is no species of this table pays neither of the two.
     /// </summary>
-    public WorldBossReward Roll(int species, int stage, double budget, PriceBook prices, ref DeterministicRandom random)
+    public WorldBossReward Roll(string monster, int stage, double budget, PriceBook prices, ref DeterministicRandom random)
     {
+        ArgumentNullException.ThrowIfNull(monster);
         ArgumentNullException.ThrowIfNull(prices);
-        uint special = _speciesMaterials[species];
-        uint signature = _speciesSignatures[species];
+        (uint special, uint signature) = _species.GetValueOrDefault(monster);
         double rest = Math.Max(0d, budget -
             (this.Settings.BossMaterialChance * prices.GetSellPrice(special)) -
             (this.Settings.SignatureChance * prices.GetSellPrice(signature)));
