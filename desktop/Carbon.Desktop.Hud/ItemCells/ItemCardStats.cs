@@ -78,6 +78,7 @@ internal static class ItemCardStats
         }
 
         Row(content, "tooltip.stat.ward", def.BlindnessWard * 100f, other is null ? null : other.BlindnessWard * 100f, "%");
+        Row(content, "tooltip.stat.fuel", rules.RecipeCatalog.Smelting.FuelSmeltsOf(item.ItemId), null);
     }
 
     // "Iron Sword +4", or "Same stats" when no row below carries a difference.
