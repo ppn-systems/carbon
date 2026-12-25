@@ -28,7 +28,7 @@ public sealed class DesktopArchitectureTests
     private static readonly string[] s_iconsOutsideCells =
     [
         "Chat/ChatInputBox.cs",
-        "Minimap/MinimapOverlayPainter.cs",
+        "Minimap/MinimapIconPainter.cs",
         "StatusEffects/StatusEffectIconPainter.cs",
     ];
 

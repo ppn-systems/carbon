@@ -16,6 +16,8 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
     // A duel's banner and its ending have the top of the screen: an achievement earned in it waits until they are gone.
     private bool Waits => surface.State.DuelBoard.IsShown;
 
+    private bool IsHeld => surface.TopStack.IsHeld(TopBanner.Achievement);
+
     public TopCard CardOf(BitmapFont font, int viewportWidth) => this.Waits ? default : _widget.CardOf(font, viewportWidth);
 
     internal override HudElement Element => HudElement.AchievementBanner;
@@ -23,7 +25,7 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
     public float GetVisibleBottom(IWorldReadModel world)
     {
         _widget.Top = surface.TopStack.Achievement;
-        return this.Waits ? 0f : _widget.VisibleBottom;
+        return this.Waits || this.IsHeld ? 0f : _widget.VisibleBottom;
     }
 
     public void Show(string achievementId, bool hold) => _widget.Show(achievementId, hold: hold);
@@ -32,13 +34,18 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
     {
         if (!this.Waits)
         {
-            _widget.Step(step.FrameDt, step.World as IAchievementSession, step.Covered);
+            _widget.ReduceMotion = surface.Settings.Display.ReduceMotion;
+            _widget.Step(step.FrameDt, step.World as IAchievementSession, step.Covered || this.IsHeld);
+            if (surface.TopStack.IsEvicted(TopBanner.Achievement))
+            {
+                _widget.Dismiss();
+            }
         }
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (this.Waits)
+        if (this.Waits || this.IsHeld)
         {
             return;
         }
@@ -47,9 +54,17 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
         _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth);
     }
 
+    internal override void DrawGeometry(in HudFrame f)
+    {
+        if (!this.Waits && !this.IsHeld)
+        {
+            _widget.DrawGeometry(f.Geometry, f.Font, f.ViewportWidth);
+        }
+    }
+
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (!this.Waits)
+        if (!this.Waits && !this.IsHeld)
         {
             _widget.DrawText(spriteBatch, f.Font, f.ViewportWidth);
         }

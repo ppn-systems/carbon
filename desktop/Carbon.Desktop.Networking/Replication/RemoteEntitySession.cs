@@ -32,6 +32,7 @@ internal sealed class RemoteEntitySession : SessionFeature
 
     private readonly RemoteViewBuffer _remoteViewsA = new();
     private readonly RemoteViewBuffer _remoteViewsB = new();
+    private readonly VillagerAttention _attention = new();
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
@@ -181,17 +182,13 @@ internal sealed class RemoteEntitySession : SessionFeature
     public void AdvanceLocked(float fdt)
     {
         _world.MonsterDeaths.Advance(fdt);
+        _attention.Advance(fdt, _world.RemoteEntities, _avatar.IsReady ? _avatar.PositionLocked : null);
 
         foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
         {
             RemoteEntityState rs = kvp.Value;
             rs.SpawnAgeSeconds += fdt;
             rs.ArrivalSeconds += fdt;
-            if (_avatar.IsReady)
-            {
-                rs.Gaze?.Advance(fdt, rs.Position, rs.Velocity, _avatar.PositionLocked);
-            }
-
             if (rs.AttackAnimTimer > 0f)
             {
                 rs.AttackAnimTimer = rs.Run.Advance(
@@ -674,7 +671,7 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.CurrentHealth,
             s.MaxHealth,
             s.ArchetypeId,
-            s.Gaze?.Facing(s.FacingDir) ?? s.FacingDir,
+            s.Regard?.Facing(s.FacingDir) ?? s.FacingDir,
             s.AttackAnimTimer,
             s.AttackAnimDuration,
             s.HitFlashTimer,

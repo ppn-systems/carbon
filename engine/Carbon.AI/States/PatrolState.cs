@@ -5,13 +5,13 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Steering;
 using Carbon.AI.Systems;
+using Carbon.Primitives.Hashing;
 
 namespace Carbon.AI.States;
 
 /// <summary><see cref="AiState.Patrol"/>: walks from point to point around home, looking out.</summary>
 internal sealed class PatrolState : IAiState
 {
-    private const uint WaitTicks = 20;
     private const float PaceShare = 0.6f;
 
     private readonly Lookout _lookout;
@@ -58,12 +58,30 @@ internal sealed class PatrolState : IAiState
             return;
         }
 
-        Vector2 chosen = _steering.NextWaypoint(in context, brain.HomePosition, brain.PatrolRadius);
+        // A patroller that takes a real rest chooses where: one that stands before a fire walks on first. With nowhere
+        // better to go it rests where it is.
+        bool rests = brain.Pause.LongestTicks != 0U;
+        Vector2 chosen = _steering.NextWaypoint(in context, brain.HomePosition, brain.PatrolRadius, rests);
         AiLocomotion.Stop(context.World, context.Entity);
         brain = brain with
         {
             PatrolDestination = chosen,
-            PatrolWaitTicks = WaitTicks
+            PatrolWaitTicks = rests && chosen != context.Position && !_steering.IsRestingPlace(in context, context.Position)
+                ? 0U
+                : RestTicks(brain.Pause, context.TickIndex, context.Entity.Id)
         };
+    }
+
+    // How long the rest that begins now lasts.
+    private static uint RestTicks(PatrolPause pause, ulong tickIndex, int entityId)
+    {
+        if (pause.LongestTicks == 0U)
+        {
+            return PatrolPause.BriefTicks;
+        }
+
+        // Tick and entity both, so neighbours that arrive on one tick do not set off together.
+        ulong span = pause.LongestTicks > pause.ShortestTicks ? pause.LongestTicks - pause.ShortestTicks + 1UL : 1UL;
+        return pause.ShortestTicks + (uint)(SpatialHash.Hash(tickIndex, entityId, 0) % span);
     }
 }
