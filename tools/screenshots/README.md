@@ -93,6 +93,9 @@ they are active.
 | `CARBON_MAIL=send\|inbox\|write\|claim` | Drive mail by itself (ADR-110), next to a mailbox: `send` mails the nearest player two bag stacks and some gold, `inbox` opens the first letter received, `claim` also claims it, `write` fills in a new letter to the nearest player without sending it. Every step is a real request. The capture waits for the state the mode names. |
 | `CARBON_COMPANION_MAIL=<mode>` | Like `CARBON_COMPANION_TRADE`, with `CARBON_MAIL=<mode>` (the `mail_*` scenarios). |
 | `CARBON_COMPANION=1` | Log a second client into the same world at the same spawn, named `COMPANION_CHARACTER` (default `bartholomewvale`). It walks east, or in the `CARBON_COMPANION_WALK=x,y` direction, until something stops it, so pick a spawn with an obstacle where it should stand (the `armour_fx_*` scenarios). Read by `capture.sh`, as is `CARBON_COMPANION_WALK`. The script variable `COMPANION_ENV`, when set, replaces the walk with those client env words. |
+| `CARBON_DUEL=invite\|accept\|forfeit` | Drive a duel by itself (ADR-084): challenge the nearest player, accept, or accept and give up. The capture of `accept` waits for the fight. |
+| `CARBON_COMPANION_DUEL=<mode>` | Log a second client into the same world with `CARBON_DUEL=<mode>` (the `duel_ring` scenario). Read by `capture.sh`. |
+| `CARBON_CAPTURE_TRAVEL=<worldId>` | Board the airship balloon next to the player with the real request of the interact key and capture the flight to that world (`airship_flight`); set `CARBON_CAPTURE_FRAMES` so the flight runs at a fixed step. |
 | `CARBON_EQUIP_ARMOR=1` | Equip the iron armour in the bag with real inventory requests before the capture (the companion does too), then wait for the pickup notices to fade. The `armour_fx_plain` scenario uses it. |
 | `CARBON_CAPTURE_STEPS=furnace-take\|craft:<recipeId>\|bag-full` | Send real requests before the capture so its notice shows: take ingots and ore out of the open furnace (with `CARBON_OPEN_FURNACE=1`), ask for a recipe, or drop the first bag stack and take the worn helmet off into its place. The `notice_*` scenarios use it. |
 | `CARBON_CAPTURE_CAST=<skillId>` | Use the skill scroll in the first hotbar slot (give it with `CARBON_DEBUG_STARTER_ITEMS`), cast that skill due east and capture from the cast on. The `cast_*` scenarios use it. |
@@ -143,9 +146,17 @@ attack animation before and after (`docs/art/combat-animation.md`). `SKIP_BUILD=
 
 ## Smoke test
 
-`tools/screenshots/smoke.sh [out_dir]` captures `lush_plains` and `smoke_pair` and fails when a capture is missing, when
-one colour covers more than 98% of its pixels (`check_frame.py`), or, in the second scene, when the companion client never
-appears on screen. No pixel is compared with a reference. CI runs it in the job "Debug build and drawn frame" when contracts,
-graphics, server, desktop or `tools/screenshots` change, after building the host in Debug into an artifacts tree of its own
-(`SERVER_ARTIFACTS`) and running `WorldDebugOverridesTests` there; the PNGs are kept as the run's `smoke-captures` artifact
-for 3 days.
+`tools/screenshots/smoke.sh [out_dir]` captures the scenes of `smoke_scenes.txt` (a plain and a village at night at High,
+two clients in Skyhaven at Low, a duel at High) and fails when a capture is missing, when one colour covers more than 98%
+of its pixels (`check_frame.py`), when the companion client of a scene never appears, or when a frame costs more than
+`frame-budgets.json` allows (`check_frame_stats.py`). No pixel is compared with a reference. CI runs it in the job "Debug
+build and drawn frame" when contracts, graphics, server, desktop or `tools/screenshots` change, after building the host in
+Debug into an artifacts tree of its own (`SERVER_ARTIFACTS`) and running `WorldDebugOverridesTests` there; the PNGs are
+kept as the run's `smoke-captures` artifact for 3 days.
+
+### Frame budgets
+
+`frame-budgets.json` holds for each smoke scene the draw calls, vertices and managed bytes of a frame, taken from the last
+full `[FrameStats]` window. A budget is the highest of five runs plus a fifth, rounded. When the check fails, spend less,
+or raise the budget in the same pull request and say why. Milliseconds are printed and never judged. The scenes force the
+Christmas event, so the date does not change their figures.

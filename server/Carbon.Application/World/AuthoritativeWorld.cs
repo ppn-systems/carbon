@@ -334,7 +334,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _itemRules,
             () => ++_nextNetworkId,
             () => _currentTick,
-            this.QueueLootVisualRefreshLocked,
+            this.QueueLootSpawnRefreshLocked,
             _players.GetNetworkIdOfCharacter,
             () => _economy?.Config.GroundLoot);
         _construction = new ConstructionService(
