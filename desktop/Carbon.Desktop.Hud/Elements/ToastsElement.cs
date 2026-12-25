@@ -14,6 +14,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
 
     private TrainingWatch? _training;
     private ChatRefusalWatch? _chatRefusals;
+    private PetResultWatch? _petResults;
     private ITopBanner[] _banners = [];
 
     internal override HudElement Element => HudElement.Toasts;
@@ -33,6 +34,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
         {
             (_training ??= new TrainingWatch(surface.Heroes, this.Feed)).Step(world);
             (_chatRefusals ??= new ChatRefusalWatch(surface.State.Chat, this.Feed)).Step();
+            (_petResults ??= new PetResultWatch(this.Feed)).Step(world);
         }
     }
 

@@ -141,7 +141,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public Carbon.Desktop.Abstractions.World.Quests.IQuestSession Quests => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Pets.IPetSession Pets => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Pets.IPetSession Pets { get; set; } = QuietFeatures.Instance;
 
     public Carbon.Desktop.Abstractions.World.Codex.ICodexSession Codex => QuietFeatures.Instance;
 

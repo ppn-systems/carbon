@@ -140,7 +140,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new MailIconElement(_surface, _column));
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
         _ = _elements.Register(new WayArrowsElement(_surface));
-        _ = _elements.Register(new PetFrameElement(_surface, _toasts.Feed));
+        _ = _elements.Register(new PetFrameElement(_surface));
         _invitations = _elements.Register(new InvitationElement(_surface));
         _duelBanner = _elements.Register(new DuelBannerElement(_surface));
         _ = _elements.Register(new TreasureTrackerElement(_surface, _column));
@@ -514,9 +514,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void OpenStatusEffectDetails(ushort effectId) => _statusStrip.Open(effectId);
 
     /// <summary>
-    /// Advances the HUD's per-frame model once, before <see cref="Render"/>: the animation clock, forge, toasts, exploration,
-    /// target frames, the trade clock, the column inset, the modal transition and the status strip / skill bar layout.
-    /// Does nothing while the HUD is hidden, the world is not ready or the window is empty (as <see cref="Render"/>).
+    /// Advances the HUD's per-frame model once, before <see cref="Render"/>. Hidden or not, it stamps the trade clock, binds
+    /// the character's marks, watches the flight and ages the notices. The rest (animation clock, forge, element clocks, target
+    /// frames, column inset, modal transition, layout) waits for a shown HUD, a ready world and a window that is not empty.
     /// </summary>
     /// <param name="world">The world read model.</param>
     /// <param name="windowWidth">Window width in pixels.</param>

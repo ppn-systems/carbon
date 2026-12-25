@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
@@ -13,6 +14,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Menu;
@@ -195,9 +197,10 @@ public sealed class CoveredScreenTests : IDisposable
         this.Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f)));
         this.Press(Key.Number3);
         this.Press((Key)_scene.Settings.Keys.Bindings[GameAction.Inventory].Key);
+        this.Hud.HasActiveModal.Should().BeFalse("a window key opens nothing");
         this.Press(Key.Escape);
+        this.Hud.HasActiveModal.Should().BeFalse("Escape opens no menu");
 
-        this.Hud.HasActiveModal.Should().BeFalse("neither a window key nor Escape does anything");
         _session.DidNotReceiveWithAnyArgs().SelectHotbarSlot(default);
         _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
         _session.GuildWars.DidNotReceiveWithAnyArgs().TrySend(default, default!);
@@ -208,17 +211,20 @@ public sealed class CoveredScreenTests : IDisposable
     public void Flight_GivesTheWorldBackAsTheSweepStarts_ToAHeldDirectionAndNoOldPress()
     {
         this.FlyToTown();
-        this.Hold(Key.W, wasDown: false);
+        this.Click(s_ground);
+        this.HoldAttack(Key.W, wasDown: false);
         this.Fly(26);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
         _session.ClearReceivedCalls();
-        this.Hold(Key.W);
+        this.HoldAttack(Key.W);
         _session.Received().Update(Arg.Any<double>(), Vector2.Zero, false, false);
 
         this.Fly(2);
         _session.ClearReceivedCalls();
-        this.Hold(Key.W);
+        this.HoldAttack(Key.W);
+        this.HoldAttack(Key.W);
 
-        _session.Received().Update(Arg.Any<double>(), Arg.Is<Vector2>(move => move.Y < 0f), false, false);
+        _session.Received(2).Update(Arg.Any<double>(), Arg.Is<Vector2>(move => move.Y < 0f), false, false);
         _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
     }
 
@@ -281,6 +287,25 @@ public sealed class CoveredScreenTests : IDisposable
         this.Renderer.Toasts.RemainingSeconds(0).Should().BeApproximately(whole - 0.5f, 0.001f);
     }
 
+    [Fact]
+    public void APetResult_ThatCameWhileTheHudWasHidden_IsToldThen_AndDoesNotShowLater()
+    {
+        IPetSession pets = Substitute.For<IPetSession>();
+        pets.View.Returns(PetView.Empty);
+        _shown.Pets = pets;
+        this.Press(Key.F1);
+        this.Draw();
+
+        pets.View.Returns(PetView.Empty with { Serial = 1, Result = PetResult.Fed });
+        this.Draw();
+        this.Renderer.Toasts.Count.Should().Be(1);
+        this.Draw(30f);
+        this.Press(Key.F1);
+        this.Draw();
+
+        this.Renderer.Toasts.Count.Should().Be(0);
+    }
+
     private void GoToTown()
     {
         _shown.WorldId = "town";
@@ -325,6 +350,15 @@ public sealed class CoveredScreenTests : IDisposable
         before[(int)key] = wasDown;
         _keyboard = new KeyboardSnapshot(down, before);
         this.Frame();
+    }
+
+    // The key held, and with it the left button on the ground where it was pressed.
+    private void HoldAttack(Key key, bool wasDown = true)
+    {
+        bool[] down = new bool[8];
+        down[(int)MouseButton.Left] = true;
+        _mouse = new MouseSnapshot(s_ground, s_ground, Vector2.Zero, down, (bool[])down.Clone());
+        this.Hold(key, wasDown);
     }
 
     private void Click(Vector2 at)
