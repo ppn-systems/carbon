@@ -75,8 +75,8 @@ public sealed class StartupSharedInstanceTests
 
     private static NetworkApplication BuildApplication(SessionTransportRegistry registry)
     {
-        HostRuntimeOptions options = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
-        return Startup.Build(options, Substitute.For<IAuthService>(), Substitute.For<IAuthoritativeWorld>(), registry, NullLogger.Instance);
+        ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
+        return Startup.Build(listeners, Substitute.For<IAuthService>(), Substitute.For<IAuthoritativeWorld>(), registry, NullLogger.Instance);
     }
 
     private static ushort FreeTcpPort()

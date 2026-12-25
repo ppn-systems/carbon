@@ -163,11 +163,9 @@ public sealed class MultiplayerSessionTests
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
 
-            HostRuntimeOptions hostOptions = new()
+            HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+            ListenerSettings listeners = new()
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
                 WebSocketPort = 0,
                 TcpPort = tcpPort,
                 UdpPort = udpPort,
@@ -176,9 +174,9 @@ public sealed class MultiplayerSessionTests
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
             {
-                WorldSeed = hostOptions.WorldSeed,
-                TileSize = hostOptions.TileSize,
-                Frequency = hostOptions.Frequency,
+                WorldSeed = file.WorldSeed,
+                TileSize = file.TileSize,
+                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
@@ -188,7 +186,7 @@ public sealed class MultiplayerSessionTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             NetworkApplication app = Startup.Build(
-                hostOptions,
+                listeners,
                 authService,
                 world,
                 transportRegistry,

@@ -26,7 +26,8 @@ internal static class HostCommandComposition
 {
     /// <summary>Creates the server <see cref="CommandDispatcher"/> and singleplayer/parent watchdog.</summary>
     internal static (CommandDispatcher Dispatcher, ParentProcessWatchdog Watchdog) Create(
-        HostRuntimeOptions options,
+        SingleplayerSettings? singleplayer,
+        int? parentPid,
         WorldDirectory world,
         ChatParts chat,
         WorldOutboundSink outboundSink,
@@ -73,12 +74,12 @@ internal static class HostCommandComposition
             ModScriptRolls = modding?.Rolls,
         });
 
-        SingleplayerControlChannel? controlChannel = options.Singleplayer
-            ? new SingleplayerControlChannel(roleTracker, commandDispatcher, logger, world, options.SingleplayerDefaultGameMode)
+        SingleplayerControlChannel? controlChannel = singleplayer is not null
+            ? new SingleplayerControlChannel(roleTracker, commandDispatcher, logger, world, singleplayer.GameMode)
             : null;
         ParentProcessWatchdog parentWatchdog = new(
-            options.ParentPid,
-            watchStdinEof: options.Singleplayer,
+            parentPid,
+            watchStdinEof: singleplayer is not null,
             shutdownCts,
             onControlLine: controlChannel is not null ? controlChannel.HandleLine : null,
             logger: logger);
