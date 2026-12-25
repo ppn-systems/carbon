@@ -107,6 +107,8 @@ internal sealed class OutboundBatch
 
     public List<OutboundPlayerDeath> PlayerDeaths { get; } = new(4);
 
+    public List<OutboundActionRefusal> ActionRefusals { get; } = new(4);
+
     public List<OutboundOxygenSync> OxygenSyncs { get; } = new(32);
 
     public List<OutboundSkillCast> SkillCasts { get; } = new(16);
@@ -180,6 +182,7 @@ internal sealed class OutboundBatch
         this.TraderSellItemIds.Clear();
         this.TraderSellPrices.Clear();
         this.PlayerDeaths.Clear();
+        this.ActionRefusals.Clear();
         this.OxygenSyncs.Clear();
         this.SkillCasts.Clear();
         this.PlayerActs.Clear();
