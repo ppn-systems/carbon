@@ -39,9 +39,14 @@ internal sealed class PlayerTradeRequestRule(PlayerTradeTable trades, PlayerBloc
     public void Declined(PlayerState requester, PlayerState target, ulong now) =>
         _cooldowns.Start(requester.Session.CharacterId, target.Session.CharacterId, now);
 
-    /// <summary>Forgets the limits and waits that ran out. Allocation-free.</summary>
+    /// <summary>Forgets, on every whole minute, the limits and waits that ran out. Allocation-free.</summary>
     public void Forget(ulong now)
     {
+        if (now % (tickRate * 60UL) != 0UL)
+        {
+            return;
+        }
+
         _cooldowns.Forget(now);
         _limit.Forget(now);
     }

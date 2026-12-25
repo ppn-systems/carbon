@@ -466,17 +466,25 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         PairProximity proximity = new(_simulation, this.TileSize, this.TickRate);
         PlayerBlocks blocks = new(() => this.Notices as Carbon.Abstractions.Chat.IChatBlockList);
-        _playerTrade = new PlayerTradeService(_players, _clock, this.TickRate, new TradePairCheck(proximity, _persistence, _players), blocks, _invitations,
-            new PlayerTradeAnnouncer(_players, _outbound, _clock, this.TickRate), new PlayerTradeSwap(_tables, _outbound, this.OnPlayerTradedLocked, _logger));
+        PlayerTradeTable trades = new(this.TickRate);
+        TradePairCheck tradePair = new(proximity, _persistence, _players);
+        PlayerTradeAnnouncer tradeAnnouncer = new(_players, _outbound, _clock, this.TickRate);
+        PlayerTradeSwap swap = new(_tables, _outbound, this.OnPlayerTradedLocked, _logger);
+        _playerTrade = new PlayerTradeService(_players, _clock, trades, tradePair, new PlayerTradeRequestRule(trades, blocks, tradePair, this.TickRate),
+            new PlayerTradeWindow(trades, _players, _clock, tradePair, swap, tradeAnnouncer), _invitations, tradeAnnouncer);
+        Duels.DuelTable duels = new(this.TickRate);
         Duels.DuelPairCheck duelPair = new(proximity, !_traits.IsTown && !_traits.IsArena,
             connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), blocks);
-        _duels = new Duels.DuelService(_players, _clock, this.TickRate, duelPair, _invitations,
-            new Duels.DuelAnnouncer(_players, _outbound, _clock, this.TileSize, this.TickRate),
-            new Duels.DuelHold(_simulation, _statusEffects, this.OnDuelStartedLocked), new Duels.DuelRing(_simulation, proximity, this.TileSize))
+        Duels.DuelRing ring = new(_simulation, proximity, this.TileSize);
+        Duels.DuelHold hold = new(_simulation, _statusEffects, this.OnDuelStartedLocked);
+        Duels.DuelAnnouncer duelAnnouncer = new(_players, _outbound, _clock, this.TileSize, this.TickRate);
+        Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, state => this.OnAchievementDeedLocked(state, AchievementDeed.DuelWon));
+        _duels = new Duels.DuelService(_players, _clock, duels, new Duels.DuelRequests(duels, duelPair, ring, hold, ending, duelAnnouncer, this.TickRate),
+            ending, ring, _invitations, duelAnnouncer)
         {
-            Won = state => this.OnAchievementDeedLocked(state, AchievementDeed.DuelWon),
             Doors = _shutdownDoors,
         };
+
         _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, _tables, _outbound, _time, _clock, s => _changes.MarkDirty(s), dependencies.TraderStock, this.StageOf, this.IsBagLocked);
         _furnaces = new FurnaceService(
             _players,

@@ -86,6 +86,12 @@ internal sealed class DuelRequests(
         return DuelResult.None;
     }
 
-    /// <summary>Forgets the limits that ran out. Allocation-free.</summary>
-    public void Forget(ulong now) => _limit.Forget(now);
+    /// <summary>Forgets, on every whole second, the limits that ran out. Allocation-free.</summary>
+    public void Forget(ulong now)
+    {
+        if (_limit.Count > 0 && now % tickRate == 0UL)
+        {
+            _limit.Forget(now);
+        }
+    }
 }

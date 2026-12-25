@@ -24,6 +24,15 @@ internal sealed class DuelAnnouncer(PlayerRegistry players, OutboundTickBuffer o
         this.Status(duel, 1, DuelResult.None);
     }
 
+    /// <summary>Tells both players the time left, on every whole second.</summary>
+    public void EverySecond(ActiveDuel duel, ulong now)
+    {
+        if (now % tickRate == 0UL)
+        {
+            this.Both(duel);
+        }
+    }
+
     /// <summary>Queues the duel as <paramref name="side"/> sees it, when that player is still in the world.</summary>
     public void Status(ActiveDuel duel, int side, DuelResult result)
     {

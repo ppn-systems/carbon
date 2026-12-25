@@ -29,7 +29,6 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private readonly Action<ulong, ulong, bool> _answer;
     private readonly PlayerRegistry _players;
     private readonly IWorldClock _clock;
-    private readonly ushort _tickRate;
     private readonly TradePairCheck _pair;
     private readonly ChatInvitations _invitations;
     private readonly PlayerTradeAnnouncer _announcer;
@@ -38,18 +37,17 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private readonly PlayerTradeWindow _window;
 
     public PlayerTradeService(
-        PlayerRegistry players, IWorldClock clock, ushort tickRate, TradePairCheck pair,
-        PlayerBlocks blocks, ChatInvitations invitations, PlayerTradeAnnouncer announcer, PlayerTradeSwap swap)
+        PlayerRegistry players, IWorldClock clock, PlayerTradeTable trades, TradePairCheck pair,
+        PlayerTradeRequestRule requests, PlayerTradeWindow window, ChatInvitations invitations, PlayerTradeAnnouncer announcer)
     {
         _players = players;
         _clock = clock;
-        _tickRate = tickRate;
+        _trades = trades;
         _pair = pair;
+        _requests = requests;
+        _window = window;
         _invitations = invitations;
         _announcer = announcer;
-        _trades = new PlayerTradeTable(tickRate);
-        _requests = new PlayerTradeRequestRule(_trades, blocks, pair, tickRate);
-        _window = new PlayerTradeWindow(_trades, players, clock, pair, swap, announcer);
         _execute = this.Execute;
         _answer = (connectionId, requester, accept) => _ = this.SubmitTradeRespondAsync(connectionId, requester, accept).AsTask();
     }
@@ -124,10 +122,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
             }
         }
 
-        if (now % (_tickRate * 60UL) == 0UL)
-        {
-            _requests.Forget(now);
-        }
+        _requests.Forget(now);
     }
 
     /// <summary>Asks <paramref name="targetNetworkId"/> to trade. Call under the world lock.</summary>

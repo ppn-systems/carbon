@@ -25,7 +25,6 @@ internal sealed class DuelService : IWorldDuelService
     private readonly Action<ulong, ulong, bool> _answer;
     private readonly PlayerRegistry _players;
     private readonly IWorldClock _clock;
-    private readonly ushort _tickRate;
     private readonly ChatInvitations _invitations;
     private readonly DuelAnnouncer _announcer;
     private readonly DuelRing _ring;
@@ -34,25 +33,21 @@ internal sealed class DuelService : IWorldDuelService
     private readonly DuelRequests _requests;
 
     public DuelService(
-        PlayerRegistry players, IWorldClock clock, ushort tickRate, DuelPairCheck pair,
-        ChatInvitations invitations, DuelAnnouncer announcer, DuelHold hold, DuelRing ring)
+        PlayerRegistry players, IWorldClock clock, DuelTable duels, DuelRequests requests,
+        DuelEnding ending, DuelRing ring, ChatInvitations invitations, DuelAnnouncer announcer)
     {
         _players = players;
         _clock = clock;
-        _tickRate = tickRate;
+        _duels = duels;
+        _requests = requests;
+        _ending = ending;
+        _ring = ring;
         _invitations = invitations;
         _announcer = announcer;
-        _ring = ring;
-        _duels = new DuelTable(tickRate);
-        _ending = new DuelEnding(_duels, hold, announcer, winner => this.Won?.Invoke(winner));
-        _requests = new DuelRequests(_duels, pair, ring, hold, _ending, announcer, tickRate);
         _execute = this.Execute;
         _answer = (connectionId, challenger, accept) =>
             _ = this.SubmitDuelCommandAsync(connectionId, accept ? DuelAction.Accept : DuelAction.Decline, challenger).AsTask();
     }
-
-    /// <summary>Gets or sets who hears a duel's winner (ADR-108).</summary>
-    public Action<PlayerState>? Won { get; set; }
 
     /// <summary>Gets the doors a stopping server closes; while closed, no duel is offered or accepted.</summary>
     public ShutdownDoors Doors { get; init; } = new();
@@ -106,10 +101,7 @@ internal sealed class DuelService : IWorldDuelService
     public void TickLocked()
     {
         ulong now = _clock.CurrentTick;
-        if (_requests.ChallengerCount > 0 && now % _tickRate == 0UL)
-        {
-            _requests.Forget(now);
-        }
+        _requests.Forget(now);
 
         for (int i = _duels.Count - 1; i >= 0; i--)
         {
@@ -210,9 +202,9 @@ internal sealed class DuelService : IWorldDuelService
             duel.StartFight(now);
             _announcer.Both(duel);
         }
-        else if (now % _tickRate == 0UL)
+        else
         {
-            _announcer.Both(duel);
+            _announcer.EverySecond(duel, now);
         }
     }
 
