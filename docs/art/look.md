@@ -23,6 +23,12 @@ The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Deskt
 
 A roof carries snow only when the ground in the middle of the house is frozen tundra or alpine peaks, whatever it is built of (a flat clay roof then shows a thin white rim). Elsewhere a stone house has a dark slate roof. Every room has a roof, up to the largest the engine calls a room; a large roof keeps its house's quad budget and gets wider rows and shingles. Captures: [prompt 183](../screenshots/the-world-as-it-is/).
 
+## The balloon and the flight
+
+One painter (`BalloonPainter`) draws the airship balloon in cells, moored and in flight; only the size of a cell differs. A moored cell is the whole number of art pixels nearest 1.55 world units: whole pixels let its envelope stand between 57 and 96 world units across at any window size and zoom ([720p beside 900p](../screenshots/a-balloon-worth-boarding/dock_sizes.jpg)). Its burner is the one light; while it burns, the lower third of the envelope is a value brighter.
+
+The flight between worlds (`desktop/Carbon.Desktop.Rendering/World/Flight/`) is a film in cells of the window's grid. `FlightTimeline` alone says when and how far; each picture is painted by a class named after what it shows; still pictures are painted once, one a frame, behind the closed bank of clouds. Look at `balloon.png` and the `flight_*.png` pages from `tools/screenshots/filmstrip.sh` before changing one. Pairs from the first pass, before above and after below: [hub dock](../screenshots/a-balloon-worth-boarding/dock_hub.jpg), [overworld dock](../screenshots/a-balloon-worth-boarding/dock_overworld.jpg), [flight](../screenshots/a-balloon-worth-boarding/flight_en.jpg), [flight, Vietnamese](../screenshots/a-balloon-worth-boarding/flight_vi.jpg).
+
 ## Captures
 
 The first screens on these rules, before above and after below, at 1280x720: [title](../screenshots/one-skin/en_menu_start_out.jpg), [title, Vietnamese](../screenshots/one-skin/vi_menu_start_in.jpg), [server list](../screenshots/one-skin/en_menu_server.jpg), [inventory](../screenshots/one-skin/vi_inventory_open.jpg), [trade](../screenshots/one-skin/vi_trade_merchant.jpg), [quest book](../screenshots/one-skin/vi_quest_book.jpg), social guild ([English](../screenshots/one-skin/en_social_guild.jpg), [Vietnamese](../screenshots/one-skin/vi_social_guild.jpg)), options ([English](../screenshots/one-skin/en_settings_options.jpg), [Vietnamese](../screenshots/one-skin/vi_settings_options.jpg)).

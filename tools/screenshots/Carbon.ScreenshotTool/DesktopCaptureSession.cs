@@ -88,7 +88,8 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
         private readonly NoticeCaptureDriver _notices = new(session);
         private readonly ArrivalCaptureDriver _arrivals = new(session);
-        private readonly TravelCaptureDriver _travel = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_TRAVEL"));
+        private readonly TravelCaptureDriver _travel = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_TRAVEL"), Environment.GetEnvironmentVariable("CARBON_CAPTURE_FLIGHT_FRAME"));
+        private readonly bool _reduceMotion = Environment.GetEnvironmentVariable("CARBON_CAPTURE_REDUCE_MOTION") == "1";
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
         private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
         private readonly VoyageCaptureDriver _voyage = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_VOYAGE"));
@@ -98,10 +99,15 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         public void BeforeUpdate(int frame)
         {
+            hud.Settings.ReduceMotion |= _reduceMotion;
             _enchant.Update(frame);
             _equip.Update(frame);
             _notices.Update(frame);
-            _travel.Update(frame);
+            if (!_equip.IsCaptureWaiting(frame))
+            {
+                _travel.Update(frame);
+            }
+
             _sample.Update(frame);
             _cast.Update(frame);
             _arrivals.Update(frame);

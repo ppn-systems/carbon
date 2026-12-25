@@ -2,9 +2,9 @@
 
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Menu.Backdrop;
+namespace Carbon.Desktop.Rendering.Cells;
 
-/// <summary>Where the title scene paints: rectangles of whole cells, so no edge can leave the grid.</summary>
+/// <summary>Where a scene in cells paints: rectangles of whole cells, so no edge can leave the grid.</summary>
 internal interface ICellCanvas
 {
     /// <summary>Fills <paramref name="width"/> by <paramref name="height"/> cells from cell (x, y).</summary>
