@@ -9,10 +9,10 @@ using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Sync;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Configuration;
 
@@ -169,7 +169,7 @@ internal sealed class SessionConfigSync
         using PacketScope<ConfigRequest> lease = PacketFactory<ConfigRequest>.Acquire();
         lease.Value.ManifestVersion = manifestVersion;
         lease.Value.Names = names;
-        await foreach (ConfigDocument chunk in tcp.StreamAsync<ConfigDocument>(lease.Value, reqOpts, CancellationToken.None).ConfigureAwait(false))
+        await foreach (ConfigDocument chunk in tcp.StreamAnsweredAsync<ConfigDocument>(lease.Value, reqOpts, CancellationToken.None).ConfigureAwait(false))
         {
             yield return chunk;
         }

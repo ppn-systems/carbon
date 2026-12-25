@@ -392,7 +392,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
 
         List<CharacterRosterEntry> roster = [];
         using PacketScope<CharacterListRequest> lease = PacketFactory<CharacterListRequest>.Acquire();
-        await foreach (CharacterSummary item in tcp.StreamAsync<CharacterSummary>(
+        await foreach (CharacterSummary item in tcp.StreamAnsweredAsync<CharacterSummary>(
             lease.Value,
             reqOpts,
             ct).ConfigureAwait(false))
@@ -458,6 +458,10 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             return RequestRejections.IsTooFast(ex)
                 ? new CharacterCreationOutcome(CharacterCreationStatus.TooFast)
                 : new CharacterCreationOutcome(CharacterCreationStatus.Refused, ex.Reason.ToString());
+        }
+        catch (TimeoutException)
+        {
+            return new CharacterCreationOutcome(CharacterCreationStatus.NoAnswer);
         }
 
         using MutationResult reply = created;

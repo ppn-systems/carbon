@@ -29,6 +29,9 @@ internal sealed class RemoteEntityState
     public Vector2 Velocity { get; set; }
     public Vector2 FacingDir { get; set; } = new(0f, 1f);
     public float JumpHeight { get; set; }
+
+    /// <summary>Gets where a villager looks while it stands; <see langword="null"/> for every other entity.</summary>
+    public VillagerGaze? Gaze { get; init; }
     public float AttackAnimTimer { get; set; }
 
     /// <summary>Seconds in which hits of this entity's announced cast still land; they start no swing of their own.</summary>
@@ -108,6 +111,7 @@ internal sealed class RemoteEntityState
         Kind = pkt.Kind,
         ArchetypeId = pkt.ArchetypeId,
         Rank = pkt.MonsterRank <= (byte)MonsterRank.Boss ? (MonsterRank)pkt.MonsterRank : MonsterRank.Normal,
+        Gaze = pkt.Kind == EntityKind.Npc ? new VillagerGaze(pkt.NetworkId) : null,
         Look = CharacterLook.TryCreate(pkt.RaceId, pkt.BodyType, pkt.AppearanceOptions, out CharacterLook look) ? look : default,
         Name = pkt.Name,
         NameKey = nameKey,
