@@ -23,7 +23,7 @@ if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
 fi
 
 mkdir -p "$OUT_DIR"
-# shellcheck source=client_libs.sh
+# shellcheck source=SCRIPTDIR/client_libs.sh
 source "$ROOT/tools/screenshots/client_libs.sh"
 (cd "$ROOT" && LD_LIBRARY_PATH="$(client_library_path "$TOOL_DLL")" timeout "${CLIENT_TIMEOUT:-120}" xvfb-run -a -s "-screen 0 1280x720x24" dotnet "$TOOL_DLL" --showcase "$OUT_DIR")
 
