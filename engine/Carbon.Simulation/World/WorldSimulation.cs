@@ -16,9 +16,8 @@ using Carbon.Simulation.Spatial;
 namespace Carbon.Simulation.World;
 
 /// <summary>
-/// Top-level deterministic world simulation coordinator.
-/// Orchestrates the fixed-tick loop, thread-safe command queue, generic ECS storage, modular simulation systems,
-/// tick events, spatial grid partitioning, render interpolation, network identity lookup, and continuous physics.
+/// The deterministic world: the order of a tick, an entity's life with its network id, and the marking of what changed.
+/// What else the world holds it gives out as parts of their own.
 /// </summary>
 public sealed class WorldSimulation
 {
@@ -33,47 +32,29 @@ public sealed class WorldSimulation
     // Cached once: a method group passed per frame would allocate a new delegate on every Update.
     private readonly Action<FixedTickArgs> _tickCallback;
 
-    private IWorldPhysics2D? _worldPhysics;
-
-    /// <summary>
-    /// Gets the fixed-tick simulation clock.
-    /// </summary>
+    /// <summary>Gets the fixed-tick simulation clock.</summary>
     public FixedTickClock Clock => _clock;
 
-    /// <summary>
-    /// Gets the entity manager tracking active entities and components.
-    /// </summary>
+    /// <summary>Gets the entity manager tracking active entities and components.</summary>
     public EntityRegistry Entities => _entities;
 
-    /// <summary>
-    /// Gets the events published during the ticks of this world.
-    /// </summary>
+    /// <summary>Gets the events published during the ticks of this world.</summary>
     public SimulationEvents Events { get; } = new();
 
-    /// <summary>
-    /// Gets the 2D spatial hash grid managing entity AoI and broadphase buckets.
-    /// </summary>
+    /// <summary>Gets the 2D spatial hash grid managing entity AoI and broadphase buckets.</summary>
     public SpatialHashGrid2D SpatialGrid => _spatialGrid;
 
-    /// <summary>
-    /// Gets the queries for the entities that overlap an area.
-    /// </summary>
+    /// <summary>Gets the queries for the entities that overlap an area.</summary>
     public EntityOverlaps Overlaps { get; }
 
-    /// <summary>
-    /// Gets the transforms of the previous tick and the reads between it and the present one.
-    /// </summary>
+    /// <summary>Gets the transforms of the previous tick and the reads between it and the present one.</summary>
     public TransformHistory History { get; }
 
     /// <summary>
     /// Gets or sets the optional world physics provider for terrain speed scaling, continuous collision resolution,
     /// and static world raycasting. A world without one hits nothing.
     /// </summary>
-    public IWorldPhysics2D? WorldPhysics
-    {
-        get => _worldPhysics;
-        set => _worldPhysics = value;
-    }
+    public IWorldPhysics2D? WorldPhysics { get; set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WorldSimulation"/> class.
@@ -89,7 +70,7 @@ public sealed class WorldSimulation
         this.History = new TransformHistory(_entities, _clock);
         _markDirtyCallback = this.MarkDirty;
         _tickCallback = this.Tick;
-        _commands = new SimulationCommandQueue(_entities, _spatialGrid, _markDirtyCallback);
+        _commands = new SimulationCommandQueue(this);
     }
 
     /// <summary>
@@ -130,7 +111,7 @@ public sealed class WorldSimulation
     /// <param name="args">Tick contextual timing parameters.</param>
     public void Tick(FixedTickArgs args)
     {
-        IWorldPhysics2D? physics = _worldPhysics;
+        IWorldPhysics2D? physics = this.WorldPhysics;
 
         // 0. Snapshot previous transforms before any movement or teleportation for smooth render interpolation
         this.History.Capture();
@@ -167,15 +148,29 @@ public sealed class WorldSimulation
     public Entity SpawnEntity(Vector2 position, float radius = 0.5f)
     {
         Entity entity = _entities.CreateEntity();
-        Transform2D transform = new(position);
-        Collider2D collider = Collider2D.CreateCircle(radius);
-        Aabb2D bounds = Collider2DMath.GetWorldAabb(in collider, position);
-        _entities.SetTransform(entity, in transform);
-        _entities.SetPreviousTransform(entity, new PreviousTransform2D(transform.Position, transform.Rotation));
-        _entities.SetCollider(entity, in collider);
-        _ = _spatialGrid.Update(entity.Id, in bounds);
+        _entities.SetTransform(entity, new Transform2D(position));
+        _entities.SetCollider(entity, Collider2D.CreateCircle(radius));
+        this.Place(entity, position);
         this.MarkDirty(entity, EntityDirtyMask.Spawned);
         return entity;
+    }
+
+    /// <summary>
+    /// Puts an entity with a transform at a position: transform, previous transform and grid bounds together, so that
+    /// nothing is drawn or found between the old place and the new one. Marks nothing dirty.
+    /// </summary>
+    /// <param name="entity">Target entity handle.</param>
+    /// <param name="position">World position.</param>
+    public void Place(Entity entity, Vector2 position)
+    {
+        ref Transform2D transform = ref _entities.GetTransform(entity);
+        transform.Position = position;
+        _entities.SetPreviousTransform(entity, new PreviousTransform2D(position, transform.Rotation));
+        if (_entities.HasCollider(entity))
+        {
+            Aabb2D bounds = Collider2DMath.GetWorldAabb(in _entities.GetCollider(entity), position);
+            _ = _spatialGrid.Update(entity.Id, in bounds);
+        }
     }
 
     /// <summary>
