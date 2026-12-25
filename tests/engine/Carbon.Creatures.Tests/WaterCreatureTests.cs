@@ -261,7 +261,7 @@ public sealed class WaterCreatureTests
                 new Vector2(-1_000_000f, 0f),
                 entropy: TestGameplayKeys.Entropy(5UL),
                 effects: new TestCreatureAttackEffects(),
-                ai: new AiBehaviorSystem(this.Map.NavGrid, Tile));
+                ai: body => new AiBehaviorSystem(body, this.Map.NavGrid, Tile));
         }
 
         public MonsterCatalog Catalog { get; } = CreatureTestData.LoadCatalog();

@@ -8,10 +8,10 @@ using Carbon.Configuration.Modding.Assets;
 using Carbon.Configuration.Sync;
 using Carbon.Contracts.Config.C2S;
 using Carbon.Contracts.Config.S2C;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Configuration;
 
@@ -171,7 +171,7 @@ internal sealed class SessionModAssetSync
         using PacketScope<ModAssetRequest> lease = PacketFactory<ModAssetRequest>.Acquire();
         lease.Value.ManifestVersion = manifestVersion;
         lease.Value.Paths = paths;
-        await foreach (ModAssetChunk chunk in tcp.StreamAsync<ModAssetChunk>(lease.Value, reqOpts, CancellationToken.None).ConfigureAwait(false))
+        await foreach (ModAssetChunk chunk in tcp.StreamAnsweredAsync<ModAssetChunk>(lease.Value, reqOpts, CancellationToken.None).ConfigureAwait(false))
         {
             yield return chunk;
         }
