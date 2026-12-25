@@ -32,7 +32,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private ChestView? _active;
     private long _requested = long.MinValue;
-    private int _openFailureStatus = (int)OpStatus.Ok;
+    private int _accessLost;
 
     private StorageTotals _totals = new([], [], 0);
     private StorageWatchPurpose _watching;
@@ -131,7 +131,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
         }
 
         Volatile.Write(ref _requested, Pack(tileX, tileY));
-        Volatile.Write(ref _openFailureStatus, (int)OpStatus.Ok);
+        Volatile.Write(ref _accessLost, 0);
         _ = SendAsync<ChestOpenRequest>(session, p =>
         {
             p.TileX = tileX;
@@ -163,7 +163,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
     public void Reset()
     {
         this.Close();
-        Volatile.Write(ref _openFailureStatus, (int)OpStatus.Ok);
+        Volatile.Write(ref _accessLost, 0);
         this.ForgetWatch();
         Volatile.Write(ref _quickStackMoved, -1);
     }
@@ -185,8 +185,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
     }
 
     /// <inheritdoc/>
-    public OpStatus TryTakeOpenFailure() =>
-        (OpStatus)Interlocked.Exchange(ref _openFailureStatus, (int)OpStatus.Ok);
+    public bool TryTakeAccessLost() => Interlocked.Exchange(ref _accessLost, 0) != 0;
 
     internal void ExpectTileResponse(int tileX, int tileY) => Volatile.Write(ref _requested, Pack(tileX, tileY));
 
@@ -206,7 +205,7 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
             {
                 Volatile.Write(ref _requested, long.MinValue);
                 Volatile.Write(ref _active, null);
-                Volatile.Write(ref _openFailureStatus, (int)pkt.Status);
+                Volatile.Write(ref _accessLost, 1);
             }
             else if (pkt.Status == OpStatus.NotFound)
             {

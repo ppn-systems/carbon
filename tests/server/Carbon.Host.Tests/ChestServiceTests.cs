@@ -505,6 +505,28 @@ public sealed class ChestServiceTests
     }
 
     [Fact]
+    public async Task Chest_TakingWithAFullBag_IsRefusedAsAFullBag()
+    {
+        using Fixture f = await Fixture.CreateAsync(placeChest: false).ConfigureAwait(true);
+        await f.EnterPlayerAsync(OwnerConn, f.OwnerCharId, "ChestOwner", bag =>
+        {
+            for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+            {
+                bag.SetSlot(i, new ItemSlot(f.WoodSword, 1, Durability: 10f));
+            }
+        }).ConfigureAwait(true);
+        await f.EnterPlayerAsync(GuestConn, f.GuestCharId, "Visitor", bag => bag.SetSlot(WoodLogBagSlot, new ItemSlot(f.WoodLog, 3)))
+            .ConfigureAwait(true);
+        f.PlaceVillageChest(f.ChestX, f.ChestY);
+        (await f.OpenAsync(GuestConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await f.PutAsync(GuestConn, f.ChestX, f.ChestY, 0, WoodLogBagSlot, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await f.OpenAsync(OwnerConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        (await f.TakeAsync(OwnerConn, f.ChestX, f.ChestY, 0, ushort.MaxValue, 0, (ushort)f.WoodLog).ConfigureAwait(true))
+            .Should().Be(OpStatus.InventoryFull);
+    }
+
+    [Fact]
     public async Task Chest_RightTakenBack_ClosesTheWindowAtTheNextPushAndFreesTheChestForTheOwner()
     {
         using Fixture f = await Fixture.CreateAsync(placeChest: false).ConfigureAwait(true);
