@@ -15,5 +15,6 @@
     <ItemGroup>
         <Compile Include="..\..\shared\TestStructures.cs" Link="shared\TestStructures.cs" />
         <Compile Include="..\..\shared\TestGround.cs" Link="shared\TestGround.cs" />
+        <Compile Include="..\..\shared\RepositoryPaths.cs" Link="shared\RepositoryPaths.cs" />
     </ItemGroup>
 </Project>

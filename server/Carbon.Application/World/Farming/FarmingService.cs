@@ -308,10 +308,7 @@ internal sealed class FarmingService
             state.Inventory.SetSlot(slotIndex, held.Quantity > 1 ? held with { Quantity = held.Quantity - 1 } : ItemSlot.Empty);
         }
 
-        plot.Crop = crop;
-        plot.PlantedAt = now;
-        plot.GrownSeconds = 0;
-        plot.SettledAt = Math.Max(plot.SettledAt, now);
+        _ = plot.Plant(crop, this.Conditions(now));
         return OpStatus.Ok;
     }
 
@@ -333,8 +330,7 @@ internal sealed class FarmingService
             state.Inventory.SetSlot(slotIndex, held with { Durability = held.Durability - 1f });
         }
 
-        this.SettleLocked(plot, now);
-        plot.WateredUntil = now + _farmingRules.WaterSeconds;
+        _ = plot.Water(this.Conditions(now));
         return OpStatus.Ok;
     }
 
@@ -365,8 +361,7 @@ internal sealed class FarmingService
             return OpStatus.NotFound;
         }
 
-        this.SettleLocked(plot, now);
-        if (plot.GrownSeconds < _farmingRules.GrowSeconds(plot.Crop))
+        if (!plot.Ripen(this.Conditions(now)))
         {
             return OpStatus.Invalid;
         }
@@ -400,8 +395,7 @@ internal sealed class FarmingService
         {
             _deeds.RecordQuestDeed(state, PlayerDeed.Harvest, 0U);
         }
-        plot.Crop = CropKind.None;
-        plot.GrownSeconds = 0;
+        _ = plot.Harvest(this.Conditions(now));
         return OpStatus.Ok;
     }
 
@@ -412,15 +406,7 @@ internal sealed class FarmingService
             return OpStatus.Invalid;
         }
 
-        if (plot.Crop == CropKind.None)
-        {
-            return OpStatus.NotFound;
-        }
-
-        plot.Crop = CropKind.None;
-        plot.GrownSeconds = 0;
-        plot.SettledAt = Math.Max(plot.SettledAt, now);
-        return OpStatus.Ok;
+        return plot.Clear(this.Conditions(now)) ? OpStatus.Ok : OpStatus.NotFound;
     }
 
     private void StageBagChangesLocked(PlayerState state, ReadOnlySpan<ItemSlot> before)
@@ -436,27 +422,8 @@ internal sealed class FarmingService
         _changes.MarkDirty(state, inventoryChanged: _slotScratch.Count > 0);
     }
 
-    private long GrownAtLocked(FarmPlot plot, long now) =>
-        plot.Crop == CropKind.None || plot.IsBroken
-            ? plot.GrownSeconds
-            : CropGrowth.GrownAt(
-                plot.GrownSeconds,
-                plot.SettledAt,
-                // A sprinkler keeps the soil wet for as long as it stands (ADR-125 D3).
-                plot.Sprinkled ? long.MaxValue : plot.WateredUntil,
-                now,
-                _farmingRules!.GrowSeconds(plot.Crop),
-                plot.Roofed,
-                _weatherRules?.PeriodSeconds ?? 0,
-                _weatherRules is null ? null : _rainsIn);
-
-    private void SettleLocked(FarmPlot plot, long now)
-    {
-        plot.GrownSeconds = this.GrownAtLocked(plot, now);
-
-        // A clock set back must not give the same interval twice.
-        plot.SettledAt = Math.Max(plot.SettledAt, now);
-    }
+    private GrowthConditions Conditions(long now) =>
+        new(_farmingRules!, _weatherRules?.PeriodSeconds ?? 0, _weatherRules is null ? null : _rainsIn, now);
 
     private FarmPlotSnapshot SnapshotPlotLocked(FarmPlot plot, long now, bool removed) =>
         new(
@@ -464,7 +431,7 @@ internal sealed class FarmingService
             plot.TileY,
             (byte)plot.Crop,
             (byte)((plot.Roofed ? FarmPlotSync.FlagRoofed : 0) | (plot.Sprinkled ? FarmPlotSync.FlagSprinkled : 0) | (removed || plot.IsBroken ? FarmPlotSync.FlagRemoved : 0)),
-            (int)this.GrownAtLocked(plot, now),
+            (int)plot.GrownAt(this.Conditions(now)),
             (int)Math.Max(0, plot.WateredUntil - now));
 
     private void QueueFarmPlotLocked(FarmPlot plot, bool removed)
@@ -620,10 +587,8 @@ internal sealed class FarmingService
         {
             if (exists && plot.OwnerId == owner)
             {
-                if (plot.IsBroken)
+                if (plot.StandAgain(this.UtcSeconds))
                 {
-                    plot.IsBroken = false;
-                    plot.SettledAt = Math.Max(plot.SettledAt, this.UtcSeconds);
                     _book.MarkDirty(plot);
                     this.QueueFarmPlotLocked(plot, removed: false);
                 }
@@ -635,10 +600,8 @@ internal sealed class FarmingService
             if (!exists && _defence.IsLocked(tileX, tileY) && _defence.TryGetRuin(tileX, tileY, out DefenceRuin? ruin) &&
                 ruin!.Type == StructureKind.FarmPlot)
             {
-                if (!plot.IsBroken)
+                if (plot.Break(this.Conditions(this.UtcSeconds)))
                 {
-                    this.SettleLocked(plot, this.UtcSeconds);
-                    plot.IsBroken = true;
                     _book.MarkDirty(plot);
                     this.QueueFarmPlotLocked(plot, removed: true);
                 }
@@ -652,15 +615,8 @@ internal sealed class FarmingService
 
         if (exists)
         {
-            FarmPlot added = new()
-            {
-                TileX = tileX,
-                TileY = tileY,
-                OwnerId = owner,
-                SettledAt = this.UtcSeconds,
-                Roofed = _chunkWorld.Buildings.IsRoofedAt(tileX, tileY),
-            };
-            added.Sprinkled = _sprinklers.Covers(added);
+            bool roofed = _chunkWorld.Buildings.IsRoofedAt(tileX, tileY);
+            FarmPlot added = new(tileX, tileY, owner, this.UtcSeconds, roofed, _sprinklers.Covers(tileX, tileY, owner));
             _book.Add(added);
             this.QueueFarmPlotLocked(added, removed: false);
         }
@@ -669,14 +625,11 @@ internal sealed class FarmingService
     // Growth so far is closed under the coverage that held until now.
     private void ApplySprinklingLocked(FarmPlot plot)
     {
-        bool sprinkled = _sprinklers.Covers(plot);
-        if (sprinkled == plot.Sprinkled)
+        if (!plot.SetSprinkled(_sprinklers.Covers(plot), this.Conditions(this.UtcSeconds)))
         {
             return;
         }
 
-        this.SettleLocked(plot, this.UtcSeconds);
-        plot.Sprinkled = sprinkled;
         _book.MarkDirty(plot);
         this.QueueFarmPlotLocked(plot, removed: false);
     }
@@ -699,12 +652,12 @@ internal sealed class FarmingService
     {
         foreach (FarmPlot plot in _book.All)
         {
-            plot.Sprinkled = _sprinklers.Covers(plot);
-            if (plot.Sprinkled && !_sprinklers.Covers(plot, _rebuiltAtBoot))
+            bool sprinkled = _sprinklers.Covers(plot);
+            plot.RecallSprinkled(sprinkled);
+            if (sprinkled && !_sprinklers.Covers(plot, _rebuiltAtBoot))
             {
-                plot.Sprinkled = false;
-                this.SettleLocked(plot, this.UtcSeconds); // What water and rain gave it stays.
-                plot.Sprinkled = true;
+                plot.RecallSprinkled(false);
+                _ = plot.SetSprinkled(true, this.Conditions(this.UtcSeconds)); // What water and rain gave it stays.
                 _book.MarkDirty(plot);
             }
         }
@@ -731,14 +684,11 @@ internal sealed class FarmingService
 
                 foreach (FarmPlot plot in plots)
                 {
-                    bool roofed = _chunkWorld.Buildings.IsRoofedAt(plot.TileX, plot.TileY);
-                    if (roofed == plot.Roofed)
+                    if (!plot.SetRoofed(_chunkWorld.Buildings.IsRoofedAt(plot.TileX, plot.TileY), this.Conditions(this.UtcSeconds)))
                     {
                         continue;
                     }
 
-                    this.SettleLocked(plot, this.UtcSeconds);
-                    plot.Roofed = roofed;
                     _book.MarkDirty(plot);
                     this.QueueFarmPlotLocked(plot, removed: false);
                 }
@@ -766,10 +716,9 @@ internal sealed class FarmingService
                 this.ReconcilePlotLocked(x, y);
                 if (_book.TryGet(x, y, out FarmPlot plot))
                 {
-                    plot.Crop = (CropKind)(column + 1);
-                    plot.GrownSeconds = _farmingRules.GrowSeconds(plot.Crop) * percents[row] / 100;
-                    plot.SettledAt = now;
-                    plot.WateredUntil = column < 3 ? now + _farmingRules.WaterSeconds : 0;
+                    CropKind crop = (CropKind)(column + 1);
+                    long grown = _farmingRules.GrowSeconds(crop) * percents[row] / 100;
+                    plot.Prepare(crop, grown, column < 3 ? now + _farmingRules.WaterSeconds : 0, now);
                 }
             }
         }
@@ -1005,19 +954,17 @@ internal sealed class FarmingService
                 continue;
             }
 
-            FarmPlot plot = new()
-            {
-                TileX = record.TileX,
-                TileY = record.TileY,
-                OwnerId = record.OwnerId,
-                Crop = (CropKind)record.Crop,
-                PlantedAt = record.PlantedAt,
-                GrownSeconds = record.GrownSeconds,
-                SettledAt = record.SettledAt,
-                WateredUntil = record.WateredUntil,
-                Roofed = _chunkWorld.Buildings.IsRoofedAt(record.TileX, record.TileY),
-            };
-            plot.Sprinkled = _sprinklers.Covers(plot);
+            FarmPlot plot = new(
+                record.TileX,
+                record.TileY,
+                record.OwnerId,
+                (CropKind)record.Crop,
+                record.PlantedAt,
+                record.GrownSeconds,
+                record.SettledAt,
+                record.WateredUntil,
+                _chunkWorld.Buildings.IsRoofedAt(record.TileX, record.TileY),
+                _sprinklers.Covers(record.TileX, record.TileY, record.OwnerId));
 
             _book.Add(plot, saved: true);
             if (!this.TryFindPlotStructureLocked(record.TileX, record.TileY, out _))
@@ -1026,7 +973,7 @@ internal sealed class FarmingService
             }
             else if (rebuilt.Contains((record.TileX, record.TileY)))
             {
-                plot.SettledAt = Math.Max(plot.SettledAt, this.UtcSeconds);
+                plot.SkipGrowthUntil(this.UtcSeconds);
                 _book.MarkDirty(plot);
             }
         }

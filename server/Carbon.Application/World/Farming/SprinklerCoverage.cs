@@ -84,17 +84,20 @@ internal sealed class SprinklerCoverage
     /// Gets whether a sprinkler waters the plot: one of its owner or of a player who trusts them (ADR-125 D2), leaving
     /// out those on the tiles of <paramref name="except"/>.
     /// </summary>
-    public bool Covers(FarmPlot plot, List<(int X, int Y)>? except = null)
+    public bool Covers(FarmPlot plot, List<(int X, int Y)>? except = null) => this.Covers(plot.TileX, plot.TileY, plot.OwnerId, except);
+
+    /// <summary>Gets whether a sprinkler waters a plot of <paramref name="ownerId"/> on the tile.</summary>
+    public bool Covers(int tileX, int tileY, ulong ownerId, List<(int X, int Y)>? except = null)
     {
         const int Reach = FarmingRules.MaxSprinklerRadius;
         for (int dy = -Reach; dy <= Reach; dy++)
         {
             for (int dx = -Reach; dx <= Reach; dx++)
             {
-                (int x, int y) = (plot.TileX + dx, plot.TileY + dy);
+                (int x, int y) = (tileX + dx, tileY + dy);
                 if (_sprinklers.TryGet(x, y, out Sprinkler sprinkler) &&
                     Math.Max(Math.Abs(dx), Math.Abs(dy)) <= sprinkler.Radius && sprinkler.OwnerId != 0 &&
-                    _construction.Permissions.CanModify(plot.OwnerId, sprinkler.OwnerId) &&
+                    _construction.Permissions.CanModify(ownerId, sprinkler.OwnerId) &&
                     except?.Contains((x, y)) != true)
                 {
                     return true;
