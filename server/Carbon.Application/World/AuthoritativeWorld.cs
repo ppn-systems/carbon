@@ -778,9 +778,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         Defence.RaidWaves raidWaves = new(_simulation, _chunkWorld, _creatures, _creatureCatalog, _entropy, _clock, this.TileSize);
         _raidMonsters = new Defence.RaidMonsters(_simulation, _actorsByNetworkId, _defence);
         Defence.RaidSiege raidSiege = new(_simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, this.TileSize);
+        Defence.RaidRuins raidRuins = new(_defence, _construction, _furnaceRebuild, _fields?.Built);
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, raidDefenders, posts, raidSiege, _raidMonsters, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _construction, _defence, _furnaceRebuild,
-            _fields?.Built, _progressionService, _commerce, this.WorldKind,
+            _players, _simulation, raidDefenders, posts, raidRuins, raidSiege, _raidMonsters, raidWaves, raidStatus, owedHorns, raidMarks, _chunkWorld, _construction, _defence, _progressionService, _commerce, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, _clock, _changes, _bagLocks, _playerDeeds)
         {
             Doors = _shutdownDoors,

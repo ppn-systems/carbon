@@ -7,8 +7,6 @@ using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.Farming;
-using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
@@ -37,6 +35,7 @@ internal sealed class BaseDefenceService
     private readonly WorldSimulation _simulation;
     private readonly RaidDefenders _defenders;
     private readonly GuardPosts _posts;
+    private readonly RaidRuins _ruins;
     private readonly RaidSiege _siege;
     private readonly RaidMonsters _monsters;
     private readonly RaidWaves _waves;
@@ -46,8 +45,6 @@ internal sealed class BaseDefenceService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
-    private readonly FurnaceRebuild _furnaces;
-    private readonly BuiltPlots? _plots;
     private readonly CharacterProgressionService _progressionService;
     private readonly EconomyService _commerce;
     private readonly WorldKind _worldKind;
@@ -64,6 +61,7 @@ internal sealed class BaseDefenceService
         WorldSimulation simulation,
         RaidDefenders defenders,
         GuardPosts posts,
+        RaidRuins ruins,
         RaidSiege siege,
         RaidMonsters monsters,
         RaidWaves waves,
@@ -73,8 +71,6 @@ internal sealed class BaseDefenceService
         ChunkWorld2D chunkWorld,
         ConstructionService construction,
         DefenceGrounds defence,
-        FurnaceRebuild furnaces,
-        BuiltPlots? plots,
         CharacterProgressionService progressionService,
         EconomyService commerce,
         WorldKind worldKind,
@@ -90,6 +86,7 @@ internal sealed class BaseDefenceService
         _simulation = simulation;
         _defenders = defenders;
         _posts = posts;
+        _ruins = ruins;
         _siege = siege;
         _monsters = monsters;
         _waves = waves;
@@ -99,8 +96,6 @@ internal sealed class BaseDefenceService
         _chunkWorld = chunkWorld;
         _construction = construction;
         _defence = defence;
-        _furnaces = furnaces;
-        _plots = plots;
         _progressionService = progressionService;
         _commerce = commerce;
         _worldKind = worldKind;
@@ -260,7 +255,7 @@ internal sealed class BaseDefenceService
         _ = _defence.Battles.Remove(battle);
         foreach ((int x, int y) in battle.Broken)
         {
-            _ = this.RestoreRuinLocked(x, y);
+            _ = _ruins.Rebuild(x, y);
         }
 
         ulong cooldown = (ulong)this.DefenceRules.CooldownSeconds * _tickRate;
@@ -270,28 +265,6 @@ internal sealed class BaseDefenceService
         {
             this.DropDefenceRewardLocked(battle);
         }
-    }
-
-    private bool RestoreRuinLocked(int anchorX, int anchorY)
-    {
-        if (!_defence.TryGetRuin(anchorX, anchorY, out DefenceRuin? ruin) || ruin is null)
-        {
-            return false;
-        }
-
-        bool restored = _construction.Restore(anchorX, anchorY, ruin);
-        _defence.Release(anchorX, anchorY, ruin, restored);
-        if (restored)
-        {
-            Carbon.Maps.Building.Furnaces.FurnaceState furnace = ruin.Furnace;
-            _furnaces.RestoreLocked(anchorX, anchorY, in furnace);
-        }
-        else
-        {
-            _plots?.DropBroken(anchorX, anchorY);
-        }
-
-        return restored;
     }
 
     /// <summary>The reward belongs to who blew the horn (ADR-096 D6), or to a defender still there when they are gone.</summary>
@@ -345,21 +318,17 @@ internal sealed class BaseDefenceService
             }
         }
 
-        // The plot rows are not read in yet (ADR-113 D4): the hook would give each rebuilt plot an empty one.
+        // The plot rows are not read in yet (ADR-113 D4): following the footprint would give each rebuilt plot an empty one.
         List<(int X, int Y)> plots = [];
-        Action<int, int, int, int>? footprintChanged = _construction.FootprintChanged;
-        _construction.FootprintChanged = null;
         foreach ((int x, int y) in ruins)
         {
             bool plot = _defence.TryGetRuin(x, y, out DefenceRuin? ruin) &&
                 FarmingRules.IsFarmStructure(ruin!.Type);
-            if (this.RestoreRuinLocked(x, y) && plot)
+            if (_ruins.Rebuild(x, y, followFootprint: false) && plot)
             {
                 plots.Add((x, y));
             }
         }
-
-        _construction.FootprintChanged = footprintChanged;
 
         foreach ((int x, int y, DefenceMark saved) in marks)
         {

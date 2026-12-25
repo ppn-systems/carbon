@@ -707,8 +707,11 @@ internal sealed class ConstructionService
         return false;
     }
 
-    /// <summary>Builds a structure broken in a battle again and tells clients about it (ADR-096 D4).</summary>
-    public bool Restore(int anchorX, int anchorY, DefenceRuin ruin)
+    /// <summary>
+    /// Builds a structure broken in a battle again and tells clients about it (ADR-096 D4). Who follows footprints hears
+    /// of it only with <paramref name="followFootprint"/>.
+    /// </summary>
+    public bool Restore(int anchorX, int anchorY, DefenceRuin ruin, bool followFootprint)
     {
         if (!_building.TryRestoreRuin(anchorX, anchorY, ruin, _building.Catalog.Rules.Defence.RestoreDurabilityFraction))
         {
@@ -716,7 +719,7 @@ internal sealed class ConstructionService
         }
 
         BuildMutationOutcome restored = new(BuildOutcomeCode.Ok, ConstructionStage.Complete, anchorX, anchorY, ruin.Width, ruin.Height, 1f);
-        _feed.MarkFootprintDirty(in restored);
+        _feed.MarkFootprintDirty(in restored, followFootprint);
         _feed.StructureChanges(in restored);
         _onStructureCompleted?.Invoke(anchorX, anchorY, ruin.Type);
         return true;
