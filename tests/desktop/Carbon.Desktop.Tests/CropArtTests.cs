@@ -15,6 +15,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class CropArtTests
 {
     private const int MostBlocks = 14;
+    private const int MostRows = 9;
 
     private static readonly CropKind[] s_crops = [.. Enum.GetValues<CropKind>().Where(crop => crop != CropKind.None)];
 
@@ -30,6 +31,23 @@ public sealed class CropArtTests
                     CropLook look = CropArt.LookOf(crop, stage, share);
 
                     look.Picture.Blocks.Length.Should().BeInRange(1, MostBlocks, "{0} at stage {1}", crop, stage);
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void LookOf_EveryPlant_IsAtMostNineCellsHigh()
+    {
+        foreach (CropKind crop in s_crops)
+        {
+            for (int stage = 0; stage <= FarmingRules.RipeStage; stage++)
+            {
+                foreach (float share in new[] { 0f, 0.5f })
+                {
+                    CropLook look = CropArt.LookOf(crop, stage, share);
+
+                    (Bottom(look) - Top(look)).Should().BeLessThanOrEqualTo(MostRows, "{0} at stage {1}", crop, stage);
                 }
             }
         }
@@ -69,7 +87,7 @@ public sealed class CropArtTests
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public void LookOf_SecondHalfOfAStage_IsOneArtPixelTaller(int stage)
+    public void LookOf_SecondHalfOfAStage_IsOneCellTaller(int stage)
     {
         foreach (CropKind crop in s_crops)
         {

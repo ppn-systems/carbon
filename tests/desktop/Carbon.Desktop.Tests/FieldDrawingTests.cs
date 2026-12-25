@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Farming;
@@ -35,6 +36,9 @@ public sealed class FieldDrawingTests : IDisposable
     private const float Pixel = 1.5f;
     private const float Slack = 0.001f;
 
+    // The nearest of the three zoom presets, which a new player has.
+    private const float DefaultZoom = 2.4f;
+
     private static readonly Vector2 s_origin = new(Tile * 3f, Tile * 6f);
     private static readonly CropKind[] s_crops = [.. Enum.GetValues<CropKind>().Where(crop => crop != CropKind.None)];
     private static readonly FarmingRules s_rules = FarmingRules.LoadFromJson(
@@ -53,7 +57,7 @@ public sealed class FieldDrawingTests : IDisposable
         {
             PlotSides neighbours = (PlotSides)mask;
 
-            // A rim stretch is at most two art pixels deep and longer than that; clods keep clear of the edges.
+            // The rim is at most two cells deep and longer than that; clods keep clear of the edges.
             List<Box> rim = [.. this.Soil(Plot(watered: false), neighbours).Where(box => box.Width > 2.5f * Pixel || box.Height > 2.5f * Pixel)];
             bool north = rim.Any(box => box.Width > box.Height && Near(box.Top, s_origin.Y));
             bool south = rim.Any(box => box.Width > box.Height && Near(box.Bottom, s_origin.Y + Tile));
@@ -95,10 +99,12 @@ public sealed class FieldDrawingTests : IDisposable
     }
 
     [Theory]
-    [InlineData(1.5f)]
-    [InlineData(0.8f)]
-    public void Cells_OfEveryCrop_AreWholeArtPixelsOnTheGridInsideTheTile(float pixel)
+    [InlineData(720)]
+    [InlineData(900)]
+    [InlineData(1080)]
+    public void Cells_OfEveryCrop_AreWholeArtPixelsOnTheGridInsideTheTile(int windowHeight)
     {
+        float pixel = PixelArtPolicy.MinLineWorldWidth(PixelArtPolicy.AutoScale(windowHeight), DefaultZoom);
         _capture.Batch.MinLineThickness = pixel;
         foreach (CropKind crop in s_crops)
         {
@@ -133,7 +139,7 @@ public sealed class FieldDrawingTests : IDisposable
     }
 
     [Fact]
-    public void Wind_InAGust_MovesOnlyUpperRowsByOneArtPixel()
+    public void Wind_InAGust_MovesOnlyUpperRowsByOneCell()
     {
         foreach (CropKind crop in s_crops)
         {

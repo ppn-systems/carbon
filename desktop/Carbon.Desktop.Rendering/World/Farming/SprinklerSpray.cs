@@ -33,6 +33,7 @@ internal static class SprinklerSpray
     public static void Draw(GeometryBatch batch, Vector2 head, int radius, float tile, float time, bool still)
     {
         float pixel = WildPixels.Of(batch);
+        float side = FieldCell.Of(batch);
         float reach = (radius + 0.4f) * tile;
         for (int jet = 0; jet < Jets; jet++)
         {
@@ -42,10 +43,7 @@ internal static class SprinklerSpray
                 float along = First + (cell * Step);
                 float height = 4f * along * (1f - along) * tile * Lift;
                 Vector2 at = WildPixels.Snap(head + new Vector2(cos * reach * along, (sin * reach * along) - height), pixel);
-
-                // The water comes down where the arc ends, in a smaller drop.
-                int size = cell == Cells - 1 ? 1 : 2;
-                WildPixels.Block(batch, at, 0, 0, size, size, s_water with { A = SprayPulse.AlphaOf(time, jet, cell, Cells, still) }, pixel);
+                WildPixels.Block(batch, at, 0, 0, 1, 1, s_water with { A = SprayPulse.AlphaOf(time, jet, cell, Cells, still) }, side);
             }
         }
     }

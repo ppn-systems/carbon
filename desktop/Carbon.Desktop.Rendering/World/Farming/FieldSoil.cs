@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -26,8 +27,7 @@ internal static class FieldSoil
     private const uint RimSalt = 0x50113B1Du;
     private const uint SheenSalt = 0x501153EEu;
 
-    // A rim is two art pixels deep and broken into this many stretches a side.
-    private const int RimStretches = 3;
+    private const int RimLumps = 2;
 
     // The part of the tile that stays wet longest, in 32nds of it.
     private const float DampInset = 6f;
@@ -36,15 +36,17 @@ internal static class FieldSoil
     public static void Draw(GeometryBatch batch, in FarmPlotView plot, PlotSides neighbours, Vector2 origin, float tile)
     {
         float pixel = WildPixels.Of(batch);
-        DrawRim(batch, plot.TileX, plot.TileY, neighbours, origin, tile, pixel);
-        DrawClods(batch, plot.TileX, plot.TileY, origin, tile, pixel);
+        float cell = FieldCell.Of(batch);
+        DrawRim(batch, plot.TileX, plot.TileY, neighbours, origin, tile, cell);
+        DrawClods(batch, plot.TileX, plot.TileY, origin, tile, pixel, cell);
         if (plot.Watered)
         {
-            DrawWet(batch, in plot, origin, tile, pixel);
+            DrawWet(batch, in plot, origin, tile, pixel, cell);
         }
     }
 
-    private static void DrawRim(GeometryBatch batch, int x, int y, PlotSides neighbours, Vector2 origin, float tile, float pixel)
+    // Two cells wide: a whole bank of one cell and two lumps of the other colour beside it, so the edge is never straight.
+    private static void DrawRim(GeometryBatch batch, int x, int y, PlotSides neighbours, Vector2 origin, float tile, float cell)
     {
         for (int side = 0; side < 4; side++)
         {
@@ -55,33 +57,31 @@ internal static class FieldSoil
 
             // North and west catch the light from the upper left, south and east lie in shade.
             bool lit = side is 0 or 3;
+            ColorRgba bank = lit ? s_ridge : s_furrow;
+            ColorRgba lump = lit ? s_furrow : s_ridge;
             uint hash = TerrainSurface.Hash(x, y, RimSalt + (uint)side);
-            float from = 0f;
-            for (int stretch = 0; stretch < RimStretches; stretch++)
+            batch.FillRectangle(Stretch(side, origin, tile, 0f, tile, 0f, cell), bank);
+            for (int i = 0; i < RimLumps; i++)
             {
-                uint part = hash >> (stretch * 8);
-                float to = stretch == RimStretches - 1 ? tile : ((stretch + 1) * tile / RimStretches) + ((((int)(part & 3)) - 1) * pixel);
-
-                // The middle stretch is the other depth than its neighbours, so the edge never runs straight.
-                float depth = (((hash & 1) != 0) ^ (stretch == 1) ? 2 : 1) * pixel;
-                ColorRgba colour = lit ^ (stretch == 1) ? s_ridge : s_furrow;
-                batch.FillRectangle(Stretch(side, origin, tile, from, to - from, depth), colour);
-                from = to;
+                uint part = hash >> (i * 8);
+                float length = tile * (0.28f + ((part & 7) * 0.02f));
+                float from = (i * tile * 0.5f) + (((part >> 3) & 3) * cell);
+                batch.FillRectangle(Stretch(side, origin, tile, from, MathF.Min(length, tile - from), cell, cell), lump);
             }
         }
     }
 
-    // A piece of one side (north, east, south, west) lying inside the tile.
-    private static RectangleF Stretch(int side, Vector2 origin, float tile, float from, float length, float depth) => side switch
+    // A piece of one side (north, east, south, west), this far in from the edge and inside the tile.
+    private static RectangleF Stretch(int side, Vector2 origin, float tile, float from, float length, float inset, float depth) => side switch
     {
-        0 => new RectangleF(origin.X + from, origin.Y, length, depth),
-        1 => new RectangleF(origin.X + tile - depth, origin.Y + from, depth, length),
-        2 => new RectangleF(origin.X + from, origin.Y + tile - depth, length, depth),
-        _ => new RectangleF(origin.X, origin.Y + from, depth, length),
+        0 => new RectangleF(origin.X + from, origin.Y + inset, length, depth),
+        1 => new RectangleF(origin.X + tile - inset - depth, origin.Y + from, depth, length),
+        2 => new RectangleF(origin.X + from, origin.Y + tile - inset - depth, length, depth),
+        _ => new RectangleF(origin.X + inset, origin.Y + from, depth, length),
     };
 
     // Two to four lumps of earth, each in a quarter of its own so they never heap up.
-    private static void DrawClods(GeometryBatch batch, int x, int y, Vector2 origin, float tile, float pixel)
+    private static void DrawClods(GeometryBatch batch, int x, int y, Vector2 origin, float tile, float pixel, float cell)
     {
         uint hash = TerrainSurface.Hash(x, y, ClodSalt);
         int clods = 2 + (int)(hash % 3);
@@ -89,11 +89,11 @@ internal static class FieldSoil
         {
             uint roll = TerrainSurface.Hash(x, y, ClodSalt + 1u + (uint)i);
             Vector2 at = Spot(roll, (i + (int)(hash >> 8)) & 3, origin, tile, pixel);
-            WildPixels.Block(batch, at, 0, 0, 2, 1, (roll & 0x10000) != 0 ? s_ridge : s_furrow, pixel);
+            WildPixels.Block(batch, at, 0, 0, 2, 1, (roll & 0x10000) != 0 ? s_ridge : s_furrow, cell);
         }
     }
 
-    private static void DrawWet(GeometryBatch batch, in FarmPlotView plot, Vector2 origin, float tile, float pixel)
+    private static void DrawWet(GeometryBatch batch, in FarmPlotView plot, Vector2 origin, float tile, float pixel, float cell)
     {
         // Exactly the tile, so that wet neighbours meet without a seam; a plot running dry keeps only its middle.
         float inset = plot.RunsDry ? DampInset * tile / 32f : 0f;
@@ -105,7 +105,7 @@ internal static class FieldSoil
         {
             uint roll = TerrainSurface.Hash(plot.TileX, plot.TileY, SheenSalt + (uint)i);
             Vector2 at = Spot(roll, (i + (int)(roll >> 24)) & 3, middle, span, pixel);
-            WildPixels.Block(batch, at, 0, 0, i == 0 ? 2 : 1, 1, s_sheen, pixel);
+            WildPixels.Block(batch, at, 0, 0, i == 0 ? 2 : 1, 1, s_sheen, cell);
         }
     }
 

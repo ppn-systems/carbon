@@ -28,7 +28,7 @@ namespace Carbon.ScreenshotTool;
 /// </summary>
 internal static class CropSheet
 {
-    // World units are scaled by this, so one art pixel of 1.5 units is a block of 4 or 6 screen pixels.
+    // World units are scaled by this, so a cell of 1.5 units is a block of 4 or 6 screen pixels.
     private const float CropScale = 3f;
     private const float FieldScale = 2f;
     private const float Pixel = 1.5f;
@@ -94,10 +94,11 @@ internal static class CropSheet
     private static void DrawSilhouette(GeometryBatch geom, in CropLook look, Vector2 root)
     {
         Vector2 origin = WildPixels.Snap(root, Pixel);
+        float cell = FieldCell.Of(geom);
         foreach (CropBlock block in look.Picture.Blocks)
         {
             CropBlock at = look.Picture.Posed(in block, lean: 0, look.Taller);
-            WildPixels.Block(geom, origin, at.Column, at.Row, at.Columns, at.Rows, s_black, Pixel);
+            WildPixels.Block(geom, origin, at.Column, at.Row, at.Columns, at.Rows, s_black, cell);
         }
     }
 
