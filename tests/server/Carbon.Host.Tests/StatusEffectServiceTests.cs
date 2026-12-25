@@ -44,7 +44,7 @@ public sealed class StatusEffectServiceTests
         h.Buffer.TryGet(Stunned, out ActiveStatusEffect stun).Should().BeTrue();
         stun.RemainingTicks.Should().Be(15U);
         stun.Source.Should().Be(StatusSource.HeavyHit);
-        h.Buffer.ActiveControlMask.Should().HaveFlag(CrowdControlMask.Stunned);
+        h.Buffer.IsStunned.Should().BeTrue();
         h.Buffer.MoveSpeedScale.Should().Be(0f);
     }
 

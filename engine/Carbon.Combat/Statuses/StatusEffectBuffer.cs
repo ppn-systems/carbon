@@ -92,6 +92,9 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         }
     }
 
+    /// <summary>Gets whether any active effect stuns.</summary>
+    public bool IsStunned => (this.ActiveControlMask & CrowdControlMask.Stunned) != 0;
+
     /// <summary>Gets the product of every active <see cref="ActiveStatusEffect.HealthRegenMultiplier"/>.</summary>
     public float HealthRegenMultiplier
     {

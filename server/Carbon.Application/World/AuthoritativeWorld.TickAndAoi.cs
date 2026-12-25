@@ -148,7 +148,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     // ADR-029 D5: a stunned player's attack input is dropped. One that came just before the swing cooldown
                     // ends stays for the tick it ends on.
-                    state.HasPendingAttack = !(_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held) && (held.ActiveControlMask & CrowdControlMask.Stunned) != 0) && _actions.Attack(state);
+                    state.HasPendingAttack = !(_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held) && held.IsStunned) && _actions.Attack(state);
                 }
             }
 
