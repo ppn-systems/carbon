@@ -129,47 +129,40 @@ internal sealed class StatusEffectDetailsPanel(DerivedTextCache names, StatusLev
             return GameText.Get("status_effects.magnitude.root");
         }
 
-        if (def.Magnitude > 0f && def.TickIntervalSeconds > 0f)
+        StatusModifiers modifiers = def.ModifiersAt(effect.Level);
+        return StatusHeadlineRule.Of(def.MagnitudeAt(effect.Level), in modifiers) switch
         {
-            if (def.IsPercentMaxHealth)
-            {
-                float pct = effect.Magnitude * 100f;
-                int decimals = MathF.Abs(pct - MathF.Round(pct)) < 0.005f ? 0
-                    : MathF.Abs((pct * 10f) - MathF.Round(pct * 10f)) < 0.005f ? 1 : 2;
-                return _magnitude.Format(
-                    "status_effects.magnitude.damage_percent",
-                    new TextArg("percent", pct, decimals),
-                    new TextArg("interval", DurationTextFormatter.Format(_interval, def.TickIntervalSeconds)));
-            }
+            StatusHeadline.Magnitude => this.FormatDamage(def, effect.Magnitude),
+            StatusHeadline.MoveSpeed => this.FormatMultiplier("status_effects.magnitude.speed", effect.Magnitude),
+            StatusHeadline.DamageDealt => this.FormatMultiplier("status_effects.magnitude.damage_dealt", effect.Magnitude),
+            StatusHeadline.ViewRadius => this.FormatMultiplier("status_effects.magnitude.view", effect.Magnitude),
+            StatusHeadline.HealthRegen => this.FormatMultiplier("status_effects.magnitude.health_regen", effect.Magnitude),
+            StatusHeadline.StaminaRegen => this.FormatMultiplier("status_effects.magnitude.stamina_regen", effect.Magnitude),
+            // A derived effect without a modifier sends the pace its need leaves.
+            StatusHeadline.None or _ => effect.Magnitude is > 0f and < 1f
+                ? this.FormatMultiplier("status_effects.magnitude.speed", effect.Magnitude)
+                : null,
+        };
+    }
 
+    private string FormatMultiplier(string key, float value) => _magnitude.Format(key, new TextArg("value", value, 2));
+
+    private string FormatDamage(StatusEffectDefinition def, float magnitude)
+    {
+        if (def.IsPercentMaxHealth)
+        {
+            float pct = magnitude * 100f;
+            int decimals = MathF.Abs(pct - MathF.Round(pct)) < 0.005f ? 0
+                : MathF.Abs((pct * 10f) - MathF.Round(pct * 10f)) < 0.005f ? 1 : 2;
             return _magnitude.Format(
-                "status_effects.magnitude.damage",
-                new TextArg("amount", effect.Magnitude, MathF.Round(effect.Magnitude) == effect.Magnitude ? 0 : 2),
+                "status_effects.magnitude.damage_percent",
+                new TextArg("percent", pct, decimals),
                 new TextArg("interval", DurationTextFormatter.Format(_interval, def.TickIntervalSeconds)));
         }
 
-        if (def.DamageDealtMultiplier != 1f)
-        {
-            return _magnitude.Format("status_effects.magnitude.damage_dealt", new TextArg("value", effect.Magnitude, 2));
-        }
-
-        if (def.ViewRadiusMultiplier != 1f)
-        {
-            return _magnitude.Format("status_effects.magnitude.view", new TextArg("value", effect.Magnitude, 2));
-        }
-
-        if (def.HealthRegenMultiplier != 1f)
-        {
-            return _magnitude.Format("status_effects.magnitude.health_regen", new TextArg("value", effect.Magnitude, 2));
-        }
-
-        if (def.StaminaRegenMultiplier != 1f)
-        {
-            return _magnitude.Format("status_effects.magnitude.stamina_regen", new TextArg("value", effect.Magnitude, 2));
-        }
-
-        return effect.Magnitude is > 0f and < 1f
-            ? _magnitude.Format("status_effects.magnitude.speed", new TextArg("value", effect.Magnitude, 2))
-            : null;
+        return _magnitude.Format(
+            "status_effects.magnitude.damage",
+            new TextArg("amount", magnitude, MathF.Round(magnitude) == magnitude ? 0 : 2),
+            new TextArg("interval", DurationTextFormatter.Format(_interval, def.TickIntervalSeconds)));
     }
 }
