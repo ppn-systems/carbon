@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Maps.Building;
+using System.IO;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -16,6 +16,21 @@ namespace Carbon.Maps.Caverns;
 /// </summary>
 public static class CavePortalMaterializer
 {
+    /// <summary>Refuses a structure catalog that lacks a kind a cave puts into the world.</summary>
+    /// <param name="structures">Structure definitions.</param>
+    /// <exception cref="InvalidDataException">A kind is missing.</exception>
+    public static void RequireKinds(StructureCatalog structures)
+    {
+        ArgumentNullException.ThrowIfNull(structures);
+        foreach (StructureKind kind in (ReadOnlySpan<StructureKind>)[StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.CryptChest])
+        {
+            if (!structures.TryGet(kind, out _))
+            {
+                throw new InvalidDataException($"structures.json is missing {kind}, which caves build.");
+            }
+        }
+    }
+
     /// <summary>Materializes the cave portal for <paramref name="site"/>.</summary>
     public static int MaterializeSite(
         ChunkWorld2D world,
@@ -58,9 +73,12 @@ public static class CavePortalMaterializer
             return false;
         }
 
-        StructureTile tile = structures.TryGet(kind, out StructureDefinition definition)
-            ? definition.CreateTile()
-            : BuildingGrid.CreateBlueprint(kind);
+        if (!structures.TryGet(kind, out StructureDefinition definition))
+        {
+            return false;
+        }
+
+        StructureTile tile = definition.CreateTile();
         if (!tile.IsOccupied)
         {
             return false;

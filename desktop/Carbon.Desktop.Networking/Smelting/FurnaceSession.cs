@@ -4,6 +4,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
@@ -38,7 +39,7 @@ public sealed class FurnaceSession(Func<TcpSession?> tcp) : IFurnaceSession
             return false;
         }
 
-        Volatile.Write(ref _requested, Pack(tileX, tileY));
+        this.ExpectTileResponse(tileX, tileY);
         _ = SendAsync<FurnaceOpenRequest>(session, p =>
         {
             p.TileX = tileX;
@@ -72,6 +73,8 @@ public sealed class FurnaceSession(Func<TcpSession?> tcp) : IFurnaceSession
         }
     }
 
+    internal void ExpectTileResponse(int tileX, int tileY) => Volatile.Write(ref _requested, Pack(tileX, tileY));
+
     /// <summary>Takes a pushed furnace state (network thread).</summary>
     /// <param name="pkt">The packet.</param>
     public void OnStatus(FurnaceStatus pkt)
@@ -81,6 +84,14 @@ public sealed class FurnaceSession(Func<TcpSession?> tcp) : IFurnaceSession
         // Only the furnace the player asked for opens (a late push after closing the window is ignored).
         if (Pack(pkt.TileX, pkt.TileY) != Volatile.Read(ref _requested))
         {
+            return;
+        }
+
+        // The furnace is gone or no longer the player's to use: the window closes.
+        if (pkt.Status is OpStatus.NotFound or OpStatus.Forbidden)
+        {
+            Volatile.Write(ref _requested, long.MinValue);
+            Volatile.Write(ref _active, null);
             return;
         }
 
