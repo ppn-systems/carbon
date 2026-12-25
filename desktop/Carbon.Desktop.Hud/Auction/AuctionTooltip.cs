@@ -3,12 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Tooltips;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Sprites;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Auction;
@@ -19,31 +16,23 @@ namespace Carbon.Desktop.Hud.Auction;
 /// </summary>
 internal sealed class AuctionTooltip
 {
-    private readonly ItemCard _card = new();
+    private readonly ItemCardPopup _card = new();
 
     /// <summary>Draws the card of the hovered row, when that row holds an item.</summary>
     public void Render(
-        SpriteBatch spriteBatch,
-        GeometryBatch geometryBatch,
-        GameFontSet fonts,
-        Matrix4x4 screenProj,
-        IWorldReadModel world,
+        in HudWindowFrame frame,
         AuctionContents contents,
         AuctionTab tab,
-        int viewportWidth,
-        int viewportHeight,
         Vector2? mouse)
     {
-        ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(contents);
-        if (mouse is not Vector2 at || !TryGetHovered(contents, tab, viewportWidth, viewportHeight, at, out ItemSlot item, out _, out RectangleF rect))
+        if (mouse is not Vector2 at || !TryGetHovered(contents, tab, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out _, out RectangleF rect))
         {
+            _card.Hide();
             return;
         }
 
-        (float ox, float oy) = AuctionLayout.Origin(viewportWidth, viewportHeight);
-        _card.Render(
-            spriteBatch, geometryBatch, fonts, screenProj, world, in item, in rect, AuctionLayout.Window(ox, oy), viewportWidth, viewportHeight);
+        _card.Render(in frame, in item, in rect);
     }
 
     /// <summary>Finds the item of the row under <paramref name="mouse"/>; a gold claim has none.</summary>

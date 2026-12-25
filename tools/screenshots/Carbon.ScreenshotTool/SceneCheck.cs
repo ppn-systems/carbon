@@ -92,11 +92,20 @@ internal static class SceneCheck
     // chest, auction and sale_warning are staged by the commerce driver, which reports its own failure.
     private static bool? IsModalOpen(string modal, HudUiState state) => modal switch
     {
-        "settings" or "options" or "controls" or "audio" => state.ShowSettingsModal,
+        "settings" or "options" or "controls" or "audio" or "mods" => state.ShowSettingsModal,
         "map" => state.ShowWorldMapModal,
         "pets" => state.ShowPetModal,
         "quests" or "elder" => state.ShowQuestModal,
         "inventory" or "character" or "skills" or "crafting" => state.ShowPlayerModal,
+        "creative" => state.ShowPlayerModal && state.IsCreativeMode,
+        "vault" or "vault_log" => state.GuildVault is not null,
+        "wheel" => state.ShowLuckyWheelModal,
+        "codex_compendium" or "codex_bestiary" => state.ShowCodexModal,
+        "bounty" => state.ShowBountyBoardModal,
+        "tower" => state.ShowTowerModal,
+        "waystone" => state.ShowWaystoneModal,
+        "gems" => state.ShowForgeModal,
+        "skill_master" => state.ShowSkillMasterModal,
         "build" => state.BuildPalette.IsOpen,
         "festival" => state.ShowFestivalModal,
         "chest" or "auction" or "sale_warning" => true,

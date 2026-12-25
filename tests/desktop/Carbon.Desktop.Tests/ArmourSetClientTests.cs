@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Hud.ItemCells;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
@@ -62,9 +63,9 @@ public sealed class ArmourSetClientTests
     public void Tooltip_WornSetPiece_ShowsTheSetTheCountAndTheReachedThreshold()
     {
         ItemSlot[] slots = Slots(head: "leather_cap", chest: "leather_tunic");
-        List<ItemTooltipLine> lines = [];
+        List<UiTextLine> lines = [];
 
-        ItemTooltipBuilder.Build(s_items, in slots[PlayerInventoryLayout.HeadSlot], PlayerInventoryLayout.HeadSlot, 1, lines, inventory: slots);
+        CardText.Build(s_items, in slots[PlayerInventoryLayout.HeadSlot], PlayerInventoryLayout.HeadSlot, lines, slots);
 
         lines.Select(l => l.Text).Should().Contain("Leather Set (2/4)");
         lines.Single(l => l.Text == "(2) +5% stamina regen").Color.Should().Be(UiPalette.SuccessText);
@@ -77,9 +78,9 @@ public sealed class ArmourSetClientTests
     {
         ItemSlot[] slots = Slots(head: "leather_cap", chest: "leather_tunic", legs: "iron_leggings");
         slots[10] = Piece("iron_helmet");
-        List<ItemTooltipLine> lines = [];
+        List<UiTextLine> lines = [];
 
-        ItemTooltipBuilder.Build(s_items, in slots[10], 10, 1, lines, inventory: slots);
+        CardText.Build(s_items, in slots[10], 10, lines, slots);
 
         lines.Select(l => l.Text).Should().Contain("Equip: gain Iron Set (2) +4% armor");
         lines.Select(l => l.Text).Should().Contain("Equip: lose Leather Set (2) +5% stamina regen");
@@ -88,15 +89,19 @@ public sealed class ArmourSetClientTests
     [Fact]
     public void Update_WhenTheWornArmorChanges_RebuildsTheLines()
     {
-        ItemTooltipBuilder builder = new();
+        ItemCard card = new();
         ItemSlot[] slots = Slots(head: "leather_cap");
         ItemSlot hovered = slots[PlayerInventoryLayout.HeadSlot];
-        builder.Update(s_items, PlayerInventoryLayout.HeadSlot, in hovered, 1, inventory: slots).Should().BeTrue();
+        card.Fill(s_items, null, in hovered, PlayerInventoryLayout.HeadSlot, slots, -1);
+        int before = card.Content.Version;
 
         slots[PlayerInventoryLayout.ChestSlot] = Piece("leather_tunic");
+        card.Fill(s_items, null, in hovered, PlayerInventoryLayout.HeadSlot, slots, -1);
 
-        builder.Update(s_items, PlayerInventoryLayout.HeadSlot, in hovered, 1, inventory: slots).Should().BeTrue();
-        builder.Lines.Select(l => l.Text).Should().Contain("Leather Set (2/4)");
+        card.Content.Version.Should().NotBe(before);
+        List<UiTextLine> lines = [];
+        card.Content.CopyLines(lines);
+        lines.Select(l => l.Text).Should().Contain("Leather Set (2/4)");
     }
 
     private static ItemSlot Piece(string code) => new(s_items.Rules.ItemCatalog.ResolveId(code), 1, 0, 100f);

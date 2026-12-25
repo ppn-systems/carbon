@@ -38,12 +38,14 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly AskFirst<(AuctionTarget Action, ulong Id, long Gold, int Slot, int Quantity)> _ask = new();
     private bool _shown;
+    private bool _listening;
 
     private AuctionViewState View => _hud.State.AuctionView;
 
     /// <summary>Once per frame: shows what the server pushed, or closes.</summary>
     public void Sync()
     {
+        this.ListenToFields();
         IAuctionSession auction = _session.Auction;
         if (auction.TryTakeReply(out AuctionReply reply))
         {
@@ -80,33 +82,14 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         _shown = active is not null;
     }
 
-    /// <summary>Types one character into the box that has the keyboard.</summary>
-    /// <param name="ch">The character.</param>
-    public void TypeChar(char ch)
+    // Typing in the name box searches again; typing a price prices the letter again.
+    private void ListenToFields()
     {
-        if (this.View.Name.IsFocused)
+        if (!_listening)
         {
-            if (this.View.Name.AppendChar(ch))
-            {
-                this.SearchFromFirstPage();
-            }
-        }
-        else if (char.IsAsciiDigit(ch) && this.View.Price.AppendChar(ch))
-        {
-            this.Reprice();
-        }
-    }
-
-    /// <summary>Deletes one character from the box that has the keyboard.</summary>
-    public void Backspace()
-    {
-        if (this.View.Name.Backspace())
-        {
-            this.SearchFromFirstPage();
-        }
-        else if (this.View.Price.Backspace())
-        {
-            this.Reprice();
+            _listening = true;
+            this.View.Name.Typed += this.SearchFromFirstPage;
+            this.View.Price.Typed += this.Reprice;
         }
     }
 
@@ -114,16 +97,13 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     /// <param name="input">This frame's input.</param>
     /// <param name="width">Viewport width.</param>
     /// <param name="height">Viewport height.</param>
-    /// <param name="dt">Frame seconds, for the caret.</param>
-    public void HandleWindowInput(in DesktopInputFrame input, int width, int height, float dt)
+    public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
         if (_hud.State.Auction is not AuctionContents contents)
         {
             return;
         }
 
-        this.View.Name.Step(dt);
-        this.View.Price.Step(dt);
         if (this.View.Tab == AuctionTab.Search && input.ScrollSlotDelta != 0)
         {
             this.Turn(contents, Math.Sign(input.ScrollSlotDelta));

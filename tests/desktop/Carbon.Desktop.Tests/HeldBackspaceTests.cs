@@ -1,0 +1,87 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Mail;
+using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Abstractions;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A Backspace held down keeps deleting in every window's text field, not only in the chat line.</summary>
+public sealed class HeldBackspaceTests : IDisposable
+{
+    private readonly SubstituteWorldSession _world = new();
+    private readonly HudUiState _state = new();
+    private readonly UiScaleState _ui = new(() => null);
+    private readonly HudOverlayRenderer _hud;
+
+    public HeldBackspaceTests() =>
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+
+    public void Dispose()
+    {
+        _hud.Dispose();
+        _ui.Dispose();
+        ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Theory]
+    [InlineData("auction name")]
+    [InlineData("auction price")]
+    [InlineData("mail recipient")]
+    [InlineData("mail message")]
+    [InlineData("crafting search")]
+    [InlineData("waystone name")]
+    public void HeldFor_TwiceTheDelay_DeletesMoreThanOneLetter(string field)
+    {
+        TextFieldBuffer buffer = this.Open(field);
+        buffer.IsFocused = true;
+        for (int i = 0; i < 6; i++)
+        {
+            buffer.AppendChar('1').Should().BeTrue();
+        }
+
+        _hud.Input.TextField.Should().BeSameAs(buffer, "the window on top takes the typing");
+        TextEntry entry = new(_world, _state, _hud.Input, _hud.WorldMapWindow, new UiSettings());
+
+        entry.Backspace();
+        entry.Step(backspacePressed: true, backspaceDown: true, dt: 0.016f);
+        for (float held = 0f; held < KeyRepeat.Delay * 2f; held += 0.016f)
+        {
+            entry.Step(backspacePressed: false, backspaceDown: true, dt: 0.016f);
+        }
+
+        buffer.Text.Length.Should().BeLessThan(4);
+    }
+
+    private TextFieldBuffer Open(string field)
+    {
+        switch (field)
+        {
+            case "auction name" or "auction price":
+                _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
+                return field == "auction name" ? _state.AuctionView.Name : _state.AuctionView.Price;
+            case "mail recipient" or "mail message":
+                _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
+                return field == "mail recipient" ? _state.MailView.Recipient : _state.MailView.Message;
+            case "crafting search":
+                _state.ActivePlayerTab = PlayerModalTab.Crafting;
+                _state.ShowPlayerModal = true;
+                return _state.CraftingSearch;
+            default:
+                _state.OpenWaystone(1, 2);
+                return _state.WaystoneName;
+        }
+    }
+}
