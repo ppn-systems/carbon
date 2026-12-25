@@ -81,7 +81,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         }
 
         ReadOnlySpan<ushort> drops = knows.Drops ? frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId) : default;
-        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
+        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.Cells; d++)
         {
             RectangleF cell = layout.DropRect(d);
             ItemCell.Draw(spriteBatch, skin, in cell, DropState(frame, drops[d], cell));
@@ -116,7 +116,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         }
 
         ReadOnlySpan<ushort> drops = knows.Drops ? frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId) : default;
-        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
+        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.Cells; d++)
         {
             RectangleF cell = layout.DropRect(d);
             ItemCell.DrawIcon(batch, frame.Art, in cell, DropState(frame, drops[d], cell), frame.Time, frame.Quality);
@@ -168,7 +168,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         }
 
         ReadOnlySpan<ushort> drops = frame.World.Codex.GetUnlockedDrops(chosen.ArchetypeId);
-        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
+        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.Cells; d++)
         {
             RectangleF cell = layout.DropRect(d);
             if (cell.Contains(mouse))
@@ -228,7 +228,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         }
 
         ReadOnlySpan<ushort> drops = knows.Drops ? world.Codex.GetUnlockedDrops(chosen.ArchetypeId) : default;
-        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
+        for (int d = 0; d < drops.Length && d < CodexBestiaryLayout.Cells; d++)
         {
             if (layout.DropRect(d).Contains(point))
             {
@@ -274,7 +274,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         }
 
         int drops = knows.Drops ? world.Codex.GetUnlockedDrops(chosen.ArchetypeId).Length : 0;
-        for (int d = 0; d < drops && d < CodexBestiaryLayout.DropCells; d++)
+        for (int d = 0; d < drops && d < CodexBestiaryLayout.Cells; d++)
         {
             targets.Add(layout.DropRect(d));
         }
@@ -320,7 +320,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         else
         {
             CodexText.Wrapped(
-                spriteBatch, font, _tierTwoText.Format("codex.tier2_locked", new TextArg("need", CodexMonsterKnowledge.TraitKills)),
+                spriteBatch, font, _tierTwoText.Format("codex.tier2_locked", new TextArg("need", CodexMonsterKnowledge.TierTwoKills)),
                 facts.X, facts.Y + 80f, facts.Width, UiPalette.TextMuted);
         }
 
@@ -340,7 +340,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
             CodexText.Middle(
                 spriteBatch,
                 font,
-                GameText.Get(known ? CodexBiomeNames.Key(biome) : "codex.unknown_entry"),
+                GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, biome)),
                 new RectangleF(row.X + 28f, row.Y, row.Width - 36f, row.Height),
                 known ? UiPalette.TextPrimary : UiPalette.TextMuted);
         }
@@ -351,7 +351,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         if (!knows.Drops)
         {
             CodexText.Wrapped(
-                spriteBatch, font, _tierThreeText.Format("codex.tier3_locked", new TextArg("need", CodexMonsterKnowledge.DropKills)),
+                spriteBatch, font, _tierThreeText.Format("codex.tier3_locked", new TextArg("need", CodexMonsterKnowledge.TierThreeKills)),
                 left, dropsY, width, UiPalette.TextMuted);
         }
         else if (drops.Length == 0)
@@ -359,7 +359,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
             CodexText.At(spriteBatch, font, GameText.Get("codex.drops_none"), left, dropsY, width, UiPalette.TextMuted);
         }
 
-        for (int d = 0; knows.Drops && d < drops.Length && d < CodexBestiaryLayout.DropCells; d++)
+        for (int d = 0; knows.Drops && d < drops.Length && d < CodexBestiaryLayout.Cells; d++)
         {
             RectangleF cell = layout.DropRect(d);
             ItemCell.DrawText(spriteBatch, skin, frame.Fonts, in cell, DropState(frame, drops[d], cell));

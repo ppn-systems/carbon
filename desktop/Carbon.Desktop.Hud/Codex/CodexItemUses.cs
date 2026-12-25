@@ -15,6 +15,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
@@ -113,8 +114,19 @@ internal sealed class CodexItemUses
 
             ItemCell.DrawText(spriteBatch, skin, frame.Fonts, in cell, in state);
             string name = state.Empty ? GameText.Get("codex.unknown_entry") : Name(frame.World.Items.Rules, ingredient.ItemId);
-            RectangleF box = new(cell.Right + UiMetrics.Space2, row.Y + 7f, row.Right - cell.Right - UiMetrics.Space2 - 4f, 30f);
-            _ = TwoLineText.Draw(spriteBatch, font, name, in box, state.Empty ? UiPalette.TextMuted : UiPalette.TextPrimary);
+            float x = cell.Right + UiMetrics.Space2;
+            float width = row.Right - x - UiMetrics.Space1;
+            ColorRgba color = state.Empty ? UiPalette.TextMuted : UiPalette.TextPrimary;
+
+            // A name of one line stands at the middle of its row, a longer one takes two.
+            if (font.MeasureString(name, TextLayoutOptions.Default, UiMetrics.BodyScale).Width <= width)
+            {
+                CodexText.Middle(spriteBatch, font, name, new RectangleF(x, row.Y, width, row.Height), color);
+            }
+            else
+            {
+                _ = TwoLineText.Draw(spriteBatch, font, name, new RectangleF(x, row.Y + 7f, width, 30f), color);
+            }
         }
 
         if (_sources.Length > 0)

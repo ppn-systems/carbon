@@ -13,7 +13,7 @@ internal readonly record struct CodexBestiaryLayout(CodexModalLayout Modal)
 {
     public const int Filters = 4;
     public const int HabitatRows = 4;
-    public const int DropCells = 8;
+    public const int Cells = 8;
     public const float RowHeight = 30f;
     public const float RowPitch = 32f;
     public const float PortraitSide = 128f;

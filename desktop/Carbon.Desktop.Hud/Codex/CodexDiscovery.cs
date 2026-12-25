@@ -13,4 +13,8 @@ internal static class CodexDiscovery
 
     public static bool Biome(IWorldReadModel world, BiomeKind biome) =>
         world.IsLocalPlayerCreative || world.Codex.IsBiomeDiscovered(biome);
+
+    /// <summary>The text key of a biome's name; one never entered has none.</summary>
+    public static string BiomeNameKey(IWorldReadModel world, BiomeKind biome) =>
+        Biome(world, biome) ? CodexBiomeNames.Key(biome) : "codex.unknown_entry";
 }

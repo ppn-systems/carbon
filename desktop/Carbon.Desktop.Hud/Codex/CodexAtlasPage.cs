@@ -75,7 +75,7 @@ internal sealed class CodexAtlasPage : ICodexPage
             BiomeKind biome = (BiomeKind)i;
             RectangleF tile = layout.TileRect(i);
             bool known = CodexDiscovery.Biome(frame.World, biome);
-            string name = GameText.Get(known ? CodexBiomeNames.Key(biome) : "codex.unknown_entry");
+            string name = GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, biome));
             RectangleF label = new(tile.X + 4f, tile.Y + 42f, tile.Width - 8f, tile.Height - 46f);
             bool cut = TwoLineText.Draw(spriteBatch, font, name, in label, known ? UiPalette.TextPrimary : UiPalette.TextMuted, centered: true);
             if (cut && Over(tile, frame.Mouse))
@@ -157,7 +157,7 @@ internal sealed class CodexAtlasPage : ICodexPage
         RectangleF pane = frame.Layout.RightPane;
         float x = pane.X + UiMetrics.CardInset;
         float width = pane.Width - (UiMetrics.CardInset * 2f);
-        CodexText.At(spriteBatch, font, GameText.Get(known ? CodexBiomeNames.Key(biome) : "codex.unknown_entry"), x, pane.Y + 12f, width, UiPalette.TextWarm, UiMetrics.TitleScale);
+        CodexText.At(spriteBatch, font, GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, biome)), x, pane.Y + 12f, width, UiPalette.TextWarm, UiMetrics.TitleScale);
         CodexText.At(spriteBatch, font, GameText.Get(known ? "codex.biome_explored" : "codex.biome_unexplored"), x, pane.Y + 40f, width, known ? UiPalette.SuccessText : UiPalette.TextMuted);
         CodexText.At(spriteBatch, font, GameText.Get("codex.biome_inhabitants"), x, pane.Y + 70f, width, UiPalette.TextWarm);
 

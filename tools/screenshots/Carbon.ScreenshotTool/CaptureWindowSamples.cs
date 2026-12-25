@@ -50,6 +50,7 @@ internal static class CaptureWindowSamples
             case "codex_bestiary":
                 hud.Input.OpenCodexModal();
                 state.Codex.ActiveTab = modal == "codex_bestiary" ? CodexModalTab.Bestiary : CodexModalTab.Compendium;
+                CaptureCodexSample.Fill(world, state.Codex);
                 return true;
             case "bounty":
                 state.CloseAllModals();

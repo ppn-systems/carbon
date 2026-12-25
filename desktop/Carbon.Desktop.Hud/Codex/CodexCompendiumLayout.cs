@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
@@ -20,9 +19,16 @@ internal readonly record struct CodexCompendiumLayout(CodexModalLayout Modal)
 
     public RectangleF FilterRect(int index)
     {
+        // The long names get the room the short ones leave: all, gear, consumables, materials.
+        (float offset, float width) = index switch
+        {
+            0 => (0f, 60f),
+            1 => (64f, 72f),
+            2 => (140f, 100f),
+            _ => (244f, 92f),
+        };
         RectangleF pane = this.Modal.LeftPane;
-        float width = MathF.Floor((pane.Width - (UiMetrics.CardInset * 2f) - (UiMetrics.Space1 * (Filters - 1))) / Filters);
-        return new RectangleF(pane.X + UiMetrics.CardInset + (index * (width + UiMetrics.Space1)), pane.Y + UiMetrics.CardInset, width, UiChip.Height);
+        return new RectangleF(pane.X + UiMetrics.CardInset + offset, pane.Y + UiMetrics.CardInset, width, UiChip.Height);
     }
 
     public float ProgressY => this.FilterRect(0).Bottom + UiMetrics.WindowCardGap;
