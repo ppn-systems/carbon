@@ -313,12 +313,12 @@ public sealed class PlayerActionServiceTests
         ItemSlot held = new(tool.Id, 1, Durability: tool.MaxDurability);
         h.Hold(held);
 
-        h.Actions.WearActiveTool(h.Player, in held, 2f, out ItemSlot worn).Should().BeTrue();
+        h.Wear.WearActiveTool(h.Player, in held, 2f, out ItemSlot worn).Should().BeTrue();
 
         worn.Durability.Should().Be(tool.MaxDurability - 2f);
         h.Player.Inventory.GetSlot(0).Should().Be(worn);
         h.Host.InventoryDirtyMarks.Should().Be(1);
-        h.Actions.WearActiveTool(h.Player, ItemSlot.Empty, 2f, out _).Should().BeFalse();
+        h.Wear.WearActiveTool(h.Player, ItemSlot.Empty, 2f, out _).Should().BeFalse();
     }
 
     [Fact]
@@ -330,7 +330,7 @@ public sealed class PlayerActionServiceTests
         h.Host.RecomputeDerivedStats(h.Player);
         float defenseWithArmor = h.Player.Stats.Defense;
 
-        h.Actions.WearArmor(h.Player, 0.5f);
+        h.Wear.WearArmor(h.Player, 0.5f);
 
         h.Player.Inventory.GetSlot(PlayerInventoryLayout.ChestSlot).IsEmpty.Should().BeTrue("ADR-035: armor worn to 0 is destroyed, not left worn out");
         h.Player.Stats.Defense.Should().BeLessThan(defenseWithArmor, "the broken chestplate no longer adds its defense");
@@ -350,7 +350,7 @@ public sealed class PlayerActionServiceTests
         uint chest = h.Rules.ItemCatalog.ResolveId("iron_chestplate");
         h.Player.Inventory.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(chest, 1, InstanceId: 5, Durability: 200f));
 
-        h.Actions.WearArmor(h.Player, 0.5f);
+        h.Wear.WearArmor(h.Player, 0.5f);
 
         h.Player.Inventory.GetSlot(PlayerInventoryLayout.ChestSlot).Durability.Should().Be(199.5f);
         h.Outbound.Pending.DurabilityAlerts.Should().BeEmpty();
@@ -397,7 +397,7 @@ public sealed class PlayerActionServiceTests
         ItemSlot held = new(StarterGameCatalog.IronSword, 1, InstanceId: 9, Durability: 1f, UpgradeLevel: 10);
         h.Hold(held);
 
-        h.Actions.WearActiveTool(h.Player, in held, 1.5f, out ItemSlot after).Should().BeTrue();
+        h.Wear.WearActiveTool(h.Player, in held, 1.5f, out ItemSlot after).Should().BeTrue();
 
         after.Should().Be(ItemSlot.Empty, "ADR-035 D2: enhancement does not protect an item from breaking");
         h.Player.Inventory.GetSlot(0).IsEmpty.Should().BeTrue();
@@ -413,7 +413,7 @@ public sealed class PlayerActionServiceTests
         ItemSlot held = new(StarterGameCatalog.IronSword, 1, InstanceId: 9, Durability: 21f);
         h.Hold(held);
 
-        h.Actions.WearActiveTool(h.Player, in held, 1.5f, out held).Should().BeTrue();
+        h.Wear.WearActiveTool(h.Player, in held, 1.5f, out held).Should().BeTrue();
         h.Outbound.Pending.DurabilityAlerts.Should().ContainSingle().Which.Should().Be(
             new OutboundDurabilityAlert(h.Player.Session.ConnectionId, DurabilityAlertKind.AboutToBreak, StarterGameCatalog.IronSword, 0),
             "21 → 19.5 crosses 10 % of 200");
@@ -421,7 +421,7 @@ public sealed class PlayerActionServiceTests
         int steps = 1;
         while (!held.IsEmpty && steps < 100)
         {
-            h.Actions.WearActiveTool(h.Player, in held, 1.5f, out held).Should().BeTrue();
+            h.Wear.WearActiveTool(h.Player, in held, 1.5f, out held).Should().BeTrue();
             steps++;
         }
 
@@ -756,7 +756,8 @@ public sealed class PlayerActionServiceTests
                 },
                 (_, _) => { });
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
-            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL));
+            this.Wear = new EquipmentWearService(tables, this.Outbound, this.Host, this.Host);
+            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), this.Wear);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -788,6 +789,8 @@ public sealed class PlayerActionServiceTests
         public RecordingHost Host { get; } = new();
 
         public PlayerActionService Actions { get; }
+
+        public EquipmentWearService Wear { get; }
 
         public StaminaService Stamina { get; }
 

@@ -23,6 +23,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Actions;
 
 namespace Carbon.Application.World.Fishing;
 
@@ -53,7 +54,7 @@ internal sealed class FishingService
     private readonly ICharacterChanges _characters;
     private readonly IBagLocks _bags;
     private readonly IPlayerDeeds _deeds;
-    private readonly IToolWear _toolWear;
+    private readonly EquipmentWearService _toolWear;
     private readonly IFishedMaps _fishedMaps;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
 
@@ -77,7 +78,7 @@ internal sealed class FishingService
         ICharacterChanges characters,
         IBagLocks bags,
         IPlayerDeeds deeds,
-        IToolWear toolWear,
+        EquipmentWearService toolWear,
         IFishedMaps fishedMaps)
     {
         _gate = gate;
@@ -331,7 +332,7 @@ internal sealed class FishingService
         ItemSlot held = state.Inventory.GetSlot(line.Slot);
         if (!state.IsCreative)
         {
-            _toolWear.WearHeldItem(state, in held, 1f);
+            _ = _toolWear.WearActiveTool(state, in held, 1f, out _);
         }
 
         _changedSlots.Clear();

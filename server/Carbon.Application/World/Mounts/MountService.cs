@@ -13,6 +13,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Application.World.WorldChat;
+using Carbon.Application.World.Actions;
 
 namespace Carbon.Application.World.Mounts;
 
@@ -32,7 +33,7 @@ internal sealed class MountService
     private readonly WorldTables _tables;
     private readonly WorldKind _worldKind;
     private readonly string _generatorKind;
-    private readonly IHeldItemWear _wear;
+    private readonly EquipmentWearService _wear;
     private readonly WorldChatService _notices;
 
     public MountService(
@@ -43,7 +44,7 @@ internal sealed class MountService
         WorldTables tables,
         WorldKind worldKind,
         string generatorKind,
-        IHeldItemWear wear,
+        EquipmentWearService wear,
         WorldChatService notices)
     {
         _simulation = simulation;
@@ -86,7 +87,7 @@ internal sealed class MountService
 
         state.MountMovingSeconds -= MountWearPeriodSeconds;
         ItemSlot held = state.Inventory.GetSlot(state.Session.SelectedHotbarSlot);
-        if (_wear.TryWearHeldItem(state, in held, MountRules.WearPerMinute, out ItemSlot worn))
+        if (_wear.WearActiveTool(state, in held, MountRules.WearPerMinute, out ItemSlot worn))
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, worn));
         }

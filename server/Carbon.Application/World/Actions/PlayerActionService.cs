@@ -17,7 +17,6 @@ using Carbon.Combat.Attacks;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -99,6 +98,7 @@ internal sealed class PlayerActionService
         StaminaService stamina,
         IPlayerActionContext host,
         IGameplayEntropy entropy,
+        EquipmentWearService wear,
         StatusEffectService? statusEffects = null,
         Func<Carbon.Progression.Config.ProgressionConfig>? progression = null)
     {
@@ -117,7 +117,7 @@ internal sealed class PlayerActionService
         _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _wear = new EquipmentWearService(_tables, _outbound, _host, _host);
+        _wear = wear ?? throw new ArgumentNullException(nameof(wear));
         _statusEffects = statusEffects;
         _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
     }
@@ -309,7 +309,7 @@ internal sealed class PlayerActionService
             // ADR-052 long reach: a faster shot over the same flight time also carries further.
             float projSpeed = baseProjSpeed * (1f + state.Enchants.Fraction(EnchantEffect.ProjectileSpeedPercent));
 
-            if (state.Bout is null && rangedEval.DurabilityLoss > 0f && this.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
+            if (state.Bout is null && rangedEval.DurabilityLoss > 0f && _wear.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
             {
                 _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
                     state.Session.ConnectionId,
@@ -364,7 +364,7 @@ internal sealed class PlayerActionService
 
         if (anyDamaged &&
             combatEval.DurabilityLoss > 0f &&
-            this.WearActiveTool(state, in activeSlot, combatEval.DurabilityLoss, out ItemSlot degradedCombatSlot))
+            _wear.WearActiveTool(state, in activeSlot, combatEval.DurabilityLoss, out ItemSlot degradedCombatSlot))
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
                 state.Session.ConnectionId,
@@ -1005,28 +1005,6 @@ internal sealed class PlayerActionService
 
         _host.MarkDirty(state, inventoryChanged: false);
     }
-
-    /// <summary>
-    /// Wears the held item by <paramref name="loss"/> (ADR-035). The step that takes it to 0 destroys it: the slot is
-    /// emptied, stats are recomputed, the new look is broadcast and the owner gets a <see cref="DurabilityAlertKind.Broke"/>
-    /// alert; reaching the critical share queues a one-time <see cref="DurabilityAlertKind.AboutToBreak"/>. The caller
-    /// pushes <paramref name="updatedSlot"/> (<see cref="ItemSlot.Empty"/> after a break) to the owner.
-    /// </summary>
-    /// <returns><see langword="true"/> when the item changed.</returns>
-    public bool WearActiveTool(
-        PlayerState state,
-        in ItemSlot activeSlot,
-        float loss,
-        out ItemSlot updatedSlot) =>
-        _wear.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
-
-    /// <summary>
-    /// Wears every equipped armor piece (slots <c>36..39</c>) by <paramref name="loss"/> and pushes each change to the
-    /// owner. A piece taken to 0 is destroyed (ADR-035): its slot empties, the owner gets a break alert, and stats are
-    /// recomputed and the new look broadcast once.
-    /// </summary>
-    public void WearArmor(PlayerState victim, float loss) =>
-        _wear.WearArmor(victim, loss);
 
     private static bool IsSkillEquipped(CharacterProgressionState progression, ushort skillId)
     {

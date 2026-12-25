@@ -386,6 +386,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,
             _tables, _outbound, _flusher.MarkTileDirty, this.AppendTileRecipientsLocked, this.IsWithinInteractRangeLocked, _clock, this);
+        PlayerActionHost actionHost = new(this);
+        _wear = new EquipmentWearService(_tables, _outbound, actionHost, actionHost);
         _props = new PropHarvestService(
             _simulation,
             _chunkWorld,
@@ -402,7 +404,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _flusher.DirtyChunks,
             this.AppendTileRecipientsLocked,
             this.IsWithinInteractRangeLocked,
-            this.DegradeActiveSlotDurabilityLocked,
+            _wear.WearActiveTool,
             (state, xp) =>
             {
                 // Power awards are built further down, so this binds when it runs.
@@ -441,8 +443,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _inventory,
             _needs,
             _stamina,
-            new PlayerActionHost(this),
+            actionHost,
             _entropy,
+            _wear,
             _statusEffects,
             () => _progressionService.Config);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound, this.IsAboardLocked);
@@ -603,7 +606,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _fishing = new Fishing.FishingService(
             _gate, _players, _simulation, _chunkWorld, _environment, _tables, _entropy, _outbound, _groundLoot,
             _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, _clock, this, this, this,
-            this, _treasure);
+            _wear, _treasure);
         _farming = new Farming.FarmingService(
             dependencies, _gate, _players, _simulation, _chunkWorld, _construction, farmBook, _commands, _tables, _codex, _entropy,
             _outbound, _time, _logger, _fishing, _defence, _weatherRules, _treasureLedger, _flusher, _persistence, this.WorldId,
@@ -646,10 +649,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _partyRewards = new Parties.PartyRewards(
             _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, _clock, this, _power);
 
-        _boats = new Boats.BoatService(_simulation, _chunkWorld, _outbound, _tables, this);
+        _boats = new Boats.BoatService(_simulation, _chunkWorld, _outbound, _tables, _wear);
 
         _mounts = new Mounts.MountService(
-            _simulation, _chunkWorld, _statusEffects, _outbound, _tables, this.WorldKind, this.GeneratorKind, this, _chat);
+            _simulation, _chunkWorld, _statusEffects, _outbound, _tables, this.WorldKind, this.GeneratorKind, _wear, _chat);
 
         Hosting.Late<Bouts.BoutService> bouts = new();
         _survival = new Needs.SurvivalService(
@@ -725,7 +728,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             ChunkRequestReach);
 
         _damage = new Combat.PlayerDamageService(
-            _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _actions, _statusEffects, _creatures,
+            _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _wear, _statusEffects, _creatures,
             _creatureCatalog, _projectiles, _chunkWorld, WorldLayers.Monster, _clock, this, this);
         _projectileImpacts = new Combat.ProjectileImpactService(
             _players, _simulation, _combat, _statusEffects, _entropy, _damage, _clock, _bouts, this, DefaultEntityRadius);

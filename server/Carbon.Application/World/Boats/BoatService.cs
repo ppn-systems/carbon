@@ -9,6 +9,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Actions;
 
 namespace Carbon.Application.World.Boats;
 
@@ -24,14 +25,14 @@ internal sealed class BoatService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly OutboundTickBuffer _outbound;
     private readonly WorldTables _tables;
-    private readonly IHeldItemWear _wear;
+    private readonly EquipmentWearService _wear;
 
     public BoatService(
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         OutboundTickBuffer outbound,
         WorldTables tables,
-        IHeldItemWear wear)
+        EquipmentWearService wear)
     {
         _simulation = simulation;
         _chunkWorld = chunkWorld;
@@ -65,7 +66,7 @@ internal sealed class BoatService
     public void WearBoatLocked(PlayerState state, float loss)
     {
         ItemSlot held = state.Inventory.GetSlot(state.Session.SelectedHotbarSlot);
-        if (_wear.TryWearHeldItem(state, in held, loss, out ItemSlot worn))
+        if (_wear.WearActiveTool(state, in held, loss, out ItemSlot worn))
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, worn));
         }

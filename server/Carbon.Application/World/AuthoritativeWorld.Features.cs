@@ -90,9 +90,9 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
-    IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
+    IPlayerHitReactions, IEventBoss, IPlayerDeeds, IMonsterBinding,
     IPlayerFates, IPlayerVehicles, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, IArenaFallen, IMonsterPulses, IWornGear, IBoutExits, IWorldPopulation,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IArenaFallen, IMonsterPulses, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
@@ -129,6 +129,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly Combat.ProjectileImpactService _projectileImpacts;
 
     private readonly Progression.PowerAwardService _power;
+    private readonly EquipmentWearService _wear;
 
     private readonly Actors.NpcReach _npcReach;
 
@@ -272,8 +273,6 @@ public sealed partial class AuthoritativeWorld :
         this.OnAchievementDeedLocked(state, deed, subject, amount);
 
     void IPlayerDeeds.RecordQuestDeed(PlayerState state, PlayerDeed deed, uint target, int count) => this.OnPlayerDeedLocked(state, deed, target, count);
-
-    void IToolWear.WearHeldItem(PlayerState state, in ItemSlot held, float loss) => _ = this.DegradeActiveSlotDurabilityLocked(state, in held, loss, out _);
 
     void IPlayerDeeds.ReachCounter(Guid characterId, AchievementCounter counter, uint value) => this.Achievements?.Reach(characterId, counter, value);
 
@@ -649,9 +648,6 @@ public sealed partial class AuthoritativeWorld :
         float knockbackSpeed,
         bool weaponStrike = false) =>
         _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
-
-    private bool DegradeActiveSlotDurabilityLocked(PlayerState state, in ItemSlot activeSlot, float loss, out ItemSlot updatedSlot) =>
-        _actions.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
 
     bool IMonsterBlowReactions.Spares(PlayerState victim) => this.IsLeavingTowerLocked(victim);
 
@@ -1564,9 +1560,6 @@ public sealed partial class AuthoritativeWorld :
         _partyRewards.GrantPartyRewardLocked(share, basePoints, monsterLevel);
 
     private long ShareGoldLocked(PlayerState picker, Vector2 position, long amount) => _partyRewards.ShareGoldLocked(picker, position, amount);
-
-    bool IHeldItemWear.TryWearHeldItem(PlayerState state, in ItemSlot held, float loss, out ItemSlot updated) =>
-        this.DegradeActiveSlotDurabilityLocked(state, in held, loss, out updated);
 
     // Boats.
 
