@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 using System;
 
 namespace Carbon.Desktop.Menu.Backdrop;
@@ -17,7 +18,7 @@ internal sealed class StarTwinkle : IScenePart
             if (StarSky.TryPlace(layout, i, out int x, out int y))
             {
                 float phase = (moment.Time * (0.9f + CellHash.Value(i, 7))) + (CellHash.Value(i, 8) * MathF.Tau);
-                StarSky.Draw(canvas, x, y, i, 0.65f + (0.35f * MathF.Sin(phase)));
+                StarCells.Draw(canvas, x, y, i, 0.65f + (0.35f * MathF.Sin(phase)));
             }
         }
     }
