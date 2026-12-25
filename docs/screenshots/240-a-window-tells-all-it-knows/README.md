@@ -10,4 +10,4 @@ Each scene in English (`_en`) and Vietnamese (`_vi`), at 1280x720. Take them aga
 | `trade_scrolls` | A merchant that takes Diamonds with a cart the hero cannot pay | The stock is put in the client; nothing is asked of the server |
 | `chest_sealed` | What a sealed crypt chest says | The notice alone is raised; no crypt stands there |
 
-The captures were taken before the last merges of `master`.
+The captures were taken on the final code of the branch.
