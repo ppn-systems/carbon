@@ -437,5 +437,12 @@ public sealed class PropFallTests
         colors.Of(MapPropKind.OakTree, 0).Should().NotBe(plain);
     }
 
+    [Theory]
+    [InlineData(0.5f, 1.5f)]
+    [InlineData(0.75f, 1.5f)]
+    [InlineData(1.5f, 1.5f)]
+    public void KnockOfAStruckProp_IsAWholeCellNotAnArtPixel(float artPixel, float cell) =>
+        PropStrikeMotion.CellWidth(artPixel).Should().Be(cell);
+
     private static MapProp Tree() => MapProp.Create(MapPropKind.OakTree, 0, 0, 0f, 0f, 14f, true, 0u, 0u);
 }

@@ -184,7 +184,7 @@ public sealed partial class WorldSceneRenderer
             return look;
         }
 
-        float step = WildPixels.Of(_geometryBatch) * hit.Away;
+        float step = PropStrikeMotion.CellWidth(WildPixels.Of(_geometryBatch)) * hit.Away;
         if (mineral)
         {
             return look with { Trunk = new Vector2(PropStrikeMotion.RockCells(age) * step, 0f) };

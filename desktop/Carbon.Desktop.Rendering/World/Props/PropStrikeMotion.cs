@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Atmospherics;
 
 namespace Carbon.Desktop.Rendering.World.Props;
 
@@ -13,12 +14,19 @@ internal static class PropStrikeMotion
     /// <summary>Seconds the crown follows the trunk by.</summary>
     public const float CrownDelaySeconds = 0.03f;
 
+    private const float CellUnits = 1.5f;
     private const float OutSeconds = 0.03f;
     private const float BackSeconds = 0.09f;
     private const float RestSeconds = 0.15f;
     private const float RockSeconds = 0.06f;
     private const float BushSeconds = 0.12f;
     private const float BushScale = 0.9f;
+
+    /// <summary>
+    /// Gets how wide one of those cells is: the cell a death is drawn in, never finer than a pixel of the art.
+    /// </summary>
+    /// <param name="artPixel">The world size of one art pixel.</param>
+    public static float CellWidth(float artPixel) => WildPixels.Length(CellUnits, artPixel);
 
     /// <summary>Gets the trunk's offset <paramref name="age"/> seconds after the blow; positive is away from it.</summary>
     public static int TrunkCells(float age)
