@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
@@ -41,16 +42,18 @@ internal sealed class RepairModalWidget
     }
 
     /// <summary>The geometry pass: the item art, inside a begun batch.</summary>
-    internal void DrawGeometry(in HudWindowFrame frame, RepairWindowState state, in RepairPlan full, ReadOnlySpan<RepairRequirement> requirements)
+    internal void DrawGeometry(
+        in HudWindowFrame frame, RepairWindowState state, in RepairPlan full, ReadOnlySpan<RepairRequirement> requirements, bool reduceFlashes = false)
     {
         (float ox, float oy) = RepairLayout.Origin(frame.ViewportWidth, frame.ViewportHeight);
         UiWindowFrame.DrawCloseGlyph(frame.Geometry, RepairLayout.Window(ox, oy));
         RepairList.DrawGeometry(frame.Geometry, frame.World, frame.Art, state, _slots, ox, oy, frame.AnimTime, frame.Quality);
-        RepairDetail.DrawGeometry(frame.Geometry, frame.Art, state, in full, requirements, ox, oy, frame.AnimTime, frame.Quality);
+        RepairDetail.DrawGeometry(
+            frame.Geometry, frame.Art, state, in full, requirements, ox, oy, frame.AnimTime, new StageStyle(frame.Quality, frame.ReduceMotion, reduceFlashes));
     }
 
     /// <summary>Draws the window in three passes (frames, art, text) and the card of the item under the pointer.</summary>
-    public void Render(in HudWindowFrame frame, RepairWindowState state, IWorldEconomyView economy, bool pointerDown)
+    public void Render(in HudWindowFrame frame, RepairWindowState state, IWorldEconomyView economy, bool pointerDown, bool reduceFlashes = false)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(economy);
@@ -81,7 +84,7 @@ internal sealed class RepairModalWidget
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
         UiWindowFrame.Draw(sprites, skin, RepairLayout.Window(ox, oy), UiButton.Resolve(in close, frame.Mouse, pointerDown));
         _list.DrawSkin(sprites, skin, frame.World, state, _slots, full.HasItem ? full.SlotIndex : -1, ox, oy, frame.Mouse, pointerDown);
-        RepairDetail.DrawSkin(sprites, skin, frame.World, state, in full, requirements.Length, ox, oy);
+        RepairDetail.DrawSkin(sprites, skin, frame.World, state, in full, requirements.Length, ox, oy, reduceFlashes);
         UiButton.Draw(sprites, skin, in fullButton, UiButtonKind.Primary, fullState);
         if (partial.IsPartial)
         {
@@ -91,7 +94,7 @@ internal sealed class RepairModalWidget
         sprites.End();
 
         frame.Geometry.Begin(frame.ScreenProj);
-        this.DrawGeometry(in frame, state, in full, requirements);
+        this.DrawGeometry(in frame, state, in full, requirements, reduceFlashes);
         frame.Geometry.End();
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);

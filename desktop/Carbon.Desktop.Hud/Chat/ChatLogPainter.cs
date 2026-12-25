@@ -67,7 +67,7 @@ internal sealed class ChatLogPainter
     {
         ArgumentNullException.ThrowIfNull(measure);
         ChatLog log = _state.Log;
-        bool onlyNewLines = _builtTab == _state.ActiveTab && Math.Abs(_builtWidth - width) < 0.01f && _builtRevision == _state.LayoutRevision &&
+        bool onlyNewLines = _builtTab == _state.View.Tab && Math.Abs(_builtWidth - width) < 0.01f && _builtRevision == _state.Offers.Revision &&
             ReferenceEquals(_builtFont, fontKey) && ReferenceEquals(_builtLocalizer, GameText.Current);
         if (onlyNewLines && _builtVersion == log.Version)
         {
@@ -83,7 +83,7 @@ internal sealed class ChatLogPainter
         {
             int rowsBefore = _rows.Count;
             ChatLine line = log[i];
-            if (!ChatTabs.Shows(_state.ActiveTab, line))
+            if (!ChatTabs.Shows(_state.View.Tab, line))
             {
                 continue;
             }
@@ -110,16 +110,16 @@ internal sealed class ChatLogPainter
         }
 
         // Keep the view still while the player reads older lines.
-        if (onlyNewLines && _state.ScrollRows > 0)
+        if (onlyNewLines && _state.View.ScrollRows > 0)
         {
-            _state.ScrollRows += newRows;
+            _state.View.Scroll(newRows);
         }
 
         _builtVersion = log.Version;
-        _builtTab = _state.ActiveTab;
+        _builtTab = _state.View.Tab;
         _builtWidth = width;
         _builtFont = fontKey as BitmapFont;
-        _builtRevision = _state.LayoutRevision;
+        _builtRevision = _state.Offers.Revision;
         _builtLocalizer = GameText.Current;
     }
 
@@ -183,8 +183,8 @@ internal sealed class ChatLogPainter
     {
         int capacity = Math.Max(0, (int)MathF.Floor(log.Height / _rowHeight));
         int maxScroll = Math.Max(0, _rows.Count - capacity);
-        _state.ScrollRows = Math.Clamp(_state.ScrollRows, 0, maxScroll);
-        int end = _rows.Count - _state.ScrollRows;
+        _state.View.Limit(maxScroll);
+        int end = _rows.Count - _state.View.ScrollRows;
         visible = Math.Min(capacity, end);
         return end - visible;
     }

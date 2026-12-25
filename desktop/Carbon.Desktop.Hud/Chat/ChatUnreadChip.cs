@@ -64,7 +64,7 @@ internal sealed class ChatUnreadChip
     /// <summary>
     /// Gets the key that opens the chat as it is bound now; on the Whisper tab Enter does, to answer.
     /// </summary>
-    internal string KeyName => _state.ActiveTab == ChatTab.Whisper
+    internal string KeyName => _state.View.Tab == ChatTab.Whisper
         ? GameText.Get("settings.key.confirm")
         : GameText.CompactKeyName(GameAction.Chat);
 

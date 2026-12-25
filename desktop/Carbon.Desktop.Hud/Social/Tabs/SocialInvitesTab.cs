@@ -93,7 +93,7 @@ internal sealed class SocialInvitesTab : ISocialPage
             if (accept.Contains(mouse) || decline.Contains(mouse))
             {
                 ChatLine line = _offers[offer];
-                frame.Chat.CloseOffer(line);
+                frame.Chat.Offers.Close(line);
                 _ = chatSession.TryAnswer(line.NoticeId, accept.Contains(mouse));
             }
         }
