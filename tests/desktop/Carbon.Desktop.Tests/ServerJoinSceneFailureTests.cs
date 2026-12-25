@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.Localization;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,7 +27,7 @@ public sealed partial class ServerJoinSceneTests
     {
         Bytes32 token = this.RememberKestrel();
         _session.LoginWithTokenAsync("127.0.0.1", 57207, token, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthenticationOutcome(false, "server full")));
+            .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.ServerClosing)));
 
         using ServerJoinScene scene = new(_flow);
         scene.Enter(_context);
@@ -34,7 +35,7 @@ public sealed partial class ServerJoinSceneTests
         scene.Update(_context, 0.016);
 
         scene.Mode.Should().Be(ServerJoinMode.Error);
-        scene.CurrentStatusMessage.Should().Be("server full");
+        scene.CurrentStatusMessage.Should().Be(GameText.Get("auth.server_closing"));
         _accounts.LoadForServer("127.0.0.1", 57207).Should().NotBeNull("the server did not refuse the token");
     }
 
@@ -45,7 +46,7 @@ public sealed partial class ServerJoinSceneTests
         Guid heroId = Guid.NewGuid();
         TaskCompletionSource<(bool, string)> entering = new();
         _session.LoginWithTokenAsync("127.0.0.1", 57207, token, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthenticationOutcome(true, "ok", Guid.NewGuid())));
+            .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.SignedIn, Guid.NewGuid())));
         _session.ListCharactersAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([new CharacterRosterEntry(heroId, "kestrel", 4, 1, 0f, 0f)]));
         _session.EnterWorldAsync(heroId, Arg.Any<CharacterLook?>(), Arg.Any<CancellationToken>()).Returns(entering.Task);

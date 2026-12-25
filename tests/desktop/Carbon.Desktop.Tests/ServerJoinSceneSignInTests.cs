@@ -29,7 +29,8 @@ public sealed partial class ServerJoinSceneTests
         _session.CheckProfileStatusAsync("127.0.0.1", 57207, "kestrel", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new ProfileStatusOutcome(true, ProfileAvailability.Registered)));
         _session.LoginAsync("127.0.0.1", 57207, "kestrel", "secret123", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthenticationOutcome(succeeds, "answer", Guid.NewGuid())));
+            .Returns(Task.FromResult(new AuthenticationOutcome(
+                succeeds ? AuthenticationStatus.SignedIn : AuthenticationStatus.Refused, Guid.NewGuid(), "answer")));
         _session.RevokeRememberTokenAsync("127.0.0.1", 57207, token, Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
         using ServerJoinScene scene = await this.EnterJoinAsync().ConfigureAwait(true);
         for (int i = 0; i < 8 && scene.Focus != ServerJoinFocus.RememberMe; i++)
@@ -63,7 +64,8 @@ public sealed partial class ServerJoinSceneTests
         _session.LoginWithTokenAsync("127.0.0.1", 57207, token, Arg.Any<CancellationToken>())
             .Returns(threw
                 ? Task.FromException<AuthenticationOutcome>(new InvalidOperationException("link lost"))
-                : Task.FromResult(new AuthenticationOutcome(false, "no entry", CredentialsRejected: rejected)));
+                : Task.FromResult(new AuthenticationOutcome(
+                    rejected ? AuthenticationStatus.InvalidCredentials : AuthenticationStatus.Refused, Reason: "no entry")));
         using ServerJoinScene scene = await this.EnterJoinAsync().ConfigureAwait(true);
         scene.Mode.Should().Be(ServerJoinMode.Register, "nobody has registered kestrel");
         for (int i = 0; i < 12 && scene.Focus != ServerJoinFocus.Continue; i++)
@@ -81,7 +83,8 @@ public sealed partial class ServerJoinSceneTests
         await _session.Received(1).CheckProfileStatusAsync("127.0.0.1", 57207, "magpie", Arg.Any<CancellationToken>()).ConfigureAwait(true);
         scene.Mode.Should().Be(ServerJoinMode.Login, "magpie is registered");
         scene.CurrentStatusMessage.Should().Be(
-            threw ? GameText.Get("login.status.auth_error") : rejected ? GameText.Get("login.status.remembered_expired") : "no entry");
+            threw ? GameText.Get("login.status.auth_error") : rejected ? GameText.Get("login.status.remembered_expired")
+                : GameText.Format("auth.error_status", new TextArg("status", "no entry")));
     }
 
     private Bytes32 Remember(string name)

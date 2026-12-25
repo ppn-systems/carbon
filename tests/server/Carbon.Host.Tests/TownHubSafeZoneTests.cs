@@ -9,6 +9,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
@@ -105,7 +106,7 @@ public sealed class TownHubSafeZoneTests
                 GeneratorKind = isHub ? "skyhaven" : "procedural",
                 WorldSeed = isHub ? 50501UL : 1337UL,
                 Frequency = isHub ? 0.02f : 0.0008f,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);

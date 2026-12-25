@@ -19,13 +19,13 @@ using Carbon.Contracts.Identity;
 using Carbon.Creatures;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
 using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Testing;
@@ -85,9 +85,8 @@ public sealed class SharedAddressLiveTests
         AuthenticationOutcome outcome = await second.LoginAsync("127.0.0.1", host.Port, "player1", Password)
             .WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
 
-        outcome.Succeeded.Should().BeFalse();
-        string expected = GameText.Format("net.server_busy_wait", new TextArg("seconds", "#"));
-        outcome.Message.Should().MatchRegex("^" + System.Text.RegularExpressions.Regex.Escape(expected).Replace("\\#", "[0-9]+", StringComparison.Ordinal) + "$");
+        outcome.Status.Should().Be(AuthenticationStatus.ServerBusy);
+        outcome.RetryAfter.Should().BePositive("the server says how long to wait");
     }
 
     [Fact]
@@ -177,12 +176,12 @@ public sealed class SharedAddressLiveTests
                 TileSize = options.TileSize,
                 Frequency = options.Frequency,
                 TickRate = options.TickRate,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(host._database),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(host._database)),
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(config),
                 Creatures = creatures,
                 // Moves with the ticks, from 12:30: no world event falls into an hour of them.
-                Time = new TickClock(ManualClock.DefaultStart, options.TickRate, () => host._world.CurrentTick, 60UL * 60UL * 30UL),
+                Time = new TickClock(ManualClock.DefaultStart, options.TickRate, () => host._world?.CurrentTick ?? 0UL, 60UL * 60UL * 30UL),
             });
             await host._world.InitializeFromStoreAsync().ConfigureAwait(true);
             host._app = Startup.Build(options, host._auth, host._world, transports, NullLogger.Instance, GameConfigStore.Load(config));
@@ -221,10 +220,10 @@ public sealed class SharedAddressLiveTests
                 {
                     try
                     {
-                        (bool created, _) = await client.CreateCharacterAsync($"hero{i}", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+                        CharacterCreationOutcome creation = await client.CreateCharacterAsync($"hero{i}", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
                         Guid id = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
                         (bool inWorld, _) = await client.EnterWorldAsync(id).ConfigureAwait(true);
-                        if (created && inWorld)
+                        if (creation.Status == CharacterCreationStatus.Created && inWorld)
                         {
                             entered.Add(client);
                         }

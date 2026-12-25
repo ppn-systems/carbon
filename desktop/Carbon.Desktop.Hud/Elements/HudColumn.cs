@@ -7,7 +7,6 @@ using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Hud.Treasure;
 
@@ -24,6 +23,9 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
 
     public float ClockInset => clock.ColumnInset;
 
+    /// <summary>Gets how far everything under the clock is pushed down: <see cref="Inset"/> and the clock's night line.</summary>
+    public float StripInset => statusStrip.ColumnInset;
+
     /// <summary>Gets how many rows the status strip takes.</summary>
     public int StatusRows => statusStrip.Rows;
 
@@ -31,7 +33,7 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
     public float DuelNoticeTop => surface.State.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
 
     // ADR-059: while a trade request shows, its notice takes the slot above the minimap and the column moves down.
-    public void ApplyInset()
+    public void ApplyInset(float clockExtraHeight)
     {
         HudUiState state = surface.State;
         float inset = this.DuelNoticeTop + (state.Duel is not null ? DuelWidget.ColumnInset : 0f);
@@ -41,12 +43,12 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
         minimap.Pings = state.Pings;
         worldMap.Pings = state.Pings;
         clock.ColumnInset = inset;
-        statusStrip.ColumnInset = inset;
+        statusStrip.ColumnInset = inset + clockExtraHeight;
     }
 
     /// <summary>Gets where the treasure tracker starts: at the foot of the column.</summary>
     public float TreasureTrackerTop(int viewportWidth) =>
-        HudColumnLayout.GetStackBottom(viewportWidth, surface.Settings.ShowMinimap, statusStrip.Rows, minimap.ColumnInset) + HudColumnLayout.Gap;
+        HudColumnLayout.GetStackBottom(viewportWidth, surface.Settings.ShowMinimap, statusStrip.Rows, statusStrip.ColumnInset) + HudColumnLayout.Gap;
 
     // The boss card sits under a hunt's card.
     public float WorldBossTop(IWorldReadModel world, int viewportWidth) =>
@@ -59,9 +61,12 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
     /// <summary>Gets or sets the height of the pinned recipes' card; 0 while it does not show.</summary>
     public float PinnedHeight { get; set; }
 
+    /// <summary>Gets or sets the height of the quest card; 0 while it does not show.</summary>
+    public float QuestHeight { get; set; }
+
     // The pinned recipes start under the quest card.
     public float PinnedTrackerTop(IWorldReadModel world, int viewportWidth) =>
-        this.QuestTrackerTop(world, viewportWidth) + (QuestTrackerWidget.IsShown(world) ? QuestTrackerWidget.Height + HudColumnLayout.Gap : 0f);
+        this.QuestTrackerTop(world, viewportWidth) + (this.QuestHeight > 0f ? this.QuestHeight + HudColumnLayout.Gap : 0f);
 
     // The bounty rows start under the pinned recipes.
     public float BountyTrackerTop(IWorldReadModel world, int viewportWidth) =>

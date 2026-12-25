@@ -78,7 +78,7 @@ public sealed class AuthServiceLoginThrottlingTests
         using AuthService auth = h.CreateService();
 
         AuthOutcome outcome = await auth
-            .LoginAsync(Username, new string('x', AuthService.MaxPasswordLength + 1), WireProtocol.Version, clientAddress: null)
+            .LoginAsync(Username, new string('x', PasswordRules.MaxLength + 1), WireProtocol.Version, clientAddress: null)
             .ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidInput);

@@ -18,6 +18,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Maps.Building.Construction;
@@ -57,7 +58,7 @@ public sealed class StructureRefreshBakeTests
                 TileSize = options.TileSize,
                 Frequency = options.Frequency,
                 TickRate = options.TickRate,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(database),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);

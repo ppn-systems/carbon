@@ -49,8 +49,13 @@ internal sealed class RiftWorldFixture : IDisposable
 
     private ulong _nextConnection = 700UL;
 
-    public RiftWorldFixture(IRiftStore? store = null)
+    private readonly TimeProvider? _riftTime;
+
+    /// <param name="store">Where rift progress is kept.</param>
+    /// <param name="riftTime">The clock of the rift world alone, to make that world fail.</param>
+    public RiftWorldFixture(IRiftStore? store = null, TimeProvider? riftTime = null)
     {
+        _riftTime = riftTime;
         this.Store = store ?? new InMemoryRiftStore();
         this.Build();
     }
@@ -293,7 +298,7 @@ internal sealed class RiftWorldFixture : IDisposable
             Economy = Economy,
             Entropy = TestGameplayEntropy.Create(106UL),
             RiftStore = this.Store,
-            Time = this.Time,
+            Time = template.WorldId == "rift" && _riftTime is not null ? _riftTime : this.Time,
         });
         this.Directory.AttachParties(this.Parties);
         _ = this.Directory.TryGetWorld("rift", out AuthoritativeWorld? rift);

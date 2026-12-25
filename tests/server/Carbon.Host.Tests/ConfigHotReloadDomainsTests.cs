@@ -11,6 +11,7 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
@@ -53,7 +54,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         ServerGameConfig data = ServerGameConfig.Load(_config.Catalog);
         _world = TestWorld.Create(Substitute.For<IWorldOutboundSink>(), d => d with
         {
-            ChunkDeltaStore = new SqliteChunkDeltaStore(_db),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_db)),
             CharacterStore = new SqliteCharacterStore(_db),
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,

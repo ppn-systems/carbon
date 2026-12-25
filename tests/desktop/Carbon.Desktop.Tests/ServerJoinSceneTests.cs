@@ -103,7 +103,7 @@ public sealed partial class ServerJoinSceneTests : IDisposable
         _accounts.Save(new RememberedAccount("kestrel", "127.0.0.1", 57207, token, ManualClock.DefaultStart.AddDays(7)));
         Guid heroId = Guid.NewGuid();
         _session.LoginWithTokenAsync("127.0.0.1", 57207, token, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthenticationOutcome(true, "ok", Guid.NewGuid())));
+            .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.SignedIn, Guid.NewGuid())));
         _session.ListCharactersAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([new CharacterRosterEntry(heroId, "kestrel", 4, 1, 0f, 0f)]));
         _session.EnterWorldAsync(heroId, Arg.Any<CharacterLook?>(), Arg.Any<CancellationToken>())
@@ -128,7 +128,7 @@ public sealed partial class ServerJoinSceneTests : IDisposable
         _session.CheckProfileStatusAsync("127.0.0.1", 57207, "kestrel", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new ProfileStatusOutcome(true, ProfileAvailability.Available)));
         _session.RegisterAsync("127.0.0.1", 57207, "kestrel", "secret123", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthenticationOutcome(true, "ok", Guid.NewGuid())));
+            .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.SignedIn, Guid.NewGuid())));
         byte[] rememberBytes = new byte[32];
         rememberBytes[0] = 9;
         _session.RequestRememberTokenAsync(Arg.Any<CancellationToken>())
@@ -141,7 +141,7 @@ public sealed partial class ServerJoinSceneTests : IDisposable
                     listCalls == 1 ? [] : [new CharacterRosterEntry(heroId, "kestrel", 1, 1, 0f, 0f)]);
             });
         _session.CreateCharacterAsync("kestrel", Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult((true, "created")));
+            .Returns(Task.FromResult(new CharacterCreationOutcome(CharacterCreationStatus.Created)));
         _session.EnterWorldAsync(heroId, Arg.Any<CharacterLook?>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult((true, "entered")));
 
@@ -205,13 +205,13 @@ public sealed partial class ServerJoinSceneTests : IDisposable
         _session.CheckProfileStatusAsync("127.0.0.1", 57207, "kestrel", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new ProfileStatusOutcome(true, ProfileAvailability.Registered)));
         _session.LoginAsync("127.0.0.1", 57207, "kestrel", "secret123", Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new AuthenticationOutcome(true, "ok", Guid.NewGuid())));
+            .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.SignedIn, Guid.NewGuid())));
         _session.RequestRememberTokenAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<RememberTokenGrant?>(null));
         _session.ListCharactersAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<CharacterRosterEntry>>([]));
         _session.CreateCharacterAsync("kestrel", Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult((false, GameText.Get("auth.name_taken"))));
+            .Returns(Task.FromResult(new CharacterCreationOutcome(CharacterCreationStatus.NameTaken)));
 
         using ServerJoinScene scene = new(_flow);
         scene.Enter(_context);

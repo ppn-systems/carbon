@@ -15,6 +15,7 @@ using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -560,7 +561,7 @@ public sealed partial class TraderWorldTests
     /// assertions; every boot below still loads it through the store like the host does.
     /// </summary>
     private static Task SeedGameplaySecretAsync(SqliteConnectionFactory factory) =>
-        SeedGameplaySecretAsync(new SqliteGameplaySecretStore(factory));
+        SeedGameplaySecretAsync(new SqlGameplaySecretStore(new SqliteDatabase(factory)));
 
     private static async Task SeedGameplaySecretAsync(IGameplaySecretStore secrets)
     {
@@ -701,11 +702,11 @@ public sealed partial class TraderWorldTests
             RecordingOutboundSink sink = new();
             Carbon.Maps.Farming.FarmingRules farming = Carbon.Maps.Farming.FarmingRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "farming.json")).ConfigureAwait(true));
             Carbon.Maps.Farming.FarmingOddsDocument odds = Carbon.Maps.Farming.FarmingRules.LoadOdds(await File.ReadAllTextAsync(Path.Combine(configDir, "farming_odds.json")).ConfigureAwait(true));
-            GameplayEntropy entropy = await GameplayEntropy.LoadAsync(new SqliteGameplaySecretStore(factory), null, null, 30).ConfigureAwait(true);
+            GameplayEntropy entropy = await GameplayEntropy.LoadAsync(new SqlGameplaySecretStore(new SqliteDatabase(factory)), null, null, 30).ConfigureAwait(true);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 WorldSeed = Seed,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Economy = GameEconomy.LoadFromDirectory(configDir),
                 TraderStock = traders,
@@ -850,10 +851,10 @@ public sealed partial class TraderWorldTests
         ICharacterStore? characters = null,
         IChunkDeltaStore? chunks = null) =>
         CreateWorldAsync(
-            new SqliteGameplaySecretStore(factory),
-            chunks ?? new SqliteChunkDeltaStore(factory),
+            new SqlGameplaySecretStore(new SqliteDatabase(factory)),
+            chunks ?? new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             characters ?? new SqliteCharacterStore(factory),
-            traderStock ?? new SqliteTraderStockStore(factory),
+            traderStock ?? new SqlTraderStockStore(new SqliteDatabase(factory)),
             sink,
             time);
 

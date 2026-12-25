@@ -25,9 +25,16 @@ internal sealed class ManualClock : TimeProvider
     /// <summary>Gets or sets what the clock reads.</summary>
     public DateTimeOffset Now { get; set; }
 
+    /// <summary>Gets or sets what happens each time the wall clock is read: a hook into the middle of a call, or a fault.</summary>
+    public Action? Reading { get; set; }
+
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
-    public override DateTimeOffset GetUtcNow() => this.Now;
+    public override DateTimeOffset GetUtcNow()
+    {
+        this.Reading?.Invoke();
+        return this.Now;
+    }
 
     public override long GetTimestamp() => this.Now.UtcTicks;
 

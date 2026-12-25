@@ -201,7 +201,7 @@ public sealed class PropHarvestServiceTests
 
         public Harness()
         {
-            GroundLootService loot = new(this.Simulation, () => this.Rules, () => ++_nextNetworkId, () => 100UL, (_, _) => { });
+            GroundLootService loot = new(this.Simulation, () => this.Rules, () => ++_nextNetworkId, () => 100UL, _ => { });
             this.Loot = loot;
             ConstructionService construction = new(
                 this.Chunks,

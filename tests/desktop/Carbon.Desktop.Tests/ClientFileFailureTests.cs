@@ -89,6 +89,23 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     }
 
     [Fact]
+    public async Task SigningOut_OfAnAccountFileThatCannotBeOpened_IsSaid()
+    {
+        _ = Directory.CreateDirectory(_dir);
+        string file = Path.Combine(_dir, "locked_account.ini");
+        FileRememberedAccountStore accounts = new(file);
+        accounts.Save(new RememberedAccount("kestrel", "127.0.0.1", 57207, new Bytes32(new byte[32]), ManualClock.DefaultStart.AddDays(1)));
+        using MenuFlow flow = new(_session, new DesktopOptionsForWorlds(_dir).Value, _context.Camera, accounts, _servers, _probe);
+
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            await flow.SignOutAsync().ConfigureAwait(true);
+        }
+
+        flow.TakeNotice().Should().Be(GameText.Get("login.status.account_not_removed"));
+    }
+
+    [Fact]
     public void ServerList_ThatCouldNotBeRead_IsKeptAsideBeforeItIsWrittenOver()
     {
         string file = Path.Combine(_dir, "broken_servers.ini");
@@ -96,7 +113,11 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         _ = Directory.CreateDirectory(_dir);
         File.WriteAllText(file, "[unclosed");
         FileUserServerStore store = new(file);
-        _ = store.Load();
+        using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            _ = store.Load();
+        }
+
         store.LoadFailed.Should().BeTrue();
         _ = Directory.CreateDirectory(backup);
         GameServer[] servers = [new GameServer("friends", "Friends", "friends.carbon.gg", 57222, IsUserAdded: true)];

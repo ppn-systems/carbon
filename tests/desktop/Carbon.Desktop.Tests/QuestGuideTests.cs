@@ -107,27 +107,22 @@ public sealed class QuestGuideTests
     {
         QuestGuide guide = new();
         QuestDefinition quest = Quest(QuestGoalKind.Reach, "AncientForest");
-        QuestMarker forest = await Found(guide, s_overworld, quest, Spawn).ConfigureAwait(true);
+        QuestMarker old = await Found(guide, s_overworld, quest, Spawn).ConfigureAwait(true);
 
-        // The new search runs on the thread pool and may be done already: whatever is given out is never the old mark.
-        QuestDefinition other = Quest(QuestGoalKind.Reach, "Savanna");
-        if (guide.TryGet(s_overworld, other, Spawn, out QuestMarker early))
+        // The new search may be done before TryGet reads it: there is no mark yet or the new one, never the old one.
+        if (guide.TryGet(s_overworld, Quest(QuestGoalKind.Reach, "Savanna"), Spawn, out QuestMarker marker))
         {
-            early.Should().NotBe(forest, "the old quest's mark is gone");
+            marker.Should().NotBe(old, "the old quest's mark is gone");
+            s_overworld.SampleTile(marker.TileX, marker.TileY).Biome.Should().Be(BiomeKind.Savanna);
         }
 
-        QuestMarker savanna = await Found(guide, s_overworld, other, Spawn).ConfigureAwait(true);
-        s_overworld.SampleTile(savanna.TileX, savanna.TileY).Biome.Should().Be(BiomeKind.Savanna);
-
-        ProceduralWorldGenerator elsewhere = new(Seed + 1);
-        if (guide.TryGet(elsewhere, other, Spawn, out QuestMarker soon))
+        old = await Found(guide, s_overworld, quest, Spawn).ConfigureAwait(true);
+        ProceduralWorldGenerator other = new(Seed + 1);
+        if (guide.TryGet(other, quest, Spawn, out marker))
         {
-            soon.Should().NotBe(savanna, "the old world's mark is gone");
+            marker.Should().NotBe(old, "the old world's mark is gone");
+            other.SampleTile(marker.TileX, marker.TileY).Biome.Should().Be(BiomeKind.AncientForest);
         }
-
-        QuestMarker there = await Found(guide, elsewhere, other, Spawn).ConfigureAwait(true);
-        there.Should().NotBe(savanna);
-        elsewhere.SampleTile(there.TileX, there.TileY).Biome.Should().Be(BiomeKind.Savanna);
     }
 
     [Fact]

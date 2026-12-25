@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
+using System.Collections.Generic;
+
 namespace Carbon.Abstractions.Permissions;
 
 /// <summary>
@@ -19,6 +21,9 @@ public interface IRoleCatalog
 
     /// <summary>Gets the canonical highest-privilege owner role identifier.</summary>
     string OwnerRoleId { get; }
+
+    /// <summary>Gets every role id, lowest priority first.</summary>
+    IReadOnlyList<string> RoleIds { get; }
 
     /// <summary>Looks up a compiled role by id (case-insensitive).</summary>
     bool TryGetRole(string? roleId, out CompiledRole? role);

@@ -8,6 +8,7 @@ using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -32,7 +33,7 @@ public sealed class ReceivedPropStateTests
         ChunkDelta server = new(0, 0);
         for (int i = 0; i < s_destructible.Length; i++)
         {
-            server.SetPropState(i, 0, MapProp.BaselineDestructibility(s_destructible[i]).ApplyDamage(damage), 0UL);
+            server.SetPropState(i, 0, MapProp.BaselineDestructibility(s_destructible[i]).ApplyDamage(damage), 0UL, default);
         }
 
         Chunk2D client = SeededChunk();

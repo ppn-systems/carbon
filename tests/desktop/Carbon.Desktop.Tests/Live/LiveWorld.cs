@@ -50,6 +50,7 @@ internal sealed class LiveWorld : IAsyncDisposable
     private static readonly TimeSpan s_askAgain = TimeSpan.FromMilliseconds(500);
 
     private readonly List<LiveHeroClient> _heroes = [];
+    private readonly List<LiveHeroClient> _devices = [];
     private readonly LiveServer _server;
 
     private LiveWorld(LiveServer server) => _server = server;
@@ -117,6 +118,16 @@ internal sealed class LiveWorld : IAsyncDisposable
         return hero;
     }
 
+    /// <summary>Signs a second client in to the account of the hero that joined <paramref name="index"/>th; it enters no world.</summary>
+    public async Task<MultiplayerSession> SignInAgainAsync(int index)
+    {
+        LiveHeroClient device = new(_heroes[index].Name, this.NewClient(_heroes[index].Name));
+        (await device.Client.LoginAsync("127.0.0.1", _server.TcpPort, $"account{index}", "password123").ConfigureAwait(true))
+            .Succeeded.Should().BeTrue();
+        _devices.Add(device);
+        return device.Client;
+    }
+
     /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds, at least one of them; fails after 10 seconds.</summary>
     /// <param name="until">The condition.</param>
     /// <param name="expected">What the failure says was expected.</param>
@@ -154,6 +165,11 @@ internal sealed class LiveWorld : IAsyncDisposable
         foreach (LiveHeroClient hero in _heroes)
         {
             await hero.DisposeAsync().ConfigureAwait(true);
+        }
+
+        foreach (LiveHeroClient device in _devices)
+        {
+            await device.DisposeAsync().ConfigureAwait(true);
         }
 
         await _server.DisposeAsync().ConfigureAwait(true);

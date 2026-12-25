@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -14,20 +15,23 @@ namespace Carbon.Desktop.Abstractions.Configuration.Servers;
 /// </summary>
 public sealed class FileUserServerStore : IUserServerStore
 {
-    private static readonly UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+    private readonly PlayerIniFile _file;
+    private readonly TextWriter _diagnostics;
 
-    private readonly string _path;
+    // The list was never seen, so the file is copied aside before it is first written over.
+    private bool _unseen;
 
     /// <summary>Initializes a new instance of the <see cref="FileUserServerStore"/> class.</summary>
     /// <param name="path">Target INI file path.</param>
-    public FileUserServerStore(string path)
+    /// <param name="diagnostics">Told what could not be read; the error console when <see langword="null"/>.</param>
+    public FileUserServerStore(string path, TextWriter? diagnostics = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        _path = path;
+        _diagnostics = diagnostics ?? Console.Error;
+        _file = new PlayerIniFile(
+            path,
+            _diagnostics,
+            unusableLines: static doc => IniEntries.UnusableLines(doc, "server.", static (d, section) => !TryReadSection(d, section, out _)));
     }
-
-    // The file on disk could not be read, so it is copied aside before it is first written over.
-    private bool _keepOld;
 
     /// <inheritdoc/>
     public bool LoadFailed { get; private set; }
@@ -36,42 +40,25 @@ public sealed class FileUserServerStore : IUserServerStore
     public IReadOnlyList<GameServer> Load()
     {
         this.LoadFailed = false;
-        if (!File.Exists(_path))
-        {
-            return [];
-        }
-
         try
         {
-            IniDocument doc = IniDocument.Load(_path);
+            IniDocument doc = _file.Read();
             List<GameServer> servers = [];
             foreach (string section in doc.Sections)
             {
-                if (!section.StartsWith("server.", StringComparison.Ordinal))
+                if (section.StartsWith("server.", StringComparison.Ordinal) && TryReadSection(doc, section, out GameServer? server))
                 {
-                    continue;
+                    servers.Add(server);
                 }
-
-                string id = section["server.".Length..];
-                if (id.Length == 0 ||
-                    !doc.TryGetValue(section + ".name", out string name) || string.IsNullOrWhiteSpace(name) ||
-                    !doc.TryGetValue(section + ".host", out string host) || string.IsNullOrWhiteSpace(host) ||
-                    !doc.TryGetValue(section + ".port", out string portText) ||
-                    !ushort.TryParse(portText, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort port) || port == 0)
-                {
-                    continue;
-                }
-
-                servers.Add(new GameServer(id, name, host, port, IsUserAdded: true));
             }
 
             return servers;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine($"[Servers] Ignoring unreadable user server list: {ex.Message}");
+            _diagnostics.WriteLine($"[Servers] The user server list cannot be read: {ex.Message}");
             this.LoadFailed = true;
-            _keepOld = true;
+            _unseen = true;
             return [];
         }
     }
@@ -80,54 +67,38 @@ public sealed class FileUserServerStore : IUserServerStore
     public void Save(IReadOnlyList<GameServer> servers)
     {
         ArgumentNullException.ThrowIfNull(servers);
-        string? dir = Path.GetDirectoryName(_path);
-        if (!string.IsNullOrEmpty(dir))
+        _file.Write(Lines(servers), _unseen);
+        _unseen = false;
+    }
+
+    private static bool TryReadSection(IniDocument doc, string section, [NotNullWhen(true)] out GameServer? server)
+    {
+        server = null;
+        string id = section["server.".Length..];
+        if (id.Length == 0 ||
+            !doc.TryGetValue(section + ".name", out string name) || string.IsNullOrWhiteSpace(name) ||
+            !doc.TryGetValue(section + ".host", out string host) || string.IsNullOrWhiteSpace(host) ||
+            !doc.TryGetValue(section + ".port", out string portText) ||
+            !ushort.TryParse(portText, NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort port) || port == 0)
         {
-            _ = Directory.CreateDirectory(dir);
+            return false;
         }
 
-        StringBuilder sb = new();
-        _ = sb.AppendLine("; Carbon player-added multiplayer servers (ADR-064)");
+        server = new GameServer(id, name, host, port, IsUserAdded: true);
+        return true;
+    }
+
+    private static IEnumerable<string> Lines(IReadOnlyList<GameServer> servers)
+    {
+        yield return "; Carbon player-added multiplayer servers (ADR-064)";
         HashSet<string> usedIds = new(StringComparer.Ordinal);
         for (int i = 0; i < servers.Count; i++)
         {
             GameServer server = servers[i];
-            string sectionId = AllocateUniqueId(SanitizeSectionId(server.Id, i), usedIds);
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"[server.{sectionId}]");
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"name = {IniDocument.Escape(server.Name)}");
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"host = {IniDocument.Escape(server.Host)}");
-            _ = sb.AppendLine(CultureInfo.InvariantCulture, $"port = {server.Port.ToString(CultureInfo.InvariantCulture)}");
-        }
-
-        if (_keepOld && File.Exists(_path))
-        {
-            // A copy that fails stops the save: the old list is all there is of those servers.
-            File.Copy(_path, _path + ".bak", overwrite: true);
-            _keepOld = false;
-        }
-
-        string temp = _path + ".tmp";
-        File.WriteAllText(temp, sb.ToString(), s_utf8NoBom);
-        File.Move(temp, _path, overwrite: true);
-    }
-
-    private static string AllocateUniqueId(string baseId, HashSet<string> used)
-    {
-        if (used.Add(baseId))
-        {
-            return baseId;
-        }
-
-        int suffix = 2;
-        while (true)
-        {
-            string candidate = string.Create(CultureInfo.InvariantCulture, $"{baseId}_{suffix}");
-            if (used.Add(candidate))
-            {
-                return candidate;
-            }
-
-            suffix++;
+            yield return $"[server.{IniEntries.TakeSectionName(SanitizeSectionId(server.Id, i), usedIds)}]";
+            yield return $"name = {IniDocument.Escape(server.Name)}";
+            yield return $"host = {IniDocument.Escape(server.Host)}";
+            yield return "port = " + server.Port.ToString(CultureInfo.InvariantCulture);
         }
     }
 

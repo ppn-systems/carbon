@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
 using FluentAssertions;
@@ -29,7 +30,7 @@ public sealed class NearbyChatWorldTests
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -81,7 +82,7 @@ public sealed class NearbyChatWorldTests
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -115,7 +116,7 @@ public sealed class NearbyChatWorldTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });

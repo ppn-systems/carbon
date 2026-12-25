@@ -304,10 +304,6 @@ public sealed partial class AuthoritativeWorld
         _arenas.SwapLocked();
     }
 
-    /// <summary>
-    /// Readies one player for the simulation step, in this order: wake on input, stamina (sprint, regen, bedroom bonus),
-    /// the queued move at the resulting speed, mana regen, enchant mending, needs, and a queued loot pickup.
-    /// </summary>
     // The tick walks the tiles around a player. A position far enough out overflows those loops and they never end, so a
     // player who is out there, whatever put them, is brought back before anything reads the position.
     private void KeepPlayersInBoundsLocked()
@@ -337,6 +333,10 @@ public sealed partial class AuthoritativeWorld
     private static float Keep(float coordinate, float limit) =>
         float.IsNaN(coordinate) ? 0f : Math.Clamp(coordinate, -limit, limit);
 
+    /// <summary>
+    /// Readies one player for the simulation step, in this order: wake on input, stamina (sprint, regen, bedroom bonus),
+    /// the queued move at the resulting speed, mana regen, enchant mending, needs, and a queued loot pickup.
+    /// </summary>
     private void PreparePlayerForTickLocked(PlayerState state, float dt)
     {
         this.SyncGearLocked(state);

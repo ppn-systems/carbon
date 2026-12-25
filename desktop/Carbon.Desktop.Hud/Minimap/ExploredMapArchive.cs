@@ -10,6 +10,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Biomes;
@@ -67,12 +68,8 @@ public sealed class ExploredMapArchive
     /// Optional storage folder; pass <see langword="null"/> for default <c>%LOCALAPPDATA%/Carbon/maps</c>, or
     /// <see cref="string.Empty"/> for in-memory only (tests).
     /// </param>
-    public ExploredMapArchive(string? storageDirectory = null)
-    {
-        // Resolved once, here: asking the system for the folder on a journey would read the disk on the frame.
-        _directory = storageDirectory ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Carbon", "maps");
-    }
+    public ExploredMapArchive(string? storageDirectory = null) =>
+        _directory = storageDirectory ?? PlayerDataFolder.Of("maps");
 
     /// <summary>
     /// Gets or sets where the world is played: the server's address and port, or the single-player world (ADR-116). It
@@ -160,12 +157,16 @@ public sealed class ExploredMapArchive
         _isBound = true;
         if (this.ResolveSavePath() is { } path)
         {
-            _loading = this.QueueAsync(() => ExploredMapData.Read(path, worldSeed));
+            this.BeginLoad(path, worldSeed);
         }
 
         this.BindVersion++;
         this.Revision++;
     }
+
+    // Its own method so the closure is made only when a map is read: BindWorld runs twice a frame.
+    private void BeginLoad(string path, ulong worldSeed) =>
+        _loading = this.QueueAsync(() => ExploredMapData.Read(path, worldSeed));
 
     // Hands the bound map to the worker to be written and starts an empty one.
     private void LeaveMap()
@@ -209,7 +210,12 @@ public sealed class ExploredMapArchive
             return;
         }
 
-        ExploredMapData saved = loading.GetAwaiter().GetResult();
+        this.Adopt(loading.GetAwaiter().GetResult());
+    }
+
+    // Its own method for the same reason as BeginLoad: the closure is made only when a map has arrived.
+    private void Adopt(ExploredMapData saved)
+    {
         saved.Absorb(_map);
         _map = saved;
         _loading = null;

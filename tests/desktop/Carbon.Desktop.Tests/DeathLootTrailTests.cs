@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -124,7 +123,7 @@ public sealed class DeathLootTrailTests
 
         target.OtherWorldId.Should().Be("overworld");
         archive.CheckArrival(Vector2.Zero, Tile, 5f, out _).Should().BeFalse("the same tile of another world is not the gold");
-        using MinimapRadarWidget radar = new(Substitute.For<IGraphicsDevice>());
+        MinimapNavigationBanner radar = new();
         radar.DescribeRoute(in target, 0, stackalloc char[48]).ToString()
             .Should().Be(GameText.Format("world_map.in_world", new TextArg("world", GameText.Get("party.world.overworld"))) + "  5:00");
     }

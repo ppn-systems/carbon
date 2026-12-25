@@ -23,6 +23,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Testing;
@@ -66,13 +67,13 @@ public sealed class RequestRejectionTests
             {
                 clock.Restart();
                 outcome = await client.LoginAsync("127.0.0.1", host.TcpPort, "nobody_here", "password123").ConfigureAwait(true);
-                if (outcome.Message == tooFast)
+                if (outcome.Status == AuthenticationStatus.TooFast)
                 {
                     break;
                 }
             }
 
-            outcome.Message.Should().Be(tooFast);
+            outcome.Status.Should().Be(AuthenticationStatus.TooFast);
             outcome.Succeeded.Should().BeFalse();
             outcome.CredentialsRejected.Should().BeFalse("a rejection is not a wrong password");
             clock.Elapsed.Should().BeLessThan(s_atOnce);
@@ -256,7 +257,7 @@ public sealed class RequestRejectionTests
                 TileSize = options.TileSize,
                 Frequency = options.Frequency,
                 TickRate = options.TickRate,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(database),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);

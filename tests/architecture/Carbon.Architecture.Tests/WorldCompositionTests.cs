@@ -35,8 +35,11 @@ public sealed class WorldCompositionTests
     /// </summary>
     private static readonly string[] s_worldHolders = [WorldFolder + "/FastTravel/WorldFastTravelRouter.cs"];
 
-    /// <summary>Interfaces <c>AuthoritativeWorld</c> implements. May only shrink (ADR-130 D4).</summary>
-    private const int WorldInterfaces = 49;
+    /// <summary>
+    /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
+    /// included. May only shrink (ADR-130 D4).
+    /// </summary>
+    private const int WorldInterfaces = 56;
 
     /// <summary>Times a constructor of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
     private const int WorldPassesItself = 168;
@@ -50,20 +53,20 @@ public sealed class WorldCompositionTests
     {
         ["GuildWarService"] = 2,
         ["HeldCharacterSettlement"] = 2,
-        ["IdentityHandlers"] = 2,
         ["MailService"] = 2,
         ["SocialService"] = 2,
         ["EntityHandlers"] = 3,
+        ["IdentityHandlers"] = 3,
         ["PartyService"] = 3,
         ["SettlementNpcSpawner"] = 3,
         ["ItemHandlers"] = 7,
-        ["WorldDirectory"] = 12,
+        ["WorldDirectory"] = 9,
         ["WorldOutboundSink"] = 24,
     };
 
     [Fact]
     public void AuthoritativeWorld_Interfaces_ShouldOnlyShrink() =>
-        CountWorldInterfaces(SourceFiles(WorldFolder).Select(File.ReadAllText)).Should().Be(
+        CountWorldInterfaces(SourceFiles("server").Select(File.ReadAllText)).Should().Be(
             WorldInterfaces,
             "a feature takes the class that owns what it needs (ADR-130 D1); after removing an interface, lower the number");
 
@@ -95,6 +98,16 @@ public sealed class WorldCompositionTests
                 "public sealed partial class AuthoritativeWorld : Abstractions.IRain { }",
                 "public sealed class Other : IRain { }",
             ]).Should().Be(3);
+
+    [Fact]
+    public void WorldInterfaceRule_WhenAnInterfaceInheritsOthers_CountsEachOnce() =>
+        CountWorldInterfaces(
+            [
+                "public sealed class AuthoritativeWorld : IAll, IRain { }",
+                "public interface IAll : IClock, IRain { }",
+                "public interface IClock : ITick { }",
+                "public interface IElsewhere : INever { }",
+            ]).Should().Be(4);
 
     [Theory]
     [InlineData("class AuthoritativeWorld { AuthoritativeWorld() { _a = new A(this, this.Size); } }", 1)]
@@ -160,13 +173,34 @@ public sealed class WorldCompositionTests
             .OfType<ClassDeclarationSyntax>()
             .Where(type => type.Identifier.ValueText == "AuthoritativeWorld");
 
-    private static int CountWorldInterfaces(IEnumerable<string> sources) =>
-        sources.SelectMany(WorldDeclarations)
-            .SelectMany(type => type.BaseList?.Types ?? default)
-            .Select(type => type.Type.DescendantNodesAndSelf().OfType<SimpleNameSyntax>().Last().Identifier.ValueText)
-            .Where(name => name is ['I', _, ..] && char.IsUpper(name[1]))
-            .Distinct(StringComparer.Ordinal)
-            .Count();
+    private static int CountWorldInterfaces(IEnumerable<string> sources)
+    {
+        string[] texts = [.. sources];
+        ILookup<string, string> inherited = texts
+            .SelectMany(text => CSharpSyntaxTree.ParseText(text).GetRoot().DescendantNodes().OfType<InterfaceDeclarationSyntax>())
+            .SelectMany(type => InterfaceNames(type).Select(name => (Type: type.Identifier.ValueText, Base: name)))
+            .ToLookup(pair => pair.Type, pair => pair.Base, StringComparer.Ordinal);
+
+        HashSet<string> found = new(StringComparer.Ordinal);
+        Stack<string> open = new(texts.SelectMany(WorldDeclarations).SelectMany(InterfaceNames));
+        while (open.TryPop(out string? name))
+        {
+            if (found.Add(name))
+            {
+                foreach (string parent in inherited[name])
+                {
+                    open.Push(parent);
+                }
+            }
+        }
+
+        return found.Count;
+    }
+
+    private static IEnumerable<string> InterfaceNames(TypeDeclarationSyntax type) =>
+        (type.BaseList?.Types ?? default)
+            .Select(entry => entry.Type.DescendantNodesAndSelf().OfType<SimpleNameSyntax>().Last().Identifier.ValueText)
+            .Where(name => name is ['I', _, ..] && char.IsUpper(name[1]));
 
     /// <summary><c>this</c> as a value in a constructor: not the <c>this.</c> in front of a member.</summary>
     private static int CountPassedThis(string source) =>

@@ -2,6 +2,7 @@
 
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.World;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using System;
 using System.Collections.Generic;
@@ -56,6 +57,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
         WorldDirectory directory = TestWorld.CreateDirectory(text, d => d with
         {
+            RiftStore = new InMemoryRiftStore(),
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
             FarmPlots = stores.FarmPlots,
