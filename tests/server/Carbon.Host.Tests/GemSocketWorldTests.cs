@@ -55,6 +55,7 @@ public sealed class GemSocketWorldTests
         jeweller.Quest.Progress.Should().Be(1L, "the socket quest counts it");
         f.Bag()[SwordSlot].Sockets[1].Should().Be(Gem.Of(GemKind.Ruby, 1));
         f.Bag().Should().NotContainKey(GemSlot);
+        f.World.StepFixedTick();
         f.Sink.SlotChanges.Should().Contain(c => c.ConnectionId == Player && c.SlotIndex == SwordSlot);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         CharacterRecord stored = (await f.Characters.FindByIdAsync(smith.Id).ConfigureAwait(true))!;
