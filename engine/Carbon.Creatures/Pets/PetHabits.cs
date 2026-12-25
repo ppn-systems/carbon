@@ -49,6 +49,21 @@ public static class PetHabits
     /// <summary>The seconds a distraction holds a monster.</summary>
     public const uint DistractionSeconds = 2U;
 
+    /// <summary>The farthest a pet runs ahead of its walking owner, in pixels.</summary>
+    public const float DashPixels = 64f;
+
+    /// <summary>The shortest run ahead, in pixels.</summary>
+    public const float DashShortestPixels = 44f;
+
+    /// <summary>How long a run ahead lasts, in seconds.</summary>
+    public const float DashSeconds = 1.5f;
+
+    /// <summary>How long the owner walks before the pet may run ahead, in seconds.</summary>
+    public const float DashAfterWalkSeconds = 2f;
+
+    /// <summary>The seconds in which a pet runs ahead at most once.</summary>
+    public const float DashSlotSeconds = 6f;
+
     /// <summary>Gets where a pet waits, from its owner.</summary>
     public static Vector2 Heel => new(-26f, 14f);
 }
