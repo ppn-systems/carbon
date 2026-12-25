@@ -20,6 +20,7 @@ using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Achievements;
 using Carbon.Progression.Config;
@@ -110,14 +111,18 @@ public sealed class PriceLineFitTests
             _ = GameText.Initialize(code);
             using BitmapFont font = Bake(code);
             string time = DurationTextFormatter.Format((48 * 3600) - 1);
-            float timeEnd = AuctionLayout.TimeX + font.MeasureString(time).Width;
+            float timeEnd = AuctionLayout.TimeX + font.MeasureString(time, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
 
-            // The lacking mark sits 14 units left of the price.
-            float markX = AuctionLayout.AmountRight - font.MeasureString(AuctionText.Gold(MaxPrice)).Width - 14f;
+            // The price ends 8 units before Buy, with its coin before it.
+            AuctionLayout layout = AuctionLayout.For(1280, 720);
+            float priceEnd = layout.Buy(0).X - layout.FoundRow(0).X - 8f;
+            float coin = 14f;
+            float priceStart = priceEnd - font.MeasureString(MaxPrice.ToString("N0", CultureInfo.InvariantCulture), TextLayoutOptions.Default, Body).Width - coin;
 
-            timeEnd.Should().BeLessThan(markX, $"'{time}' is read whole beside the highest price");
+            timeEnd.Should().BeLessThan(priceStart, $"'{time}' is read whole beside the highest price");
             (AuctionLayout.SellerX + AuctionLayout.SellerWidth).Should().BeLessThan(AuctionLayout.TimeX);
-            (AuctionLayout.ItemX + AuctionLayout.ItemWidth).Should().BeLessThan(AuctionLayout.SellerX);
+            AuctionLayout.NameRight.Should().BeLessThan(AuctionLayout.AmountRight);
+            AuctionLayout.AmountRight.Should().BeLessThan(AuctionLayout.SellerX);
         }
         finally
         {
@@ -197,16 +202,21 @@ public sealed class PriceLineFitTests
     /// <summary>Each line with its largest value, the width its widget gives it and the scale it is drawn at.</summary>
     private static IEnumerable<(string Text, float Room, float Scale)> Lines()
     {
-        string price = AuctionText.Gold(MaxPrice);
-        float sell = AuctionLayout.SellLine(0f, 0f, 0).Width;
-        yield return (Format("auction.sell.fee", "gold", AuctionText.Gold(MaxPrice / 50)), sell, 1f);
-        yield return (Format("auction.sell.tax", "gold", AuctionText.Gold(MaxPrice / 20)), sell, 1f);
-        yield return (Format("auction.sell.proceeds", "gold", price), sell, 1f);
+        // Label left, the amount with its coin right.
+        float sell = AuctionLayout.For(1280, 720).SaleLine(0).Width - 90f;
+        yield return (GameText.Get("auction.sell.fee"), sell, UiMetrics.CaptionScale);
+        yield return (GameText.Get("auction.sell.tax"), sell, UiMetrics.CaptionScale);
+        yield return (GameText.Get("auction.sell.proceeds"), sell, UiMetrics.CaptionScale);
+        yield return (GameText.Get("auction.sell.need_item"), AuctionLayout.For(1280, 720).Price.Width, Body);
+        yield return (GameText.Get("auction.sell.need_price"), AuctionLayout.For(1280, 720).Price.Width, Body);
+        yield return (GameText.Get("auction.error.price_out_of_range"), AuctionLayout.For(1280, 720).Price.Width, Body);
 
-        string gold = MailText.Gold(MaxGold);
-        yield return (Format("mail.postage", "gold", gold), MailLayout.CostLine(0f, 0f, 0).Width, 1f);
-        yield return (Format("mail.total", "gold", gold), MailLayout.CostLine(0f, 0f, 1).Width, 1f);
+        // Label left, the amount with its coin right.
+        float cost = MailLayout.For(1280, 720).Cost(0).Width - 110f;
+        yield return (GameText.Get("mail.postage"), cost, UiMetrics.CaptionScale);
+        yield return (GameText.Get("mail.total"), cost, UiMetrics.CaptionScale);
 
+        string gold = MaxGold.ToString("N0", CultureInfo.InvariantCulture);
         string repair = GameText.Format("repair.fee", new TextArg("gold", MaxGold), new TextArg("have", MaxGold));
         yield return (repair, RepairLayout.RequirementTextW, Body);
         yield return (Format("forge.fee", "gold", MaxGold), ForgeAnvilLayout.ColumnW, Body);
@@ -216,19 +226,19 @@ public sealed class PriceLineFitTests
         yield return (Format("forge.socket.remove", "gold", gold), socket, Body);
 
         // The last vault level of economy.json.
-        string vault = AuctionText.Gold(150_000L);
-        float donate = GuildVaultLayout.DonateRect(0f, 0f, 0).Width - UiMetrics.Space2;
-        yield return (Format("guild_vault.donate", "gold", vault), donate, Body);
-        yield return (Format("guild_vault.donate_rest", "gold", vault), donate, Body);
-        yield return (Format("guild_vault.donate_confirm", "gold", vault), donate, Body);
+        string vault = 150_000L.ToString("N0", CultureInfo.InvariantCulture);
+        GuildVaultLayout donation = GuildVaultLayout.For(1280, 720);
+        yield return (Format("guild_vault.donate", "gold", "1,000"), donation.Donate(1).Width - UiMetrics.Space2, Body);
+        yield return (Format("guild_vault.donate_rest", "gold", vault), donation.Donate(2).Width - UiMetrics.Space2, Body);
+        yield return (Format("guild_vault.donate_confirm", "gold", vault), donation.Confirm.Width - UiMetrics.Space2, Body);
 
-        float spin = LuckyWheelModalWidget.GetSingleSpinButtonRect(0f, 0f).Width - UiMetrics.Space2;
+        float spin = LuckyWheelLayout.For(1280, 720).SpinOne.Width - UiMetrics.Space2;
         yield return (Format("lucky_wheel.spin_one", "cost", 999), spin, Body);
         yield return (GameText.Format("lucky_wheel.spin_multi", new TextArg("count", 10), new TextArg("cost", 999)), spin, Body);
 
-        TradeModalLayout trade = TradeModalLayout.BuildLayout(1280, 720, 0, 0);
-        float total = TradeModalLayout.ClearRect(trade.CartCard).X - trade.CartCard.X - 16f;
-        yield return (Format("trade_basket.total", "gold", MaxGold.ToString("N0", CultureInfo.InvariantCulture)), total, Body);
+        TradeModalLayout trade = TradeModalLayout.For(1280, 720, 0, 0);
+        float total = trade.BuyTotal.Width - 16f; // the coin takes the rest
+        yield return (MaxGold.ToString("N0", CultureInfo.InvariantCulture), total, Body);
 
         SocialGuildBrowserTab.ComputeCreateRects(new RectangleF(0f, 0f, SocialContentWidth(), 400f), 1f, out _, out _, out _, out _, out RectangleF submit);
         yield return (Format("social.guild.create_cost", "gold", MaxGold.ToString("N0", CultureInfo.InvariantCulture)), submit.Width - UiMetrics.Space2, Body);
@@ -264,7 +274,7 @@ public sealed class PriceLineFitTests
 
     private static string Format(string key, string name, string value) => GameText.Format(key, new TextArg(name, value));
 
-    private static BitmapFont Bake(string code)
+    internal static BitmapFont Bake(string code)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
         return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale));

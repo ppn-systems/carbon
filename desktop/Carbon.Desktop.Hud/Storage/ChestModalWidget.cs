@@ -5,242 +5,146 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Hud.Storage;
 
-/// <summary>
-/// Draws the 27-slot single or 54-slot double storage chest modal (ADR-072) from the server's latest
-/// <see cref="ChestView"/> and the local player's bag, supporting click-to-transfer and drag-between-slots without
-/// holding mutable static state.
-/// </summary>
-public static class ChestModalWidget
+/// <summary>Draws the storage chest window (ADR-072) from the server's latest <see cref="ChestView"/> and the local bag.</summary>
+internal sealed class ChestModalWidget
 {
-    /// <summary>Draws the chest window in three passes (frames, vector icons, counts &amp; tooltips).</summary>
-    public static void Render(
-        SpriteBatch spriteBatch,
-        GeometryBatch geometryBatch,
-        NineSliceUiSkin skin,
-        GameFontSet fonts,
-        IVectorArtLibrary? art,
-        Matrix4x4 screenProj,
-        IWorldInventoryView inventory,
-        ChestView chest,
-        int dragBagSlot,
-        int dragChestSlot,
-        int viewportWidth,
-        int viewportHeight,
-        Vector2? mouse,
-        float backdropFade = 1f,
-        bool pointerDown = false,
-        float time = 0f,
-        GraphicsQuality quality = GraphicsQuality.High)
+    private readonly ItemSlot[] _bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+    private readonly ItemCellState[] _rooms = new ItemCellState[ChestLayout.DoubleChestSlots];
+    private readonly ItemCellState[] _bagCells = new ItemCellState[PlayerInventoryLayout.BagLimit];
+    private ItemCellState _carried;
+
+    public void Render(in HudWindowFrame f, ChestView chest, int dragBagSlot, int dragChestSlot, bool pointerDown)
     {
-        ArgumentNullException.ThrowIfNull(spriteBatch);
-        ArgumentNullException.ThrowIfNull(geometryBatch);
-        ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(chest);
+        ChestLayout layout = ChestLayout.For(f.ViewportWidth, f.ViewportHeight, chest.Capacity);
+        this.Read(f.World, layout, chest, dragBagSlot, dragChestSlot, f.Mouse);
+        Span<ItemCellState> rooms = _rooms.AsSpan(0, layout.Rooms);
+        RectangleF close = layout.Close;
+        RectangleF takeAll = layout.TakeAll;
+        RectangleF store = layout.StoreMatching;
+        UiButtonState takeState = UiButton.Resolve(in takeAll, f.Mouse, pointerDown);
+        UiButtonState storeState = UiButton.Resolve(in store, f.Mouse, pointerDown);
 
-        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        inventory.CopyInventorySlots(bag);
-        int capacity = chest.Capacity;
-        (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight, capacity);
+        f.DrawScrim(UiPalette.Scrim.A);
 
-        geometryBatch.Begin(screenProj);
-        UiWindowFrame.DrawScrim(geometryBatch, viewportWidth, viewportHeight, backdropFade);
-        geometryBatch.End();
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        UiWindowFrame.Draw(f.SpriteBatch, f.Skin, layout.Window, UiButton.Resolve(in close, f.Mouse, pointerDown));
+        UiButton.Draw(f.SpriteBatch, f.Skin, in takeAll, UiButtonKind.Secondary, takeState);
+        UiButton.Draw(f.SpriteBatch, f.Skin, in store, UiButtonKind.Secondary, storeState);
+        UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.ChestCard);
+        layout.Slots.Draw(f.SpriteBatch, f.Skin, rooms);
+        layout.Bag.Draw(f.SpriteBatch, f.Skin, _bagCells);
+        f.SpriteBatch.End();
 
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, pointerDown);
-        spriteBatch.End();
+        f.Geometry.Begin(f.ScreenProj);
+        UiWindowFrame.DrawCloseGlyph(f.Geometry, layout.Window);
+        layout.Slots.DrawIcons(f.Geometry, f.Art, rooms, f.AnimTime, f.Quality);
+        layout.Bag.DrawIcons(f.Geometry, f.Art, _bagCells, f.AnimTime, f.Quality);
+        if (f.Mouse is { } held)
+        {
+            DragGhost.DrawIcon(f.Geometry, f.Art, in _carried, held, f.AnimTime, f.Quality);
+        }
 
-        geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, art, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, time, quality);
-        geometryBatch.End();
+        f.Geometry.End();
 
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawText(spriteBatch, skin, fonts, inventory, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, pointerDown);
-        spriteBatch.End();
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        this.DrawText(in f, layout, chest, takeState, storeState);
+        f.SpriteBatch.End();
     }
 
     /// <summary>Finds the chest or bag item under <paramref name="mouse"/>.</summary>
-    internal static bool TryGetHovered(
-        Vector2 mouse, ChestView chest, IWorldInventoryView inventory, int viewportWidth, int viewportHeight,
+    public bool TryGetHovered(Vector2 mouse, ChestView chest, IWorldInventoryView inventory, int viewportWidth, int viewportHeight,
         out ItemSlot item, out RectangleF anchor, out int bagSlot)
     {
+        ArgumentNullException.ThrowIfNull(chest);
+        ArgumentNullException.ThrowIfNull(inventory);
         bagSlot = -1;
-        int capacity = chest.Capacity;
-        ChestTarget target = ChestLayout.HitTest(mouse, viewportWidth, viewportHeight, out int index, capacity);
-        (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight, capacity);
         item = ItemSlot.Empty;
         anchor = default;
+        ChestLayout layout = ChestLayout.For(viewportWidth, viewportHeight, chest.Capacity);
+        ChestTarget target = layout.HitTest(mouse, out int index);
         if (target == ChestTarget.ChestSlot && index < chest.Slots.Length)
         {
             item = chest.Slots[index];
-            anchor = ChestLayout.ChestSlotRect(ox, oy, index, capacity);
+            anchor = layout.SlotRect(index);
         }
         else if (target == ChestTarget.BagSlot)
         {
-            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            inventory.CopyInventorySlots(bag);
-            item = bag[index];
+            inventory.CopyInventorySlots(_bag);
+            item = _bag[index];
             bagSlot = index;
-            anchor = ChestLayout.BagRect(ox, oy, index, capacity);
+            anchor = layout.BagRect(index);
         }
 
         return !item.IsEmpty;
     }
 
-    /// <summary>Gets the window's bounds, which the item card keeps to.</summary>
-    internal static RectangleF Window(int viewportWidth, int viewportHeight, int capacity)
+    // The facts of every cell, read once for the three passes.
+    private void Read(IWorldInventoryView inventory, ChestLayout layout, ChestView chest, int dragBagSlot, int dragChestSlot, Vector2? mouse)
     {
-        (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight, capacity);
-        return WindowRect(ox, oy, capacity);
-    }
-
-    private static void DrawSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        IWorldInventoryView inventory,
-        ChestView chest,
-        ReadOnlySpan<ItemSlot> bag,
-        int dragBagSlot,
-        int dragChestSlot,
-        float ox,
-        float oy,
-        Vector2? mouse,
-        bool pointerDown)
-    {
-        int capacity = chest.Capacity;
-        RectangleF close = ChestLayout.CloseRect(ox, oy);
-        UiWindowFrame.Draw(spriteBatch, skin, WindowRect(ox, oy, capacity), UiButton.Resolve(in close, mouse, pointerDown));
-        RectangleF takeAll = ChestLayout.TakeAllRect(ox, oy);
-        UiButton.Draw(spriteBatch, skin, in takeAll, UiButtonKind.Secondary, UiButton.Resolve(in takeAll, mouse, pointerDown));
-        RectangleF store = ChestLayout.StoreMatchingRect(ox, oy);
-        UiButton.Draw(spriteBatch, skin, in store, UiButtonKind.Secondary, UiButton.Resolve(in store, mouse, pointerDown));
-        UiSurface.DrawCard(spriteBatch, skin, ChestLayout.ChestCard(ox, oy, capacity));
-        UiSurface.DrawCard(spriteBatch, skin, ChestLayout.BagCard(ox, oy, capacity));
-
-        int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
-        for (int i = 0; i < chestSlots; i++)
+        inventory.CopyInventorySlots(_bag);
+        for (int i = 0; i < layout.Rooms; i++)
         {
-            RectangleF rect = ChestLayout.ChestSlotRect(ox, oy, i, capacity);
-            bool hover = mouse.HasValue && rect.Contains(mouse.Value) && (!chest.Slots[i].IsEmpty || dragBagSlot >= 0);
-            ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, chest.Slots[i], hover, i == dragChestSlot));
+            ItemSlot slot = i < chest.Slots.Length ? chest.Slots[i] : ItemSlot.Empty;
+            _rooms[i] = Cell(inventory, in slot, layout.SlotRect(i), mouse, i == dragChestSlot, dragBagSlot >= 0);
         }
 
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        for (int i = 0; i < _bagCells.Length; i++)
         {
-            RectangleF rect = ChestLayout.BagRect(ox, oy, i, capacity);
-            bool hover = mouse.HasValue && rect.Contains(mouse.Value) && (!bag[i].IsEmpty || dragChestSlot >= 0);
-            ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, bag[i], hover, i == dragBagSlot));
-        }
-    }
-
-    private static ItemCellState Cell(IWorldInventoryView inventory, in ItemSlot slot, bool hover = false, bool carried = false) =>
-        (carried ? ItemCellState.Carried : ItemCellState.Of(inventory.Items.Rules, in slot)) with { Hover = hover };
-
-    private static RectangleF WindowRect(float ox, float oy, int capacity) =>
-        new(ox, oy, ChestLayout.PanelW, ChestLayout.PanelHeight(capacity));
-
-    private static void DrawGeometry(
-        GeometryBatch batch,
-        IVectorArtLibrary? art,
-        IWorldInventoryView inventory,
-        ChestView chest,
-        ReadOnlySpan<ItemSlot> bag,
-        int dragBagSlot,
-        int dragChestSlot,
-        float ox,
-        float oy,
-        Vector2? mouse,
-        float time,
-        GraphicsQuality quality)
-    {
-        if (art is not null && art.TryGetStructure((byte)StructureKind.WoodChest, out CompiledStructureArt? chestArt) && chestArt.Shapes.Length > 0)
-        {
-            RectangleF icon = ChestLayout.HeaderIconRect(ox, oy);
-            StructureIcon.Draw(batch, chestArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
+            _bagCells[i] = Cell(inventory, in _bag[i], layout.BagRect(i), mouse, i == dragBagSlot, dragChestSlot >= 0);
         }
 
-        UiWindowFrame.DrawCloseGlyph(batch, WindowRect(ox, oy, chest.Capacity));
-
-        int capacity = chest.Capacity;
-        int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
-        for (int i = 0; i < chestSlots; i++)
-        {
-            ItemCell.DrawIcon(batch, art, ChestLayout.ChestSlotRect(ox, oy, i, capacity), Cell(inventory, chest.Slots[i], carried: i == dragChestSlot), time, quality);
-        }
-
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-        {
-            ItemCell.DrawIcon(batch, art, ChestLayout.BagRect(ox, oy, i, capacity), Cell(inventory, bag[i], carried: i == dragBagSlot), time, quality);
-        }
-
-        ItemSlot carried = dragBagSlot >= 0 && dragBagSlot < bag.Length ? bag[dragBagSlot]
-            : dragChestSlot >= 0 && dragChestSlot < chest.Slots.Length ? chest.Slots[dragChestSlot]
+        ItemSlot carried = (uint)dragBagSlot < (uint)_bag.Length ? _bag[dragBagSlot]
+            : (uint)dragChestSlot < (uint)chest.Slots.Length ? chest.Slots[dragChestSlot]
             : ItemSlot.Empty;
-        if (mouse.HasValue)
-        {
-            DragGhost.DrawIcon(batch, art, Cell(inventory, in carried), mouse.Value, time, quality);
-        }
+        _carried = ItemCellState.Of(inventory.Items.Rules, in carried);
     }
 
-    private static void DrawText(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        GameFontSet fonts,
-        IWorldInventoryView inventory,
-        ChestView chest,
-        ReadOnlySpan<ItemSlot> bag,
-        int dragBagSlot,
-        int dragChestSlot,
-        float ox,
-        float oy,
-        Vector2? mouse,
-        bool pointerDown)
+    // A cell answers the pointer when a press or a drop on it would do something.
+    private static ItemCellState Cell(IWorldInventoryView inventory, in ItemSlot slot, in RectangleF rect, Vector2? mouse, bool carried, bool receiving)
     {
-        BitmapFont font = fonts.Ui;
-        RectangleF takeAll = ChestLayout.TakeAllRect(ox, oy);
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get("chest.take_all"), in takeAll, UiButton.Resolve(in takeAll, mouse, pointerDown));
-        RectangleF store = ChestLayout.StoreMatchingRect(ox, oy);
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get("chest.store_matching"), in store, UiButton.Resolve(in store, mouse, pointerDown));
-        RectangleF titleRect = ChestLayout.TitleRect(ox, oy);
-        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get(chest.IsDouble ? "chest.double_title" : "structure.wood_chest"), titleRect.X, oy, titleRect.Width);
+        ItemCellState cell = carried ? ItemCellState.Carried : ItemCellState.Of(inventory.Items.Rules, in slot);
+        return cell with { Hover = mouse is { } point && rect.Contains(point) && (!slot.IsEmpty || receiving) };
+    }
 
-        int capacity = chest.Capacity;
-        int chestSlots = Math.Min(ChestLayout.ChestSlots(capacity), chest.Slots.Length);
-        for (int i = 0; i < chestSlots; i++)
+    private void DrawText(in HudWindowFrame f, ChestLayout layout, ChestView chest, UiButtonState takeState, UiButtonState storeState)
+    {
+        RectangleF takeAll = layout.TakeAll;
+        RectangleF store = layout.StoreMatching;
+        UiButton.DrawLabel(f.SpriteBatch, f.Font, GameText.Get("chest.take_all"), in takeAll, takeState);
+        UiButton.DrawLabel(f.SpriteBatch, f.Font, GameText.Get("chest.store_matching"), in store, storeState);
+        float titleLeft = layout.Window.X + UiMetrics.WindowInset;
+        UiWindowFrame.DrawTitle(f.SpriteBatch, f.Font, GameText.Get("chest.title"), titleLeft, layout.Window.Y, takeAll.X - titleLeft - UiMetrics.Space2);
+
+        int used = 0;
+        for (int i = 0; i < chest.Slots.Length && i < layout.Rooms; i++)
         {
-            ItemCell.DrawText(spriteBatch, skin, fonts, ChestLayout.ChestSlotRect(ox, oy, i, capacity), Cell(inventory, chest.Slots[i], carried: i == dragChestSlot));
+            used += chest.Slots[i].IsEmpty ? 0 : 1;
         }
 
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-        {
-            ItemCell.DrawText(spriteBatch, skin, fonts, ChestLayout.BagRect(ox, oy, i, capacity), Cell(inventory, bag[i], carried: i == dragBagSlot));
-        }
+        Span<char> fill = stackalloc char[16];
+        CaptionLine.Draw(
+            f.SpriteBatch,
+            f.Font,
+            new RectangleF(layout.Slots.Origin.X, layout.ChestCard.Y + UiMetrics.CardInset, layout.Slots.Width, CaptionLine.Height),
+            GameText.Get(chest.IsDouble ? "chest.double_title" : "structure.wood_chest"),
+            CaptionLine.Fill(fill, used, layout.Rooms));
 
-        ItemSlot held = dragBagSlot >= 0 && dragBagSlot < bag.Length ? bag[dragBagSlot]
-            : dragChestSlot >= 0 && dragChestSlot < chest.Slots.Length ? chest.Slots[dragChestSlot]
-            : ItemSlot.Empty;
-        if (mouse.HasValue && !held.IsEmpty)
+        layout.Slots.DrawText(f.SpriteBatch, f.Skin, f.Fonts, _rooms.AsSpan(0, layout.Rooms));
+        layout.Bag.DrawText(f.SpriteBatch, f.Skin, f.Fonts, _bagCells, _bag);
+        if (f.Mouse is { } held && !_carried.Empty)
         {
-            DragGhost.DrawText(spriteBatch, fonts.NumericCaption, held.Quantity, mouse.Value);
+            DragGhost.DrawText(f.SpriteBatch, f.Fonts.NumericCaption, _carried.Amount, held);
         }
     }
 }
