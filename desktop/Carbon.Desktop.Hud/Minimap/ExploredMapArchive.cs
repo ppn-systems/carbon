@@ -36,17 +36,12 @@ public sealed class ExploredMapArchive
     private const float AutoSaveIntervalSeconds = 8f;
 
     private readonly HashSet<long> _dirtyChunks = new();
-    private readonly Lock _fileWriteGate = new();
+    private readonly ExploredMapWorker _worker = new();
     private readonly string? _directory;
-
-    // What one autosave writes, taken on the frame and read by the worker; reused, so only one autosave runs at a time.
-    private readonly ExploredMapSnapshot _autoSave = new();
 
     // The bound map. A journey hands it to the worker, which owns it from then on.
     private ExploredMapData _map = new();
 
-    // Every read and write of a map runs on the worker in the order asked, so a map read again holds what was written.
-    private Task _io = Task.CompletedTask;
     private Task<ExploredMapData>? _loading;
 
     private ulong _boundSeed;
@@ -58,7 +53,6 @@ public sealed class ExploredMapArchive
     private float _saveCooldown;
     private int _lastCaptureChunkX = int.MinValue;
     private int _lastCaptureChunkY = int.MinValue;
-    private Task? _pendingSaveTask;
 
     /// <summary>Initializes a new instance of the <see cref="ExploredMapArchive"/> class.</summary>
     /// <param name="storageDirectory">
@@ -112,10 +106,10 @@ public sealed class ExploredMapArchive
     public int Revision { get; private set; }
 
     /// <summary>Gets the lock the file is written under (tests hold it to change the map while a save is in flight).</summary>
-    internal Lock FileWriteGate => _fileWriteGate;
+    internal Lock FileWriteGate => _worker.Gate;
 
     /// <summary>Gets the last background save, if one was started.</summary>
-    internal Task? PendingSave => _pendingSaveTask;
+    internal Task? PendingSave => _worker.PendingSave;
 
     /// <summary>Gets the read of the bound map while it has not arrived.</summary>
     internal Task? PendingLoad => _loading;
@@ -154,39 +148,19 @@ public sealed class ExploredMapArchive
         _isBound = true;
         if (this.ResolveSavePath() is { } path)
         {
-            this.BeginLoad(path, worldSeed);
+            _loading = _worker.Read(path, worldSeed);
         }
 
         this.BindVersion++;
         this.Revision++;
     }
 
-    // Its own method so the closure is made only when a map is read: BindWorld runs twice a frame.
-    private void BeginLoad(string path, ulong worldSeed) =>
-        _loading = this.QueueAsync(() => ExploredMapData.Read(path, worldSeed));
-
     // Hands the bound map to the worker to be written and starts an empty one.
     private void LeaveMap()
     {
-        ExploredMapData left = _map;
-        Task<ExploredMapData>? unread = _loading;
         if (_isBound && _dirty && this.ResolveSavePath() is { } path)
         {
-            ulong seed = _boundSeed;
-            _ = this.QueueAsync(() =>
-            {
-                // Left before the saved map arrived: what was seen meanwhile goes on top of it.
-                ExploredMapData whole = left;
-                if (unread is not null)
-                {
-                    whole = unread.Result;
-                    whole.Absorb(left);
-                }
-
-                ExploredMapSnapshot snapshot = new();
-                snapshot.Take(whole, seed);
-                return snapshot.Write(path);
-            });
+            _worker.WriteLeft(_map, _loading, _boundSeed, path);
         }
 
         _map = new ExploredMapData();
@@ -210,7 +184,7 @@ public sealed class ExploredMapArchive
         this.Adopt(loading.GetAwaiter().GetResult());
     }
 
-    // Its own method for the same reason as BeginLoad: the closure is made only when a map has arrived.
+    // Its own method so the closure is made only when a map has arrived: BindWorld runs twice a frame.
     private void Adopt(ExploredMapData saved)
     {
         saved.Absorb(_map);
@@ -218,23 +192,6 @@ public sealed class ExploredMapArchive
         _loading = null;
         _ = _dirtyChunks.RemoveWhere(key => !saved.Chunks.ContainsKey(key));
         this.Revision++;
-    }
-
-    private Task<T> QueueAsync<T>(Func<T> job)
-    {
-        Task<T> next = _io.ContinueWith(
-            _ =>
-            {
-                lock (_fileWriteGate)
-                {
-                    return job();
-                }
-            },
-            CancellationToken.None,
-            TaskContinuationOptions.None,
-            TaskScheduler.Default);
-        _io = next;
-        return next;
     }
 
     /// <summary>Marks an explored chunk as needing re-capture (e.g. a structure was built or demolished).</summary>
@@ -643,7 +600,7 @@ public sealed class ExploredMapArchive
         if (force)
         {
             this.TakeLoadedMap(wait: true);
-            _io.GetAwaiter().GetResult();
+            _worker.Drain();
         }
 
         // Before the saved map arrives there is only a part of it, which must not replace the file.
@@ -660,20 +617,19 @@ public sealed class ExploredMapArchive
             return;
         }
 
-        if (!force && _pendingSaveTask is { IsCompleted: false })
+        if (!force && _worker.IsSaving)
         {
             return;
         }
 
-        _autoSave.Take(_map, _boundSeed);
+        _worker.Save(_map, _boundSeed, filePath);
         _dirty = false;
         _pinDirty = false;
         _saveCooldown = AutoSaveIntervalSeconds;
 
-        _pendingSaveTask = this.QueueAsync(() => _autoSave.Write(filePath));
         if (force)
         {
-            _pendingSaveTask.GetAwaiter().GetResult();
+            _worker.Drain();
         }
     }
 
