@@ -27,7 +27,6 @@ namespace Carbon.ScreenshotTool;
 internal static class VillagerSheet
 {
     private const float Zoom = 2f;
-    private const float LabelWidth = 118f;
     private const int Times = 6;
 
     // The two the actor catalog has no constant for.
@@ -122,36 +121,36 @@ internal static class VillagerSheet
         ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
     }
 
+    // Two blocks of five villagers side by side: a row is one villager through time.
     private static void RenderLoop(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string clip, string path)
     {
-        const float colWidth = 96f;
-        const float rowHeight = 71f;
+        const float blockWidth = 640f;
+        const float rowHeight = 142f;
+        const int perBlock = Drawn / 2;
+        const int walkPhases = 4;
         bool walking = clip == "walk";
+        int columns = walking ? walkPhases * 2 : Times;
+        float colWidth = blockWidth / columns;
         Clear(window);
         Begin(geom, ortho);
-        for (int row = 0; row < Drawn; row++)
+        for (int i = 0; i < Drawn; i++)
         {
-            for (int col = 0; col < Times * 2; col++)
+            for (int col = 0; col < columns; col++)
             {
-                // Two columns of five villagers each would hide the time line, so a row is one villager: six idle
-                // times, or six phases of the stroll from the front and from the side.
-                if (!walking && col >= Times)
-                {
-                    break;
-                }
-
-                float t = walking ? col % Times * (0.95f / Times) : s_villagers[row].Seconds[col];
-                Direction8 direction = walking && col >= Times ? Direction8.East : Direction8.South;
-                float x = LabelWidth + (col * colWidth) + (colWidth * 0.5f);
-                Draw(geom, art, s_villagers[row].Id, new Vector2(x, (row + 1) * rowHeight), direction, clip, t);
+                // The stroll shows its phases from the front, then from the side.
+                float t = walking ? col % walkPhases * (0.95f / walkPhases) : s_villagers[i].Seconds[col];
+                Direction8 direction = walking && col >= walkPhases ? Direction8.East : Direction8.South;
+                Vector2 foot = new((i / perBlock * blockWidth) + (col * colWidth) + (colWidth * 0.5f), (i % perBlock * rowHeight) + 124f);
+                Draw(geom, art, s_villagers[i].Id, foot, direction, clip, t);
             }
         }
 
         geom.End();
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        for (int row = 0; row < Drawn; row++)
+        for (int i = 0; i < Drawn; i++)
         {
-            sprites.DrawOutlinedString(font, s_villagers[row].Name, new Vector2(8f, ((row + 1) * rowHeight) - 30f), ColorRgba.White, ColorRgba.Black, 1, 0.75f);
+            Vector2 at = new((i / perBlock * blockWidth) + 8f, (i % perBlock * rowHeight) + 8f);
+            sprites.DrawOutlinedString(font, s_villagers[i].Name, at, ColorRgba.White, ColorRgba.Black, 1, 0.75f);
         }
 
         sprites.End();
