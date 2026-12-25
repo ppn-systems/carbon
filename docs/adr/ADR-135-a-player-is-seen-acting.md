@@ -19,8 +19,9 @@ Client chỉ biết một người chơi khác vung tay khi có `CombatHit`, nê
 - **D7 — Người chơi vung tay theo act, không theo `CombatHit`.** `CombatHit` chỉ còn làm pet vung. Quái theo các pha tấn công của nó.
 - **D8 — Act của chính mình bắt đầu ngay lúc bấm**, không chờ server. Yêu cầu bị client chặn trước khi gửi thì không có act.
 - **D9 — Hai đầu đổi cùng lúc.** Không có đường lùi cho client hay server cũ.
-- **D10 — Uống và ăn.** Đồ có tag `potion` là `Drink`; thức ăn, và đồ hồi máu khác, là `Eat`. Cuộn giấy, bản đồ, tù và, thính thuần thú và pháo hoa không phải act; client vẫn diễn cho chính người dùng như trước.
-- **D11 — Những chỗ không đi qua lệnh.** Nhặt đồ dưới đất là `Pluck`, được báo từ tick khi nhặt xong. Phát bắn không phải `Swing`: nó đã được thấy qua cast. Nhổ cây trồng (`FarmClear`) và đặt ô ruộng là `Till`.
+- **D10 — Uống và ăn.** Đồ có tag `potion` là `Drink`; thức ăn, và đồ hồi máu khác, là `Eat`. Cuộn giấy, bản đồ, tù và, thính thuần thú và pháo hoa không phải act; client vẫn diễn cho chính người dùng như trước. Một lần dùng hay đặt đồ được nhìn thấy thế nào là một luật ở `engine/` (`ItemActRules`), cả server và client cùng hỏi.
+- **D11 — Những chỗ không đi qua lệnh.** Nhặt đồ dưới đất là `Pluck`, được báo từ tick khi nhặt xong. Phát bắn không phải `Swing`: nó đã được thấy qua cast. Nhổ cây trồng (`FarmClear`) và đặt ô ruộng là `Till`. Mở rương bang hội là `Reach`, như rương thường.
+- **D12 — Âm thanh và đòn đánh.** Chỉ `Hammer` trên một ô mới có tiếng đặt công trình; sửa hay nâng cấp đồ đang cầm đã có tiếng riêng. Chỉ một cú vung mới được nhận là đã đánh trúng vật trên bản đồ; act không phải cú đánh.
 
 ## Alternatives considered
 
