@@ -47,14 +47,14 @@ internal sealed class GameplayHotkeyRouter
     {
         if (input.EscapePressed)
         {
-            if (_state.Chat.IsTyping)
+            if (_state.Chat.InputLine.IsTyping)
             {
                 // ADR-058: Esc cancels the chat line first.
-                _state.Chat.CancelTyping();
+                _state.Chat.InputLine.Cancel();
             }
-            else if (_state.Chat.IsMenuOpen)
+            else if (_state.Chat.Menu.IsOpen)
             {
-                _state.Chat.CloseMenu();
+                _state.Chat.Menu.Close();
             }
             else if (_state.Social.IsOpen)
             {

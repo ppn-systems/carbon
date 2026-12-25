@@ -421,7 +421,7 @@ public sealed class WeatherWorldTests
                 {
                     bool water = x >= this.HeroTileX + 3;
                     float elevation = water ? WaterDepth.ToElevation(0.02f) : 0.5f;
-                    this.World.Chunks.SetTileAtWorld(x, y, new MapTile(water ? BiomeKind.ShallowWater : BiomeKind.LushPlains, elevation, 0.5f, 0.5f, false, 0));
+                    this.World.Chunks.LayTile(x, y, new MapTile(water ? BiomeKind.ShallowWater : BiomeKind.LushPlains, elevation, 0.5f, 0.5f, false, 0));
                 }
             }
 

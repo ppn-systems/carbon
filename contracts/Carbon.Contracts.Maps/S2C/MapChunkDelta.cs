@@ -8,7 +8,7 @@ using Nalix.Codec.DataFrames;
 namespace Carbon.Contracts.Maps.S2C;
 
 /// <summary>
-/// One chunk's edits in a stream response to <see cref="C2S.MapChunkRequest"/>. Tile, prop, and structure
+/// One chunk's edits in a stream response to <see cref="C2S.MapChunkRequest"/>. Prop and structure
 /// changes are sent as parallel slices indexed by local tile index (<c>localY * 32 + localX</c>).
 /// A large delta may be split across several packets of the same chunk.
 /// </summary>
@@ -40,119 +40,99 @@ public sealed partial class MapChunkDelta : PacketBase<MapChunkDelta>, IPacketSt
     [SerializeOrder(4)]
     public uint Revision { get; set; }
 
-    /// <summary>Local indices of edited tiles.</summary>
-    [SerializeOrder(5)]
-    public ReadOnlyMemory<ushort> TileIndices { get; set; }
-
-    /// <summary>Biome per edited tile (<c>Carbon.Maps.Biomes.BiomeKind</c>).</summary>
-    [SerializeOrder(6)]
-    public ReadOnlyMemory<byte> TileBiomes { get; set; }
-
-    /// <summary>Height level per edited tile.</summary>
-    [SerializeOrder(7)]
-    public ReadOnlyMemory<byte> TileHeightLevels { get; set; }
-
-    /// <summary>Visual variant per edited tile.</summary>
-    [SerializeOrder(8)]
-    public ReadOnlyMemory<byte> TileVariants { get; set; }
-
-    /// <summary><see cref="MapTileTraits"/> per edited tile.</summary>
-    [SerializeOrder(9)]
-    public ReadOnlyMemory<byte> TileTraits { get; set; }
-
     /// <summary>Local indices of the tiles whose prop changed.</summary>
-    [SerializeOrder(10)]
+    [SerializeOrder(5)]
     public ReadOnlyMemory<ushort> PropIndices { get; set; }
 
     /// <summary>Remaining durability per changed prop.</summary>
-    [SerializeOrder(11)]
+    [SerializeOrder(6)]
     public ReadOnlyMemory<float> PropDurabilities { get; set; }
 
     /// <summary>Whether each changed prop is destroyed.</summary>
-    [SerializeOrder(12)]
+    [SerializeOrder(7)]
     public ReadOnlyMemory<bool> PropDestroyed { get; set; }
 
+    /// <summary>Tree growth stage per prop state, parallel to <see cref="PropIndices"/> (<c>Carbon.Maps.Props.TreeGrowthStage</c>, ADR-040).</summary>
+    [SerializeOrder(8)]
+    public ReadOnlyMemory<byte> PropGrowthStages { get; set; }
+
     /// <summary>Local indices of the tiles occupied by constructed structures.</summary>
-    [SerializeOrder(13)]
+    [SerializeOrder(9)]
     public ReadOnlyMemory<ushort> StructureIndices { get; set; }
 
     /// <summary>Structure type (<c>Carbon.Maps.Building.StructureKind</c>) per constructed structure.</summary>
-    [SerializeOrder(14)]
+    [SerializeOrder(10)]
     public ReadOnlyMemory<byte> StructureTypes { get; set; }
 
     /// <summary>Remaining durability per constructed structure.</summary>
-    [SerializeOrder(15)]
+    [SerializeOrder(11)]
     public ReadOnlyMemory<float> StructureDurabilities { get; set; }
 
     /// <summary>Door state (<c>Carbon.Maps.Building.DoorState</c>) per constructed structure.</summary>
-    [SerializeOrder(16)]
+    [SerializeOrder(12)]
     public ReadOnlyMemory<byte> StructureDoorStates { get; set; }
 
     /// <summary>Wall connectivity mask (<c>Carbon.Maps.Building.WallConnectivityMask</c>) per constructed structure.</summary>
-    [SerializeOrder(17)]
+    [SerializeOrder(13)]
     public ReadOnlyMemory<byte> StructureConnectivities { get; set; }
 
     /// <summary>Local anchor tile indices of construction sites (blueprints / frames).</summary>
-    [SerializeOrder(18)]
+    [SerializeOrder(14)]
     public ReadOnlyMemory<ushort> SiteIndices { get; set; }
 
     /// <summary>Structure type being built per site (<c>Carbon.Maps.Building.StructureKind</c>).</summary>
-    [SerializeOrder(19)]
+    [SerializeOrder(15)]
     public ReadOnlyMemory<byte> SiteTypes { get; set; }
 
     /// <summary>Placement rotation per site (<c>Carbon.Maps.Building.StructureRotation</c>).</summary>
-    [SerializeOrder(20)]
+    [SerializeOrder(16)]
     public ReadOnlyMemory<byte> SiteRotations { get; set; }
 
     /// <summary>Stage per site (<c>Carbon.Maps.Building.ConstructionStage</c>: 1 = Blueprint, 2 = Frame).</summary>
-    [SerializeOrder(21)]
+    [SerializeOrder(17)]
     public ReadOnlyMemory<byte> SiteStages { get; set; }
 
     /// <summary>Rotated footprint per site, packed as <c>width | (height &lt;&lt; 4)</c>.</summary>
-    [SerializeOrder(22)]
+    [SerializeOrder(18)]
     public ReadOnlyMemory<byte> SiteSizes { get; set; }
 
     /// <summary>Accumulated construction work points per site.</summary>
-    [SerializeOrder(23)]
+    [SerializeOrder(19)]
     public ReadOnlyMemory<float> SiteWorkDone { get; set; }
 
     /// <summary>Owning player id per site.</summary>
-    [SerializeOrder(24)]
+    [SerializeOrder(20)]
     public ReadOnlyMemory<ulong> SiteOwnerIds { get; set; }
 
     /// <summary>Local tile indices of completed-structure ownership records.</summary>
-    [SerializeOrder(25)]
+    [SerializeOrder(21)]
     public ReadOnlyMemory<ushort> RecordIndices { get; set; }
 
     /// <summary>Owning player id per record.</summary>
-    [SerializeOrder(26)]
+    [SerializeOrder(22)]
     public ReadOnlyMemory<ulong> RecordOwnerIds { get; set; }
 
     /// <summary>Offset from the structure anchor per record, packed as <c>dx | (dy &lt;&lt; 4)</c>.</summary>
-    [SerializeOrder(27)]
+    [SerializeOrder(23)]
     public ReadOnlyMemory<byte> RecordAnchorOffsets { get; set; }
 
     /// <summary>Placement rotation per record (<c>Carbon.Maps.Building.StructureRotation</c>).</summary>
-    [SerializeOrder(28)]
+    [SerializeOrder(24)]
     public ReadOnlyMemory<byte> RecordRotations { get; set; }
 
     /// <summary>Floor type covered by the structure per record (<c>Carbon.Maps.Building.StructureKind</c>, 0 = none).</summary>
-    [SerializeOrder(29)]
+    [SerializeOrder(25)]
     public ReadOnlyMemory<byte> RecordFloorsBeneath { get; set; }
 
-    /// <summary>Tree growth stage per prop state, parallel to <see cref="PropIndices"/> (<c>Carbon.Maps.Props.TreeGrowthStage</c>, ADR-040).</summary>
-    [SerializeOrder(30)]
-    public ReadOnlyMemory<byte> PropGrowthStages { get; set; }
-
     /// <summary>Local tile indices of trees players planted on tiles with no prop (ADR-040).</summary>
-    [SerializeOrder(31)]
+    [SerializeOrder(26)]
     public ReadOnlyMemory<ushort> PlantedIndices { get; set; }
 
     /// <summary>Tree type per planted tree (<c>Carbon.Maps.Props.MapPropKind</c>), parallel to <see cref="PlantedIndices"/>.</summary>
-    [SerializeOrder(32)]
+    [SerializeOrder(27)]
     public ReadOnlyMemory<byte> PlantedTypes { get; set; }
 
     /// <summary>Local tile indices explicitly marked as no-roof zones (ADR-046 D3).</summary>
-    [SerializeOrder(33)]
+    [SerializeOrder(28)]
     public ReadOnlyMemory<ushort> NoRoofIndices { get; set; }
 }

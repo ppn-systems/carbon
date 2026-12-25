@@ -1,6 +1,7 @@
 # ADR-001: Đồng bộ map bằng seed + chunk delta
 
 - **Status**: Accepted
+- **Amended by**: [ADR-133](ADR-133-a-chunk-keeps-no-ground.md) (a chunk delta holds no ground; D2 and D6)
 
 ## Context
 
