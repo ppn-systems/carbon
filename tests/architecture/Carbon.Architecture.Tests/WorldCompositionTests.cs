@@ -59,7 +59,6 @@ public sealed class WorldCompositionTests
         ["SocialService"] = 2,
         ["EntityHandlers"] = 3,
         ["IdentityHandlers"] = 3,
-        ["SettlementNpcSpawner"] = 3,
         ["ItemHandlers"] = 7,
         ["WorldDirectory"] = 9,
         ["WorldOutboundSink"] = 24,

@@ -26,7 +26,7 @@ internal sealed class WorldSaveService
 {
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
-    private readonly TradeService _trade;
+    private readonly TraderSalesLedger _sales;
     private readonly TreasureHuntLedger _treasureLedger;
     private readonly CharacterPersistenceService _persistence;
     private readonly WorldPersistenceFlusher _flusher;
@@ -46,7 +46,7 @@ internal sealed class WorldSaveService
     public WorldSaveService(
         Lock gate,
         PlayerRegistry players,
-        TradeService trade,
+        TraderSalesLedger traderSales,
         TreasureHuntLedger treasureLedger,
         CharacterPersistenceService persistence,
         WorldPersistenceFlusher flusher,
@@ -62,7 +62,7 @@ internal sealed class WorldSaveService
     {
         _gate = gate;
         _players = players;
-        _trade = trade;
+        _sales = traderSales;
         _treasureLedger = treasureLedger;
         _persistence = persistence;
         _flusher = flusher;
@@ -95,7 +95,7 @@ internal sealed class WorldSaveService
         // trader sale was drained before it.
         lock (_gate)
         {
-            sales = _trade.DrainDirtyLocked();
+            sales = _sales.TakeChangedLocked();
             hunts = _treasureLedger.CollectLocked();
             // A record left by a save that failed after its character moved on is older than the owed one.
             foreach (Guid id in _farming.OwedCharacters)
@@ -131,13 +131,13 @@ internal sealed class WorldSaveService
         {
             try
             {
-                await _trade.SaveAsync(sales, ct).ConfigureAwait(false);
+                await _sales.SaveAsync(sales, ct).ConfigureAwait(false);
             }
             catch
             {
                 lock (_gate)
                 {
-                    _trade.RequeueLocked(sales);
+                    _sales.PutBackLocked(sales);
                 }
 
                 throw;
