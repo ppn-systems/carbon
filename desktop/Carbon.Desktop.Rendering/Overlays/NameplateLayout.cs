@@ -173,10 +173,14 @@ internal sealed class NameplateLayout
 
         // A dead player lies on the ground, not in the saddle.
         float lift = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f)
-            ? MountRenderer.LiftOf(world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
+            ? SaddleLift(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : 0f;
         return new Vector2(remote.Position.X, footY - worldHeight - lift - 4f);
     }
+
+    // How far the saddle under a character raises their plate, 0 on foot.
+    private static float SaddleLift(IVectorArtLibrary? art, IWorldReadModel world, uint heldItemId, ActorVisualEffectMask effects, Vector2 position) =>
+        MountRiding.ArtUnder(art, world, heldItemId, effects, position) is { } mount ? RiderSeat.Lift(mount) : 0f;
 
     /// <summary>
     /// Hides passive monster HP bars and nameplates outside a tightened nocturnal radius unless lit by fire/magic or already engaged (ADR-068).
@@ -305,7 +309,7 @@ internal sealed class NameplateLayout
         ItemSlot held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
             ? world.GetInventorySlot(world.SelectedHotbarSlot)
             : ItemSlot.Empty;
-        float saddle = MountRenderer.LiftOf(world, held.ItemId, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, playerPos);
+        float saddle = SaddleLift(art, world, held.ItemId, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, playerPos);
         Vector2 crown = new(playerPos.X, playerPos.Y + 7f - height - saddle - 4f);
         Vector2 head = cameraRig.Camera.WorldToScreen(in crown);
         if (head.X < -90f || head.X > viewportWidth + 90f || head.Y < -70f || head.Y > viewportHeight + 70f)

@@ -26,7 +26,7 @@ using Carbon.Desktop.Rendering.World.Terrain;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws the local player: the figure, what it rides or wades in, and what surrounds it (SRP).</summary>
-internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust)
+internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountPresenter mounts)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -64,7 +64,6 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         BoatRenderer.Hull hull = footing.Hull;
         WadingRenderer.Wade wade = footing.Wade;
         ActorVisualEffectMask localVfx = WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects;
-        MountRenderer.Breed mount = footing.Mount;
         bool riding = footing.IsRiding;
         ActionState action = ActorClipResolver.ShownAction(world.CurrentAction, impact);
         Vector2 facing = action.IsActive
@@ -101,16 +100,18 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         {
             clip = isNorm ? clip : "idle"; // a sailor stands; the boat does the moving
         }
-        else if (riding)
-        {
-            clip = isNorm ? clip : "idle"; // a rider sits; the mount does the walking
-        }
 
         bool suppressWade = isFlying || footing.ClearOfWater;
-        float gait = riding ? animStates.Gait(LocalActorTrackKey, velocity, animTime) : 0f;
-        if (riding)
+        RiderMoment rider = new(LocalActorTrackKey, footing.Mount, footPos + jumpOffset, dir8, velocity, action.IsActive || world.AttackSwingTimer > 0f, localVfx, !downed && !isFlying && !hull.IsAboard);
+        MountScene mounted = mounts.Prepare(in rider, feel, batch.MinLineThickness > 0f, animTime);
+        if (!isNorm && mounted.RiderClip is { } riderClip)
         {
-            MountRenderer.DrawBehind(batch, footPos + jumpOffset, mount, facing, gait);
+            clip = riderClip; // a rider sits; the mount does the walking
+        }
+
+        if (mounted.Mount is not null)
+        {
+            mounts.DrawBehind(batch, in mounted);
         }
         else if (hull.IsAboard)
         {
@@ -149,6 +150,10 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 wade.IsWading,
                 suppressArmJump,
                 jumpDust);
+            if (riding)
+            {
+                jumpPose = default; // the saddle holds a rider still
+            }
         }
 
         float runLean = 0f;
@@ -207,7 +212,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             VectorRigRenderer.DrawEntityRig(
                 batch,
                 rig,
-                footPos + jumpOffset + new Vector2(0f, riding ? -MountRenderer.SaddleLift : hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink) + lean,
+                mounted.Mount is not null
+                    ? mounted.RiderFoot + lean
+                    : footPos + jumpOffset + new Vector2(0f, hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink) + lean,
                 dir8,
                 clip,
                 eval,
@@ -223,6 +230,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 overlays: (localVfx & ActorVisualEffectMask.WarHaste) != 0 ? RigOverlay.Rage | WorldActorRenderer.StillOverlay(feel) : RigOverlay.None,
                 overlayTime: animTime,
                 jumpPose: jumpPose,
+                tilt: mounted.RiderTilt,
                 layers: ActorMotion.WithHit(animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with
                 {
                     RunLean = runLean,
@@ -262,7 +270,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         }
 
         BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
-        MountRenderer.DrawFront(batch, footPos + jumpOffset, mount, facing, gait);
+        mounts.DrawFront(batch, in mounted);
     }
 
     // Prompt #19: the local player's worn armour shows its forge sheen and enchant aura on the rig.

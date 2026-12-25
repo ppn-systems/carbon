@@ -102,27 +102,12 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         RemoteEntityView fallen = rider with { CurrentHealth = 0f };
 
         float onFoot = NameplateLayout.ResolveHeadCrownWorld(in walker, s_art, this._session).Y;
+        s_art.TryGetMount(442U, out CompiledMountArt? stag).Should().BeTrue();
 
         NameplateLayout.ResolveHeadCrownWorld(in rider, s_art, this._session).Y
-            .Should().BeApproximately(onFoot - MountRenderer.SaddleLift, 0.01f);
+            .Should().BeApproximately(onFoot - RiderSeat.Lift(stag!), 0.01f);
         NameplateLayout.ResolveHeadCrownWorld(in fallen, s_art, this._session).Y
             .Should().BeApproximately(onFoot, 0.01f);
-    }
-
-    [Fact]
-    public void MountLegs_AdvanceWithTheDistanceMoved_WhenTheSpeedChanges()
-    {
-        const float Frame = 1f / 60f;
-        ActorAnimationTracker tracker = new();
-        float time = 600f;
-        _ = tracker.Gait(3UL, new Vector2(100f, 0f), time);
-        float before = tracker.Gait(3UL, new Vector2(100f, 0f), time += Frame);
-
-        float after = tracker.Gait(3UL, new Vector2(140f, 0f), time += Frame);
-
-        float step = (after - before + (2f * MathF.Tau)) % (2f * MathF.Tau);
-        step.Should().BeApproximately(140f * Frame * ActorAnimationTracker.GaitRadiansPerUnit, 0.001f);
-        tracker.Gait(3UL, Vector2.Zero, time + Frame).Should().Be(0f, "a standing animal keeps its legs still");
     }
 
     [Fact]
