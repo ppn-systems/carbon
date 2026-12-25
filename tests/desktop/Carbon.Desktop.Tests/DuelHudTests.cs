@@ -1,0 +1,125 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Duels;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Testing;
+using FluentAssertions;
+using Carbon.Graphics.OpenGL.Abstractions;
+using NSubstitute;
+using Silk.NET.OpenGL;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A steady HUD frame with the duel's banner and three invitation cards costs no bytes.</summary>
+[Collection("GameText")]
+public sealed class DuelHudTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+    private const float Step = 1f / 60f;
+
+    private readonly ILocalizer _previous = GameText.Current;
+
+    public void Dispose() => GameText.Current = _previous;
+
+    [Fact]
+    public void Update_AHiddenHud_StillStampsTheFrameTheGroundCountsBy()
+    {
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>());
+        hud.State.IsVisible = false;
+        hud.State.FrameTime = default;
+
+        hud.Update(new StillWorld(), Width, Height, Step);
+
+        hud.State.FrameTime.Should().NotBe(default);
+    }
+
+    [Fact]
+    public void Update_ADuelBannerOnScreen_MakesAnAchievementWait()
+    {
+        GameText.Current = EnglishText.Create();
+        StillWorld world = new();
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        hud.State.Duel = new DuelView(DuelPhase.Fighting, true, 7UL, "Ann", Vector2.Zero, 384f, default, later, null);
+        hud.Update(world, Width, Height, Step);
+        hud.PreviewAchievement("first_duel");
+        hud.Update(world, Width, Height, Step);
+
+        hud.TopStack.Duel.Should().BeGreaterThan(0f);
+        hud.AchievementBannerBottom(world).Should().Be(0f, "the banner and its ending have the top of the screen");
+
+        hud.State.Duel = null;
+        for (int frame = 0; frame < 30; frame++)
+        {
+            hud.Update(world, Width, Height, Step);
+        }
+
+        hud.State.DuelBoard.IsShown.Should().BeFalse();
+        hud.AchievementBannerBottom(world).Should().BeGreaterThan(0f);
+    }
+
+    [Fact]
+    public void UpdateAndRender_BannerAndThreeCards_AllocateNothing()
+    {
+        GameText.Current = EnglishText.Create();
+        StillWorld world = new();
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using SpriteBatch sprites = new(device);
+        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault(), uiSettings: new UiSettings());
+        // The renderer stamps its frames with the real clock, so what must not run out ends far ahead of any run.
+        DateTimeOffset now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        hud.State.Duel = new DuelView(DuelPhase.Fighting, true, 7UL, "Ann", Vector2.Zero, 384f, now, later, null);
+        hud.State.TradeInvites =
+        [
+            new PlayerTradeInviteView(1UL, "Bo", now, later),
+            new PlayerTradeInviteView(2UL, "A_name_far_too_long_for_one_card_to_hold", now, later),
+            new PlayerTradeInviteView(3UL, "Cy", now, later),
+        ];
+
+        void Frame()
+        {
+            hud.Update(world, Width, Height, Step);
+            hud.Render(world, sprites, Width, Height, Step);
+        }
+
+        for (int frame = 0; frame < 240; frame++)
+        {
+            Frame();
+        }
+
+        hud.State.Invitations.Count.Should().Be(InvitationStack.Capacity);
+        hud.State.DuelBoard.IsShown.Should().BeTrue();
+
+        // The clock writes a new text when its second turns, so the quietest of three runs is what every frame costs.
+        AllocationResult? quietest = null;
+        for (int run = 0; run < 3; run++)
+        {
+            AllocationWindow window = AllocationProbe.Start();
+            for (int frame = 0; frame < 30; frame++)
+            {
+                Frame();
+            }
+
+            quietest = AllocationProbe.Quieter(quietest, window.Stop(30));
+        }
+
+        quietest!.Value.Bytes.Should().Be(0L, quietest.Value.ToString());
+    }
+}
