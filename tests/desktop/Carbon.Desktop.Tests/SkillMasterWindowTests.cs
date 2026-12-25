@@ -82,7 +82,8 @@ public sealed class SkillMasterWindowTests
     public void Window_CancelsATraining_OnlyAfterTheQuestionIsAnswered()
     {
         HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
         IGameplayController controller = Substitute.For<IGameplayController>();
         ManualClock clock = new();
         hud.SkillMasterWindow.Time = clock;
@@ -105,7 +106,8 @@ public sealed class SkillMasterWindowTests
     public void Escape_OnTheQuestion_ClosesItAndKeepsTheWindow()
     {
         HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
         IGameplayController controller = Substitute.For<IGameplayController>();
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
         RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);

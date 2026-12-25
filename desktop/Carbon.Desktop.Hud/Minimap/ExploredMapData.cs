@@ -45,6 +45,54 @@ internal sealed class ExploredMapData
     /// <summary>Gets or sets whether the player chose what to navigate to since this map was started.</summary>
     public bool NavigationChosen { get; set; }
 
+    /// <summary>Leads to pin <paramref name="id"/>, or to no pin when <c>0</c>, as the player chose.</summary>
+    public void GuideToPin(long id)
+    {
+        this.ActivePinId = id;
+        if (id != 0)
+        {
+            this.TrackDeath = false;
+        }
+
+        this.NavigationChosen = true;
+    }
+
+    /// <summary>Stops leading to pin <paramref name="id"/>, which is gone.</summary>
+    public void ForgetPin(long id)
+    {
+        if (this.ActivePinId == id)
+        {
+            this.ActivePinId = 0;
+        }
+    }
+
+    /// <summary>Leads to the mark of the last death, or stops, as the player chose.</summary>
+    public void GuideToDeath(bool enabled)
+    {
+        this.TrackDeath = enabled;
+        if (enabled)
+        {
+            this.ActivePinId = 0;
+        }
+
+        this.NavigationChosen = true;
+    }
+
+    /// <summary>Leads nowhere, as the player chose.</summary>
+    public void StopGuiding()
+    {
+        this.ActivePinId = 0;
+        this.TrackDeath = false;
+        this.NavigationChosen = true;
+    }
+
+    /// <summary>Takes the mark of the last death off the map.</summary>
+    public void ForgetDeath()
+    {
+        this.LastDeathTile = null;
+        this.TrackDeath = false;
+    }
+
     public void AddPoi(int tileX, int tileY, MapLandmarkKind kind)
     {
         if (_poiKeys.Add(Chunk2D.PackKey(tileX, tileY)))
@@ -67,7 +115,7 @@ internal sealed class ExploredMapData
         }
 
         long active = 0;
-        for (int i = 0; i < newer.Pins.Count && this.Pins.Count < ExploredMapArchive.MaxPins; i++)
+        for (int i = 0; i < newer.Pins.Count && this.Pins.Count < MapPinEntry.MaxPerMap; i++)
         {
             // The newer pins were numbered without knowing the saved ones.
             MapPinEntry pin = newer.Pins[i];
@@ -135,21 +183,21 @@ internal sealed class ExploredMapData
             int tx = br.ReadInt32();
             int ty = br.ReadInt32();
             MapLandmarkKind type = (MapLandmarkKind)br.ReadByte();
-            if (ExploredMapArchive.IsPersistentLandmark(type))
+            if (type.IsLasting())
             {
                 this.AddPoi(tx, ty, type);
             }
         }
 
-        int pinCount = Math.Clamp(br.ReadInt32(), 0, ExploredMapArchive.MaxPins);
+        int pinCount = Math.Clamp(br.ReadInt32(), 0, MapPinEntry.MaxPerMap);
         for (int i = 0; i < pinCount; i++)
         {
             long id = br.ReadInt64();
             float tx = br.ReadSingle();
             float ty = br.ReadSingle();
             MapPinIconKind icon = (MapPinIconKind)Math.Clamp(br.ReadByte(), (byte)0, (byte)MapPinIconKind.Star);
-            string name = ExploredMapArchive.SanitizePinName(br.ReadString());
-            this.Pins.Add(new MapPinEntry(id, tx, ty, icon, string.IsNullOrEmpty(name) ? ExploredMapArchive.DefaultPinLabel(icon, i + 1) : name));
+            string name = MapPinEntry.CleanName(br.ReadString());
+            this.Pins.Add(new MapPinEntry(id, tx, ty, icon, string.IsNullOrEmpty(name) ? MapPinEntry.DefaultName(icon, i + 1) : name));
             if (id >= this.NextPinId)
             {
                 this.NextPinId = id + 1;

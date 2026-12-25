@@ -28,7 +28,7 @@ internal sealed class ExploredMapSnapshot
     public void Take(ExploredMapData map, ulong seed)
     {
         // The most the header can take: the fixed fields, 9 bytes a landmark and, a pin, its fields and name.
-        int headerBound = 64 + (map.PoisReadOnly.Count * 9) + (ExploredMapArchive.MaxPins * (32 + Encoding.UTF8.GetMaxByteCount(24)));
+        int headerBound = 64 + (map.PoisReadOnly.Count * 9) + (MapPinEntry.MaxPerMap * (32 + Encoding.UTF8.GetMaxByteCount(MapPinEntry.MaxNameLength)));
         if (_header.Length < headerBound)
         {
             _header = new byte[headerBound];
