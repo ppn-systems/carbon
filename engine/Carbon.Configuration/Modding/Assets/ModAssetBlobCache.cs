@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Threading;
+using Carbon.Configuration.Files;
 using Carbon.Contracts.Config;
 
 namespace Carbon.Configuration.Modding.Assets;
@@ -68,54 +68,10 @@ public sealed class ModAssetBlobCache
             return false;
         }
 
-        _ = Directory.CreateDirectory(_blobsDirectory);
-        string dest = this.BlobPath(expectedHash);
-        string temp = $"{dest}.{Guid.NewGuid():N}.tmp";
-        bool moved = false;
-        try
-        {
-            using (FileStream stream = new(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(bytes);
-            }
-
-            const int maxAttempts = 16;
-            for (int attempt = 0; attempt < maxAttempts; attempt++)
-            {
-                try
-                {
-                    File.Move(temp, dest, overwrite: true);
-                    moved = true;
-                    break;
-                }
-                catch (Exception ex) when ((ex is UnauthorizedAccessException or IOException) && attempt < maxAttempts - 1)
-                {
-                    if (attempt < 4)
-                    {
-                        _ = Thread.Yield();
-                    }
-                    else
-                    {
-                        Thread.Sleep(Math.Min(attempt, 10));
-                    }
-                }
-            }
-
-            return moved;
-        }
-        finally
-        {
-            if (!moved && File.Exists(temp))
-            {
-                try
-                {
-                    File.Delete(temp);
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                }
-            }
-        }
+        using FileReplacement replacement = FileReplacement.Open(this.BlobPath(expectedHash));
+        replacement.Stream.Write(bytes);
+        replacement.Commit();
+        return true;
     }
 
     /// <summary>
