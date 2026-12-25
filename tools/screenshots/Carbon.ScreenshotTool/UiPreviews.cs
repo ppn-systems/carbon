@@ -18,6 +18,7 @@ internal static class UiPreviews
         "chat-quiet", "chat-whisper", "death", "inventory", "jump", "level-up", "offers", "offline", "party-confirm", "reconnecting",
         "signed-out", "social", "social-answer", "social-guild", "social-none", "toasts", "war-card", "war-offer",
         SampleStatePreview.LootRow, SampleStatePreview.VitalsLow, SampleStatePreview.SkillsCooldown, SampleStatePreview.SkillCast,
+        HudSayingPreview.LongToasts, HudSayingPreview.BountyDone, HudSayingPreview.PinnedColumn, HudSayingPreview.ChatLimit,
     }.ToFrozenSet(StringComparer.Ordinal);
 
     // Values with an argument after the colon (a slot, an icon index, a title id).

@@ -34,6 +34,7 @@ namespace Carbon.ScreenshotTool;
 /// </summary>
 internal sealed class ScreenshotAids(DesktopOptions options)
 {
+    private readonly HudSayingPreview _sayings = new();
     private bool _titleSent;
     private bool _stackedPreviewed;
     private bool _openedPanel;
@@ -431,6 +432,11 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
 
         if (hud is not null && options.UiPreview is { } socialRepairPreview && this.ApplySocialRepairPreview(hud, session, socialRepairPreview))
+        {
+            return null;
+        }
+
+        if (hud is not null && options.UiPreview is { } saying && _sayings.Apply(hud, session, saying))
         {
             return null;
         }
