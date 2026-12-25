@@ -63,6 +63,7 @@ public sealed class WorldDirectoryEntryFaultTests
     private static WorldDirectory Create(IBountyStore bounties) =>
         new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
         {
+            RiftStore = new InMemoryRiftStore(),
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
             GeneratorKind = template.GeneratorKind,

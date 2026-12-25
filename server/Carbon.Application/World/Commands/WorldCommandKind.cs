@@ -235,4 +235,13 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Name the waystone on the tile the payload carries (ADR-126).</summary>
     WaystoneRename = 129,
+
+    /// <summary>Accept a bounty contract (ADR-077) at the board on <c>TileX</c>/<c>TileY</c>: Arg0 the slot, Arg2 the day.</summary>
+    BountyAccept = 130,
+
+    /// <summary>Give a bounty contract up: Arg0 the slot, Arg2 the day.</summary>
+    BountyAbandon = 131,
+
+    /// <summary>Claim a bounty contract at the board on <c>TileX</c>/<c>TileY</c>: Arg0 the slot, Arg2 the day.</summary>
+    BountyClaim = 132,
 }
