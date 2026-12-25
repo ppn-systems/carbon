@@ -80,11 +80,10 @@ public sealed class TradingRecordingTests
     {
         WorldTemplateCatalog.LoadEmbedded().TryGet("skyhaven", out WorldTemplate? template).Should().BeTrue();
         RecordingOutboundSink sink = new();
-        ulong tick = 0UL;
         AuthoritativeWorld world = TestWorld.Create(sink, _ => TestWorld.Dependencies(template!, sink) with
         {
             Economy = s_economy,
-            Time = new TickClock(DateTimeOffset.FromUnixTimeSeconds(Start), 1, () => tick, ulong.MaxValue),
+            Time = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(Start)),
             Entropy = TestGameplayEntropy.Create(Secret),
         });
         world.TryEnterWorld(1UL, Character(world.DefaultSpawnWorldPosition, 0L, [], "skyhaven")).Status.Should().Be(OpStatus.Ok);
@@ -348,18 +347,17 @@ public sealed class TradingRecordingTests
 
     private sealed class Recorder
     {
-        private readonly long _start;
-        private ulong _seconds;
+        private readonly ManualClock _clock;
 
         public Recorder(ulong worldSeed, long start = Start)
         {
-            _start = start;
+            _clock = new ManualClock(DateTimeOffset.FromUnixTimeSeconds(start));
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 WorldSeed = worldSeed,
                 Economy = s_economy,
                 TraderStock = new InMemoryTraderStockStore(),
-                Time = new TickClock(DateTimeOffset.FromUnixTimeSeconds(start), 1, () => _seconds, ulong.MaxValue),
+                Time = _clock,
                 Entropy = TestGameplayEntropy.Create(Secret),
             });
         }
@@ -368,7 +366,7 @@ public sealed class TradingRecordingTests
 
         public AuthoritativeWorld World { get; }
 
-        public void Jump(long unixSeconds) => _seconds = (ulong)(unixSeconds - _start);
+        public void Jump(long unixSeconds) => _clock.Now = DateTimeOffset.FromUnixTimeSeconds(unixSeconds);
 
         public PlayerState Enter(ulong connection, int tileX, int tileY) => this.Enter(connection, Tile(tileX, tileY), 0L, []);
 
