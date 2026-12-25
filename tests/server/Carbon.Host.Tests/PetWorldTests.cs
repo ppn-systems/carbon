@@ -270,7 +270,7 @@ public sealed class PetWorldTests
     {
         PetWorldFixture f = new(tameChance: "1");
         f.EnterOther();
-        f.World.Parties = new Pair(f.Hero.Session.CharacterId, f.Player(Other).Session.CharacterId);
+        f.World.Shared.Parties.Set(new Pair(f.Hero.Session.CharacterId, f.Player(Other).Session.CharacterId));
         Entity slime = f.SpawnMonster("wild_slime", health: 0.2f, foughtByHero: false);
         f.Damage(Conn, slime, 10f);
         f.Damage(Other, slime, 30f);
@@ -285,7 +285,7 @@ public sealed class PetWorldTests
     {
         PetWorldFixture f = new();
         AchievementProbe probe = new();
-        f.World.Achievements = probe.Ledger;
+        f.World.Shared.Achievements.Set(probe.Ledger);
         _ = f.GivePet();
         int quest = 0;
         while (QuestCatalog.Embedded[quest].Kind != QuestGoalKind.Kill || QuestCatalog.Embedded[quest].Count < 2)

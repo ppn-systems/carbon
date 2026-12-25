@@ -71,9 +71,9 @@ public sealed partial class WorldMessageStreamTests
                 Entropy = TestGameplayEntropy.Create(909UL),
                 Time = _clock,
             });
-            world.Achievements = achievements.Ledger;
-            world.Parties = parties.Roster;
-            world.Notices = notices;
+            world.Shared.Achievements.Set(achievements.Ledger);
+            world.Shared.Parties.Set(parties.Roster);
+            world.Shared.Notices.Set(notices);
 
             void Step(int ticks)
             {

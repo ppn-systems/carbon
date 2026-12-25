@@ -12,11 +12,16 @@ namespace Carbon.Application.World.Deeds;
 internal sealed class AchievementRecorder : ICreativeMarks
 {
     private readonly bool _isRiftWorld;
+    private readonly Late<AchievementLedger> _ledger;
 
-    public AchievementRecorder(bool isRiftWorld) => _isRiftWorld = isRiftWorld;
+    public AchievementRecorder(bool isRiftWorld, Late<AchievementLedger> ledger)
+    {
+        _isRiftWorld = isRiftWorld;
+        _ledger = ledger;
+    }
 
     /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
-    public AchievementLedger? Ledger { get; set; }
+    public AchievementLedger? Ledger => _ledger.OrNull;
 
     public void SetCreative(Guid characterId, bool creative) => this.Ledger?.SetCreative(characterId, creative);
 

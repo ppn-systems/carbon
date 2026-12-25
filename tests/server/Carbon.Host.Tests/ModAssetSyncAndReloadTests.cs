@@ -65,8 +65,8 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
         AuthoritativeWorld world = harness.World;
         ulong connId = harness.Connections[0];
         ChatParts chat = new(new ChatRules(), world.OutboundSink, null, () => world.CurrentTick);
-        world.Notices = chat.Notices;
-        world.BlockList = chat.BlockLists;
+        world.Shared.Notices.Set(chat.Notices);
+        world.Shared.BlockList.Set(chat.BlockLists);
 
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);

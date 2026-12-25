@@ -49,7 +49,7 @@ public sealed class PlayerTradeWorldTests
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         AchievementProbe achievements = new();
-        f.World.Achievements = achievements.Ledger;
+        f.World.Shared.Achievements.Set(achievements.Ledger);
         ItemSlot sword = new(f.Sword, 1, InstanceId: 0, Durability: 37.5f, UpgradeLevel: 7, Enchantments: new ItemEnchantments(0x0302_0105UL, 2), Sockets: new ItemSockets(0x0401));
         await f.EnterAsync(ConnA, "Alice", 500, (0, sword)).ConfigureAwait(true);
         await f.EnterAsync(ConnB, "Bob", 100, (0, new ItemSlot(f.Log, 40))).ConfigureAwait(true);
@@ -152,8 +152,8 @@ public sealed class PlayerTradeWorldTests
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         RecordingNotices notices = new() { World = f.World };
         _ = notices.Blocked.Add((blocker, blocked));
-        f.World.Notices = notices;
-        f.World.BlockList = notices;
+        f.World.Shared.Notices.Set(notices);
+        f.World.Shared.BlockList.Set(notices);
         await f.EnterAsync(ConnA, "Alice", 0).ConfigureAwait(true);
         await f.EnterAsync(ConnB, "Bob", 0).ConfigureAwait(true);
 
@@ -169,7 +169,7 @@ public sealed class PlayerTradeWorldTests
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         RecordingNotices notices = new() { World = f.World };
-        f.World.Notices = notices;
+        f.World.Shared.Notices.Set(notices);
         await f.EnterAsync(ConnA, "Alice", 0).ConfigureAwait(true);
         await f.EnterAsync(ConnB, "Bob", 0).ConfigureAwait(true);
 

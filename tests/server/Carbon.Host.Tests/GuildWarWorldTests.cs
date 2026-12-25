@@ -280,7 +280,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
     {
         using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         AchievementProbe achievements = new();
-        f.Field.Achievements = achievements.Ledger;
+        f.Field.Shared.Achievements.Set(achievements.Ledger);
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         await f.StartWarAsync(a, b).ConfigureAwait(true);
@@ -390,7 +390,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
     {
         using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         PartyFixture.FakeNotices notices = new();
-        f.Directory.Notices = notices;
+        f.Directory.Shared.Notices.Set(notices);
         ulong[] a = await f.GuildAsync("AAA", 1).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 1).ConfigureAwait(true);
         ulong[] c = await f.GuildAsync("CCC", 1).ConfigureAwait(true);
@@ -530,7 +530,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
     {
         using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         AchievementProbe achievements = new();
-        f.Field.Achievements = achievements.Ledger;
+        f.Field.Shared.Achievements.Set(achievements.Ledger);
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         await f.StartWarAsync(a, b).ConfigureAwait(true);

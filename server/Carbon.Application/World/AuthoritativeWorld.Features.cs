@@ -15,7 +15,6 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
-using Carbon.Application.Achievements;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Arenas;
@@ -54,7 +53,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Maps;
-using Carbon.Contracts.Social;
 using Carbon.Economy.Config;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Placement;
@@ -189,7 +187,7 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly WorldChatService _chat;
 
-    private readonly PartyShare _partyShare = new();
+    private readonly PartyShare _partyShare;
 
     private readonly PartyRewards _partyRewards;
 
@@ -795,9 +793,9 @@ public sealed partial class AuthoritativeWorld :
 
     internal GuildWarService? War => _warfield.War;
 
-    /// <inheritdoc cref="WarfieldService.AttachGuildWarAsync"/>
-    internal Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover) =>
-        _warfield.AttachGuildWarAsync(roster, store, recruits, mover);
+    /// <inheritdoc cref="WarfieldService.OpenGuildWarsAsync"/>
+    internal Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover) =>
+        _warfield.OpenGuildWarsAsync(roster, store, recruits, mover);
 
     /// <inheritdoc cref="WarfieldService.ExpectWarFighter"/>
     internal void ExpectWarFighter(CharacterRecord home, uint matchId) => _warfield.ExpectWarFighter(home, matchId);
@@ -810,18 +808,6 @@ public sealed partial class AuthoritativeWorld :
     internal bool IsFreeForWar(ulong connectionId) => _warReadiness.IsFreeForWar(connectionId);
 
     // World boss.
-
-    internal BossClaimBoard BossClaims
-    {
-        get => _worldBoss.BossClaims;
-        set => _worldBoss.BossClaims = value;
-    }
-
-    /// <summary>Sends a line to every player of every world; without it only this world hears.</summary>
-    internal Action<SystemNoticeKind, string[]>? WorldBossNotices
-    {
-        set => _worldBoss.Broadcast = value;
-    }
 
     /// <summary>Test seam: a blow on the boss through the same hooks a real hit calls.</summary>
     internal void LandBlowOnWorldBoss(ulong connectionId, float damage)
@@ -971,22 +957,6 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    /// <summary>Gets or sets the post that carries what a rift could not put in a bag (ADR-120).</summary>
-    public Rift.ISystemMail? SystemMail
-    {
-        get => _rift.Mail;
-        set => _rift.Mail = value;
-    }
-
-    // Achievements.
-
-    /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
-    public AchievementLedger? Achievements
-    {
-        get => _achievementRecorder.Ledger;
-        set => _achievementRecorder.Ledger = value;
-    }
-
     // Quests.
 
     /// <inheritdoc/>
@@ -1074,14 +1044,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold) => _chat.TryChargeGoldAsync(connectionId, gold);
-
-    // Parties.
-
-    internal IPartyRoster? Parties
-    {
-        get => _partyShare.Roster;
-        set => _partyShare.Roster = value;
-    }
 
     /// <inheritdoc cref="PartyRewards.TryReadPartyVitals"/>
     internal bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) => _partyRewards.TryReadPartyVitals(connectionId, out vitals);

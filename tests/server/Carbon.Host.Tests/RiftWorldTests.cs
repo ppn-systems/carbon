@@ -549,7 +549,7 @@ public sealed class RiftWorldTests
     {
         using RiftWorldFixture f = new();
         AchievementProbe probe = new();
-        f.Directory.Achievements = probe.Ledger;
+        f.Directory.Shared.Achievements.Set(probe.Ledger);
         Hero[] party = f.Party("An", "Binh");
         await f.StartAsync(party);
         PlayerState state = f.State(party[0]);
