@@ -36,3 +36,4 @@ Client chỉ biết một người chơi khác vung tay khi có `CombatHit`, nê
 - Phát bắn vẫn được thấy qua `SkillCastBroadcast`; skill không đổi.
 - Thêm một `WorldCommandKind` thì phải nói trong bảng nó là act nào, hoặc không là act nào.
 - Hình và âm riêng cho từng act là việc của phần 2 prompt 223; trước đó các act mượn clip gần nhất.
+- Chi phí đo bằng `Carbon.LoadBots`, 50 bot trong 300 s trên 4 CPU, mỗi bên một lượt, `master` `ffc0319e` so với nhánh này đã gộp nó: gửi mỗi client 36,10 → 37,55 KiB/s (+4 %), tick p99 8,37 → 8,87 ms, không tick nào quá hạn ở cả hai.
