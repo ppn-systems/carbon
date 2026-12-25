@@ -14,12 +14,10 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Props;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Input;
@@ -40,6 +38,10 @@ internal sealed class WorldInteractionInput
     private readonly IWindowOpener _windows;
     private readonly List<(int X, int Y)> _dragTiles = new(32);
     private readonly PressOwner _press = new();
+    private readonly PressList _right;
+    private readonly PressList _middle;
+    private readonly DemolishPress _demolish;
+    private readonly HammerPress _hammer;
     private bool _hadTheFrame;
     private Vector2 _lastMoveDirection = Vector2.UnitX;
 
@@ -58,6 +60,10 @@ internal sealed class WorldInteractionInput
         _interaction = interaction ?? throw new ArgumentNullException(nameof(interaction));
         _trade = trade ?? throw new ArgumentNullException(nameof(trade));
         _windows = windows ?? throw new ArgumentNullException(nameof(windows));
+        _demolish = new DemolishPress(_session);
+        _hammer = new HammerPress(_session, _hud.State.BuildPalette);
+        _right = PressOrder.Right(_session, _hud, _demolish);
+        _middle = PressOrder.Middle(_session, _hud);
     }
 
     /// <summary>Remembers the last walking direction, which the space strike aims along.</summary>
@@ -245,9 +251,8 @@ internal sealed class WorldInteractionInput
 
                 if (!openedForgeNpc && !targetedPlayer)
                 {
-                    if (IsHoldingBuildHammer(_session) && !palette.IsOpen)
+                    if (_hammer.TryHandle(new WorldPress(input, mouseWorld, aimTileX, aimTileY, width, height, hudShown)))
                     {
-                        palette.IsOpen = true;
                     }
                     else if (_session.TryGetHeldKit(out StructureKind heldStructure) &&
                         (!_session.IsLocalPlayerCreative || this.RotationFor(palette, heldStructure) != StructureRotation.North))
@@ -278,11 +283,6 @@ internal sealed class WorldInteractionInput
                     this.Strike(mouseWorld);
                 }
             }
-        }
-        else if (input.RightClickPressed && !input.RightButtonBound && hudShown &&
-                 _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out byte quickSlot))
-        {
-            _ = _session.TryQuickMoveInventorySlot(quickSlot);
         }
 
         // An attack bound away from the left button strikes on its own press; the click above is then only a click.
@@ -318,39 +318,24 @@ internal sealed class WorldInteractionInput
             _ = _interaction.TryToggleNearestDoor();
         }
 
-        // The right button demolishes on its own unless an action is bound to it.
-        bool rightClick = input.RightClickPressed && !input.RightButtonBound;
-        if (input.DemolishStructurePressed ||
-            (rightClick &&
-             !(hudShown && _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _))))
+        // The right button works on its own unless an action is bound to it.
+        WorldPress press = new(input, mouseWorld, aimTileX, aimTileY, width, height, hudShown);
+        bool rightPress = input.RightClickPressed && !input.RightButtonBound;
+        if (rightPress)
         {
-            if (palette.HasActiveTool && rightClick)
-            {
-                palette.ClearTool();
-            }
-            else if (rightClick && IsHoldingBuildHammer(_session) && !palette.IsOpen)
-            {
-                palette.IsOpen = true;
-            }
-            else
-            {
-                _ = _session.TryDemolishStructure(mouseWorld, out _);
-            }
+            _ = _right.Offer(in press);
         }
 
-        if ((input.MiddleClickPressed || input.PingPressed) && hudShown &&
-            _hud.MinimapPanel.TryGetMinimapTile(input.MouseScreenPosition, width, out int pingX, out int pingY))
+        // The demolish key pulls down on its own; a right press in the world with it does that once, above.
+        if (input.DemolishStructurePressed &&
+            (!rightPress || (hudShown && _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _))))
         {
-            _ = _session.Parties.TryPing(pingX, pingY, input.PingKind);
+            _ = _demolish.TryHandle(in press);
         }
-        else if (input.PingPressed)
+
+        if (input.MiddleClickPressed || input.PingPressed)
         {
-            // A ping bound to a mouse button needs no click.
-            _ = _session.Parties.TryPing(aimTileX, aimTileY, input.PingKind);
-        }
-        else if (input.MiddleClickPressed && _session.IsLocalPlayerCreative)
-        {
-            this.TryPickCreativeBlock(mouseWorld, palette);
+            _ = _middle.Offer(in press);
         }
     }
 
@@ -373,68 +358,6 @@ internal sealed class WorldInteractionInput
 
         _ = _session.TryTriggerPrimaryAction(aimWorld, out _);
     }
-
-    private void TryPickCreativeBlock(Vector2 mouseWorld, BuildPaletteState palette)
-    {
-        float tileSize = MathF.Max(1f, _session.ChunkWorld.TileSize);
-        int aimTileX = (int)MathF.Floor(mouseWorld.X / tileSize);
-        int aimTileY = (int)MathF.Floor(mouseWorld.Y / tileSize);
-
-        if (_session.ChunkWorld.Buildings.TryGetStructure(aimTileX, aimTileY, out StructureTile pickedStruct) &&
-            !pickedStruct.IsDestroyed &&
-            pickedStruct.Type != StructureKind.None)
-        {
-            ReadOnlySpan<ItemCatalogEntry> items = _session.Items.Rules.ItemCatalog.All;
-            for (int i = 0; i < items.Length; i++)
-            {
-                ItemCatalogEntry item = items[i];
-                if (item.Category == ItemCategory.Placeable && item.PlaceableStructureType == (byte)pickedStruct.Type)
-                {
-                    ushort targetSlot = (ushort)Math.Clamp((int)_session.SelectedHotbarSlot, 0, PlayerInventoryLayout.HotbarCount - 1);
-                    _ = _session.TryCreativeSpawnItem((ushort)item.Id, 1, targetSlot, Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
-                    return;
-                }
-            }
-
-            palette.SelectStructure(pickedStruct.Type, pickedStruct.Category);
-            return;
-        }
-
-        if (_session.ChunkWorld.TryPeekPropAt(aimTileX, aimTileY, out MapProp pickedProp) &&
-            !pickedProp.Destructibility.IsDestroyed)
-        {
-            string? propItemCode = ResolveCreativePickCode(pickedProp.Type);
-            if (propItemCode is not null &&
-                _session.Items.Rules.ItemCatalog.TryGetByCode(propItemCode, out ItemCatalogEntry? propItem) &&
-                propItem is not null)
-            {
-                ushort targetSlot = (ushort)Math.Clamp((int)_session.SelectedHotbarSlot, 0, PlayerInventoryLayout.HotbarCount - 1);
-                _ = _session.TryCreativeSpawnItem((ushort)propItem.Id, 1, targetSlot, Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
-            }
-        }
-    }
-
-    private static string? ResolveCreativePickCode(MapPropKind kind) => kind switch
-    {
-        MapPropKind.OakTree or MapPropKind.PineTree or MapPropKind.SnowPine or MapPropKind.PalmTree
-            or MapPropKind.BirchTree or MapPropKind.WillowTree or MapPropKind.DeadTree
-            or MapPropKind.AcaciaTree or MapPropKind.CherryBlossomTree or MapPropKind.FallenBranch => "oak_log",
-        MapPropKind.Boulder or MapPropKind.BasaltPillar or MapPropKind.LooseStones or MapPropKind.StalagmiteSpire => "stone",
-        MapPropKind.CopperVein => "copper_ore",
-        MapPropKind.IronVein => "iron_ore",
-        MapPropKind.GoldVein => "gold_ore",
-        MapPropKind.CoalDeposit => "coal",
-        MapPropKind.SilverVein => "silverthorn_ore",
-        MapPropKind.EmberiteVein => "emberite_ore",
-        MapPropKind.StarfallVein => "starfall_ore",
-        MapPropKind.CrystalCluster or MapPropKind.GlacialCrystal => "mana_crystal",
-        MapPropKind.MushroomCluster => "glow_mushroom",
-        MapPropKind.Cactus or MapPropKind.Bush or MapPropKind.DryBush or MapPropKind.DuneGrass
-            or MapPropKind.AncientShrine or MapPropKind.BonePile or MapPropKind.CobwebCluster
-            or MapPropKind.SoulBrazier or MapPropKind.FloorSpikeTrap or MapPropKind.ToxicSporeVent
-            or MapPropKind.None => null,
-        _ => null,
-    };
 
     private StructureRotation RotationFor(BuildPaletteState palette, StructureKind type) =>
         palette.RotationFor(_session.StructureDefinitions, type);
@@ -479,8 +402,4 @@ internal sealed class WorldInteractionInput
     private static bool IsPlacingBlueprint(IWorldSession session, BuildPaletteState palette) =>
         (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None) ||
         session.TryGetHeldKit(out _);
-
-    private static bool IsHoldingBuildHammer(IWorldSession session) =>
-        session.TryGetHeld(out ItemArchetype? item) && item.Category == ItemCategory.Tool &&
-        (item.Capabilities & ToolCapabilities.Build) != 0;
 }
