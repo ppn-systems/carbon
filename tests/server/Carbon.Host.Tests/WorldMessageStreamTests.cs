@@ -25,6 +25,7 @@ using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Rift;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -665,14 +666,16 @@ public sealed partial class WorldMessageStreamTests
                 Step(3);
             }
 
-            void ClearRoom()
+            // Until the next room's monsters stand, or after the boss room until the members are home.
+            void ClearRoom(int room)
             {
                 foreach (Entity monster in Monsters(rift))
                 {
                     rift.Simulation.DespawnEntity(monster);
                 }
 
-                Step(4 * TickRate);
+                int pause = room < RiftRules.MonsterRooms ? RiftRules.LastBlowSeconds + RiftRules.BreakSeconds : RiftRules.FarewellSeconds;
+                Step((pause + 1) * TickRate);
             }
 
             // Every pair of rules over the runs: fight a little in each, then clear it.
@@ -701,9 +704,9 @@ public sealed partial class WorldMessageStreamTests
                 Move(rift, State(rift, party[1]).Entity, pool + new Vector2(96f, 0f));
                 Step(2 * TickRate);
                 SetHealth(rift, State(rift, party[1]).Entity, 90f);
-                for (int room = 0; room < 4; room++)
+                for (int room = 0; room < RiftRules.Rooms; room++)
                 {
-                    ClearRoom();
+                    ClearRoom(room);
                 }
 
                 Step(2 * TickRate);

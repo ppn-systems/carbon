@@ -536,7 +536,7 @@ public sealed class RiftWorldTests
                 KillByHand(f, party[0], netId, entity);
             }
 
-            f.StepSeconds(4);
+            f.StepSeconds(RiftRules.LastBlowSeconds + RiftRules.BreakSeconds + 1);
         }
 
         f.State(party[0]).Power.Should().Be(power);
