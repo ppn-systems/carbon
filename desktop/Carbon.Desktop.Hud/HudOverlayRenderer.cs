@@ -4,7 +4,6 @@ using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Hud.Tower;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Elements;
@@ -587,7 +586,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             Connection: _connection.CardOf(font, viewportWidth),
             ModSync: _modSync.CardOf(font, viewportWidth),
             Target: _target.Card,
-            Instance: RunCardFold.IsFolded(world) ? default : tower.IsRunning ? TowerRunWidget.CardOf(in tower) : RiftRunWidget.CardOf(in rift),
+            Instance: RunCardFold.IsFolded(world) ? default : tower.IsRunning ? TowerRunWidget.CardOf(in tower) : this.RiftRunDisplay.CardOf(in rift),
             Defence: DefenceBannerWidget.CardOf(world.LocalDefence),
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),
