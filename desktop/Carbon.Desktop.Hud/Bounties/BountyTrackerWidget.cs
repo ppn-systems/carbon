@@ -147,7 +147,7 @@ internal sealed class BountyTrackerWidget
 
             (string targetText, string countText) = this.GetOrFormatRow(row, world, in c, langVersion, itemCount, monsterCount);
             float countWidth = font.MeasureString(countText, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, targetText, new Vector2(x + Padding, ry + 23f), NameWidth(countWidth), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, targetText, new Vector2(x + Padding, ry + 23f), NameWidth(countWidth), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
             ColorRgba countCol = c.IsReadyToClaim ? HudCardColors.Good : HudCardColors.Brass;
             spriteBatch.DrawOutlinedString(font, countText, new Vector2(MathF.Floor(x + Width - Padding - countWidth), ry + 23f), countCol, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
             row++;
@@ -158,7 +158,7 @@ internal sealed class BountyTrackerWidget
             float top = topY + (row * (CardHeight + CardGap));
             _waitsLines.Fit(font, GameText.Get("bounty.waits"), Width - (Padding * 2f), UiMetrics.CaptionScale);
             spriteBatch.DrawOutlinedString(font, _waitsLines.First, new Vector2(x + Padding, top + 5f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _waitsLines.Second, new Vector2(x + Padding, top + 5f + NoteLineHeight), Width - (Padding * 2f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, _waitsLines.Second, new Vector2(x + Padding, top + 5f + NoteLineHeight), Width - (Padding * 2f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 

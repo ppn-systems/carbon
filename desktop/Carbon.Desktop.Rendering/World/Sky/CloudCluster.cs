@@ -4,7 +4,7 @@ using System;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.World.Flight;
+namespace Carbon.Desktop.Rendering.World.Sky;
 
 /// <summary>A cloud of cells: lumps on a flat base, lit from the upper left, blue-violet underneath.</summary>
 internal static class CloudCluster

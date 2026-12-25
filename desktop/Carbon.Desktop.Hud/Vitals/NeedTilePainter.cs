@@ -77,7 +77,7 @@ internal sealed class NeedTilePainter
         {
             RectangleF pill = PillFor(font, caption, in r);
             ColorRgba color = world.IsLocalPlayerCreative ? UiPalette.TextWarm : UiPalette.TextPrimary;
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, caption, in pill, pill.Width - PillPad, color, UiPalette.TextOutline);
+            UiText.DrawCenteredTruncatedText(spriteBatch, font, caption, in pill, pill.Width - PillPad, color, UiPalette.TextOutline);
         }
     }
 

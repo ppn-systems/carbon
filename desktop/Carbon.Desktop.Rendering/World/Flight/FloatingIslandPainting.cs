@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
@@ -12,13 +13,9 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 /// </summary>
 internal sealed class FloatingIslandPainting : IFlightPainting
 {
-    private static readonly ColorRgba s_outline = new(0x1C, 0x1A, 0x32);
     private static readonly ColorRgba s_grass = new(0x5E, 0xA8, 0x52);
     private static readonly ColorRgba s_grassLight = new(0xA0, 0xD2, 0x62);
     private static readonly ColorRgba s_grassShade = new(0x34, 0x72, 0x58);
-    private static readonly ColorRgba s_rockLight = new(0xB4, 0x94, 0x86);
-    private static readonly ColorRgba s_rock = new(0x82, 0x68, 0x78);
-    private static readonly ColorRgba s_rockShade = new(0x50, 0x3E, 0x62);
     private static readonly ColorRgba s_root = new(0x6E, 0x43, 0x30);
     private static readonly ColorRgba s_stone = new(0xD8, 0xD0, 0xC4);
     private static readonly ColorRgba s_stoneShade = new(0x94, 0x8C, 0xA4);
@@ -45,7 +42,7 @@ internal sealed class FloatingIslandPainting : IFlightPainting
     // Under the rim the rock narrows to a point, lit on the left; small rocks hang beside it.
     private static void Cliff(ICellCanvas canvas, in FlightView view, int cx, int top, int half, int depth)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         for (int d = 0; d < depth; d++)
         {
             float down = d / (float)depth;
@@ -58,13 +55,13 @@ internal sealed class FloatingIslandPainting : IFlightPainting
             int skew = (int)(14 * down * down) + (int)(5 * CellNoise.At(d, 8, 102)) - 2;
             int left = cx - width + skew;
             int right = cx + width + skew;
-            canvas.Span(left - 1, right + 2, top + d, palette.Lit(s_outline));
-            canvas.Span(left, right + 1, top + d, palette.Lit(s_rock, 0.06f));
-            canvas.Span(left, left + (width * 2 / 5) + (int)(5 * CellNoise.At(d, 4, 103)) - 2, top + d, palette.Lit(s_rockLight, 0.06f));
-            canvas.Span(cx + (width / 3) + skew + (int)(7 * CellNoise.At(d, 5, 104)) - 3, right + 1, top + d, palette.Lit(s_rockShade, 0.06f));
+            canvas.Span(left - 1, right + 2, top + d, palette.Lit(RockColors.Outline));
+            canvas.Span(left, right + 1, top + d, palette.Lit(RockColors.Mid, 0.06f));
+            canvas.Span(left, left + (width * 2 / 5) + (int)(5 * CellNoise.At(d, 4, 103)) - 2, top + d, palette.Lit(RockColors.Light, 0.06f));
+            canvas.Span(cx + (width / 3) + skew + (int)(7 * CellNoise.At(d, 5, 104)) - 3, right + 1, top + d, palette.Lit(RockColors.Shade, 0.06f));
             if (d % 9 == 6)
             {
-                canvas.Span(left + 2 + CellHash.Range(d, 105, 0, width), left + 10 + CellHash.Range(d, 105, 0, width), top + d, palette.Lit(s_rockShade));
+                canvas.Span(left + 2 + CellHash.Range(d, 105, 0, width), left + 10 + CellHash.Range(d, 105, 0, width), top + d, palette.Lit(RockColors.Shade));
             }
         }
 
@@ -75,9 +72,9 @@ internal sealed class FloatingIslandPainting : IFlightPainting
             {
                 int width = size - (row / 2);
                 int y = top + from + row;
-                canvas.Span(x - width - 1, x + width + 2, y, palette.Lit(s_outline));
-                canvas.Span(x - width, x, y, palette.Lit(s_rockLight, 0.06f));
-                canvas.Span(x, x + width + 1, y, palette.Lit(s_rockShade, 0.06f));
+                canvas.Span(x - width - 1, x + width + 2, y, palette.Lit(RockColors.Outline));
+                canvas.Span(x - width, x, y, palette.Lit(RockColors.Light, 0.06f));
+                canvas.Span(x, x + width + 1, y, palette.Lit(RockColors.Shade, 0.06f));
             }
         }
     }
@@ -101,8 +98,8 @@ internal sealed class FloatingIslandPainting : IFlightPainting
 
     private static void Meadow(ICellCanvas canvas, in FlightView view, int cx, int top, int half)
     {
-        FlightPalette palette = view.Palette;
-        canvas.Ellipse(cx, top, half + 3, 9, palette.Lit(s_outline));
+        SkyPalette palette = view.Palette;
+        canvas.Ellipse(cx, top, half + 3, 9, palette.Lit(RockColors.Outline));
         canvas.Ellipse(cx, top, half + 2, 8, palette.Lit(s_grassShade));
         canvas.Ellipse(cx - 1, top - 2, half, 6, palette.Lit(s_grass));
         canvas.Ellipse(cx - (half / 3), top - 4, half / 2, 3, palette.Lit(s_grassLight));
@@ -127,17 +124,17 @@ internal sealed class FloatingIslandPainting : IFlightPainting
 
     private static void Blossom(ICellCanvas canvas, in FlightView view, int x, int baseRow, int r)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         CellTrees.Round(canvas, x, baseRow, r, palette.Lit(s_blossomShade), palette.Lit(s_blossom), palette.Lit(s_blossomLight));
         CellTrees.Round(canvas, x + r, baseRow + 2, (r / 2) + 1, palette.Lit(s_blossomShade), palette.Lit(s_blossom), palette.Lit(s_blossomLight));
     }
 
     private static void Tower(ICellCanvas canvas, in FlightView view, int x, int baseRow)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         const int Height = 34;
         int top = baseRow - Height;
-        canvas.Fill(x - 7, top, 15, Height + 1, palette.Lit(s_outline));
+        canvas.Fill(x - 7, top, 15, Height + 1, palette.Lit(RockColors.Outline));
         canvas.Fill(x - 6, top + 1, 13, Height - 1, palette.Lit(s_stone));
         canvas.Fill(x + 2, top + 1, 5, Height - 1, palette.Lit(s_stoneShade));
         for (int y = top + 6; y < baseRow; y += 7)
@@ -145,29 +142,29 @@ internal sealed class FloatingIslandPainting : IFlightPainting
             canvas.Span(x - 6, x + 7, y, palette.Lit(s_stoneShade));
         }
 
-        canvas.Fill(x - 8, top - 1, 17, 3, palette.Lit(s_outline));
+        canvas.Fill(x - 8, top - 1, 17, 3, palette.Lit(RockColors.Outline));
         canvas.Fill(x - 7, top, 15, 1, palette.Lit(s_stone));
         for (int row = 0; row < 14; row++)
         {
             int width = 1 + (row * 8 / 13);
             int y = top - 15 + row;
-            canvas.Span(x - width - 1, x + width + 2, y, palette.Lit(s_outline));
+            canvas.Span(x - width - 1, x + width + 2, y, palette.Lit(RockColors.Outline));
             canvas.Span(x - width, x + 1, y, palette.Lit(row % 4 == 3 ? RoofColors.Slate.Mid : RoofColors.Slate.Light));
             canvas.Span(x + 1, x + width + 1, y, palette.Lit(row % 4 == 3 ? RoofColors.Slate.Shade : RoofColors.Slate.Mid));
         }
 
-        canvas.Fill(x, top - 22, 1, 7, palette.Lit(s_outline));
+        canvas.Fill(x, top - 22, 1, 7, palette.Lit(RockColors.Outline));
         canvas.Fill(x + 1, top - 22, 7, 2, palette.Lit(RoofColors.Tile.Light));
         canvas.Fill(x + 1, top - 20, 4, 2, palette.Lit(RoofColors.Tile.Mid));
 
-        ColorRgba window = view.LampsLit ? s_window : palette.Lit(s_outline);
+        ColorRgba window = view.LampsLit ? s_window : palette.Lit(RockColors.Outline);
         canvas.Fill(x - 2, top + 8, 3, 5, window);
         canvas.Fill(x - 2, top + 22, 3, 5, window);
     }
 
     private static void Waterfall(ICellCanvas canvas, in FlightView view, int x, int from, int length)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         ColorRgba water = palette.Lit(s_water);
         ColorRgba foam = palette.Lit(s_foam);
         canvas.Fill(x - 2, from - 3, 8, 3, foam);

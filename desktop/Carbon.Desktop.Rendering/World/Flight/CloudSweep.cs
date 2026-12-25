@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
 
@@ -32,7 +33,7 @@ internal static class CloudSweep
             return;
         }
 
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         int middle = Middle(view.Rows, sweep, ascending);
         int half = Half(view.Rows);
 

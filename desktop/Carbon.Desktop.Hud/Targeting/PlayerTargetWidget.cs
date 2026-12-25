@@ -197,7 +197,7 @@ internal static class PlayerTargetWidget
         }
 
         at = new Vector2(X + Pad, top + TitleBelowY);
-        return NineSliceUiSkin.TruncateToWidth(font, title.AsSpan(), CardW - (Pad * 2f), scratch, out _, TitleScale);
+        return UiText.TruncateToWidth(font, title.AsSpan(), CardW - (Pad * 2f), scratch, out _, TitleScale);
     }
 
     /// <summary>Draws the names and realm titles, and the hovered icon's label.</summary>

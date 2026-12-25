@@ -55,7 +55,7 @@ internal sealed class ChatNameMenuView(ChatNameMenu menu)
             ChatMenuEntry entry = menu.Entries[i];
             RectangleF item = new(rect.X, rect.Y + 2f + (i * ItemHeight), rect.Width, ItemHeight);
             ColorRgba color = entry.IsDangerous ? s_danger : UiPalette.TextPrimary;
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(entry.TextKey), in item, color, UiPalette.TextOutline, TextScale);
+            UiText.DrawCenteredText(spriteBatch, font, GameText.Get(entry.TextKey), in item, color, UiPalette.TextOutline, TextScale);
         }
 
         spriteBatch.End();

@@ -176,5 +176,5 @@ internal sealed class AttributeList
     }
 
     private static void Draw(SpriteBatch spriteBatch, BitmapFont font, string text, Vector2 at, float width, ColorRgba color, float scale) =>
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, text, at, width, color, UiPalette.TextOutline, scale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, text, at, width, color, UiPalette.TextOutline, scale);
 }

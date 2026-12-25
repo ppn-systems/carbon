@@ -126,6 +126,6 @@ internal sealed class GuildVaultRoomsCard
     }
 
     private static void Line(in HudWindowFrame f, string text, in RectangleF row, ColorRgba color) =>
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, text, new Vector2(row.X, row.Y), row.Width, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
 }

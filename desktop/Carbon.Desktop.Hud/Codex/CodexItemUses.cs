@@ -110,7 +110,7 @@ internal sealed class CodexItemUses
             ItemCellState state = this.State(frame.World, i);
             if (state.Empty)
             {
-                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, "?", in cell, cell.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
+                UiText.DrawCenteredTruncatedText(spriteBatch, font, "?", in cell, cell.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
             }
 
             ItemCell.DrawText(spriteBatch, skin, frame.Fonts, in cell, in state);
