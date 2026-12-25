@@ -437,7 +437,10 @@ internal sealed class ZoneWorldSession : IDisposable
             byte before = _world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) && !existing.IsDestroyed
                 ? (byte)existing.Type
                 : (byte)0;
-            _mapMutations.ApplyStructureChanged(_world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged);
+            double now = NowSeconds();
+            bool answersBlow = _avatar.TryAnswerSwing(tileX, tileY, _world.ChunkWorld.TileSize, now);
+            _mapMutations.ApplyStructureChanged(
+                _world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged, answersBlow ? now : null);
             if (before != structureType)
             {
                 _ = _structureChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));

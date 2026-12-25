@@ -320,6 +320,7 @@ public sealed class DefenceWorldTests
             (int x, int y) = f.FindOpenSpot((int)i);
             Vector2 at = new((x + 0.5f) * TileSize, (y + 0.5f) * TileSize);
             Guid owner = await f.EnterAsync(Conn + i, at).ConfigureAwait(true);
+            f.Grant(Guid.Empty, owner); // The floor the probe left there is not the owner's otherwise (ADR-136 D4).
             f.Place(owner, x + 2, y, StructureKind.GuardPost);
         }
 
