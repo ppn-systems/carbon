@@ -1,8 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
@@ -149,6 +152,71 @@ public sealed class BountyContractWaitsTests
     }
 
     [Fact]
+    public async Task ClaimMadeWhileTheWriteOfTheCompletionFails_IsNotUndone()
+    {
+        FailingOnceStore store = new();
+        Server s = await Server.StartAsync(store).ConfigureAwait(true);
+        s.WindToDay(5);
+        s.Enter(s.Home);
+        (byte slot, BountyContractEntry accepted) = await s.AcceptHuntAsync(s.Home, kills: 1).ConfigureAwait(true);
+        await s.Home.BountyCoordinator.FlushDirtyAsync().ConfigureAwait(true);
+        for (int i = 0; i < accepted.RequiredCount; i++)
+        {
+            s.Kill(s.Home, accepted.TargetId);
+        }
+
+        TaskCompletionSource write = store.HoldNextWrite();
+        Task completion = s.Home.BountyCoordinator.FlushDirtyAsync();
+        s.WindToDay(7);
+        Task<WorldBountyOutcome> claim = s.ActAsync(s.Home, BountyActionKind.Claim, slot);
+        write.SetException(new IOException("the store is down"));
+
+        await completion.Invoking(t => t).Should().ThrowAsync<IOException>().ConfigureAwait(true);
+        (await claim.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        await s.SignOutAsync(s.Home).ConfigureAwait(true);
+        Server next = await Server.StartAsync(store).ConfigureAwait(true);
+        next.Enter(next.Home);
+
+        WorldBountyOutcome again = await next.ActAsync(next.Home, BountyActionKind.Claim, slot).ConfigureAwait(true);
+
+        again.Status.Should().Be(OpStatus.Conflict);
+    }
+
+    [Fact]
+    public async Task HeldContract_AfterTheMonsterPoolChanged_KeepsItsTargetAndProgress()
+    {
+        InMemoryBountyStore store = new();
+        Server first = await Server.StartAsync(store).ConfigureAwait(true);
+        first.Enter(first.Home);
+        (byte slot, BountyContractEntry accepted) = await first.AcceptHuntAsync(first.Home, kills: 2).ConfigureAwait(true);
+        first.Kill(first.Home, accepted.TargetId);
+        await first.SignOutAsync(first.Home).ConfigureAwait(true);
+        Server second = await Server.StartAsync(store, bootSalt: 2UL).ConfigureAwait(true);
+        second.UsePool(9999, store);
+        second.Enter(second.Home);
+
+        WorldBountyOutcome board = await second.ActAsync(second.Home, BountyActionKind.Query).ConfigureAwait(true);
+
+        board.Entries[slot].TargetId.Should().Be(accepted.TargetId);
+        board.Entries[slot].RequiredCount.Should().Be(accepted.RequiredCount);
+        board.Entries[slot].CurrentCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task OpenOffers_CarryTheKindOfTheirSlot_NotTheHomeOfTheHiddenTarget()
+    {
+        InMemoryBountyStore store = new();
+        Server s = await Server.StartAsync(store).ConfigureAwait(true);
+        s.UsePool(9999, store);
+        s.Enter(s.Home);
+
+        WorldBountyOutcome board = await s.ActAsync(s.Home, BountyActionKind.Query).ConfigureAwait(true);
+
+        board.Entries.Select(e => e.ObjectiveKind).Should()
+            .Equal(board.Entries.Select(e => BountyTierCatalog.ForSlot(e.SlotIndex).ObjectiveKind));
+    }
+
+    [Fact]
     public void NewBoard_AfterARestart_IsRolledAnew()
     {
         BountyService first = Service(bootSalt: 1UL);
@@ -159,7 +227,31 @@ public sealed class BountyContractWaitsTests
         first.GetCharacterContracts(hero, 1).Should().NotEqual(second.GetCharacterContracts(hero, 1));
 
         static BountyService Service(ulong bootSalt) =>
-            new(new GameplayEntropy(TestGameplayEntropy.Key(1UL), bootSalt, TestWorld.TickRate), new InMemoryBountyStore());
+            new(new GameplayEntropy(TestGameplayEntropy.Key(1UL), bootSalt, TestWorld.TickRate), TestGameplayEntropy.Key(1UL), new InMemoryBountyStore());
+    }
+
+    // A store whose next write waits, and fails or succeeds as the test says.
+    private sealed class FailingOnceStore : IBountyStore
+    {
+        private readonly InMemoryBountyStore _inner = new();
+        private TaskCompletionSource? _next;
+
+        public TaskCompletionSource HoldNextWrite() => _next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(Guid characterId, int today, CancellationToken ct = default) =>
+            _inner.LoadBoardAsync(characterId, today, ct);
+
+        public async Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default)
+        {
+            if (Interlocked.Exchange(ref _next, null) is { } held)
+            {
+                await held.Task.WaitAsync(TimeSpan.FromSeconds(10), ct).ConfigureAwait(true);
+            }
+
+            await _inner.UpsertAsync(record, ct).ConfigureAwait(true);
+        }
+
+        public Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default) => _inner.DeleteBeforeDayAsync(minDayNumber, ct);
     }
 
     // One run of a server: every world of the catalog over a bounty store that may outlive it.
@@ -200,6 +292,20 @@ public sealed class BountyContractWaitsTests
                 InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
                 WorldId: "overworld");
             return server;
+        }
+
+        // Every monster of the pools is the one species, and it lives in the caverns.
+        public void UsePool(ushort species, IBountyStore store)
+        {
+            BountyService service = new(
+                new GameplayEntropy(TestGameplayEntropy.Key(1UL), 1UL, TestWorld.TickRate),
+                new GameplayEntropy(TestGameplayEntropy.Key(1UL), 1UL, TestWorld.TickRate).BountyKey,
+                store,
+                new BountyBoardPolicy([species], [species], [1], [species], [362], 362));
+            foreach (AuthoritativeWorld world in this.Directory.Worlds)
+            {
+                world.BountyCoordinator.SetBountyService(service);
+            }
         }
 
         // The worlds tick together, so every clock is wound.

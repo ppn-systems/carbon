@@ -126,9 +126,13 @@ internal sealed class BountyProgressBook
     /// <summary>Stages again what was not written, and drops the characters who are gone and saved.</summary>
     public void EndWriteLocked(int written)
     {
-        for (int i = written; i < this.Batch.Count; i++)
+        // Last first, and never over a row that is already staged: that one is newer. A claim staged while the write was
+        // under way must not be covered by the "completed" row that failed.
+        for (int i = this.Batch.Count - 1; i >= written; i--)
         {
-            this.StageDirtyLocked(this.Batch[i]);
+            BountyProgressRecord unwritten = this.Batch[i];
+            _ = this.Dirty.TryAdd((unwritten.CharacterId, unwritten.DayNumber, unwritten.SlotIndex), unwritten);
+            this.HasDirtySlots = true;
         }
 
         for (int i = 0; i < _writing.Count; i++)
@@ -178,8 +182,17 @@ internal sealed class BountyProgressBook
     {
         if (state.MetaDirty)
         {
-            into.Add(new BountyProgressRecord(
-                characterId, state.BoardDay, BountyService.RollStampMetaSlot, BountySlotState.Available, state.RollStamp));
+            into.Add(BoardRow(characterId, state, BountyBoardRows.RollStamp, state.RollStamp));
+
+            // Before the slot that says the contract is accepted: a stop between them leaves it to be accepted again.
+            for (int i = 0; i < BountyService.DailySlotCount; i++)
+            {
+                if (BountyProgressRecord.Holds(state.Slots[i].State))
+                {
+                    into.Add(BoardRow(characterId, state, BountyBoardRows.HeldTarget, state.Templates[i].TargetId));
+                    into.Add(BoardRow(characterId, state, BountyBoardRows.HeldCount, state.Templates[i].RequiredCount));
+                }
+            }
         }
 
         for (byte i = 0; i < BountyService.DailySlotCount; i++)
@@ -192,13 +205,15 @@ internal sealed class BountyProgressBook
 
         if (state.MetaDirty)
         {
-            into.Add(new BountyProgressRecord(
-                characterId, state.BoardDay, BountyService.DailyTurnsMetaSlot, BountySlotState.Available, state.DailyTurnsUsed));
+            into.Add(BoardRow(characterId, state, BountyBoardRows.TurnsUsed, state.DailyTurnsUsed));
             state.MetaDirty = false;
         }
 
         state.DirtySlotMask = 0;
     }
+
+    private static BountyProgressRecord BoardRow(Guid characterId, Character state, byte row, ushort value) =>
+        new(characterId, state.BoardDay, row, BountySlotState.Available, value);
 
     internal struct SlotState
     {
@@ -229,7 +244,7 @@ internal sealed class BountyProgressBook
             {
                 for (int i = 0; i < this.Slots.Length; i++)
                 {
-                    if (BountyBoardDay.Holds(this.Slots[i].State))
+                    if (BountyProgressRecord.Holds(this.Slots[i].State))
                     {
                         return true;
                     }

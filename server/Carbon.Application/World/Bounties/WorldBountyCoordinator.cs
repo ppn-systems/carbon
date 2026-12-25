@@ -26,6 +26,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
@@ -316,7 +317,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
     private OpStatus AbandonLocked(BountyProgressBook.Character charState, byte slotIndex)
     {
-        if (!BountyBoardDay.Holds(charState.Slots[slotIndex].State))
+        if (!BountyProgressRecord.Holds(charState.Slots[slotIndex].State))
         {
             return OpStatus.Conflict;
         }
@@ -572,7 +573,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         }
     }
 
-    private int Today() => BountyBoardDay.Today(_clock.CurrentTick, _tickRate);
+    private int Today() => BountyCalendar.Day(_clock.CurrentTick, _tickRate);
 
     private BountyContractEntry[] ProjectEntriesLocked(
         BountyService service,
@@ -630,7 +631,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
             entries[i] = new BountyContractEntry(
                 i,
-                t.ObjectiveKind,
+                // The kind of an offer follows the hidden species' home, so only the slot's own kind goes out.
+                slotState == BountySlotState.Available ? spec.ObjectiveKind : t.ObjectiveKind,
                 slotState,
                 wireTarget,
                 wireRequired,

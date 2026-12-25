@@ -30,7 +30,7 @@ internal sealed class BountyBoardFixture
 
     // The contracts are rolled per character, day and turn. With the constant key below, this hero's first one on
     // day 1 is a kill contract that pays a ticket.
-    private static readonly Guid s_heroId = new("00000005-0000-0000-0000-000000000000");
+    private static readonly Guid s_heroId = new("00000003-0000-0000-0000-000000000000");
 
     private readonly AuthoritativeWorld _world;
     private readonly int _tileX;
@@ -39,8 +39,10 @@ internal sealed class BountyBoardFixture
     public BountyBoardFixture(bool fullBag = false, GameEconomy? economy = null, Guid? heroId = null)
     {
         this.HeroId = heroId ?? s_heroId;
+        GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
         this.Service = new BountyService(
-            new GameplayEntropy(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30),
+            entropy,
+            entropy.BountyKey,
             new InMemoryBountyStore());
         _world = TestWorld.Create(this.Sink, d => d with
         {

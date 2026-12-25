@@ -18,7 +18,7 @@ public sealed class SqlBountyStore : IBountyStore
         SELECT day_number, slot_index, state, progress
         FROM character_bounties
         WHERE character_id = @charId AND day_number = COALESCE(
-            (SELECT MAX(day_number) FROM character_bounties WHERE character_id = @charId AND state IN (@accepted, @completed)),
+            (SELECT MAX(day_number) FROM character_bounties WHERE character_id = @charId AND state IN (@held1, @held2)),
             @day)
         ORDER BY slot_index;
         """;
@@ -39,7 +39,7 @@ public sealed class SqlBountyStore : IBountyStore
             SELECT 1 FROM character_bounties AS held
             WHERE held.character_id = character_bounties.character_id
                 AND held.day_number = character_bounties.day_number
-                AND held.state IN (@accepted, @completed));
+                AND held.state IN (@held1, @held2));
         """;
 
     private readonly SqlDatabase _database;
@@ -62,8 +62,8 @@ public sealed class SqlBountyStore : IBountyStore
             LoadSql,
             ("@charId", _database.IdValue(characterId)),
             ("@day", today),
-            ("@accepted", (short)BountySlotState.Accepted),
-            ("@completed", (short)BountySlotState.Completed));
+            ("@held1", (short)BountyProgressRecord.HoldingStates[0]),
+            ("@held2", (short)BountyProgressRecord.HoldingStates[1]));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -101,6 +101,6 @@ public sealed class SqlBountyStore : IBountyStore
             DeleteBeforeSql,
             ct,
             ("@minDay", minDayNumber),
-            ("@accepted", (short)BountySlotState.Accepted),
-            ("@completed", (short)BountySlotState.Completed));
+            ("@held1", (short)BountyProgressRecord.HoldingStates[0]),
+            ("@held2", (short)BountyProgressRecord.HoldingStates[1]));
 }

@@ -49,7 +49,9 @@ Procedural subterranean caverns (ADR-076) introduced dark underground pockets, m
 - A board is loaded by its newest day that holds such a contract, else by the current day. The cleaning of old days, and the start's cleaning, keep the whole board of that day on both databases.
 - The day of a board is the server's: the worlds tick together and a world's clock offset (`/time`) does not move it. The day count still starts again with each run.
 - A rank means a strength. The pools follow the starting level alone, for cavern species as for all others: Wood up to 6, Bronze up to 12, Iron 6 to 20, Silver 12 to 30, Gold from 18, Platinum from 24. A hunt is a cavern contract exactly when its species lives there.
-- Rolls take a key derived from the persisted gameplay secret, not the salted epoch key, so an accepted contract is the same after a restart. So that a new run offers new contracts, each board has a stamp from the boot-salted key, stored in its own row (slot 254) beside the turn counter (slot 255). No schema change.
+- Rolls take the bounty key, derived from the persisted gameplay secret alone (`GameplayDomain.Bounty`), so an accepted contract is the same after a restart. So that a new run offers new contracts, each board has a stamp from the boot-salted key.
+- A board keeps rows of its own beside its slots (`BountyBoardRows`): the held contract's target and count, which a changed monster pool must not swap, the stamp and the turns used. No schema change.
+- An offered contract is sent with its slot's kind, never the kind of the hidden species.
 
 ## Consequences
 - `ProceduralWorldGenerator.GeneratorVersion` remains `1` with zero legacy cleanup logic.

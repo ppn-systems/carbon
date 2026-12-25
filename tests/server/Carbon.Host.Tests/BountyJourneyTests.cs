@@ -184,7 +184,7 @@ public sealed class BountyJourneyTests
         // secret until the claim, so the roll is read with the same key as the worlds'.
         public async Task<BountyContractEntry> AcceptAsync(AuthoritativeWorld world)
         {
-            BountyService rolls = new(TestGameplayEntropy.Create(1UL), new InMemoryBountyStore());
+            BountyService rolls = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Create(1UL).BountyKey, new InMemoryBountyStore());
             for (byte slot = 0; ; slot++)
             {
                 WorldBountyOutcome outcome = await this.ActAsync(world, BountyActionKind.Accept, slot).ConfigureAwait(true);

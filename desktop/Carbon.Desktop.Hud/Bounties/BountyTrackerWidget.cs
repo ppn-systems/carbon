@@ -29,7 +29,7 @@ internal sealed class BountyTrackerWidget
     internal const float CardHeight = 54f;
 
     /// <summary>Height of the plate that says the contract waits.</summary>
-    internal const float ExpiryHeight = 38f;
+    internal const float WaitsHeight = 38f;
 
     private const float NoteLineHeight = 15f;
     private const float NameGap = 8f;
@@ -105,10 +105,10 @@ internal sealed class BountyTrackerWidget
         }
 
         // The word that the contract waits sits on its own plate under the last card.
-        if (fit.DeadlineShown)
+        if (fit.WaitsShown)
         {
-            RectangleF deadline = HudColumnLayout.GetCardRect(viewportWidth, topY + (row * (CardHeight + CardGap)), ExpiryHeight);
-            HudPlate.Draw(spriteBatch, skin, in deadline);
+            RectangleF waits = HudColumnLayout.GetCardRect(viewportWidth, topY + (row * (CardHeight + CardGap)), WaitsHeight);
+            HudPlate.Draw(spriteBatch, skin, in waits);
         }
     }
 
@@ -153,7 +153,7 @@ internal sealed class BountyTrackerWidget
             row++;
         }
 
-        if (fit.DeadlineShown)
+        if (fit.WaitsShown)
         {
             float top = topY + (row * (CardHeight + CardGap));
             _waitsLines.Fit(font, GameText.Get("bounty.waits"), Width - (Padding * 2f), UiMetrics.CaptionScale);

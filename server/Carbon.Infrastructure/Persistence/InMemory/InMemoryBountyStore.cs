@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Items;
 
 namespace Carbon.Infrastructure.Persistence.InMemory;
 
@@ -26,7 +25,7 @@ public sealed class InMemoryBountyStore : IBountyStore
             int? held = null;
             foreach (BountyProgressRecord row in _rows.Values)
             {
-                if (row.CharacterId == characterId && IsContract(row) && !(row.DayNumber <= held))
+                if (row.CharacterId == characterId && BountyProgressRecord.Holds(row.State) && !(row.DayNumber <= held))
                 {
                     held = row.DayNumber;
                 }
@@ -66,7 +65,7 @@ public sealed class InMemoryBountyStore : IBountyStore
             HashSet<(Guid, int)> held = [];
             foreach (BountyProgressRecord row in _rows.Values)
             {
-                if (IsContract(row))
+                if (BountyProgressRecord.Holds(row.State))
                 {
                     _ = held.Add((row.CharacterId, row.DayNumber));
                 }
@@ -89,6 +88,4 @@ public sealed class InMemoryBountyStore : IBountyStore
 
         return Task.CompletedTask;
     }
-
-    private static bool IsContract(BountyProgressRecord row) => row.State is BountySlotState.Accepted or BountySlotState.Completed;
 }

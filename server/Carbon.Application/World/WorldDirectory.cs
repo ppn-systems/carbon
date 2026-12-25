@@ -137,7 +137,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         {
             Entropy.GameplayEntropy entropy = firstDeps.Entropy ?? Entropy.GameplayEntropy.CreateEphemeral(firstDeps.TickRate);
             BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, firstDeps.Economy?.Items, _sharedSpawning);
-            _sharedBounties = new BountyService(entropy, sharedBountyStore, policy);
+            _sharedBounties = new BountyService(entropy, entropy.BountyKey, sharedBountyStore, policy);
         }
 
         AuthoritativeWorld?[] orderedWorlds = new AuthoritativeWorld?[catalog.All.Count];

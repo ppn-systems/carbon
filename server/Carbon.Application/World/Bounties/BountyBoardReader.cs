@@ -26,17 +26,27 @@ internal static class BountyBoardReader
         // turns that only the slot rows show.
         byte turnsInSlots = 0;
         bool hasTurnsRow = false;
+        ushort heldTarget = 0;
+        ushort heldCount = 0;
         for (int i = 0; i < rows.Count; i++)
         {
             BountyProgressRecord row = rows[i];
-            if (row.SlotIndex == BountyService.DailyTurnsMetaSlot)
+            if (row.SlotIndex == BountyBoardRows.TurnsUsed)
             {
                 state.DailyTurnsUsed = (byte)Math.Min(byte.MaxValue, (int)row.Progress);
                 hasTurnsRow = true;
             }
-            else if (row.SlotIndex == BountyService.RollStampMetaSlot)
+            else if (row.SlotIndex == BountyBoardRows.RollStamp)
             {
                 state.RollStamp = row.Progress;
+            }
+            else if (row.SlotIndex == BountyBoardRows.HeldTarget)
+            {
+                heldTarget = row.Progress;
+            }
+            else if (row.SlotIndex == BountyBoardRows.HeldCount)
+            {
+                heldCount = row.Progress;
             }
             else if (row.SlotIndex < BountyService.DailySlotCount)
             {
@@ -70,5 +80,13 @@ internal static class BountyBoardReader
 
         service.FillCharacterContracts(
             characterId, state.BoardDay, Math.Max(1, (int)state.DailyTurnsUsed), state.RollStamp, state.Templates);
+
+        for (int i = 0; heldTarget != 0 && heldCount != 0 && i < BountyService.DailySlotCount; i++)
+        {
+            if (BountyProgressRecord.Holds(state.Slots[i].State))
+            {
+                state.Templates[i] = service.AsAccepted(i, state.Templates[i], heldTarget, heldCount);
+            }
+        }
     }
 }

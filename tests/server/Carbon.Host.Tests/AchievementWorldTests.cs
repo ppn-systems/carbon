@@ -66,7 +66,7 @@ public sealed class AchievementWorldTests
     public async Task Bounty_CountsWhenTheRewardIsClaimed()
     {
         AchievementProbe achievements = new();
-        BountyService bounties = new(TestGameplayEntropy.Create(7UL), new InMemoryBountyStore());
+        BountyService bounties = new(TestGameplayEntropy.Create(7UL), TestGameplayEntropy.Key(7UL), new InMemoryBountyStore());
         (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements, bounties);
         int tx = (int)MathF.Floor(hero.PositionX / 32f) + 1;
         int ty = (int)MathF.Floor(hero.PositionY / 32f);
