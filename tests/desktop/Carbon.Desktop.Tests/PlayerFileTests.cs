@@ -89,6 +89,36 @@ public sealed class PlayerFileTests : IDisposable
         store.LoadForServer("one.example", 57207).Should().NotBeNull();
     }
 
+    [Theory]
+    [InlineData("the copy holds it and the file cannot name its server")]
+    [InlineData("the entry is broken past reading")]
+    [InlineData("a crash left a file beside it")]
+    [InlineData("a crash left a file beside the copy")]
+    public void Accounts_SigningOut_LeavesNoByteOfTheTokenInTheFolder(string state)
+    {
+        Bytes32 gone = RandomToken();
+        string kept = Section("kept", "one.example", RandomToken());
+        string both = kept + Section("gone", "two.example", gone);
+        string path = this.Write("account.ini", kept);
+        _ = state switch
+        {
+            "the copy holds it and the file cannot name its server" => this.Write("account.ini.bak", both),
+            "the entry is broken past reading" => this.Write("account.ini.bak", both.Replace("[account.two", "account.two", StringComparison.Ordinal)),
+            "a crash left a file beside it" => this.Write($"account.ini.{Guid.NewGuid():N}.tmp", both),
+            _ => this.Write($"account.ini.bak.{Guid.NewGuid():N}.tmp", both),
+        };
+        FileRememberedAccountStore store = new(path, _reports);
+
+        store.Clear("two.example", 57207);
+
+        foreach (string file in Directory.GetFiles(_dir))
+        {
+            File.ReadAllText(file).Should().NotContain(gone.ToString(), "{0} must not keep it", Path.GetFileName(file));
+        }
+
+        store.LoadForServer("one.example", 57207).Should().NotBeNull();
+    }
+
     [Fact]
     public void Accounts_SigningOutOfASectionThatCannotBeRead_StillRemovesItsToken()
     {

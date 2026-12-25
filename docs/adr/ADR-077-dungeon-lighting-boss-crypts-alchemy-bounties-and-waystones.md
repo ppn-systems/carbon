@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-13
 - **Branch:** `feature/procedural-caverns`
+- **Update 2026-12-25:** `SqliteBountyStore` and `PostgresBountyStore` are one class, `SqlBountyStore`, on both databases.
 
 ## Context
 

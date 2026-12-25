@@ -153,7 +153,10 @@ kept as the run's `smoke-captures` artifact for 3 days.
 
 ### Frame budgets
 
-`frame-budgets.json` holds for each smoke scene the draw calls, vertices and managed bytes of a frame, taken from the last
-full `[FrameStats]` window. A budget is the highest of five runs plus a fifth, rounded. When the check fails, spend less,
+`frame-budgets.json` holds for each smoke scene the draw calls, vertices and managed bytes of a frame. Bytes are those of
+the quietest of at least four full 120-frame `[FrameStats]` windows after the one that holds the loading, so an event that
+happens once does not count and an allocation of every frame does; draw calls and vertices are the last window's. A budget
+is the highest of the measured runs plus a fifth, rounded up, and a budget for bytes comes from ten runs and is at most 200.
+When the check fails, spend less,
 or raise the budget in the same pull request and say why. Milliseconds are printed and never judged. The scenes force the
 Christmas event, so the date does not change their figures.

@@ -9,6 +9,7 @@ using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.Permissions;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Social;
+using Carbon.Application.Commands.Binding;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -23,15 +24,13 @@ public sealed class ModInspectionCommands
     public ModInspectionCommands(IModCatalog? modCatalog) => _modCatalog = modCatalog;
 
     /// <summary>Creates the built-in <c>/mods</c> slash command.</summary>
-    public List<ISlashCommand> CreateCommands() =>
+    internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder) =>
     [
-        new DelegateSlashCommand(new CommandDescriptor("mods", [], "/mods", CommandPermissions.Mods), this.ExecuteModsListAsync),
+        new BuiltInSlashCommand(binder, "mods", CommandPermissions.Mods, CommandGrammar.Bare, this.ExecuteModsListAsync),
     ];
 
-    private Task<CommandOutcome> ExecuteModsListAsync(CommandInvocation invocation, CancellationToken ct)
+    private Task<CommandOutcome> ExecuteModsListAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct)
     {
-        _ = ct;
-        _ = invocation;
         IReadOnlyList<ModPack> mods = _modCatalog?.LoadedMods ?? [];
         if (mods.Count == 0)
         {

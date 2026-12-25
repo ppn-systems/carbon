@@ -59,10 +59,22 @@ public sealed class LandBossLairSource : ILairSource
 
         _world = world;
         _chance = config.LairChance is >= 0f and <= 1f ? config.LairChance : throw new ArgumentOutOfRangeException(nameof(config));
-        float minOrigin = MathF.Max(1800f, config.ActivationRadius * 1.4f);
+        float minOrigin = NearestLairDistance(config);
         _minOriginDistanceSq = minOrigin * minOrigin;
         _seed = world.Generator.Seed;
         _salt = ComputeSalt(config.Monster);
+    }
+
+    /// <summary>
+    /// Gets how close to the world spawn a lair of this boss can be: well outside the starter zone, and farther the wider
+    /// the ring is in which players wake it.
+    /// </summary>
+    /// <param name="config">Land boss lair configuration.</param>
+    /// <returns>Distance from the spawn position in world units.</returns>
+    public static float NearestLairDistance(BossLairConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        return MathF.Max(1800f, config.ActivationRadius * 1.4f);
     }
 
     /// <inheritdoc/>

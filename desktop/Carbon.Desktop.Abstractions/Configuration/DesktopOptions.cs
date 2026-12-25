@@ -454,20 +454,15 @@ public sealed class DesktopOptions
         };
     }
 
-    private static string DefaultAccountFile() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "account.ini");
+    private static string DefaultAccountFile() => PlayerDataFolder.Of("account.ini");
 
-    private static string DefaultConfigCacheDirectory() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "config-cache");
+    private static string DefaultConfigCacheDirectory() => PlayerDataFolder.Of("config-cache");
 
-    private static string DefaultServerAssetCacheDirectory() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "cache", "server-packs");
+    private static string DefaultServerAssetCacheDirectory() => PlayerDataFolder.Of("cache", "server-packs");
 
-    private static string DefaultWorldsDirectory() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "worlds");
+    private static string DefaultWorldsDirectory() => PlayerDataFolder.Of("worlds");
 
-    private static string DefaultUserServersFile() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "user_servers.ini");
+    private static string DefaultUserServersFile() => PlayerDataFolder.Of("user_servers.ini");
 
     /// <summary>Parses a <c>WxH</c> size between 320 × 200 and 7680 × 4320, or returns <see langword="null"/>.</summary>
     private static (int Width, int Height)? ParseSize(string? value) =>

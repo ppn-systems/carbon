@@ -14,8 +14,7 @@ using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.Fonts.TrueType;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -109,9 +108,6 @@ public sealed class NameplateLayoutTests
     private static BitmapFont Bake(float scale)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(static info => info.Code == "en");
-        return TrueTypeFontLoader.CreateFont(
-            TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(locale, GameFontLoader.TryFindFontsDirectory()!), UnicodeGlyphRanges.LatinFull, scale),
-            Substitute.For<ITexture>(),
-            scale);
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale), scale);
     }
 }

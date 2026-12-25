@@ -9,10 +9,8 @@ using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Fonts.TrueType;
-using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -46,7 +44,7 @@ public sealed class ItemTooltipGeometryTests : IDisposable
 
     private static BitmapFont Bake()
     {
-        string fontsDirectory = GameFontLoader.TryFindFontsDirectory() ?? throw new InvalidOperationException("resources/fonts not found");
+        string fontsDirectory = GameFontFiles.TryFindDirectory() ?? throw new InvalidOperationException("resources/fonts not found");
         LocaleInfo? en = null;
         foreach (LocaleInfo locale in GameText.Current.Locales)
         {
@@ -56,6 +54,6 @@ public sealed class ItemTooltipGeometryTests : IDisposable
             }
         }
 
-        return TrueTypeFontLoader.CreateFont(TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(en!, fontsDirectory), UnicodeGlyphRanges.LatinFull, 1f), Substitute.For<ITexture>(), 1f);
+        return TestFonts.Bake(new GameFontFiles(fontsDirectory).Faces(en!));
     }
 }
