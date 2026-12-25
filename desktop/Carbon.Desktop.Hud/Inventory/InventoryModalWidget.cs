@@ -316,7 +316,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (world.IsLocalPlayerCreative)
         {
-            _ = _creativePanel.DrawGeometry(batch, world, art, searchFont, in layout, animTime, quality);
+            _ = _creativePanel.DrawGeometry(batch, world, art, in layout, animTime, quality);
         }
 
         return hoveredSlot;
@@ -341,7 +341,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
         UiWindowFrame.DrawTitle(spriteBatch, uiFont, windowTitle, layout.ContentX, layout.Oy, layout.ContentW * 0.5f, s);
         if (world.IsLocalPlayerCreative)
         {
-            _creativePanel.DrawText(spriteBatch, uiFont, fonts.Caption, in layout, UiPalette.TextOutline);
+            _creativePanel.DrawText(spriteBatch, skin, uiFont, fonts.Caption, in layout, UiPalette.TextOutline);
         }
 
         ColorRgba black = UiPalette.TextOutline;

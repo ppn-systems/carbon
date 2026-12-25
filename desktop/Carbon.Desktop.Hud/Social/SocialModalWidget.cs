@@ -73,7 +73,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
         {
             _answersSeen = chat.AnswerCount;
             _answer = latest;
-            SocialTextInput? accepted = latest.NoticeKind == SystemNoticeKind.FriendRequestSent ? _state.AddFriendInput
+            TextFieldBuffer? accepted = latest.NoticeKind == SystemNoticeKind.FriendRequestSent ? _state.AddFriendInput
                 : latest.NoticeKind == SystemNoticeKind.GuildInviteSent ? _state.InviteMemberInput
                 : null;
             if (accepted is not null && latest.Args.Length > 0 && string.Equals(accepted.Text.Trim(), latest.Args[0], StringComparison.OrdinalIgnoreCase))
@@ -231,7 +231,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
             return true;
         }
 
-        SocialTextInput? focused = _state.FocusedInput;
+        TextFieldBuffer? focused = _state.FocusedInput;
         if (focused is null)
         {
             return false;
@@ -364,7 +364,6 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
     public void DrawGeometry(
         GeometryBatch batch,
-        GameFontSet fonts,
         int viewportWidth,
         int viewportHeight,
         ChatPanelState chat)
@@ -384,16 +383,16 @@ internal sealed class SocialModalWidget(SocialModalState state)
         switch (_state.ActiveTab)
         {
             case SocialTab.Friends:
-                _friends.DrawGeometry(batch, _social, _state, fonts, content, scale);
+                _friends.DrawGeometry(batch, _social, _state, content, scale);
                 break;
             case SocialTab.Guild:
                 if (snap.InGuild)
                 {
-                    _guild.DrawGeometry(batch, _social, _state, fonts, content, scale);
+                    _guild.DrawGeometry(batch, _social, _state, content, scale);
                 }
                 else
                 {
-                    _browser.DrawGeometry(batch, _social, _state, fonts, _localBalance, content, scale);
+                    _browser.DrawGeometry(batch, _social, _state, _localBalance, content, scale);
                 }
 
                 break;
@@ -410,6 +409,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         GameFontSet fonts,
         int viewportWidth,
         int viewportHeight,
@@ -455,16 +455,16 @@ internal sealed class SocialModalWidget(SocialModalState state)
         switch (_state.ActiveTab)
         {
             case SocialTab.Friends:
-                _friends.DrawText(spriteBatch, fonts, _social, _state, content, scale, _nowUtc, _pointer);
+                _friends.DrawText(spriteBatch, skin, fonts, _social, _state, content, scale, _nowUtc, _pointer);
                 break;
             case SocialTab.Guild:
                 if (snap.InGuild)
                 {
-                    _guild.DrawText(spriteBatch, fonts, _social, _state, _selfName, content, scale, _nowUtc, _pointer);
+                    _guild.DrawText(spriteBatch, skin, fonts, _social, _state, _selfName, content, scale, _nowUtc, _pointer);
                 }
                 else
                 {
-                    _browser.DrawText(spriteBatch, fonts, _social, _state, localBalance, content, scale, _pointer);
+                    _browser.DrawText(spriteBatch, skin, fonts, _social, _state, localBalance, content, scale, _pointer);
                 }
 
                 break;

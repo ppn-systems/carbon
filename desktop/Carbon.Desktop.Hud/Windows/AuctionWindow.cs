@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;
@@ -43,6 +44,9 @@ public sealed class AuctionWindow : HudWindow
     }
 
     internal override bool Contains(Vector2 mouse, int width, int height) => AuctionLayout.Contains(mouse, width, height);
+
+    internal override TextFieldBuffer? TextField =>
+        _surface.State.AuctionView.Name.IsFocused ? _surface.State.AuctionView.Name : _surface.State.AuctionView.Price;
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
@@ -103,60 +104,6 @@ public sealed class InventoryTab : HudPlayerTab
         slotIndex = 0;
         return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory && viewportWidth > 0 && viewportHeight > 0 &&
             _widget.TryHitTestSlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
-    }
-
-    /// <summary>Appends a typed character to the Creative Catalog search box (ADR-078).</summary>
-    public bool AppendCreativeSearchChar(char ch)
-    {
-        if (!_surface.State.IsCreativeSearchCapturingText)
-        {
-            return false;
-        }
-
-        if (_surface.State.CreativeCatalog.SearchInput.AppendChar(ch))
-        {
-            _surface.State.CreativeCatalog.ScrollRow = 0;
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>Deletes the trailing character from the Creative Catalog search box (ADR-078).</summary>
-    public bool BackspaceCreativeSearch()
-    {
-        if (!_surface.State.IsCreativeSearchCapturingText)
-        {
-            return false;
-        }
-
-        if (_surface.State.CreativeCatalog.SearchInput.Backspace())
-        {
-            _surface.State.CreativeCatalog.ScrollRow = 0;
-            return true;
-        }
-
-        return false;
-    }
-
-    /// <summary>Scrolls the Creative Catalog grid when the wheel turns over it (ADR-078).</summary>
-    public bool ScrollCreativeCatalog(int deltaRows, Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        if (!_surface.State.IsVisible || !_surface.State.ShowPlayerModal || _surface.State.ActivePlayerTab != PlayerModalTab.Inventory ||
-            !_surface.State.IsCreativeMode || _surface.State.CreativeCatalog.IsSurvivalTab || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        Character.PlayerModalLayout layout = InventoryModalLayout.Compute(viewportWidth, viewportHeight, showCreativeCatalog: true);
-        if (!Inventory.CreativeCatalogLayout.GetCatalogAreaRect(in layout).Contains(mousePos))
-        {
-            return false;
-        }
-
-        _surface.State.CreativeCatalog.ScrollBy(deltaRows);
-        return true;
     }
 
     /// <summary>Clicks or drags the vertical Creative Catalog scrollbar (ADR-078).</summary>
@@ -271,6 +218,26 @@ public sealed class InventoryTab : HudPlayerTab
         }
 
         return false;
+    }
+
+    internal override TextFieldBuffer? TextField =>
+        _surface.State.IsCreativeSearchCapturingText ? _surface.State.CreativeCatalog.SearchInput : null;
+
+    internal override bool HandleWheel(in HudPointer p, int notches)
+    {
+        if (!_surface.State.IsCreativeMode || _surface.State.CreativeCatalog.IsSurvivalTab)
+        {
+            return false;
+        }
+
+        Character.PlayerModalLayout layout = InventoryModalLayout.Compute(p.ViewportWidth, p.ViewportHeight, showCreativeCatalog: true);
+        if (!Inventory.CreativeCatalogLayout.GetCatalogAreaRect(in layout).Contains(p.Mouse))
+        {
+            return false;
+        }
+
+        _surface.State.CreativeCatalog.ScrollBy(notches);
+        return true;
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Social;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
@@ -25,8 +25,11 @@ internal sealed class CreativeCatalogState
     private string _cachedQuery = string.Empty;
     private int _cachedLocaleVersion = -1;
 
+    /// <summary>Creates the catalogue's state; a new search starts at the top.</summary>
+    public CreativeCatalogState() => this.SearchInput.Typed += () => this.ScrollRow = 0;
+
     /// <summary>Gets the Vietnamese-capable search input box for filtering items.</summary>
-    public SocialTextInput SearchInput { get; } = new(maxLength: 36);
+    public TextFieldBuffer SearchInput { get; } = new(maxLength: 36);
 
     /// <summary>Gets or sets the active tab (<see cref="CreativeCatalogCategory.All"/> by default).</summary>
     public CreativeCatalogCategory ActiveCategory { get; set; } = CreativeCatalogCategory.All;

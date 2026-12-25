@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -98,7 +99,7 @@ public static class AuctionModalWidget
         switch (view.Tab)
         {
             case AuctionTab.Search:
-                view.Name.DrawSkin(spriteBatch, skin, AuctionLayout.NameRect(ox, oy), Hovered(AuctionLayout.NameRect(ox, oy), mouse));
+                UiTextField.Draw(spriteBatch, skin, AuctionLayout.NameRect(ox, oy), view.Name, Hovered(AuctionLayout.NameRect(ox, oy), mouse));
                 Button(spriteBatch, skin, AuctionLayout.CategoryRect(ox, oy), mouse, pointerDown, view.Category != AuctionLimits.Any ? UiButtonKind.Primary : UiButtonKind.Secondary);
                 Button(spriteBatch, skin, AuctionLayout.TierRect(ox, oy), mouse, pointerDown, view.Tier != AuctionLimits.Any ? UiButtonKind.Primary : UiButtonKind.Secondary);
                 Button(spriteBatch, skin, AuctionLayout.SortRect(ox, oy), mouse, pointerDown, UiButtonKind.Secondary);
@@ -128,7 +129,7 @@ public static class AuctionModalWidget
                     ItemCell.Draw(spriteBatch, skin, in rect, Cell(inventory, bag[i]) with { Chosen = i == view.SellSlot, Hover = Hovered(rect, mouse) && !bag[i].IsEmpty });
                 }
 
-                view.Price.DrawSkin(spriteBatch, skin, AuctionLayout.PriceRect(ox, oy), Hovered(AuctionLayout.PriceRect(ox, oy), mouse));
+                UiTextField.Draw(spriteBatch, skin, AuctionLayout.PriceRect(ox, oy), view.Price, Hovered(AuctionLayout.PriceRect(ox, oy), mouse));
                 Button(spriteBatch, skin, AuctionLayout.SellRect(ox, oy), mouse, pointerDown, UiButtonKind.Primary);
                 break;
             case AuctionTab.Claims:
@@ -160,7 +161,6 @@ public static class AuctionModalWidget
         UiWindowFrame.DrawCloseGlyph(batch, AuctionLayout.Window(ox, oy));
         if (view.Tab == AuctionTab.Search)
         {
-            view.Name.DrawCaret(batch, font, AuctionLayout.NameRect(ox, oy));
             AuctionRow[] rows = view.Labels.Found;
             for (int i = 0; i < rows.Length && i < contents.Found.Count; i++)
             {
@@ -181,7 +181,6 @@ public static class AuctionModalWidget
             return;
         }
 
-        view.Price.DrawCaret(batch, font, AuctionLayout.PriceRect(ox, oy));
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             ItemCell.DrawIcon(batch, art, AuctionLayout.BagRect(ox, oy, i), Cell(inventory, bag[i]), time, quality);
@@ -211,7 +210,7 @@ public static class AuctionModalWidget
         switch (view.Tab)
         {
             case AuctionTab.Search:
-                view.Name.DrawText(spriteBatch, font, AuctionLayout.NameRect(ox, oy), GameText.Get("auction.search.name"));
+                UiTextField.DrawText(spriteBatch, skin, font, AuctionLayout.NameRect(ox, oy), view.Name, GameText.Get("auction.search.name"));
                 Center(spriteBatch, font, labels.Category, AuctionLayout.CategoryRect(ox, oy));
                 Center(spriteBatch, font, labels.Tier, AuctionLayout.TierRect(ox, oy));
                 Center(spriteBatch, font, labels.Sort, AuctionLayout.SortRect(ox, oy));
@@ -258,7 +257,7 @@ public static class AuctionModalWidget
 
                 RectangleF price = AuctionLayout.PriceRect(ox, oy);
                 Write(spriteBatch, font, labels.Chosen, price.X, price.Y - 22f, UiPalette.TextWarm);
-                view.Price.DrawText(spriteBatch, font, price, GameText.Get("auction.sell.price"));
+                UiTextField.DrawText(spriteBatch, skin, font, price, view.Price, GameText.Get("auction.sell.price"));
                 Write(spriteBatch, font, labels.Fee, price.X, AuctionLayout.SellLine(ox, oy, 0).Y, UiPalette.TextPrimary);
                 Write(spriteBatch, font, labels.Tax, price.X, AuctionLayout.SellLine(ox, oy, 1).Y, UiPalette.TextPrimary);
                 Write(spriteBatch, font, labels.Proceeds, price.X, AuctionLayout.SellLine(ox, oy, 2).Y, UiPalette.TextWarm);

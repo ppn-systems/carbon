@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -68,7 +67,7 @@ internal sealed class CraftingModalWidget
     private readonly ItemCardPopup _card = new();
 
     /// <summary>Gets or sets the search box; its focus is what makes the keyboard type into it.</summary>
-    public SocialTextInput SearchInput { get; set; } = new(maxLength: 32);
+    public TextFieldBuffer SearchInput { get; set; } = new(maxLength: 32);
 
     /// <summary>Gets or sets the character's marks, which hold the pinned recipes.</summary>
     public CharacterMarks Marks { get; set; } = new();
@@ -270,7 +269,7 @@ internal sealed class CraftingModalWidget
         UiSurface.DrawCard(spriteBatch, skin, in leftPane);
         UiSurface.DrawCard(spriteBatch, skin, in rightPane);
         RectangleF search = GetSearchRect(in layout);
-        this.SearchInput.DrawSkin(spriteBatch, skin, in search, mouseScreenPos.HasValue && search.Contains(mouseScreenPos.Value));
+        UiTextField.Draw(spriteBatch, skin, in search, this.SearchInput, mouseScreenPos.HasValue && search.Contains(mouseScreenPos.Value));
 
         for (int t = 0; t < s_tabLabels.Length; t++)
         {
@@ -367,7 +366,6 @@ internal sealed class CraftingModalWidget
 
         UiWindowFrame.DrawCloseGlyph(batch, WindowRect(in layout), s);
         RectangleF search = GetSearchRect(in layout);
-        this.SearchInput.DrawCaret(batch, font, in search);
 
         // Scroll track and proportional thumb inside the rail between ^ and v buttons.
         RectangleF scrollUp = GetScrollUpRect(in layout);
@@ -469,6 +467,7 @@ internal sealed class CraftingModalWidget
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         BitmapFont font,
         IWorldReadModel world,
         int viewportWidth,
@@ -504,7 +503,7 @@ internal sealed class CraftingModalWidget
         UiButton.DrawLabel(spriteBatch, font, GameText.Get(_craftableOnly ? "craft.filter.ready" : "craft.filter.all"), in filterRect, UiButton.Resolve(in filterRect, mouseScreenPos, pointerDown));
 
         RectangleF search = GetSearchRect(in layout);
-        this.SearchInput.DrawText(spriteBatch, font, in search, GameText.Get("craft.search"));
+        UiTextField.DrawText(spriteBatch, skin, font, in search, this.SearchInput, GameText.Get("craft.search"));
 
         RectangleF up = GetScrollUpRect(in layout);
         RectangleF down = GetScrollDownRect(in layout);

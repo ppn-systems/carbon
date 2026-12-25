@@ -210,7 +210,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudState, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
-        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SocialWindow, _hudRenderer.InventoryTab, _hudRenderer.WorldMapWindow, _mail, _auction, _hudRenderer.Settings);
+        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.WorldMapWindow, _hudRenderer.Settings);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
@@ -373,6 +373,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _repair?.Update((float)dt, _frameCount);
+        _textEntry?.Step(input.BackspacePressed, input.BackspaceDown, (float)dt);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
         _ = _interaction.Refresh();

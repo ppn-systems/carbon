@@ -163,7 +163,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
 
         RectangleF search = CreativeCatalogLayout.GetSearchBoxRect(in layout);
         bool hoverSearch = mouseScreenPos.HasValue && search.Contains(mouseScreenPos.Value);
-        state.CreativeCatalog.SearchInput.DrawSkin(spriteBatch, skin, in search, hoverSearch);
+        UiTextField.Draw(spriteBatch, skin, in search, state.CreativeCatalog.SearchInput, hoverSearch, magnifier: true, clearable: true);
 
         IReadOnlyList<ItemCatalogEntry> items = state.CreativeCatalog.GetFilteredItems(world.Items.Rules.ItemCatalog);
         int startIdx = state.CreativeCatalog.ScrollRow * CreativeCatalogState.GridColumns;
@@ -199,7 +199,6 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         GeometryBatch batch,
         IWorldReadModel world,
         IVectorArtLibrary? art,
-        BitmapFont? font,
         in PlayerModalLayout layout,
         float animTime,
         GraphicsQuality quality)
@@ -279,31 +278,6 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             drawn += art is null ? 0 : 1;
         }
 
-        RectangleF search = CreativeCatalogLayout.GetSearchBoxRect(in layout);
-        DrawMagnifierIcon(
-            batch,
-            new Vector2(search.X + MathF.Round(13f * s), search.Y + (search.Height * 0.5f)),
-            MathF.Round(4.8f * s),
-            s_searchIconColor,
-            MathF.Max(1.4f, 1.7f * s));
-
-        if (state.CreativeCatalog.SearchInput.Text.Length > 0)
-        {
-            RectangleF clearRect = CreativeCatalogLayout.GetClearSearchRect(in layout);
-            DrawCrossIcon(
-                batch,
-                new Vector2(clearRect.X + (clearRect.Width * 0.5f), clearRect.Y + (clearRect.Height * 0.5f)),
-                MathF.Round(4.5f * s),
-                UiPalette.TextMuted,
-                MathF.Max(1.5f, 1.8f * s));
-        }
-
-        if (font is not null)
-        {
-            RectangleF caretBounds = GetSearchTextArea(in layout, in search);
-            state.CreativeCatalog.SearchInput.DrawCaret(batch, font, in caretBounds);
-        }
-
         int maxScroll = state.CreativeCatalog.MaxScrollRow;
         if (maxScroll > 0)
         {
@@ -327,6 +301,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         BitmapFont font,
         BitmapFont captionFont,
         in PlayerModalLayout layout,
@@ -338,8 +313,8 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         }
 
         RectangleF search = CreativeCatalogLayout.GetSearchBoxRect(in layout);
-        RectangleF searchTextArea = GetSearchTextArea(in layout, in search);
-        state.CreativeCatalog.SearchInput.DrawText(spriteBatch, font, in searchTextArea, GameText.Get("creative.search_placeholder"));
+        UiTextField.DrawText(
+            spriteBatch, skin, font, in search, state.CreativeCatalog.SearchInput, GameText.Get("creative.search_placeholder"), magnifier: true, clearable: true);
 
         RectangleF footer = CreativeCatalogLayout.GetFooterHintRect(in layout);
         string hint = NineSliceUiSkin.TruncateToWidth(captionFont, GameText.Get("creative.footer_hint"), footer.Width, UiMetrics.CaptionScale);
@@ -457,14 +432,6 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
         CreativeCatalogCategory.SurvivalInventory => "creative.tab.survival",
         _ => "creative.tab.all",
     };
-
-    private static RectangleF GetSearchTextArea(in PlayerModalLayout layout, in RectangleF search)
-    {
-        float s = layout.Scale;
-        float leftPad = MathF.Round(22f * s);
-        float rightPad = MathF.Round(24f * s);
-        return new RectangleF(search.X + leftPad, search.Y, MathF.Max(16f, search.Width - leftPad - rightPad), search.Height);
-    }
 
     private static uint ResolveRepresentativeItemId(ItemCatalog catalog, CreativeCatalogCategory cat)
     {

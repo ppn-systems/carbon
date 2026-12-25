@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
@@ -56,14 +57,8 @@ internal static class CreativeCatalogLayout
 
     internal static RectangleF GetClearSearchRect(in PlayerModalLayout layout)
     {
-        float s = layout.Scale;
         RectangleF search = GetSearchBoxRect(in layout);
-        float size = MathF.Round(20f * s);
-        return new RectangleF(
-            search.Right - size - MathF.Round(4f * s),
-            search.Y + MathF.Floor((search.Height - size) * 0.5f),
-            size,
-            size);
+        return UiTextField.ClearRect(in search);
     }
 
     internal static RectangleF GetGridSlotRect(in PlayerModalLayout layout, int index)

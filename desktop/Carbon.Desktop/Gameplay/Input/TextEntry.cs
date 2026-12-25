@@ -1,56 +1,26 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Identity;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Gameplay.Auction;
-using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
-/// <summary>Sends typed characters and Backspaces, in the order they arrive, to the one text field that is capturing, or starts a chat command on <c>/</c>.</summary>
-internal sealed class TextEntry(
-    IWorldSession session,
-    HudUiState hudState,
-    SocialWindow socialWindow,
-    InventoryTab inventoryTab,
-    WorldMapWindow worldMapWindow,
-    MailInteraction mail,
-    AuctionInteraction auction,
-    UiSettings settings)
+/// <summary>
+/// Sends typed letters and Backspaces, in the order they arrive, to the field of the window on top, the map's pin name or
+/// the chat line, or starts a chat command on <c>/</c>; a held Backspace repeats here for all of them.
+/// </summary>
+internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudInput hudInput, WorldMapWindow worldMapWindow, UiSettings settings)
 {
+    private readonly KeyRepeat _backspace = new();
+
     public void Receive(char ch)
     {
-        if (hudState.IsSocialInputCapturingText)
+        if (hudInput.TextField is { } field)
         {
-            _ = socialWindow.AppendSocialChar(ch);
-        }
-        else if (hudState.IsMailInputCapturingText)
-        {
-            mail.TypeChar(ch);
-        }
-        else if (hudState.IsAuctionInputCapturingText)
-        {
-            auction.TypeChar(ch);
-        }
-        else if (hudState.IsCreativeSearchCapturingText)
-        {
-            _ = inventoryTab.AppendCreativeSearchChar(ch);
-        }
-        else if (hudState.IsCraftingSearchCapturingText)
-        {
-            _ = hudState.CraftingSearch.AppendChar(ch);
-        }
-        else if (hudState.IsWaystoneNameCapturingText)
-        {
-            // Only what a waystone name may hold (ADR-126 D8); the server checks again.
-            char typed = CharacterNameRules.NormalizeInputChar(ch);
-            if (CharacterNameRules.IsAllowedChar(typed))
-            {
-                _ = hudState.WaystoneName.AppendChar(typed);
-            }
+            _ = field.AppendChar(ch);
         }
         else if (hudState.IsWorldMapInputCapturingText)
         {
@@ -69,29 +39,9 @@ internal sealed class TextEntry(
 
     public void Backspace()
     {
-        if (hudState.IsSocialInputCapturingText)
+        if (hudInput.TextField is { } field)
         {
-            _ = socialWindow.BackspaceSocialInput();
-        }
-        else if (hudState.IsMailInputCapturingText)
-        {
-            mail.Backspace();
-        }
-        else if (hudState.IsAuctionInputCapturingText)
-        {
-            auction.Backspace();
-        }
-        else if (hudState.IsCreativeSearchCapturingText)
-        {
-            _ = inventoryTab.BackspaceCreativeSearch();
-        }
-        else if (hudState.IsCraftingSearchCapturingText)
-        {
-            _ = hudState.CraftingSearch.Backspace();
-        }
-        else if (hudState.IsWaystoneNameCapturingText)
-        {
-            _ = hudState.WaystoneName.Backspace();
+            _ = field.Backspace();
         }
         else if (hudState.IsWorldMapInputCapturingText)
         {
@@ -100,6 +50,16 @@ internal sealed class TextEntry(
         else if (hudState.Chat.IsTyping)
         {
             _ = hudState.Chat.Backspace();
+        }
+    }
+
+    /// <summary>Once per frame: repeats a held Backspace and blinks the caret.</summary>
+    public void Step(bool backspacePressed, bool backspaceDown, float dt)
+    {
+        hudInput.TextField?.Step(dt);
+        if (_backspace.Step(backspacePressed, backspaceDown, dt))
+        {
+            this.Backspace();
         }
     }
 }

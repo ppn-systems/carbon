@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
@@ -41,6 +42,15 @@ public sealed class MailWindow : HudWindow
     }
 
     internal override bool Contains(Vector2 mouse, int width, int height) => MailLayout.Contains(mouse, width, height);
+
+    internal override TextFieldBuffer? TextField
+    {
+        get
+        {
+            MailViewState view = _surface.State.MailView;
+            return view.Recipient.IsFocused ? view.Recipient : view.Message.IsFocused ? view.Message : view.Gold;
+        }
+    }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Config;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
@@ -50,44 +50,7 @@ public sealed class CharacterTab : HudPlayerTab
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    /// <summary>Hit-tests the header <c>Back to Inventory</c> button inside the Character Info modal.</summary>
-    public bool TryHitTestCharacterBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        if (_surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Character && CharacterSheetModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight))
-        {
-            _widget.CloseRespecPopup();
-            _widget.CloseUpgradePopup();
-            _surface.State.ReturnToInventoryOnClose = false;
-            _surface.State.ShowPlayerModal = false;
-            return false;
-        }
-
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
-    }
-
-    /// <summary>Hit-tests <c>+</c> attribute allocation buttons inside the Character Info tab.</summary>
-    public bool TryHitTestCharacterStatPlus(Vector2 mousePos, int viewportWidth, int viewportHeight, out PrimaryAttributeId attribute)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        attribute = PrimaryAttributeId.MaxHealth;
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHitTestStatPlusButton(mousePos, viewportWidth, viewportHeight, out attribute);
-    }
-
-    /// <summary>Scrolls the Character Info attribute list up or down.</summary>
-    public void ScrollCharacterAttributes(int delta) => _widget.Scroll(delta);
-
-    /// <summary>Handles clicks on the Character Info attribute scrollbar track.</summary>
-    public bool TryHandleCharacterScrollbarClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHandleScrollbarClick(mousePos, viewportWidth, viewportHeight);
-    }
-
-    /// <summary>Opens the NRO 3-choice attribute upgrade popup for <paramref name="attribute"/>.</summary>
+    /// <summary>Opens the question of how many steps to buy (screenshot previews).</summary>
     public void OpenCharacterUpgradePopup(PrimaryAttributeId attribute) => _widget.OpenUpgradePopup(attribute);
 
     /// <summary>Closes the NRO 3-choice attribute upgrade popup.</summary>
@@ -96,53 +59,105 @@ public sealed class CharacterTab : HudPlayerTab
     /// <summary>Gets whether the NRO 3-choice attribute upgrade popup is currently open.</summary>
     public bool IsCharacterUpgradePopupOpen => _widget.UpgradePopupAttribute.HasValue;
 
-    /// <summary>Opens the Potential attribute respec confirmation dialog inside the Character Info tab (ADR-081).</summary>
-    public void OpenCharacterRespecPopup() => _widget.OpenRespecPopup();
-
     /// <summary>Closes the Potential attribute respec confirmation dialog.</summary>
     public void CloseCharacterRespecPopup() => _widget.CloseRespecPopup();
 
     /// <summary>Gets whether the Potential attribute respec confirmation dialog is currently open.</summary>
     public bool IsCharacterRespecPopupOpen => _widget.IsRespecPopupOpen;
 
-    /// <summary>Hit-tests the header <c>Respec</c> button inside the Character Info tab.</summary>
-    public bool TryHitTestCharacterRespecButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    internal override bool HandleWheel(in HudPointer p, int notches)
     {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHitTestRespecButton(mousePos, viewportWidth, viewportHeight);
+        _widget.Scroll(notches);
+        return true;
     }
 
-    /// <summary>Hit-tests the Potential attribute respec confirmation dialog.</summary>
-    public bool TryHitTestCharacterRespecPopup(
-        Vector2 mousePos,
-        IWorldReadModel world,
-        int viewportWidth,
-        int viewportHeight,
-        out bool confirmed)
+    internal override bool HandlePointer(in HudPointer p)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        confirmed = false;
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHitTestRespecPopup(mousePos, world, viewportWidth, viewportHeight, out confirmed);
+        if (p.Button != HudMouseButton.Left)
+        {
+            return false;
+        }
+
+        if (_widget.IsRespecPopupOpen &&
+            _widget.TryHitTestRespecPopup(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out bool confirmed))
+        {
+            if (confirmed)
+            {
+                _ = p.Controller.TryRespecAttributes();
+            }
+        }
+        else if (_widget.UpgradePopupAttribute is not null &&
+                 _widget.TryHitTestUpgradePopup(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out PrimaryAttributeId chosen, out ushort amount))
+        {
+            if (amount > 0)
+            {
+                _ = p.Controller.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)chosen, amount);
+            }
+        }
+        else if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        {
+            this.ClosePopups();
+            _surface.State.CloseOrReturnFromPopupTab();
+        }
+        else if (CharacterSheetModalWidget.TryHitTestCloseButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        {
+            this.ClosePopups();
+            _surface.State.ReturnToInventoryOnClose = false;
+            _surface.State.ShowPlayerModal = false;
+        }
+        else if (_widget.TryHitTestBackToInventoryButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        {
+            this.ClosePopups();
+            _surface.State.ReturnToInventoryOnClose = false;
+            _surface.State.ActivePlayerTab = PlayerModalTab.Inventory;
+        }
+        else if (_widget.TryHitTestRespecButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
+        {
+            if (RespecConfirmPopupWidget.HasAllocatedSteps(p.World))
+            {
+                _widget.OpenRespecPopup();
+            }
+        }
+        else if (!_widget.TryHandleScrollbarClick(p.Mouse, p.ViewportWidth, p.ViewportHeight) &&
+                 _widget.TryHitTestStatPlusButton(p.Mouse, p.ViewportWidth, p.ViewportHeight, out PrimaryAttributeId attribute))
+        {
+            this.RaiseAttribute(in p, attribute);
+        }
+
+        return true;
     }
 
-    /// <summary>Hit-tests the NRO 3-choice attribute upgrade popup.</summary>
-    public bool TryHitTestCharacterUpgradePopup(
-        Vector2 mousePos,
-        IWorldReadModel world,
-        int viewportWidth,
-        int viewportHeight,
-        out PrimaryAttributeId attribute,
-        out ushort amount)
+    private void ClosePopups()
     {
-        ArgumentNullException.ThrowIfNull(world);
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        attribute = PrimaryAttributeId.MaxHealth;
-        amount = 0;
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHitTestUpgradePopup(mousePos, world, viewportWidth, viewportHeight, out attribute, out amount);
+        _widget.CloseRespecPopup();
+        _widget.CloseUpgradePopup();
+    }
+
+    // More than one affordable step asks how many; exactly one is bought at once.
+    private void RaiseAttribute(in HudPointer p, PrimaryAttributeId attribute)
+    {
+        if (p.World.Progression.Current is not { } progression)
+        {
+            return;
+        }
+
+        AttributeCostConfig cost = progression.GetAttributeCost(attribute);
+        uint steps = p.World.GetAttributePoints(attribute);
+        Span<ushort> choices = stackalloc ushort[3];
+        int count = AttributeUpgradePopupWidget.ResolveChoices(progression, attribute, steps, p.World.LocalPlayerPower, choices);
+        if (count <= 0)
+        {
+            return;
+        }
+
+        if (count >= 2 && p.World.LocalPlayerPotential >= cost.ComputeBatchCost(steps, choices[1]))
+        {
+            _widget.OpenUpgradePopup(attribute);
+        }
+        else if (p.World.LocalPlayerPotential >= cost.ComputeStepCost(steps))
+        {
+            _ = p.Controller.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)attribute, 1);
+        }
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

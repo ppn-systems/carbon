@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -64,7 +65,7 @@ public static class MailModalWidget
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, font, art, inventory, view, opened, bag, ox, oy, time, quality);
+        DrawGeometry(geometryBatch, art, inventory, view, opened, bag, ox, oy, time, quality);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -130,9 +131,9 @@ public static class MailModalWidget
             return;
         }
 
-        view.Recipient.DrawSkin(spriteBatch, skin, MailLayout.RecipientRect(ox, oy), Hovered(MailLayout.RecipientRect(ox, oy), mouse));
-        view.Message.DrawSkin(spriteBatch, skin, MailLayout.MessageRect(ox, oy), Hovered(MailLayout.MessageRect(ox, oy), mouse));
-        view.Gold.DrawSkin(spriteBatch, skin, MailLayout.GoldRect(ox, oy), Hovered(MailLayout.GoldRect(ox, oy), mouse));
+        UiTextField.Draw(spriteBatch, skin, MailLayout.RecipientRect(ox, oy), view.Recipient, Hovered(MailLayout.RecipientRect(ox, oy), mouse));
+        UiTextField.Draw(spriteBatch, skin, MailLayout.MessageRect(ox, oy), view.Message, Hovered(MailLayout.MessageRect(ox, oy), mouse));
+        UiTextField.Draw(spriteBatch, skin, MailLayout.GoldRect(ox, oy), view.Gold, Hovered(MailLayout.GoldRect(ox, oy), mouse));
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             RectangleF rect = MailLayout.BagRect(ox, oy, i);
@@ -150,7 +151,7 @@ public static class MailModalWidget
     }
 
     private static void DrawGeometry(
-        GeometryBatch batch, BitmapFont font, IVectorArtLibrary? art, IWorldInventoryView inventory, MailViewState view, MailEntry? opened,
+        GeometryBatch batch, IVectorArtLibrary? art, IWorldInventoryView inventory, MailViewState view, MailEntry? opened,
         ReadOnlySpan<ItemSlot> bag, float ox, float oy, float time, GraphicsQuality quality)
     {
         UiWindowFrame.DrawCloseGlyph(batch, MailLayout.Window(ox, oy));
@@ -164,9 +165,6 @@ public static class MailModalWidget
             return;
         }
 
-        view.Recipient.DrawCaret(batch, font, MailLayout.RecipientRect(ox, oy));
-        view.Message.DrawCaret(batch, font, MailLayout.MessageRect(ox, oy));
-        view.Gold.DrawCaret(batch, font, MailLayout.GoldRect(ox, oy));
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             ItemCell.DrawIcon(batch, art, MailLayout.BagRect(ox, oy, i), Cell(inventory, bag[i]), time, quality);
@@ -255,8 +253,8 @@ public static class MailModalWidget
         RectangleF gold = MailLayout.GoldRect(ox, oy);
         Write(spriteBatch, font, GameText.Get("mail.to"), to.X, to.Y - 22f, UiPalette.TextMuted);
         Write(spriteBatch, font, GameText.Get("mail.message"), message.X, message.Y - 22f, UiPalette.TextMuted);
-        view.Recipient.DrawText(spriteBatch, font, to, GameText.Get("mail.to.placeholder"));
-        view.Message.DrawText(spriteBatch, font, message, GameText.Get("mail.message.placeholder"));
+        UiTextField.DrawText(spriteBatch, skin, font, to, view.Recipient, GameText.Get("mail.to.placeholder"));
+        UiTextField.DrawText(spriteBatch, skin, font, message, view.Message, GameText.Get("mail.message.placeholder"));
         // The box shows one line; a longer message is repeated, wrapped, under it.
         for (int i = 0; labels.Preview.Count > 1 && i < labels.Preview.Count && i < 4; i++)
         {
@@ -277,7 +275,7 @@ public static class MailModalWidget
         }
 
         Write(spriteBatch, font, GameText.Get("mail.attach_gold"), gold.X, gold.Y - 22f, UiPalette.TextMuted);
-        view.Gold.DrawText(spriteBatch, font, gold, "0");
+        UiTextField.DrawText(spriteBatch, skin, font, gold, view.Gold, "0");
         Write(spriteBatch, font, labels.Postage, gold.X, MailLayout.CostLine(ox, oy, 0).Y, UiPalette.TextPrimary);
         Write(spriteBatch, font, labels.Total, gold.X, MailLayout.CostLine(ox, oy, 1).Y, UiPalette.TextWarm);
         Center(spriteBatch, font, GameText.Get(view.ConfirmSend ? "mail.confirm" : "mail.send"), MailLayout.SendRect(ox, oy));

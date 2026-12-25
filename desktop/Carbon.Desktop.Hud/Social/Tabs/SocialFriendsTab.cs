@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -302,8 +303,8 @@ internal sealed class SocialFriendsTab
         UiSurface.DrawCard(spriteBatch, skin, addCard);
         UiSurface.DrawCard(spriteBatch, skin, detailCard);
 
-        state.FriendSearchInput.DrawSkin(spriteBatch, skin, searchBox, pointer.Over(searchBox));
-        state.AddFriendInput.DrawSkin(spriteBatch, skin, addInput, pointer.Over(addInput));
+        UiTextField.Draw(spriteBatch, skin, searchBox, state.FriendSearchInput, pointer.Over(searchBox));
+        UiTextField.Draw(spriteBatch, skin, addInput, state.AddFriendInput, pointer.Over(addInput));
 
         SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterAll, UiButtonKind.Secondary, pointer.State(filterAll), selected: !state.FriendsOnlineOnly);
         SocialSkinPrimitives.DrawButton(spriteBatch, skin, filterOnline, UiButtonKind.Secondary, pointer.State(filterOnline), selected: state.FriendsOnlineOnly);
@@ -354,7 +355,6 @@ internal sealed class SocialFriendsTab
         GeometryBatch batch,
         ISocialSession social,
         SocialModalState state,
-        GameFontSet fonts,
         in RectangleF content,
         float scale)
     {
@@ -362,18 +362,16 @@ internal sealed class SocialFriendsTab
             content,
             scale,
             out _,
-            out RectangleF searchBox,
+            out _,
             out _,
             out _,
             out RectangleF listRect,
             out _,
             out _,
-            out RectangleF addInput,
+            out _,
             out _,
             out _);
 
-        state.FriendSearchInput.DrawCaret(batch, fonts.Ui, searchBox);
-        state.AddFriendInput.DrawCaret(batch, fonts.Ui, addInput);
 
         IReadOnlyList<FriendEntry> items = this.CollectFiltered(social.Snapshot, state);
         float rowH = MathF.Round(SocialModalLayout.RowHeight * scale);
@@ -407,6 +405,7 @@ internal sealed class SocialFriendsTab
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         GameFontSet fonts,
         ISocialSession social,
         SocialModalState state,
@@ -432,7 +431,7 @@ internal sealed class SocialFriendsTab
         BitmapFont ui = fonts.Ui;
         BitmapFont cap = fonts.Caption;
 
-        state.FriendSearchInput.DrawText(spriteBatch, ui, searchBox, GameText.Get("social.search_placeholder"));
+        UiTextField.DrawText(spriteBatch, skin, ui, searchBox, state.FriendSearchInput, GameText.Get("social.search_placeholder"));
         UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.filter.all"), in filterAll, pointer.State(filterAll), 1f);
         UiButton.DrawLabel(spriteBatch, cap, GameText.Get("social.filter.online"), in filterOnline, pointer.State(filterOnline), 1f);
 
@@ -519,7 +518,7 @@ internal sealed class SocialFriendsTab
             UiMetrics.BodyScale);
         TextLayoutOptions hintWrap = new(addCard.Width - (pad * 2f), wordWrap: true);
         spriteBatch.DrawOutlinedString(cap, GameText.Get("social.friends.add_hint").AsSpan(), new Vector2(MathF.Floor(addCard.X + pad), MathF.Floor(addCard.Y + 30f)), in hintWrap, UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
-        state.AddFriendInput.DrawText(spriteBatch, ui, addInput, GameText.Get("social.friends.add_placeholder"));
+        UiTextField.DrawText(spriteBatch, skin, ui, addInput, state.AddFriendInput, GameText.Get("social.friends.add_placeholder"));
         UiButton.DrawLabel(spriteBatch, ui, GameText.Get("social.friends.add_btn"), in addBtn, pointer.State(addBtn, state.AddFriendInput.Text.Trim().Length > 0));
 
         // Right bottom: Selected Friend details

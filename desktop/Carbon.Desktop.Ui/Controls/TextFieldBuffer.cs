@@ -31,6 +31,9 @@ public sealed class TextFieldBuffer(int maxLength, TextLetterFilter? filter = nu
     /// <summary>Gets a number that changes with the text, so a window knows when to search again.</summary>
     public int Version { get; private set; }
 
+    /// <summary>Raised when typing or deleting changed the text, never by <see cref="SetText"/> or <see cref="Clear"/>.</summary>
+    public event Action? Typed;
+
     /// <summary>Gets whether the blinking caret shows now.</summary>
     public bool CaretShows => this.IsFocused && _caretTimer < BlinkShown;
 
@@ -81,6 +84,7 @@ public sealed class TextFieldBuffer(int maxLength, TextLetterFilter? filter = nu
         _ = _buffer.Clear().Append(composed);
         _caretTimer = 0f;
         this.Publish(composed);
+        this.Typed?.Invoke();
         return true;
     }
 
@@ -102,6 +106,7 @@ public sealed class TextFieldBuffer(int maxLength, TextLetterFilter? filter = nu
         _buffer.Length = lastStart;
         _caretTimer = 0f;
         this.Publish(_buffer.ToString());
+        this.Typed?.Invoke();
         return true;
     }
 

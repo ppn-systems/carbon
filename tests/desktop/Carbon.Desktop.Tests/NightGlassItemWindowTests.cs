@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
@@ -90,9 +93,13 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         Vector2 cross = Center(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale));
 
         _hud.Input.TryHitTestModalCloseButton(cross, Width, Height).Should().BeTrue();
-        _hud.CraftingTab.TryHandleCraftingClick(cross, Substitute.For<IWorldReadModel>(), Width, Height, out ushort recipe, out _).Should().BeTrue();
+        IGameplayController controller = Substitute.For<IGameplayController>();
+        HudPointer pointer = new(
+            Substitute.For<IWorldReadModel>(), controller, Substitute.For<ITraderSession>(),
+            Substitute.For<ISocialSession>(), cross, Width, Height);
+        _hud.Input.DeliverClick(in pointer).Should().BeTrue();
 
-        recipe.Should().Be(0);
+        controller.ReceivedCalls().Should().BeEmpty();
         _state.ShowPlayerModal.Should().BeFalse();
     }
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
@@ -204,9 +205,9 @@ public sealed class SocialPanelTests
         state.IsCapturingText.Should().BeTrue();
         state.AddFriendInput.IsFocused.Should().BeTrue();
 
-        state.AppendChar('B').Should().BeTrue();
-        state.AppendChar('o').Should().BeTrue();
-        state.AppendChar('b').Should().BeTrue();
+        state.AddFriendInput.AppendChar('B').Should().BeTrue();
+        state.AddFriendInput.AppendChar('o').Should().BeTrue();
+        state.AddFriendInput.AppendChar('b').Should().BeTrue();
         state.AddFriendInput.Text.Should().Be("Bob");
 
         // Switch to Guild Browser tab when guildless: marks directory refresh pending
@@ -218,9 +219,9 @@ public sealed class SocialPanelTests
     }
 
     [Fact]
-    public void SocialTextInput_SupportsVietnameseNfc_AndAsciiUpperTagFilter()
+    public void TextFieldBuffer_SupportsVietnameseNfc_AndAsciiUpperTagFilter()
     {
-        SocialTextInput nameInput = new(SocialLimits.MaxGuildNameLength) { IsFocused = true };
+        TextFieldBuffer nameInput = new(SocialLimits.MaxGuildNameLength) { IsFocused = true };
         nameInput.AppendChar('V').Should().BeTrue();
         nameInput.AppendChar('i').Should().BeTrue();
         nameInput.AppendChar('e').Should().BeTrue();
@@ -229,7 +230,7 @@ public sealed class SocialPanelTests
         nameInput.Backspace().Should().BeTrue();
         nameInput.Text.Should().NotBeEmpty();
 
-        SocialTextInput tagInput = new(SocialLimits.MaxGuildTagLength, asciiUpperOnly: true) { IsFocused = true };
+        TextFieldBuffer tagInput = new(SocialLimits.MaxGuildTagLength, TextLetters.AsciiUpperAndDigits) { IsFocused = true };
         tagInput.AppendChar('r').Should().BeTrue();
         tagInput.AppendChar('l').Should().BeTrue();
         tagInput.AppendChar(' ').Should().BeFalse("guild tags disallow spaces");

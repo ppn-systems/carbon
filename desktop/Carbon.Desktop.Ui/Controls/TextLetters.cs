@@ -11,4 +11,11 @@ public static class TextLetters
         accepted = char.ToUpperInvariant(typed);
         return char.IsAsciiLetterOrDigit(typed);
     }
+
+    /// <summary>ASCII digits: an amount of gold.</summary>
+    public static bool Digits(char typed, out char accepted)
+    {
+        accepted = typed;
+        return char.IsAsciiDigit(typed);
+    }
 }

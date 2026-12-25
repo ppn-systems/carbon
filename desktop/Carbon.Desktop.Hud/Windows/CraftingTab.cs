@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
-using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
@@ -37,7 +36,7 @@ public sealed class CraftingTab : HudPlayerTab
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
+        _widget.DrawText(f.SpriteBatch, f.Skin, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
         f.SpriteBatch.End();
 
         _widget.DrawCard(in f);
@@ -47,34 +46,35 @@ public sealed class CraftingTab : HudPlayerTab
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    /// <summary>Scrolls the Crafting Workshop recipe list up or down.</summary>
-    public void ScrollCrafting(int delta) => _widget.Scroll(delta);
+    internal override TextFieldBuffer? TextField => _surface.State.CraftingSearch;
 
-    /// <summary>Hit-tests clicks inside the Crafting window.</summary>
-    public bool TryHandleCraftingClick(
-        Vector2 mousePos,
-        IWorldReadModel world,
-        int viewportWidth,
-        int viewportHeight,
-        out ushort craftRecipeId,
-        out ushort craftQuantity)
+    internal override bool HandleWheel(in HudPointer p, int notches)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        craftRecipeId = 0;
-        craftQuantity = 0;
-        if (!_surface.State.IsVisible || !_surface.State.ShowPlayerModal || _surface.State.ActivePlayerTab != PlayerModalTab.Crafting || viewportWidth <= 0 || viewportHeight <= 0)
+        _widget.Scroll(notches);
+        return true;
+    }
+
+    internal override void HandleConfirm(in HudPointer p) => _surface.State.CraftingSearch.IsFocused = false;
+
+    internal override bool HandlePointer(in HudPointer p)
+    {
+        if (p.Button != HudMouseButton.Left)
         {
             return false;
         }
 
-        if (CraftingModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight))
+        if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight) ||
+            CraftingModalWidget.TryHitTestCloseButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
             _surface.State.ShowPlayerModal = false;
-            return true;
+        }
+        else if (_widget.TryHandleClick(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out ushort recipe, out ushort quantity) &&
+                 recipe != 0 && quantity != 0)
+        {
+            _ = p.Controller.TryCraftRecipe(recipe, quantity);
         }
 
-        return _widget.TryHandleClick(mousePos, world, viewportWidth, viewportHeight, out craftRecipeId, out craftQuantity);
+        return true;
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

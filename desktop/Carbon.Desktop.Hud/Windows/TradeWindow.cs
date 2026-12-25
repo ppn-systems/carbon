@@ -49,6 +49,16 @@ public sealed class TradeWindow : HudWindow
         _surface.State.TradeStockScrollOffset = Math.Clamp(_surface.State.TradeStockScrollOffset + delta, 0, maxScroll);
     }
 
+    internal override bool HandleWheel(in HudPointer p, int notches)
+    {
+        if (_surface.State.Trader is { } trader)
+        {
+            this.ScrollTradeStock(notches, trader.ItemIds.Length);
+        }
+
+        return true;
+    }
+
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         TradeModalLayout layout = TradeModalLayout.BuildLayout(width, height, _surface.State.Trader?.ItemIds.Length ?? 0, _surface.State.TradeStockScrollOffset);

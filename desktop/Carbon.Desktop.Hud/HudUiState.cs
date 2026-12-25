@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Hud.Common;
 using System;
 using System.Collections.Generic;
@@ -529,7 +530,7 @@ public sealed class HudUiState
     internal Inventory.CreativeCatalogState CreativeCatalog { get; } = new();
 
     /// <summary>Gets the recipe search box of the crafting tab.</summary>
-    public Social.SocialTextInput CraftingSearch { get; } = new(maxLength: 32);
+    public TextFieldBuffer CraftingSearch { get; } = new(maxLength: 32);
 
     /// <summary>Gets or sets whether the local player is currently in Creative Mode (ADR-078).</summary>
     public bool IsCreativeMode { get; set; }
@@ -744,7 +745,7 @@ public sealed class HudUiState
     public int WaystonePage { get; set; }
 
     /// <summary>Gets the new name being typed for the waystone used.</summary>
-    public Social.SocialTextInput WaystoneName { get; } = new(maxLength: Carbon.Contracts.Maps.WaystoneLimits.MaxNameLength);
+    public TextFieldBuffer WaystoneName { get; } = new(Carbon.Contracts.Maps.WaystoneLimits.MaxNameLength, Travel.WaystoneNameLetters.Accept);
 
     /// <summary>Gets whether the waystone name field takes the typed characters.</summary>
     public bool IsWaystoneNameCapturingText => this.ShowWaystoneModal && this.WaystoneName.IsFocused;
@@ -758,6 +759,20 @@ public sealed class HudUiState
         this.WaystoneName.Clear();
         this.WaystoneName.IsFocused = false;
         this.ShowWaystoneModal = true;
+    }
+
+    /// <summary>Leaves a page opened from the inventory back to it; closes the player window otherwise.</summary>
+    public void CloseOrReturnFromPopupTab()
+    {
+        if (this.ReturnToInventoryOnClose)
+        {
+            this.ReturnToInventoryOnClose = false;
+            this.ActivePlayerTab = PlayerModalTab.Inventory;
+        }
+        else
+        {
+            this.ShowPlayerModal = false;
+        }
     }
 
     /// <summary>Closes all active modals cleanly.</summary>

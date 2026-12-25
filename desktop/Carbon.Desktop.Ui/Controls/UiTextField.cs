@@ -26,11 +26,10 @@ internal static class UiTextField
     /// <summary>Gets the cross that empties a field that holds text.</summary>
     public static RectangleF ClearRect(in RectangleF bounds) => new(bounds.Right - bounds.Height, bounds.Y, bounds.Height, bounds.Height);
 
-    /// <summary>Draws the box, its signs and the caret in a skin pass.</summary>
+    /// <summary>Draws the box and its signs in a skin pass.</summary>
     public static void Draw(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        BitmapFont font,
         in RectangleF bounds,
         TextFieldBuffer field,
         bool hover,
@@ -57,22 +56,12 @@ internal static class UiTextField
             RectangleF clear = ClearRect(in bounds);
             UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Cross, new Vector2(clear.X + (clear.Width * 0.5f), middle), UiPalette.TextMuted);
         }
-
-        if (!field.CaretShows)
-        {
-            return;
-        }
-
-        RectangleF area = TextArea(in bounds, magnifier, clearable);
-        ReadOnlySpan<char> visible = Tail(font, field.Text, area.Width - CaretWidth);
-        float width = visible.IsEmpty ? 0f : font.MeasureString(visible, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-        float height = MathF.Round(font.LineHeight * UiMetrics.BodyScale);
-        skin.DrawFill(spriteBatch, new RectangleF(MathF.Floor(area.X + width + 1f), MathF.Round(middle - (height * 0.5f)), CaretWidth, height), UiPalette.Ember);
     }
 
-    /// <summary>Draws the text, or the placeholder of an empty field, in a text pass.</summary>
+    /// <summary>Draws the text, or the placeholder of an empty field, and the caret at the text's end, in a text pass.</summary>
     public static void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         BitmapFont font,
         in RectangleF bounds,
         TextFieldBuffer field,
@@ -80,26 +69,38 @@ internal static class UiTextField
         bool magnifier = false,
         bool clearable = false)
     {
+        ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(field);
         RectangleF area = TextArea(in bounds, magnifier, clearable);
+        float height = MathF.Round(font.LineHeight * UiMetrics.BodyScale);
         Vector2 at = new(area.X, MathF.Floor(bounds.Y + ((bounds.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f)));
+
+        // While typing the end of a long text shows, with the caret after it.
+        ReadOnlySpan<char> visible = field.IsFocused ? Tail(font, field.Text, area.Width - CaretWidth) : field.Text;
         if (field.Text.Length > 0 && field.IsFocused)
         {
-            // While typing the end of a long text shows.
-            spriteBatch.DrawOutlinedString(font, Tail(font, field.Text, area.Width - CaretWidth), at, UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
-            return;
+            spriteBatch.DrawOutlinedString(font, visible, at, UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
+        }
+        else
+        {
+            NineSliceUiSkin.DrawTruncatedOutlinedString(
+                spriteBatch,
+                font,
+                field.Text.Length > 0 ? field.Text : placeholder,
+                at,
+                area.Width,
+                field.Text.Length > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted,
+                UiPalette.TextOutline,
+                UiMetrics.BodyScale);
         }
 
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
-            font,
-            field.Text.Length > 0 ? field.Text : placeholder,
-            at,
-            area.Width,
-            field.Text.Length > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted,
-            UiPalette.TextOutline,
-            UiMetrics.BodyScale);
+        if (field.CaretShows)
+        {
+            float width = visible.IsEmpty ? 0f : font.MeasureString(visible, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
+            float top = MathF.Round(bounds.Y + ((bounds.Height - height) * 0.5f));
+            skin.DrawFill(spriteBatch, new RectangleF(MathF.Floor(area.X + width + 1f), top, CaretWidth, height), UiPalette.Ember);
+        }
     }
 
     private static RectangleF TextArea(in RectangleF bounds, bool magnifier, bool clearable)
