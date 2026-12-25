@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -12,7 +13,7 @@ public sealed class SignInPacerTests
     [Fact]
     public void Reserve_CallsAtOnce_GetTurnsOneSpacingApartAndAQuietPauseIsNotSavedUp()
     {
-        SteppedTime time = new();
+        ManualClock time = new(new DateTimeOffset(2026, 12, 1, 0, 0, 0, TimeSpan.Zero));
         SignInPacer pacer = new(TimeSpan.FromSeconds(1), time);
 
         pacer.Reserve().Should().Be(TimeSpan.Zero);
@@ -23,12 +24,5 @@ public sealed class SignInPacerTests
 
         pacer.Reserve().Should().Be(TimeSpan.Zero);
         pacer.Reserve().Should().Be(TimeSpan.FromSeconds(1));
-    }
-
-    private sealed class SteppedTime : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
     }
 }

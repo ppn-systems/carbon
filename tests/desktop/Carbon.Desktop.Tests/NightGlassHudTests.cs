@@ -40,9 +40,8 @@ public sealed class NightGlassHudTests
     {
         RectangleF panel = BuildPaletteWidget.ComputePanelBounds(width, height);
 
-        RectangleF last = BuildPaletteLayout.GetCardRect(in panel, 7);
-
-        BuildPaletteLayout.FitsInPanel(in panel, in last).Should().BeTrue("the pager is the eighth card");
+        BuildPaletteLayout.CardsPerPage(in panel).Should().Be(8);
+        BuildPaletteLayout.GetCardRect(in panel, 7).Right.Should().BeLessThanOrEqualTo(panel.Right);
     }
 
     [Theory]

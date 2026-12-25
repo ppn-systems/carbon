@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -34,15 +35,16 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private readonly JumpMotionTracker _jumpMotion = new();
     private DyingMonsterPresenter? _dyingMonsters;
     private LocalActorPresenter? _local;
+    private readonly BoatChoreography _boats = new();
     private MountChoreography? _mounts;
     private MonsterSpectacle? _spectacle;
     private RemoteActorPresenter? _remote;
 
     private MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
 
-    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts);
+    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts, _boats);
 
-    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts, this.Spectacle);
+    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot, this.Mounts, _boats, this.Spectacle);
 
     /// <summary>The arrivals and phases of the monsters in view.</summary>
     public MonsterSpectacle Spectacle => _spectacle ??= new MonsterSpectacle(art);
@@ -52,6 +54,19 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     {
         _jumpDust.Update(dt);
         _animStates.Prune(animTime);
+    }
+
+    /// <summary>
+    /// Draws the wakes on the water, under every actor. The boats prepared after this call count as near or far from
+    /// <paramref name="viewer"/>.
+    /// </summary>
+    public void DrawWakes(GeometryBatch batch, Vector2 viewer, ImpactFeelOptions feel, float animTime)
+    {
+        _boats.Wake.Viewer = viewer;
+        if (batch.MinLineThickness > 0f)
+        {
+            BoatWakePainter.Draw(batch, _boats.Wake, animTime, feel.ReduceMotion);
+        }
     }
 
     /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>

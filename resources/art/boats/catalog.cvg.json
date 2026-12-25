@@ -1,0 +1,85 @@
+{
+ "schemaVersion": 1,
+ "boats": [
+  {
+   "itemId": 403,
+   "id": "wood_boat",
+   "title": "Wooden Boat",
+   "accentColor": "#C08A54",
+   "file": "boats/wood_boat.cvg.json",
+   "frontFile": "boats/wood_boat_front.cvg.json",
+   "seat": {
+    "side": {
+     "x": -5.0,
+     "y": -3.0
+    },
+    "south": {
+     "x": 0.0,
+     "y": -8.0
+    },
+    "north": {
+     "x": 0.0,
+     "y": -0.5
+    }
+   },
+   "drive": "oars",
+   "shadowRadius": 12.0,
+   "blades": {
+    "side": [
+     {
+      "x": -7.2,
+      "y": 6.0
+     }
+    ],
+    "south": [
+     {
+      "x": -24,
+      "y": -9
+     },
+     {
+      "x": 24,
+      "y": -9
+     }
+    ],
+    "north": [
+     {
+      "x": -24,
+      "y": 8
+     },
+     {
+      "x": 24,
+      "y": 8
+     }
+    ]
+   },
+   "length": 45.0,
+   "beam": 26.0
+  },
+  {
+   "itemId": 404,
+   "id": "sail_boat",
+   "title": "Sailing Boat",
+   "accentColor": "#D67A3E",
+   "file": "boats/sail_boat.cvg.json",
+   "frontFile": "boats/sail_boat_front.cvg.json",
+   "seat": {
+    "side": {
+     "x": -18.0,
+     "y": -3.5
+    },
+    "south": {
+     "x": -7.0,
+     "y": -11.0
+    },
+    "north": {
+     "x": -7.0,
+     "y": 4.0
+    }
+   },
+   "drive": "sail",
+   "shadowRadius": 15.0,
+   "length": 57.0,
+   "beam": 30.0
+  }
+ ]
+}

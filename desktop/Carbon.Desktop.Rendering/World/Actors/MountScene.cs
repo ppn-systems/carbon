@@ -24,7 +24,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <param name="FrontDust">Age of the dust under the front hooves, or negative.</param>
 /// <param name="ChangeDust">Age of the dust of getting on or off, or negative.</param>
 internal readonly record struct MountScene(
-    CompiledMountArt? Mount,
+    CompiledRideArt? Mount,
     BonePose[] Bones,
     RigView View,
     bool Mirrored,

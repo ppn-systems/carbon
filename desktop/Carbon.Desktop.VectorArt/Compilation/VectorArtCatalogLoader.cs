@@ -12,13 +12,15 @@ using Carbon.Desktop.VectorArt.Dtos.Catalogs;
 namespace Carbon.Desktop.VectorArt.Compilation;
 
 /// <summary>
-/// Loads and compiles base and community-mod <c>catalog.cvg.json</c> and <c>mounts/catalog.cvg.json</c> manifests into a
+/// Loads and compiles base and community-mod <c>catalog.cvg.json</c>, <c>mounts/catalog.cvg.json</c> and
+/// <c>boats/catalog.cvg.json</c> manifests into a
 /// <see cref="VectorArtLibrary"/> through one unified compilation pipeline (ADR-069).
 /// </summary>
 internal static class VectorArtCatalogLoader
 {
     private const string CatalogFileName = "catalog.cvg.json";
     private const string MountFolder = "mounts";
+    private const string BoatFolder = "boats";
 
     public static VectorArtLibrary LoadFromDirectory(string artRoot, IReadOnlyList<string>? overlayDirectories)
     {
@@ -37,7 +39,7 @@ internal static class VectorArtCatalogLoader
 
         VectorArtLibrary lib = new();
         ApplyCatalog(lib, artRoot, catalog);
-        ApplyMountCatalog(lib, artRoot);
+        ApplyRideCatalogs(lib, artRoot);
 
         if (overlayDirectories is not null)
         {
@@ -69,25 +71,31 @@ internal static class VectorArtCatalogLoader
             }
         }
 
-        // A mod may bring mounts alone, without a main catalogue.
-        ApplyMountCatalog(target, artDirectory);
+        // A mod may bring mounts or boats alone, without a main catalogue.
+        ApplyRideCatalogs(target, artDirectory);
     }
 
-    private static void ApplyMountCatalog(VectorArtLibrary target, string artDirectory)
+    private static void ApplyRideCatalogs(VectorArtLibrary target, string artDirectory)
     {
-        string catalogPath = Path.Combine(artDirectory, MountFolder, CatalogFileName);
-        if (!File.Exists(catalogPath))
+        List<CvgRideEntryDto> mounts = ReadRides(artDirectory, MountFolder)?.Mounts ?? [];
+        for (int i = 0; i < mounts.Count; i++)
         {
-            return;
+            target.SetRideArt(RideArtCompiler.CompileMount(artDirectory, mounts[i]));
         }
 
-        CvgMountCatalogDto? catalog = JsonSerializer.Deserialize(
-            File.ReadAllText(catalogPath),
-            CvgJsonContext.Default.CvgMountCatalogDto);
-        for (int i = 0; i < (catalog?.Mounts.Count ?? 0); i++)
+        List<CvgRideEntryDto> boats = ReadRides(artDirectory, BoatFolder)?.Boats ?? [];
+        for (int i = 0; i < boats.Count; i++)
         {
-            target.SetMountArt(MountArtCompiler.Compile(artDirectory, catalog!.Mounts[i]));
+            target.SetRideArt(RideArtCompiler.CompileBoat(artDirectory, boats[i]));
         }
+    }
+
+    private static CvgRideCatalogDto? ReadRides(string artDirectory, string folder)
+    {
+        string catalogPath = Path.Combine(artDirectory, folder, CatalogFileName);
+        return File.Exists(catalogPath)
+            ? JsonSerializer.Deserialize(File.ReadAllText(catalogPath), CvgJsonContext.Default.CvgRideCatalogDto)
+            : null;
     }
 
     private static void ApplyCatalog(VectorArtLibrary target, string artDirectory, CvgCatalogDto catalog)

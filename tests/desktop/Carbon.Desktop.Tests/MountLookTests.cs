@@ -136,7 +136,7 @@ public sealed class MountLookTests
     {
         MountStage stage = new();
         using HeadlessGeometry geometry = new(MountStage.ArtPixel);
-        CompiledMountArt[] mounts = [MountStage.Mount(440U), MountStage.Mount(441U), MountStage.Mount(442U)];
+        CompiledRideArt[] mounts = [MountStage.Mount(440U), MountStage.Mount(441U), MountStage.Mount(442U)];
         float time = 10f;
 
         // Warm up: the trackers make their entries, standing and moving.
@@ -169,7 +169,7 @@ public sealed class MountLookTests
         geometry.VertexCount.Should().BeLessThanOrEqualTo(18000);
     }
 
-    private static void Ride(MountStage stage, HeadlessGeometry geometry, CompiledMountArt[] mounts, int frame, float time)
+    private static void Ride(MountStage stage, HeadlessGeometry geometry, CompiledRideArt[] mounts, int frame, float time)
     {
         geometry.Clear();
         for (ulong rider = 1UL; rider <= 20UL; rider++)

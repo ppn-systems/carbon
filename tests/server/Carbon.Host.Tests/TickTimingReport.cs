@@ -87,7 +87,7 @@ public sealed class TickTimingReport(ITestOutputHelper output)
             harness.World.Players.TryGetByConnection(harness.Connections[i], out PlayerState? state).Should().BeTrue();
             state!.Pets.TryAdd(s_species[i % s_species.Length]).Should().BeTrue();
             state.Pets.TryChoose(0).Should().BeTrue();
-            state.Companion.IsDirty = true;
+            state.Companion.News.Stir();
         }
     }
 

@@ -116,7 +116,7 @@ public sealed class MaterialSourceTests
     public void MissingIngredientRow_SaysWhereToFindIt()
     {
         SyncedItemCatalog items = new();
-        CraftingModalWidget widget = new();
+        CraftRecipePane widget = new();
 
         widget.MissingSource(items, 0, Id(items, "iron_ore")).Should().Be(ItemSources.Line("iron_ore"));
         widget.MissingSource(items, 1, Id(items, "iron_ingot")).Should().Be(GameText.Get("found.smelted"));

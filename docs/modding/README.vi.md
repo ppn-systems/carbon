@@ -42,6 +42,8 @@ mods/
         items/*.cvg.json
         mounts/catalog.cvg.json
         mounts/*.cvg.json
+        boats/catalog.cvg.json
+        boats/*.cvg.json
       audio/
         audio.json
         sfx/*.ogg
@@ -135,6 +137,21 @@ Thú cưỡi gồm một vật phẩm và hình một con vật; không phải s
    - Mọi đa giác phải lồi. Con vật có sẵn dùng tối đa 26 hình khi nhìn ngang, tính cả hai rig.
 
 `resources/art/mounts/` chứa ngựa, sói và hươu có sẵn để sao chép.
+
+### Thêm một chiếc thuyền
+
+Thuyền gồm một vật phẩm và hình một thân thuyền; không phải sửa code.
+
+1. Trong `config/items.json`, thêm một vật phẩm có `boatSpeed` lớn hơn `0` (đi bộ là `1`; hai thuyền có sẵn là `1.2` và `1.6`).
+2. Viết `assets/art/boats/catalog.cvg.json` với một mục trong `boats`. Mỗi mục có các trường của thú cưỡi (`itemId`, `id`, `title`, `accentColor`, `file`, `frontFile`, `seat`, `shadowRadius`) và thêm:
+   - `drive`: `oars` (chèo) hoặc `sail` (buồm);
+   - `length` và `beam` theo đơn vị thế giới, quyết định kích thước vệt nước và ánh sáng quanh thân;
+   - với `oars`, `blades`: điểm mái chèo rời mặt nước, theo từng góc nhìn (`side`, `south`, `north`).
+3. Vẽ hai rig như thú cưỡi. Với `oars`, `file` có các clip `row_side`, `row_front` và `row_back`; với `sail` có clip `fill`, từ buồm chùng đến buồm căng.
+
+Vật phẩm có `boatSpeed` mà không có mục vẫn nổi trên nước nhưng không được vẽ thuyền. Mục trỏ tới file thiếu hoặc thiếu clip bị từ chối, cả gói mod cũng vậy. `resources/art/boats/` chứa hai thuyền có sẵn để sao chép.
+
+Hình vật phẩm có thể thêm `iconShapes`, chỉ vẽ trong icon; `heldRest: "rod"` cho vật phẩm được mang như cần câu.
 
 ## 5. Tầng 3 — Kịch Bản Sự Kiện Sandbox (`scripts/*.script.json`)
 

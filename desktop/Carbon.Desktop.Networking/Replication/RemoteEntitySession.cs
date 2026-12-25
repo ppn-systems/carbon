@@ -466,19 +466,24 @@ internal sealed class RemoteEntitySession
                      attacker.Rank >= MonsterRank.Elite &&
                      pkt.AttackKind is AttackKind.Spell or AttackKind.Leap)
             {
+                // Both sheets are the caster's: they last as long as the windup and go with it when it dies.
+                float windupSecs = pkt.PhaseDurationTicks / (float)Math.Max(1, (int)_clock.TickRate);
+                float sheetSecs = windupSecs > 0.1f ? windupSecs : 0.65f;
                 _feedback.Vfx.Add(new WorldVfxEvent(
                     VfxClipId.SymbolWarningSmall,
                     attacker.Position + new Vector2(0f, -26f),
                     0f,
-                    0.95f));
-                float windupSecs = pkt.PhaseDurationTicks / (float)Math.Max(1, (int)_clock.TickRate);
+                    0.95f,
+                    DurationOverrideSeconds: sheetSecs,
+                    CasterEntityId: pkt.NetworkId));
                 float ringScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 48f, 0.75f, 2.0f) : 1.0f;
                 _feedback.Vfx.Add(new WorldVfxEvent(
                     VfxClipId.ChargeUpSmall,
                     attacker.AttackTarget,
                     0f,
                     ringScale,
-                    DurationOverrideSeconds: windupSecs > 0.1f ? windupSecs : 0.65f));
+                    DurationOverrideSeconds: sheetSecs,
+                    CasterEntityId: pkt.NetworkId));
             }
 
             _remoteViewsDirty = true;

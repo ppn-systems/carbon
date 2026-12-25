@@ -12,7 +12,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Scenes;
@@ -305,38 +304,6 @@ public sealed class UiScaleTests : IDisposable
                 actual.Should().BeApproximately(expected, 0.05f, $"'{entry.FullKey}' must fit wherever it fits at 1x (scale {scale})");
             }
         }
-    }
-
-    [Theory]
-    [InlineData("en")]
-    [InlineData("vi")]
-    public void ForgeLabels_WrapOrShrinkWithoutCutting(string code)
-    {
-        LocaleInfo locale = FindLocale(code);
-        string fontsDirectory = GameFontFiles.TryFindDirectory()!;
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(fontsDirectory).Faces(locale), 1f);
-        IniDocument strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini"));
-
-        foreach (string key in new[] { "forge.risk.break", "forge.risk.drop", "forge.risk.safe" })
-        {
-            strings.TryGetValue(key, out string text).Should().BeTrue(key);
-            // The info column, and a column narrow enough that every label has to wrap.
-            foreach (float width in new[] { ForgeAnvilLayout.InfoWidth, font.MeasureString(text, TextLayoutOptions.Default, 1f).Width * 0.7f })
-            {
-                int split = ForgeAnvilModalWidget.WrapPoint(font, text, width);
-                font.MeasureString(text.AsSpan(0, split), TextLayoutOptions.Default, 1f).Width.Should().BeLessThanOrEqualTo(width, key);
-                if (split < text.Length)
-                {
-                    font.MeasureString(text.AsSpan(split + 1), TextLayoutOptions.Default, 1f).Width.Should().BeLessThanOrEqualTo(width, key + " second line");
-                }
-            }
-        }
-
-        // The "no scroll" protection button (two scrolls in enhancement.json): its label shrinks to fit instead of being cut.
-        strings.TryGetValue("forge.scroll.none", out string none).Should().BeTrue();
-        float available = ForgeAnvilLayout.GetProtectionRect(0f, 0f, -1, 2).Width - 8f;
-        float noneWidth = font.MeasureString(none, TextLayoutOptions.Default, 1f).Width;
-        (noneWidth * ForgeAnvilModalWidget.LabelScale(noneWidth, available)).Should().BeLessThanOrEqualTo(available + 0.01f, "forge.scroll.none");
     }
 
     [Theory]

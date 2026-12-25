@@ -8,6 +8,7 @@ using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -84,7 +85,7 @@ public sealed class RepairWindowStateTests : IDisposable
         this.Damage(BagStart, 2);
         _window.Open(RepairVenue.Station);
 
-        this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 1).Center).Should().Be(RepairTarget.Consumed);
+        this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 1).Center).Should().Be(RepairTarget.Consumed);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart + 1, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
@@ -97,7 +98,7 @@ public sealed class RepairWindowStateTests : IDisposable
         _window.Open(RepairVenue.Station);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
-        this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 1).Center);
+        this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 1).Center);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeFalse("the animation is still playing");
         _repair.Received(1).TryRepair(Arg.Any<ushort>(), Arg.Any<ushort>(), Arg.Any<byte>(), Arg.Any<RepairVenue>());
 
@@ -122,29 +123,46 @@ public sealed class RepairWindowStateTests : IDisposable
     }
 
     [Fact]
-    public void ScrollDown_ShiftsTheRowsByOne()
+    public void Scroll_Down_ShiftsTheRowsByOne()
     {
         this.Damage(BagStart, RepairLayout.MaxRows + 2);
         _window.Open(RepairVenue.Station);
+        this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
 
-        this.Click(RepairLayout.ScrollDownRect(_origin.X, _origin.Y).Center).Should().Be(RepairTarget.Consumed);
-        this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 0).Center);
+        _window.Scroll(1);
+        this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart + 1, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
     }
 
     [Fact]
-    public void ScrollUp_AtTheTop_StaysAtTheFirstRow()
+    public void Scroll_UpAtTheTop_StaysAtTheFirstRow()
     {
         this.Damage(BagStart, RepairLayout.MaxRows + 2);
         _window.Open(RepairVenue.Station);
+        this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
 
-        this.Click(RepairLayout.ScrollUpRect(_origin.X, _origin.Y).Center).Should().Be(RepairTarget.Consumed);
-        this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 0).Center);
+        _window.Scroll(-1);
+        this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
+    }
+
+    [Fact]
+    public void Click_OnTheTrackBelowTheThumb_PagesDown()
+    {
+        this.Damage(BagStart, RepairLayout.MaxRows + 2);
+        _window.Open(RepairVenue.Station);
+        this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
+        RectangleF track = RepairLayout.ScrollTrack(_origin.X, _origin.Y);
+
+        this.Click(new Vector2(track.X + 2f, track.Bottom - 2f)).Should().Be(RepairTarget.Consumed);
+        this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
+        _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
+
+        _repair.Received(1).TryRepair(BagStart + 2, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);
     }
 
     [Fact]
@@ -152,10 +170,10 @@ public sealed class RepairWindowStateTests : IDisposable
     {
         this.Damage(BagStart, RepairLayout.MaxRows + 2);
         _window.Open(RepairVenue.Station);
-        this.Click(RepairLayout.ScrollDownRect(_origin.X, _origin.Y).Center);
+        _window.Scroll(1);
 
         _window.Open(RepairVenue.Station);
-        this.Click(RepairLayout.ItemRow(_origin.X, _origin.Y, 0).Center);
+        this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         _repair.Received(1).TryRepair(BagStart, (ushort)this.Sword, Arg.Any<byte>(), RepairVenue.Station);

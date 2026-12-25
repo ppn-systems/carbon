@@ -18,12 +18,13 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Terrain;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
-internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, MonsterSpectacle spectacle)
+internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, BoatChoreography boats, MonsterSpectacle spectacle)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
@@ -67,7 +68,6 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         CharacterPalette palette = CharacterPalette.Default;
         bool hasRig = art is not null && ActorFooting.TryRig(world, in remote, art, out rig, out palette);
         uint wadeSeed = (uint)remote.NetworkId;
-        BoatRenderer.Hull hull = footing.Hull;
         WadingRenderer.Wade wade = footing.Wade;
         bool remoteRiding = footing.IsRiding;
         bool suppressWade = footing.ClearOfWater;
@@ -78,15 +78,24 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
             mounted = mounts.Prepare(in rider, feel, batch.MinLineThickness > 0f, animTime);
         }
 
+        BoatScene boat = default;
+        if (remote.Kind == EntityKind.Player)
+        {
+            BoatSailor sailor = new(remote.NetworkId, footing.Boat, footPos, dir8, remote.Velocity);
+            boat = boats.Prepare(in sailor, feel, batch.MinLineThickness > 0f, animTime);
+        }
+
+        Vector2 stand = boat.Boat is not null ? boat.SailorFoot : footPos;
         if (mounted.Mount is not null)
         {
             MountPresenter.DrawBehind(batch, in mounted);
         }
-        else if (hull.IsAboard)
+        else if (boat.Boat is not null)
         {
-            BoatRenderer.DrawBehind(batch, footPos, in hull, facing, remote.Velocity, animTime);
+            BoatPresenter.DrawBehind(batch, in boat);
         }
-        else if (wade.IsWading && !suppressWade)
+
+        if (mounted.Mount is null && !boat.ShowsHull && wade.IsWading && !suppressWade)
         {
             WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, wadeSeed);
         }
@@ -102,7 +111,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
             CompiledItemVectorArt? remoteWeapon = null;
             RigOverlay overlays = RigOverlay.None;
             VisualEquipmentLoadout remoteLoadout = default;
-            string clip = moving && !hull.IsAboard && !remoteRiding ? WalkClip : "idle";
+            string clip = moving && !footing.Aboard && !remoteRiding ? WalkClip : "idle";
             ActionState remoteAction = default;
             bool norm = false;
             float eval = animTime + (remote.NetworkId % 7 * 0.13f);
@@ -115,11 +124,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     remote.EquippedChestId,
                     remote.EquippedLegsId,
                     remote.EquippedFeetId,
-                    hull.IsAboard || remoteRiding ? (ushort)0 : remote.EquippedWeaponId,
+                    footing.Aboard || remoteRiding ? (ushort)0 : remote.EquippedWeaponId,
                     remote.WeaponUpgradeLevel,
                     remote.WeaponEnchantLines,
                     WorldActorRenderer.ArmorFxOf(in remote));
-                if (remote.EquippedWeaponId != 0 && !hull.IsAboard && !remoteRiding)
+                if (remote.EquippedWeaponId != 0 && !footing.Aboard && !remoteRiding)
                 {
                     _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
                     if (PlayerLightResolver.TryGetItemLightSpec(world, remote.EquippedWeaponId, out float lightRadius, out ColorRgba lightColor, out float lightIntensity, out bool lightFlicker))
@@ -164,6 +173,13 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 if (!norm && mounted.RiderClip is { } riderClip)
                 {
                     clip = riderClip;
+                }
+
+                if (!norm && boat.SailorClip is { } sailorClip)
+                {
+                    clip = sailorClip;
+                    norm = boat.SailorFollowsStroke;
+                    eval = norm ? boat.Stroke : eval;
                 }
 
                 if ((vfx & ActorVisualEffectMask.WarHaste) != 0)
@@ -258,10 +274,10 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 float figureHeight = drawnHeight * spawnScale;
                 if (!remoteDead && !arriving)
                 {
-                    ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, r, figureHeight, vfx, glyphTime, remote.NetworkId);
+                    ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, r, figureHeight, vfx, glyphTime, remote.NetworkId);
                 }
 
-                Vector2 figureFoot = (mounted.Mount is not null ? mounted.RiderFoot : footPos + jumpOffset + new Vector2(0f, hull.IsAboard ? -BoatRenderer.DeckLift : suppressWade ? 0f : wade.Sink)) + hurtOffset + new Vector2(trembleX, 0f) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero);
+                Vector2 figureFoot = (mounted.Mount is not null ? mounted.RiderFoot : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink)) + hurtOffset + new Vector2(trembleX, 0f) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero);
                 figureFoot += posed.Offset + new Vector2(0f, (posed.Sink * drawnHeight) - posed.Lift);
                 if (staged)
                 {
@@ -301,12 +317,12 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     reduceFlashes: feel.ReduceFlashes);
                 if (arriving)
                 {
-                    ArrivalVeil.End(batch, veil, in posed, footPos.Y, drawnHeight);
+                    ArrivalVeil.End(batch, veil, in posed, stand.Y, drawnHeight);
                 }
 
                 if (remoteAction.IsActive)
                 {
-                    WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
+                    WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
                 }
 
                 if (staged)
@@ -314,17 +330,17 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     spectacle.Draw(batch, remote.NetworkId, ArrivalLayer.Front);
                 }
 
-                if (!suppressWade && !arriving)
+                if (!suppressWade && !boat.ShowsHull && !arriving)
                 {
                     WadingRenderer.DrawFront(batch, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, animTime, wadeSeed);
                 }
 
-                BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
+                BoatPresenter.DrawFront(batch, in boat);
                 MountPresenter.DrawFront(batch, in mounted);
 
                 if (!remoteDead && !arriving)
                 {
-                    ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, figureHeight, vfx, glyphTime, remote.NetworkId);
+                    ActorStatusPainter.Draw(batch, stand + jumpOffset, r, figureHeight, vfx, glyphTime, remote.NetworkId);
                 }
 
                 return;
