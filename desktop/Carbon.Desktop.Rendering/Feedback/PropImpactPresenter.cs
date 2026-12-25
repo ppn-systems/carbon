@@ -128,6 +128,7 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     /// <summary>Forgets everything, as on entering another world.</summary>
     public void Clear()
     {
+        _own.Clear();
         _falls.Clear();
         _hits.Clear();
     }

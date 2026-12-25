@@ -217,6 +217,20 @@ public sealed class ContactAndPropImpactTests
         scene.Presenter.TryGetUnstruck(scene.X + 1, scene.Y, out _).Should().BeFalse("the blade has arrived");
     }
 
+    [Fact]
+    public void Clear_ForgetsTheBlowThatStillWaits()
+    {
+        Scene scene = new();
+        scene.Swing(Swing(ActionAnimationKind.AxeChop, 0f));
+        scene.Strike(scene.Tile(1, 0));
+        scene.Step(0.05f);
+
+        scene.Presenter.Clear();
+        scene.Step(0.2f);
+
+        scene.Sink.DidNotReceive().OnPropImpact(in Arg.Any<PropImpactEvent>(), Arg.Any<bool>());
+    }
+
     private sealed class Scene
     {
         private readonly IWorldReadModel _model;

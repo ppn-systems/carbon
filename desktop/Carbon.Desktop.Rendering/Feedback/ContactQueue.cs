@@ -79,6 +79,9 @@ internal sealed class ContactQueue<T>
         _slots[slot] = new Slot { Active = true, Delay = seconds, Item = item };
     }
 
+    /// <summary>Forgets every waiting blow, as on entering another world.</summary>
+    public void Clear() => Array.Clear(_slots);
+
     /// <summary>Lets <paramref name="seconds"/> pass for every waiting blow.</summary>
     public void Advance(float seconds)
     {
