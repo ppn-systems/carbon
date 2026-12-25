@@ -787,7 +787,7 @@ public sealed class PlayerActionServiceTests
             NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, tables, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             InventoryService inventory = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestGameplayEntropy.Create(1UL), tables, this.Clock, (_, _, _) => false, loot, this.Outbound, _ => { });
             PropHarvestService props = new(
-                this.Simulation, chunks, 32f, (_, _, _) => 900UL, () => PropRegrowthRules.LoadEmbedded().Trees, tables, 30, TestGameplayEntropy.Create(1UL), this.Clock, loot, construction, this.Outbound, dirty,
+                this.Simulation, chunks, 32f, (_, _, _) => 900UL, () => PropRegrowthRules.LoadEmbedded().Trees, tables, 30, TestGameplayEntropy.Create(1UL), this.Clock, loot, new StructureBlowService(construction, tables, this.Outbound), this.Outbound, dirty,
                 (_, _) => (0, 0), (_, _, _) => false, (_, in slot, _, out updated) =>
                 {
                     updated = slot;

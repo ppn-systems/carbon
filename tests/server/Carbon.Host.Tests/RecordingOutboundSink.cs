@@ -31,6 +31,9 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
     public List<(ulong ConnectionId, ulong NetworkId)> Despawns { get; } = [];
     public List<(ulong ConnectionId, uint LastProcessedClientTick)> DeltaBatches { get; } = [];
     public List<(int TileX, int TileY, byte StructureType, byte DoorState)> StructureChanges { get; } = [];
+
+    /// <summary>Gets who each of <see cref="StructureChanges"/> was sent to, in the same order.</summary>
+    public List<ulong[]> StructureChangeRecipients { get; } = [];
     public List<(ulong AttackerNetworkId, ulong DefenderNetworkId, float Damage, bool IsKilled)> CombatHits { get; } = [];
     public List<(ulong ConnectionId, ushort SlotIndex, uint ItemId, int Quantity)> SlotChanges { get; } = [];
     public List<(ulong EntityNetworkId, ushort ChestId, ushort WeaponId, ulong Power)> EquipmentChanges { get; } = [];
@@ -185,6 +188,7 @@ internal sealed class RecordingOutboundSink : IWorldOutboundSink
     public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
     {
         this.StructureChanges.Add((tileX, tileY, structureType, doorState));
+        this.StructureChangeRecipients.Add(recipientConnectionIds.ToArray());
         this.StructureDamageChanges.Add((tileX, tileY, structureType, doorState, isDamaged));
     }
 
