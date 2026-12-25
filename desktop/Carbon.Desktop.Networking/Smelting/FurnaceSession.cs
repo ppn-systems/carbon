@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Threading;
 using Carbon.Contracts.Common;
@@ -9,7 +8,9 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Smelting;
 
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Networking.Smelting;
 /// </summary>
 /// <param name="reached">Starts the player's own reach for a tile.</param>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int, int> reached) : IFurnaceSession
+internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int, int> reached) : SessionFeature, IFurnaceSession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Action<PlayerAct, int, int> _reached = reached ?? throw new ArgumentNullException(nameof(reached));
@@ -136,4 +137,13 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
     private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FurnaceStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Close();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Close();
 }

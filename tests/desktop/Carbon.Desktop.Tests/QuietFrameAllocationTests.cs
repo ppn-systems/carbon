@@ -16,8 +16,11 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Text;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Mail;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -26,11 +29,10 @@ using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.ScreenshotTool;
 using Carbon.Testing;
-using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
+using NSubstitute;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -49,7 +51,7 @@ public sealed class QuietFrameAllocationTests
             MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
-                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+                session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
                 ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 9UL,
                     worldId: "skyhaven",
@@ -72,7 +74,7 @@ public sealed class QuietFrameAllocationTests
                         MaxHealth = 50f,
                         Level = 1,
                     };
-                    session.OnEntitySpawn(spawn);
+                    session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
                 }
 
                 int seen = 0;

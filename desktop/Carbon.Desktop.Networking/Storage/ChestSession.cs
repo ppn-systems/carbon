@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Threading;
 using Carbon.Contracts.Common;
@@ -9,10 +8,12 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Storage;
 
@@ -23,7 +24,7 @@ namespace Carbon.Desktop.Networking.Storage;
 /// </summary>
 /// <param name="reached">Starts the player's own reach for a tile.</param>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, int> reached) : IChestSession
+internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, int> reached) : SessionFeature, IChestSession
 {
     private const int DefaultCapacity = 27;
 
@@ -293,4 +294,18 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 
     private sealed record StorageTotals(ushort[] ItemIds, int[] Totals, int Revision);
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<ChestStatus>(this.OnStatus));
+        subscriptions.Add(tcp.On<NearbyStorage>(this.OnNearbyStorage));
+        subscriptions.Add(tcp.On<QuickStackResult>(this.OnQuickStack));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

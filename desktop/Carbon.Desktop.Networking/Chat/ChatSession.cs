@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -9,7 +8,9 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Chat;
 
@@ -18,7 +19,7 @@ namespace Carbon.Desktop.Networking.Chat;
 /// and queues <see cref="ChatMessage"/> and <see cref="SystemNotice"/> pushes (and keeps the <see cref="ChatSettings"/> fee) (network thread) until the UI drains them.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class ChatSession(PacketOutbox outbox) : IChatSession
+internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSession
 {
     /// <summary>Most lines held between two drains; older ones are dropped (the panel keeps its own scrollback).</summary>
     public const int MaxQueued = 256;
@@ -210,4 +211,17 @@ internal sealed class ChatSession(PacketOutbox outbox) : IChatSession
     }
 
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<ChatMessage>(this.OnChatMessage));
+        subscriptions.Add(tcp.On<SystemNotice>(this.OnSystemNotice));
+        subscriptions.Add(tcp.On<ChatSettings>(this.OnChatSettings));
+        subscriptions.Add(tcp.On<CommandTreeSync>(this.OnCommandTreeSync));
+        subscriptions.Add(tcp.On<CommandFeedback>(this.OnCommandFeedback));
+    }
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

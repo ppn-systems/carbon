@@ -11,16 +11,17 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -32,20 +33,18 @@ using Carbon.Desktop.Abstractions.World.Repair;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Networking.Achievements;
 using Carbon.Desktop.Networking.Auction;
-using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
-using Carbon.Desktop.Networking.Identity;
-using Carbon.Desktop.Abstractions.World.Achievements;
-using Carbon.Desktop.Networking.Achievements;
-using Carbon.Progression.Achievements;
 using Carbon.Desktop.Networking.Codex;
-using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Duels;
 using Carbon.Desktop.Networking.GuildWars;
+using Carbon.Desktop.Networking.Identity;
+using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Parties;
 using Carbon.Desktop.Networking.Pets;
 using Carbon.Desktop.Networking.Player;
@@ -59,6 +58,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Achievements;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -92,7 +92,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly FarmingSession _farming;
     private readonly QuestSession _quests;
     private readonly SeasonSession _season;
-    private readonly LightningSession _lightning = new(TimeProvider.System);
+    private readonly LightningSession _lightning;
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
     private readonly AuctionSession _auction;
@@ -133,7 +133,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly MovementSession _movement;
     private readonly WorldEntrySession _entry;
     private readonly CancellationTokenSource _disposeCts = new();
-    internal ChunkDeltaRequests ChunkRequests => _zone.ChunkRequests;
 
     internal ReplicatedWorld ReplicatedWorld => _world;
 
@@ -144,6 +143,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly Action _onConnectionLost;
     private readonly Func<Task> _fullReconnect;
     private readonly ReplicatedWorld _world = new();
+    private readonly SessionFeatures _features;
     private int _disposedFlag;
 
     /// <inheritdoc/>
@@ -221,13 +221,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _connection = new SessionTransport(
             options.ServerPublicKeyHex,
-            this.SubscribeTcp,
-            this.SubscribeUdp,
+            (tcp, subscriptions) => _features!.Subscribe(tcp, subscriptions),
+            (udp, subscriptions) => _features!.SubscribeDatagrams(udp, subscriptions),
             () => this.IsReady,
             () => Volatile.Read(ref _disposedFlag) != 0,
             _disposeCts.Token);
         _onConnectionLost = this.OnConnectionLost;
-        _gameData = new GameConfigSession(options, _connection, this.ApplyFeatureConfig);
+        _gameData = new GameConfigSession(options, _connection, catalog => _features!.OnConfigApplied(catalog));
         _feedback = new SessionFeedback(_world.Gate);
         _refusals = new RefusalNotices(_feedback.Notify, static () => Environment.TickCount64);
         _avatar = new LocalAvatar(_world);
@@ -316,9 +316,19 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _remotes, _action, _statusEffects, _anvil, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
             () => Volatile.Read(ref _disposedFlag) != 0,
             () => Volatile.Write(ref _signedOutFlag, 1),
-            this.ResetZoneFeatures,
+            () => _features!.OnZoneLeft(),
             _disposeCts.Token);
         _fullReconnect = _entry.ReconnectAsync;
+        _lightning = new LightningSession(TimeProvider.System, _clock);
+        StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
+
+        // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
+        // bounties and then the sign-in all take SystemNotice. The config and mod assets come before everything.
+        _features = new SessionFeatures(
+            _gameData, _refusals, _remotes, _inventory, _stats, statusEffects, _locomotion, _actions, _anvil, _zone, _building, _entry, _sky,
+            _chat, _achievements, _bounties, _signIn, _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
+            _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
+            _defence, _lightning);
     }
 
     /// <inheritdoc/>
@@ -350,8 +360,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _remotes.Views;
 
-    internal void AdvanceRemoteEntityPresentation(float fdt) => _remotes.Advance(fdt);
-
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _remotes.CopyDyingMonstersTo(destination);
 
@@ -360,14 +368,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public bool CycleNearestHostileTarget(float maxRange = 340f) => _remotes.CycleNearestHostileTarget(maxRange);
-
-    internal void OnPlayerStatsSync(Contracts.Entities.S2C.PlayerStatsSync pkt) => _stats.OnPlayerStatsSync(pkt);
-
-    internal void OnEntitySpawn(Contracts.Entities.S2C.EntitySpawn pkt) => _remotes.OnEntitySpawn(pkt);
-
-    internal void OnEntityDespawn(Contracts.Entities.S2C.EntityDespawn pkt) => _remotes.OnEntityDespawn(pkt);
-
-    internal void OnCombatHit(Contracts.Entities.S2C.CombatHit pkt) => _remotes.OnCombatHit(pkt);
 
     /// <inheritdoc/>
     public float LocalPlayerHealth => _local.Health;
@@ -715,6 +715,35 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _zone.RequestChangedStructureChunks();
     }
 
+    private void MonitorConnectionHealth(float frameDt)
+    {
+        if (!this.IsReady)
+        {
+            return;
+        }
+
+        _connection.MonitorHealth(frameDt, _avatar.CharacterId != Guid.Empty, _onConnectionLost, _fullReconnect);
+    }
+
+    private void OnConnectionLost()
+    {
+        _features.OnConnectionLost();
+        lock (_world.Gate)
+        {
+            _world.ClearEntities();
+            _remotes.ResetLocked();
+            _feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
+        }
+    }
+
+    void IWorldInboxSink.RebuildWorldForRejoin(in WorldInboxEvent evt) => _entry.RebuildWorldForRejoin(in evt);
+
+    void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt) => _entry.ApplyZoneTransfer(in evt);
+
+    /// <summary>Gets the class of one feature, for tests and the capture tool.</summary>
+    internal T Feature<T>()
+        where T : SessionFeature => _features.Get<T>();
+
     /// <summary>Gets what waits for the frame to show it (tests).</summary>
     internal SessionFeedback Feedback => _feedback;
 
@@ -813,10 +842,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     private void ClearWorldState()
     {
-        _gameData.ModAssets.ClearSessionAssets();
-        _chat.Reset();
-        this.DropServerViews();
-        _mail.Reset();
+        _features.OnWorldLeft();
         lock (_world.Gate)
         {
             _world.DiscardPending();

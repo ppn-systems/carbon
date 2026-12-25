@@ -11,6 +11,8 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Auction;
 
@@ -19,7 +21,7 @@ namespace Carbon.Desktop.Networking.Auction;
 /// <see cref="AuctionOwnStatus"/> pushes (network thread) while the player wants the window.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class AuctionSession(PacketOutbox outbox) : IAuctionSession
+internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuctionSession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Lock _gate = new();
@@ -254,4 +256,18 @@ internal sealed class AuctionSession(PacketOutbox outbox) : IAuctionSession
         });
         return true;
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<AuctionPage>(this.OnPage));
+        subscriptions.Add(tcp.On<AuctionOwnStatus>(this.OnOwnStatus));
+        subscriptions.Add(tcp.On<AuctionResult>(this.OnResult));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Close();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Close();
 }

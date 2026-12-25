@@ -10,6 +10,8 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
@@ -29,7 +31,7 @@ namespace Carbon.Desktop.Networking.Identity;
 /// <param name="connection">The session's connection, which also keeps the credentials for a reconnect.</param>
 /// <param name="onNewConnection">Drops the old world before a new connection is used.</param>
 /// <param name="lookChosen">Told the look of a character just created.</param>
-internal sealed class SignInSession(SessionTransport connection, Action onNewConnection, Action<CharacterLook> lookChosen)
+internal sealed class SignInSession(SessionTransport connection, Action onNewConnection, Action<CharacterLook> lookChosen) : SessionFeature
 {
     // Longer than the server works on a sign-in or a registration (10 s, passwords hashed in a queue): a client that gives
     // up first tears the link down and never hears that the account now exists.
@@ -602,5 +604,19 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         Span<byte> options = stackalloc byte[look.OptionCount];
         look.CopyOptionsTo(options);
         return new CharacterLook(look.RaceId, body.Id, options);
+    }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
+        subscriptions.Add(tcp.On<SystemNotice>(this.OnEnteredElsewhere));
+
+    // The server closes the connection right after this notice. Reconnecting would throw the newer client out in turn,
+    // so this one stays down until the player leaves for the title screen. The remembered sign-in is kept.
+    private void OnEnteredElsewhere(SystemNotice pkt)
+    {
+        if (pkt.Kind == SystemNoticeKind.EnteredElsewhere)
+        {
+            connection.Dismiss();
+        }
     }
 }

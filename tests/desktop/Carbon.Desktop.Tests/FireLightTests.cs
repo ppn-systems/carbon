@@ -9,27 +9,28 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Menu.Backdrop;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.VectorArt;
-using Carbon.Simulation.World;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
 
@@ -209,7 +210,7 @@ public sealed class FireLightTests
             EquippedWeaponId = (ushort)HandTorch,
         })
         {
-            session.OnEntitySpawn(spawn);
+            session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
         }
 
         using GeometryCapture capture = new();

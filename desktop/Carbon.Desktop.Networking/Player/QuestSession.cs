@@ -29,7 +29,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// <param name="catalog">The synced quest chain.</param>
 /// <param name="npcs">The synced NPCs, for the goal of a talk quest.</param>
 /// <param name="feedback">Where a refusal is told.</param>
-internal sealed class QuestSession(PacketOutbox outbox, SyncedQuestCatalog catalog, SyncedNpcCatalog npcs, SessionFeedback feedback)
+internal sealed class QuestSession(PacketOutbox outbox, SyncedQuestCatalog catalog, SyncedNpcCatalog npcs, SessionFeedback feedback) : SessionFeature
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly SyncedQuestCatalog _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
@@ -149,4 +149,13 @@ internal sealed class QuestSession(PacketOutbox outbox, SyncedQuestCatalog catal
     }
 
     private sealed record Snapshot(QuestView View);
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<QuestStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

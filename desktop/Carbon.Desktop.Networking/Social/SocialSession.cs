@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -8,7 +7,9 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Social;
 
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Networking.Social;
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="vaultReached">Told that the player reaches for the guild chest.</param>
 /// <param name="titleOf">Gets the title id a player shows; absent in tools that show no titles.</param>
-internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Func<string, string>? titleOf = null) : ISocialSession
+internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Func<string, string>? titleOf = null) : SessionFeature, ISocialSession
 {
     private readonly Func<string, string>? _titleOf = titleOf;
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
@@ -31,9 +32,6 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
 
     /// <inheritdoc/>
     public IGuildVaultSession Vault => _vault;
-
-    /// <summary>Gets the vault session that takes the server's pushes.</summary>
-    internal GuildVaultSession VaultPushes => _vault;
 
     /// <inheritdoc/>
     public SocialSnapshot Snapshot => Volatile.Read(ref _snapshot);
@@ -374,4 +372,24 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     private void Publish(SocialSnapshot next) => Volatile.Write(ref _snapshot, next with { Revision = _snapshot.Revision + 1 });
 
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<FriendList>(this.OnFriendList));
+        subscriptions.Add(tcp.On<FriendPresence>(this.OnFriendPresence));
+        subscriptions.Add(tcp.On<GuildInfo>(this.OnGuildInfo));
+        subscriptions.Add(tcp.On<GuildVaultStatus>(_vault.OnStatus));
+        subscriptions.Add(tcp.On<GuildVaultLog>(_vault.OnLog));
+        subscriptions.Add(tcp.On<GuildTagSync>(this.OnGuildTagSync));
+        subscriptions.Add(tcp.On<BlockedList>(this.OnBlockedList));
+        subscriptions.Add(tcp.On<GuildDirectorySync>(this.OnGuildDirectorySync));
+        subscriptions.Add(tcp.On<GuildApplicationsSync>(this.OnGuildApplicationsSync));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

@@ -5,8 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Networking.Configuration;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -61,18 +61,4 @@ public sealed partial class MultiplayerSession
 
     /// <summary>Waits until the config of the current server connection is verified.</summary>
     public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _gameData.Config.WaitForGameConfigAsync(ct);
-
-    /// <summary>Applies a verified catalog; the config sync does it, and tests do it directly.</summary>
-    internal void ApplyConfigCatalog(ConfigCatalog catalog) => _gameData.Apply(catalog);
-
-    // The parts of a catalog that a feature of the session owns.
-    private void ApplyFeatureConfig(ConfigCatalog catalog)
-    {
-        _statusEffects.ApplyConfig(catalog);
-
-        _season.ApplyConfig(catalog);
-        _farming.ApplyConfig(catalog);
-
-        _locomotion.ApplyConfig(catalog);
-    }
 }

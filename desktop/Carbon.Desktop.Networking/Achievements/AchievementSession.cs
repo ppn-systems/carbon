@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -10,8 +9,10 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Achievements;
 
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Networking.Achievements;
 /// the network thread; the HUD reads an immutable view.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class AchievementSession(PacketOutbox outbox) : IAchievementSession
+internal sealed class AchievementSession(PacketOutbox outbox) : SessionFeature, IAchievementSession
 {
     private const int MaxQueuedBanners = 8;
 
@@ -156,4 +157,18 @@ internal sealed class AchievementSession(PacketOutbox outbox) : IAchievementSess
             // A dropped connection is reported by the session's own health check.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<SystemNotice>(this.OnNotice));
+        subscriptions.Add(tcp.On<AchievementStatus>(this.OnStatus));
+        subscriptions.Add(tcp.On<PlayerTitleSync>(this.OnTitles));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

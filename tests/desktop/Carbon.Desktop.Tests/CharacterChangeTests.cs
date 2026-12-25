@@ -18,6 +18,8 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
@@ -166,6 +168,23 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 using FriendList friends = new() { Names = ["Lan"] };
                 Feed(c, "_social", "OnFriendList", friends);
             }),
+        ["StatusEffectSession"] = new(
+            static c => c.LocalStatusEffects.Count,
+            static c =>
+            {
+                using StatusEffectSync sync = new()
+                {
+                    EffectIds = new ushort[] { 1 },
+                    Stacks = new byte[] { 1 },
+                    RemainingMs = new uint[] { 30_000U },
+                    DurationMs = new uint[] { 30_000U },
+                    Magnitudes = new float[] { 1f },
+                    SourceKinds = new byte[] { 0 },
+                    SourceIds = new ushort[] { 0 },
+                    Levels = new byte[] { 1 },
+                };
+                c.Feature<StatusEffectSession>().OnStatusEffectSync(sync);
+            }),
         ["TowerSession"] = new(
             static c => c.Tower.Phase,
             static c =>
@@ -253,6 +272,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["RiftSession"] = ClearedBy.ConnectionLost,
         ["SeasonSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
         ["SocialSession"] = ClearedBy.ConnectionLost,
+        ["StatusEffectSession"] = ClearedBy.ConnectionLost,
         ["TowerSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
         ["TraderSession"] = ClearedBy.ConnectionLost,
         ["TravelSession"] = ClearedBy.ConnectionLost,
@@ -307,7 +327,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         MultiplayerSession client = new(new DesktopOptions { ConfigCacheDirectory = _cache });
         await using (client.ConfigureAwait(true))
         {
-            client.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+            client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
             object? fresh = holding.Read(client);
             holding.Fill(client);
             holding.Read(client).Should().NotBeEquivalentTo(fresh, "the test has to fill it first");
@@ -347,7 +367,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 client.ReplicatedWorld.Drain(client);
                 break;
             case ClearedBy.ConfigApplied:
-                client.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(2, SyncedStructureCatalogTests.ShippedJson()));
+                client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(2, SyncedStructureCatalogTests.ShippedJson()));
                 break;
             case ClearedBy.None:
             default:

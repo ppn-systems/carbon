@@ -10,6 +10,8 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Mail;
 
@@ -18,7 +20,7 @@ namespace Carbon.Desktop.Networking.Mail;
 /// latest <see cref="MailPage"/> (network thread).
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class MailSession(PacketOutbox outbox) : IMailSession
+internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSession
 {
     // The poll asks the same every minute, so what writes it is built once and a frame pays nothing for the clock.
     private static readonly Action<MailQuery> s_poll = static p =>
@@ -261,4 +263,17 @@ internal sealed class MailSession(PacketOutbox outbox) : IMailSession
         });
         return true;
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<MailPage>(this.OnPage));
+        subscriptions.Add(tcp.On<MailNotice>(this.OnNotice));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Close(); // the unread count is polled again
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

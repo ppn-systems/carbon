@@ -4,9 +4,9 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Reflection;
-using Carbon.Contracts.Items;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
@@ -19,6 +19,8 @@ using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Tower;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Pets;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
@@ -79,7 +81,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
 
         _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
         _fonts = new GameFontSet(_font);
-        _world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "monsters", "progression", "quests"));
+        _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "monsters", "progression", "quests"));
     }
 
     public void Dispose()
@@ -147,7 +149,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
             RewardItemIds = [1, 0, 1, 1],
             RewardItemCounts = [5, 0, 4, 10],
         };
-        _world.OnTowerStatus(status);
+        _world.Feature<TowerSession>().OnStatus(status);
         TowerModalWidget widget = new();
         RectangleF panel = TowerWindowLayout.Panel(Width, Height);
         RectangleF row = TowerWindowLayout.Row(in panel, 1);
@@ -160,7 +162,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
     public void Rift_WithTheOffer_AllocatesNothing()
     {
         using RiftStatus offer = Offer();
-        _world.OnRiftStatus(offer);
+        _world.Feature<RiftSession>().OnStatus(offer);
         RiftModalWidget widget = new();
         RectangleF panel = RiftWindowLayout.Panel(Width, Height);
         RectangleF member = RiftWindowLayout.Member(in panel, 1);
@@ -176,9 +178,9 @@ public sealed class BooksWindowAllocationTests : IDisposable
         using RiftStatus offer = Offer();
         using RiftStatus run = new() { Phase = RiftPhase.Run, Room = 1, MemberCount = 2, Member0 = "An", Member1 = "Binh" };
         using RiftStatus end = new() { Phase = RiftPhase.Ended, EndReason = RiftEndReason.Completed, Gold = 195, Shards = 5, Scrolls = 1 };
-        _world.OnRiftStatus(offer);
-        _world.OnRiftStatus(run);
-        _world.OnRiftStatus(end);
+        _world.Feature<RiftSession>().OnStatus(offer);
+        _world.Feature<RiftSession>().OnStatus(run);
+        _world.Feature<RiftSession>().OnStatus(end);
         RiftModalWidget widget = new();
         RectangleF panel = RiftWindowLayout.Panel(Width, Height);
         RectangleF reward = RiftWindowLayout.Reward(in panel);
@@ -249,7 +251,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
             RewardItemIds = [1, 0],
             RewardItemCounts = [5, 0],
         };
-        _world.OnTowerStatus(status);
+        _world.Feature<TowerSession>().OnStatus(status);
         TowerModalWidget widget = new();
         RectangleF panel = TowerWindowLayout.Panel(Width, Height);
         RectangleF row = TowerWindowLayout.Row(in panel, 0);

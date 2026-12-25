@@ -10,17 +10,10 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Testing;
-using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Hosting;
-using Xunit;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
-using Carbon.Infrastructure.Config;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
@@ -28,12 +21,20 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.VectorArt;
 using Carbon.Economy;
+using Carbon.Graphics.Batching.Procedural;
 using Carbon.Host;
 using Carbon.Host.Networking;
+using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
@@ -42,14 +43,16 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
-using Carbon.Contracts.Common;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.VectorArt;
-using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Hosting;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
@@ -85,16 +88,16 @@ public sealed class MultiplayerSessionTests
             MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
-                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+                session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
 
                 Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
-                _ = session.ChunkRequests.Collect(0, 0, keys);
+                _ = session.Feature<ZoneWorldSession>().ChunkRequests.Collect(0, 0, keys);
                 long chunk00 = Chunk2D.PackKey(0, 0);
                 long chunk11 = Chunk2D.PackKey(1, 1);
-                session.ChunkRequests.Completed(chunk00, ChunkRequestOutcome.Delta);
-                session.ChunkRequests.Completed(chunk11, ChunkRequestOutcome.Delta);
+                session.Feature<ZoneWorldSession>().ChunkRequests.Completed(chunk00, ChunkRequestOutcome.Delta);
+                session.Feature<ZoneWorldSession>().ChunkRequests.Completed(chunk11, ChunkRequestOutcome.Delta);
 
-                int beforeTransferCount = session.ChunkRequests.Collect(1, 0, keys);
+                int beforeTransferCount = session.Feature<ZoneWorldSession>().ChunkRequests.Collect(1, 0, keys);
                 ContainsKey(keys, beforeTransferCount, chunk00).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
                 ContainsKey(keys, beforeTransferCount, chunk11).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
 
@@ -110,7 +113,7 @@ public sealed class MultiplayerSessionTests
 
                 session.ReplicatedWorld.Generation.Should().BeGreaterThan(generationBefore);
 
-                int afterTransferCount = session.ChunkRequests.Collect(0, 0, keys);
+                int afterTransferCount = session.Feature<ZoneWorldSession>().ChunkRequests.Collect(0, 0, keys);
                 afterTransferCount.Should().Be(ChunkDeltaRequests.MaxPerCollect);
                 ContainsKey(keys, afterTransferCount, chunk00).Should().BeTrue("Overworld must re-request chunk (0,0) even though Skyhaven already loaded it");
                 ContainsKey(keys, afterTransferCount, chunk11).Should().BeTrue("Overworld must re-request chunk (1,1) even though Skyhaven already loaded it");
@@ -517,7 +520,7 @@ public sealed class MultiplayerSessionTests
             MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
-                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+                session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
 
                 ProceduralWorldGenerator probeGen = new(1337UL);
                 probeGen.Caves.TryFindNearest(0, 0, maxCellRadius: 8, out CaveEntranceSite site).Should().BeTrue();
@@ -600,7 +603,7 @@ public sealed class MultiplayerSessionTests
         await using (session.ConfigureAwait(true))
         {
             using Contracts.Items.S2C.TowerStatus push = new() { Phase = Contracts.Items.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
-            session.OnTowerStatus(push);
+            session.Feature<TowerSession>().OnStatus(push);
             session.Tower.IsRunning.Should().BeTrue();
 
             using Contracts.Maps.S2C.WorldZoneTransfer home = new()
@@ -612,7 +615,7 @@ public sealed class MultiplayerSessionTests
                 WorldSeed = 50501UL,
                 Frequency = 0.02f,
             };
-            session.OnWorldZoneTransfer(home);
+            session.Feature<WorldEntrySession>().OnWorldZoneTransfer(home);
 
             session.Tower.IsRunning.Should().BeFalse();
         }
@@ -627,7 +630,7 @@ public sealed class MultiplayerSessionTests
             MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
-                session.ApplyConfigCatalog(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+                session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
 
                 // Enter an initial world so IsReady is true, then trigger OnWorldZoneTransferForTesting followed
                 // immediately by an EntitySpawn on the network thread before the main thread drains ApplyZoneTransfer.
@@ -652,7 +655,7 @@ public sealed class MultiplayerSessionTests
                     PositionY = 100f,
                     ServerTick = 50UL,
                 };
-                session.OnWorldZoneTransfer(transfer);
+                session.Feature<WorldEntrySession>().OnWorldZoneTransfer(transfer);
 
                 using Contracts.Entities.S2C.EntitySpawn spawn = new()
                 {
@@ -667,7 +670,7 @@ public sealed class MultiplayerSessionTests
                     MaxHealth = 50f,
                     Level = 1,
                 };
-                session.OnEntitySpawn(spawn);
+                session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
 
                 session.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
 

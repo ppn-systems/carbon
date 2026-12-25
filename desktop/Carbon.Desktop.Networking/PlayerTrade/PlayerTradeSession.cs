@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -8,10 +7,12 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.PlayerTrade;
 
@@ -22,7 +23,7 @@ namespace Carbon.Desktop.Networking.PlayerTrade;
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Client clock.</param>
-internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? clock = null) : IPlayerTradeSession
+internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? clock = null) : SessionFeature, IPlayerTradeSession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
@@ -255,4 +256,17 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
     }
 
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<PlayerTradeInvite>(this.OnInvite));
+        subscriptions.Add(tcp.On<PlayerTradeStatus>(this.OnStatus));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

@@ -27,7 +27,7 @@ namespace Carbon.Desktop.Networking.World;
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="feedback">Where a refusal is told.</param>
 /// <param name="began">Starts the player's own act on a tile.</param>
-internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedback, Action<PlayerAct, int, int> began)
+internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedback, Action<PlayerAct, int, int> began) : SessionFeature
 {
     private readonly Action<PlayerAct, int, int> _began = began ?? throw new ArgumentNullException(nameof(began));
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
@@ -37,8 +37,8 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
     /// <summary>Gets the plots the server pushed.</summary>
     public FarmPlotStore Plots { get; } = new();
 
-    /// <summary>Takes the farming rules of a new catalog.</summary>
-    public void ApplyConfig(ConfigCatalog catalog)
+    /// <inheritdoc/>
+    public override void OnConfigApplied(ConfigCatalog catalog)
     {
         if (_rules.Apply(catalog))
         {
@@ -105,4 +105,16 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
             _feedback.Notify(HudNotice.Warning(GameText.Get(key)));
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FarmPlotSync>(this.OnPlotSync));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.Reset();
 }

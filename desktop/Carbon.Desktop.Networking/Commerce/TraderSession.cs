@@ -5,19 +5,19 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Networking.Commerce;
 
@@ -28,7 +28,7 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="notify">Queues a HUD toast (thread-safe).</param>
-internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) : ITraderSession
+internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) : SessionFeature, ITraderSession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Action<string> _notify = notify ?? throw new ArgumentNullException(nameof(notify));
@@ -189,4 +189,13 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             _notify(answer.Status == OpStatus.RateLimited ? GameText.Get(RequestRejections.TooFastKey) : TradeBasket.DescribeFailure(answer));
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TraderStock>(this.OnStock));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

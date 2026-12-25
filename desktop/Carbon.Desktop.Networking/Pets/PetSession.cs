@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -9,8 +8,10 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.C2S;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Pets;
 
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Networking.Pets;
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Client clock.</param>
-internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null)
+internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null) : SessionFeature
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
@@ -94,4 +95,13 @@ internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null
             // A dropped connection is handled by the session's own fault path.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<PetStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,8 +10,10 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Bounties;
 
@@ -22,7 +23,7 @@ namespace Carbon.Desktop.Networking.Bounties;
 /// line, before or after the answer, says that a refusal was about room for the money.
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class BountySession(PacketOutbox outbox) : IBountySession
+internal sealed class BountySession(PacketOutbox outbox) : SessionFeature, IBountySession
 {
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private Snapshot _snapshot = new(BountyBoardView.Empty);
@@ -170,4 +171,17 @@ internal sealed class BountySession(PacketOutbox outbox) : IBountySession
     }
 
     private sealed record Snapshot(BountyBoardView View);
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<BountyStatusSync>(this.OnStatus));
+        subscriptions.Add(tcp.On<SystemNotice>(this.OnNotice));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

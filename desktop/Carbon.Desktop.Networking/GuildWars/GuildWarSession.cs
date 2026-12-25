@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,8 +8,10 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.GuildWars;
 
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Networking.GuildWars;
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Client clock.</param>
-internal sealed class GuildWarSession(PacketOutbox outbox, TimeProvider? clock = null) : IGuildWarSession
+internal sealed class GuildWarSession(PacketOutbox outbox, TimeProvider? clock = null) : SessionFeature, IGuildWarSession
 {
     private const int StaleSeconds = 5;
 
@@ -125,4 +126,13 @@ internal sealed class GuildWarSession(PacketOutbox outbox, TimeProvider? clock =
             // A dropped connection is handled by the session's own fault path.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<GuildWarStatus>(this.OnStatus));
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }

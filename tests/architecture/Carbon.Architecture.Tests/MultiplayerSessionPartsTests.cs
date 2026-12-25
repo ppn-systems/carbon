@@ -13,7 +13,7 @@ namespace Carbon.Architecture.Tests;
 /// <summary>
 /// <c>MultiplayerSession</c> keeps the connection, the lifecycle, the packet subscriptions and the forwarding its
 /// interfaces need; a feature is a class that owns its fields (ADR-111 D6, D8). This holds the files it may still
-/// be written in, so it cannot grow back one partial file at a time.
+/// be written in, so it cannot grow back one partial file at a time, and keeps its features from depending on it.
 /// </summary>
 public sealed partial class MultiplayerSessionPartsTests
 {
@@ -28,7 +28,6 @@ public sealed partial class MultiplayerSessionPartsTests
         Folder + "MultiplayerSession.Config.cs",
         Folder + "MultiplayerSession.Construction.cs",
         Folder + "MultiplayerSession.Features.cs",
-        Folder + "MultiplayerSession.Packets.cs",
     };
 
     [Fact]
@@ -60,6 +59,31 @@ public sealed partial class MultiplayerSessionPartsTests
         found.Should().Equal(isPart ? ["New.cs"] : []);
     }
 
+    [Fact]
+    public void SessionFeature_ShouldNeverTakeMultiplayerSession()
+    {
+        Violations.ShouldBeEmpty(
+            FindFeaturesTakingTheSession(DesktopSources()),
+            "pass the feature what it calls (the outbox, the feedback, another feature), not the whole MultiplayerSession (ADR-111)");
+    }
+
+    [Theory]
+    [InlineData("internal sealed class X(MultiplayerSession session) : SessionFeature { }", true)]
+    [InlineData("internal sealed class X : SessionFeature\n{\n    private readonly MultiplayerSession _session;\n}", true)]
+    [InlineData("internal sealed class X(PacketOutbox outbox) : SessionFeature, IThing { }", false)]
+    [InlineData("/// <summary>Named by MultiplayerSession.</summary>\ninternal sealed class X : SessionFeature { }", false)]
+    [InlineData("internal sealed class Window(MultiplayerSession session) { }", false)]
+    public void FindFeaturesTakingTheSession_ReportsTheFeature(string text, bool takes)
+    {
+        string[] found = [.. FindFeaturesTakingTheSession([("New.cs", text)])];
+
+        found.Should().Equal(takes ? ["New.cs"] : []);
+    }
+
+    private static IEnumerable<string> FindFeaturesTakingTheSession(IEnumerable<(string Path, string Text)> sources) =>
+        sources.Where(s => FeatureRegex().IsMatch(s.Text) && SessionUseRegex().IsMatch(CommentRegex().Replace(s.Text, string.Empty)))
+            .Select(s => s.Path);
+
     private static IEnumerable<string> FindParts(IEnumerable<(string Path, string Text)> sources) =>
         sources.Where(s => PartRegex().IsMatch(s.Text)).Select(s => s.Path);
 
@@ -71,4 +95,13 @@ public sealed partial class MultiplayerSessionPartsTests
 
     [GeneratedRegex(@"^\s*(?:(?:public|internal|sealed|unsafe)\s+)*partial\s+class\s+MultiplayerSession\b", RegexOptions.Multiline)]
     private static partial Regex PartRegex();
+
+    [GeneratedRegex(@"\bclass\s+\w+(?:\([^)]*\))?\s*:\s*SessionFeature\b")]
+    private static partial Regex FeatureRegex();
+
+    [GeneratedRegex(@"\bMultiplayerSession\b")]
+    private static partial Regex SessionUseRegex();
+
+    [GeneratedRegex(@"//.*$", RegexOptions.Multiline)]
+    private static partial Regex CommentRegex();
 }

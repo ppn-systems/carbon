@@ -2,13 +2,17 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
+using Nalix.Abstractions.Networking.Datagrams;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Codec.DataFrames;
 
 namespace Carbon.Desktop.Networking.Session;
 
-public sealed partial class MultiplayerSession
+public sealed partial class MultiplayerSession : IGameplayPacketTransport
 {
     /// <inheritdoc/>
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk) =>
@@ -135,4 +139,22 @@ public sealed partial class MultiplayerSession
     /// <summary>Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
     public Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         _commands.SendPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
+
+    private ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
+        TPacket packet,
+        DeliveryMethod deliveryMethod,
+        byte channel)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new() =>
+        _connection.SendGameplayPacketAsync(packet, deliveryMethod, channel);
+
+    private ValueTask SendTcpPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet)
+        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new() =>
+        _connection.SendTcpPacketAsync(packet);
+
+    /// <inheritdoc/>
+    ValueTask IGameplayPacketTransport.SendTcpAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet) => this.SendTcpPacketAsync(packet);
+
+    /// <inheritdoc/>
+    ValueTask IGameplayPacketTransport.SendGameplayAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet, DeliveryMethod deliveryMethod, byte channel) =>
+        this.SendGameplayPacketAsync(packet, deliveryMethod, channel);
 }

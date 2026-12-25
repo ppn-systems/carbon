@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Session;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -9,8 +8,10 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Parties;
 
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Networking.Parties;
 /// </summary>
 /// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Times how long a ping shows.</param>
-internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = null) : IPartySession
+internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = null) : SessionFeature, IPartySession
 {
     private static readonly TimeSpan s_pingShown = TimeSpan.FromSeconds(SocialLimits.PartyPingShownSeconds);
 
@@ -212,4 +213,21 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
             // A dropped connection is handled by the session's own fault path.
         }
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<PartyStatus>(this.OnStatus));
+        subscriptions.Add(tcp.On<PartyVitals>(this.OnVitals));
+        subscriptions.Add(tcp.On<PartyPingShown>(this.OnPing));
+    }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnZoneLeft() => this.ClearPings();
 }
