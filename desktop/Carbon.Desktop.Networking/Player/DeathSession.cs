@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>
 /// The local player's death and respawn request (ADR-031). The server's <see cref="PlayerDeath"/> push opens the death
 /// state, and <see cref="TryRequestRespawn"/> sends one <c>RespawnRequest</c> at a time. When the server accepts it the
-/// state closes; when it refuses, the player may ask again. Packet callbacks and the render thread both touch it, so
+/// state closes (it also accepts when the hero already stands); when it refuses, the player may ask again. Packet callbacks and the render thread both touch it, so
 /// every member is thread-safe.
 /// </summary>
 /// <param name="sendRespawnRequest">Sends a <c>RespawnRequest</c> and completes with the server's <c>MutationResult</c> status.</param>
@@ -27,6 +27,7 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
     private readonly Lock _gate = new();
     private DeathView? _death;
     private bool _pending;
+    private uint _number; // which death this is, so that an answer meant for an earlier one ends nothing
 
     /// <summary>Gets the current death, or <see langword="null"/> while alive.</summary>
     public DeathView? Death
@@ -63,6 +64,7 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
                 ? new LootCountdown(_clock, _clock.GetTimestamp(), packet.LootLifetimeSeconds)
                 : null;
             _death = new DeathView(packet.Cause, packet.KillerArchetypeId, killerKey, Math.Max(0L, packet.GoldDropped), loot);
+            _number++;
             _pending = false;
         }
     }
@@ -71,6 +73,7 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
     /// <returns><see langword="true"/> when a request was sent.</returns>
     public bool TryRequestRespawn(RespawnMode mode = RespawnMode.Sanctuary)
     {
+        uint number;
         lock (_gate)
         {
             if (_death is null || _pending)
@@ -79,13 +82,14 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
             }
 
             _pending = true;
+            number = _number;
         }
 
-        _ = this.SendAndApplyAsync(mode);
+        _ = this.SendAndApplyAsync(mode, number);
         return true;
     }
 
-    /// <summary>Forgets the death (a new world entry starts alive).</summary>
+    /// <summary>Forgets the death: a new world entry, and a change of world, start alive.</summary>
     public void Reset()
     {
         lock (_gate)
@@ -95,7 +99,7 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
         }
     }
 
-    private async Task SendAndApplyAsync(RespawnMode mode)
+    private async Task SendAndApplyAsync(RespawnMode mode, uint number)
     {
         OpStatus status;
         try
@@ -109,6 +113,11 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
 
         lock (_gate)
         {
+            if (number != _number)
+            {
+                return;
+            }
+
             _pending = false;
             if (status == OpStatus.Ok)
             {

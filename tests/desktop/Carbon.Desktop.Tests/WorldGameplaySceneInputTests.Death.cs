@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Audio;
@@ -10,8 +11,6 @@ using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;
@@ -66,10 +65,7 @@ public sealed partial class WorldGameplaySceneInputTests
         using NamedAudio audio = NamedAudio.Create();
         using GameAudio output = audio.Audio;
         _flow.Audio = output;
-        _session.LocalStatusEffects.Returns([]);
-        _session.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
-        _session.Items.Returns(new SyncedItemCatalog());
-        _session.Foods.Returns(new SyncedFoodCatalog());
+        _session.Progression.Returns(new SyncedProgressionConfig());
         using WorldGameplayScene scene = new(_flow);
         scene.Load(_context);
         scene.Enter(_context);

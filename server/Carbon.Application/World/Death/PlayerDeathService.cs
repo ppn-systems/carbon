@@ -110,7 +110,10 @@ internal sealed class PlayerDeathService
     /// Respawns a dead player at the sanctuary (free) or in-place (spending 1 diamond), with full health, mana, stamina
     /// and refilled needs. Synchronous form used by the tick and tests; handlers queue it (ADR-017).
     /// </summary>
-    /// <returns><see cref="OpStatus.Ok"/>, or <see cref="OpStatus.Forbidden"/> when alive, not in the world, or short on diamonds.</returns>
+    /// <returns>
+    /// <see cref="OpStatus.Ok"/>, also for a player who already stands (nothing moves and nothing is taken), or
+    /// <see cref="OpStatus.Forbidden"/> when not in the world or short on diamonds.
+    /// </returns>
     public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
     {
         if (!Enum.IsDefined(mode))
@@ -120,9 +123,18 @@ internal sealed class PlayerDeathService
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                !state.IsDead ||
-                _isRiftWorld || // ADR-106 D3: the run raises its fallen, never a request.
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                return OpStatus.Forbidden;
+            }
+
+            // Whoever raised them meanwhile (a heal, a change of world) left a death screen that must be able to end.
+            if (!state.IsDead)
+            {
+                return OpStatus.Ok;
+            }
+
+            if (_isRiftWorld || // ADR-106 D3: the run raises its fallen, never a request.
                 !_simulation.Entities.IsAlive(state.Entity))
             {
                 return OpStatus.Forbidden;
