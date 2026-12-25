@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
@@ -19,7 +20,6 @@ using Carbon.Items.Serialization;
 using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Progression.Achievements;
 
@@ -231,7 +231,7 @@ public sealed class GemSocketWorldTests
             }
 
             (await database.Accounts.TryCreateAsync(new AccountRecord(
-                fixture._accountId, $"gem-{fixture._accountId:N}"[..24], $"GEM-{fixture._accountId:N}"[..24], Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+                fixture._accountId, $"gem-{fixture._accountId:N}"[..24], $"GEM-{fixture._accountId:N}"[..24], new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }

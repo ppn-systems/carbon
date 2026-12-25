@@ -6,6 +6,7 @@ using Carbon.Application.World.Smelting;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
@@ -21,7 +22,6 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -274,7 +274,7 @@ public sealed class FurnaceWorldTests
 
         public async Task EnterAsync(int ore, int coal)
         {
-            (await _database.Accounts.TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await _database.Accounts.TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             bag.SetSlot(OreSlot, new ItemSlot(this.CopperOre, ore));

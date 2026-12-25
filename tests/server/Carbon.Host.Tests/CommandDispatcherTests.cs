@@ -9,6 +9,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
@@ -199,9 +200,9 @@ public sealed class CommandDispatcherTests
             Guid playerAcctId = Guid.NewGuid();
             Guid modAcctId = Guid.NewGuid();
             Guid ownerAcctId = Guid.NewGuid();
-            accounts.TryCreateAsync(new AccountRecord(playerAcctId, "normalacct", "NORMALACCT", Bytes32.Zero, [1], DateTimeOffset.UtcNow, false, "player")).GetAwaiter().GetResult();
-            accounts.TryCreateAsync(new AccountRecord(modAcctId, "modacct", "MODACCT", Bytes32.Zero, [1], DateTimeOffset.UtcNow, false, "moderator")).GetAwaiter().GetResult();
-            accounts.TryCreateAsync(new AccountRecord(ownerAcctId, "owneracct", "OWNERACCT", Bytes32.Zero, [1], DateTimeOffset.UtcNow, false, "owner")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(playerAcctId, "normalacct", "NORMALACCT", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false, "player")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(modAcctId, "modacct", "MODACCT", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false, "moderator")).GetAwaiter().GetResult();
+            accounts.TryCreateAsync(new AccountRecord(ownerAcctId, "owneracct", "OWNERACCT", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false, "owner")).GetAwaiter().GetResult();
 
             chat.OnPlayerEntered(10UL, Guid.NewGuid(), "NormalGuy", 1001UL);
             chat.OnPlayerEntered(11UL, Guid.NewGuid(), "ModGuy", 1002UL);
@@ -272,7 +273,10 @@ public sealed class CommandDispatcherTests
 
     private sealed class InMemoryAccountStore : IAccountStore
     {
-        public Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Nalix.Abstractions.Primitives.Bytes32 hash, byte[] salt, CancellationToken ct = default) =>
+        public Task<bool> TryChangePasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier verifier, CancellationToken ct = default) =>
+            Task.FromResult(false);
+
+        public Task<bool> TryRenewPasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier renewed, CancellationToken ct = default) =>
             Task.FromResult(false);
 
         private readonly Dictionary<Guid, AccountRecord> _byId = [];

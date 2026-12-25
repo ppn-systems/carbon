@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
@@ -19,7 +20,6 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -45,8 +45,7 @@ public sealed class WorldDirectoryTransferTests
                 accountId,
                 "skyuser",
                 "SKYUSER",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false));
 
@@ -183,8 +182,7 @@ public sealed class WorldDirectoryTransferTests
                 accountId,
                 "caveuser",
                 "CAVEUSER",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false));
 
@@ -342,8 +340,7 @@ public sealed class WorldDirectoryTransferTests
                 accountId,
                 "tpuser",
                 "TPUSER",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false));
 

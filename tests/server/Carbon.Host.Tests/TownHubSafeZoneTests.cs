@@ -5,6 +5,7 @@ using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
@@ -14,7 +15,6 @@ using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -119,8 +119,7 @@ public sealed class TownHubSafeZoneTests
                 accountId,
                 "safezone",
                 "SAFEZONE",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false)).ConfigureAwait(true);
 

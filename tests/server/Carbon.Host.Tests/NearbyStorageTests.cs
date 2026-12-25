@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Construction;
@@ -21,7 +22,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -446,7 +446,7 @@ public sealed class NearbyStorageTests
         {
             Guid account = Guid.NewGuid();
             string login = "n" + account.ToString("N")[..20];
-            (await _database.Accounts.TryCreateAsync(new AccountRecord(account, login, login.ToUpperInvariant(), Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, false))
+            (await _database.Accounts.TryCreateAsync(new AccountRecord(account, login, login.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
                 .ConfigureAwait(true)).Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((int slot, uint item, int quantity) in items)

@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
@@ -16,7 +17,6 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using Xunit;
 using Carbon.Progression.Achievements;
@@ -69,8 +69,7 @@ public sealed class CodexAndWardrobeServerTests
             accountId,
             "codexuser",
             "CODEXUSER",
-            Bytes32.Zero,
-            [1, 2, 3, 4],
+            new PasswordVerifier(string.Empty),
             DateTimeOffset.UtcNow,
             false));
 

@@ -1,63 +1,60 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Buffers.Binary;
 using Carbon.Abstractions.Security;
-using Nalix.Abstractions.Primitives;
-using Nalix.Codec.Options;
 using Nalix.Codec.Security.Hashing;
 using Nalix.Codec.Security.Primitives;
 
 namespace Carbon.Infrastructure.Security;
 
 /// <summary>
-/// Nalix PBKDF2 password hasher with constant-time verification and zero third-party native dependencies.
+/// PBKDF2 in the Nalix encoded form, which carries its own number of rounds (ADR-131). The rounds of a new verifier are
+/// the process's setting (<c>[Security] Pbkdf2Iterations</c> in <c>server.ini</c>); a check uses the rounds it finds.
 /// </summary>
 public sealed class Pbkdf2PasswordHasher : IPasswordHasher
 {
-    private const int MinSaltBytes = 8;
+    // Base64 of [version][rounds, 4 bytes little endian][salt, 32][hash, 32], the only form of the package with rounds.
+    private const int EncodedBytes = 1 + sizeof(int) + Pbkdf2.SaltSize + Pbkdf2.KeySize;
+    private const byte VersionWithRounds = 3;
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="Pbkdf2PasswordHasher"/> class. The iteration count is the server's
-    /// setting, <see cref="SecurityOptions"/> (<c>[Security]</c> in <c>server.ini</c>). It is not stored with a hash, so
-    /// changing it locks every account out.
-    /// </summary>
-    public Pbkdf2PasswordHasher()
-    {
-    }
+    // The most the setting allows. A damaged count above it would hold a hashing slot for hours.
+    private const int MostRounds = 10_000_000;
 
     /// <inheritdoc/>
-    public void HashPassword(string password, out Bytes32 hash, out byte[] salt)
+    public PasswordVerifier Hash(string password)
     {
         ArgumentException.ThrowIfNullOrEmpty(password);
-
-        Pbkdf2.Hash(password, out salt, out byte[] derived);
-        try
-        {
-            hash = new Bytes32(derived);
-        }
-        finally
-        {
-            MemorySecurity.ZeroMemory(derived);
-        }
+        return new PasswordVerifier(Pbkdf2.Encoded.Hash(password));
     }
 
     /// <inheritdoc/>
-    public bool Verify(string password, in Bytes32 expectedHash, ReadOnlySpan<byte> salt)
+    public PasswordCheck Verify(string password, PasswordVerifier verifier)
     {
-        if (string.IsNullOrEmpty(password) || expectedHash.IsZero || salt.Length < MinSaltBytes)
+        ArgumentNullException.ThrowIfNull(verifier);
+        if (string.IsNullOrEmpty(password) || !TryReadRounds(verifier.Stored, out int rounds) ||
+            !Pbkdf2.Encoded.Verify(password, verifier.Stored))
         {
-            return false;
+            return PasswordCheck.Wrong;
         }
 
-        byte[] expectedBytes = expectedHash.ToByteArray();
-        byte[] saltBytes = salt.ToArray();
+        return rounds < Pbkdf2.Iterations ? PasswordCheck.RightButCheap : PasswordCheck.Right;
+    }
+
+    private static bool TryReadRounds(string stored, out int rounds)
+    {
+        Span<byte> bytes = stackalloc byte[EncodedBytes];
         try
         {
-            return Pbkdf2.Verify(password, saltBytes, expectedBytes);
+            bool read = Convert.TryFromBase64String(stored, bytes, out int written) &&
+                written == EncodedBytes &&
+                bytes[0] == VersionWithRounds;
+            rounds = read ? BinaryPrimitives.ReadInt32LittleEndian(bytes[1..]) : 0;
+            return rounds is > 0 and <= MostRounds;
         }
         finally
         {
-            MemorySecurity.ZeroMemory(expectedBytes);
+            MemorySecurity.ZeroMemory(bytes);
         }
     }
 }

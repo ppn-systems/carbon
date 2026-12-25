@@ -11,6 +11,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
@@ -37,7 +38,6 @@ using Carbon.Survival.Food;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Items.Enhancement;
 using Carbon.Abstractions.World.Snapshots;
@@ -805,7 +805,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
-            AccountRecord account = new(accountId, "harvester", "HARVESTER", Bytes32.Zero, [4, 5, 6], now, false);
+            AccountRecord account = new(accountId, "harvester", "HARVESTER", new PasswordVerifier(string.Empty), now, false);
             (await accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
 
             const ulong seed = 1337UL;
@@ -896,7 +896,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
-            AccountRecord account = new(accountId, "saver", "SAVER", Bytes32.Zero, [4, 5, 6], now, false);
+            AccountRecord account = new(accountId, "saver", "SAVER", new PasswordVerifier(string.Empty), now, false);
             (await accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -966,7 +966,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
             Guid accountId = Guid.NewGuid();
-            AccountRecord account = new(accountId, "tester", "TESTER", Bytes32.Zero, [4, 5, 6], now, false);
+            AccountRecord account = new(accountId, "tester", "TESTER", new PasswordVerifier(string.Empty), now, false);
             (await accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -1447,7 +1447,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteCharacterStore characters = new(factory);
             Guid accountId = Guid.NewGuid();
             DateTimeOffset now = DateTimeOffset.UtcNow;
-            (await accounts.TryCreateAsync(new AccountRecord(accountId, "hungry", "HUNGRY", Bytes32.Zero, [4, 5, 6], now, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await accounts.TryCreateAsync(new AccountRecord(accountId, "hungry", "HUNGRY", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
 
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = CreateSurvivalWorld(factory, sink, new NeedsConfig(), out _, out _);
@@ -1656,7 +1656,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
 
             // Starter loadout: a tier-1 axe in hotbar slot 0 (beds need tier 1 to build), plus logs and planks.
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -1791,7 +1791,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             RecordingOutboundSink sink = new();
             DateTimeOffset now = DateTimeOffset.UtcNow;
             Guid accountId = Guid.NewGuid();
-            (await accounts.TryCreateAsync(new AccountRecord(accountId, "merchant", "MERCHANT", Bytes32.Zero, [4, 5, 6], now, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await accounts.TryCreateAsync(new AccountRecord(accountId, "merchant", "MERCHANT", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
 
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             AuthoritativeWorld world = new(

@@ -9,7 +9,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Identity;
 using Microsoft.Extensions.Logging;
-using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Application.Identity;
 
@@ -107,10 +106,9 @@ public sealed class PasswordChangeService : IPasswordChangeService
             return PasswordChangeCode.TooManyTries;
         }
 
-        Bytes32 expectedHash = account.PasswordHash;
-        byte[] expectedSalt = account.PasswordSalt;
-        bool verified = await _hashGate.RunAsync(() => _hasher.Verify(currentPassword, expectedHash, expectedSalt), ct).ConfigureAwait(false);
-        if (!verified)
+        PasswordVerifier expected = account.PasswordVerifier;
+        PasswordCheck check = await _hashGate.RunAsync(() => _hasher.Verify(currentPassword, expected), ct).ConfigureAwait(false);
+        if (check == PasswordCheck.Wrong)
         {
             throttle.RecordAccountFailure(accountId, address, now);
             throttle.RecordAddressFailure(address, now);
@@ -129,14 +127,8 @@ public sealed class PasswordChangeService : IPasswordChangeService
         }
         else
         {
-            (Bytes32 hash, byte[] salt) = await _hashGate.RunAsync(
-                () =>
-                {
-                    _hasher.HashPassword(newPassword, out Bytes32 h, out byte[] s);
-                    return (h, s);
-                },
-                ct).ConfigureAwait(false);
-            if (!await _accounts.TryChangePasswordAsync(accountId, expectedSalt, hash, salt, ct).ConfigureAwait(false))
+            PasswordVerifier verifier = await _hashGate.RunAsync(() => _hasher.Hash(newPassword), ct).ConfigureAwait(false);
+            if (!await _accounts.TryChangePasswordAsync(accountId, expected, verifier, ct).ConfigureAwait(false))
             {
                 return PasswordChangeCode.WrongPassword;
             }

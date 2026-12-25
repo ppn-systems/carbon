@@ -7,6 +7,7 @@ using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
@@ -29,7 +30,6 @@ using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using Xunit;
 
@@ -409,8 +409,7 @@ public sealed class BountyAndWaystoneTests
                 accountId,
                 "recalluser",
                 "RECALLUSER",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false));
 
