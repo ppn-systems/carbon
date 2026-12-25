@@ -184,8 +184,7 @@ public sealed class SingleplayerHostAuthTests
         {
             "CARBON_SINGLEPLAYER_SECRET" => EphemeralSecret,
             _ => null,
-        });
-        options.ApplyCommandLineArgs(["--singleplayer", "--parent-pid", "4242"]);
+        }, ["--singleplayer", "--parent-pid", "4242"]);
 
         options.Singleplayer.Should().BeTrue();
         options.SingleplayerSecret.Should().Be(EphemeralSecret);
@@ -193,6 +192,32 @@ public sealed class SingleplayerHostAuthTests
         options.EnableWebSocket.Should().BeFalse();
         options.WebSocketPort.Should().Be(0);
         options.ConfigHotReload.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("1", "creative", true, GameMode.Creative)]
+    [InlineData("0", "survival", false, GameMode.Survival)]
+    public void HostRuntimeOptions_SingleplayerFlagAlone_KeepsTheVariablesThatDependOnIt(string cheats, string mode, bool allowed, GameMode expected)
+    {
+        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(name => name switch
+        {
+            "CARBON_SINGLEPLAYER_ALLOW_CHEATS" => cheats,
+            "CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE" => mode,
+            _ => null,
+        }, ["--singleplayer"]);
+
+        options.SingleplayerAllowCheats.Should().Be(allowed);
+        options.SingleplayerDefaultGameMode.Should().Be(expected);
+    }
+
+    [Fact]
+    public void HostRuntimeOptions_AFlag_WinsOverTheVariable()
+    {
+        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(
+            name => name == "CARBON_SINGLEPLAYER_ALLOW_CHEATS" ? "0" : null,
+            ["--singleplayer", "--allow-cheats"]);
+
+        options.SingleplayerAllowCheats.Should().BeTrue();
     }
 
     [Fact]
@@ -298,13 +323,12 @@ public sealed class SingleplayerHostAuthTests
     }
 
     [Fact]
-    public void HostRuntimeOptions_WithEnvironmentOverrides_PreservesSingleplayerFields()
+    public void HostRuntimeOptions_WithOverrides_PreservesSingleplayerFields()
     {
-        HostRuntimeOptions options = new();
-        options.ApplyCommandLineArgs(["--singleplayer", "--parent-pid=4321"]);
-        options.SingleplayerSecret = EphemeralSecret;
+        HostRuntimeOptions options = new HostRuntimeOptions { SingleplayerSecret = EphemeralSecret }
+            .WithOverrides(_ => null, ["--singleplayer", "--parent-pid=4321"]);
 
-        HostRuntimeOptions cloned = options.WithEnvironmentOverrides(_ => null);
+        HostRuntimeOptions cloned = options.WithOverrides(_ => null);
 
         cloned.Singleplayer.Should().BeTrue();
         cloned.ParentPid.Should().Be(4321);

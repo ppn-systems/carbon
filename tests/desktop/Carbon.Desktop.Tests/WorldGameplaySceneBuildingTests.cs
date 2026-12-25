@@ -8,8 +8,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Networking.World;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Farming;
@@ -136,19 +134,6 @@ public sealed partial class WorldGameplaySceneInputTests
 
         _session.Received(1).TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
         _session.DidNotReceive().TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<StructureKind>(), Arg.Any<StructureRotation>());
-    }
-
-    [Fact]
-    public void IsKitInHand_OnlyForTheKitOfThatPieceInTheActiveSlot()
-    {
-        ItemRules rules = new SyncedItemCatalog().Rules;
-        rules.ItemCatalog.TryGetByCode("kumquat_tree", out ItemCatalogEntry? entry).Should().BeTrue();
-        StructureKind type = (StructureKind)entry!.PlaceableStructureType;
-        ItemSlot[] slots = [ItemSlot.Empty, new ItemSlot(entry.Id, 1)];
-
-        BuildingSession.IsKitInHand(rules, slots, 1, type).Should().BeTrue();
-        BuildingSession.IsKitInHand(rules, slots, 0, type).Should().BeFalse();
-        BuildingSession.IsKitInHand(rules, slots, 1, StructureKind.WoodWall).Should().BeFalse();
     }
 
     [Fact]

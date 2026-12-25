@@ -41,6 +41,7 @@ internal sealed class WorldCodexCoordinator
     // Characters whose snapshot in the cache this world still has to write, under _gate.
     private readonly HashSet<Guid> _toWrite = [];
     private readonly CodexUnsaved _unsaved;
+    private readonly TimeProvider _time;
 
     // Players whose codex is being read, under _gate.
     private readonly HashSet<PlayerState> _loading = [];
@@ -55,6 +56,7 @@ internal sealed class WorldCodexCoordinator
         MonsterCatalog? monsters,
         GameEconomy? economy,
         ILogger? logger,
+        TimeProvider time,
         CodexTransferCache? transferCache = null)
     {
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
@@ -63,6 +65,7 @@ internal sealed class WorldCodexCoordinator
         _codexSink = codexSink ?? throw new ArgumentNullException(nameof(codexSink));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _logger = logger;
+        _time = time ?? throw new ArgumentNullException(nameof(time));
         _cache = transferCache ?? new CodexTransferCache();
         _unsaved = _cache.Unsaved;
 
@@ -235,7 +238,7 @@ internal sealed class WorldCodexCoordinator
     public void OnPlayerRemovedLocked(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        CharacterCodexRecord snap = CodexBinaryCodec.Serialize(state.SourceCharacter.Id, state.Codex, DateTimeOffset.UtcNow);
+        CharacterCodexRecord snap = CodexBinaryCodec.Serialize(state.SourceCharacter.Id, state.Codex, _time.GetUtcNow());
 
         // A codex never read holds this visit alone: it is added to the stored one, never written or handed over as it.
         if (!state.Codex.IsHydrated)
@@ -269,7 +272,7 @@ internal sealed class WorldCodexCoordinator
         await this.WriteUnsavedAsync(ct).ConfigureAwait(false);
 
         List<Guid> ids;
-        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DateTimeOffset now = _time.GetUtcNow();
 
         lock (_gate)
         {
@@ -420,7 +423,7 @@ internal sealed class WorldCodexCoordinator
     {
         lock (_gate)
         {
-            DateTimeOffset now = DateTimeOffset.UtcNow;
+            DateTimeOffset now = _time.GetUtcNow();
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 if (kvp.Value.SourceCharacter.Id == characterId)

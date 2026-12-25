@@ -186,6 +186,11 @@ internal sealed class RemoteEntitySession
                 rs.LootProtectionRemaining = MathF.Max(0f, rs.LootProtectionRemaining - fdt);
             }
 
+            if (rs.AttackStrikeSeconds is float sinceStrike)
+            {
+                rs.AttackStrikeSeconds = sinceStrike + fdt;
+            }
+
             if (rs.AttackPhase != AttackPhase.None)
             {
                 // Advance the announced phase locally; hold the last pose until the next phase packet arrives.
@@ -453,7 +458,7 @@ internal sealed class RemoteEntitySession
         double snapshotTime = pkt.ServerTick / (double)_clock.TickRate;
         lock (_world.Gate)
         {
-            _clock.Time = Math.Max(_clock.Time, snapshotTime);
+            _clock.Advance(snapshotTime);
             _correction.Set(pkt.LastProcessedClientTick, new Vector2(pkt.SelfPositionX, pkt.SelfPositionY));
 
             EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _avatar.NetworkId, _local, _world.RemoteEntities);

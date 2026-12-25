@@ -525,6 +525,41 @@ public sealed class TreasureWorldTests
         saved.Should().Contain(f.CharacterId).And.Contain(partner);
     }
 
+    [Fact]
+    public async Task UseMap_WhileTheLoadOfThisVisitIsStillRunning_WaitsThoughTheLoadOfTheLastVisitEnded()
+    {
+        GatedStore store = new();
+        Fixture f = new(store: store);
+        CharacterRecord saved = f.Saved();
+        TaskCompletionSource<TreasureHuntRecord?> lastVisit = store.Loads[^1];
+        f.World.LeaveWorld(Conn).Should().BeTrue();
+        f.World.TryEnterWorld(Conn, saved).Status.Should().Be(OpStatus.Ok);
+        f.World.StepFixedTick();
+
+        // Completed from the pool, so what waits for the row runs before this returns.
+        await Task.Run(() => lastVisit.SetResult(null)).ConfigureAwait(true);
+        f.UseMap();
+
+        f.Statuses.Should().BeEmpty("the hunt of this visit was not read yet");
+        f.Hero.Inventory.GetSlot(0).Quantity.Should().Be(2);
+    }
+
+    private sealed class GatedStore : ITreasureHuntStore
+    {
+        public List<TaskCompletionSource<TreasureHuntRecord?>> Loads { get; } = [];
+
+        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
+        {
+            TaskCompletionSource<TreasureHuntRecord?> load = new();
+            this.Loads.Add(load);
+            return load.Task;
+        }
+
+        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) => Task.CompletedTask;
+
+        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
+    }
+
     private sealed class FlakyStore : ITreasureHuntStore
     {
         private readonly InMemoryTreasureHuntStore _inner = new();

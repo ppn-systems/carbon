@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
@@ -663,6 +664,61 @@ public sealed class SocialServiceTests
 
     private sealed record SentNotice(ulong[] Recipients, SystemNoticeKind Kind, string[] Args, uint NoticeId);
 
+    [Fact]
+    public async Task OnPlayerLeft_OfAnOlderConnection_LeavesTheNewOneOnline()
+    {
+        Harness h = Harness.Create();
+        await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
+        Guid annId = h.Id(Ann);
+        const ulong AnnAgain = 4UL;
+        h.Chat.OnPlayerEntered(AnnAgain, annId, "Ann", 104UL);
+        h.Social.OnPlayerEntered(AnnAgain, annId, "Ann", 104UL);
+        h.SocialSink.Presence.Clear();
+
+        // The older session was ended without a report; its connection closes later.
+        h.Leave(Ann);
+
+        h.SocialSink.Presence.Should().BeEmpty("Ann is still online on the newer connection");
+        await h.Social.GuildAsync(Cid, GuildAction.Create, null, "Knights", "KN").ConfigureAwait(true);
+        await h.Social.GuildAsync(Cid, GuildAction.Invite, "Ann", null, null).ConfigureAwait(true);
+        h.ChatSink.Notices.Should().Contain(n => n.Kind == SystemNoticeKind.GuildInvite && n.Recipients.Contains(AnnAgain));
+    }
+
+    [Fact]
+    public async Task ReviewApplication_AcceptedWhileOffline_ShowsTheTimeOfTheApplicationAsTheLastVisit()
+    {
+        Harness h = Harness.Create();
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.Social.GuildAsync(Bob, GuildAction.Apply, null, null, "KN").ConfigureAwait(true);
+        long applied = h.Time.Now.ToUnixTimeSeconds();
+        h.Leave(Bob);
+        h.Time.Advance(3600);
+
+        await h.Social.GuildAsync(Ann, GuildAction.AcceptApplication, "Bob", null, null).ConfigureAwait(true);
+
+        LastOnlineOf(h.SocialSink.LastGuildInfo(Ann), "Bob").Should().Be(applied);
+    }
+
+    private static long LastOnlineOf(GuildInfoView info, string name) =>
+        info.MemberLastOnlineUnixSeconds[Array.IndexOf(info.MemberNames, name)];
+
+    [Fact]
+    public async Task ReviewApplication_AcceptedWhileOffline_ShowsTheTimeOfTheSavedCharacter()
+    {
+        ICharacterStore characters = Substitute.For<ICharacterStore>();
+        Harness h = Harness.Create(characters: characters);
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.Social.GuildAsync(Bob, GuildAction.Apply, null, null, "KN").ConfigureAwait(true);
+        h.Leave(Bob);
+        long seen = h.Time.Now.ToUnixTimeSeconds() + 60L;
+        CharacterRecord row = new(Guid.Empty, Guid.Empty, "Bob", 0UL, default, 0f, 0f, 1f, 1f, 0, [], h.Time.Now, LastOnlineUtcMs: seen * 1000L);
+        _ = characters.FindByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<CharacterRecord?>(row));
+
+        await h.Social.GuildAsync(Ann, GuildAction.AcceptApplication, "Bob", null, null).ConfigureAwait(true);
+
+        LastOnlineOf(h.SocialSink.LastGuildInfo(Ann), "Bob").Should().Be(seen);
+    }
+
     private sealed class RecordingSocialSink : ISocialOutboundSink
     {
         public List<(ulong Connection, SentFriendList List)> FriendLists { get; } = [];
@@ -779,11 +835,11 @@ public sealed class SocialServiceTests
     {
         private readonly Dictionary<ulong, (Guid Id, string Name)> _players = [];
 
-        private Harness(SocialRules rules, ISocialStore store, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger)
+        private Harness(SocialRules rules, ISocialStore store, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger, ICharacterStore? characters)
         {
             this.Store = store;
             this.Chat = new ChatService(new ChatRules(), this.ChatSink, new NoNearby(), null, () => 7UL, this.Time);
-            this.Social = new SocialService(rules, this.SocialSink, this.Chat, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat, this.Wallet, this.Time, logger: logger);
+            this.Social = new SocialService(rules, this.SocialSink, this.Chat, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat, this.Wallet, this.Time, logger: logger, characters: characters);
             this.Chat.GuildChannel = this.Social;
             this.Social.LoadGuilds(store.LoadGuildsAsync().GetAwaiter().GetResult());
             _players[Ann] = (annId, "Ann");
@@ -808,8 +864,8 @@ public sealed class SocialServiceTests
 
         public SocialService Social { get; }
 
-        public static Harness Create(SocialRules? rules = null, ISocialStore? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null) =>
-            new(rules ?? new SocialRules(), store ?? new InMemorySocialStore(), cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid(), logger);
+        public static Harness Create(SocialRules? rules = null, ISocialStore? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null, ICharacterStore? characters = null) =>
+            new(rules ?? new SocialRules(), store ?? new InMemorySocialStore(), cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid(), logger, characters);
 
         public Guid Id(ulong connection) => _players[connection].Id;
 

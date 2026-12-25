@@ -165,6 +165,7 @@ public sealed partial class WorldSceneRenderer
         int dying = _actors.CollectDyingMonsters(world, _animTime);
         for (int i = 0; i < dying; i++)
         {
+            _loot.NoteDeath(_actors.DyingMonsterId(i), _actors.DyingMonsterFoot(i), _animTime);
             _groundKeys.Add(new GroundSortKey(_actors.DyingMonsterFootY(i), GroundItemKind.DyingMonster, i));
         }
     }
