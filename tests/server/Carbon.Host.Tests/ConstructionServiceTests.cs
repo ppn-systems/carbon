@@ -71,7 +71,7 @@ public sealed class ConstructionServiceTests
         Harness h = new();
         h.ChunkWorld.Buildings.ForcePlaceStructure(4, 5, StructureKind.WoodWall);
 
-        h.Construction.DamageStructure(4, 5, 1_000_000f);
+        h.Construction.DamageStructure(new BuildActor(1UL, 4, 6, 0), 4, 5, 1_000_000f);
 
         h.ChunkWorld.Buildings.TryGetStructure(4, 5, out _).Should().BeFalse();
         h.Outbound.Pending.StructureChanges.Should().ContainSingle(c => c.TileX == 4 && c.TileY == 5)
@@ -85,7 +85,7 @@ public sealed class ConstructionServiceTests
     {
         Harness h = new();
 
-        h.Construction.DamageStructure(4, 5, 10f);
+        h.Construction.DamageStructure(new BuildActor(1UL, 4, 6, 0), 4, 5, 10f);
 
         h.Outbound.Pending.StructureChanges.Should().BeEmpty();
         h.DirtyChunks.Should().BeEmpty();

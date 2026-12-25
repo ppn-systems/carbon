@@ -10,4 +10,5 @@ namespace Carbon.Maps.Building.Placement;
 /// <param name="TileX">World tile X the player stands on.</param>
 /// <param name="TileY">World tile Y the player stands on.</param>
 /// <param name="ToolTier">Tier of the tool the player holds (0 = bare hands).</param>
-public readonly record struct BuildActor(ulong ActorId, int TileX, int TileY, byte ToolTier);
+/// <param name="IsOperator">Whether the player builds as an operator, in creative mode (ADR-136 D1).</param>
+public readonly record struct BuildActor(ulong ActorId, int TileX, int TileY, byte ToolTier, bool IsOperator = false);

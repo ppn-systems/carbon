@@ -1,7 +1,7 @@
 # ADR-046: Nâng cấp hệ thống xây dựng theo từng giai đoạn (Phases 1–3)
 
 - **Status**: Accepted
-- **Amended by**: [ADR-125](ADR-125-sprinklers-and-bedroom-rest.md) — the bedroom bonus is a rest bonus (D4)
+- **Amended by**: [ADR-125](ADR-125-sprinklers-and-bedroom-rest.md) — the bedroom bonus is a rest bonus (D4); [ADR-136](ADR-136-what-a-player-builds-stays-theirs.md) — who may modify a structure
 - **Supersedes / Extends**: [ADR-011](ADR-011-construction-sites-in-chunk-delta.md), [ADR-025](ADR-025-villages-from-real-structures-and-trader-npcs.md)
 
 ## Context

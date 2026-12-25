@@ -227,7 +227,7 @@ public sealed class PropHarvestServiceTests
                 TestGameplayEntropy.Create(Seed),
                 TestClock.At(100UL),
                 loot,
-                construction,
+                new StructureBlowService(construction, _tables, this.Outbound),
                 this.Outbound,
                 this.DirtyChunks,
                 (_, _) => (0, 1),

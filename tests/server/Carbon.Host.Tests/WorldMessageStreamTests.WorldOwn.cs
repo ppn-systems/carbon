@@ -147,7 +147,7 @@ public sealed partial class WorldMessageStreamTests
                 Entity beast = Beast("wild_slime", health, rank);
                 if (fought)
                 {
-                    world.Pets.NoteTameDamage(hero, IdOf(beast), 5f);
+                    WorldProbe.NoteTameDamage(world, hero, IdOf(beast), 5f);
                 }
 
                 Treat(Position(world, beast));
@@ -157,7 +157,7 @@ public sealed partial class WorldMessageStreamTests
             for (int i = 0; i < 12 && hero.Pets.Count < 2; i++)
             {
                 Entity beast = Beast(i % 2 == 0 ? "wild_slime" : "frost_wolf", 0.2f);
-                world.Pets.NoteTameDamage(hero, IdOf(beast), 5f);
+                WorldProbe.NoteTameDamage(world, hero, IdOf(beast), 5f);
                 Treat(Position(world, beast));
                 Gone(beast);
             }
@@ -185,7 +185,7 @@ public sealed partial class WorldMessageStreamTests
                 this.Sink.Note("summon", world.TryPetCommand(Hero, PetAction.Summon, slot, 0));
                 this.Sink.Note("select", world.TrySelectHotbarSlot(Hero, 1));
                 step(3 * TickRate);
-                hero.Pets[slot].Experience = 39U;
+                WorldProbe.SetPet(hero.Pets[slot], experience: 39U);
                 Entity foe = Spawn(slot % 2 == 0 ? "rock_golem" : "wild_slime", 1f, max: 5000f, tiles: 2f);
                 for (int swing = 0; swing < 6; swing++)
                 {
@@ -194,14 +194,13 @@ public sealed partial class WorldMessageStreamTests
                 }
 
                 Gone(foe);
-                hero.Pets[slot].KnockedOutUntilMs = 0L;
-                hero.Pets[slot].Health = 1f;
-                hero.Pets[slot].Experience = (hero.Pets[slot].Level * 40U) - 1U;
+                WorldProbe.SetPet(hero.Pets[slot], knockedOutUntilMs: 0L);
+                WorldProbe.SetPet(hero.Pets[slot], health: 1f);
+                WorldProbe.SetPet(hero.Pets[slot], experience: (hero.Pets[slot].Level * 40U) - 1U);
                 step(3);
                 this.Strike(world, Hero, Spawn("wild_slime", 1f), step);
                 Entity weak = Spawn("wild_slime", 1f, max: 1f);
-                hero.Companion.OwnerTarget = weak;
-                hero.Companion.OwnerTargetUntil = world.CurrentTick + (20 * TickRate);
+                hero.Companion.Aim.NoteStruck(weak, world.CurrentTick + (20 * TickRate));
                 step(5 * TickRate);
                 Gone(weak);
                 Move(world, hero.Entity, stand + new Vector2(12f * 32f, 0f));
@@ -212,14 +211,14 @@ public sealed partial class WorldMessageStreamTests
 
             // Feeding, both the queued command and the direct one.
             this.Sink.Note("summon", world.TryPetCommand(Hero, PetAction.Summon, 0, 0));
-            hero.Pets[0].Fullness = 40f;
+            WorldProbe.SetPet(hero.Pets[0], fullness: 40f);
             this.Sink.Note("feed", world.TryPetCommand(Hero, PetAction.Feed, 0, 2));
             this.Sink.Note("feed the treats", world.TryPetCommand(Hero, PetAction.Feed, 0, 0));
             this.Sink.Note("feed past the bag", world.TryPetCommand(Hero, PetAction.Feed, 0, 255));
             ValueTask<WorldMutationOutcome> queued = world.SubmitPetCommandAsync(Hero, PetAction.Feed, 0, 2);
             step(1);
             this.Sink.Note("queued feed", await queued.ConfigureAwait(true));
-            hero.Pets[0].Fullness = 0.01f;
+            WorldProbe.SetPet(hero.Pets[0], fullness: 0.01f);
             step(2 * TickRate);
 
             // Ridden past, knocked out, and back after the wait.
@@ -227,13 +226,12 @@ public sealed partial class WorldMessageStreamTests
             step(3);
             this.Sink.Note("select", world.TrySelectHotbarSlot(Hero, 1));
             step(3);
-            hero.Pets[0].Fullness = 80f;
-            hero.Pets[0].Health = 0.01f;
+            WorldProbe.SetPet(hero.Pets[0], fullness: 80f);
+            WorldProbe.SetPet(hero.Pets[0], health: 0.01f);
             Entity brute = Spawn("rock_golem", 1f, max: 100_000f);
-            for (int i = 0; i < 30 * TickRate && hero.Companion.Presence != PetPresence.KnockedOut; i++)
+            for (int i = 0; i < 30 * TickRate && hero.Companion.News.Presence != PetPresence.KnockedOut; i++)
             {
-                hero.Companion.OwnerTarget = brute;
-                hero.Companion.OwnerTargetUntil = world.CurrentTick + TickRate;
+                hero.Companion.Aim.NoteStruck(brute, world.CurrentTick + TickRate);
                 step(1);
             }
 
