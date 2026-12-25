@@ -15,12 +15,12 @@ using Carbon.Progression.Serialization;
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
-/// <c>CARBON_UI_PREVIEW=loot-row|vitals-low|skills-cooldown|skill-cast|boss-omen</c>: sample state that play reaches only by luck
+/// <c>CARBON_UI_PREVIEW=loot-row|vitals-low|skills-cooldown|skill-cast|boss-omen|boss-phase</c>: sample state that play reaches only by luck
 /// or hours, handed to the client's session as if the server had pushed it. Visual only: the server is told nothing,
 /// except the one cast of <c>skill-cast</c>, which it refuses.
 /// </summary>
 /// <param name="session">The client session.</param>
-/// <param name="preview">The preview name; any other than the five leaves this idle.</param>
+/// <param name="preview">The preview name; any other than the six leaves this idle.</param>
 internal sealed class SampleStatePreview(IWorldSession session, string? preview)
 {
     public const string LootRow = "loot-row";
@@ -28,6 +28,12 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
     public const string SkillsCooldown = "skills-cooldown";
     public const string SkillCast = "skill-cast";
     public const string BossOmen = "boss-omen";
+    public const string BossPhase = "boss-phase";
+
+    // The phase's sample: a Glacial Titan beside the hero that drops from full health to two fifths just before the shot.
+    private const ushort PhaseSpecies = 116;
+    private const ulong PhaseNetworkId = 0xF100_0000_0000_0000UL;
+    private Vector2? _phasePlace;
 
     // The omen's sample: a Tempest Roc due up and right of the hero in CARBON_OMEN_SECONDS, counting down from the shot.
     private const ushort OmenSpecies = 128;
@@ -73,13 +79,13 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
     {
         SkillCast => frame < CastFrame + FramesAfterCast,
         LootRow or VitalsLow or SkillsCooldown => frame < CastFrame,
-        BossOmen => frame < ShotFrame,
+        BossOmen or BossPhase => frame < ShotFrame,
         _ => false,
     };
 
     /// <summary>Gets what the preview failed to show, or <see langword="null"/>.</summary>
     public string? Failure =>
-        preview is LootRow or VitalsLow or SkillsCooldown or SkillCast or BossOmen && !_pushed ? $"the '{preview}' sample was not shown"
+        preview is LootRow or VitalsLow or SkillsCooldown or SkillCast or BossOmen or BossPhase && !_pushed ? $"the '{preview}' sample was not shown"
         : preview == SkillCast && !_cast ? "the skill was not cast"
         : null;
 
@@ -101,6 +107,9 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
                 break;
             case BossOmen:
                 this.PushOmen(client, frame);
+                break;
+            case BossPhase when frame is >= ShotFrame - 30 and <= ShotFrame:
+                this.PushBoss(client, frame < ShotFrame ? 1f : 0.4f);
                 break;
             case SkillsCooldown:
                 this.PushStats(client, health: 100f, withSkills: true, cooling: true);
@@ -136,6 +145,25 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
             TimeLeftMs = (uint)(MathF.Max(0f, left) * 1000f),
         };
         client.ShowWorldBoss(status);
+        _pushed = true;
+    }
+
+    private void PushBoss(MultiplayerSession client, float share)
+    {
+        _phasePlace ??= client.LocalPlayerInterpolatedPosition + new Vector2(96f, -48f);
+        using EntitySpawn boss = new()
+        {
+            NetworkId = PhaseNetworkId,
+            Kind = EntityKind.Monster,
+            ArchetypeId = PhaseSpecies,
+            MonsterRank = (byte)Carbon.Contracts.Entities.MonsterRank.Boss,
+            PositionX = _phasePlace.Value.X,
+            PositionY = _phasePlace.Value.Y,
+            Radius = 16f,
+            CurrentHealth = 1000f * share,
+            MaxHealth = 1000f,
+        };
+        client.OnEntitySpawn(boss);
         _pushed = true;
     }
 
