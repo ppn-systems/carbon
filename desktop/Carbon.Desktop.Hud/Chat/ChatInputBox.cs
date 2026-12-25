@@ -152,7 +152,7 @@ internal sealed class ChatInputBox
         }
 
         float left = MathF.Floor(x * pixelScale) / pixelScale;
-        return new RectangleF(left, MathF.Round(top), NineSliceUiSkin.CornerScale(pixelScale), MathF.Round(bottom - top));
+        return new RectangleF(left, MathF.Round(top), UiPixelGrid.CornerScale(pixelScale), MathF.Round(bottom - top));
     }
 
     private ColorRgba ChannelColor() =>
