@@ -16,6 +16,9 @@ namespace Carbon.AI.Tactics;
 /// </summary>
 public static class AiSteering
 {
+    /// <summary>How far ahead a fleeing or wedged actor probes for a free way.</summary>
+    internal const float ProbeDistance = 28f;
+
     private const float Cos45 = 0.70710678f;
     private const float StackedEpsilonSq = 1e-4f;
 
