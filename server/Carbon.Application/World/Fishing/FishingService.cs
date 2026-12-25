@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Quests;
 using System;
 using System.Collections.Generic;
@@ -52,8 +53,8 @@ internal sealed class FishingService
     private readonly IRain _rain;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerDeeds _deeds;
+    private readonly BagLocks _bags;
+    private readonly PlayerDeeds _deeds;
     private readonly EquipmentWearService _toolWear;
     private readonly IFishedMaps _fishedMaps;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
@@ -76,8 +77,8 @@ internal sealed class FishingService
         IRain rain,
         IWorldClock clock,
         ICharacterChanges characters,
-        IBagLocks bags,
-        IPlayerDeeds deeds,
+        BagLocks bags,
+        PlayerDeeds deeds,
         EquipmentWearService toolWear,
         IFishedMaps fishedMaps)
     {

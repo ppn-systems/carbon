@@ -34,7 +34,7 @@ public sealed class HeldRestTests
         string items = Path.Combine(VectorArtValidator.TryFindArtRootDirectory()!, "items");
         foreach (string file in Directory.GetFiles(items, "*.cvg.json"))
         {
-            CompiledItemVectorArt art = CvgBlueprintCompiler.CompileItem(file);
+            CompiledItemVectorArt art = ItemArtCompiler.Compile(file);
             if (Array.Exists(weapons, w => art.CategoryLabel.EndsWith(w, StringComparison.Ordinal)))
             {
                 art.HeldRest.Should().NotBe(HeldRestStyle.Free, Path.GetFileName(file));
@@ -50,7 +50,7 @@ public sealed class HeldRestTests
         File.WriteAllText(odd, File.ReadAllText(file).Replace("\"sword\"", "\"juggled\"", StringComparison.Ordinal));
         try
         {
-            Action compile = () => CvgBlueprintCompiler.CompileItem(odd);
+            Action compile = () => ItemArtCompiler.Compile(odd);
 
             compile.Should().Throw<InvalidDataException>().WithMessage("*juggled*");
         }

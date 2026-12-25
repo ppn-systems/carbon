@@ -34,7 +34,7 @@ namespace Carbon.Desktop.Networking.World;
 /// How the local character gets into a world and back into it: the first entry, the reconnect after a lost connection
 /// and the transfer to another zone.
 /// </summary>
-internal sealed class WorldEntrySession
+internal sealed class WorldEntrySession : SessionFeature
 {
     /// <summary>How long the player waits for the server to let them in before being told and offered another try.</summary>
     private const int AnswerTimeoutMs = 15_000;
@@ -64,7 +64,7 @@ internal sealed class WorldEntrySession
     private readonly string _fallbackCharacterName;
     private readonly Func<bool> _isDisposed;
     private readonly Action _onSignInRejected;
-    private readonly Action _resetZoneFeatures;
+    private readonly Action _leaveZone;
     private readonly CancellationToken _disposeToken;
 
     /// <summary>Initializes the way into a world.</summary>
@@ -93,7 +93,7 @@ internal sealed class WorldEntrySession
     /// <param name="fallbackCharacterName">The name shown when the roster has none.</param>
     /// <param name="isDisposed">Whether the session is disposed.</param>
     /// <param name="onSignInRejected">Called when the server no longer accepts the player's credentials.</param>
-    /// <param name="resetZoneFeatures">Drops what the features show of a zone being left.</param>
+    /// <param name="leaveZone">Tells the features that the zone is being left.</param>
     /// <param name="disposeToken">Cancelled when the session is disposed.</param>
     public WorldEntrySession(
         ReplicatedWorld world,
@@ -121,7 +121,7 @@ internal sealed class WorldEntrySession
         string fallbackCharacterName,
         Func<bool> isDisposed,
         Action onSignInRejected,
-        Action resetZoneFeatures,
+        Action leaveZone,
         CancellationToken disposeToken)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -149,7 +149,7 @@ internal sealed class WorldEntrySession
         _fallbackCharacterName = fallbackCharacterName ?? throw new ArgumentNullException(nameof(fallbackCharacterName));
         _isDisposed = isDisposed ?? throw new ArgumentNullException(nameof(isDisposed));
         _onSignInRejected = onSignInRejected ?? throw new ArgumentNullException(nameof(onSignInRejected));
-        _resetZoneFeatures = resetZoneFeatures ?? throw new ArgumentNullException(nameof(resetZoneFeatures));
+        _leaveZone = leaveZone ?? throw new ArgumentNullException(nameof(leaveZone));
         _disposeToken = disposeToken;
     }
 
@@ -485,7 +485,7 @@ internal sealed class WorldEntrySession
     /// <summary>Clears the zone being left and queues the move to the next one; runs on the network thread.</summary>
     public void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
-        _resetZoneFeatures();
+        _leaveZone();
         if (!string.Equals(transfer.WorldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
         {
             _tower.LeaveArena();
@@ -556,4 +556,8 @@ internal sealed class WorldEntrySession
         _chest.ForgetWatch();
         _zone.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
+        subscriptions.Add(tcp.On<WorldZoneTransfer>(this.OnWorldZoneTransfer));
 }

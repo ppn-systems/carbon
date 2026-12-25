@@ -2,20 +2,17 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
-using Nalix.Abstractions.Networking.Packets;
-using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.PlayerTrade;
 
@@ -24,11 +21,11 @@ namespace Carbon.Desktop.Networking.PlayerTrade;
 /// for an answer and the latest <see cref="PlayerTradeStatus"/> for the HUD. Packets arrive on the network thread; the
 /// HUD reads immutable snapshots.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="clock">Client clock.</param>
-public sealed class PlayerTradeSession(Func<TcpSession?> tcp, TimeProvider? clock = null) : IPlayerTradeSession
+internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? clock = null) : SessionFeature, IPlayerTradeSession
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Lock _gate = new();
     private PlayerTradeInviteView[] _invites = [];
@@ -61,7 +58,7 @@ public sealed class PlayerTradeSession(Func<TcpSession?> tcp, TimeProvider? cloc
             return false;
         }
 
-        _ = SendAsync<PlayerTradeRequest>(session, p => p.TargetNetworkId = targetNetworkId);
+        _ = PacketOutbox.SendAsync<PlayerTradeRequest>(session, p => p.TargetNetworkId = targetNetworkId);
         return true;
     }
 
@@ -74,7 +71,7 @@ public sealed class PlayerTradeSession(Func<TcpSession?> tcp, TimeProvider? cloc
             return false;
         }
 
-        _ = SendAsync<PlayerTradeRespond>(session, p =>
+        _ = PacketOutbox.SendAsync<PlayerTradeRespond>(session, p =>
         {
             p.RequesterNetworkId = requesterNetworkId;
             p.Accept = accept;
@@ -99,7 +96,7 @@ public sealed class PlayerTradeSession(Func<TcpSession?> tcp, TimeProvider? cloc
             (slots[i], items[i], quantities[i]) = lines[i];
         }
 
-        _ = SendAsync<PlayerTradeOffer>(session, p =>
+        _ = PacketOutbox.SendAsync<PlayerTradeOffer>(session, p =>
         {
             p.SessionId = trade.SessionId;
             p.Gold = gold;
@@ -118,7 +115,7 @@ public sealed class PlayerTradeSession(Func<TcpSession?> tcp, TimeProvider? cloc
             return false;
         }
 
-        _ = SendAsync<PlayerTradeCommand>(session, p =>
+        _ = PacketOutbox.SendAsync<PlayerTradeCommand>(session, p =>
         {
             p.SessionId = trade.SessionId;
             p.Action = action;
@@ -255,20 +252,18 @@ public sealed class PlayerTradeSession(Func<TcpSession?> tcp, TimeProvider? cloc
         }
     }
 
-    private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
+    private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
-    private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
-        where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
     {
-        try
-        {
-            using PacketScope<TPacket> lease = PacketFactory<TPacket>.Acquire();
-            populate(lease.Value);
-            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // A dropped connection is handled by the session's own fault path; the trade window just stays as it was.
-        }
+        subscriptions.Add(tcp.On<PlayerTradeInvite>(this.OnInvite));
+        subscriptions.Add(tcp.On<PlayerTradeStatus>(this.OnStatus));
     }
+
+    /// <inheritdoc/>
+    public override void OnConnectionLost() => this.Reset();
+
+    /// <inheritdoc/>
+    public override void OnWorldLeft() => this.Reset();
 }
