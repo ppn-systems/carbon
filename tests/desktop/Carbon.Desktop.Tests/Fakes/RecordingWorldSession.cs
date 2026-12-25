@@ -247,6 +247,21 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Ca
 
     public int GetRepairStationTier(global::Carbon.Contracts.Common.RepairVenue venue) => 0;
 
+    public System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
+        System.Threading.Tasks.Task.CompletedTask;
+
+    public bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk)
+    {
+        modifiedChunk = default;
+        return false;
+    }
+
+    public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
+
+    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) => false;
+
+    public string GetGuildTag(string playerName) => string.Empty;
+
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => Unused<bool>();
     public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => Unused<bool>();
     public void DrainPropImpactEvents(List<PropImpactEvent> destination) => Unused<bool>();

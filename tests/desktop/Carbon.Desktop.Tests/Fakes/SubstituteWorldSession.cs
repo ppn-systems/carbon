@@ -75,6 +75,16 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Travel => this.Inner.Travel;
 
+    global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.World.IGameplayController.RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
+        this.Inner.RequestPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
+
+    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TryEquipSkillSlot(byte slotIndex, ushort skillId) => this.Inner.TryEquipSkillSlot(slotIndex, skillId);
+
+    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) =>
+        this.Inner.TrySkillTraining(npcNetworkId, skillId, operation);
+
+    string global::Carbon.Desktop.Abstractions.World.IWorldReadModel.GetGuildTag(string playerName) => this.Inner.GetGuildTag(playerName);
+
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
         new global::Carbon.Desktop.Networking.Social.SocialSession(global::Carbon.Desktop.Tests.Fakes.Outbox.Offline, static () => { });

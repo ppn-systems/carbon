@@ -80,7 +80,7 @@ public interface IGameplayController
     bool TryPlaceStructure(int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North);
 
     /// <summary>Asks the server to place a dragged batch of blueprints (up to 32 tiles) of one type and rotation.</summary>
-    bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North) => false;
+    bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North);
 
     /// <summary>
     /// Asks the server to open or close the door at a world tile. The caller picks the door
@@ -89,23 +89,19 @@ public interface IGameplayController
     bool TryToggleDoor(int tileX, int tileY);
 
     /// <summary>Attempts to demolish a placed structure at <paramref name="aimWorldPosition"/>.</summary>
-    bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk)
-    {
-        modifiedChunk = default;
-        return false;
-    }
+    bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk);
 
     /// <summary>Requests starting or continuing repairs on the owned structure at the tile.</summary>
-    bool TryRepairStructure(int tileX, int tileY) => false;
+    bool TryRepairStructure(int tileX, int tileY);
 
     /// <summary>Requests uninstalling a minifiable structure at the tile, returning its materials and kit.</summary>
-    bool TryUninstallStructure(int tileX, int tileY) => false;
+    bool TryUninstallStructure(int tileX, int tileY);
 
     /// <summary>Requests marking or clearing a no-roof zone at the tile.</summary>
-    bool TryToggleNoRoof(int tileX, int tileY, bool noRoof) => false;
+    bool TryToggleNoRoof(int tileX, int tileY, bool noRoof);
 
     /// <summary>Requests granting or revoking shared build/door access for another character.</summary>
-    bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => false;
+    bool TryUpdateBuildPermission(string targetCharacterName, bool allow);
 
     /// <summary>Casts active skill <paramref name="skillId"/> toward <paramref name="aimWorldPosition"/>.</summary>
     bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition);
@@ -132,10 +128,10 @@ public interface IGameplayController
     bool TryDestroyInventoryItem(ushort slotIndex, int quantity);
 
     /// <summary>Requests spawning, assigning, or clearing inventory slots in Creative Mode (ADR-078).</summary>
-    bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => false;
+    bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation);
 
     /// <summary>Requests toggling Creative Mode flight and terrain/entity no-clip (ADR-078).</summary>
-    bool TrySetCreativeFlight(bool isFlying) => false;
+    bool TrySetCreativeFlight(bool isFlying);
 
     /// <summary>
     /// Asks the server to pick up a ground loot drop. The caller picks the drop
@@ -153,13 +149,13 @@ public interface IGameplayController
     bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1);
 
     /// <summary>Consumes one attribute-reset elixir from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
-    bool TryRespecAttributes() => false;
+    bool TryRespecAttributes();
 
     /// <summary>Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).</summary>
-    bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) => false;
+    bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation);
 
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
-    bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
+    bool TryEquipSkillSlot(byte slotIndex, ushort skillId);
 
     /// <summary>
     /// Asks the server to rest (sleep in a nearby bed, otherwise sit) or, when already resting, to stand up (ADR-018).
@@ -170,6 +166,5 @@ public interface IGameplayController
     /// <summary>
     /// Requests boarding a world portal or Skyhaven airship balloon dock (ADR-050).
     /// </summary>
-    System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
-        System.Threading.Tasks.Task.CompletedTask;
+    System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY);
 }

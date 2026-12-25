@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.World.Quests;
-using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Abstractions.World;
 
@@ -32,12 +31,10 @@ public interface IWorldReadModel :
     /// <summary>Gets live server resource-pack download progress when syncing assets.</summary>
     ModAssetSyncProgress ModAssetSyncProgress => ModAssetSyncProgress.Idle;
 
-    NpcCapabilities INpcCapabilityLookup.GetNpcCapabilities(ushort archetypeId) => NpcCapabilities.None;
-
     /// <summary>Gets the guild tag drawn before a player's name (ADR-060), or empty.</summary>
     /// <param name="playerName">Character name.</param>
     /// <returns>The tag, or empty.</returns>
-    string GetGuildTag(string playerName) => string.Empty;
+    string GetGuildTag(string playerName);
 
     /// <summary>Gets the season feature.</summary>
     Seasons.ISeasonSession Season { get; }

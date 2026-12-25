@@ -211,6 +211,10 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession Travel => QuietFeatures.Instance;
 
+    public global::Carbon.Progression.Actors.NpcCapabilities GetNpcCapabilities(ushort archetypeId) => default;
+
+    public string GetGuildTag(string playerName) => string.Empty;
+
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => false;
     public void DrainHudNotifications(List<HudNotice> destination) => destination.Clear();
 
