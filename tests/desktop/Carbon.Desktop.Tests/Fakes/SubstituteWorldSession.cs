@@ -34,6 +34,11 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Season => this.Season;
 
+    /// <summary>Gets or sets the world the hero is in: the member has a default body, so the substitute cannot serve it.</summary>
+    public string WorldId { get; set; } = "skyhaven";
+
+    string global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldId => this.WorldId;
+
     /// <summary>Gets or sets the hunt shown, for the same reason.</summary>
     public global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView Treasure { get; set; }
 
@@ -87,7 +92,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.Identity.CharacterRosterEntry>> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.ListCharactersAsync(global::System.Threading.CancellationToken ct) => this.Inner.ListCharactersAsync(ct);
 
-    global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.CreateCharacterAsync(global::System.String characterName, global::Carbon.Contracts.Identity.CharacterLook look, global::System.Threading.CancellationToken ct) => this.Inner.CreateCharacterAsync(characterName, look, ct);
+    global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.CharacterCreationOutcome> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.CreateCharacterAsync(global::System.String characterName, global::Carbon.Contracts.Identity.CharacterLook look, global::System.Threading.CancellationToken ct) => this.Inner.CreateCharacterAsync(characterName, look, ct);
 
     global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.EnterWorldAsync(global::System.Guid characterId, global::Carbon.Contracts.Identity.CharacterLook? look, global::System.Threading.CancellationToken ct) => this.Inner.EnterWorldAsync(characterId, look, ct);
 

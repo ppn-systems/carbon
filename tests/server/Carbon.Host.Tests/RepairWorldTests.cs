@@ -197,7 +197,7 @@ public sealed class RepairWorldTests
         public StationHarness()
         {
             WorldSimulation simulation = new();
-            GroundLootService loot = new(simulation, () => this.Rules, () => 9_000UL, () => 50UL, (_, _) => { });
+            GroundLootService loot = new(simulation, () => this.Rules, () => 9_000UL, () => 50UL, _ => { });
             this.Inventory = new InventoryService(
                 simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), () => this.Rules, () => null, () => 50UL,
                 (_, _, _) => this.BlacksmithNearby, loot, new OutboundTickBuffer(), _ => { });

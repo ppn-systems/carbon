@@ -574,9 +574,8 @@ public sealed partial class AuthoritativeWorld :
         int tileX,
         int tileY,
         StructureKind expectedKind,
-        out ulong ownerId,
-        float maxRadiusTiles = 4.5f) =>
-        _fastTravel.TryValidateStructureAccess(connectionId, tileX, tileY, expectedKind, out ownerId, maxRadiusTiles);
+        out ulong ownerId) =>
+        _fastTravel.TryValidateStructureAccess(connectionId, tileX, tileY, expectedKind, out ownerId);
 
     /// <inheritdoc/>
     public string WaystoneNameAt(int tileX, int tileY) => _fastTravel.WaystoneNameAt(tileX, tileY);
@@ -848,7 +847,7 @@ public sealed partial class AuthoritativeWorld :
         _groundLoot.SpawnClaimed(worldPos, in item, in claim);
     }
 
-    private void QueueLootVisualRefreshLocked(ulong lootNetId, Vector2 pos) => _replication.QueueVisualRefresh(lootNetId, pos, _area);
+    private void QueueLootSpawnRefreshLocked(ulong lootNetId) => _replication.QueueSpawnRefresh(lootNetId);
 
     // Building, harvesting and chunk changes.
 
@@ -1034,7 +1033,7 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask CompleteMailAsync(MailTicket ticket, bool committed) => _mail.Commits.CompleteAsync(ticket, committed);
 
     private bool IsNearMailboxLocked(Vector2 position) => StationReach.IsNearStructure(
-        _chunkWorld.Buildings, position, _chunkWorld.TileSize, StructureKind.Mailbox, StructureKind.Mailbox, StationReach.MailboxTiles);
+        _chunkWorld.Buildings, position, _chunkWorld.TileSize, StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox).WholeTiles);
 
     // The guild vault (ADR-085): the rules live in GuildVaultWorldService.
 

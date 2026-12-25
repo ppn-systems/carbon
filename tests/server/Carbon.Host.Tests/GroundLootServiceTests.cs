@@ -195,7 +195,7 @@ public sealed class GroundLootServiceTests
                 () => rules,
                 () => ++_nextNetworkId,
                 () => this.Tick,
-                (id, _) => this.ChangedStacks.Add(id),
+                this.ChangedStacks.Add,
                 groundLootRules: rulesSource);
         }
 

@@ -71,12 +71,38 @@ public sealed class IniDocument
     {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(sourceName);
+        return Read(text, lossy: false, (line, reason) => throw new IniFormatException(sourceName, line, reason));
+    }
 
+    /// <summary>
+    /// Reads what can be read of a file a person may have edited: a line that is not understood is skipped, and so are
+    /// the keys under a section header that is not. A UTF-8 byte order mark is ignored.
+    /// </summary>
+    /// <param name="utf8">The file content.</param>
+    /// <param name="skippedLines">Receives the 1-based number of every skipped line, never its content.</param>
+    /// <returns>The document of the lines that could be read.</returns>
+    public static IniDocument ParseReadable(ReadOnlySpan<byte> utf8, ICollection<int> skippedLines)
+    {
+        ArgumentNullException.ThrowIfNull(skippedLines);
+        if (utf8.StartsWith(Encoding.UTF8.Preamble))
+        {
+            utf8 = utf8[Encoding.UTF8.Preamble.Length..];
+        }
+
+        // Bytes that are no text become U+FFFD, which marks their line.
+        return Read(Encoding.UTF8.GetString(utf8), lossy: true, (line, _) => skippedLines.Add(line));
+    }
+
+    // The one grammar. A fault either throws (the strict read) or returns, and the line is then left out.
+    private static IniDocument Read(string text, bool lossy, Action<int, string> fault)
+    {
         List<IniEntry> entries = [];
         Dictionary<string, IniEntry> byKey = new(StringComparer.Ordinal);
         List<string> sections = [];
         Dictionary<string, int> sectionLines = new(StringComparer.Ordinal);
-        string section = string.Empty;
+
+        // Null under a header that was not understood: its keys belong to no section.
+        string? section = string.Empty;
 
         string[] lines = text.Split('\n');
         for (int i = 0; i < lines.Length; i++)
@@ -88,65 +114,96 @@ public sealed class IniDocument
                 continue;
             }
 
-            if (line[0] == '[')
+            bool unreadable = lossy && line.Contains('\uFFFD', StringComparison.Ordinal);
+            if (line[0] == '[' || (line[^1] == ']' && !line.Contains('=', StringComparison.Ordinal)))
             {
-                if (line[^1] != ']')
+                section = null;
+                if (line[0] != '[' || line[^1] != ']')
                 {
-                    throw new IniFormatException(sourceName, lineNumber, "section header must end with ']'");
+                    fault(lineNumber, line[0] == '[' ? "section header must end with ']'" : "section header must start with '['");
+                    continue;
                 }
 
-                section = line[1..^1].Trim();
-                if (!IsValidName(section))
+                string name = line[1..^1].Trim();
+                if (unreadable || !IsValidName(name))
                 {
-                    throw new IniFormatException(sourceName, lineNumber, $"invalid section name '{section}' (allowed: a-z 0-9 _ .)");
+                    fault(lineNumber, $"invalid section name '{name}' (allowed: a-z 0-9 _ .)");
+                    continue;
                 }
 
-                if (!sectionLines.TryAdd(section, lineNumber))
+                section = name;
+                if (sectionLines.TryAdd(name, lineNumber))
                 {
-                    throw new IniFormatException(
-                        sourceName,
+                    sections.Add(name);
+                }
+                else
+                {
+                    fault(
                         lineNumber,
-                        $"duplicate section [{section}] (first defined on line {sectionLines[section]}); append the keys to the existing section instead of starting a new one");
+                        $"duplicate section [{name}] (first defined on line {sectionLines[name]}); append the keys to the existing section instead of starting a new one");
                 }
 
-                sections.Add(section);
+                continue;
+            }
+
+            if (unreadable || section is null)
+            {
+                fault(lineNumber, "line is not valid UTF-8 or belongs to no section");
                 continue;
             }
 
             int eq = line.IndexOf('=', StringComparison.Ordinal);
             if (eq < 0)
             {
-                throw new IniFormatException(sourceName, lineNumber, "expected 'key = value', '[section]' or a comment");
+                fault(lineNumber, "expected 'key = value', '[section]' or a comment");
+                continue;
             }
 
             string key = line[..eq].Trim();
             if (!IsValidName(key))
             {
-                throw new IniFormatException(sourceName, lineNumber, $"invalid key '{key}' (allowed: a-z 0-9 _ .)");
+                fault(lineNumber, $"invalid key '{key}' (allowed: a-z 0-9 _ .)");
+                continue;
             }
 
             StringBuilder raw = new(line[(eq + 1)..].Trim());
-            while (EndsWithContinuation(raw))
+            bool complete = true;
+            while (complete && EndsWithContinuation(raw))
             {
                 raw.Length--;
                 if (i + 1 >= lines.Length)
                 {
-                    throw new IniFormatException(sourceName, lineNumber, "line continuation '\\' at end of file");
+                    fault(lineNumber, "line continuation '\\' at end of file");
+                    complete = false;
                 }
-
-                i++;
-                _ = raw.Append(lines[i].TrimEnd('\r').Trim());
+                else
+                {
+                    i++;
+                    _ = raw.Append(lines[i].TrimEnd('\r').Trim());
+                }
             }
 
-            string value = Unescape(raw.ToString(), sourceName, lineNumber);
+            if (!complete)
+            {
+                continue;
+            }
+
+            if (!TryUnescape(raw.ToString(), out string value, out string reason))
+            {
+                fault(lineNumber, reason);
+                continue;
+            }
+
             string fullKey = section.Length == 0 ? key : string.Concat(section, ".", key);
             IniEntry entry = new(section, key, fullKey, value, lineNumber);
-            if (!byKey.TryAdd(fullKey, entry))
+            if (byKey.TryAdd(fullKey, entry))
             {
-                throw new IniFormatException(sourceName, lineNumber, $"duplicate key '{fullKey}' (first defined on line {byKey[fullKey].Line})");
+                entries.Add(entry);
             }
-
-            entries.Add(entry);
+            else
+            {
+                fault(lineNumber, $"duplicate key '{fullKey}' (first defined on line {byKey[fullKey].Line})");
+            }
         }
 
         return new IniDocument(entries, byKey, sections);
@@ -241,11 +298,13 @@ public sealed class IniDocument
         return backslashes % 2 == 1;
     }
 
-    private static string Unescape(string raw, string sourceName, int lineNumber)
+    private static bool TryUnescape(string raw, out string value, out string reason)
     {
+        value = raw;
+        reason = string.Empty;
         if (raw.IndexOf('\\', StringComparison.Ordinal) < 0)
         {
-            return raw;
+            return true;
         }
 
         StringBuilder builder = new(raw.Length);
@@ -260,19 +319,29 @@ public sealed class IniDocument
 
             if (i + 1 >= raw.Length)
             {
-                throw new IniFormatException(sourceName, lineNumber, "dangling '\\' escape");
+                reason = "dangling '\\' escape";
+                return false;
             }
 
             char next = raw[++i];
-            _ = next switch
+            switch (next)
             {
-                'n' => builder.Append('\n'),
-                't' => builder.Append('\t'),
-                '\\' => builder.Append('\\'),
-                _ => throw new IniFormatException(sourceName, lineNumber, $"unknown escape '\\{next}' (allowed: \\n \\t \\\\)"),
-            };
+                case 'n':
+                    _ = builder.Append('\n');
+                    break;
+                case 't':
+                    _ = builder.Append('\t');
+                    break;
+                case '\\':
+                    _ = builder.Append('\\');
+                    break;
+                default:
+                    reason = $"unknown escape '\\{next}' (allowed: \\n \\t \\\\)";
+                    return false;
+            }
         }
 
-        return builder.ToString();
+        value = builder.ToString();
+        return true;
     }
 }

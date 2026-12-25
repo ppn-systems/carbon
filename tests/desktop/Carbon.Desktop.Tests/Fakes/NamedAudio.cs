@@ -39,6 +39,9 @@ internal sealed class NamedAudio : IAudioBackend, IAudioAssetSource
 
     public List<float> Pitches { get; } = [];
 
+    /// <summary>Gets the stereo position of every voice started (negative is left).</summary>
+    public List<float> Pans { get; } = [];
+
     public int VoicesStopped { get; private set; }
 
     /// <summary>Gets the gain last set on the loudest music stream.</summary>
@@ -89,6 +92,7 @@ internal sealed class NamedAudio : IAudioBackend, IAudioAssetSource
         _playing[voice] = true;
         this.Started.Add(_clips[clip]);
         this.Pitches.Add(pitch);
+        this.Pans.Add(pan);
     }
 
     public void UpdateVoice(int voice, float gain, float pan)

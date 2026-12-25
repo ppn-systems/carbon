@@ -9,7 +9,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -255,7 +254,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
         {
             _landmarks = world.ChunkWorld.Generator.Landmarks;
-            _roofs = new RoofRenderer(world.ChunkWorld.TileSize);
+            _roofs = new RoofRenderer(world.ChunkWorld.TileSize, world.ChunkWorld.Generator);
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
             _effects.Reset();
@@ -716,8 +715,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         if (prop.Type == MapPropKind.AncientShrine &&
             world.Shrines.IsSpent(
                 (int)MathF.Floor(prop.WorldPositionX / tileSize),
-                (int)MathF.Floor(prop.WorldPositionY / tileSize),
-                ShrineView.DayOf(DateTimeOffset.UtcNow)))
+                (int)MathF.Floor(prop.WorldPositionY / tileSize)))
         {
             _geometryBatch.FillCircle(prop.WorldPosition + new Vector2(0f, -8f), 18f * prop.Scale, s_spentShrineShade, segments: 16);
         }
