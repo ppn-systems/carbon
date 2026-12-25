@@ -3,8 +3,10 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;
@@ -79,6 +81,29 @@ public sealed class WorldMapAtlasSlotsTests
         _sink.Slots.GetRange(1, 8).Should().OnlyContain(s => IsBesideTheMiddle(s), "the first ring round the middle comes next");
     }
 
+    [Fact]
+    public void Prepare_AChunkWithAMissingNeighbour_UploadsItsPictureWithTheRaggedEdgeThere()
+    {
+        byte[] ground = new byte[ExploredChunkSnapshot.PixelByteCount];
+        Array.Fill(ground, (byte)200);
+        byte[] biomes = new byte[ExploredChunkSnapshot.BiomeByteCount];
+        Array.Fill(biomes, (byte)BiomeKind.BeachSand);
+        _map.Chunks[Chunk2D.PackKey(0, 0)] = new ExploredChunkSnapshot(0, 0, ground, biomes) { BakeVersion = 1 };
+        foreach ((int x, int y) in new[] { (-1, -1), (0, -1), (1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1) })
+        {
+            this.Explore(x, y);
+        }
+
+        _ = this.Prepare();
+
+        byte[] expected = new byte[ChunkPicture.PixelByteCount];
+        ChunkPicture.Compose(new ChunkGround(ground, biomes, 0, 0, ExploredNeighbours.All & ~ExploredNeighbours.East), expected);
+        byte[] uploaded = _sink.Pictures[(0, 0)];
+        uploaded.Should().Equal(expected);
+        uploaded[(((16 * Chunk2D.Size) + Chunk2D.Size - 1) * 4) + 3].Should().Be(0, "the east column lies under the unexplored");
+        uploaded[(16 * Chunk2D.Size * 4) + 3].Should().NotBe(0);
+    }
+
     private static bool IsBesideTheMiddle((int X, int Y) slot)
     {
         static int Signed(int v) => v > WorldMapAtlasSlots.RingSize / 2 ? v - WorldMapAtlasSlots.RingSize : v;
@@ -102,6 +127,12 @@ public sealed class WorldMapAtlasSlotsTests
     {
         public List<(int X, int Y)> Slots { get; } = [];
 
-        public void UploadChunk(int slotX, int slotY, ReadOnlySpan<byte> rgba) => this.Slots.Add((slotX, slotY));
+        public Dictionary<(int X, int Y), byte[]> Pictures { get; } = [];
+
+        public void UploadChunk(int slotX, int slotY, ReadOnlySpan<byte> rgba)
+        {
+            this.Slots.Add((slotX, slotY));
+            this.Pictures[(slotX, slotY)] = rgba.ToArray();
+        }
     }
 }

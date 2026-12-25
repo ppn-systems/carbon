@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
@@ -19,7 +20,6 @@ internal sealed class WorldMapStatusPainter
 {
     private static readonly ColorRgba s_scaleBar = new(236, 228, 208, 255);
     private static readonly ColorRgba s_scaleRim = new(15, 23, 42, 255);
-    private static readonly ColorRgba s_strip = new(11, 15, 24, 255);
 
     private const float BarHeight = 4f;
     private const float EndInset = 12f;
@@ -49,7 +49,7 @@ internal sealed class WorldMapStatusPainter
     }
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout) =>
-        skin.DrawFill(spriteBatch, in layout.MapStatusStrip, s_strip);
+        skin.DrawFill(spriteBatch, in layout.MapStatusStrip, MapColors.Plate);
 
     public static void DrawGeometry(GeometryBatch batch, in WorldMapLayout layout, in WorldMapView view)
     {

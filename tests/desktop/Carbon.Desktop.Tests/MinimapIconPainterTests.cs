@@ -12,11 +12,13 @@ public sealed class MinimapIconPainterTests
     [Fact]
     public void RankOf_PlacesLieOverFolkAndFolkOverMonsters()
     {
-        int village = (int)MinimapIconPainter.RankOf(MinimapIconKind.Village);
-        int trader = (int)MinimapIconPainter.RankOf(MinimapIconKind.Trader);
-        int monster = (int)MinimapIconPainter.RankOf(MinimapIconKind.MonsterBoss);
+        int village = (int)MapIconRank.Of(MinimapIconKind.Village);
+        int trader = (int)MapIconRank.Of(MinimapIconKind.Trader);
+        int monster = (int)MapIconRank.Of(MinimapIconKind.MonsterBoss);
 
         village.Should().BeGreaterThan(trader);
         trader.Should().BeGreaterThan(monster);
+        MapIconRank.Of(MinimapIconKind.Player).Should().Be(MapIconRank.Of(MinimapIconKind.Trader));
+        MapIconRank.Of(MinimapIconKind.WanderingTrader).Should().Be(MapIconRank.Of(MinimapIconKind.Trader));
     }
 }

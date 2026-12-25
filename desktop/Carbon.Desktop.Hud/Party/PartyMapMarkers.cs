@@ -12,6 +12,9 @@ namespace Carbon.Desktop.Hud.Party;
 /// <summary>The head and shoulders that mark a party member on both maps: a shape of its own, not only a colour.</summary>
 internal static class PartyMapMarkers
 {
+    /// <summary>The size of a cell on the World Map.</summary>
+    public const float Cell = 2f;
+
     /// <summary>The colour of a member's name.</summary>
     public static readonly ColorRgba Color = new(96, 232, 222, 255);
 
@@ -38,6 +41,9 @@ internal static class PartyMapMarkers
             string.Equals(member.WorldId, party.Self.WorldId, StringComparison.Ordinal);
     }
 
+    /// <summary>Gets half the size of a marker drawn with cells of <paramref name="cell"/>.</summary>
+    public static Vector2 HalfSize(float cell) => new Vector2(s_shape[0].Length, s_shape.Length) * (cell * 0.5f);
+
     /// <summary>Draws one marker centred on <paramref name="at"/>; <paramref name="cell"/> is the size of a cell.</summary>
-    public static void Draw(GeometryBatch batch, Vector2 at, float cell = 2f) => CellArt.Draw(batch, s_shape, at, cell, in s_colors);
+    public static void Draw(GeometryBatch batch, Vector2 at, float cell = Cell) => CellArt.Draw(batch, s_shape, at, cell, in s_colors);
 }

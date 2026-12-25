@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -14,7 +15,7 @@ internal static class MapRim
 {
     public const float Brass = 3f;
 
-    public static readonly ColorRgba Lit = new(224, 202, 152, 255);
+    public static readonly ColorRgba Lit = HudCardColors.Brass;
     public static readonly ColorRgba Shade = new(138, 116, 74, 255);
 
     private const float Line = 1f;

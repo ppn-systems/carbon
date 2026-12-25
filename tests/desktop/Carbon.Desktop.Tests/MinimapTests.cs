@@ -107,6 +107,25 @@ public sealed class MinimapTests
     }
 
     [Fact]
+    public void Prepare_OneChunk_UploadsItsBakedGroundAsAPictureWithNoFog()
+    {
+        ProceduralWorldGenerator generator = new(Seed);
+        ChunkWorld2D world = new(generator);
+        world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
+        RecordingSink sink = new();
+
+        new MinimapTerrainCache().Prepare(world, null, (0, 0, 0, 0), sink, 1).Should().Be(1);
+
+        world.TryGetChunk(0, 0, out Chunk2D? chunk).Should().BeTrue();
+        byte[] ground = new byte[ChunkPicture.PixelByteCount];
+        byte[] biomes = new byte[Chunk2D.Size * Chunk2D.Size];
+        ChunkBaker.Bake(chunk!, world, null, ground, biomes);
+        byte[] expected = new byte[ChunkPicture.PixelByteCount];
+        ChunkPicture.Compose(new ChunkGround(ground, biomes, 0, 0, ExploredNeighbours.All), expected);
+        sink.Last.Should().Equal(expected);
+    }
+
+    [Fact]
     public void Collect_ActorJustOutsideTheMapEdge_IsNotClampedOntoTheMap()
     {
         Vector2 player = new(0.5f * TileSize, 0.5f * TileSize);

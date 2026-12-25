@@ -17,7 +17,7 @@ internal static class CloudShapes
 
     private const int Count = 32;
     private const int Puffs = 3;
-    private const float PuffStep = 3.2f;
+    private const float PuffStep = 3.0f;
     private const int Salt = 47;
 
     private static readonly CloudRun[][] s_shapes = Build();

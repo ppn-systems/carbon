@@ -17,24 +17,13 @@ internal sealed class MinimapIconPainter
     private static readonly ColorRgba s_npc = new(250, 204, 21, 255);
     private static readonly ColorRgba s_target = new(251, 146, 60, 255);
 
-    /// <summary>Gets the rank an icon of <paramref name="kind"/> is drawn at; the same order as on the World Map.</summary>
-    internal static MapMarkRank RankOf(MinimapIconKind kind) => kind switch
-    {
-        MinimapIconKind.Monster or MinimapIconKind.MonsterElite or MinimapIconKind.MonsterBoss => MapMarkRank.Monster,
-        MinimapIconKind.Village or MinimapIconKind.Shrine or MinimapIconKind.CaveEntrance or MinimapIconKind.CaveExit or
-            MinimapIconKind.Airship => MapMarkRank.Village,
-        MinimapIconKind.Trader or MinimapIconKind.Blacksmith or MinimapIconKind.Npc or MinimapIconKind.Player or
-            MinimapIconKind.WanderingTrader => MapMarkRank.Folk,
-        _ => MapMarkRank.Folk,
-    };
-
     /// <summary>Draws those of <paramref name="icons"/> that have <paramref name="rank"/>.</summary>
     public void Draw(GeometryBatch batch, ReadOnlySpan<MinimapIcon> icons, MapMarkRank rank, IVectorArtLibrary? art, in RectangleF map, float animTime)
     {
         for (int i = 0; i < icons.Length; i++)
         {
             MinimapIcon icon = icons[i];
-            if (RankOf(icon.Kind) != rank)
+            if (MapIconRank.Of(icon.Kind) != rank)
             {
                 continue;
             }

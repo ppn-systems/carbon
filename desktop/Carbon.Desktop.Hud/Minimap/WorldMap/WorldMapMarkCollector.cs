@@ -25,6 +25,9 @@ internal sealed class WorldMapMarkCollector
     private const float PinNameMinPixelsPerTile = 1.2f;
 
 
+    // How far inside the plot a place has to lie for its sign to be drawn.
+    internal const float PlaceMargin = 10f;
+
     private const float HeroHalf = 12f;
     private const float RimInset = 16f;
 
@@ -181,7 +184,7 @@ internal sealed class WorldMapMarkCollector
             Vector2 at = view.ProjectWorld(new Vector2(member.X, member.Y), MathF.Max(1f, from.World.ChunkWorld.TileSize));
             if (plot.Contains(at, 8f))
             {
-                list.Add(new MapMark(MapMarkKind.Party, MapMarkRank.Party, at, new Vector2(7f))
+                list.Add(new MapMark(MapMarkKind.Party, MapMarkRank.Party, at, PartyMapMarkers.HalfSize(PartyMapMarkers.Cell))
                 {
                     Name = member.Name,
                     NameColor = PartyMapMarkers.Color,
@@ -204,7 +207,7 @@ internal sealed class WorldMapMarkCollector
         {
             MapLandmark place = places[i];
             Vector2 at = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
-            if (!plot.Contains(at, 10f))
+            if (!plot.Contains(at, PlaceMargin))
             {
                 continue;
             }
@@ -222,7 +225,7 @@ internal sealed class WorldMapMarkCollector
         if (_balloon.Find(from.World.ChunkWorld) is (int x, int y))
         {
             Vector2 at = view.Project(x + 0.5f, y + 0.5f);
-            if (plot.Contains(at, 10f))
+            if (plot.Contains(at, PlaceMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Airship, MapMarkRank.Village, at, new Vector2(9f, 11f)));
             }

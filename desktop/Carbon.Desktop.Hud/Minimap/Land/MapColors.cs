@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Minimap.Land;
@@ -8,7 +9,7 @@ namespace Carbon.Desktop.Hud.Minimap.Land;
 internal static class MapColors
 {
     /// <summary>The plate of unexplored ground.</summary>
-    public static readonly ColorRgba Plate = new(11, 15, 24, 255);
+    public static readonly ColorRgba Plate = UiPalette.CardSolid with { A = 255 };
 
     /// <summary>The body of a cloud on the plate.</summary>
     public static readonly ColorRgba Cloud = new(19, 27, 43, 255);

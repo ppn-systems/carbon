@@ -30,17 +30,11 @@ internal static class FogEdge
             return false;
         }
 
-        int bit = 0;
         for (int dy = -1; dy <= 1; dy++)
         {
             for (int dx = -1; dx <= 1; dx++)
             {
-                if (dx == 0 && dy == 0)
-                {
-                    continue;
-                }
-
-                if ((explored & (ExploredNeighbours)(1 << bit++)) != 0)
+                if ((dx == 0 && dy == 0) || (explored & ExploredNeighbourOrder.At(dx, dy)) != 0)
                 {
                     continue;
                 }

@@ -37,13 +37,13 @@ internal static class WorldMapActorMarks
             }
 
             Vector2 at = view.ProjectWorld(remote.Position, tileSize);
-            if (!plot.Contains(at, 6f) || (kind is MinimapIconKind.Trader or MinimapIconKind.Blacksmith && IsSpokenFor(in from, remote.Position / tileSize, view.PixelsPerTile)))
+            if (!plot.Contains(at, 6f) || (kind is MinimapIconKind.Trader or MinimapIconKind.Blacksmith && IsSpokenFor(in from, remote.Position / tileSize, in view, in plot)))
             {
                 continue;
             }
 
             float half = ActorHalf(kind);
-            list.Add(new MapMark(MapMarkKind.Actor, isFolk ? MapMarkRank.Folk : MapMarkRank.Monster, at, new Vector2(half)) { Variant = (byte)kind });
+            list.Add(new MapMark(MapMarkKind.Actor, MapIconRank.Of(kind), at, new Vector2(half)) { Variant = (byte)kind });
         }
     }
 
@@ -57,9 +57,9 @@ internal static class WorldMapActorMarks
         return kind is MinimapIconKind.WanderingTrader or MinimapIconKind.MonsterElite ? 6f : 4.5f;
     }
 
-    private static bool IsSpokenFor(in MapSources from, Vector2 tile, float pixelsPerTile)
+    private static bool IsSpokenFor(in MapSources from, Vector2 tile, in WorldMapView view, in WorldMapPlot plot)
     {
-        if (pixelsPerTile >= FolkMinPixelsPerTile)
+        if (view.PixelsPerTile >= FolkMinPixelsPerTile)
         {
             return false;
         }
@@ -68,7 +68,9 @@ internal static class WorldMapActorMarks
         for (int i = 0; i < places.Count; i++)
         {
             MapLandmark place = places[i];
-            if (place.Type.IsVillage() && Vector2.DistanceSquared(tile, new Vector2(place.TileX + 0.5f, place.TileY + 0.5f)) <= FolkSignTiles * FolkSignTiles)
+            Vector2 sign = new(place.TileX + 0.5f, place.TileY + 0.5f);
+            if (place.Type.IsVillage() && Vector2.DistanceSquared(tile, sign) <= FolkSignTiles * FolkSignTiles &&
+                plot.Contains(view.Project(sign.X, sign.Y), WorldMapMarkCollector.PlaceMargin))
             {
                 return true;
             }

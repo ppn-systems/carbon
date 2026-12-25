@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -16,7 +17,7 @@ internal static class HeroMark
     public const float WorldMapSize = 22f;
     public const float MinimapSize = 16f;
 
-    public static readonly ColorRgba Ember = new(214, 122, 62, 255);
+    public static readonly ColorRgba Ember = UiPalette.Ember;
     public static readonly ColorRgba EmberLit = new(246, 178, 107, 255);
 
     private const float Cell = 2f;

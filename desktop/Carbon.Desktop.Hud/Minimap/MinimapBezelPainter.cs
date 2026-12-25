@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -18,7 +19,7 @@ internal static class MinimapBezelPainter
     private const float TickWidth = 2f;
     private const float TickLength = 6f;
 
-    private static readonly ColorRgba s_tick = new(224, 202, 152, 255);
+    private static readonly ColorRgba s_tick = HudCardColors.Brass;
     private static readonly ColorRgba s_innerShadow = new(0, 0, 0, 70);
     private static readonly ColorRgba s_northBadge = new(15, 23, 42, 240);
 

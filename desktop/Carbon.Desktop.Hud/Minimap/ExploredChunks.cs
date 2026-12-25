@@ -85,22 +85,14 @@ internal sealed class ExploredChunks
     public ExploredNeighbours ExploredAround(int chunkX, int chunkY)
     {
         ExploredNeighbours explored = ExploredNeighbours.None;
-        int bit = 0;
         for (int dy = -1; dy <= 1; dy++)
         {
             for (int dx = -1; dx <= 1; dx++)
             {
-                if (dx == 0 && dy == 0)
+                if ((dx != 0 || dy != 0) && this.IsExplored(chunkX + dx, chunkY + dy))
                 {
-                    continue;
+                    explored |= ExploredNeighbourOrder.At(dx, dy);
                 }
-
-                if (this.IsExplored(chunkX + dx, chunkY + dy))
-                {
-                    explored |= (ExploredNeighbours)(1 << bit);
-                }
-
-                bit++;
             }
         }
 
