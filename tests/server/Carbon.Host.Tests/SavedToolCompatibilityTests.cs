@@ -33,9 +33,9 @@ public sealed class SavedToolCompatibilityTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqliteCharacterStore characters = new(factory);
+            SqlCharacterStore characters = new(new SqliteDatabase(factory));
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "veteran", "VETERAN", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(accountId, "veteran", "VETERAN", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false)).ConfigureAwait(true)).Should().BeTrue();
 
             // Before this tier the wood axe had 120 durability; saves keep the raw id and durability.
             InventoryContainer oldBag = new(PlayerInventoryLayout.TotalCapacity);
