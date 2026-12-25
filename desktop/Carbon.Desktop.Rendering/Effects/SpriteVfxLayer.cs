@@ -84,6 +84,7 @@ internal sealed class SpriteVfxLayer
                 Duration = MathF.Max(0.05f, duration),
                 FollowEntityId = ev.FollowEntityId,
                 FollowLocalPlayer = ev.FollowLocalPlayer,
+                CasterEntityId = ev.CasterEntityId,
             };
             if (VfxBadges.IsBadge(ev.ClipId))
             {
@@ -99,6 +100,12 @@ internal sealed class SpriteVfxLayer
         for (int i = _count - 1; i >= 0; i--)
         {
             ref SheetInstance inst = ref _instances[i];
+            if (inst.CasterEntityId != 0UL && !IsAlive(remotes, inst.CasterEntityId))
+            {
+                _instances[i] = _instances[--_count];
+                continue;
+            }
+
             if (inst.DelayRemaining > 0f)
             {
                 inst.DelayRemaining -= frameDt;
@@ -136,6 +143,19 @@ internal sealed class SpriteVfxLayer
                 _instances[i] = _instances[--_count];
             }
         }
+    }
+
+    private static bool IsAlive(IReadOnlyList<RemoteEntityView> remotes, ulong networkId)
+    {
+        for (int i = 0; i < remotes.Count; i++)
+        {
+            if (remotes[i].NetworkId == networkId)
+            {
+                return remotes[i].CurrentHealth > 0f;
+            }
+        }
+
+        return false;
     }
 
     public void AppendLights(List<PointLight> lights, SpriteVfxLibrary library)
