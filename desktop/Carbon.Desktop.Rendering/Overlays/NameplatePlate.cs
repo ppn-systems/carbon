@@ -19,6 +19,12 @@ internal struct NameplatePlate
     public NameplateTier Tier;
     public bool Wanted;
     public float CentreX;
+
+    /// <summary>The screen x of a sail beside the owner, which the plate stays clear of.</summary>
+    public float SailX;
+
+    /// <summary>1 with that sail to the right of the owner, -1 to the left, 0 without one.</summary>
+    public sbyte SailSide;
     public float Bottom;
     public NameplateTitle? Title;
     public BitmapFont? NameFont;

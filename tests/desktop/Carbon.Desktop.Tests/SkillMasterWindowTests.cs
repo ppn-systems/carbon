@@ -18,6 +18,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Progression.Skills;
+using Carbon.Desktop.Ui.Controls;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -61,19 +62,19 @@ public sealed class SkillMasterWindowTests
     public void Confirmation_SaysYesOnlyFromTheConfirmButton(SkillTrainingOp operation)
     {
         _world.LocalPlayerDiamonds.Returns(1_000_000L);
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
-        RectangleF popup = TrainingConfirmPopupWidget.GetPopupRect(in layout);
-        RectangleF back = TrainingConfirmPopupWidget.GetBackButtonRect(in popup, layout.Scale);
-        RectangleF confirm = TrainingConfirmPopupWidget.GetConfirmButtonRect(in popup, layout.Scale);
-        TrainingConfirmPopupWidget dialog = new();
+        TrainingQuestion question = new();
+        UiDialogLayout dialog = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false);
+        bool Press(RectangleF button, double now) => question.Click(_world, new Vector2(button.X + 1f, button.Y + 1f), Width, Height, now);
 
-        dialog.Open(operation, SkillCatalog.WhirlwindId);
-        dialog.HandleClick(_world, new Vector2(back.X + 1f, back.Y + 1f), in layout).Should().BeFalse();
-        dialog.IsOpen.Should().BeFalse();
+        question.Open(operation, SkillCatalog.WhirlwindId, now: 1.0);
+        Press(dialog.Cancel, 2.0).Should().BeFalse();
+        question.IsOpen.Should().BeFalse();
 
-        dialog.Open(operation, SkillCatalog.WhirlwindId);
-        dialog.HandleClick(_world, new Vector2(confirm.X + 1f, confirm.Y + 1f), in layout).Should().BeTrue();
-        dialog.IsOpen.Should().BeFalse("it asks once");
+        question.Open(operation, SkillCatalog.WhirlwindId, now: 3.0);
+        Press(dialog.Confirm, 3.1).Should().BeFalse("the second half of a double click spends nothing");
+        question.IsOpen.Should().BeTrue();
+        Press(dialog.Confirm, 4.0).Should().BeTrue();
+        question.IsOpen.Should().BeFalse("it asks once");
     }
 
     [Fact]
@@ -82,16 +83,18 @@ public sealed class SkillMasterWindowTests
         HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
         IGameplayController controller = Substitute.For<IGameplayController>();
+        ManualClock clock = new();
+        hud.SkillMasterWindow.Time = clock;
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
-        RectangleF popup = TrainingConfirmPopupWidget.GetPopupRect(in layout);
         RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);
-        RectangleF confirm = TrainingConfirmPopupWidget.GetConfirmButtonRect(in popup, layout.Scale);
+        RectangleF confirm = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false).Confirm;
 
         void Press(RectangleF button) => hud.Input.RouteWindowClick(
             _world, controller, Substitute.For<ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), new Vector2(button.X + 1f, button.Y + 1f), leftClickPressed: true, Width, Height);
 
         Press(cancel);
         controller.ReceivedCalls().Should().BeEmpty("the window asks first");
+        clock.Advance(1.0);
         Press(confirm);
 
         _ = controller.Received(1).TrySkillTraining(9UL, SkillCatalog.WhirlwindId, SkillTrainingOp.Cancel);
@@ -121,14 +124,12 @@ public sealed class SkillMasterWindowTests
     [Fact]
     public void Confirmation_OfATrainingThatEnded_DoesNothing()
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
-        RectangleF popup = TrainingConfirmPopupWidget.GetPopupRect(in layout);
-        RectangleF confirm = TrainingConfirmPopupWidget.GetConfirmButtonRect(in popup, layout.Scale);
-        TrainingConfirmPopupWidget dialog = new();
-        dialog.Open(SkillTrainingOp.Cancel, SkillCatalog.WhirlwindId);
+        TrainingQuestion question = new();
+        question.Open(SkillTrainingOp.Cancel, SkillCatalog.WhirlwindId, now: 1.0);
         _world.LocalTrainingSkillId.Returns((ushort)0);
+        RectangleF confirm = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false).Confirm;
 
-        dialog.HandleClick(_world, new Vector2(confirm.X + 1f, confirm.Y + 1f), in layout).Should().BeFalse();
+        question.Click(_world, new Vector2(confirm.X + 1f, confirm.Y + 1f), Width, Height, now: 2.0).Should().BeFalse();
     }
 
     private SkillMasterModalWidget.ActionKind Click(LayoutRect button)

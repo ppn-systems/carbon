@@ -17,49 +17,44 @@ public sealed class CraftingModalLayoutTests
     [InlineData(1920, 1080)]
     [InlineData(1024, 600)]
     [InlineData(2560, 1440)]
-    public void GetIngredientRect_EveryIngredientOfEveryRecipe_GetsItsOwnRowAboveTheCraftButtons(int width, int height)
+    public void GetIngredientRect_TheLongestRecipe_FitsBetweenTheUseTextAndTheStepper(int width, int height)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(width, height);
-        float buttonTop = CraftingModalLayout.GetReasonRect(in layout).Y;
-        int maxIngredients = 0;
+        int most = 0;
         foreach (CraftingRecipe recipe in ItemRules.LoadShippedDefaults().Recipes.All)
         {
-            maxIngredients = System.Math.Max(maxIngredients, recipe.Ingredients.Count);
+            most = System.Math.Max(most, recipe.Ingredients.Count);
         }
 
-        maxIngredients.Should().BeGreaterThan(3, "recipes.json has recipes with 4 ingredients (crystal_bow, abyssal_crown)");
-
-        for (int count = 1; count <= maxIngredients + 2; count++)
+        most.Should().BeLessThanOrEqualTo(CraftingModalLayout.MaxIngredientRows, "the pane has a row for every ingredient");
+        float previousBottom = CraftingModalLayout.GetUseRect(in layout).Bottom;
+        for (int i = 0; i < CraftingModalLayout.MaxIngredientRows; i++)
         {
-            float previousBottom = float.MinValue;
-            for (int i = 0; i < count; i++)
-            {
-                RectangleF row = CraftingModalLayout.GetIngredientRect(in layout, i, count);
-                row.Height.Should().BeGreaterThan(0f);
-                row.Y.Should().BeGreaterThanOrEqualTo(previousBottom, $"row {i}/{count} must not overlap the previous row at {width}x{height}");
-                (row.Y + row.Height).Should().BeLessThanOrEqualTo(buttonTop, $"row {i}/{count} must stay above the craft buttons at {width}x{height}");
-                previousBottom = row.Y + row.Height;
-            }
+            RectangleF row = CraftingModalLayout.GetIngredientRect(in layout, i);
+            row.Y.Should().BeGreaterThanOrEqualTo(previousBottom);
+            previousBottom = row.Bottom;
         }
+
+        previousBottom.Should().BeLessThanOrEqualTo(CraftingModalLayout.GetStepperRect(in layout).Y);
     }
 
     [Fact]
-    public void GetIngredientRect_FewIngredients_KeepNaturalRowHeight()
+    public void GetRecipeRowRect_NineRows_StayInsideTheListCard()
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1920, 1080);
-        RectangleF one = CraftingModalLayout.GetIngredientRect(in layout, 0, 1);
-        RectangleF three = CraftingModalLayout.GetIngredientRect(in layout, 0, 3);
-        three.Height.Should().Be(one.Height, "rows only shrink when they would not fit");
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        RectangleF card = CraftingModalLayout.GetListCardRect(in layout);
+
+        ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 0).Y.Should().BeGreaterThanOrEqualTo(card.Y);
+        ListRows.Of(CraftingModalLayout.GetListBounds(in layout), CraftingModalLayout.VisibleRows - 1).Bottom.Should().BeLessThanOrEqualTo(card.Bottom);
     }
 
     [Fact]
-    public void ComputeCraftingLayout_IsRoughlyTwentyFivePercentSmallerThanWideModalLayout()
+    public void ComputeCraftingLayout_AtTheSmallestCanvas_HoldsTheWholeWindow()
     {
-        PlayerModalLayout wide = PlayerModalTabs.ComputeLayout(1280, 720);
         PlayerModalLayout crafting = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
 
-        crafting.PanelW.Should().BeLessThanOrEqualTo(wide.PanelW * 0.78f);
-        crafting.PanelH.Should().BeLessThanOrEqualTo(wide.PanelH * 0.78f);
+        crafting.PanelW.Should().Be(720f);
+        crafting.PanelH.Should().Be(560f);
         crafting.Ox.Should().BeGreaterThan(0f);
         crafting.Oy.Should().BeGreaterThan(0f);
     }

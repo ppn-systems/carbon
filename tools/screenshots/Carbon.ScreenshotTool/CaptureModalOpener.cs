@@ -6,6 +6,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Contracts.Entities;
+using Carbon.Items.Definitions;
 
 namespace Carbon.ScreenshotTool;
 
@@ -93,6 +94,14 @@ internal static class CaptureModalOpener
             if (playerTab == PlayerModalTab.Crafting && Environment.GetEnvironmentVariable("CARBON_CRAFTING_SEARCH") is { Length: > 0 } search)
             {
                 hud.State.CraftingSearch.SetText(search);
+            }
+
+            // The same by item code, so one scenario shows the same recipe in every language.
+            if (playerTab == PlayerModalTab.Crafting &&
+                Environment.GetEnvironmentVariable("CARBON_CRAFTING_ITEM") is { Length: > 0 } code &&
+                world.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? item))
+            {
+                hud.State.CraftingSearch.SetText(world.Items.GetDisplayName(item.Id));
             }
 
             return;

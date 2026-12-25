@@ -52,7 +52,7 @@ public sealed class NearbyStorageDesktopTests
     [Fact]
     public void IngredientCount_ShowsStorageOnlyWhenItHoldsSome()
     {
-        CraftingText text = new(1, 1);
+        CraftingText text = new(1);
 
         text.IngredientCount(0, 2, 40, 5).Should().Be("2 + 40/5");
         text.IngredientCount(0, 2, 0, 5).Should().Be("2/5");
@@ -66,8 +66,8 @@ public sealed class NearbyStorageDesktopTests
         slots[0] = new ItemSlot(log.Id, 2);
         MaterialCost[] cost = [new(log.Code, 5)];
 
-        BuildPaletteWidget.HasAllMaterials(new View(log.Id, 3), slots, cost).Should().BeTrue();
-        BuildPaletteWidget.HasAllMaterials(new View(log.Id, 2), slots, cost).Should().BeFalse();
+        BuildStock.Covers(new View(log.Id, 3), slots, cost).Should().BeTrue();
+        BuildStock.Covers(new View(log.Id, 2), slots, cost).Should().BeFalse();
     }
 
     [Fact]
