@@ -97,7 +97,7 @@ internal sealed class TickAllocationHarness : IDisposable
             OutboundSink = sink ?? new NullOutboundSink(),
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1337UL),
-            BountyStore = new SqliteBountyStore(factory),
+            BountyStore = new SqlBountyStore(new SqliteDatabase(factory)),
             Logger = logger,
             Weather = weather,
             Time = clock,
