@@ -35,10 +35,10 @@ Tiers 1–8 are measured directly from the kill-by-kill run; higher tiers integr
 | 6 | `abysswalker` | 10,000,000 | 79 | 260 / 12 | 34.8 | sim | 442 / 18 | Cấp 2 | 3,584 | 655 | 13.6 | 20 |
 | 7 | `runebound_inquisitor` | 50,000,000 | 116 | 360 / 14 | 110.5 | sim | 824 / 25 | Cấp 3 | 6,108 | 1,281 | 12.6 | 26 |
 | 8 | `dreadlord_of_dusk` | 250,000,000 | 153 | 500 / 16 | 289.0 | sim | 1425 / 40 | Cấp 4 | 8,991 | 4,280 | 6.0 | 34 |
-| 9 | `voidcrown_sovereign` | 1,500,000,000 | 194 | 700 / 18 | 1,110.8 | endgame | 2529 / 54 | Cấp 7 | 17,364 | 8,007 | 4.6 | 61 |
-| 10 | `eclipsed_demigod` | 10,000,000,000 | 237 | 1000 / 19 | 5,411.1 | endgame | 4819 / 57 | Cấp 7 | 24,564 | 15,214 | 3.5 | 89 |
-| 11 | `harbinger_of_ruin` | 50,000,000,000 | 273 | 1500 / 20 | 21,881.1 | endgame | 7500 / 60 | Cấp 7 | 36,564 | 23,138 | 3.0 | 137 |
-| 12 | `abyssal_elder_god` | 200,000,000,000 | 305 | ∞ / 20 | 72,530.8 | endgame | 13401 / 60 | Cấp 7 | 107,940 | 39,103 | 2.2 | 427 |
+| 9 | `voidcrown_sovereign` | 1,500,000,000 | 194 | 700 / 18 | 1,518.2 | endgame | 2529 / 54 | Cấp 7 | 17,364 | 8,007 | 4.6 | 61 |
+| 10 | `eclipsed_demigod` | 10,000,000,000 | 237 | 1000 / 19 | 9,459.0 | endgame | 4819 / 57 | Cấp 7 | 24,564 | 15,214 | 3.5 | 89 |
+| 11 | `harbinger_of_ruin` | 50,000,000,000 | 273 | 1500 / 20 | 30,249.0 | endgame | 7500 / 60 | Cấp 7 | 36,564 | 23,138 | 3.0 | 137 |
+| 12 | `abyssal_elder_god` | 200,000,000,000 | 305 | ∞ / 20 | 78,652.2 | endgame | 13401 / 60 | Cấp 7 | 107,940 | 39,103 | 2.2 | 427 |
 
 ## Hours by equivalent monster stage
 
@@ -180,7 +180,7 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 
 | Source | Stages | Gold/h | Hunting/h | Share | Repeatable | Basis |
 | --- | --- | ---: | ---: | ---: | --- | --- |
-| quests | 1–15 | 1,389 | 769 | 1.81 | no | 25 quests, 1,700 gold once, over 1.2 h |
+| quests | 1–80 | 388 | 2,570 | 0.15 | no | 55 quests, 13,578 gold once, over 35.0 h |
 | treasure maps | 1–7 | 241 | 365 | 0.66 | yes | 0.78 maps/h x 310 gold |
 | treasure maps | 8–19 | 288 | 956 | 0.30 | yes | 0.93 maps/h x 310 gold |
 | treasure maps | 20–34 | 717 | 932 | 0.77 | yes | 0.89 maps/h x 809 gold |

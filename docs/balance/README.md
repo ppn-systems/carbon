@@ -21,13 +21,11 @@ Every rule comes from the engine. The tool loads the config through `ConfigCatal
 
 Every gold movement goes through a real `Wallet`. The gold table is its ledger, not a formula.
 
-Three engine or server values are mirrored because the tool may not reference them:
+Two server values are mirrored because the tool may not reference them:
 
 - The swing cooldown: `PlayerActionService.GetAttackCooldownTicks`, `0.5 s` at `30 Hz`.
 - The executioner threshold: `EnchantStrikeHooks.ExecuteHealthFraction`, `25 %` health. Bane lines only count against their `enchantments.json` family.
-- The lair minimum distance: `LandBossLairSource`, `max(1800, activationRadius × 1.4)`.
-
-`tests/server/Carbon.Host.Tests/BalanceSimMirrorTests.cs` pins the first two against the server.
+`tests/server/Carbon.Host.Tests/BalanceSimMirrorTests.cs` pins both against the server. How close to the spawn a land boss lair can be is asked of the engine (`LandBossLairSource.NearestLairDistance`).
 
 The player's behaviour is set in `BalanceProfile` and printed at the top of the report:
 
@@ -37,7 +35,26 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 - An enchantment takes the scroll only when the wallet can also pay the gold.
 - Repairs at the blacksmith when spare gold covers the fee (keeping a 2-repair weapon reserve), otherwise station repairs with materials.
 - Bosses: a party of four (`1/4` damage and `SM`/`TN` pool share per member), a quarter of a lair attempt per hour, prioritizing lairs that drop a needed kit catalyst.
-- All **12 Dark Fantasy Power Realms** (`forsaken_stray` `0 SM` → `abyssal_elder_god` `200B SM`) are reported in `realms.csv`: realms reached during the kill-by-kill run use direct run snapshots, while ultra-endgame realms integrate stage combat TTK and `SM`/h with a maxed Tier 6 kit.
+- All **12 Dark Fantasy Power Realms** (`forsaken_stray` `0 SM` → `abyssal_elder_god` `200B SM`) are reported in `realms.csv`: realms reached during the kill-by-kill run use direct run snapshots; the hours of the others are estimated (below).
+
+## Hours above the kill-by-kill run
+
+The run stops at its target stage. For each Power Realm above it, `EndgamePace` estimates the hours from the threshold below:
+
+- One sample stands for the whole climb: the stage half way between the two thresholds' stages, and a hero in the maxed top kit with the Power half way between them.
+- Every spawn table monster that lives at that stage is fought as a normal one by day and an elite one by night, weighted by the profile's share of kills at night.
+- A kill pays what it pays in the run and on the server (`KillPower`): the rank's experience multiplier from `spawning.json`, the night bonus, and `levelDifference` from `progression.json` for the stage of the hero's Power against the monster's.
+
+The half-way Power lies above the half-way stage, because Power per stage grows. So the sampled hero often outlevels the sampled monsters by more than the grace stages and earns less per kill. The estimate is coarser than the run: it has no travel to bosses, no deaths and no rank mix.
+
+| Tier | Realm | Hours |
+| ---: | --- | ---: |
+| 9 | `voidcrown_sovereign` | 1,518 |
+| 10 | `eclipsed_demigod` | 9,459 |
+| 11 | `harbinger_of_ruin` | 30,249 |
+| 12 | `abyssal_elder_god` | 78,652 |
+
+The values are those of `balance-report.md`; regenerate both together.
 
 ## Rules
 

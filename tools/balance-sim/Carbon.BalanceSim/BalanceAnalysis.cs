@@ -50,7 +50,9 @@ internal static class BalanceAnalysis
         SimulationResult run = simulator.Run();
         GearLadder ladder = simulator.Ladder;
         BuildSearch search = new(content, profile, simulator.Combat, ladder);
-        IReadOnlyList<PowerRealmRow> realms = MeasurePowerRealms(content, profile, simulator.Combat, ladder, search, run);
+        KillPower killPower = new(content.Creatures.Spawning.Ranks, content.Progression);
+        EndgamePace pace = new(content, profile, simulator.Combat, search, killPower, ladder.TierCount);
+        IReadOnlyList<PowerRealmRow> realms = MeasurePowerRealms(content, simulator.Combat, ladder, search, pace, run);
         IReadOnlyList<UpgradeCostRow> upgrades = new UpgradeCostModel(content, profile).Measure(ladder);
         IReadOnlyList<BuildRow> builds = search.Measure();
         IReadOnlyList<LadderRow> ladderRows = TierLadder(search, ladder);
@@ -101,10 +103,10 @@ internal static class BalanceAnalysis
 
     private static IReadOnlyList<PowerRealmRow> MeasurePowerRealms(
         BalanceContent content,
-        BalanceProfile profile,
         CombatModel combat,
         GearLadder ladder,
         BuildSearch search,
+        EndgamePace pace,
         SimulationResult run)
     {
         ProgressionConfig progression = content.Progression;
@@ -133,7 +135,7 @@ internal static class BalanceAnalysis
             {
                 if (targetPower > projectedPower)
                 {
-                    projectedHours += EstimateEndgameHours(content, profile, combat, search, ladder.TierCount, projectedPower, targetPower);
+                    projectedHours += pace.Hours(projectedPower, targetPower);
                     projectedPower = targetPower;
                 }
 
@@ -163,55 +165,6 @@ internal static class BalanceAnalysis
         }
 
         return rows;
-    }
-
-    private static double EstimateEndgameHours(
-        BalanceContent content,
-        BalanceProfile profile,
-        CombatModel combat,
-        BuildSearch search,
-        int topGearTier,
-        ulong fromPower,
-        ulong toPower)
-    {
-        ProgressionConfig progression = content.Progression;
-        int startStage = Math.Max(1, progression.GetEquivalentStage(fromPower));
-        int endStage = Math.Max(startStage, progression.GetEquivalentStage(toPower));
-        int sampleStage = (startStage + endStage) / 2;
-        ulong samplePower = fromPower + ((toPower - fromPower) / 2UL);
-
-        CharacterLoadout hero = search.Dress(topGearTier, sampleStage, ItemEnhancementPolicy.MaxUpgradeLevel, enchant: true, explicitPower: samplePower);
-        DerivedCharacterStats stats = combat.Stats(hero);
-        MonsterCatalog catalog = content.Creatures.Catalog;
-
-        double rewardPerSecondSum = 0d;
-        int count = 0;
-        foreach (SpawnTable table in content.Creatures.Spawning.SpawnTables)
-        {
-            foreach (SpawnTableEntry entry in table.Entries)
-            {
-                MonsterDefinition def = catalog.GetDefinition(catalog.GetIndex(entry.Monster));
-                if (!def.IsSpawnableAt(sampleStage))
-                {
-                    continue;
-                }
-
-                ScaledMonsterStats dayMonster = combat.Monster(def, sampleStage, isNight: false, MonsterRank.Normal);
-                ScaledMonsterStats nightMonster = combat.Monster(def, sampleStage, isNight: true, MonsterRank.Elite);
-                double dayTtk = combat.TimeToKill(hero, in stats, def, in dayMonster);
-                double nightTtk = combat.TimeToKill(hero, in stats, def, in nightMonster);
-                double dayCycle = (dayTtk + profile.SecondsBetweenKills) / profile.CombatShare;
-                double nightCycle = (nightTtk + profile.SecondsBetweenKills) / profile.CombatShare;
-                ulong dayReward = progression.ComputeRankedKillReward(dayMonster.MaxHealth, sampleStage, 1.35f, isNight: false);
-                ulong nightReward = progression.ComputeRankedKillReward(nightMonster.MaxHealth, sampleStage, 1.85f, isNight: true);
-                double rate = ((1d - profile.NightShare) * dayReward / dayCycle) + (profile.NightShare * nightReward / nightCycle);
-                rewardPerSecondSum += rate;
-                count++;
-            }
-        }
-
-        double meanPowerPerHour = count == 0 ? 1d : Math.Max(1d, rewardPerSecondSum / count * 3600d);
-        return (toPower - fromPower) / meanPowerPerHour;
     }
 
     private static int ResolveSkillRankAtPower(ProgressionConfig progression, ulong power)
