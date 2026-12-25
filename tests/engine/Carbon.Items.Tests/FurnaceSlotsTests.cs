@@ -86,6 +86,18 @@ public sealed class FurnaceSlotsTests
     }
 
     [Fact]
+    public void Put_IntoAnEmptyInput_EndsTheSmeltUnderWayAndKeepsTheCharge()
+    {
+        FurnaceState furnace = new() { FuelCharge = 1, FuelChargeMax = 1, IsSmelting = true, ProgressTicks = 80 };
+
+        FurnaceSlots.Put(ref furnace, FurnaceSlot.Input, Id("starfall_ore"), 1, MaxStack, s_table).Should().Be(1);
+
+        furnace.IsSmelting.Should().BeFalse();
+        furnace.ProgressTicks.Should().Be(0);
+        furnace.FuelCharge.Should().Be(1);
+    }
+
+    [Fact]
     public void Put_MoreThanTheStackHasRoomFor_FillsIt()
     {
         FurnaceState furnace = new() { InputItemId = Id("copper_ore"), InputCount = MaxStack - 2 };

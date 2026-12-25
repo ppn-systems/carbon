@@ -63,7 +63,10 @@ public static class FurnaceSlots
         : heldCount >= Math.Min(maxStack, ushort.MaxValue) ? FurnaceFit.Full
         : FurnaceFit.Fits;
 
-    /// <summary>Puts as many of the offered units into the slot as it takes.</summary>
+    /// <summary>
+    /// Puts as many of the offered units into the slot as it takes. What goes into an empty input starts its own smelt: any
+    /// smelt under way ends, and the burned charge stays.
+    /// </summary>
     /// <param name="furnace">The furnace contents, updated in place.</param>
     /// <param name="slot">The furnace slot.</param>
     /// <param name="itemId">The item offered.</param>
@@ -91,6 +94,12 @@ public static class FurnaceSlots
         }
 
         Set(ref furnace, slot, itemId, (ushort)(heldCount + moved));
+        if (slot == FurnaceSlot.Input && heldCount == 0)
+        {
+            furnace.IsSmelting = false;
+            furnace.ProgressTicks = 0;
+        }
+
         return moved;
     }
 

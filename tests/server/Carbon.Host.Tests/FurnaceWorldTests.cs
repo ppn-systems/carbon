@@ -90,6 +90,36 @@ public sealed class FurnaceWorldTests
             .Should().Be(OpStatus.Forbidden, "only a player in the world can open a furnace");
     }
 
+    [Fact]
+    public async Task Furnace_AnotherOrePutInTheTickThatTookTheFirst_DoesNotInheritItsSmelt()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        uint plank = f.Economy.Items.ResolveId("wood_plank");
+        uint starfall = f.Economy.Items.ResolveId("starfall_ore");
+        await f.EnterAsync(ore: 1, coal: 0, (CoalSlot, plank, 1), (11, starfall, 1)).ConfigureAwait(true);
+        (await f.PutAsync(FurnaceSlot.Input, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await f.PutAsync(FurnaceSlot.Fuel, CoalSlot, plank).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.Step(CopperTicks / 2);
+        f.Furnace().IsSmelting.Should().BeTrue("the plank pays for the copper");
+
+        ValueTask<WorldMutationOutcome> take = f.World.Smelting.SubmitFurnaceTransferAsync(
+            Conn, f.FurnaceX, f.FurnaceY, FurnaceSlot.Input, take: true, 0, 0, (ushort)f.CopperOre);
+        ValueTask<WorldMutationOutcome> put = f.World.Smelting.SubmitFurnaceTransferAsync(
+            Conn, f.FurnaceX, f.FurnaceY, FurnaceSlot.Input, take: false, 11, 0, (ushort)starfall);
+        f.World.StepFixedTick();
+        (await take.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await put.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+
+        FurnaceState furnace = f.Furnace();
+        furnace.IsSmelting.Should().BeFalse("one unit of charge does not pay for an ore that costs four");
+        furnace.ProgressTicks.Should().Be(0);
+        furnace.FuelCharge.Should().Be(1, "the burned charge stays");
+        f.Step(40 * 30);
+        f.Furnace().OutputCount.Should().Be(0);
+        f.Furnace().InputCount.Should().Be(1);
+        f.Structure().DoorState.Should().Be(DoorState.Closed);
+    }
+
     [Theory]
     [OnEachProvider]
     public async Task Furnace_ContentsSurviveASaveAndRestart(DatabaseProvider provider)
@@ -269,13 +299,18 @@ public sealed class FurnaceWorldTests
             return fixture;
         }
 
-        public async Task EnterAsync(int ore, int coal)
+        public async Task EnterAsync(int ore, int coal, params (int Slot, uint ItemId, int Count)[] more)
         {
             (await _database.Accounts.TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             bag.SetSlot(OreSlot, new ItemSlot(this.CopperOre, ore));
             bag.SetSlot(CoalSlot, new ItemSlot(this.Coal, coal));
+            foreach ((int slot, uint itemId, int count) in more)
+            {
+                bag.SetSlot(slot, new ItemSlot(itemId, count));
+            }
+
             CharacterRecord record = new(
                 Guid.NewGuid(),
                 _accountId,
