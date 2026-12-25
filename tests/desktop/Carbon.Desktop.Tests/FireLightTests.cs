@@ -5,7 +5,17 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Threading.Tasks;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.VectorArt;
+using Carbon.Simulation.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -158,6 +168,54 @@ public sealed class FireLightTests
         }
 
         lights.Select(l => (l.Radius, l.Intensity)).Distinct().Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task HeldTorch_FlickersUnlessFlashesAreReduced(bool reduceFlashes, bool steady)
+    {
+        const uint HandTorch = 353;
+        MultiplayerSession session = new(new DesktopOptions());
+        await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(true);
+        session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
+        session.ReplicatedWorld.ChunkWorld = Loaded();
+        using (EntitySpawn spawn = new()
+        {
+            NetworkId = 700UL,
+            Kind = EntityKind.Player,
+            Name = "other",
+            PositionX = 100f,
+            PositionY = 100f,
+            Radius = 8f,
+            CurrentHealth = 30f,
+            MaxHealth = 30f,
+            EquippedWeaponId = (ushort)HandTorch,
+        })
+        {
+            session.OnEntitySpawn(spawn);
+        }
+
+        using GeometryCapture capture = new();
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be there");
+        WorldActorRenderer actors = new(art, new LootDropTracker());
+        ImpactPresenter impact = new();
+        ImpactFeelOptions feel = ImpactFeelOptions.Default with { ReduceFlashes = reduceFlashes };
+        Atmosphere atmosphere = At(23f, MoonPhase.FullMoon);
+        atmosphere.ReduceFlashes = reduceFlashes;
+        PlayerLightProfile profile = new(210f, new ColorRgba(255, 184, 108), 0.86f, Flicker: true, HasNightVision: false);
+        List<PointLight> others = [];
+        List<PointLight> own = [];
+        for (int frame = 0; frame < 60; frame++)
+        {
+            float time = frame / 60f;
+            _ = capture.Draw(b => actors.DrawRemoteEntity(b, session, in session.RemoteEntities.ToArray()[0], impact, feel, others, time, plain: false, isNight: true));
+            atmosphere.Update(1f / 60f);
+            atmosphere.CollectPlayerLantern(own, Vector2.Zero, in profile);
+        }
+
+        (others.Select(l => l.Radius).Distinct().Count() == 1).Should().Be(steady, "the other player's torch");
+        (own.Select(l => l.Radius).Distinct().Count() == 1).Should().Be(steady, "the torch in the player's own hand");
     }
 
     [Fact]

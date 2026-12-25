@@ -626,7 +626,7 @@ internal sealed class Atmosphere
             return;
         }
 
-        float flicker = profile.Flicker
+        float flicker = profile.Flicker && !this.ReduceFlashes
             ? 0.94f + (0.06f * MathF.Sin(_anim * 11.5f)) + (0.03f * MathF.Cos(_anim * 17.3f))
             : 1f;
         float strength = profile.Radius > LanternRadius ? profile.Intensity : profile.Intensity * this.Night;
