@@ -78,6 +78,20 @@ Plates come in tiers (`NameplateTiers`):
 
 The `plates_fight` scenario with `CARBON_CAPTURE_FRAMES=240` records them in a fight.
 
+### 3.10 What is struck gives way
+
+The blow is shown when the blade arrives, not when its packet does: a struck prop, the hero's kill and the number of a tool blow wait out the rest of the swing (`ContactQueue`): the wait follows the swing as drawn up to its impact key, not a timer of its own, so nothing shows early however long the frames are. A wait has an end of its own (`MaxHeldSeconds`): if its release is lost, the tree leaves and the drop shows. Everything below is cosmetic and moves in whole art cells.
+
+**A monster the hero hits** is pushed 4 units back at 40 ms and is home by 180 ms (a boss 1.6; while it attacks only its bones flinch).
+
+**A dead monster** ends as a body (`MonsterDeathTimeline`): collapse sinks to 35 % height, a topple tilts to 80 degrees, a splat is 1.6 wide and 0.3 high, a wraith leaves in four steps of alpha. It keeps its shadow and its depth in water, then 10 to 14 squares in the colours of its material rise from it. An ordinary monster takes 900 ms, an elite 1.2 s and a boss 2.6 s with three bursts. Its loot shows when it lies down and can be picked up before.
+
+**A felled tree** cracks and leans 5 degrees, topples to 88 degrees in seven steps at 15 pictures a second and lands at 600 ms (young trees at 400 ms) with dust, leaves, the sound of the break and a small shake; it lies 133 ms and leaves in two alpha steps. It falls away from the hero, never onto a wall while the other side is free, and its logs show at the thud. A bush, cactus or mushroom is pressed to 40 % height in 80 ms. A rock stands for 66 ms and breaks into 5 to 7 outlined chunks.
+
+**A struck prop** is thrown two cells away from the blow and swings one back (the crown a cell further, 30 ms later), a rock jolts one cell and a bush is squeezed (`PropStrikeMotion`). Damaged, it leans up to 6 degrees to its own side and shows an axe notch or cracks in three stages. Chips have the three largest colours of its art (`PropChipColors`); walls throw chips of wood, stone or metal and sound like it.
+
+**Reduce Motion:** nothing falls, hops or is pushed; a body or a tree stays where it was struck and fades in the last 200 ms of its time, and no chips fly. **Low:** the stump and the drops appear at once, without a falling prop, leaf or rubble; deaths keep the old 550 ms without squares. **Reduce Hit Flashes** softens the white to 35 % and holds the glint of ore steady.
+
 ## 4. Tooling
 
 - `tools/screenshots/filmstrip.sh [out_dir]` → renders `hero_attacks.png` offline along with skill and `anim_*.png` filmstrip pages (transitions, locomotion, walk cycles, hurt, death, jump, secondary motion).

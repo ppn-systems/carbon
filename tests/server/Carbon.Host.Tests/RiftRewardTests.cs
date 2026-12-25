@@ -103,7 +103,7 @@ public sealed class RiftRewardTests
             await f.Store.SaveAsync(hero.Record.Id, await f.Store.LoadAsync(party[0].Record.Id));
         }
 
-        f.Parties.Command(back[0].Connection, Carbon.Contracts.Social.PartyAction.Invite, "Binh2");
+        f.Parties.Service.Command(back[0].Connection, Carbon.Contracts.Social.PartyAction.Invite, "Binh2");
         f.Notices.Answer(back[1].Connection, accept: true);
 
         (await WinAsync(f, back, 1)).Shards.Should().Be(1, "the stored best tier says it was cleared");

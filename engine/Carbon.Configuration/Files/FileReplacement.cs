@@ -9,12 +9,17 @@ namespace Carbon.Configuration.Files;
 /// <summary>
 /// The one way to replace a file: the content is written to a file beside the target and moved into place, so a
 /// crash or a failed write leaves the old file or the new one. Disposing without <see cref="Commit"/> drops what was
-/// written. Every writer has its own file beside the target, so of two at once the last move wins.
+/// written. Every writer has its own file beside the target, so of two at once the last move wins. A crash leaves that
+/// file behind: the next replacement of the same target removes it once it is older than <see cref="s_abandonedAfter"/>.
 /// </summary>
 public sealed class FileReplacement : IDisposable
 {
+    private const int GuidDigits = 32;
     private const int MoveAttempts = 24;
     private const string Suffix = ".tmp";
+
+    // A younger file beside a target may be another process at work.
+    private static readonly TimeSpan s_abandonedAfter = TimeSpan.FromDays(1);
 
     private readonly string _target;
     private readonly string _beside;
@@ -43,6 +48,7 @@ public sealed class FileReplacement : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string target = Path.GetFullPath(path);
         _ = Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        RemoveAbandoned(target);
 
         string beside = $"{target}.{Guid.NewGuid():N}{Suffix}";
         FileStreamOptions create = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
@@ -54,7 +60,7 @@ public sealed class FileReplacement : IDisposable
         return new FileReplacement(target, beside, mode, new FileStream(beside, create));
     }
 
-    /// <summary>Deletes the files beside <paramref name="path"/> that a crash left.</summary>
+    /// <summary>Deletes every file beside <paramref name="path"/> and its copies that a writer left, whatever its age.</summary>
     /// <param name="path">The file that was being replaced.</param>
     /// <exception cref="IOException">A file left there cannot be deleted.</exception>
     /// <exception cref="UnauthorizedAccessException">A file left there may not be deleted.</exception>
@@ -71,6 +77,31 @@ public sealed class FileReplacement : IDisposable
         foreach (string left in Directory.GetFiles(directory, $"{Path.GetFileName(target)}.*{Suffix}"))
         {
             File.Delete(left);
+        }
+    }
+
+    // Only the names Open makes for this very target: a file of its copy, or one somebody else put there, stays.
+    private static void RemoveAbandoned(string target)
+    {
+        string prefix = Path.GetFileName(target) + ".";
+        DateTime abandoned = DateTime.UtcNow - s_abandonedAfter;
+        try
+        {
+            foreach (string left in Directory.EnumerateFiles(Path.GetDirectoryName(target)!, $"*{Suffix}"))
+            {
+                string name = Path.GetFileName(left);
+                if (name.Length == prefix.Length + GuidDigits + Suffix.Length &&
+                    name.StartsWith(prefix, StringComparison.Ordinal) &&
+                    Guid.TryParseExact(name.AsSpan(prefix.Length, GuidDigits), "N", out _) &&
+                    File.GetLastWriteTimeUtc(left) < abandoned)
+                {
+                    File.Delete(left);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // An old leftover that cannot be removed is no reason to refuse the new content.
         }
     }
 

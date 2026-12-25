@@ -25,7 +25,8 @@ public static class ActionVfxRenderer
         float progress,
         byte comboStep,
         uint itemId = 0U,
-        float impactDistance = 0f)
+        float impactDistance = 0f,
+        bool reduceMotion = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (kind == ActionAnimationKind.None || progress >= 1f)
@@ -34,7 +35,7 @@ public static class ActionVfxRenderer
         }
 
         PixelSurface surface = new(batch);
-        Paint(ref surface, origin, kind, direction, progress, comboStep, itemId == StarterGameCatalog.CrystalStaff, impactDistance);
+        Paint(ref surface, origin, kind, direction, progress, comboStep, itemId == StarterGameCatalog.CrystalStaff, impactDistance, reduceMotion);
     }
 
     /// <summary>Draws the part of an effect that lies behind its caster; call it before the figure is drawn.</summary>
@@ -53,7 +54,7 @@ public static class ActionVfxRenderer
             return;
         }
 
-        CastFrame frame = CastFrame.At(origin, Vector2.UnitY, kind, progress);
+        CastFrame frame = CastFrame.At(origin, Vector2.UnitY, kind, progress, reduceMotion: false);
         AegisPainter.Paint(ref surface, in frame, behind: true);
     }
 
@@ -66,9 +67,11 @@ public static class ActionVfxRenderer
         float progress,
         byte comboStep,
         bool crystalStaff,
-        float impactDistance = 0f)
+        float impactDistance = 0f,
+        bool reduceMotion = false)
     {
-        CastFrame frame = CastFrame.At(origin, direction, kind, progress, impactDistance);
+        // The aegis keeps its own time: its far half is painted with the figure, which knows nothing of the setting.
+        CastFrame frame = CastFrame.At(origin, direction, kind, progress, reduceMotion && kind != ActionAnimationKind.GuardAegis, impactDistance);
         if (MoteColour(kind) is ColorRgba mote)
         {
             CastMotesPainter.Paint(ref surface, in frame, mote);

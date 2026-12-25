@@ -11,6 +11,7 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
@@ -40,6 +41,9 @@ internal static class HeroImpactFilmstrip
     private const int Columns = 9;
     private const float FrameDt = 1f / 120f;
 
+    // Under Reduce Motion the slime only flashes.
+    private const string StillRow = "Sword, hit\nReduce Motion";
+
     // Wild Slime's monster rig id (catalog.cvg.json).
     private const ushort SlimeRigId = 101;
 
@@ -52,6 +56,7 @@ internal static class HeroImpactFilmstrip
         ("Axe, whiff", ActionAnimationKind.AxeChop, 1U, false, false),
         ("Axe, crit", ActionAnimationKind.AxeChop, 1U, true, true),
         ("Fists, hit", ActionAnimationKind.Punch, 0U, true, false),
+        (StillRow, ActionAnimationKind.SwordSlash, 3U, true, false),
     ];
 
     /// <summary>Renders the impact filmstrip page and captures it to <paramref name="path"/>.</summary>
@@ -74,14 +79,15 @@ internal static class HeroImpactFilmstrip
         Span<float> shownAt = stackalloc float[Columns];
         Span<float> flashAt = stackalloc float[Columns];
         Span<bool> frozenAt = stackalloc bool[Columns];
+        Span<float> recoilAt = stackalloc float[Columns];
 
         // One art pixel of the world at 900p, so the page shows the effects players see (Low draws with no minimum).
         geom.MinLineThickness = ArtPixel;
         geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
         for (int row = 0; row < s_rows.Length; row++)
         {
-            (_, ActionAnimationKind kind, uint itemId, bool hit, bool crit) = s_rows[row];
-            Simulate(kind, hit, crit, shownAt, flashAt, frozenAt);
+            (string name, ActionAnimationKind kind, uint itemId, bool hit, bool crit) = s_rows[row];
+            Simulate(kind, hit, crit, shownAt, flashAt, frozenAt, recoilAt);
             CompiledItemVectorArt? item = null;
             if (itemId != 0U)
             {
@@ -99,7 +105,14 @@ internal static class HeroImpactFilmstrip
                 Vector2 slimeFoot = heroFoot + new Vector2(21f, 0f);
                 ActionState shown = new(kind, timing.Total, timing.Total * (1f - MathF.Min(shownAt[col], 0.9999f)), Vector2.UnitX, itemId, 0);
                 geom.FillCircle(slimeFoot + new Vector2(1f, 1f), 8f, new ColorRgba(0, 0, 0, 80), 12);
-                VectorRigRenderer.DrawEntityRig(geom, slime, slimeFoot, Direction8.West, "idle", 0.3f, isNormalized: false, hitFlash: flashAt[col] * 0.9f);
+
+                // The slime gives way as it does in the world: pushed away from the blade and squashed.
+                (float push, Vector2 squash) = recoilAt[col] > 0f && name != StillRow
+                    ? MonsterHurtPose.Sample(MonsterHurtPose.HitWindowSeconds - recoilAt[col], 1f)
+                    : (0f, Vector2.One);
+                VectorRigRenderer.DrawEntityRig(
+                    geom, slime, slimeFoot + new Vector2(push, 0f), Direction8.West, "idle", 0.3f, isNormalized: false,
+                    hitFlash: flashAt[col] * 0.9f, extraStretch: squash);
                 VectorRigRenderer.DrawEntityRig(
                     geom,
                     hero,
@@ -130,7 +143,7 @@ internal static class HeroImpactFilmstrip
         for (int row = 0; row < s_rows.Length; row++)
         {
             (string label, ActionAnimationKind kind, _, bool hit, bool crit) = s_rows[row];
-            Simulate(kind, hit, crit, shownAt, flashAt, frozenAt);
+            Simulate(kind, hit, crit, shownAt, flashAt, frozenAt, recoilAt);
             HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, 0));
             float y = FirstRowY + (row * RowHeight) + 30f;
             sprites.DrawOutlinedString(font, label, new Vector2(12f, y), white, black, 1, 0.9f);
@@ -148,7 +161,7 @@ internal static class HeroImpactFilmstrip
 
     // Steps the real presenter at 120 Hz through one swing and records, at each column's real time, the displayed clip
     // time, the slime's flash and whether the hit-stop holds the pose.
-    private static void Simulate(ActionAnimationKind kind, bool hit, bool crit, Span<float> shownAt, Span<float> flashAt, Span<bool> frozenAt)
+    private static void Simulate(ActionAnimationKind kind, bool hit, bool crit, Span<float> shownAt, Span<float> flashAt, Span<bool> frozenAt, Span<float> recoilAt)
     {
         HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, 0));
         ImpactPresenter presenter = new();
@@ -166,6 +179,7 @@ internal static class HeroImpactFilmstrip
                 shownAt[col] = WorldSceneRenderer.ShownAction(session, presenter).Progress;
                 flashAt[col] = presenter.FlashFor(2UL);
                 frozenAt[col] = presenter.IsFrozen;
+                recoilAt[col] = presenter.RecoilFor(2UL);
                 col++;
             }
         }
@@ -175,6 +189,7 @@ internal static class HeroImpactFilmstrip
             shownAt[col] = 1f;
             flashAt[col] = 0f;
             frozenAt[col] = false;
+            recoilAt[col] = 0f;
         }
     }
 }
