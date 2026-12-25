@@ -13,4 +13,10 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="KillerNameKey">Localization key of the killing monster's name (<c>monster.&lt;id&gt;.name</c>), or <see langword="null"/>.</param>
 /// <param name="GoldDropped">Gold left on the ground; 0 when nothing dropped.</param>
 /// <param name="Loot">How long that gold lasts, or <see langword="null"/> when nothing dropped.</param>
-public readonly record struct DeathView(DeathCause Cause, ushort KillerArchetypeId, string? KillerNameKey = null, long GoldDropped = 0L, LootCountdown? Loot = null);
+/// <param name="ReviveDiamonds">Diamonds a revival on the spot costs; 0 when it is free.</param>
+public readonly record struct DeathView(
+    DeathCause Cause, ushort KillerArchetypeId, string? KillerNameKey = null, long GoldDropped = 0L, LootCountdown? Loot = null, int ReviveDiamonds = 0)
+{
+    /// <summary>Gets whether a purse of <paramref name="diamonds"/> pays for the revival on the spot.</summary>
+    public bool AffordsRevival(long diamonds) => diamonds >= this.ReviveDiamonds;
+}
