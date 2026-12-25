@@ -92,7 +92,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, ICharacterChanges, IBagLocks,
     IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, IPlayerVehicles, IGatedSaves,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ISurvivalStates, IWarFallen, IArenaFallen, IMonsterPulses, IRiders, IWornGear, IBoutExits, IWorldPopulation,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ISurvivalStates, IWarFallen, IArenaFallen, IMonsterPulses, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
@@ -1586,8 +1586,6 @@ public sealed partial class AuthoritativeWorld :
 
     private void StepMountWearLocked(PlayerState state, float dt) => _mounts.StepMountWearLocked(state, dt);
 
-    private void UnsaddleForDuelLocked(PlayerState state) => _mounts.UnsaddleForDuelLocked(state);
-
     private void UnsaddleOnHitLocked(PlayerState victim) => _mounts.UnsaddleOnHitLocked(victim);
 
     // Survival.
@@ -1660,8 +1658,6 @@ public sealed partial class AuthoritativeWorld :
     private void ProcessStatusPulsesLocked() => _statusPulses.ProcessStatusPulsesLocked();
 
     private void QueueStatusEffectSyncLocked(PlayerState state) => _statusPulses.QueueStatusEffectSyncLocked(state);
-
-    void IRiders.UnsaddleForDuel(PlayerState state) => this.UnsaddleForDuelLocked(state);
 
     // Duels and bouts.
 

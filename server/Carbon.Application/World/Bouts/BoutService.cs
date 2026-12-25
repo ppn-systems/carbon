@@ -17,6 +17,7 @@ using Carbon.Simulation.World;
 using System;
 using System.Numerics;
 using Carbon.Application.World.Needs;
+using Carbon.Application.World.Mounts;
 
 namespace Carbon.Application.World.Bouts;
 
@@ -34,7 +35,7 @@ internal sealed class BoutService
     private readonly CombatService _hits;
     private readonly IWarFallen _war;
     private readonly SurvivalService _meals;
-    private readonly IRiders _riders;
+    private readonly MountService _riders;
 
     public BoutService(
         WorldSimulation simulation,
@@ -48,7 +49,7 @@ internal sealed class BoutService
         CombatService hits,
         IWarFallen war,
         SurvivalService meals,
-        IRiders riders)
+        MountService riders)
     {
         _simulation = simulation;
         _combat = combat;
@@ -213,7 +214,7 @@ internal sealed class BoutService
         _meals.InterruptMealOnDamageLocked(state);
         state.PendingPickupLootId = 0UL;
         state.HasPendingAttack = false;
-        _riders.UnsaddleForDuel(state);
+        _riders.UnsaddleForDuelLocked(state);
     }
 
     // ADR-084 D1: like a trade request, an invitation also lands in chat as an Accept/Decline line.

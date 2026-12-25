@@ -662,7 +662,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _commerce, _progressionService, _duels, this.WorldKind, _traits.IsTower, _traits.IsRift, _clock, this, this, this, this, this, _protection);
 
         _bouts = new Bouts.BoutService(
-            _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, _clock, _combat, this, _survival, this);
+            _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, _clock, _combat, this, _survival, _mounts);
 
         bouts.Set(_bouts);
 
