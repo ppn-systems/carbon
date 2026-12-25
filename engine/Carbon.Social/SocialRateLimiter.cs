@@ -3,30 +3,30 @@
 using System;
 using System.Collections.Generic;
 
-namespace Carbon.Application.Social;
+namespace Carbon.Social;
 
 /// <summary>
-/// Sliding-window limit on one player's friend requests and guild invites (ADR-060): at most
-/// <see cref="SocialRules.MaxRequests"/> within <see cref="SocialRules.RequestWindowSeconds"/>. Not thread-safe; the
-/// caller holds the member's gate.
+/// Sliding-window limit on one player's friend requests, guild invites and applications (ADR-060): at most so many within
+/// a window. Not thread-safe; the caller holds the player's gate.
 /// </summary>
-internal sealed class SocialRateLimiter
+public sealed class SocialRateLimiter
 {
     private readonly Queue<DateTimeOffset> _sent = new();
 
     /// <summary>Takes one request slot when the window has room.</summary>
     /// <param name="now">Current time.</param>
-    /// <param name="rules">Limits.</param>
+    /// <param name="maxRequests">Most requests within one window.</param>
+    /// <param name="windowSeconds">Length of the window.</param>
     /// <returns><see langword="true"/> when the request may go out.</returns>
-    public bool TryTake(DateTimeOffset now, SocialRules rules)
+    public bool TryTake(DateTimeOffset now, int maxRequests, float windowSeconds)
     {
-        TimeSpan window = TimeSpan.FromSeconds(rules.RequestWindowSeconds);
+        TimeSpan window = TimeSpan.FromSeconds(windowSeconds);
         while (_sent.Count > 0 && now - _sent.Peek() >= window)
         {
             _ = _sent.Dequeue();
         }
 
-        if (_sent.Count >= rules.MaxRequests)
+        if (_sent.Count >= maxRequests)
         {
             return false;
         }

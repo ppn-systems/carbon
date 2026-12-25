@@ -11,6 +11,7 @@ using Carbon.Application.Social;
 using Carbon.Contracts.Social;
 using FluentAssertions;
 using Xunit;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -184,10 +185,10 @@ public sealed class SocialAnswersTests
         static async Task FullKnights(SocialAnswersWorld w)
         {
             GuildRecord knights = (await w.Log.LoadGuildsAsync().ConfigureAwait(false)).Single(g => g.Tag == "KN");
-            List<GuildMemberRecord> members = [.. knights.Members];
+            List<GuildMember> members = [.. knights.Members];
             while (members.Count < SocialLimits.MaxGuildMembers)
             {
-                members.Add(new GuildMemberRecord(w.Id($"M{members.Count}"), $"M{members.Count}", GuildRank.Member));
+                members.Add(new GuildMember(w.Id($"M{members.Count}"), $"M{members.Count}", GuildRank.Member));
             }
 
             await w.Log.SeedAsync(knights with { Members = members }).ConfigureAwait(false);
@@ -221,7 +222,7 @@ public sealed class SocialAnswersTests
             for (int i = 0; i < guilds; i++)
             {
                 Guid guild = w.Id($"G{i}");
-                await w.Log.SeedAsync(new GuildRecord(guild, $"Guild {i}", $"G{i}", DateTimeOffset.UnixEpoch, [new GuildMemberRecord(w.Id($"L{i}"), $"L{i}", GuildRank.Leader)]))
+                await w.Log.SeedAsync(new GuildRecord(guild, $"Guild {i}", $"G{i}", DateTimeOffset.UnixEpoch, [new GuildMember(w.Id($"L{i}"), $"L{i}", GuildRank.Leader)]))
                     .ConfigureAwait(false);
                 await w.Log.SeedAsync(new GuildApplicationRecord(guild, w.Id("Str"), "Str", DateTimeOffset.UnixEpoch)).ConfigureAwait(false);
             }

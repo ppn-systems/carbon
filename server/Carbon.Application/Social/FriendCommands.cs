@@ -8,6 +8,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
 using Carbon.Progression.Achievements;
+using Carbon.Social.Friends;
 
 namespace Carbon.Application.Social;
 
@@ -119,22 +120,20 @@ internal sealed class FriendCommands
             }
 
             target = found;
-            if (me.Friends.ContainsKey(target.CharacterId))
+            switch (Friendship.Judge(me.Friends.ContainsKey(target.CharacterId), me.Friends.Count, target.Friends.Count))
             {
-                return _state.RefuseAsync(connectionId, SystemNoticeKind.AlreadyFriends, target.Name);
+                case FriendshipRefusal.AlreadyFriends:
+                    return _state.RefuseAsync(connectionId, SystemNoticeKind.AlreadyFriends, target.Name);
+                case FriendshipRefusal.RequesterListFull:
+                    return _state.RefuseAsync(connectionId, SystemNoticeKind.FriendListFull, me.Name);
+                case FriendshipRefusal.TargetListFull:
+                    return _state.RefuseAsync(connectionId, SystemNoticeKind.FriendListFull, target.Name);
+                case FriendshipRefusal.None:
+                default:
+                    break;
             }
 
-            if (me.Friends.Count >= SocialLimits.MaxFriends)
-            {
-                return _state.RefuseAsync(connectionId, SystemNoticeKind.FriendListFull, me.Name);
-            }
-
-            if (target.Friends.Count >= SocialLimits.MaxFriends)
-            {
-                return _state.RefuseAsync(connectionId, SystemNoticeKind.FriendListFull, target.Name);
-            }
-
-            if (!me.Requests.TryTake(_time.GetUtcNow(), _rules))
+            if (!me.Requests.TryTake(_time.GetUtcNow(), _rules.MaxRequests, _rules.RequestWindowSeconds))
             {
                 return _state.RefuseAsync(connectionId, SystemNoticeKind.TooManyRequests);
             }
@@ -207,17 +206,16 @@ internal sealed class FriendCommands
                 return;
             }
 
-            if (requester.Friends.ContainsKey(targetId))
+            FriendshipRefusal refusal = Friendship.Judge(requester.Friends.ContainsKey(targetId), requester.Friends.Count, target.Friends.Count);
+            if (refusal == FriendshipRefusal.AlreadyFriends)
             {
                 _state.Notices.Notify(target.ConnectionId, SystemNoticeKind.AlreadyFriends, requester.Name);
                 return;
             }
 
-            SocialMember? full = requester.Friends.Count >= SocialLimits.MaxFriends ? requester
-                : target.Friends.Count >= SocialLimits.MaxFriends ? target
-                : null;
-            if (full is not null)
+            if (refusal != FriendshipRefusal.None)
             {
+                SocialMember full = refusal == FriendshipRefusal.RequesterListFull ? requester : target;
                 _state.Notices.Notify(target.ConnectionId, SystemNoticeKind.FriendListFull, full.Name);
                 _state.Notices.Notify(requester.ConnectionId, SystemNoticeKind.FriendListFull, full.Name);
                 return;

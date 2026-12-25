@@ -1,14 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Social;
 using Carbon.Economy.Config;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Economy.Vault;
 
 /// <summary>
-/// Pure guild vault rules (ADR-085): levels from donated gold, and moving stacks between a bag and the vault slots. An
+/// Pure guild vault rules (ADR-085): levels from donated gold, who may take out, and moving stacks between a bag and the vault slots. An
 /// item keeps every field; freshness does not run while it is stored.
 /// </summary>
 public static class GuildVaultRules
@@ -57,6 +59,38 @@ public static class GuildVaultRules
 
         long next = level + 1 < levels.Length ? start + levels[level + 1].Gold : 0L;
         return new GuildVaultProgress((byte)(level + 1), (byte)levels[level].Slots, start, next);
+    }
+
+    /// <summary>
+    /// Gets why a member may not take anything out, or <see langword="null"/> when they may: they wait a while after
+    /// joining and then take a few stacks a day. A rank that <see cref="GuildPermissions.CanWithdrawWithoutLimits"/>
+    /// does neither.
+    /// </summary>
+    /// <param name="config">Guild tunables.</param>
+    /// <param name="rank">The member's rank.</param>
+    /// <param name="joinedUnixSeconds">When they joined the guild.</param>
+    /// <param name="nowUnixSeconds">Now.</param>
+    /// <param name="withdrawnToday">Stacks they have taken this UTC day.</param>
+    public static GuildVaultResult? RefuseWithdrawal(
+        GuildConfig config, GuildRank rank, long joinedUnixSeconds, long nowUnixSeconds, int withdrawnToday)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        return GuildPermissions.CanWithdrawWithoutLimits(rank) ? null
+            : nowUnixSeconds - joinedUnixSeconds < config.MemberWithdrawWaitHours * 3600L ? GuildVaultResult.JoinedTooRecently
+            : withdrawnToday >= config.MemberWithdrawalsPerDay ? GuildVaultResult.DailyLimit
+            : null;
+    }
+
+    /// <summary>Gets how many stacks a member may still take today; <see cref="byte.MaxValue"/> means no limit.</summary>
+    /// <param name="config">Guild tunables.</param>
+    /// <param name="rank">The member's rank.</param>
+    /// <param name="withdrawnToday">Stacks they have taken this UTC day.</param>
+    public static byte WithdrawalsLeft(GuildConfig config, GuildRank rank, int withdrawnToday)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        return GuildPermissions.CanWithdrawWithoutLimits(rank)
+            ? byte.MaxValue
+            : (byte)Math.Clamp(config.MemberWithdrawalsPerDay - withdrawnToday, 0, byte.MaxValue - 1);
     }
 
     /// <summary>Moves up to <paramref name="quantity"/> units (0 = all) of a bag stack into the vault.</summary>

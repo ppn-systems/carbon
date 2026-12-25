@@ -11,6 +11,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Contracts.Social;
 using Carbon.Testing;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -147,7 +148,7 @@ internal sealed class SocialAnswersWorld : IDisposable
         }
 
         long then = s_start.ToUnixTimeSeconds() - 1000L;
-        GuildMemberRecord Seat(string name, GuildRank rank, long lastOnline = 0L) => new(this.Id(name), name, rank, 100UL, 1, lastOnline, then);
+        GuildMember Seat(string name, GuildRank rank, long lastOnline = 0L) => new(this.Id(name), name, rank, 100UL, 1, lastOnline, then);
 
         await this.Log.SeedAsync(new GuildRecord(
             this.Id("Knights"), "Knights", "KN", s_start.AddDays(-2),

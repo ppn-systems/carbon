@@ -3,9 +3,9 @@
 using System;
 using Carbon.Contracts.Social;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Social.Guilds;
 
-/// <summary>One saved guild member (ADR-060, ADR-066). A character is in at most one guild.</summary>
+/// <summary>One member of a guild (ADR-060, ADR-066), as the guild keeps and saves them. A character is in at most one guild.</summary>
 /// <param name="CharacterId">Character id.</param>
 /// <param name="Name">Character name.</param>
 /// <param name="Rank">Rank in the guild.</param>
@@ -13,7 +13,7 @@ namespace Carbon.Abstractions.Social;
 /// <param name="ClassId">Character class id byte (<c>255</c> when unknown).</param>
 /// <param name="LastOnlineUnixSeconds">Unix timestamp in seconds when last seen offline, or <c>0</c> if unknown.</param>
 /// <param name="JoinedUnixSeconds">When they joined this guild.</param>
-public sealed record GuildMemberRecord(
+public sealed record GuildMember(
     Guid CharacterId,
     string Name,
     GuildRank Rank,

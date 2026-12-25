@@ -10,6 +10,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Application.Chat;
 using Carbon.Application.Persistence;
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social;
 
@@ -152,12 +153,12 @@ internal sealed class GuildCommands(
                 return _state.RefuseAsync(connectionId, SystemNoticeKind.AlreadyInGuild, target.Name);
             }
 
-            if (guild.Members.Count >= SocialLimits.MaxGuildMembers)
+            if (guild.IsFull)
             {
                 return _state.RefuseAsync(connectionId, SystemNoticeKind.GuildFull);
             }
 
-            if (!me.Requests.TryTake(_time.GetUtcNow(), _rules))
+            if (!me.Requests.TryTake(_time.GetUtcNow(), _rules.MaxRequests, _rules.RequestWindowSeconds))
             {
                 return _state.RefuseAsync(connectionId, SystemNoticeKind.TooManyRequests);
             }
@@ -221,16 +222,16 @@ internal sealed class GuildCommands(
                 return;
             }
 
-            if (guild.Members.Count >= SocialLimits.MaxGuildMembers)
+            HashSet<Guid> touchedGuilds = [];
+            long joined = _time.GetUtcNow().ToUnixTimeSeconds();
+            GuildMember recruit = new(targetId, target.Name, GuildRank.Member, target.Power, target.ClassId, 0L, joined);
+            // Not in any guild, so only a full one refuses.
+            if (_registry.JoinLocked(guild, recruit, touchedGuilds) != GuildRefusal.None)
             {
                 _state.Notices.Notify(target.ConnectionId, SystemNoticeKind.GuildFull);
                 return;
             }
 
-            HashSet<Guid> touchedGuilds = [];
-            long joined = _time.GetUtcNow().ToUnixTimeSeconds();
-            GuildMemberRecord recruit = new(targetId, target.Name, GuildRank.Member, target.Power, target.ClassId, 0L, joined);
-            _registry.JoinLocked(guild, recruit, touchedGuilds);
             _broadcast.CollectApplicationUpdatesLocked(touchedGuilds, appUpdates);
             _broadcast.CollectOnlineMembersLocked(guild, members);
             everyone.AddRange(_state.ByConnection.Keys);
@@ -252,22 +253,29 @@ internal sealed class GuildCommands(
         bool disband;
         lock (_state.Gate)
         {
-            if (!_actors.TryGetActorLocked(connectionId, GuildPermissions.CanLeave, out GuildActor actor))
+            // Whether this member may leave is the guild's to answer.
+            if (!_actors.TryGetActorLocked(connectionId, static (_, _) => true, out GuildActor actor))
             {
                 return;
             }
 
             guild = actor.Guild;
             myName = actor.Member.Name;
-            disband = guild.Members.Count <= 1;
             _broadcast.CollectOnlineMembersLocked(guild, members);
+            GuildRefusal refusal = guild.Leave(actor.Member.CharacterId);
+            disband = refusal == GuildRefusal.LastMember;
             if (disband)
             {
                 _registry.DisbandLocked(guild);
             }
+            else if (refusal == GuildRefusal.None)
+            {
+                _registry.MemberLeftLocked(guild, actor.Member.CharacterId);
+            }
             else
             {
-                _registry.LeaveLocked(guild, actor.Member.CharacterId);
+                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildPermissionDenied);
+                return;
             }
 
             everyone.AddRange(_state.ByConnection.Keys);
@@ -312,13 +320,18 @@ internal sealed class GuildCommands(
         List<ulong> members = [];
         lock (_state.Gate)
         {
-            if (!_actors.TryGetActorLocked(connectionId, static (rank, _) => GuildPermissions.CanEditNotice(rank), out GuildActor actor))
+            if (!_actors.TryGetActorLocked(connectionId, static (_, _) => true, out GuildActor actor))
             {
                 return;
             }
 
             guild = actor.Guild;
-            guild.SetNotice(cleanNotice);
+            if (guild.SetNotice(actor.Member.CharacterId, cleanNotice) != GuildRefusal.None)
+            {
+                _state.Notices.Notify(connectionId, SystemNoticeKind.GuildPermissionDenied);
+                return;
+            }
+
             editorName = actor.Member.Name;
             _broadcast.CollectOnlineMembersLocked(guild, members);
             _state.Saves.EnqueueGuild(guild.ToRecord());
@@ -349,30 +362,26 @@ internal sealed class GuildCommands(
         string[] args;
         lock (_state.Gate)
         {
-            // Which right is needed depends on the target, so it is checked below.
             if (!_actors.TryGetActorLocked(connectionId, static (_, _) => true, out GuildActor mine))
             {
                 return;
             }
 
             (SocialMember me, guild) = mine;
-            int target = guild.IndexOf(name);
-            if (target < 0)
+            if (!guild.TryGetMember(name, out GuildMember targetRecord))
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.NotInGuild);
                 return;
             }
 
-            GuildMemberRecord targetRecord = guild.Members[target];
-            GuildRank actor = guild.RankOf(me.CharacterId);
             memberName = targetRecord.Name;
-            bool self = targetRecord.CharacterId == me.CharacterId;
-            bool allowed = !self && action switch
+            _broadcast.CollectOnlineMembersLocked(guild, members);
+            GuildRefusal refusal = action switch
             {
-                GuildAction.Kick => GuildPermissions.CanKick(actor, targetRecord.Rank),
-                GuildAction.Promote => GuildPermissions.CanPromote(actor, targetRecord.Rank),
-                GuildAction.Demote => GuildPermissions.CanDemote(actor, targetRecord.Rank),
-                GuildAction.TransferLeader => GuildPermissions.CanTransferLead(actor),
+                GuildAction.Kick => guild.Kick(me.CharacterId, targetRecord.CharacterId),
+                GuildAction.Promote => guild.Promote(me.CharacterId, targetRecord.CharacterId),
+                GuildAction.Demote => guild.Demote(me.CharacterId, targetRecord.CharacterId),
+                GuildAction.TransferLeader => guild.HandOverLead(me.CharacterId, targetRecord.CharacterId),
                 GuildAction.None
                 or GuildAction.Create
                 or GuildAction.Invite
@@ -382,20 +391,19 @@ internal sealed class GuildCommands(
                 or GuildAction.Apply
                 or GuildAction.CancelApplication
                 or GuildAction.AcceptApplication
-                or GuildAction.DeclineApplication => false,
-                _ => false,
+                or GuildAction.DeclineApplication => GuildRefusal.NotPermitted,
+                _ => GuildRefusal.NotPermitted,
             };
 
-            if (!allowed)
+            if (refusal != GuildRefusal.None)
             {
                 _state.Notices.Notify(connectionId, SystemNoticeKind.GuildPermissionDenied);
                 return;
             }
 
-            _broadcast.CollectOnlineMembersLocked(guild, members);
             if (action == GuildAction.Kick)
             {
-                _registry.LeaveLocked(guild, targetRecord.CharacterId);
+                _registry.MemberLeftLocked(guild, targetRecord.CharacterId);
                 if (_state.ById.TryGetValue(targetRecord.CharacterId, out SocialMember? kicked))
                 {
                     kickedConnection = kicked.ConnectionId;
@@ -408,7 +416,6 @@ internal sealed class GuildCommands(
             else if (action is GuildAction.Promote or GuildAction.Demote)
             {
                 GuildRank rank = action == GuildAction.Promote ? GuildRank.Officer : GuildRank.Member;
-                guild.SetRank(targetRecord.CharacterId, rank);
                 _state.Saves.EnqueueGuild(guild.ToRecord());
                 kind = SystemNoticeKind.GuildRankChanged;
                 args = [memberName, ((byte)rank).ToString(CultureInfo.InvariantCulture)];
@@ -427,7 +434,6 @@ internal sealed class GuildCommands(
             }
             else
             {
-                guild.TransferLead(me.CharacterId, targetRecord.CharacterId);
                 _state.Saves.EnqueueGuild(guild.ToRecord());
                 kind = SystemNoticeKind.GuildLeaderChanged;
                 args = [memberName];

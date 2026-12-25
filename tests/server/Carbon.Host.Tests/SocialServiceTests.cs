@@ -19,6 +19,7 @@ using Xunit;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Achievements;
 using System.Threading;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -249,10 +250,10 @@ public sealed class SocialServiceTests
     {
         InMemorySocialStore store = new();
         Guid annId = Guid.NewGuid();
-        List<GuildMemberRecord> members = [new(annId, "Ann", GuildRank.Leader)];
+        List<GuildMember> members = [new(annId, "Ann", GuildRank.Leader)];
         for (int i = 1; i < SocialLimits.MaxGuildMembers; i++)
         {
-            members.Add(new GuildMemberRecord(Guid.NewGuid(), $"M{i}", GuildRank.Member));
+            members.Add(new GuildMember(Guid.NewGuid(), $"M{i}", GuildRank.Member));
         }
 
         await store.SaveGuildAsync(new GuildRecord(Guid.NewGuid(), "Full House", "FH", DateTimeOffset.UnixEpoch, members)).ConfigureAwait(true);

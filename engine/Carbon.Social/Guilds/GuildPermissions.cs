@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Contracts.Social;
+using Carbon.Contracts.Social;
+
+namespace Carbon.Social.Guilds;
 
 /// <summary>What each guild rank may do (ADR-060 D4). Pure rules, asked by both sides; the server enforces them.</summary>
 public static class GuildPermissions
@@ -55,4 +57,22 @@ public static class GuildPermissions
     /// <param name="actor">The acting member's rank.</param>
     /// <returns><see langword="true"/> for the leader and officers.</returns>
     public static bool CanManageApplications(GuildRank actor) => actor >= GuildRank.Officer;
+
+    /// <summary>Gets whether <paramref name="actor"/> may declare a guild war (ADR-097).</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <returns><see langword="true"/> for the leader and officers.</returns>
+    public static bool CanStartWar(GuildRank actor) => actor >= GuildRank.Officer;
+
+    /// <summary>Gets whether <paramref name="actor"/> is offered a challenge and may accept or decline it (ADR-097).</summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <returns><see langword="true"/> for the leader and officers.</returns>
+    public static bool CanAnswerWar(GuildRank actor) => actor >= GuildRank.Officer;
+
+    /// <summary>
+    /// Gets whether <paramref name="actor"/> takes from the guild vault without the waiting time and the daily limit
+    /// (ADR-085).
+    /// </summary>
+    /// <param name="actor">The acting member's rank.</param>
+    /// <returns><see langword="true"/> for the leader and officers.</returns>
+    public static bool CanWithdrawWithoutLimits(GuildRank actor) => actor >= GuildRank.Officer;
 }

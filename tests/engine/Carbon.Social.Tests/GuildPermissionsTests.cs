@@ -1,10 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Social;
+using Carbon.Social.Guilds;
 using FluentAssertions;
 using Xunit;
 
-namespace Carbon.Contracts.Tests;
+namespace Carbon.Social.Tests;
 
 /// <summary>The guild permission matrix (ADR-060 D4).</summary>
 public sealed class GuildPermissionsTests
@@ -73,5 +74,17 @@ public sealed class GuildPermissionsTests
     {
         GuildPermissions.CanPromote(actor, target).Should().Be(promote);
         GuildPermissions.CanDemote(actor, target).Should().Be(demote);
+    }
+
+    [Theory]
+    [InlineData(GuildRank.None, false)]
+    [InlineData(GuildRank.Member, false)]
+    [InlineData(GuildRank.Officer, true)]
+    [InlineData(GuildRank.Leader, true)]
+    public void WarsAndTheVaultWithoutLimits_LeaderAndOfficers(GuildRank actor, bool expected)
+    {
+        GuildPermissions.CanStartWar(actor).Should().Be(expected);
+        GuildPermissions.CanAnswerWar(actor).Should().Be(expected);
+        GuildPermissions.CanWithdrawWithoutLimits(actor).Should().Be(expected);
     }
 }
