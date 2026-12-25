@@ -136,7 +136,7 @@ public sealed class CommandUxTests
     }
 
     [Fact]
-    public void Atmosphere_SyncWeather_OverridesRainAndTriggersThunderLightning()
+    public void WorldSky_SyncWeather_OverridesRainAndTriggersThunderLightning()
     {
         WorldSky atmo = new(12f, 600f, null);
         atmo.Report.Hear(new ServerSky(Weather: WeatherKind.Thunder, RainIntensity: 1f));

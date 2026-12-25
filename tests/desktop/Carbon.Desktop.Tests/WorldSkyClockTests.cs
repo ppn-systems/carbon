@@ -20,17 +20,17 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// Online, the server owns the hour. The atmosphere used to be stepped with zero time then, which froze rain,
+/// Online, the server owns the hour. The sky used to be stepped with zero time then, which froze rain,
 /// splashes, cloud drift and fireflies for every online player. Its animation now runs on frame time regardless.
 /// </summary>
-public sealed class AtmosphereClockTests : IDisposable
+public sealed class WorldSkyClockTests : IDisposable
 {
     private readonly GraphicsDevice _device = new(HeadlessGl.Create());
 
     public void Dispose() => _device.Dispose();
 
     [Fact]
-    public void AdvanceAtmosphere_ServerOwnsTheHour_StillAnimates()
+    public void Advance_ServerOwnsTheHour_StillAnimates()
     {
         WorldSky atmosphere = new(23f, 1440f, forcedRain: null);
 
@@ -44,7 +44,7 @@ public sealed class AtmosphereClockTests : IDisposable
     }
 
     [Fact]
-    public void AdvanceAtmosphere_ServerOwnsTheHour_FirefliesMove()
+    public void Advance_ServerOwnsTheHour_FirefliesMove()
     {
         WorldSky atmosphere = new(23f, 1440f, forcedRain: false);
         atmosphere.Advance(new ServerSky(23f), 1f / 60f, 1f);
@@ -81,7 +81,7 @@ public sealed class AtmosphereClockTests : IDisposable
     }
 
     [Fact]
-    public void AdvanceAtmosphere_ServerOwnsTheHour_RainFalls()
+    public void Advance_ServerOwnsTheHour_RainFalls()
     {
         WorldSky atmosphere = new(11f, 1440f, forcedRain: true);
         RectangleF window = new(0f, 0f, 4096f, 4096f);
@@ -96,7 +96,7 @@ public sealed class AtmosphereClockTests : IDisposable
     }
 
     [Fact]
-    public void AdvanceAtmosphere_ServerOwnsTheHour_CloudShadeDrifts()
+    public void Advance_ServerOwnsTheHour_CloudShadeDrifts()
     {
         WorldSky atmosphere = new(11f, 1440f, forcedRain: true);
         using GeometryCapture capture = new();
@@ -113,7 +113,7 @@ public sealed class AtmosphereClockTests : IDisposable
     }
 
     [Fact]
-    public void AdvanceAtmosphere_ServerOwnsTheHour_KeepsTheWeatherWhereItWas()
+    public void Advance_ServerOwnsTheHour_KeepsTheWeatherWhereItWas()
     {
         WorldSky atmosphere = new(12f, 1440f, forcedRain: null);
         atmosphere.Advance(new ServerSky(12f), 1f / 60f, 1f);
@@ -128,7 +128,7 @@ public sealed class AtmosphereClockTests : IDisposable
     }
 
     [Fact]
-    public void AdvanceAtmosphere_Offline_RunsTheDayCycleAtTheTimeScale()
+    public void Advance_Offline_RunsTheDayCycleAtTheTimeScale()
     {
         WorldSky atmosphere = new(6f, 1440f, forcedRain: false);
 
