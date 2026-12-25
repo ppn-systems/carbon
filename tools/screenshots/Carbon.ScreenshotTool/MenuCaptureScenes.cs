@@ -34,6 +34,9 @@ internal static class MenuCaptureScenes
         ["profile"] = "profile",
         ["singleplayer"] = "singleplayer",
         ["server"] = "server",
+        ["world_list"] = "singleplayer",
+        ["language_list"] = "language",
+        ["mods_list"] = "mods",
         [Login] = JoinScene,
         [Register] = JoinScene,
     }.ToFrozenDictionary(StringComparer.Ordinal);
@@ -68,10 +71,32 @@ internal static class MenuCaptureScenes
             "profile" => () => new ProfileScene(flow, settings: ProfileFor(flow)),
             "singleplayer" => () => new SingleplayerWorldScene(flow),
             "server" => () => new ServerSelectScene(flow),
+            "world_list" => () => Worlds(flow),
+            "language_list" => () => Languages(flow),
+            "mods_list" => () => Mods(flow),
             Login => () => JoinWithAccount(flow),
             Register => () => Join(flow),
             _ => null,
         };
+    }
+
+    private static SingleplayerWorldScene Worlds(MenuFlow flow)
+    {
+        CaptureListSamples.Worlds(flow);
+        return new SingleplayerWorldScene(flow);
+    }
+
+    private static LanguageScene Languages(MenuFlow flow)
+    {
+        CaptureListSamples.Languages();
+        return new LanguageScene(flow);
+    }
+
+    // The scenario names its own mods folder (CARBON_MODS_DIR).
+    private static ModsScene Mods(MenuFlow flow)
+    {
+        CaptureListSamples.Packs(flow.Options.ModsDirectory ?? throw new InvalidOperationException("mods_list needs CARBON_MODS_DIR"));
+        return new ModsScene(flow);
     }
 
     // CARBON_CHARACTER_BODY picks the body the profile screen shows (ADR-042).

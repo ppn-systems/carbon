@@ -28,13 +28,14 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using ServerSelectScene browser = new(_flow);
         browser.Enter(_context);
         browser.EnterAddMode();
-        browser.TrySubmitForm(_context, "Friends", "friends.carbon.gg:57222").Should().BeTrue();
+        this.SubmitServerForm(browser, "Friends", "friends.carbon.gg:57222");
         string file = Path.Combine(_dir, "user_servers.ini");
         File.Delete(file);
         _ = Directory.CreateDirectory(file);
 
         browser.EnterAddMode();
-        browser.TrySubmitForm(_context, "Others", "others.carbon.gg:57223").Should().BeFalse();
+        this.SubmitServerForm(browser, "Others", "others.carbon.gg:57223");
+        browser.Mode.Should().Be(ServerSelectScene.BrowserMode.AddServer, "what was typed is kept");
         _flow.Servers.Servers.Should().HaveCount(2, "the new one is not in the file");
         browser.RemoveServer(_flow.Servers.Servers[^1]);
 
@@ -65,10 +66,35 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.read_failed"));
 
         scene.OpenCreateMode();
-        scene.SubmitCreateWorld();
+        this.PressEnter(scene);
 
         scene.IsCreateMode.Should().BeTrue("what was typed is kept");
         scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.save_failed"));
+    }
+
+    [Fact]
+    public void Worlds_ThatCannotBeReadAfterAnEdit_StayReported()
+    {
+        LocalWorldEntry world = new("w", "World", 1UL, default, default, "w", "w.db");
+        ILocalWorldStore worlds = Substitute.For<ILocalWorldStore>();
+        worlds.List().Returns(_ => [world], _ => [world], _ => throw new IOException("gone"));
+        worlds.Update(default!, default!, default, default).ReturnsForAnyArgs(world);
+        using MenuFlow flow = new(
+            _session,
+            new DesktopOptionsForWorlds(_dir).Value,
+            _context.Camera,
+            Substitute.For<IRememberedAccountStore>(),
+            _servers,
+            _probe,
+            worlds: worlds,
+            localWorld: _localWorld);
+        using SingleplayerWorldScene scene = new(flow);
+        scene.Enter(_context);
+        scene.OpenEditMode(world);
+
+        this.PressEnter(scene);
+
+        scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.read_failed"));
     }
 
     [Fact]

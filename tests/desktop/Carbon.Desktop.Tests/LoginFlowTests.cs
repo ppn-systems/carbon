@@ -19,7 +19,6 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Scenes;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Host;
@@ -210,11 +209,11 @@ public sealed class LoginFlowTests : IDisposable
     [Theory]
     [InlineData("play.example.com", "play.example.com", 57207)]
     [InlineData("10.0.0.5:6000", "10.0.0.5", 6000)]
-    public void ServerSelectTryParseAddress_AcceptsNameOrNameAndPort(string raw, string host, int port)
+    public void ServerAddressTryParse_AcceptsNameOrNameAndPort(string raw, string host, int port)
     {
-        ServerSelectScene.TryParseAddress(raw, out string parsedHost, out ushort parsedPort).Should().BeTrue();
-        parsedHost.Should().Be(host);
-        parsedPort.Should().Be((ushort)port);
+        ServerAddress.TryParse(raw, out ServerAddress address).Should().BeTrue();
+        address.Host.Should().Be(host);
+        address.Port.Should().Be((ushort)port);
     }
 
     [Fact]

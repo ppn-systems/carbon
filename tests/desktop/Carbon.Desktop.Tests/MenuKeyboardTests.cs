@@ -83,8 +83,34 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         this.Click(delete);
         scene.Update(_context, 0.016);
 
-        scene.IsConfirmingDelete.Should().BeFalse("the second click lands on Cancel");
+        scene.IsConfirmingDelete.Should().BeTrue("a click beside the two buttons of the question answers nothing");
         _servers.Servers.Should().Contain(own);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ServerBrowser_AfterTheDeleteQuestionEveryButtonWorksAgain(bool confirm)
+    {
+        GameServer own = _servers.AddUserServer("Mine", "10.0.0.9", 57207);
+        _flow.SelectedServer = own;
+        using ServerSelectScene scene = new(_flow);
+        scene.Enter(_context);
+        this.TabUntil(scene, () => scene.FocusIndex == _servers.Servers.Count + 5);
+        this.PressOn(scene, Key.Enter);
+        if (confirm)
+        {
+            this.PressOn(scene, Key.Left);
+        }
+
+        this.PressOn(scene, Key.Enter);
+        this.ClearInput();
+        scene.Update(_context, 0.016);
+
+        this.TabUntil(scene, () => scene.FocusIndex == _servers.Servers.Count + 2);
+        this.PressOn(scene, Key.Enter);
+
+        scene.Mode.Should().Be(ServerSelectScene.BrowserMode.DirectConnect);
     }
 
     [Fact]
@@ -145,7 +171,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         this.Click(delete);
         scene.Update(_context, 0.016);
 
-        scene.IsConfirmingDelete.Should().BeFalse("the second click lands on Cancel");
+        scene.IsConfirmingDelete.Should().BeTrue("a click beside the two buttons of the question answers nothing");
         _worlds.List().Should().ContainSingle();
     }
 

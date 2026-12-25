@@ -67,11 +67,8 @@ public sealed class SettingsModState
     /// <summary>Gets whether the user toggled or reordered any local pack since the last load or save.</summary>
     public bool IsDirty { get; private set; }
 
-    /// <summary>Gets or sets the vertical scroll offset for the Minecraft-style Available column.</summary>
-    public int AvailableScroll { get; set; }
-
-    /// <summary>Gets or sets the vertical scroll offset for the Minecraft-style Selected column.</summary>
-    public int SelectedScroll { get; set; }
+    /// <summary>Gets a number that moves whenever the packs, their order or their warnings change.</summary>
+    public int Version { get; private set; }
 
     /// <summary>Refreshes local packs from <paramref name="modsDirectory"/> and binds server mod metadata.</summary>
     public void Load(string? modsDirectory, IReadOnlyList<ServerModSummary>? serverMods, bool isConnected)
@@ -112,8 +109,6 @@ public sealed class SettingsModState
 
         this.RecomputeWarnings();
         this.IsDirty = false;
-        this.AvailableScroll = 0;
-        this.SelectedScroll = 0;
     }
 
     /// <summary>
@@ -182,8 +177,6 @@ public sealed class SettingsModState
 
         this.RecomputeWarnings();
         this.IsDirty = false;
-        this.AvailableScroll = 0;
-        this.SelectedScroll = 0;
     }
 
     /// <summary>Finds the index in <see cref="LocalMods"/> matching <paramref name="modId"/>, or <c>-1</c>.</summary>
@@ -236,6 +229,7 @@ public sealed class SettingsModState
         }
 
         (_localMods[index - 1], _localMods[index]) = (_localMods[index], _localMods[index - 1]);
+        this.Version++;
         this.IsDirty = true;
         return true;
     }
@@ -249,6 +243,7 @@ public sealed class SettingsModState
         }
 
         (_localMods[index], _localMods[index + 1]) = (_localMods[index + 1], _localMods[index]);
+        this.Version++;
         this.IsDirty = true;
         return true;
     }
@@ -334,6 +329,7 @@ public sealed class SettingsModState
 
     private void RecomputeWarnings()
     {
+        this.Version++;
         _enabledIds.Clear();
         _availableOrServerIds.Clear();
 
