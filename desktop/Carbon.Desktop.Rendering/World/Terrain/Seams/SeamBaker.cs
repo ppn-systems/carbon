@@ -18,7 +18,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Seams;
 /// </summary>
 internal sealed class SeamBaker(ChunkGroundSampler ground)
 {
-    private static readonly ColorPair s_shade = new(new ColorRgba(0, 0, 0, 60), new ColorRgba(0, 0, 0, 60));
+    private static readonly ColorRgba s_dark = new(0x12, 0x16, 0x28, 255);
+    private const float Shade = 0.24f;
 
     private readonly SeamEdges _edges = new();
 
@@ -82,7 +83,7 @@ internal sealed class SeamBaker(ChunkGroundSampler ground)
         // Grass stands above the ground south of it and shades a pixel of it.
         if (!edge.Upright && edge.Inland > 0 && (biome == seam.Weak || biome == seam.Strong) && SeamStrength.CastsShade(seam.Strong))
         {
-            EdgeStrip.Paint(builder, in cell, in edge, line, new Strip(StripKind.Band, 1, 1, 1, 0u, 0, false, s_shade, 0f));
+            EdgeStrip.Paint(builder, in cell, in edge, line, new Strip(StripKind.Band, 1, 1, 1, 0u, 0, false, seam.WeakColor.Under(s_dark, Shade), TerrainShader.Ground));
         }
     }
 
