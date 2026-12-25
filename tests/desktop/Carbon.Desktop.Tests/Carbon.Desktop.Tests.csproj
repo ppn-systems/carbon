@@ -31,6 +31,7 @@
     <ItemGroup>
         <!-- The world a test builds, shared by the Host and Desktop tests. -->
         <Compile Include="..\..\shared\TestWorld.cs" Link="shared/TestWorld.cs" />
+        <Compile Include="..\..\shared\TestPasswordCost.cs" Link="shared/TestPasswordCost.cs" />
     </ItemGroup>
 
     <ItemGroup>
