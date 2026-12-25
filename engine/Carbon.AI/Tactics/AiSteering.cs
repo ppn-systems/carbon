@@ -3,23 +3,17 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
-using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
 namespace Carbon.AI.Tactics;
 
 /// <summary>
-/// Deterministic, allocation-free steering helpers shared by the generic AI and creature tactics: surround / flank
-/// slots around a target, and wall-aware direction probing for kiting and fleeing. No trigonometry: rotations use
-/// fixed sine / cosine constants so results are bit-identical across runs.
+/// Deterministic, allocation-free surround and flank slots around a target, shared by the generic AI and creature
+/// tactics. No trigonometry, so results are bit-identical across runs.
 /// </summary>
 public static class AiSteering
 {
-    /// <summary>How far ahead a fleeing or wedged actor probes for a free way.</summary>
-    internal const float ProbeDistance = 28f;
-
-    private const float Cos45 = 0.70710678f;
     private const float StackedEpsilonSq = 1e-4f;
 
     /// <summary>
@@ -99,57 +93,6 @@ public static class AiSteering
         float slotLenSq = slotDir.LengthSquared();
         slotDir = slotLenSq > StackedEpsilonSq ? slotDir / MathF.Sqrt(slotLenSq) : u;
         return targetPos + (slotDir * ringRadius);
-    }
-
-    /// <summary>
-    /// Finds a direction close to <paramref name="preferred"/> whose path of <paramref name="probeDistance"/> is free of
-    /// static obstacles, testing the preferred direction, then 45 and 90 degree rotations (the <paramref name="sideSign"/>
-    /// side first). Used for kiting and fleeing so actors slide along walls instead of freezing against them.
-    /// </summary>
-    /// <param name="world">World simulation.</param>
-    /// <param name="pos">Actor position.</param>
-    /// <param name="preferred">Normalized preferred direction.</param>
-    /// <param name="probeDistance">Probe length in world units.</param>
-    /// <param name="sideSign">Which side to try first (positive = counter-clockwise).</param>
-    /// <param name="direction">The first free normalized direction.</param>
-    /// <returns><see langword="true"/> when a free direction exists.</returns>
-    public static bool TryFindOpenDirection(
-        WorldSimulation world,
-        Vector2 pos,
-        Vector2 preferred,
-        float probeDistance,
-        float sideSign,
-        out Vector2 direction)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-
-        direction = Vector2.Zero;
-        if (preferred == Vector2.Zero)
-        {
-            return false;
-        }
-
-        float s = sideSign >= 0f ? 1f : -1f;
-        Vector2 perp = new(-preferred.Y * s, preferred.X * s);
-        Vector2 diag = (preferred * Cos45) + (perp * Cos45);
-        Vector2 diagOther = (preferred * Cos45) - (perp * Cos45);
-
-        return Probe(world, pos, preferred, probeDistance, ref direction) ||
-            Probe(world, pos, diag, probeDistance, ref direction) ||
-            Probe(world, pos, diagOther, probeDistance, ref direction) ||
-            Probe(world, pos, perp, probeDistance, ref direction) ||
-            Probe(world, pos, -perp, probeDistance, ref direction);
-    }
-
-    private static bool Probe(WorldSimulation world, Vector2 pos, Vector2 dir, float distance, ref Vector2 result)
-    {
-        if (world.Raycast(new Ray2D(pos, dir, distance), out _))
-        {
-            return false;
-        }
-
-        result = dir;
-        return true;
     }
 
     private static Vector2 TieBreakDirection(int id) => (id & 3) switch

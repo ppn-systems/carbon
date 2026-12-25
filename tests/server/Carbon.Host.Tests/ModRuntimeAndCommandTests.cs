@@ -12,7 +12,6 @@ using Carbon.Application.Modding;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Contracts.Entities;
@@ -28,7 +27,6 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 using Carbon.Configuration.Modding.Scripting.Model;
-using Carbon.Configuration.Modding.Scripting.Ports;
 
 namespace Carbon.Host.Tests;
 
@@ -65,9 +63,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         GameConfigStore store = GameConfigStore.Load(baseConfigDir, serverOnlyDocuments: ["spawning", "loot"], modsDirectory: exampleModsDir);
         ServerGameConfig gameData = ServerGameConfig.Load(store.Catalog);
         CreatureContent creatures = ServerGameConfig.LoadCreatures(store.Catalog);
-        WorldTemplateCatalog worlds = store.Catalog.TryGet("worlds", out ConfigCatalogEntry? worldsEntry)
-            ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
-            : WorldTemplateCatalog.LoadEmbedded();
+        WorldTemplateCatalog worlds = WorldTemplateCatalogLoader.Load(store.Catalog);
 
         gameData.Economy.ItemRules.Items.TryGet(9101u, out Items.Definitions.ItemArchetype? blade).Should().BeTrue();
         blade!.Code.Should().Be("crimson_fang_blade");
@@ -146,6 +142,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             ModCatalog = store,
             ModScripts = scripts,
             ModScriptContext = bridge,
+            ModScriptRolls = new ModScriptRolls(TestGameplayEntropy.Create(77UL)),
         });
 
         CommandOutcome modsOutcome = await dispatcher.ExecuteAsync(player, "/mods").ConfigureAwait(true);
@@ -213,7 +210,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         };
         ScriptRuntime runtime = TestScripts.Load("test_mod", doc);
         RecordingScriptContext ctx = new();
-        WorldScriptObserver adapter = new(runtime, ctx, () => 10UL, 77UL);
+        WorldScriptObserver adapter = new(runtime, ctx, () => 10UL, new ModScriptRolls(TestGameplayEntropy.Create(77UL)));
 
         // Filtered out when level < 5
         adapter.OnWorldEvent(new Abstractions.World.WorldLifecycleEvent(
@@ -236,20 +233,6 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             PlayerName: "Bob",
             PlayerLevel: 5));
         ctx.Replies.Should().ContainSingle().Which.Should().Be((5UL, "Welcome Bob to skyhaven!"));
-    }
-
-    private sealed class RecordingScriptContext : IScriptContext
-    {
-        public System.Collections.Generic.List<(ulong ConnId, string Message)> Replies { get; } = [];
-        public void Announce(string worldId, string message) { }
-        public void Reply(ulong playerConnectionId, string message) => this.Replies.Add((playerConnectionId, message));
-        public void GrantItem(ulong playerConnectionId, string itemCode, int count) { }
-        public void GrantGold(ulong playerConnectionId, int amount) { }
-        public void GrantXp(ulong playerConnectionId, int amount) { }
-        public void ApplyEffect(ulong playerConnectionId, string effectKey, float durationSeconds, int level) { }
-        public void SummonMonster(string worldId, ulong nearConnectionId, string monsterId, int count) { }
-        public void SetWeather(string worldId, string weather) { }
-        public void SetNightEvent(string worldId, string eventName) { }
     }
 
     private static string FindRepoRoot()

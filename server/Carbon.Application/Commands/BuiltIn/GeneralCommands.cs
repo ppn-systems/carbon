@@ -80,7 +80,7 @@ public sealed class GeneralCommands
         for (int i = 0; i < all.Count; i++)
         {
             CommandDescriptor desc = all[i].Descriptor;
-            if (_authorization.CanExecute(caller, desc.PermissionNode))
+            if (desc.IsOpenTo(caller, _authorization))
             {
                 allowed.Add(desc);
             }
