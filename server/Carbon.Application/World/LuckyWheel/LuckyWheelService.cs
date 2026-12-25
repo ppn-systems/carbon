@@ -22,8 +22,6 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.LuckyWheel;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
-using Carbon.Items.LuckyWheel;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
@@ -142,16 +140,10 @@ internal sealed class LuckyWheelService
             return LuckyWheelSpinReceipt.Refused(OpStatus.Forbidden, LuckyWheelError.BagFrozen);
         }
 
-        LuckyWheelTable table = _tables.ItemRules.LuckyWheel;
-        LuckyWheelOddsTable? odds = _tables.Economy?.LuckyWheelOdds;
-        if (!table.IsConfigured || odds is null || !odds.IsConfigured || odds.WedgeCount != table.Wedges.Length)
+        LuckyWheelRefusal priced = LuckyWheelPayment.Quote(_tables.ItemRules, _tables.Economy?.LuckyWheelOdds, spinCount, out LuckyWheelQuote quote);
+        if (priced != LuckyWheelRefusal.None)
         {
-            return LuckyWheelSpinReceipt.Refused(OpStatus.NotFound, LuckyWheelError.NotConfigured);
-        }
-
-        if (!table.TryGetTicketCost(spinCount, out int ticketCost))
-        {
-            return LuckyWheelSpinReceipt.Refused(OpStatus.Invalid, LuckyWheelError.InvalidRequest);
+            return Refused(priced);
         }
 
         if (!_actorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npcMeta) ||
@@ -178,29 +170,6 @@ internal sealed class LuckyWheelService
         Span<ItemSlot> draftBuffer = stackalloc ItemSlot[bagLimit];
         InventoryDraft draft = InventoryDraft.Begin(state.Inventory, draftBuffer, bagLimit);
 
-        // Pre-roll capacity guarantee (ADR-026 + ADR-082 D4): every item wedge has Amount <= MaxStack, so each spin
-        // consumes at most one empty bag slot, and every possible roll fits with no reroll, bias or ground spill.
-        LuckyWheelSpinCheck check = table.CheckSpin(in draft, ticketCost, spinCount, state.IsCreative);
-        if (check == LuckyWheelSpinCheck.MissingTickets)
-        {
-            return LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.InsufficientTickets);
-        }
-
-        if (check == LuckyWheelSpinCheck.BagFull)
-        {
-            return LuckyWheelSpinReceipt.Refused(OpStatus.InventoryFull, LuckyWheelError.InventoryFull);
-        }
-
-        if (table.MaxGoldPerSpin > 0 && !state.Wallet.CanReceive(CurrencyKind.Gold, (long)table.MaxGoldPerSpin * spinCount))
-        {
-            return LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.WalletCapReached);
-        }
-
-        if (table.MaxDiamondsPerSpin > 0 && !state.Wallet.CanReceive(CurrencyKind.Diamond, (long)table.MaxDiamondsPerSpin * spinCount))
-        {
-            return LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.WalletCapReached);
-        }
-
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[state.Inventory.Capacity];
         state.Inventory.Slots.CopyTo(beforeSnap);
 
@@ -208,49 +177,26 @@ internal sealed class LuckyWheelService
             _entropy.KeyAt(_clock.CurrentTick),
             _clock.CurrentTick,
             state.Session.PlayerNetworkId,
-            ++_luckyWheelSpinNonce);
+            _luckyWheelSpinNonce + 1UL);
 
-        byte[] rolledWedges = new byte[spinCount];
-        long awardedGold = 0L;
-        long awardedDiamonds = 0L;
-
-        for (int s = 0; s < spinCount; s++)
+        LuckyWheelOutcome outcome = LuckyWheelPayment.Pay(in quote, in draft, state.Wallet, state.IsCreative, ref random);
+        if (outcome.Refusal != LuckyWheelRefusal.None)
         {
-            LuckyWheelWedge wedge = LuckyWheelRoller.Roll(table, odds, ref random);
-            rolledWedges[s] = wedge.Index;
-            switch (wedge.RewardKind)
-            {
-                case LuckyWheelRewardKind.Item:
-                    float maxDurability = _tables.ItemRules.Items.TryGet(wedge.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
-                    int maxStack = _tables.ItemRules.GetMaxStackSize(wedge.ItemId);
-                    ItemSlot prize = new(wedge.ItemId, wedge.Amount, Durability: maxDurability);
-                    _ = draft.Add(in prize, maxStack);
-                    break;
-
-                case LuckyWheelRewardKind.Gold:
-                    awardedGold += wedge.Amount;
-                    break;
-
-                case LuckyWheelRewardKind.Diamond:
-                    awardedDiamonds += wedge.Amount;
-                    break;
-
-                default:
-                    break;
-            }
+            return Refused(outcome.Refusal);
         }
 
+        _luckyWheelSpinNonce++;
         draft.CommitTo(state.Inventory);
         bool walletChanged = false;
-        if (awardedGold > 0L)
+        if (outcome.Gold > 0L)
         {
-            _ = state.Wallet.TryCredit(CurrencyKind.Gold, awardedGold, CurrencyReason.LuckyWheel, _clock.CurrentTick);
+            _ = state.Wallet.TryCredit(CurrencyKind.Gold, outcome.Gold, CurrencyReason.LuckyWheel, _clock.CurrentTick);
             walletChanged = true;
         }
 
-        if (awardedDiamonds > 0L)
+        if (outcome.Diamonds > 0L)
         {
-            _ = state.Wallet.TryCredit(CurrencyKind.Diamond, awardedDiamonds, CurrencyReason.LuckyWheel, _clock.CurrentTick);
+            _ = state.Wallet.TryCredit(CurrencyKind.Diamond, outcome.Diamonds, CurrencyReason.LuckyWheel, _clock.CurrentTick);
             walletChanged = true;
         }
 
@@ -268,8 +214,18 @@ internal sealed class LuckyWheelService
             _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
         }
 
-        return new LuckyWheelSpinReceipt(OpStatus.Ok, LuckyWheelError.None, spinCount, rolledWedges);
+        return new LuckyWheelSpinReceipt(OpStatus.Ok, LuckyWheelError.None, spinCount, outcome.Wedges);
     }
+
+    private static LuckyWheelSpinReceipt Refused(LuckyWheelRefusal refusal) => refusal switch
+    {
+        LuckyWheelRefusal.NotConfigured => LuckyWheelSpinReceipt.Refused(OpStatus.NotFound, LuckyWheelError.NotConfigured),
+        LuckyWheelRefusal.InvalidSpinCount => LuckyWheelSpinReceipt.Refused(OpStatus.Invalid, LuckyWheelError.InvalidRequest),
+        LuckyWheelRefusal.MissingTickets => LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.InsufficientTickets),
+        LuckyWheelRefusal.BagFull => LuckyWheelSpinReceipt.Refused(OpStatus.InventoryFull, LuckyWheelError.InventoryFull),
+        LuckyWheelRefusal.WalletCapReached => LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.WalletCapReached),
+        LuckyWheelRefusal.None or _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "A spin that is not refused has no refusal receipt."),
+    };
 
     private void ReleaseLuckyWheelSlot(ulong connectionId)
     {
