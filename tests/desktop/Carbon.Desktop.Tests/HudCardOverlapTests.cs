@@ -18,7 +18,6 @@ using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -118,7 +117,7 @@ public sealed class HudCardOverlapTests
     public void Toasts_StartUnderTheFootOfTheTopStack()
     {
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), new HudUiState());
         IWorldReadModel world = Substitute.For<IWorldReadModel>();
         hud.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f);
 

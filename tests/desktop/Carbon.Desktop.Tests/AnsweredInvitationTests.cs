@@ -43,7 +43,7 @@ public sealed class AnsweredInvitationTests : IDisposable
     {
         _session = _world.Inner;
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
         _duels = new DuelInteraction(_world, _hud, new DesktopOptions());
         _trade = new PlayerTradeInteraction(_world, _hud, new DesktopOptions());
         _session.RemoteEntities.Returns([]);

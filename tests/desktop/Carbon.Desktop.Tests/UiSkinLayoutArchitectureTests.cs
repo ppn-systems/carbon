@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
 using System.Numerics;
@@ -129,18 +130,12 @@ public sealed class UiSkinLayoutArchitectureTests
         string tempCfg = Path.Combine(Path.GetTempPath(), $"carbon-ui-settings-{Guid.NewGuid():N}.cfg");
         try
         {
-            UiSettings saved = new()
-            {
-                ShowMinimap = false,
-                ShowCombatNumbers = false,
-                CameraZoomPreset = 0,
-            };
-            saved.Save(tempCfg);
+            SettingsFiles.Write(tempCfg, s => (s.Display.ShowMinimap, s.Display.ShowCombatNumbers, s.Display.CameraZoomPreset) = (false, false, 0));
 
-            UiSettings loaded = UiSettings.LoadOrDefault(tempCfg);
-            loaded.ShowMinimap.Should().BeFalse();
-            loaded.ShowCombatNumbers.Should().BeFalse();
-            loaded.CameraZoomPreset.Should().Be(0);
+            UiSettings loaded = SettingsFiles.Load(tempCfg);
+            loaded.Display.ShowMinimap.Should().BeFalse();
+            loaded.Display.ShowCombatNumbers.Should().BeFalse();
+            loaded.Display.CameraZoomPreset.Should().Be(0);
         }
         finally
         {

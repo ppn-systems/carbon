@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -151,10 +152,10 @@ public sealed class GraphicsQualityTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            new UiSettings { GraphicsQuality = quality }.Save(path);
+            SettingsFiles.Write(path, s => s.Display.GraphicsQuality = quality);
 
             File.ReadAllText(path).Should().Contain($"graphics_quality = {written}");
-            UiSettings.LoadOrDefault(path).GraphicsQuality.Should().Be(quality);
+            SettingsFiles.Load(path).Display.GraphicsQuality.Should().Be(quality);
         }
         finally
         {
@@ -168,9 +169,9 @@ public sealed class GraphicsQualityTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            File.WriteAllText(path, "[display]\ngraphics_quality = ultra\n");
+            File.WriteAllText(path, "display.graphics_quality = ultra\n");
 
-            UiSettings.LoadOrDefault(path).GraphicsQuality.Should().BeNull("an unknown preset falls back to the GPU default");
+            SettingsFiles.Load(path).Display.GraphicsQuality.Should().BeNull("an unknown preset falls back to the GPU default");
         }
         finally
         {
