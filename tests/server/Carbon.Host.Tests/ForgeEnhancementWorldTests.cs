@@ -40,7 +40,7 @@ public sealed class ForgeEnhancementWorldTests
     {
         using WorldFixture f = await WorldFixture.CreateAsync().ConfigureAwait(true);
         AchievementProbe achievements = new();
-        f.World.Achievements = achievements.Ledger;
+        f.World.Shared.Achievements.Set(achievements.Ledger);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 200f, UpgradeLevel: 7));
         f.AddMaterials(bag, 99, 9, "mana_crystal", "iron_ingot", "stone_core");

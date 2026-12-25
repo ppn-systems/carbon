@@ -74,7 +74,7 @@ internal static class ShoreFoamRenderer
     }
 
     /// <summary>Draws the foam of one stretch of coast.</summary>
-    public static void Draw(GeometryBatch batch, in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize, bool still)
+    public static void Draw(GeometryBatch batch, in ChunkTerrainRenderer.ShoreSpot spot, float time, float tileSize, bool still)
     {
         Span<(RectangleF Area, ColorRgba Color)> rects = stackalloc (RectangleF, ColorRgba)[ShoreFoamSpots.RectsPerTile];
         int count = Rects(in spot, time, tileSize, still, rects);
@@ -89,7 +89,7 @@ internal static class ShoreFoamRenderer
     /// of every dash comes first: the wet band takes only what is left over.
     /// </summary>
     public static int Rects(
-        in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize, bool still,
+        in ChunkTerrainRenderer.ShoreSpot spot, float time, float tileSize, bool still,
         Span<(RectangleF Area, ColorRgba Color)> rects)
     {
         ShoreFoamSpot shore = spot.Shore;

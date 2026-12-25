@@ -5,11 +5,12 @@ using Carbon.Abstractions.Chat;
 namespace Carbon.Application.World.Hosting;
 
 /// <summary>
-/// Where one world's system notices go: the host hands the service in after the world is built, so the features that
-/// speak through it hold this instead of the world.
+/// Where system notices go: the host hands the service in after the worlds are built, so the features that speak through
+/// it hold this instead of a world.
 /// </summary>
-internal sealed class NoticeBoard
+/// <param name="service">The slot the service is set in.</param>
+internal sealed class NoticeBoard(Late<ISystemNoticeService> service)
 {
-    /// <summary>Gets or sets the service that delivers notices; <see langword="null"/> where no chat runs.</summary>
-    public ISystemNoticeService? Service { get; set; }
+    /// <summary>Gets the service that delivers notices; <see langword="null"/> where no chat runs.</summary>
+    public ISystemNoticeService? Service => service.OrNull;
 }

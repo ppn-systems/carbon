@@ -150,10 +150,8 @@ public sealed class OneHeroOneConnectionTests
     {
         public Server()
         {
-            this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()))
-            {
-                Presence = this,
-            };
+            this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()));
+            this.Directory.Shared.Presence.Set(this);
         }
 
         public WorldDirectory Directory { get; }

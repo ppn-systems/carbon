@@ -269,7 +269,7 @@ internal sealed class GuildWarFixture : IDisposable
     private async Task BootAsync()
     {
         await this.Directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
-        await this.Directory.AttachGuildWarAsync(this.Roster, this.Results).ConfigureAwait(true);
+        await this.Directory.OpenGuildWarsAsync(this.Roster, this.Results).ConfigureAwait(true);
     }
 
     internal sealed class FakeRoster : IGuildWarRoster

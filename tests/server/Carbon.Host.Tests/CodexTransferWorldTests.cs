@@ -8,6 +8,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Infrastructure.Persistence;
@@ -31,9 +32,9 @@ public sealed class CodexTransferWorldTests
         using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         GatedCodexStore codex = new();
-        CodexTransferCache cache = new();
-        AuthoritativeWorld left = await WorldAsync("overworld", database, stores, codex, cache).ConfigureAwait(true);
-        AuthoritativeWorld entered = await WorldAsync("cavern", database, stores, codex, cache).ConfigureAwait(true);
+        SharedWorldState shared = new();
+        AuthoritativeWorld left = await WorldAsync("overworld", database, stores, codex, shared).ConfigureAwait(true);
+        AuthoritativeWorld entered = await WorldAsync("cavern", database, stores, codex, shared).ConfigureAwait(true);
         CharacterRecord hero = await CharacterAsync(database).ConfigureAwait(true);
         left.TryEnterWorld(Hero, hero).Status.Should().Be(OpStatus.Ok);
         await left.WaitForCodexHydrationAsync().ConfigureAwait(true);
@@ -64,18 +65,18 @@ public sealed class CodexTransferWorldTests
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         GatedCodexStore codex = new();
         codex.Release();
-        CodexTransferCache cache = new();
-        AuthoritativeWorld world = await WorldAsync("overworld", database, stores, codex, cache).ConfigureAwait(true);
+        SharedWorldState shared = new();
+        AuthoritativeWorld world = await WorldAsync("overworld", database, stores, codex, shared).ConfigureAwait(true);
         CharacterRecord hero = await CharacterAsync(database).ConfigureAwait(true);
         world.TryEnterWorld(Hero, hero).Status.Should().Be(OpStatus.Ok);
         await world.WaitForCodexHydrationAsync().ConfigureAwait(true);
         _ = Player(world).Codex.RecordMonsterKill(1);
 
         world.LeaveWorld(Hero).Should().BeTrue();
-        cache.Count.Should().Be(1, "the store does not have it yet");
+        shared.CodexCache.Count.Should().Be(1, "the store does not have it yet");
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
-        cache.Count.Should().Be(0);
+        shared.CodexCache.Count.Should().Be(0);
         codex.Rows.Should().ContainKey(hero.Id);
     }
 
@@ -86,7 +87,7 @@ public sealed class CodexTransferWorldTests
     }
 
     private static async Task<AuthoritativeWorld> WorldAsync(
-        string id, TestDatabase database, PersistenceStores stores, ICodexStore codex, CodexTransferCache cache)
+        string id, TestDatabase database, PersistenceStores stores, ICodexStore codex, SharedWorldState shared)
     {
         AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
         {
@@ -97,7 +98,7 @@ public sealed class CodexTransferWorldTests
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
             CodexStore = codex,
-            SharedCodexCache = cache,
+            Shared = shared,
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         return world;

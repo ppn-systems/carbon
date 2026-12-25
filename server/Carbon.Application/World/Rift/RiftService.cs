@@ -987,12 +987,6 @@ internal sealed class RiftService
         }
     }
 
-    public ISystemMail? Mail
-    {
-        get => _rewards.Mail;
-        set => _rewards.Mail = value;
-    }
-
     public void SaveRiftProgress() => _ = this.SaveRiftProgressAsync(System.Threading.CancellationToken.None);
 
     // The day's count and the best tier are stored before the wallet and the bag they paid into (the flush and the move

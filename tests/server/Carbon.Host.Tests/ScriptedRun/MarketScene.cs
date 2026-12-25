@@ -68,7 +68,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         });
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
         _notices = new ScriptNotices(_services);
-        directory.Notices = _notices;
+        directory.Shared.Notices.Set(_notices);
         ScriptStage stage = new(clock, directory.StepFixedTick, () => directory.Worlds.Any(WorldProbe.HasWaitingWork), _services.Flush);
 
         await this.VisitTraderAsync(directory, stores, stage).ConfigureAwait(false);

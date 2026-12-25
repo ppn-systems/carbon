@@ -36,9 +36,9 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     private readonly SeamBaker _seams;
     private readonly CliffBaker _cliffs;
 
-    // Waterfall edges and ripple spots found while baking the current chunk.
+    // Waterfall edges and shore spots found while baking the current chunk.
     private readonly List<WaterfallEdge> _waterfalls = new();
-    private readonly List<RippleSpot> _ripples = new();
+    private readonly List<ShoreSpot> _shoreSpots = new();
 
     /// <summary>Gets or sets whether seams get patches and plants (not on the Low preset).</summary>
     public bool DrawsSeamDetail { get; set; } = true;
@@ -55,8 +55,8 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     /// <summary>Gets the waterfall edges found by the last <see cref="Bake"/>.</summary>
     public IReadOnlyList<WaterfallEdge> Waterfalls => _waterfalls;
 
-    /// <summary>Gets the ripple spots found by the last <see cref="Bake"/>.</summary>
-    public IReadOnlyList<RippleSpot> Ripples => _ripples;
+    /// <summary>Gets the shore spots found by the last <see cref="Bake"/>.</summary>
+    public IReadOnlyList<ShoreSpot> ShoreSpots => _shoreSpots;
 
     ref readonly MapTile CliffBaker.ISurroundings.TileAt(int lx, int ly) => ref this.BakeTile(lx, ly);
 
@@ -73,7 +73,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     public void Bake(ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtLibrary? art)
     {
         _waterfalls.Clear();
-        _ripples.Clear();
+        _shoreSpots.Clear();
         float tileSize = world.TileSize;
         chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out _, out _);
         _ground.Fill(chunk, world);
@@ -175,15 +175,13 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                     TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f),
                     WaterWading.IsWater(tile.Biome) ? TerrainShader.WaterGround : TerrainShader.Ground);
 
-                this.CollectWaterSpots(
-                    chunk, world, lx, ly, tileWorldX, tileWorldY, tileSize, WaterWading.IsWater(tile.Biome), tile.Biome == BiomeKind.DeepOcean);
+                this.CollectShoreSpots(chunk, world, lx, ly, tileWorldX, tileWorldY, tileSize);
             }
         }
     }
 
-    // Every uncovered shore segment gets lapping foam; about one open-water tile in ten gets a ripple.
-    private void CollectWaterSpots(
-        Chunk2D chunk, ChunkWorld2D world, int lx, int ly, float x, float y, float tileSize, bool water, bool deep)
+    // Every uncovered shore segment gets lapping foam.
+    private void CollectShoreSpots(Chunk2D chunk, ChunkWorld2D world, int lx, int ly, float x, float y, float tileSize)
     {
         int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
         int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
@@ -194,10 +192,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
         int seed = (wtx * 92837111) ^ (wty * 689287499);
         Vector2 centre = new(x + (tileSize * 0.5f), y + (tileSize * 0.5f));
-        if (!ShoreFoamSpots.Collect(_ripples, _shore.Edges, lx, ly, centre, seed, deep) && water && ((uint)seed % 100u) < 11u)
-        {
-            _ripples.Add(new RippleSpot(centre, seed, deep));
-        }
+        ShoreFoamSpots.Collect(_shoreSpots, _shore.Edges, lx, ly, centre, seed);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

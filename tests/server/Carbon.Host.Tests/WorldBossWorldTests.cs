@@ -224,7 +224,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
     {
         WorldBossFixture f = new(players: 2);
         AchievementProbe probe = new();
-        f.World.Achievements = probe.Ledger;
+        f.World.Shared.Achievements.Set(probe.Ledger);
         int boss = 0;
         while (QuestCatalog.Embedded[boss].Id != "first_boss")
         {

@@ -45,8 +45,8 @@ internal sealed class GuildWarRecord : ISystemNoticeService
     /// <summary>Attaches this record to the worlds; call again after a restart.</summary>
     public void Listen()
     {
-        _fixture.Directory.Notices = this;
-        _fixture.Field.Achievements = _achievements.Ledger;
+        _fixture.Directory.Shared.Notices.Set(this);
+        _fixture.Field.Shared.Achievements.Set(_achievements.Ledger);
     }
 
     public void Line(string text) => _ = _text.Append(text).Append('\n');
