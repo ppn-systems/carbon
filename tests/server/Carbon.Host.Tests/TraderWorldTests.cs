@@ -855,7 +855,7 @@ public sealed partial class TraderWorldTests
             new SqliteGameplaySecretStore(factory),
             chunks ?? new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             characters ?? new SqliteCharacterStore(factory),
-            traderStock ?? new SqliteTraderStockStore(factory),
+            traderStock ?? new SqlTraderStockStore(new SqliteDatabase(factory)),
             sink,
             time);
 

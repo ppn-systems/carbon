@@ -25,7 +25,7 @@ public sealed class PersistenceStoreFactoryTests
             using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={dbPath}");
             stores.Schema.Should().BeOfType<SqliteSchema>();
             stores.ChunkDeltas.Should().BeOfType<SqlChunkDeltaStore>();
-            stores.TraderStocks.Should().BeOfType<SqliteTraderStockStore>();
+            stores.TraderStocks.Should().BeOfType<SqlTraderStockStore>();
             stores.BuildPermissions.Should().BeOfType<SqliteBuildPermissionStore>();
             stores.GameplaySecrets.Should().BeOfType<SqliteGameplaySecretStore>();
 
@@ -60,7 +60,7 @@ public sealed class PersistenceStoreFactoryTests
 
         stores.Schema.Should().BeOfType<PostgresSchema>();
         stores.ChunkDeltas.Should().BeOfType<SqlChunkDeltaStore>();
-        stores.TraderStocks.Should().BeOfType<PostgresTraderStockStore>();
+        stores.TraderStocks.Should().BeOfType<SqlTraderStockStore>();
         stores.BuildPermissions.Should().BeOfType<PostgresBuildPermissionStore>();
         stores.GameplaySecrets.Should().BeOfType<PostgresGameplaySecretStore>();
     }
