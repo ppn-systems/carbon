@@ -16,12 +16,12 @@ namespace Carbon.Application.World.Pets;
 internal sealed class PetKeeper
 {
     private readonly PetSpawner _spawner;
-    private readonly IPlayerVehicles _vehicles;
+    private readonly PlayerVehicles _vehicles;
     private readonly ICharacterChanges _changes;
     private readonly TimeProvider _time;
     private readonly bool _isArenaWorld;
 
-    public PetKeeper(PetSpawner spawner, IPlayerVehicles vehicles, ICharacterChanges changes, TimeProvider time, bool isArenaWorld)
+    public PetKeeper(PetSpawner spawner, PlayerVehicles vehicles, ICharacterChanges changes, TimeProvider time, bool isArenaWorld)
     {
         _spawner = spawner;
         _vehicles = vehicles;

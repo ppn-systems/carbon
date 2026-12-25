@@ -537,9 +537,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
     private static async Task<string> DescribeSignInRejectionAsync(RequestRejectedException rejection)
     {
         await Console.Error.WriteLineAsync($"[Auth] Request rejected: {rejection.Reason}").ConfigureAwait(false);
-        return RequestRejections.IsTooFast(rejection)
-            ? GameText.Get(RequestRejections.TooFastKey)
-            : GameText.Format("auth.error_status", new TextArg("status", rejection.Reason.ToString()));
+        return RefusalWording.RefusedRequest(RequestRejections.IsTooFast(rejection), rejection.Reason.ToString());
     }
 
     public TcpSession RequireAuthenticatedTcpSession()

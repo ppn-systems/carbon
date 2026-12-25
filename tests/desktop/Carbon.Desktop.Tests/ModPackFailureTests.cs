@@ -25,6 +25,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -132,13 +133,15 @@ public sealed class ModPackFailureTests : IDisposable
         window.Input.Returns(input);
         using ISceneDirector director = Substitute.For<ISceneDirector>();
         SceneContext context = new(window, new Camera2D(1280f, 720f), director);
-        using MenuFlow flow = new(
-            session,
-            new DesktopOptions { ModsDirectory = _mods },
-            new Camera2D(1280f, 720f),
-            Substitute.For<IRememberedAccountStore>(),
-            ServerDirectory.FromIni(null, "127.0.0.1", 7777),
-            Substitute.For<IServerProbe>());
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = session,
+            Options = new DesktopOptions { ModsDirectory = _mods },
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            Probe = Substitute.For<IServerProbe>(),
+        }.Build();
         bool left = false;
         using ModsScene scene = new(flow, () =>
         {

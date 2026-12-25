@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
@@ -77,8 +78,8 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     private readonly uint _targetLayer;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IBagLocks _bags;
-    private readonly IPlayerDeeds _deeds;
+    private readonly BagLocks _bags;
+    private readonly PlayerDeeds _deeds;
 
     public TreasureService(
         Lock gate,
@@ -105,8 +106,8 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         uint targetLayer,
         IWorldClock clock,
         ICharacterChanges characters,
-        IBagLocks bags,
-        IPlayerDeeds deeds)
+        BagLocks bags,
+        PlayerDeeds deeds)
     {
         _gate = gate;
         _players = players;
