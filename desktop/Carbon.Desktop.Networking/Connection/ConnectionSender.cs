@@ -23,7 +23,7 @@ internal sealed class ConnectionSender(TransportLinks links, ConnectionState sta
 {
     private readonly TransportLinks _links = links ?? throw new ArgumentNullException(nameof(links));
     private readonly ConnectionState _state = state ?? throw new ArgumentNullException(nameof(state));
-    private readonly Action _datagramDropped = () => state.DatagramFaulted();
+    private readonly Action _datagramDropped = () => state.Datagrams.Faulted();
 
     /// <inheritdoc/>
     public async ValueTask SendGameplayAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(

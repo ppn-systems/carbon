@@ -65,6 +65,29 @@ public sealed class ConnectionSenderTests
     }
 
     [Fact]
+    public async Task Fault_OfAnOldLink_ChangesNothing()
+    {
+        ManualClock clock = new();
+        TransportLinks links = new(null, (_, _) => { }, (_, _) => { }, clock);
+        await using ConfiguredAsyncDisposable scope = links.ConfigureAwait(true);
+        ConnectionState state = new(clock);
+        state.Connecting();
+        state.Linked();
+        state.SignedIn();
+        state.EnteredWorld();
+        ConnectionSender sender = new(links, state, CancellationToken.None);
+        using TcpSession old = new(new TransportOptions(), new SessionState());
+        using DatagramSession oldDatagrams = new(old);
+        bool dropped = false;
+
+        await sender.DropTcpAsync(old).ConfigureAwait(true);
+        await links.Udp.DropAsync(oldDatagrams, () => dropped = true, CancellationToken.None).ConfigureAwait(true);
+
+        state.Phase.Should().Be(ConnectionPhase.InWorld);
+        dropped.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task OpenAsync_AfterShutDown_ConnectsNothing()
     {
         ServerConnection connection = Connection();

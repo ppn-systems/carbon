@@ -8,7 +8,7 @@ using Nalix.SDK.Transport;
 
 namespace Carbon.Desktop.Networking.Connection;
 
-/// <summary>The world's half of a reconnect.</summary>
+/// <summary>The world's half of a reconnect. The reconnect calls both, the second on the pool.</summary>
 /// <param name="IsPossible">Whether there is still a character to bring back.</param>
 /// <param name="RejoinAsync">
 /// Brings the hero back over a signed-in link; <see langword="false"/> when the server did not let it in.

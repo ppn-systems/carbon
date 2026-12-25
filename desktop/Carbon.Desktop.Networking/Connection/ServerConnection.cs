@@ -218,7 +218,7 @@ internal sealed class ServerConnection : IAsyncDisposable
     internal async Task CutDatagramForTestingAsync()
     {
         await _links.Udp.CloseAsync().ConfigureAwait(false);
-        _ = this.State.DatagramCut(TimeSpan.FromSeconds(1.5));
+        _ = this.State.Datagrams.Cut(TimeSpan.FromSeconds(1.5));
     }
 
     /// <summary>Cuts both links and keeps the world, so that tests see the whole way back.</summary>

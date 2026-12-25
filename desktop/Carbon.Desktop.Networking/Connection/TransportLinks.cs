@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Networking.Connection;
 
 /// <summary>
 /// The two links and the connect gate: a connect, a reconnect, a sign-out and every teardown of the TCP link hold it, so
-/// they run one at a time.
+/// they run one at a time. Any thread calls it.
 /// </summary>
 /// <param name="serverPublicKeyHex">Pinned server key, or <see langword="null"/> to trust on first use.</param>
 /// <param name="subscribeTcp">Adds the packet handlers to a fresh TCP session.</param>

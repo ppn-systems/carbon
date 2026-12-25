@@ -22,7 +22,7 @@ public sealed class ConnectionStateTests
     [InlineData("Linked", "Connecting>Linked Reconnecting>Reconnecting")]
     [InlineData("ConnectFailed", "Connecting>Offline")]
     [InlineData("SignedIn", "Linked>SignedIn")]
-    [InlineData("EnteredWorld", "SignedIn>InWorld")]
+    [InlineData("EnteredWorld", "SignedIn>InWorld InWorld>InWorld")]
     [InlineData("Rejoined", "Reconnecting>InWorld")]
     [InlineData("LinkLost", "InWorld>Lost Linked>Offline SignedIn>Offline")]
     [InlineData("GiveUp", "Reconnecting>GivenUp")]
@@ -177,8 +177,8 @@ public sealed class ConnectionStateTests
             state.Due(true, false, true).Should().Be(ConnectionDue.BindDatagram);
             this.Pass(5);
             state.Due(true, false, true).Should().Be(ConnectionDue.None, "one bind at a time");
-            state.DatagramBindEnded(bound: false).Should().BeTrue();
-            state.Datagram.Should().Be(DatagramPhase.Waiting);
+            state.Datagrams.BindEnded(bound: false).Should().BeTrue();
+            state.Datagrams.Phase.Should().Be(DatagramPhase.Waiting);
         }
     }
 
@@ -187,14 +187,14 @@ public sealed class ConnectionStateTests
     {
         ConnectionState state = this.Reach(ConnectionPhase.InWorld);
         state.Due(true, true, true);
-        state.Datagram.Should().Be(DatagramPhase.Bound);
+        state.Datagrams.Phase.Should().Be(DatagramPhase.Bound);
 
         state.Due(true, false, true).Should().Be(ConnectionDue.BindDatagram);
-        state.DatagramFaulted().Should().BeFalse("the bind that runs replaces the link that failed");
-        state.DatagramBindEnded(bound: true);
+        state.Datagrams.Faulted().Should().BeFalse("the bind that runs replaces the link that failed");
+        state.Datagrams.BindEnded(bound: true);
         state.Due(true, true, true);
 
-        state.DatagramFaulted().Should().BeTrue();
+        state.Datagrams.Faulted().Should().BeTrue();
         state.Due(true, false, true).Should().Be(ConnectionDue.None);
         this.Pass(1.5);
         state.Due(true, false, true).Should().Be(ConnectionDue.BindDatagram);
@@ -206,7 +206,7 @@ public sealed class ConnectionStateTests
         ConnectionState state = this.Reach(ConnectionPhase.InWorld);
         state.Due(true, true, true);
 
-        state.DatagramCut(TimeSpan.FromSeconds(2));
+        state.Datagrams.Cut(TimeSpan.FromSeconds(2));
 
         state.Due(true, false, true).Should().Be(ConnectionDue.None);
         this.Pass(2);

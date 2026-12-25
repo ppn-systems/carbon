@@ -36,7 +36,7 @@ internal sealed class DatagramBinder(TransportLinks links, ConnectionState state
                 return;
             }
 
-            _ = _state.DatagramBindEnded(bound: false);
+            _ = _state.Datagrams.BindEnded(bound: false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -53,7 +53,7 @@ internal sealed class DatagramBinder(TransportLinks links, ConnectionState state
         }
         finally
         {
-            _ = _state.DatagramBindEnded(bound);
+            _ = _state.Datagrams.BindEnded(bound);
         }
     }
 }

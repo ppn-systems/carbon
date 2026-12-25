@@ -129,5 +129,11 @@ internal sealed class RememberedSignIn
     }
 
     /// <summary>Replaces the token a reconnect signs in with.</summary>
-    public void ReplaceToken(Bytes32 token) => this.KeepToken(this.Host, this.Port, token);
+    public void ReplaceToken(Bytes32 token)
+    {
+        lock (_lock)
+        {
+            this.KeepToken(this.Host, this.Port, token);
+        }
+    }
 }

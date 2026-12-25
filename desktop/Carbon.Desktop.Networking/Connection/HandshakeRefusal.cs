@@ -13,7 +13,8 @@ namespace Carbon.Desktop.Networking.Connection;
 
 /// <summary>
 /// Connects a session and ends the attempt at once when the server refuses it. The SDK's handshake waits only for its
-/// challenge, so a refusal directive would otherwise leave the player waiting until the handshake times out.
+/// challenge, so a refusal directive would otherwise leave the player waiting until the handshake times out. The connect
+/// runs on the caller's thread and the pool; the refusal arrives on the network thread.
 /// </summary>
 internal static class HandshakeRefusal
 {
