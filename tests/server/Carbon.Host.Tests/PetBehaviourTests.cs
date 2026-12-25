@@ -137,8 +137,8 @@ public sealed class PetBehaviourTests
     {
         PetWorldFixture f = new();
         PetRecord pet = f.GivePet();
-        pet.Fullness = 0f;
-        pet.Health = 0.5f;
+        WorldProbe.SetPet(pet, fullness: 0f);
+        WorldProbe.SetPet(pet, health: 0.5f);
 
         f.Step(3 * TickRate);
 

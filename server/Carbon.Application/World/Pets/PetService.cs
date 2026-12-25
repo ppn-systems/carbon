@@ -48,13 +48,6 @@ namespace Carbon.Application.World.Pets;
 /// </summary>
 internal sealed class PetService
 {
-    private const float PetBiteReachPx = 40f;
-    private const float PetTeleportPx = 320f;
-    private const float PetMaxSpeed = 260f;
-    private const float PetFetchTiles = 4f;
-    private const float PetWarnTiles = 10f;
-    private const int PetProspectTiles = 10;
-
     private readonly Dictionary<ulong, PlayerState> _petOwners = new();
     private readonly Entity[] _petScratch = new Entity[32];
     private readonly Entity[] _petBiteTarget = new Entity[1];
@@ -214,13 +207,13 @@ internal sealed class PetService
         }
 
         ItemSlot food = state.Inventory.GetSlot(bagSlot);
-        if (food.IsEmpty || pet.Fullness > 99f || _petRules is not { } rules || !rules.Eats(food.ItemId) ||
+        if (food.IsEmpty || !pet.IsHungry || _petRules is not { } rules || !rules.Eats(food.ItemId) ||
             !state.Inventory.TryConsumeOne(bagSlot, out ItemSlot left))
         {
             return PetResult.NotFood;
         }
 
-        pet.Fullness = MathF.Min(100f, pet.Fullness + rules.Settings.FoodFullness);
+        pet.Eat(rules);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, bagSlot, left));
         _changes.MarkDirty(state, inventoryChanged: true);
         return PetResult.Fed;
@@ -383,26 +376,26 @@ internal sealed class PetService
         if (!owner.Companion.IsBiting && _simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity monster))
         {
             owner.Companion.OwnerTarget = monster;
-            owner.Companion.OwnerTargetUntil = _clock.CurrentTick + (_tickRate * 6UL);
+            owner.Companion.OwnerTargetUntil = _clock.CurrentTick + (_tickRate * PetHabits.TargetMemorySeconds);
         }
     }
 
     public void NotePetOwnerAttackerLocked(PlayerState owner, Entity attacker)
     {
         owner.Companion.Attacker = attacker;
-        owner.Companion.AttackerUntil = _clock.CurrentTick + (_tickRate * 6UL);
+        owner.Companion.AttackerUntil = _clock.CurrentTick + (_tickRate * PetHabits.TargetMemorySeconds);
     }
 
     // A kill credited to the owner, by either of them, teaches the following pet; the owner's share is untouched.
     public void GrowPetLocked(PlayerState owner, int monsterLevel)
     {
         PetCompanion companion = owner.Companion;
-        if (_petRules is not { } rules || owner.Pets.Active is not { Fullness: > 0f } pet || companion.Presence != PetPresence.Following)
+        if (_petRules is not { } rules || owner.Pets.Active is not { IsStarving: false } pet || companion.Presence != PetPresence.Following)
         {
             return;
         }
 
-        if (rules.Grow(pet, (uint)Math.Max(0, rules.Settings.KillExperience + monsterLevel)) > 0)
+        if (pet.Grow((uint)Math.Max(0, rules.Settings.KillExperience + monsterLevel), rules) > 0)
         {
             companion.Result = PetResult.LevelUp;
         }
@@ -411,9 +404,15 @@ internal sealed class PetService
         _changes.MarkDirty(owner, inventoryChanged: false);
     }
 
-    public bool IsPetHiddenLocked(PlayerState state) =>
-        state.IsDead || state.Bout is not null || _isArenaWorld || state.SwimState != SwimState.Walking || _vehicles.IsAboard(state) ||
-        _vehicles.IsRiding(state);
+    public bool IsPetHiddenLocked(PlayerState state) => this.OwnerOfLocked(state).HidesPet;
+
+    private PetOwner OwnerOfLocked(PlayerState state) => new(
+        state.IsDead,
+        state.Bout is not null,
+        _isArenaWorld,
+        state.SwimState != SwimState.Walking,
+        _vehicles.IsAboard(state),
+        _vehicles.IsRiding(state));
 
     public void StepPetsLocked(float dt)
     {
@@ -440,18 +439,14 @@ internal sealed class PetService
         PetPresence presence = PetPresence.None;
         if (pet is not null)
         {
-            if (pet.KnockedOutUntilMs > 0L && _time.GetUtcNow().ToUnixTimeMilliseconds() >= pet.KnockedOutUntilMs)
+            if (pet.IsKnockedOut && pet.TryRecover(_time.GetUtcNow().ToUnixTimeMilliseconds()))
             {
-                pet.KnockedOutUntilMs = 0L;
-                pet.Health = 1f;
                 companion.Result = PetResult.Recovered;
                 companion.IsDirty = true;
                 _changes.MarkDirty(state, inventoryChanged: false);
             }
 
-            presence = pet.KnockedOutUntilMs > 0L ? PetPresence.KnockedOut
-                : this.IsPetHiddenLocked(state) ? PetPresence.Hidden
-                : PetPresence.Following;
+            presence = pet.PresenceWith(this.OwnerOfLocked(state));
         }
 
         if (presence != companion.Presence)
@@ -485,7 +480,7 @@ internal sealed class PetService
     private void SpawnPetLocked(PlayerState state, PetRules rules, PetRecord pet)
     {
         PetCompanion companion = state.Companion;
-        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position + new Vector2(-26f, 14f);
+        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position + PetHabits.Heel;
         ulong networkId = _ids.Next();
         _petOwners[networkId] = state;
         Entity entity = _simulation.SpawnNetworkEntity(networkId, position, _entityRadius);
@@ -547,24 +542,24 @@ internal sealed class PetService
         Vector2 petPos = _simulation.Entities.GetTransform(self).Position;
 
         this.StarvePetLocked(state, rules, pet, dt);
-        Entity target = pet.Fullness > 0f ? this.PickPetTargetLocked(companion, rules, ownerPos) : Entity.Null;
+        Entity target = !pet.IsStarving ? this.PickPetTargetLocked(companion, rules, ownerPos) : Entity.Null;
         if (target != companion.Engaged)
         {
             companion.Engaged = target;
             companion.NextHurtTick = _clock.CurrentTick + (ulong)(rules.Settings.BiteSeconds * _tickRate);
         }
 
-        Vector2 goal = target.IsValid ? _simulation.Entities.GetTransform(target).Position : ownerPos + new Vector2(-26f, 14f);
+        Vector2 goal = target.IsValid ? _simulation.Entities.GetTransform(target).Position : ownerPos + PetHabits.Heel;
         Vector2 to = goal - petPos;
         float distance = to.Length();
         Vector2 velocity = Vector2.Zero;
-        if (Vector2.DistanceSquared(ownerPos, petPos) > PetTeleportPx * PetTeleportPx)
+        if (Vector2.DistanceSquared(ownerPos, petPos) > PetHabits.TeleportPixels * PetHabits.TeleportPixels)
         {
             _simulation.EnqueueCommand(SimulationCommand.Teleport(self, ownerPos));
         }
-        else if (distance > (target.IsValid ? PetBiteReachPx - 10f : 10f))
+        else if (distance > (target.IsValid ? PetHabits.BiteReachPixels - PetHabits.BiteClosingPixels : PetHabits.HeelSlackPixels))
         {
-            velocity = to / distance * MathF.Min(PetMaxSpeed, distance * 5f);
+            velocity = to / distance * MathF.Min(PetHabits.MaxSpeed, distance * PetHabits.SpeedPerPixel);
         }
 
         ref Velocity2D current = ref _simulation.Entities.GetVelocity(self);
@@ -574,13 +569,13 @@ internal sealed class PetService
             _simulation.MarkDirty(self, EntityDirtyMask.Velocity);
         }
 
-        if (target.IsValid && distance <= PetBiteReachPx)
+        if (target.IsValid && distance <= PetHabits.BiteReachPixels)
         {
             this.FightPetLocked(state, rules, pet, target, ownerPos);
         }
-        else if (!target.IsValid && pet.Health < 1f && (_clock.CurrentTick % _tickRate) == 0UL)
+        else if (!target.IsValid && (_clock.CurrentTick % _tickRate) == 0UL && pet.TryHealOneSecond())
         {
-            this.SetPetHealthLocked(state, rules, pet, MathF.Min(1f, pet.Health + (1f / 60f)));
+            this.ShowPetHealthLocked(state, rules, pet);
         }
 
         if (companion.Spawned is null)
@@ -598,14 +593,7 @@ internal sealed class PetService
 
     private void StarvePetLocked(PlayerState state, PetRules rules, PetRecord pet, float dt)
     {
-        if (pet.Fullness <= 0f)
-        {
-            return;
-        }
-
-        int before = (int)MathF.Ceiling(pet.Fullness / 10f);
-        pet.Fullness = MathF.Max(0f, pet.Fullness - (dt * 100f / (rules.Settings.HungerMinutes * 60f)));
-        if ((int)MathF.Ceiling(pet.Fullness / 10f) != before)
+        if (pet.Starve(dt, rules))
         {
             state.Companion.IsDirty = true;
             _changes.MarkDirty(state, inventoryChanged: false);
@@ -619,11 +607,10 @@ internal sealed class PetService
             _simulation.Entities.TryGetComponent(target, out MonsterComponent monster))
         {
             companion.NextHurtTick = _clock.CurrentTick + (ulong)(rules.Settings.BiteSeconds * _tickRate);
-            float taken = monster.Damage * rules.Settings.DamageTakenFraction / rules.MaxHealth(pet.Level);
-            this.SetPetHealthLocked(state, rules, pet, MathF.Max(0f, pet.Health - taken));
-            if (pet.Health <= 0f)
+            pet.TakeHit(monster.Damage, rules);
+            this.ShowPetHealthLocked(state, rules, pet);
+            if (pet.TryKnockOut(_time.GetUtcNow().ToUnixTimeMilliseconds(), rules))
             {
-                pet.KnockedOutUntilMs = _time.GetUtcNow().ToUnixTimeMilliseconds() + (long)(rules.Settings.KnockedOutSeconds * 1000f);
                 companion.Result = PetResult.KnockedOut;
                 companion.Presence = PetPresence.KnockedOut;
                 this.DespawnPetLocked(companion);
@@ -656,11 +643,10 @@ internal sealed class PetService
         }
     }
 
-    private void SetPetHealthLocked(PlayerState state, PetRules rules, PetRecord pet, float fraction)
+    private void ShowPetHealthLocked(PlayerState state, PetRules rules, PetRecord pet)
     {
-        pet.Health = fraction;
         float max = rules.MaxHealth(pet.Level);
-        _simulation.Entities.SetHealth(state.Companion.Entity, new HealthComponent(max * fraction, max));
+        _simulation.Entities.SetHealth(state.Companion.Entity, new HealthComponent(max * pet.Health, max));
         _simulation.MarkDirty(state.Companion.Entity, EntityDirtyMask.Health);
         state.Companion.IsDirty = true;
         _changes.MarkDirty(state, inventoryChanged: false);
@@ -691,24 +677,24 @@ internal sealed class PetService
         switch (trait)
         {
             case PetTrait.Fetch when second && state.Bout is null:
-                _groundLoot.CollectOwnedWithin(state.Session.CharacterId, ownerPos, PetFetchTiles * _tileSize, _petFetchScratch);
+                _groundLoot.CollectOwnedWithin(state.Session.CharacterId, ownerPos, PetHabits.FetchTiles * _tileSize, _petFetchScratch);
                 for (int i = 0; i < _petFetchScratch.Count; i++)
                 {
-                    float reach = (PetFetchTiles * _tileSize) + _entityRadius;
+                    float reach = (PetHabits.FetchTiles * _tileSize) + _entityRadius;
                     _ = _lootPickup.TryPickup(state, _petFetchScratch[i], reach * reach);
                 }
 
                 break;
             case PetTrait.Warn when second:
-                this.SetPetHintLocked(companion, this.FindNearestMonsterLocked(ownerPos, PetWarnTiles * _tileSize));
+                this.SetPetHintLocked(companion, this.FindNearestMonsterLocked(ownerPos, PetHabits.WarnTiles * _tileSize));
                 break;
-            case PetTrait.Prospect when (_clock.CurrentTick % (_tickRate * 3UL)) == 0UL:
+            case PetTrait.Prospect when (_clock.CurrentTick % (_tickRate * PetHabits.ProspectSeconds)) == 0UL:
                 this.SetPetHintLocked(companion, this.FindNearestOreLocked(ownerPos));
                 break;
             case PetTrait.Distract when companion.Engaged.IsValid && _clock.CurrentTick >= companion.NextDistractTick && this.IsLivingMonster(companion.Engaged) &&
                 !_boss.IsEventBoss(companion.Engaged):
-                companion.NextDistractTick = _clock.CurrentTick + (_tickRate * 15UL);
-                companion.DistractedUntil = _clock.CurrentTick + (_tickRate * 2UL);
+                companion.NextDistractTick = _clock.CurrentTick + (_tickRate * PetHabits.DistractionCooldownSeconds);
+                companion.DistractedUntil = _clock.CurrentTick + (_tickRate * PetHabits.DistractionSeconds);
                 companion.Distracted = companion.Engaged;
                 _simulation.Entities.GetAttachmentStore<ThreatTable>()
                     .GetOrAdd(companion.Engaged, static () => new ThreatTable())
@@ -764,9 +750,9 @@ internal sealed class PetService
         int centerY = (int)MathF.Floor(from.Y / _tileSize);
         Vector2? best = null;
         int bestSq = int.MaxValue;
-        for (int dy = -PetProspectTiles; dy <= PetProspectTiles; dy++)
+        for (int dy = -PetHabits.ProspectTiles; dy <= PetHabits.ProspectTiles; dy++)
         {
-            for (int dx = -PetProspectTiles; dx <= PetProspectTiles; dx++)
+            for (int dx = -PetHabits.ProspectTiles; dx <= PetHabits.ProspectTiles; dx++)
             {
                 int distanceSq = (dx * dx) + (dy * dy);
                 if (distanceSq < bestSq && _chunkWorld.TryPeekPropAt(centerX + dx, centerY + dy, out MapProp prop) && IsOre(prop.Type))

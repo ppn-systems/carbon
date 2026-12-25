@@ -63,25 +63,6 @@ public sealed class PetRules
         return Math.Max(0f, ownerStrike) * fraction;
     }
 
-    /// <summary>Gives a pet experience and returns how many levels it gained.</summary>
-    public int Grow(PetRecord pet, uint experience)
-    {
-        ArgumentNullException.ThrowIfNull(pet);
-        int gained = 0;
-        ulong total = (ulong)pet.Experience + experience;
-        uint need = this.ExperienceToNext(pet.Level);
-        while (need > 0U && total >= need)
-        {
-            total -= need;
-            pet.Level++;
-            gained++;
-            need = this.ExperienceToNext(pet.Level);
-        }
-
-        pet.Experience = need > 0U ? (uint)total : 0U;
-        return gained;
-    }
-
     /// <summary>Parses, validates and compiles a <c>pets.json</c> document.</summary>
     /// <exception cref="InvalidDataException">Thrown when the document is malformed or inconsistent.</exception>
     public static PetRules LoadFromJson(string json, MonsterCatalog monsters)

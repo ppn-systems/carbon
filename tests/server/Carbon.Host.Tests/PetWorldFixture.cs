@@ -132,7 +132,7 @@ internal sealed class PetWorldFixture
         this.Hero.Pets.TryAdd(species).Should().BeTrue();
         this.Hero.Pets.TryChoose(this.Hero.Pets.Count - 1).Should().BeTrue();
         PetRecord pet = this.Hero.Pets.Active!;
-        pet.Level = level;
+        WorldProbe.SetPet(pet, level: level);
         this.Step(1);
         return pet;
     }

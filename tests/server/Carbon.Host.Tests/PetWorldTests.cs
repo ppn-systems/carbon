@@ -205,7 +205,7 @@ public sealed class PetWorldTests
     {
         PetWorldFixture f = new();
         PetRecord pet = f.GivePet();
-        pet.Fullness = 0f;
+        WorldProbe.SetPet(pet, fullness: 0f);
         Entity target = f.SpawnMonster("rock_golem", health: 1f, maxHealth: 1000f);
         f.Hero.Companion.OwnerTarget = target;
         f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
@@ -451,7 +451,7 @@ public sealed class PetWorldTests
     {
         PetWorldFixture f = new();
         PetRecord pet = f.GivePet();
-        pet.Health = 0.01f;
+        WorldProbe.SetPet(pet, health: 0.01f);
         Entity target = f.SpawnMonster("rock_golem", health: 1f, maxHealth: 100_000f);
         f.Hero.Companion.OwnerTarget = target;
         f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;

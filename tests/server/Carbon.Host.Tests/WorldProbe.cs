@@ -23,6 +23,7 @@ using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Pets;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Simulation.ECS;
@@ -65,6 +66,25 @@ internal static class WorldProbe
 
     public static bool HasStatus(AuthoritativeWorld world, Entity entity, string key) =>
         Field<StatusEffectService>(world, "_statusEffects").HasActiveKey(entity, key);
+
+    /// <summary>Puts a pet into a state that only play would reach otherwise.</summary>
+    public static void SetPet(
+        PetRecord pet, byte? level = null, uint? experience = null, float? fullness = null, float? health = null, long? knockedOutUntilMs = null)
+    {
+        Set(nameof(PetRecord.Level), level);
+        Set(nameof(PetRecord.Experience), experience);
+        Set(nameof(PetRecord.Fullness), fullness);
+        Set(nameof(PetRecord.Health), health);
+        Set(nameof(PetRecord.KnockedOutUntilMs), knockedOutUntilMs);
+
+        void Set(string property, object? value)
+        {
+            if (value is not null)
+            {
+                typeof(PetRecord).GetProperty(property)!.SetValue(pet, value);
+            }
+        }
+    }
 
     public static void OnPlayerDeed(AuthoritativeWorld world, PlayerState state, PlayerDeed deed, uint subject, int count) =>
         PlayerDeeds(world)(state, deed, subject, count);
