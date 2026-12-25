@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
@@ -69,6 +70,13 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
             }
 
             ref Fallen fallen = ref _fallen[slot];
+
+            // The blows are drained before the dying are copied: a kill that arrived in between is asked for again.
+            if (fallen.Wait == 0f && entry.ElapsedSeconds < HeroAttackTiming.MaxAnticipationSeconds)
+            {
+                AwaitBlade(world, impact, in entry, ref fallen);
+            }
+
             fallen.Timeline = MonsterDeathTimeline.For(entry.Entity.Rank, low);
             fallen.Seconds = entry.ElapsedSeconds - fallen.Wait;
             if (!fallen.Landed && fallen.Seconds >= fallen.Timeline.LandSeconds)
@@ -252,11 +260,6 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
         RemoteEntityView monster = entry.Entity;
         _ = art!.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig);
 
-        // Killed by a swing still in the air: the death starts when the blade gets there.
-        float untilShown = impact.SecondsUntilKillShown(monster.NetworkId);
-        Vector2 blow = untilShown > 0f ? monster.Position - world.LocalPlayerInterpolatedPosition : -ActorClipResolver.Facing(in monster);
-        blow = blow.LengthSquared() > 1e-4f ? Vector2.Normalize(blow) : new Vector2(0f, -1f);
-
         CompiledItemVectorArt? weapon = null;
         if (monster.EquippedWeaponId != 0)
         {
@@ -270,8 +273,8 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
             Style = rig?.DeathStyle ?? MonsterDeathStyle.Collapse,
             Pose = rig is null ? default : FallenPose.Caught(in monster, rig, animStates, animTime, _feel.ReduceMotion),
             Footing = ActorFooting.Remote(world, in monster, art),
-            Blow = blow,
-            Wait = untilShown > 0f ? entry.ElapsedSeconds + untilShown : 0f,
+            // Until the hero is known to have dealt the blow, it is taken to have come from the front.
+            Blow = Direction(-ActorClipResolver.Facing(in monster)),
             Loadout = new VisualEquipmentLoadout(
                 monster.EquippedHeadId,
                 monster.EquippedChestId,
@@ -282,8 +285,23 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, ActorAnimati
                 monster.WeaponEnchantLines),
             Weapon = weapon,
         };
+        AwaitBlade(world, impact, in entry, ref _fallen[slot]);
         return slot;
     }
+
+    // Killed by a swing still in the air: the death starts when the blade gets there, and goes the way it swings.
+    private static void AwaitBlade(IWorldReadModel world, ImpactPresenter impact, in DyingMonsterView entry, ref Fallen fallen)
+    {
+        float untilShown = impact.SecondsUntilKillShown(entry.Entity.NetworkId);
+        if (untilShown > 0f)
+        {
+            fallen.Wait = entry.ElapsedSeconds + untilShown;
+            fallen.Blow = Direction(entry.Entity.Position - world.LocalPlayerInterpolatedPosition);
+        }
+    }
+
+    private static Vector2 Direction(Vector2 towards) =>
+        towards.LengthSquared() > 1e-4f ? Vector2.Normalize(towards) : new Vector2(0f, -1f);
 
     private void Land(IWorldReadModel world, ImpactPresenter impact, in Fallen fallen)
     {

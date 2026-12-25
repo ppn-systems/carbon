@@ -50,6 +50,23 @@ public sealed class DyingMonsterPresentationTests
     }
 
     [Fact]
+    public void Kill_NotedAfterTheDeathWasSeen_StillStandsUntilTheBlade()
+    {
+        Scene scene = new();
+        scene.Die(0f);
+        ActionState swing = new(ActionAnimationKind.SwordSlash, 0.4f, 0.4f, Vector2.UnitX, 3U, 0);
+        StrikeImpactEvent kill = new(1, Wolf, new Vector2(100f, 100f), 50f, 40f, false, IsKilled: true, IsLocalAttacker: true, IsLocalVictim: false);
+        scene.Impact.Step(in swing, Vector2.UnitX, [kill], 0f, default);
+        float wait = scene.Impact.SecondsUntilKillShown(Wolf);
+
+        MonsterDeathFrame standing = scene.Die(0.016f);
+
+        (standing.HitFlash, standing.Push).Should().Be((0f, 0f), "the blade has not arrived");
+        MonsterDeathFrame struck = scene.Die(0.016f + wait + 0.001f);
+        (struck.HitFlash, struck.Push).Should().Be((1f, MonsterDeathPose.PushUnits));
+    }
+
+    [Fact]
     public void Kill_ByAnother_StartsAtOnce()
     {
         Scene scene = new();
