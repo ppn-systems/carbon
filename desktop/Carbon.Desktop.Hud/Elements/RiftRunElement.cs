@@ -34,6 +34,15 @@ public sealed class RiftRunElement : HudElementView
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);
     }
 
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        RiftView run = world.Rift;
+        (Vector2 point, int width) = _surface.ToCanvas(mouse, windowWidth);
+        return run.IsRunning && !RunCardFold.IsFolded(world) && RiftRunWidget.Panel(width, RiftRunWidget.Rows(in run), _surface.TopStack.Instance).Contains(point)
+            ? PlateKind.Plate
+            : PlateKind.None;
+    }
+
     /// <summary>Handles a click on the rift run's Leave button; returns <see langword="true"/> when it took the click.</summary>
     public bool HandleRiftRunClick(IWorldReadModel world, IGameplayController controller, Vector2 mousePos, int viewportWidth)
     {

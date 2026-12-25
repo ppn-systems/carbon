@@ -29,6 +29,7 @@ using Carbon.Contracts.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Containers;
+using Carbon.Progression.Skills;
 using Carbon.Contracts.Social;
 using FluentAssertions;
 using NSubstitute;
@@ -88,6 +89,8 @@ public sealed partial class WorldGameplaySceneInputTests
         BesideWindow,
         /// <summary>The open world map.</summary>
         WorldMap,
+        /// <summary>An auctioneer in reach.</summary>
+        Npc,
     }
 
     /// <summary>What is bound to the pressed button.</summary>
@@ -101,6 +104,8 @@ public sealed partial class WorldGameplaySceneInputTests
         Ping,
         /// <summary>No action.</summary>
         Nothing,
+        /// <summary>The first skill slot, which opens no window.</summary>
+        Skill,
     }
 
     /// <summary>Which button, and whether it is a press or held.</summary>
@@ -127,84 +132,84 @@ public sealed partial class WorldGameplaySceneInputTests
         { Over.Ground, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
         { Over.Ground, Holds.Ping, "TryPing(x,y,Go)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
         { Over.Ground, Holds.Nothing, "", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.Banner, Holds.Attack, "map=True", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.Banner, Holds.Codex, "", "", "codex=True", "codex=True", "codex=True" },
-        { Over.Banner, Holds.Ping, "TryPing(x,y,Go) map=True", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.Banner, Holds.Nothing, "map=True", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.Radar, Holds.Attack, "map=True", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.Radar, Holds.Codex, "", "", "codex=True", "codex=True", "codex=True" },
-        { Over.Radar, Holds.Ping, "TryPing(x,y,Go) map=True", "", "TryPing(otherX,otherY,Go)", "TryPing(otherX,otherY,Go)", "TryPing(otherX,otherY,Go)" },
+        { Over.Banner, Holds.Attack, "map=True", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.Banner, Holds.Codex, "map=True", "", "", "", "codex=True" },
+        { Over.Banner, Holds.Ping, "map=True", "", "", "", "TryPing(x,y,Go)" },
+        { Over.Banner, Holds.Nothing, "map=True", "", "", "", "" },
+        { Over.Radar, Holds.Attack, "map=True", "", "", "TryPing(otherX,otherY,Go)", "TryTriggerPrimaryAction(cursor)" },
+        { Over.Radar, Holds.Codex, "map=True", "", "", "TryPing(otherX,otherY,Go)", "codex=True" },
+        { Over.Radar, Holds.Ping, "TryPing(otherX,otherY,Go)", "", "TryPing(otherX,otherY,Go)", "TryPing(otherX,otherY,Go)", "TryPing(otherX,otherY,Go)" },
         { Over.Radar, Holds.Nothing, "map=True", "", "", "TryPing(otherX,otherY,Go)", "" },
-        { Over.Palette, Holds.Attack, "", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.Palette, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
-        { Over.Palette, Holds.Ping, "TryPing(x,y,Go)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
+        { Over.Palette, Holds.Attack, "", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.Palette, Holds.Codex, "", "", "", "", "codex=True" },
+        { Over.Palette, Holds.Ping, "", "", "", "", "TryPing(x,y,Go)" },
         { Over.Palette, Holds.Nothing, "", "", "", "", "" },
-        { Over.Status, Holds.Attack, "", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.Status, Holds.Codex, "", "", "codex=True", "codex=True", "codex=True" },
-        { Over.Status, Holds.Ping, "TryPing(x,y,Go)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
+        { Over.Status, Holds.Attack, "", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.Status, Holds.Codex, "", "", "", "", "codex=True" },
+        { Over.Status, Holds.Ping, "", "", "", "", "TryPing(x,y,Go)" },
         { Over.Status, Holds.Nothing, "", "", "", "", "" },
-        { Over.Hotbar, Holds.Attack, "SelectHotbarSlot(0)", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.Hotbar, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
-        { Over.Hotbar, Holds.Ping, "SelectHotbarSlot(0) TryPing(x,y,Go)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
+        { Over.Hotbar, Holds.Attack, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.Hotbar, Holds.Codex, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "", "codex=True" },
+        { Over.Hotbar, Holds.Ping, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "", "TryPing(x,y,Go)" },
         { Over.Hotbar, Holds.Nothing, "SelectHotbarSlot(0)", "", "TryQuickMoveInventorySlot(0)", "", "" },
-        { Over.HotbarGap, Holds.Attack, "TryTriggerPrimaryAction(cursor)", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.HotbarGap, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
-        { Over.HotbarGap, Holds.Ping, "TryPing(x,y,Go)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
+        { Over.HotbarGap, Holds.Attack, "", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.HotbarGap, Holds.Codex, "", "", "", "", "codex=True" },
+        { Over.HotbarGap, Holds.Ping, "", "", "", "", "TryPing(x,y,Go)" },
         { Over.HotbarGap, Holds.Nothing, "", "", "", "", "" },
-        { Over.SkillBar, Holds.Attack, "TryCastSkill(1,elsewhere)", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.SkillBar, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
-        { Over.SkillBar, Holds.Ping, "TryCastSkill(1,elsewhere) TryPing(x,y,Go)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
+        { Over.SkillBar, Holds.Attack, "TryCastSkill(1,elsewhere)", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.SkillBar, Holds.Codex, "TryCastSkill(1,elsewhere)", "", "", "", "codex=True" },
+        { Over.SkillBar, Holds.Ping, "TryCastSkill(1,elsewhere)", "", "", "", "TryPing(x,y,Go)" },
         { Over.SkillBar, Holds.Nothing, "TryCastSkill(1,elsewhere)", "", "", "", "" },
-        { Over.SkillBarBorder, Holds.Attack, "TryTriggerPrimaryAction(cursor)", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.SkillBarBorder, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
-        { Over.SkillBarBorder, Holds.Ping, "TryPing(x,y,Go)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
+        { Over.SkillBarBorder, Holds.Attack, "", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.SkillBarBorder, Holds.Codex, "", "", "", "", "codex=True" },
+        { Over.SkillBarBorder, Holds.Ping, "", "", "", "", "TryPing(x,y,Go)" },
         { Over.SkillBarBorder, Holds.Nothing, "", "", "", "", "" },
-        { Over.Chat, Holds.Attack, "chat=Whisper", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.Chat, Holds.Codex, "codex=True chat=Whisper", "", "codex=True", "codex=True", "codex=True" },
-        { Over.Chat, Holds.Ping, "chat=Whisper", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.Chat, Holds.Nothing, "chat=Whisper", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.Treasure, Holds.Attack, "digs=1", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.Treasure, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
-        { Over.Treasure, Holds.Ping, "digs=1", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.Treasure, Holds.Nothing, "digs=1", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.RiftRun, Holds.Attack, "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.RiftRun, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
-        { Over.RiftRun, Holds.Ping, "TryPing(x,y,Go)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.RiftRun, Holds.Nothing, "", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.TowerRun, Holds.Attack, "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.TowerRun, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
-        { Over.TowerRun, Holds.Ping, "TryPing(x,y,Go)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.TowerRun, Holds.Nothing, "", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.Party, Holds.Attack, "toasts=1", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.Party, Holds.Codex, "codex=True", "", "codex=True", "codex=True", "codex=True" },
-        { Over.Party, Holds.Ping, "toasts=1", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.Party, Holds.Nothing, "toasts=1", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.DuelBanner, Holds.Attack, "TrySend(Forfeit,77)", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.DuelBanner, Holds.Codex, "", "", "codex=True", "codex=True", "codex=True" },
-        { Over.DuelBanner, Holds.Ping, "TrySend(Forfeit,77)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.DuelBanner, Holds.Nothing, "TrySend(Forfeit,77)", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.GuildWar, Holds.Attack, "TrySend(SignUp,)", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.GuildWar, Holds.Codex, "", "", "codex=True", "codex=True", "codex=True" },
-        { Over.GuildWar, Holds.Ping, "TrySend(SignUp,)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.GuildWar, Holds.Nothing, "TrySend(SignUp,)", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.Invitation, Holds.Attack, "TryRespond(77,True)", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.Invitation, Holds.Codex, "", "", "codex=True", "codex=True", "codex=True" },
-        { Over.Invitation, Holds.Ping, "TryRespond(77,True)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.Invitation, Holds.Nothing, "TryRespond(77,True)", "", "TryDemolishStructure(cursor)", "", "" },
-        { Over.PlayerTarget, Holds.Attack, "TryRequest(41)", "", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)", "TryTriggerPrimaryAction(cursor)" },
-        { Over.PlayerTarget, Holds.Codex, "", "", "codex=True", "codex=True", "codex=True" },
-        { Over.PlayerTarget, Holds.Ping, "TryRequest(41)", "", "TryPing(x,y,Go)", "TryPing(x,y,Go)", "TryPing(x,y,Go)" },
-        { Over.PlayerTarget, Holds.Nothing, "TryRequest(41)", "", "TryDemolishStructure(cursor)", "", "" },
+        { Over.Chat, Holds.Attack, "chat=Whisper", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.Chat, Holds.Codex, "chat=Whisper", "", "", "", "codex=True" },
+        { Over.Chat, Holds.Ping, "chat=Whisper", "", "", "", "TryPing(x,y,Go)" },
+        { Over.Chat, Holds.Nothing, "chat=Whisper", "", "", "", "" },
+        { Over.Treasure, Holds.Attack, "digs=1", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.Treasure, Holds.Codex, "digs=1", "", "", "", "codex=True" },
+        { Over.Treasure, Holds.Ping, "digs=1", "", "", "", "TryPing(x,y,Go)" },
+        { Over.Treasure, Holds.Nothing, "digs=1", "", "", "", "" },
+        { Over.RiftRun, Holds.Attack, "", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.RiftRun, Holds.Codex, "", "", "", "", "codex=True" },
+        { Over.RiftRun, Holds.Ping, "", "", "", "", "TryPing(x,y,Go)" },
+        { Over.RiftRun, Holds.Nothing, "", "", "", "", "" },
+        { Over.TowerRun, Holds.Attack, "", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.TowerRun, Holds.Codex, "", "", "", "", "codex=True" },
+        { Over.TowerRun, Holds.Ping, "", "", "", "", "TryPing(x,y,Go)" },
+        { Over.TowerRun, Holds.Nothing, "", "", "", "", "" },
+        { Over.Party, Holds.Attack, "toasts=1", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.Party, Holds.Codex, "toasts=1", "", "", "", "codex=True" },
+        { Over.Party, Holds.Ping, "toasts=1", "", "", "", "TryPing(x,y,Go)" },
+        { Over.Party, Holds.Nothing, "toasts=1", "", "", "", "" },
+        { Over.DuelBanner, Holds.Attack, "TrySend(Forfeit,77)", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.DuelBanner, Holds.Codex, "TrySend(Forfeit,77)", "", "", "", "codex=True" },
+        { Over.DuelBanner, Holds.Ping, "TrySend(Forfeit,77)", "", "", "", "TryPing(x,y,Go)" },
+        { Over.DuelBanner, Holds.Nothing, "TrySend(Forfeit,77)", "", "", "", "" },
+        { Over.GuildWar, Holds.Attack, "TrySend(SignUp,)", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.GuildWar, Holds.Codex, "TrySend(SignUp,)", "", "", "", "codex=True" },
+        { Over.GuildWar, Holds.Ping, "TrySend(SignUp,)", "", "", "", "TryPing(x,y,Go)" },
+        { Over.GuildWar, Holds.Nothing, "TrySend(SignUp,)", "", "", "", "" },
+        { Over.Invitation, Holds.Attack, "TryRespond(77,True)", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.Invitation, Holds.Codex, "TryRespond(77,True)", "", "", "", "codex=True" },
+        { Over.Invitation, Holds.Ping, "TryRespond(77,True)", "", "", "", "TryPing(x,y,Go)" },
+        { Over.Invitation, Holds.Nothing, "TryRespond(77,True)", "", "", "", "" },
+        { Over.PlayerTarget, Holds.Attack, "TryRequest(41)", "", "", "", "TryTriggerPrimaryAction(cursor)" },
+        { Over.PlayerTarget, Holds.Codex, "TryRequest(41)", "", "", "", "codex=True" },
+        { Over.PlayerTarget, Holds.Ping, "TryRequest(41)", "", "", "", "TryPing(x,y,Go)" },
+        { Over.PlayerTarget, Holds.Nothing, "TryRequest(41)", "", "", "", "" },
         { Over.Window, Holds.Attack, "carried=0", "", "TryQuickMoveInventorySlot(0)", "", "" },
-        { Over.Window, Holds.Codex, "codex=True inventory=False", "", "codex=True inventory=False", "codex=True inventory=False", "codex=True inventory=False" },
+        { Over.Window, Holds.Codex, "carried=0", "", "TryQuickMoveInventorySlot(0)", "codex=True inventory=False", "codex=True inventory=False" },
         { Over.Window, Holds.Ping, "carried=0", "", "TryQuickMoveInventorySlot(0)", "", "" },
         { Over.Window, Holds.Nothing, "carried=0", "", "TryQuickMoveInventorySlot(0)", "", "" },
         { Over.BesideWindow, Holds.Attack, "inventory=False", "", "", "", "" },
-        { Over.BesideWindow, Holds.Codex, "inventory=False", "", "codex=True inventory=False", "codex=True inventory=False", "codex=True inventory=False" },
-        { Over.BesideWindow, Holds.Ping, "inventory=False", "", "", "", "" },
+        { Over.BesideWindow, Holds.Codex, "codex=True inventory=False", "", "codex=True inventory=False", "codex=True inventory=False", "codex=True inventory=False" },
+        { Over.BesideWindow, Holds.Ping, "", "", "", "", "" },
         { Over.BesideWindow, Holds.Nothing, "inventory=False", "", "", "", "" },
-        { Over.WorldMap, Holds.Attack, "", "", "", "", "" },
-        { Over.WorldMap, Holds.Codex, "map=False codex=True", "", "map=False codex=True", "map=False codex=True", "map=False codex=True" },
+        { Over.WorldMap, Holds.Attack, "", "", "", "TryPing(otherX,otherY,Go)", "" },
+        { Over.WorldMap, Holds.Codex, "", "", "", "TryPing(otherX,otherY,Go)", "map=False codex=True" },
         { Over.WorldMap, Holds.Ping, "TryPing(otherX,otherY,Go)", "", "TryPing(otherX,otherY,Go)", "TryPing(otherX,otherY,Go)", "TryPing(otherX,otherY,Go)" },
         { Over.WorldMap, Holds.Nothing, "", "", "", "TryPing(otherX,otherY,Go)", "" },
     };
@@ -229,6 +234,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Foods.Returns(new Abstractions.Configuration.Synced.SyncedFoodCatalog());
         _session.Skills.Returns(new Abstractions.Configuration.Synced.SyncedSkillCatalog());
         _session.LocalStatusEffects.Returns(new List<LocalStatusEffect>());
+        _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
         _session.Monsters.Returns(new Abstractions.Configuration.Synced.SyncedMonsterCatalog());
         _session.Races.Returns(new Abstractions.Configuration.Synced.SyncedRaceCatalog());
         this.Frame();
@@ -263,6 +269,7 @@ public sealed partial class WorldGameplaySceneInputTests
             Holds.Attack => GameAction.Attack,
             Holds.Codex => GameAction.Codex,
             Holds.Ping => GameAction.Ping,
+            Holds.Skill => GameAction.Skill1,
             Holds.Nothing or _ => null,
         };
         if (action is { } taken)
@@ -463,6 +470,8 @@ public sealed partial class WorldGameplaySceneInputTests
                 this.Press(Key.M);
                 this.Hud.ShowWorldMapModal.Should().BeTrue();
                 return new Vector2(700f, 380f);
+            case Over.Npc:
+                return this.Arrange(PressOn.KitOnAuction);
             default:
                 throw new ArgumentOutOfRangeException(nameof(over), over, null);
         }

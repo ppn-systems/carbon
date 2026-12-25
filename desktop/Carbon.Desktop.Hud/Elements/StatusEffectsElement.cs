@@ -36,6 +36,9 @@ public sealed class StatusEffectsElement : HudElementView
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
 
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOverStatusStrip(world, mouse, windowWidth) ? PlateKind.Plate : PlateKind.None;
+
     /// <summary>Gets a value indicating whether the status effect details panel is open (ADR-029).</summary>
     public bool IsStatusEffectDetailsOpen => _strip.IsPanelOpen;
 

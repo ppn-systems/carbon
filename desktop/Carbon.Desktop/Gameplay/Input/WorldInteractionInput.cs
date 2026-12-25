@@ -51,7 +51,7 @@ internal sealed class WorldInteractionInput
         _skills = new SkillCasting(session);
         _striking = new Striking(session, hud, _pointer);
         _demolish = new DemolishPress(session);
-        _left = PressOrder.Left(session, hud, trade, windows, _skills, _striking);
+        _left = PressOrder.Left(session, hud, _pointer, trade, windows, _skills, _striking);
         _right = PressOrder.Right(session, hud, _pointer, _demolish);
         _middle = PressOrder.Middle(session, hud, _pointer);
     }
@@ -118,8 +118,7 @@ internal sealed class WorldInteractionInput
 
     private void HandleButtons(in WorldPress press)
     {
-        // The right button works on its own unless an action is bound to it.
-        bool rightPress = press.Input.RightClickPressed && !press.Input.RightButtonBound;
+        bool rightPress = press.Input.RightClickPressed;
         if (rightPress)
         {
             _ = _right.Offer(in press);

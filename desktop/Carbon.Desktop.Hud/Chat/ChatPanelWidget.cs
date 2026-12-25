@@ -125,6 +125,8 @@ internal sealed class ChatPanelWidget
     internal void Submit(IChatSession session, long diamonds) => _submission.Submit(session, diamonds);
 
     /// <summary>Handles a left click; returns whether the panel used it.</summary>
+    internal bool Covers(Vector2 mouse, int viewportWidth, int viewportHeight) => _clicks.Covers(mouse, viewportWidth, viewportHeight);
+
     internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(session);

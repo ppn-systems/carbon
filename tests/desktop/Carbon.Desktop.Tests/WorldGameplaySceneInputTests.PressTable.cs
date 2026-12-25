@@ -207,7 +207,7 @@ public sealed partial class WorldGameplaySceneInputTests
     public static TheoryData<PressOn, string, string, string, string, string, string> PressTableRows => new()
     {
         { PressOn.Ground, Strike, Strike, Demolish, "", Strike, StrikeAndDemolish },
-        { PressOn.Banner, "map=True", Strike, Demolish, "", Strike, StrikeAndDemolish },
+        { PressOn.Banner, "map=True", "", "", "", Strike, "" },
         { PressOn.Radar, "map=True", "", "", "TryPing(otherX,otherY,Go)", Strike, "" },
         { PressOn.Palette, "", "", "", "", Strike, "" },
         { PressOn.Status, "", "", "", "", Strike, "" },
@@ -276,8 +276,8 @@ public sealed partial class WorldGameplaySceneInputTests
         { PressOn.PingHeldOverSkillBar, "TryCastSkill(1,elsewhere)", "", "", "", Strike, "" },
         { PressOn.ToolOnTalkGoal, Demolish, "", "tool=None", "", "", "tool=None" },
         { PressOn.PingButtonOnWall, Strike, Strike, Demolish, "TryPing(x,y,Go)", Strike, StrikeAndDemolish },
-        { PressOn.HotbarGap, Strike, "", "", "", Strike, "" },
-        { PressOn.SkillBarBorder, Strike, "", "", "", Strike, "" },
+        { PressOn.HotbarGap, "", "", "", "", Strike, "" },
+        { PressOn.SkillBarBorder, "", "", "", "", Strike, "" },
     };
 
     [Theory]

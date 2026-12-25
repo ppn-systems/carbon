@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities;
@@ -31,6 +32,15 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
     {
         TopCard card = this.CardOf();
         return card.Height > 0f ? surface.TopStack.Duel + card.Height : 0f;
+    }
+
+    // The banner has something to press only while the fight can be given up.
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
+        return !surface.State.IsSingleplayer && this.Board.CanGiveUp && DuelBannerLayout.Banner(width, surface.TopStack.Duel).Contains(point)
+            ? PlateKind.Plate
+            : PlateKind.None;
     }
 
     /// <summary>Follows the duel by one frame.</summary>

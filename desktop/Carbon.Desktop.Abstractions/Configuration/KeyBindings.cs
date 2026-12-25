@@ -81,18 +81,18 @@ public sealed class KeyBindings
     /// <summary>Returns whether some action is bound to Ctrl with <paramref name="key"/>.</summary>
     public bool HasCtrlBinding(InputKey key) => _modified.Contains(key);
 
-    /// <summary>Returns whether some action uses <paramref name="button"/>.</summary>
-    public bool Uses(InputButton button)
+    /// <summary>Returns the action bound to <paramref name="button"/>, or <see langword="null"/>.</summary>
+    public GameAction? ActionOn(InputButton button)
     {
         for (int i = 0; i < _bindings.Length; i++)
         {
             if (_bindings[i].Button == button)
             {
-                return true;
+                return (GameAction)i;
             }
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>

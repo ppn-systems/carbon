@@ -35,6 +35,15 @@ public sealed class TowerRunElement : HudElementView
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);
     }
 
+    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    {
+        TowerView run = world.Tower;
+        (Vector2 point, int width) = _surface.ToCanvas(mouse, windowWidth);
+        return run.IsRunning && !RunCardFold.IsFolded(world) && TowerRunWidget.Panel(width, _surface.TopStack.Instance).Contains(point)
+            ? PlateKind.Plate
+            : PlateKind.None;
+    }
+
     /// <summary>Handles a click on the run display's Leave button; returns <see langword="true"/> when it took the click.</summary>
     public bool HandleTowerRunClick(IWorldReadModel world, IGameplayController controller, Vector2 mousePos, int viewportWidth)
     {
