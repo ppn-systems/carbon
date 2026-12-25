@@ -11,7 +11,6 @@ namespace Carbon.AI.States;
 /// <summary><see cref="AiState.Patrol"/>: walks from point to point around home, looking out.</summary>
 internal sealed class PatrolState : IAiState
 {
-    private const uint WaitTicks = 20;
     private const float PaceShare = 0.6f;
 
     private readonly Lookout _lookout;
@@ -63,7 +62,7 @@ internal sealed class PatrolState : IAiState
         brain = brain with
         {
             PatrolDestination = chosen,
-            PatrolWaitTicks = WaitTicks
+            PatrolWaitTicks = brain.Pause.TicksFor(context.TickIndex, context.Entity.Id)
         };
     }
 }

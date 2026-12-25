@@ -29,6 +29,7 @@ namespace Carbon.AI.Components;
 /// <param name="Marches">With nobody to fight it walks on to <paramref name="HomePosition"/> and never walks home healing (ADR-096).</param>
 /// <param name="SlowsWhenUnwatched">May think less often while nobody is near (ADR-112); off for bosses, arena, battle and guard actors.</param>
 /// <param name="ArrivalTicks">Ticks left of an <see cref="AiState.Arriving"/> episode (ADR-134).</param>
+/// <param name="Pause">How long it rests at a patrol waypoint.</param>
 public readonly record struct AiBrainComponent(
     AiState State,
     Vector2 HomePosition,
@@ -50,4 +51,5 @@ public readonly record struct AiBrainComponent(
     sbyte UnstuckStrafeSign = 0,
     bool Marches = false,
     bool SlowsWhenUnwatched = false,
-    uint ArrivalTicks = 0);
+    uint ArrivalTicks = 0,
+    PatrolPause Pause = default);
