@@ -20,8 +20,12 @@ internal sealed class AirshipBalloonRenderer
     // The art pixel when the world is not drawn on a pixel grid.
     private const float FallbackCell = 1.5f;
 
+    // The moored balloon's cell is this many art pixels, whole so that it stays on the world's grid: the landmark stands
+    // as large as the world needs it, which one art pixel a cell would halve.
+    private const int ArtPixelsPerCell = 2;
+
     // How far above the ground the basket floats, in cells.
-    private const int Hover = 5;
+    private const int Hover = 3;
 
     private static readonly ColorRgba s_burnerLight = new(255, 176, 86, 255);
 
@@ -71,8 +75,9 @@ internal sealed class AirshipBalloonRenderer
             _canvas = new GeometryCellCanvas(batch);
         }
 
-        float cell = batch.MinLineThickness > 0f ? batch.MinLineThickness : FallbackCell;
-        Vector2 ground = WildPixels.Snap(anchor + new Vector2(0f, 9f), cell);
+        float art = batch.MinLineThickness > 0f ? batch.MinLineThickness : FallbackCell;
+        float cell = art * ArtPixelsPerCell;
+        Vector2 ground = WildPixels.Snap(anchor + new Vector2(0f, 9f), art);
         GeometryCellCanvas canvas = _canvas!;
         canvas.CellSize = cell;
         canvas.Origin = ground;
