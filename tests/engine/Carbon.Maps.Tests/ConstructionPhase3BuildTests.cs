@@ -127,7 +127,7 @@ public sealed class ConstructionPhase3BuildTests
         wire.NoRoofIndices.Length.Should().Be(1);
 
         ChunkWorld2D clientWorld = new(gen);
-        clientWorld.ImportDelta(ChunkDeltaPacketMapper.FromPacket(wire));
+        clientWorld.ImportDelta(ChunkDeltaPacketMapper.FromPacket(wire, TestStructures.Shipped));
         clientWorld.Buildings.IsNoRoofAt(2, 2).Should().BeTrue();
         clientWorld.Buildings.IsRoofedAt(2, 2).Should().BeFalse();
         clientWorld.Buildings.IsRoofedAt(1, 1).Should().BeTrue();
