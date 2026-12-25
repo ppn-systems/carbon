@@ -239,12 +239,12 @@ public sealed class LoginFlowTests : IDisposable
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
             await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
-            SqliteCharacterStore characters = new(dbFactory);
+            SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using AuthService authService = new(
-                new SqliteAccountStore(dbFactory),
+                new SqlAccountStore(new SqliteDatabase(dbFactory)),
                 characters,
                 new Pbkdf2PasswordHasher(),
-                rememberTokens: new SqliteRememberTokenStore(dbFactory));
+                rememberTokens: new SqlRememberTokenStore(new SqliteDatabase(dbFactory)));
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
             HostRuntimeOptions hostOptions = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f, TickRate = 30, WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };

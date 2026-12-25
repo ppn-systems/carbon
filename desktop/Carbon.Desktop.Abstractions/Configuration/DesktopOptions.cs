@@ -150,7 +150,7 @@ public sealed class DesktopOptions
     public string? RiftAuto { get; init; }
 
     /// <summary>
-    /// Gets what a capture waits for (<c>CARBON_RIFT_SHOT=offer|room|boss|result</c>); <see langword="null"/> does not wait.
+    /// Gets what a capture waits for (<c>CARBON_RIFT_SHOT=offer|room|boss|farewell|result</c>); <see langword="null"/> does not wait.
     /// </summary>
     public string? RiftCapture { get; init; }
 

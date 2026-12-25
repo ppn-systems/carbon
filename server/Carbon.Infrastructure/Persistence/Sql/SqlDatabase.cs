@@ -6,7 +6,6 @@ using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
@@ -44,8 +43,8 @@ public abstract class SqlDatabase
     /// <param name="sql">The statement.</param>
     /// <param name="rows">The parameters of each run, under the same names in the same order; none runs nothing.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>A task that completes when the rows are written.</returns>
-    public abstract Task ExecuteRowsAsync(
+    /// <returns>The rows the runs changed.</returns>
+    public abstract Task<int> ExecuteRowsAsync(
         DbConnection conn, DbTransaction tx, string sql, IReadOnlyList<(string Name, object Value)[]> rows, CancellationToken ct);
 
     /// <summary>Converts a stored timestamp back.</summary>
@@ -68,27 +67,14 @@ public abstract class SqlDatabase
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
+    /// <summary>What orders rows of the same time by the order they were inserted in.</summary>
+    /// <param name="otherwise">The column that orders them where the database keeps no such order.</param>
+    /// <returns>A column name.</returns>
+    public abstract string InsertionOrder(string otherwise);
+
     /// <summary>The expression of the larger of two values.</summary>
     /// <param name="first">One expression.</param>
     /// <param name="second">The other expression.</param>
     /// <returns>The SQL text.</returns>
     public abstract string Larger(string first, string second);
-
-    /// <summary>Updates character rows inside an open transaction, as the character store writes them.</summary>
-    /// <param name="conn">Open connection.</param>
-    /// <param name="tx">The commit's transaction.</param>
-    /// <param name="characters">The records; none writes nothing.</param>
-    /// <param name="requireRows">Whether a record without a row fails the commit.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>A task that completes when the rows are written.</returns>
-    public Task WriteCharactersAsync(
-        DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(characters);
-        return characters.Count == 0 ? Task.CompletedTask : this.UpdateCharacterRowsAsync(conn, tx, characters, requireRows, ct);
-    }
-
-    /// <summary>The write behind <see cref="WriteCharactersAsync"/>, for at least one record.</summary>
-    protected abstract Task UpdateCharacterRowsAsync(
-        DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, bool requireRows, CancellationToken ct);
 }

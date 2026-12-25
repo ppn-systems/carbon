@@ -221,16 +221,16 @@ public sealed class ForgeEnhancementWorldTests
     {
         private readonly string _dbPath;
         private readonly SqliteConnectionFactory _factory;
-        private readonly SqliteAccountStore _accounts;
+        private readonly SqlAccountStore _accounts;
         private readonly Guid _accountId = Guid.NewGuid();
 
         private WorldFixture(string dbPath, SqliteConnectionFactory factory, GameEconomy economy, ulong secret)
         {
             _dbPath = dbPath;
             _factory = factory;
-            _accounts = new SqliteAccountStore(factory);
+            _accounts = new SqlAccountStore(new SqliteDatabase(factory));
             this.Economy = economy;
-            this.Characters = new SqliteCharacterStore(factory);
+            this.Characters = new SqlCharacterStore(new SqliteDatabase(factory));
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
@@ -242,7 +242,7 @@ public sealed class ForgeEnhancementWorldTests
 
         public GameEconomy Economy { get; }
 
-        public SqliteCharacterStore Characters { get; }
+        public SqlCharacterStore Characters { get; }
 
         public RecordingOutboundSink Sink { get; } = new();
 
