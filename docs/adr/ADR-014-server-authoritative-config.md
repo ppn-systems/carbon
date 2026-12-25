@@ -30,3 +30,9 @@ Gameplay tables (`items`, `monsters`, `loot`, `recipes`, `needs`, `structures`, 
 
 - **Limits (`ConfigProtocolLimits`):** Max 64 documents, 64-character names, 4 MiB per document.
 - **Client Cache Override:** `DesktopOptions.ConfigCacheDirectory` (`CARBON_CONFIG_CACHE`); writes use unique temp files.
+
+## Note (prompt 229)
+
+- A reload never throws: it answers taken, or refused with the file and the reason, and a refusal changes nothing. A failure while the prepared parts are swapped in is a fault of the program: it is logged with its stack and the server goes on.
+- A `null` where a value is required, a list entry included, is refused at start and at a reload.
+- Every document has a reload step or needs a restart. `worlds`, `achievements`, `chat` and `village_buildings` joined D12's restart list; `roles` is a reload step and no mod overlays it.

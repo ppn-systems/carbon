@@ -49,3 +49,26 @@ of one address still share one budget.
 `[Security] Pbkdf2Iterations` is 310000. One sign-in takes about 0.4 s of one processor at that count; the server runs
 at most half as many at once as it has processors. **Do not change it once accounts exist:** the count is not stored
 with a password, so no account could sign in.
+
+## Reloading the config while the server runs
+
+The server watches `resources/config` (`CARBON_CONFIG_DIR`) and takes a changed file over about half a second after it
+is saved. `CARBON_CONFIG_HOT_RELOAD=0` turns the watching off; `/reload` does the same work on demand, and reads the
+mods again. Editing only a mod's file starts nothing: use `/reload`.
+
+A reload takes everything or nothing. When a file cannot be taken, the server keeps what it had, goes on running and
+writes one line that names the file:
+
+```text
+Config reload refused, skills.json: skills.json is malformed: ... Path: $.skills ... Manifest v3 stays.
+```
+
+Repair the file and save it again. A `null` where a value is needed, a list included, is refused like any other mistake.
+At start a refused file still stops the server.
+
+| Files | A reload |
+| :--- | :--- |
+| `achievements`, `chat`, `farming`, `farming_odds`, `monsters`, `npcs`, `pets`, `quests`, `spawning`, `structures`, `weather`, `worlds` | Is refused until the server is restarted. |
+| `village_buildings` | Is refused. The server and the client read the copy built into them, so an edit needs a new build. |
+| `roles` | Takes the roles over and applies them to everyone signed in. A mod cannot change this file; the log says so when one tries. |
+| Every other file | Takes it over. |
