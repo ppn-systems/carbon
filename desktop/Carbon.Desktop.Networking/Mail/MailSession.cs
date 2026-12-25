@@ -8,8 +8,6 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -199,13 +197,14 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
             Math.Min(flags.Length, Math.Min(senders.Length, Math.Min(texts.Length, Math.Min(gold.Length, Math.Min(seconds.Length, counts.Length))))));
         int stacks = Math.Min(pkt.ItemIds?.Length ?? 0, pkt.Quantities?.Length ?? 0);
         MailEntry[] letters = new MailEntry[count];
+        ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets);
         int next = 0;
         for (int i = 0; i < count; i++)
         {
             ItemSlot[] items = new ItemSlot[Math.Max(0, Math.Min(counts[i], stacks - next))];
             for (int k = 0; k < items.Length; k++, next++)
             {
-                items[k] = Item(pkt, next);
+                items[k] = columns.Read(next, pkt.ItemIds![next], pkt.Quantities![next]);
             }
 
             letters[i] = new MailEntry(
@@ -221,16 +220,6 @@ internal sealed class MailSession(PacketOutbox outbox) : SessionFeature, IMailSe
 
         return letters;
     }
-
-    private static ItemSlot Item(MailPage pkt, int i) => new(
-        pkt.ItemIds[i],
-        pkt.Quantities[i],
-        InstanceId: 0UL,
-        Durability: i < pkt.Durabilities?.Length ? pkt.Durabilities[i] : 0f,
-        UpgradeLevel: i < pkt.UpgradeLevels?.Length ? pkt.UpgradeLevels[i] : (byte)0,
-        FreshnessSeconds: 0f,
-        Enchantments: new ItemEnchantments(i < pkt.EnchantLines?.Length ? pkt.EnchantLines[i] : 0UL, i < pkt.EnchantCounts?.Length ? pkt.EnchantCounts[i] : (byte)0),
-        Sockets: new ItemSockets(i < pkt.Sockets?.Length ? pkt.Sockets[i] : (ushort)0));
 
     private bool SendPageQuery(int page) => this.SendQuery(p =>
     {

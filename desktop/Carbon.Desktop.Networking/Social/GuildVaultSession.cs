@@ -8,8 +8,6 @@ using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Networking.Social;
 
@@ -126,23 +124,13 @@ internal sealed class GuildVaultSession(PacketOutbox outbox, Action reached) : I
 
             ItemSlot[] slots = new ItemSlot[SocialLimits.MaxGuildVaultSlots];
             byte[] indices = pkt.SlotIndices ?? [];
+            ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets, pkt.FreshnessSeconds);
             for (int i = 0; i < indices.Length; i++)
             {
-                if (indices[i] >= slots.Length || i >= pkt.ItemIds.Length || i >= pkt.Quantities.Length || pkt.ItemIds[i] == 0 || pkt.Quantities[i] <= 0)
+                if (indices[i] < slots.Length && i < pkt.ItemIds.Length && i < pkt.Quantities.Length)
                 {
-                    continue;
+                    slots[indices[i]] = columns.Read(i, pkt.ItemIds[i], pkt.Quantities[i]);
                 }
-
-                slots[indices[i]] = new ItemSlot(
-                    pkt.ItemIds[i],
-                    pkt.Quantities[i],
-                    InstanceId: 0UL,
-                    Durability: i < pkt.Durabilities.Length ? pkt.Durabilities[i] : 0f,
-                    UpgradeLevel: i < pkt.UpgradeLevels.Length ? pkt.UpgradeLevels[i] : (byte)0,
-                    FreshnessSeconds: i < pkt.FreshnessSeconds.Length ? pkt.FreshnessSeconds[i] : 0f,
-                    Enchantments: new ItemEnchantments(
-                        i < pkt.EnchantLines.Length ? pkt.EnchantLines[i] : 0UL, i < pkt.EnchantCounts.Length ? pkt.EnchantCounts[i] : (byte)0),
-                    Sockets: new ItemSockets(i < pkt.Sockets.Length ? pkt.Sockets[i] : (ushort)0));
             }
 
             Volatile.Write(ref _active, new GuildVaultContents(
