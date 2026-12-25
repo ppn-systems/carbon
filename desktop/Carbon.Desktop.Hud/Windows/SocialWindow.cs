@@ -42,7 +42,8 @@ public sealed class SocialWindow : HudWindow
             f.DrawScrim(138);
 
             f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-            _widget.DrawSkin(f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.Chat, f.World.LocalPlayerGold, state.PointerDown);
+            _widget.DrawSkin(
+                f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.Chat, f.World.LocalPlayerGold, state.PointerDown, f.ReduceMotion);
             f.SpriteBatch.End();
 
             f.Geometry.Begin(f.ScreenProj);
@@ -50,17 +51,18 @@ public sealed class SocialWindow : HudWindow
             f.Geometry.End();
 
             f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-            _widget.DrawText(f.SpriteBatch, f.Skin, f.Fonts, f.ViewportWidth, f.ViewportHeight, state.Chat, f.World.LocalPlayerGold);
+            _widget.DrawText(f.SpriteBatch, f.Skin, f.Fonts, f.ViewportWidth, f.ViewportHeight, state.Chat);
             f.SpriteBatch.End();
 
-            if (state.Social.HasConfirmDialog)
+            UiConfirmDialog dialog = _widget.Dialog;
+            if (dialog.IsVisible)
             {
-                f.Geometry.Begin(f.ScreenProj);
-                _widget.DrawTopOverlayGeometry(f.Geometry, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown, f.Skin.SoftShadows);
-                f.Geometry.End();
+                f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+                dialog.Draw(f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown);
+                f.SpriteBatch.End();
 
                 f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-                _widget.DrawTopOverlayText(f.SpriteBatch, f.Fonts, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown);
+                dialog.DrawText(f.SpriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown);
                 f.SpriteBatch.End();
             }
         }
@@ -77,25 +79,17 @@ public sealed class SocialWindow : HudWindow
     /// <param name="social">Friends and guilds.</param>
     /// <param name="selfName">The local character's name.</param>
     /// <param name="frameDt">Frame seconds.</param>
-    /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
-    /// <param name="windowWidth">Window width.</param>
-    /// <param name="windowHeight">Window height.</param>
     /// <param name="chatSession">Optional chat session for accepting/declining offers or unblocking players.</param>
     /// <param name="localBalance">Local player's current gold balance for founding-cost checks.</param>
     public void Update(
         ISocialSession social,
         string selfName,
         float frameDt,
-        Vector2? mouseWindowPos,
-        int windowWidth,
-        int windowHeight,
         IChatSession? chatSession = null,
         long localBalance = 0L)
     {
         ArgumentNullException.ThrowIfNull(social);
-        (Vector2 mouse, _, _) = _surface.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
-        bool mouseOverModal = mouseWindowPos is not null && _surface.State.IsVisible && _surface.State.CurrentModalKind == HudModalKind.Social;
-        _widget.Update(social, selfName, frameDt, mouseOverModal ? mouse : null, chatSession, localBalance);
+        _widget.Update(social, selfName, frameDt, chatSession, localBalance);
 
         SocialSnapshot snapshot = social.Snapshot;
         _surface.State.Chat.InGuild = snapshot.InGuild;
@@ -116,6 +110,14 @@ public sealed class SocialWindow : HudWindow
         }
 
         return _widget.HandleClick(p.Social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight, p.Chat, p.World.LocalPlayerGold);
+    }
+
+    internal override void HandleDrag(in HudPointer p)
+    {
+        if (!_surface.State.IsSingleplayer)
+        {
+            _widget.HandleDrag(p.Social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight);
+        }
     }
 
     internal override bool HandleWheel(in HudPointer p, int notches)
@@ -142,9 +144,9 @@ public sealed class SocialWindow : HudWindow
     {
         if (_surface.State.Social.HasConfirmDialog)
         {
-            SocialConfirmDialog.ComputeRects(width, height, out _, out _, out RectangleF confirm, out RectangleF cancel);
-            targets.Add(cancel);
-            targets.Add(confirm);
+            UiDialogLayout dialog = _widget.Dialog.Layout(width, height);
+            targets.Add(dialog.Cancel);
+            targets.Add(dialog.Confirm);
             return;
         }
 
@@ -158,11 +160,10 @@ public sealed class SocialWindow : HudWindow
         if (drawn.Count == 0)
         {
             RectangleF window = SocialModalLayout.WindowRect(width, height);
-            float scale = SocialModalLayout.Scale(width, height);
-            targets.Add(SocialModalLayout.CloseRect(window, scale));
-            for (int i = 0; i < 4; i++)
+            targets.Add(SocialModalLayout.CloseRect(in window));
+            for (int i = 0; i < SocialModalLayout.TabCount; i++)
             {
-                targets.Add(SocialModalLayout.TabRect(window, scale, i));
+                targets.Add(SocialModalLayout.TabRect(in window, (SocialTab)i));
             }
         }
     }

@@ -50,15 +50,6 @@ public sealed class SocialModalState
     /// <summary>Gets or sets the active sub-mode when not in a guild.</summary>
     public SocialGuildBrowserMode GuildBrowserMode { get; set; }
 
-    /// <summary>Gets or sets how many rows the current primary list is scrolled down.</summary>
-    public int ScrollRows { get; set; }
-
-    /// <summary>Gets or sets how many rows the Invites tab's second column (Guild Applications) is scrolled down.</summary>
-    public int SecondaryScrollRows { get; set; }
-
-    /// <summary>Gets or sets the row under the mouse (-1 when none).</summary>
-    public int HoverRow { get; set; } = -1;
-
     /// <summary>Gets or sets whether Friends list filters to online players only.</summary>
     public bool FriendsOnlineOnly { get; set; }
 
@@ -164,16 +155,12 @@ public sealed class SocialModalState
         this.CloseConfirm();
         this.BlurAllInputs();
         this.IsEditingNotice = false;
-        this.HoverRow = -1;
     }
 
     /// <summary>Switches to <paramref name="tab"/>.</summary>
     public void SelectTab(SocialTab tab)
     {
         this.ActiveTab = tab;
-        this.ScrollRows = 0;
-        this.SecondaryScrollRows = 0;
-        this.HoverRow = -1;
         this.CloseConfirm();
         this.BlurAllInputs();
         this.IsEditingNotice = false;
