@@ -15,9 +15,12 @@ internal static class EdgeStrip
 {
     private const float Diagonal = 1.41421356f;
 
-    /// <summary>Paints <paramref name="strip"/> along <paramref name="edge"/>, whose line is <paramref name="line"/>.</summary>
+    /// <summary>
+    /// Paints <paramref name="strip"/> along <paramref name="edge"/>, whose line is <paramref name="line"/>. A swinging
+    /// reach worked out for one cell is kept in <paramref name="reaches"/> for the next (zeroed, one per four columns).
+    /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    public static void Paint(ChunkMeshBuilder builder, in CellRect cell, in GroundEdge edge, ReadOnlySpan<sbyte> line, in Strip strip)
+    public static void Paint(ChunkMeshBuilder builder, in CellRect cell, in GroundEdge edge, ReadOnlySpan<sbyte> line, in Strip strip, Span<byte> reaches = default)
     {
         float low = edge.Upright ? cell.Top : cell.Left;
         float high = edge.Upright ? cell.Bottom : cell.Right;
@@ -45,7 +48,6 @@ internal static class EdgeStrip
         float runEnd = 0f;
         float runNear = 0f;
         float runFar = 0f;
-        SwingingReach swing = default;
         for (int column = first; column < last; column++)
         {
             // A band along a cut goes in steps of a few pixels, wider ones for the soft bands under water; the waterline
@@ -63,7 +65,7 @@ internal static class EdgeStrip
             }
 
             if (s1 <= s0 ||
-                !Cover(in edge, line[sampled - firstColumn], sampled, centre, outside, in strip, ref swing, out float p0, out float p1))
+                !Cover(in edge, line[sampled - firstColumn], sampled, centre, outside, in strip, reaches, out float p0, out float p1))
             {
                 continue;
             }
@@ -105,7 +107,7 @@ internal static class EdgeStrip
     // (a band into the water: from the water towards the line); nothing where it would run the other way.
     private static bool Cover(
         in GroundEdge edge, int line, int column, float centre, float outside, in Strip strip,
-        ref SwingingReach swing, out float low, out float high)
+        Span<byte> reaches, out float low, out float high)
     {
         float exact = edge.PerpAt(centre);
         float snapped = ArtPixels.Snap(exact);
@@ -134,7 +136,7 @@ internal static class EdgeStrip
                 break;
             case StripKind.Band:
             default:
-                float reach = ReachAt(in edge, column, exact, outside, in strip, ref swing);
+                float reach = ReachAt(in edge, column, outside, in strip, reaches);
                 if (strip.FromEdge)
                 {
                     at = snapped;
@@ -161,22 +163,12 @@ internal static class EdgeStrip
         outside < depth ? MathF.Round(MathF.Sqrt((depth * depth) - (outside * outside))) : 0f;
 
     // Past the end of the edge a band rounds off: it reaches as far as a circle about the end does.
-    private static float ReachAt(
-        in GroundEdge edge, int column, float exact, float outside, in Strip strip, ref SwingingReach swing)
+    private static float ReachAt(in GroundEdge edge, int column, float outside, in Strip strip, Span<byte> reaches)
     {
         float reach = strip.Least + strip.Beyond;
         if (strip.Least != strip.Most)
         {
-            // The swing is slow, so one reading serves four pixels.
-            int block = column & ~3;
-            if (!swing.Known || swing.Block != block)
-            {
-                int pixelX = edge.Upright ? ArtPixels.At(exact) : block;
-                int pixelY = edge.Upright ? block : ArtPixels.At(exact);
-                swing = new SwingingReach(true, block, ShoreLine.Reach(pixelX, pixelY, strip.Least, strip.Most, strip.Salt));
-            }
-
-            reach = swing.Reach + strip.Beyond;
+            reach = Swing(in edge, column, in strip, reaches) + strip.Beyond;
         }
 
         if (outside <= 0f)
@@ -187,7 +179,26 @@ internal static class EdgeStrip
         return outside < reach ? MathF.Sqrt((reach * reach) - (outside * outside)) : 0f;
     }
 
-    private readonly record struct SwingingReach(bool Known, int Block, int Reach);
+    // The swing is slow, so one reading serves four columns, whichever cell or neighbour asks.
+    private static int Swing(in GroundEdge edge, int column, in Strip strip, Span<byte> reaches)
+    {
+        int block = column & ~3;
+        int slot = (block - (edge.FirstColumn & ~3)) / 4;
+        bool kept = (uint)slot < (uint)reaches.Length;
+        if (kept && reaches[slot] != 0)
+        {
+            return reaches[slot] - 1;
+        }
+
+        int perp = ArtPixels.At(edge.PerpAt((block + 0.5f) * ArtPixels.Size));
+        int reach = ShoreLine.Reach(edge.Upright ? perp : block, edge.Upright ? block : perp, strip.Least, strip.Most, strip.Salt);
+        if (kept)
+        {
+            reaches[slot] = (byte)(reach + 1);
+        }
+
+        return reach;
+    }
 
     private static void Emit(
         ChunkMeshBuilder builder, in GroundEdge edge, in Strip strip, float s0, float s1, float p0, float p1)

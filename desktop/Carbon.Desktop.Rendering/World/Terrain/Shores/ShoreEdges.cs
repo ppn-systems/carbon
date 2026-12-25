@@ -16,8 +16,14 @@ internal sealed class ShoreEdges
     private const int Border = 1;
     private const int Stride = Chunk2D.Size + (2 * Border);
 
+    // A shore has at most this many bands on one side, and an edge this many blocks of four columns.
+    private const int Layers = 4;
+    private const int Blocks = (GroundEdge.Columns / 4) + 2;
+    private const int Reaches = 2 * Layers * Blocks;
+
     private readonly List<ShoreEdgeRecord> _records = new();
     private readonly List<sbyte> _lines = new();
+    private readonly List<byte> _reaches = new();
     private readonly (int Start, int Count)[] _tiles = new (int, int)[Stride * Stride];
 
     /// <summary>Forgets the last chunk.</summary>
@@ -25,6 +31,7 @@ internal sealed class ShoreEdges
     {
         _records.Clear();
         _lines.Clear();
+        _reaches.Clear();
         Array.Clear(_tiles);
     }
 
@@ -39,6 +46,8 @@ internal sealed class ShoreEdges
 
         slot.Count++;
         _records.Add(record);
+        CollectionsMarshal.SetCount(_reaches, _records.Count * Reaches);
+        CollectionsMarshal.AsSpan(_reaches)[^Reaches..].Clear();
         GroundEdge edge = record.Edge;
         int first = _lines.Count;
         CollectionsMarshal.SetCount(_lines, first + GroundEdge.Columns);
@@ -63,6 +72,14 @@ internal sealed class ShoreEdges
 
     /// <summary>Gets one edge.</summary>
     public ref readonly ShoreEdgeRecord Record(int index) => ref CollectionsMarshal.AsSpan(_records)[index];
+
+    /// <summary>
+    /// Gets what is kept of the swinging reach of one band of an edge, on the water side or the land side; empty for a
+    /// layer there is no room for.
+    /// </summary>
+    public Span<byte> Swing(int index, int layer, bool water) => layer < Layers
+        ? CollectionsMarshal.AsSpan(_reaches).Slice((index * Reaches) + (((water ? Layers : 0) + layer) * Blocks), Blocks)
+        : default;
 
     /// <summary>Gets the line of an edge, from its <see cref="GroundEdge.FirstColumn"/>.</summary>
     public ReadOnlySpan<sbyte> Line(int index) =>

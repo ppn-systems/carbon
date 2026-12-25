@@ -106,7 +106,7 @@ internal sealed class ShorePainter
                 {
                     FromEdge = caps && IsSoft(in band),
                 };
-                EdgeStrip.Paint(builder, in cell, in edge, edges.Line(_near[i]), in strip);
+                EdgeStrip.Paint(builder, in cell, in edge, edges.Line(_near[i]), in strip, edges.Swing(_near[i], layer, water: true));
             }
         }
     }
@@ -139,7 +139,7 @@ internal sealed class ShorePainter
                 {
                     FromEdge = !water && IsSoft(in band),
                 };
-                EdgeStrip.Paint(builder, in cell, in edge, edges.Line(_near[i]), in strip);
+                EdgeStrip.Paint(builder, in cell, in edge, edges.Line(_near[i]), in strip, edges.Swing(_near[i], layer, water: false));
             }
         }
     }

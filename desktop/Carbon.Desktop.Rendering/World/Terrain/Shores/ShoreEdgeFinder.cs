@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Biomes;
@@ -15,6 +16,10 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
 {
     private const int DeepSearch = 2;
+
+    // Corners of the chunk and a tile around it; each is searched once, though two edges end there.
+    private const int CornerStride = Chunk2D.Size + 3;
+    private readonly byte[] _corners = new byte[CornerStride * CornerStride];
 
     /// <summary>Gets whether the other kind of surface touches the tile.</summary>
     public bool IsNearWater(int lx, int ly, in MapTile self)
@@ -66,6 +71,7 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
     public void Find(ShoreEdges edges, int baseX, int baseY, float size, IVectorArtLibrary? art)
     {
         edges.Clear();
+        Array.Clear(_corners);
         for (int ly = -1; ly <= Chunk2D.Size; ly++)
         {
             for (int lx = -1; lx <= Chunk2D.Size; lx++)
@@ -176,18 +182,29 @@ internal sealed class ShoreEdgeFinder(ChunkGroundSampler ground)
     // Near deep water the depth is large at the tile edge already, so no line may leave the land there.
     private int LeastLine(int cornerX, int cornerY)
     {
+        ref byte kept = ref _corners[((cornerY + 1) * CornerStride) + cornerX + 1];
+        if (kept == 0)
+        {
+            kept = this.IsNearDeepWater(cornerX, cornerY) ? (byte)1 : (byte)2;
+        }
+
+        return kept == 1 ? 0 : -ShoreLine.Bound;
+    }
+
+    private bool IsNearDeepWater(int cornerX, int cornerY)
+    {
         for (int dy = -1 - DeepSearch; dy <= DeepSearch; dy++)
         {
             for (int dx = -1 - DeepSearch; dx <= DeepSearch; dx++)
             {
                 if (ground.Tile(cornerX + dx, cornerY + dy).Biome == BiomeKind.DeepOcean)
                 {
-                    return 0;
+                    return true;
                 }
             }
         }
 
-        return -ShoreLine.Bound;
+        return false;
     }
 
     private bool IsWaterAt(int lx, int ly, int height)
