@@ -71,31 +71,31 @@ internal sealed class WorldListPage : IMenuPage
 
     internal WorldFooter Footer => _footer;
 
-    /// <summary>Reads the worlds again, selecting <paramref name="selectId"/> when it is there.</summary>
-    public void Reload(string? selectId = null)
+    /// <summary>Reads the worlds again, keeping the selection.</summary>
+    public void Reload()
     {
-        if (!_worlds.Reload(selectId))
+        if (_worlds.Reload() is { } failure)
         {
-            _status(MenuStatus.Failed("singleplayer.status.read_failed"));
+            _status(failure);
         }
     }
 
     /// <summary>Takes the focus back after the form was cancelled.</summary>
     public void Return() => _focus.Return();
 
-    /// <summary>Lists what the form saved and, when it is a new world, opens it.</summary>
-    public MenuStep Saved(LocalWorldEntry world, bool created)
+    /// <summary>Saves what the form holds; a new world is opened at once.</summary>
+    public MenuStep Submit(string name, string seed)
     {
-        if (created)
+        (WorldSubmit result, MenuStatus status, LocalWorldEntry? world) = _worlds.Submit(_draft, name, seed);
+        _status(status);
+        // A refused form stays, so nothing typed is lost.
+        if (result != WorldSubmit.Created)
         {
-            _search.Text = string.Empty;
-            _worlds.Filter(string.Empty);
+            return result == WorldSubmit.Saved ? MenuStep.List : default;
         }
 
-        // Cleared before the list is read, so a folder that cannot be read stays reported.
-        _status(MenuStatus.None);
-        this.Reload(world.Id);
-        return created ? this.Launch(world) with { Page = MenuPageChange.List } : MenuStep.List;
+        _search.Text = string.Empty;
+        return this.Launch(world!) with { Page = MenuPageChange.List };
     }
 
     public RectangleF Layout(int width, float bandTop, float bandBottom)

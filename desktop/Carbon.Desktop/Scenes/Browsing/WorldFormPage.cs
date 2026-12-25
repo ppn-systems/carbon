@@ -17,7 +17,6 @@ namespace Carbon.Desktop.Scenes.Browsing;
 /// <summary>The Create New World and Edit World page of the world screen.</summary>
 internal sealed class WorldFormPage : IMenuPage
 {
-    private readonly MenuFlow _flow;
     private readonly WorldDraft _draft;
     private readonly WorldListPage _list;
     private readonly Action<MenuStatus> _status;
@@ -28,7 +27,7 @@ internal sealed class WorldFormPage : IMenuPage
 
     public WorldFormPage(MenuFlow flow, WorldDraft draft, WorldListPage list, Action<MenuStatus> status)
     {
-        _flow = flow;
+        ArgumentNullException.ThrowIfNull(flow);
         _draft = draft;
         _list = list;
         _status = status;
@@ -115,7 +114,7 @@ internal sealed class WorldFormPage : IMenuPage
         }
 
         bool submit = frame.Enter && _ring.Current is WorldFormStop.Name or WorldFormStop.Seed;
-        return pressed == WorldFormStop.Confirm || submit ? this.Submit() : default;
+        return pressed == WorldFormStop.Confirm || submit ? _list.Submit(_controls.Name.Text, _controls.Seed.Text) : default;
     }
 
     public void AppendChar(char ch) => _controls.AppendChar(ch);
@@ -171,18 +170,5 @@ internal sealed class WorldFormPage : IMenuPage
         _list.Return();
         _status(MenuStatus.None);
         return MenuStep.List;
-    }
-
-    private MenuStep Submit()
-    {
-        bool created = !_draft.IsEdit;
-        if (_draft.Save(_flow.Worlds, _controls.Name.Text, _controls.Seed.Text) is not { } world)
-        {
-            // The form stays, so nothing typed is lost.
-            _status(MenuStatus.Failed("singleplayer.status.save_failed"));
-            return default;
-        }
-
-        return _list.Saved(world, created);
     }
 }
