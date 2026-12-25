@@ -11,20 +11,14 @@ using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
-/// <summary>A flock over the land at a moment.</summary>
-/// <param name="Number">Which flock it is, for its formation and wings.</param>
-/// <param name="Leader">Where its first bird flies, in the world.</param>
-/// <param name="Birds">Its birds, three to five.</param>
-internal readonly record struct Flock(int Number, Vector2 Leader, int Birds);
-
 /// <summary>
 /// The birds over the plains, the coast and the savanna: which flocks fly where, a pure function of time. They live in
 /// the world and cross it eastward, so a viewer who stands still sees about one group a minute. Cosmetic only.
 /// </summary>
 internal static class AmbientLife
 {
-    /// <summary>Speed of a flock in world units a second.</summary>
-    public const float Speed = 42f;
+    /// <summary>How far a flock glides in a second, in world units.</summary>
+    public const float GlidePerSecond = 42f;
 
     /// <summary>The world is cut into bands this tall, one flock a minute in each.</summary>
     public const float BandHeight = 420f;
@@ -58,7 +52,7 @@ internal static class AmbientLife
     /// <returns>How many were written; never more than the span holds.</returns>
     public static int FlocksIn(in RectangleF view, float time, Span<Flock> flocks)
     {
-        const float Period = Speed * Seconds;
+        const float Period = GlidePerSecond * Seconds;
         const float Margin = 96f;
         int count = 0;
         int firstBand = (int)MathF.Floor((view.Y - Margin) / BandHeight);
@@ -66,7 +60,7 @@ internal static class AmbientLife
         for (int band = firstBand; band <= lastBand && count < flocks.Length; band++)
         {
             // Where the flock of this band stands now, then every period to the east.
-            float along = (AmbientAnimator.Hash01(201u, band) * Period) + (time * Speed);
+            float along = (AmbientAnimator.Hash01(201u, band) * Period) + (time * GlidePerSecond);
             int first = (int)MathF.Ceiling((view.X - Margin - along) / Period);
             int last = (int)MathF.Floor((view.X + view.Width + Margin + Trail - along) / Period);
             for (int turn = first; turn <= last && count < flocks.Length; turn++)

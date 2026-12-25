@@ -8,17 +8,6 @@ using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
-/// <summary>A kind of particle a biome sheds and how many of it a screen shows on the High preset.</summary>
-/// <param name="Kind">The kind.</param>
-/// <param name="PerScreen">Particles (sand: streaks) a view of the resting zoom holds.</param>
-internal readonly record struct ParticleShed(AmbientParticleKind Kind, int PerScreen);
-
-/// <summary>One particle at a moment: where it is in the world, its cells and its colour.</summary>
-/// <param name="Position">The upper left corner of its first cell, before it is snapped to the grid.</param>
-/// <param name="Shape">The cells it covers.</param>
-/// <param name="Color">Its colour, with the fade of its life.</param>
-internal readonly record struct Particle(Vector2 Position, MoteShape Shape, ColorRgba Color);
-
 /// <summary>
 /// The air of each land, as particles that live in the world (docs/art/look.md): the world is cut into squares of
 /// <see cref="GridSize"/> units and every particle is a pure function of its square, its slot and time, so it falls the
@@ -30,7 +19,7 @@ internal static class BiomeParticles
     public const float GridSize = 160f;
 
     /// <summary>How far outside its square a particle can drift.</summary>
-    public const float Reach = 320f;
+    public const float Overhang = 320f;
 
     // The art pixel of the look, in world units (docs/art/look.md).
     private const float ArtPixel = 1.5f;

@@ -4,11 +4,6 @@ using System;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
-/// <summary>A strip of the shade under a crown: how far it reaches from the trunk, in cells.</summary>
-/// <param name="Left">Cells west of the middle.</param>
-/// <param name="Right">Cells east of the middle.</param>
-internal readonly record struct ShadeStrip(int Left, int Right);
-
 /// <summary>
 /// The outline of the shade under a crown: an ellipse of strips, each four art pixels tall, whose edge runs in and out
 /// by one to three cells from strip to strip, so no two points of it repeat and it never draws a star. A pure function

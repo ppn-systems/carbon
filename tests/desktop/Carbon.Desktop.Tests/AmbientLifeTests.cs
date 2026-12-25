@@ -61,7 +61,7 @@ public sealed class AmbientLifeTests
 
         first.Birds.Should().BeInRange(3, AmbientLife.MaxBirds);
         Flock later = flocks[..count].ToArray().Single(f => f.Number == first.Number);
-        later.Leader.X.Should().BeApproximately(first.Leader.X + AmbientLife.Speed, 0.5f);
+        later.Leader.X.Should().BeApproximately(first.Leader.X + AmbientLife.GlidePerSecond, 0.5f);
     }
 
     [Fact]

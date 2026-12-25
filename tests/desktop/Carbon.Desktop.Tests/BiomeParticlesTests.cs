@@ -132,7 +132,7 @@ public sealed class BiomeParticlesTests
                 Vector2 at = BiomeParticles.Sample(kind, 2, 3, 1, time, 1f, false, false).Position;
                 Vector2 square = new(2 * BiomeParticles.GridSize, 3 * BiomeParticles.GridSize);
                 Vector2 nearest = Vector2.Clamp(at, square, square + new Vector2(BiomeParticles.GridSize));
-                Vector2.Distance(at, nearest).Should().BeLessThan(BiomeParticles.Reach, $"{kind} at {time}");
+                Vector2.Distance(at, nearest).Should().BeLessThan(BiomeParticles.Overhang, $"{kind} at {time}");
             }
         }
     }

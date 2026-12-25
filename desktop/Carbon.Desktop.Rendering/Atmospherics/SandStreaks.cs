@@ -6,14 +6,6 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
-/// <summary>A run of sand in one row of art pixels, broken once.</summary>
-/// <param name="Position">Where its first cell stands.</param>
-/// <param name="Lead">Cells before the break.</param>
-/// <param name="Gap">Cells of the break.</param>
-/// <param name="Tail">Cells after the break.</param>
-/// <param name="Color">Its colour, with the fade of its life.</param>
-internal readonly record struct SandStreak(Vector2 Position, int Lead, int Gap, int Tail, ColorRgba Color);
-
 /// <summary>
 /// Sand blown along the wind, east: bands of three rows that run a short way and die, each band a pure function of its
 /// square of the grid and time.
@@ -23,8 +15,8 @@ internal static class SandStreaks
     /// <summary>Rows of a band.</summary>
     public const int RowsPerBand = 3;
 
-    /// <summary>How fast a streak runs, in world units a second.</summary>
-    public const float Speed = 180f;
+    /// <summary>How far the wind carries a streak in a second, in world units.</summary>
+    public const float WindPerSecond = 180f;
 
     private const float Life = 1.9f;
     private const int ShortestRun = 3;
@@ -48,7 +40,7 @@ internal static class SandStreaks
         Vector2 at = new(
             (squareX + AmbientAnimator.Hash01(born, 4)) * BiomeParticles.GridSize,
             (squareY + AmbientAnimator.Hash01(born, 5)) * BiomeParticles.GridSize);
-        at.X += Speed * part * Life;
+        at.X += WindPerSecond * part * Life;
 
         // Each row lags the one above by a few cells and has its own length and break.
         uint own = born + ((uint)row * 7919u);
