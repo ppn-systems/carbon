@@ -33,6 +33,7 @@ internal sealed class CraftingText
 
     public string Reason(CraftBlock block, CraftingStation station) => block switch
     {
+        CraftBlock.Station when station == CraftingStation.Alchemy => GameText.Get("craft.blocked.alchemy"),
         CraftBlock.Station => _reason.Format("craft.blocked.station", new TextArg("station", GameText.Get(CraftingStationNames.Key(station)))),
         CraftBlock.Materials => GameText.Get("craft.blocked.materials"),
         CraftBlock.Gold => GameText.Get("craft.blocked.gold"),

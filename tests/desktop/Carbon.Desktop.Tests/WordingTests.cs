@@ -31,7 +31,7 @@ public sealed partial class WordingTests
         ("khe nứt", "vết nứt"),
         ("báo bóng(?! đêm)", "Báo Bóng Đêm"),
         ("cuộn cường hóa", "Cuộn Phù Phép Lớn"),
-        ("cuộn đổi dòng", "Cuộn Tẩy Phép"),
+        ("cuộn đổi dòng", "Cuộn Đổ Lại"),
         ("người giữ đền", "Người Giữ Điện"),
         ("thủ lĩnh \\{target\\}", "the target's own name"),
         ("skyhaven", "Vân Thành"),
