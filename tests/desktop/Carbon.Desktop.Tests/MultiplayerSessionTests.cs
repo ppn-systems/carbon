@@ -204,7 +204,8 @@ public sealed class MultiplayerSessionTests
                 CharacterName = "heroa",
             };
 
-            MultiplayerSession clientA = new(clientOptions);
+            ManualClock clockA = new();
+            MultiplayerSession clientA = new(clientOptions, clockA);
             MultiplayerSession clientB = new(clientOptions);
 
             try
@@ -442,7 +443,7 @@ public sealed class MultiplayerSessionTests
                     .Should().Be(BuildOutcomeCode.BlockedByExistingStructure);
 
                 // 5.5 Drop UDP transport and verify Update() automatically reconnects UDP on the next heartbeat.
-                await clientA.DropUdpTransportForTestingAsync().ConfigureAwait(true);
+                await clientA.Connection.CutDatagramForTestingAsync().ConfigureAwait(true);
                 clientA.IsUdpActive.Should().BeFalse();
 
                 await Eventually.UntilAsync(
@@ -450,6 +451,7 @@ public sealed class MultiplayerSessionTests
                     "UDP reconnects by itself",
                     () =>
                     {
+                        clockA.Advance(TimeSpan.FromSeconds(0.25));
                         clientA.Update(0.25, Vector2.Zero, sprint: false);
                         world.StepFixedTick();
                     },
@@ -459,7 +461,7 @@ public sealed class MultiplayerSessionTests
                 clientA.ConnectionLabel.Should().Be("ONLINE");
 
                 // 5.6 Drop ALL transports (OFFLINE) and verify Update() automatically reconnects TCP, re-authenticates, re-enters world, and restores UDP.
-                await clientA.DropAllTransportsForTestingAsync().ConfigureAwait(true);
+                await clientA.Connection.CutLinksForTestingAsync().ConfigureAwait(true);
                 clientA.IsConnected.Should().BeFalse();
                 clientA.IsUdpActive.Should().BeFalse();
                 clientA.ConnectionLabel.Should().Be("OFFLINE");
@@ -470,6 +472,7 @@ public sealed class MultiplayerSessionTests
                     "the client reconnects, signs in again and restores UDP",
                     async () =>
                     {
+                        clockA.Advance(TimeSpan.FromSeconds(0.25));
                         clientA.Update(0.25, Vector2.Zero, sprint: false);
                         world.StepFixedTick();
                         // The host saves as it runs. A world alone refuses the stored row while a newer one waits (ADR-138).
