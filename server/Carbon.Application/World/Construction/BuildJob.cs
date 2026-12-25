@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Building.Construction;
-using Carbon.Maps.Building.Placement;
 
 namespace Carbon.Application.World.Construction;
 
@@ -21,8 +20,8 @@ internal sealed class BuildJob
 
     public ConstructionStage LastPushedStage { get; set; }
 
-    /// <summary>Gets or sets the reason of a pause the builder has been told, for the work at hand.</summary>
-    public BuildOutcomeCode? ToldPause { get; set; }
+    /// <summary>Gets the pauses the builder has been told.</summary>
+    public PauseMemory Told { get; } = new();
 
     /// <summary>Gets whether this is a construction job on the site anchored at (<paramref name="anchorX"/>, <paramref name="anchorY"/>).</summary>
     public bool IsConstructing(int anchorX, int anchorY) =>
@@ -36,7 +35,7 @@ internal sealed class BuildJob
         this.TileY = 0;
         this.LastPushedBucket = -1;
         this.LastPushedStage = default;
-        this.ToldPause = null;
+        this.Told.Clear();
         this.Queue.Clear();
     }
 }

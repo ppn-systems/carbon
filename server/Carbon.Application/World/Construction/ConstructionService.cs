@@ -632,7 +632,7 @@ internal sealed class ConstructionService
         if (result.IsSuccess)
         {
             _feed.MarkFootprintDirty(result);
-            job.ToldPause = null;
+            job.Told.Forget(jx, jy);
         }
         else if (!IsPausedJob(result.Code))
         {

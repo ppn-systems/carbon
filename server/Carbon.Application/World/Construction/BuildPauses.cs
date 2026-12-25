@@ -15,9 +15,9 @@ internal sealed class BuildPauses(OutboundTickBuffer outbound)
     /// <summary>The builder's work stood still for <paramref name="code"/> in this tick.</summary>
     public void Note(BuildJob job, ulong connectionId, BuildOutcomeCode code)
     {
-        if (job.ToldPause != code && code is BuildOutcomeCode.MaterialsNotDelivered or BuildOutcomeCode.ToolTierTooLow)
+        if (code is BuildOutcomeCode.MaterialsNotDelivered or BuildOutcomeCode.ToolTierTooLow &&
+            job.Told.TryNote(job.TileX, job.TileY, code))
         {
-            job.ToldPause = code;
             this.Refuse(connectionId, BuildMutationOutcome.Fail(code).ToOpStatus());
         }
     }

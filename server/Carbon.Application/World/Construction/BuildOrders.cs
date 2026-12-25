@@ -96,6 +96,5 @@ internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed 
         job.TileY = anchorY;
         job.LastPushedBucket = -1;
         job.LastPushedStage = ConstructionStage.None;
-        job.ToldPause = null;
     }
 }

@@ -94,6 +94,23 @@ public sealed class BuildOrdersWorldTests
     }
 
     [Fact]
+    public async Task Place_GoingToAnotherFrameAndBack_TellsEachSiteOnce()
+    {
+        HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
+        (ulong builder, _) = home.EnterWith(4, 4, creative: false, ("wood_hammer", 1));
+        Order(home, builder, 3, 3, StructureKind.WoodWall);
+        home.Pass(1);
+        Order(home, builder, 5, 3, StructureKind.WoodWall);
+        home.Pass(1);
+        (int x, int y) = home.Tile(5, 3);
+        home.World.TryDemolishStructure(builder, x, y).Status.Should().Be(OpStatus.Ok);
+
+        home.Pass(1);
+
+        home.Sink.BuildRefusals.Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task ToggleNoRoof_APlayerNearby_SeesItSetAndTakenBack()
     {
         HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
