@@ -12,6 +12,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -56,7 +57,7 @@ public sealed class HeldBackspaceTests : IDisposable
         _hud.Input.TextField.Should().BeSameAs(buffer, "the window on top takes the typing");
         TextEntry entry = new(_world, _state, _hud.Input, new UiSettings());
 
-        entry.Backspace();
+        entry.Press(new EditingKeyPress(EditingKey.Backspace));
         entry.Step(backspacePressed: true, backspaceDown: true, dt: 0.016f);
         for (float held = 0f; held < KeyRepeat.Delay * 2f; held += 0.016f)
         {

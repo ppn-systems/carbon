@@ -351,7 +351,7 @@ public sealed class DesktopInputControllerTests
             remove { }
         }
 
-        public event Action? BackspaceTyped
+        public event Action<EditingKeyPress>? EditingKeyTyped
         {
             add { }
             remove { }

@@ -4,12 +4,14 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
+using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>
-/// Sends typed letters and Backspaces, in the order they arrive, to the field of the window on top or
+/// Sends typed letters and editing keys, in the order they arrive, to the field of the window on top or
 /// the chat line, or starts a chat command on <c>/</c>; a held Backspace repeats here for all of them.
+/// Only Backspace edits: the other editing keys are not read.
 /// </summary>
 internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudInput hudInput, UiSettings settings)
 {
@@ -36,8 +38,13 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
         }
     }
 
-    public void Backspace()
+    public void Press(EditingKeyPress press)
     {
+        if (press.Key != EditingKey.Backspace)
+        {
+            return;
+        }
+
         if (hudState.IsAccountInputCapturingText)
         {
             hudState.AccountForm.Backspace();
@@ -58,7 +65,7 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
         hudInput.TextField?.Step(dt);
         if (_backspace.Step(backspacePressed, backspaceDown, dt))
         {
-            this.Backspace();
+            this.Press(new EditingKeyPress(EditingKey.Backspace));
         }
     }
 }
