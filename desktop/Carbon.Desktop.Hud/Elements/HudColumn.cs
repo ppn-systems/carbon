@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Bosses;
+using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.Minimap;
@@ -74,6 +75,7 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
         float cardAbove = this.QuestHeight > 0f ? this.QuestTrackerTop(world, viewportWidth)
             : world.WorldBoss.IsShown ? this.WorldBossTop(world, viewportWidth)
             : this.TreasureTrackerTop(viewportWidth);
+        this.Fit.SetBounties(BountyTrackerWidget.Rows(world), world.AuthoritativeTimeHour is not null);
         this.Fit.Arrange(this.PinnedTrackerTop(world, viewportWidth), HudColumnLayout.GetColumnFloor(viewportWidth, viewportHeight), cardAbove);
         return this.Fit;
     }

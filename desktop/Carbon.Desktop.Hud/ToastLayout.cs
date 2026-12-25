@@ -47,7 +47,7 @@ internal sealed class ToastLayout
         for (int i = 0; i < toasts.Count; i++)
         {
             ToastPlace place = toasts[i].Place;
-            place.Lines.Fit(font, toasts[i].Wrapped, this.Width - ToastFeedWidget.TextX - ToastFeedWidget.TextRight, 1f);
+            place.Lines.Fit(font, toasts[i].Wrapped, this.Width - ToastFeedWidget.TextX - ToastFeedWidget.TextRight, 1f, keepCompany: true);
             float height = ToastFeedWidget.BoxHeight + ((place.Lines.Lines - 1) * this.LinePitch);
             place.MoveTo(top, height);
             top += height + ToastFeedWidget.BoxGap;

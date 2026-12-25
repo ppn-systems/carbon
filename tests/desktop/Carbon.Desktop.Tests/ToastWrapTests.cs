@@ -5,6 +5,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Testing;
 using FluentAssertions;
@@ -46,5 +47,23 @@ public sealed class ToastWrapTests
         toasts.Arrange(font);
 
         toasts.Lines(0).Second.Should().EndWith("notice\u00A0×2");
+    }
+
+    [Fact]
+    public void LongNotice_NeverLeavesOneWordAloneOnItsSecondLine()
+    {
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]));
+        ToastFeedWidget toasts = new();
+        string said = "notice";
+        while (font.MeasureString($"{said} notice", TextLayoutOptions.Default, 1f).Width <= ToastFeedWidget.MaxWidth - ToastFeedWidget.TextX - ToastFeedWidget.TextRight)
+        {
+            said += " notice";
+        }
+
+        toasts.Push($"{said} alone");
+
+        toasts.Arrange(font);
+
+        toasts.Lines(0).Second.Should().Be("notice alone");
     }
 }

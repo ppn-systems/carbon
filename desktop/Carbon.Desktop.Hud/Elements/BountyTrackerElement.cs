@@ -13,9 +13,6 @@ internal sealed class BountyTrackerElement(HudColumn column) : HudElementView
 
     internal override HudElement Element => HudElement.BountyTracker;
 
-    internal override void Step(in HudStep step) =>
-        column.Fit.SetBounties(BountyTrackerWidget.Rows(step.World), step.World.AuthoritativeTimeHour is not null);
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         HudColumnFit fit = column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight);

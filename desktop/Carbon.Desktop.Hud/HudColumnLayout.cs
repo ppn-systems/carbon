@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
@@ -82,9 +83,9 @@ internal static class HudColumnLayout
     internal static float GetStackBottom(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
         statusRows > 0 ? GetStatusStripRect(viewportWidth, showMinimap, statusRows, columnInset).Bottom : GetColumnBottom(viewportWidth, showMinimap, columnInset);
 
-    /// <summary>Gets the line the column's cards end above: the top of the hotbar, less the gap.</summary>
+    /// <summary>Gets the line the column's cards end above: the top of the hotbar's plate, less the gap.</summary>
     internal static float GetColumnFloor(int viewportWidth, int viewportHeight) =>
-        HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight).Y - Gap;
+        HotbarWidget.PlateRect(viewportWidth, viewportHeight).Y - Gap;
 
     /// <summary>Gets a card of the column: <see cref="ColumnWidth"/> wide with its right edge at the margin.</summary>
     internal static RectangleF GetCardRect(int viewportWidth, float top, float height) =>

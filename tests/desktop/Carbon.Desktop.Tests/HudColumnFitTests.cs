@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Inventory;
 using FluentAssertions;
 using Xunit;
 
@@ -15,7 +16,7 @@ public sealed class HudColumnFitTests
     private static readonly float s_floor = HudColumnLayout.GetColumnFloor(1280, 720);
 
     [Fact]
-    public void Floor_IsAboveTheHotbar() => s_floor.Should().BeLessThan(HudBarLayout.GetSkillBarFrameRect(1280, 720).Y);
+    public void Floor_IsAboveTheHotbar() => s_floor.Should().BeLessThan(HotbarWidget.PlateRect(1280, 720).Y);
 
     [Fact]
     public void Room_ForEverything_ShowsEveryCardInFull()

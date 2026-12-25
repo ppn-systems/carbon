@@ -49,7 +49,7 @@ public sealed partial class NoticeLengthTests
                 // The repeat count joins the last line.
                 string said = $"{Longest(key, GameText.Get(key))}\u00A0×99";
                 HudTwoLineText lines = new();
-                lines.Fit(font, said, LineWidth, 1f);
+                lines.Fit(font, said, LineWidth, 1f, keepCompany: true);
                 if (font.MeasureString(lines.Second, TextLayoutOptions.Default, 1f).Width > LineWidth)
                 {
                     cut.Add($"{key}: {said}");
