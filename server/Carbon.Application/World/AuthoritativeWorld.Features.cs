@@ -64,7 +64,6 @@ using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Config;
-using Carbon.Economy.Rift;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Placement;
@@ -311,26 +310,6 @@ public sealed partial class AuthoritativeWorld :
 
     internal bool HasTowerRun(Guid characterId) => _tower.HasTowerRun(characterId);
 
-    internal bool IsTowerEntryLocked(ulong connectionId) => _tower.IsTowerEntryLocked(connectionId);
-
-    internal TowerError TryReserveTowerArena(Guid characterId, int floor, out Vector2 entry) => _tower.TryReserveTowerArena(characterId, floor, out entry);
-
-    internal bool StartTowerRun(Guid characterId, ulong connectionId) => _tower.StartTowerRun(characterId, connectionId);
-
-    internal void ReleaseTowerRun(Guid characterId) => _tower.ReleaseTowerRun(characterId);
-
-    internal bool TryLeaveTower(ulong connectionId) => _tower.TryLeaveTower(connectionId);
-
-    internal int GetUnsavedTowerBest(Guid characterId) => _tower.GetUnsavedTowerBest(characterId);
-
-    internal TowerError ValidateTowerKeeper(ulong connectionId, ulong npcNetworkId, out Guid characterId) =>
-        _tower.ValidateTowerKeeper(connectionId, npcNetworkId, out characterId);
-
-    internal Task<TowerStatusSnapshot> QueryTowerAsync(Guid characterId, int unsavedBest) => _tower.QueryTowerAsync(characterId, unsavedBest);
-
-    internal Task<TowerStatusSnapshot> ClaimTowerRewardAsync(ulong connectionId, ulong npcNetworkId, byte floor, int unsavedBest) =>
-        _tower.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor, unsavedBest);
-
     private void AbandonTowerRunLocked(Guid characterId) => _tower.AbandonTowerRunLocked(characterId);
 
     private void DieInTowerLocked(PlayerState victim) => _tower.DieInTowerLocked(victim);
@@ -373,10 +352,6 @@ public sealed partial class AuthoritativeWorld :
 
     internal RiftLedger? RiftLedger => _rift.RiftLedger;
 
-    internal RiftTable? RiftTable => _rift.RiftTable;
-
-    internal DateTimeOffset RiftNow => _rift.RiftNow;
-
     /// <summary>Gets or sets how many rooms of a run empty themselves (<c>CARBON_DEBUG_RIFT_CLEAR</c>, screenshot tool).</summary>
     internal byte DebugRiftClearRooms
     {
@@ -384,23 +359,9 @@ public sealed partial class AuthoritativeWorld :
         set => _rift.DebugRiftClearRooms = value;
     }
 
-    internal (RiftModifier First, RiftModifier Second) RollRiftModifiers() => _rift.RollRiftModifiers();
-
-    internal RiftError ValidateRiftKeeper(ulong connectionId, ulong npcNetworkId) => _rift.ValidateRiftKeeper(connectionId, npcNetworkId);
-
-    internal bool TryReadRiftPlayer(ulong connectionId, out Guid characterId, out string name, out bool ready) =>
-        _rift.TryReadRiftPlayer(connectionId, out characterId, out name, out ready);
-
-    internal int TryReserveRift(long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members) =>
-        _rift.TryReserveRift(partyId, tier, first, second, members);
-
     internal void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived) => _rift.BeginRift(zone, partyId, arrived);
 
     internal bool HasRiftMember(Guid characterId) => _rift.HasRiftMember(characterId);
-
-    internal bool TryLeaveRift(ulong connectionId) => _rift.TryLeaveRift(connectionId);
-
-    internal void LogRiftStoreFailure(Exception ex) => _rift.LogRiftStoreFailure(ex);
 
     private void AbandonRiftLocked(Guid characterId) => _rift.AbandonRiftLocked(characterId);
 
@@ -1295,10 +1256,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc cref="WarfieldService.ExpectWarFighter"/>
     internal void ExpectWarFighter(CharacterRecord home, uint matchId) => _warfield.ExpectWarFighter(home, matchId);
-
-    /// <inheritdoc cref="WarfieldService.WarArrivalFailed"/>
-    internal void WarArrivalFailed(uint matchId, Guid characterId, ulong connectionId) =>
-        _warfield.WarArrivalFailed(matchId, characterId, connectionId);
 
     internal WarfieldService Warfield => _warfield;
 

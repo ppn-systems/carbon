@@ -930,15 +930,23 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         return false;
     }
 
-    // The world that made the change has refreshed its own.
+    // The world that made the change has refreshed its own. Nobody waits for this, so a failure is logged here.
     private OpStatus RefreshEverySprinkler(AuthoritativeWorld changed)
     {
-        for (int i = 0; i < _worldList.Count; i++)
+        try
         {
-            if (!ReferenceEquals(_worldList[i], changed))
+            for (int i = 0; i < _worldList.Count; i++)
             {
-                _worldList[i].RefreshSprinklers(OpStatus.Ok);
+                if (!ReferenceEquals(_worldList[i], changed))
+                {
+                    _worldList[i].RefreshSprinklers(OpStatus.Ok);
+                }
             }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger?.LogError(ex, "Refreshing sprinklers after a change of build rights failed.");
+            return OpStatus.Conflict;
         }
 
         return OpStatus.Ok;
