@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Systems;
 using Carbon.Combat.Attacks;
-using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Fighting;
@@ -19,11 +18,11 @@ namespace Carbon.Creatures.Systems;
 
 /// <summary>
 /// Combat decision layer for monsters on top of <see cref="AiBehaviorSystem"/>. While the brain is in
-/// <see cref="AiState.Attack"/> it picks the first ready attack profile whose range window contains the target,
-/// otherwise positions the monster by <see cref="MonsterBehaviorDefinition.Role"/>: ranged monsters and casters back
-/// off below <see cref="MonsterDefinition.RetreatRange"/> (sliding along walls), hold their preferred range and strafe
-/// between shots; melee monsters close in to distinct surround slots. Attacks are interrupted when the brain leashes
-/// home, flees, or loses its target.
+/// <see cref="AiState.Attack"/> it picks an attack that is ready and in reach, otherwise positions the monster by
+/// <see cref="MonsterBehaviorDefinition.Role"/>: ranged monsters and casters back off below
+/// <see cref="MonsterDefinition.RetreatRange"/> (sliding along walls), hold their preferred range and strafe between
+/// shots; melee monsters close in to distinct surround slots. Attacks are interrupted when the brain leashes home,
+/// flees, or loses its target.
 /// Executes in <see cref="SimulationPhase.PreUpdate"/>; register after <see cref="AiBehaviorSystem"/> and before
 /// <see cref="AttackSystem"/>. Zero-allocation per tick.
 /// </summary>
@@ -36,6 +35,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
     private readonly FightReadiness _readiness;
     private readonly FighterReader _fighters;
     private readonly PackSpreading _pack;
+    private readonly AttackPicking _picking;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MonsterBrainSystem"/> class.
@@ -58,6 +58,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         _readiness = new FightReadiness(attacks);
         _fighters = new FighterReader(catalog);
         _pack = new PackSpreading();
+        _picking = new AttackPicking(catalog, attacks);
     }
 
     /// <inheritdoc/>
@@ -92,139 +93,77 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             }
 
             Fighter fighter = _fighters.Read(world, entity, in monsters[i], in brain, in condition, tick.TickIndex);
-            MonsterComponent monster = fighter.Monster;
-            MonsterDefinition def = fighter.Definition;
-            float dist = fighter.Distance;
-            float speed = fighter.Speed;
-            Vector2 dir = fighter.Direction;
-            MonsterBehaviorDefinition behavior = fighter.Behavior;
-            float hpFraction = fighter.HealthFraction;
-            float damageMult = fighter.DamageScale;
-            RangeKeeping range = new(world, in fighter, _catalog.GetPreferredRange(monster.MonsterIndex));
-
-            // Kiters (ranged / casters) restore their spacing first, sliding along walls; they only use close-range
-            // fallbacks when cornered.
-            if (dist < def.RetreatRange && range.CanRetreat())
-            {
-                world.SetLinearVelocity(entity, range.Retreat);
-                continue;
-            }
-
-            bool holdFire = range.HoldsFire();
-
-            bool surround = PackSpreading.Surrounds(behavior);
-            if (surround)
-            {
-                Vector2 spread = _pack.MakeRoom(world, in fighter);
-                if (spread != Vector2.Zero)
-                {
-                    world.SetLinearVelocity(entity, spread);
-                    continue;
-                }
-            }
-
-            _catalog.GetAttackProfileRange(monster.MonsterIndex, out ushort firstProfile, out int profileCount);
-            bool needCloser = false;
-            bool needFarther = holdFire;
-            bool hasBestProfile = false;
-            ushort bestProfileId = 0;
-            float bestScore = float.NegativeInfinity;
-            if (!holdFire)
-            {
-                for (int p = 0; p < profileCount; p++)
-                {
-                    ushort profileId = (ushort)(firstProfile + p);
-                    ref readonly AttackProfile profile = ref _attacks.GetProfile(profileId);
-                    if (!profile.CanUseAt((byte)monster.Rank, hpFraction) ||
-                        !AttackSystem.IsReady(world, entity, profileId, tick.TickIndex))
-                    {
-                        continue;
-                    }
-
-                    if (dist > profile.MaxRange)
-                    {
-                        needCloser = true;
-                    }
-                    else if (dist < profile.MinRange)
-                    {
-                        needFarther = true;
-                    }
-                    else
-                    {
-                        float score = ScoreAttackProfile(in profile, dist, hpFraction);
-                        if (score > bestScore)
-                        {
-                            bestScore = score;
-                            bestProfileId = profileId;
-                            hasBestProfile = true;
-                        }
-                    }
-                }
-            }
-
-            bool started = false;
-            if (hasBestProfile)
-            {
-                ref readonly AttackProfile chosen = ref _attacks.GetProfile(bestProfileId);
-                AttackOrder order = new(
-                    bestProfileId,
-                    brain.TargetEntity,
-                    monster.Damage * chosen.DamageMultiplier * damageMult,
-                    brain.TargetLayerMask,
-                    MonsterRankSkill.Of(monster.Rank).Accuracy);
-                started = _attacks.TryBeginAttack(world, entity, in order, tick);
-            }
-
-            if (started)
-            {
-                continue;
-            }
-
-            Vector2 velocity;
-            if (needCloser)
-            {
-                velocity = surround ? _pack.TowardsPlace(world, in fighter, speed, dir) : dir * speed;
-            }
-            else if (needFarther)
-            {
-                velocity = range.Retreat;
-            }
-            else if (range.KeepsDistance)
-            {
-                velocity = range.HoldBand();
-            }
-            else if (surround)
-            {
-                // Waiting on cooldown: drift to a free slot so the pack spreads instead of stacking on one side.
-                velocity = _pack.TowardsPlace(world, in fighter, speed * SlotHoldSpeedFactor, Vector2.Zero);
-            }
-            else
-            {
-                velocity = Vector2.Zero;
-            }
-
-            world.SetLinearVelocity(entity, velocity);
+            this.Fight(world, in fighter, tick);
         }
     }
 
-    private static float ScoreAttackProfile(in AttackProfile profile, float dist, float hpFraction)
+    // One fighter's tick: make room for itself, else strike, else move where its attacks or its role want it.
+    private void Fight(WorldSimulation world, in Fighter fighter, FixedTickArgs tick)
     {
-        float score = 10f + (profile.DamageMultiplier * 10f);
-        if (profile.Kind == AttackKind.Spell && hpFraction < 0.80f)
+        RangeKeeping range = new(world, in fighter, _catalog.GetPreferredRange(fighter.Monster.MonsterIndex));
+
+        // Kiters (ranged / casters) restore their spacing first, sliding along walls; they only use close-range
+        // fallbacks when cornered.
+        if (fighter.Distance < fighter.Definition.RetreatRange && range.CanRetreat())
         {
-            score += 24f;
+            world.SetLinearVelocity(fighter.Entity, range.Retreat);
+            return;
         }
 
-        if (profile.Kind == AttackKind.Leap && dist > profile.MinRange + 32f)
+        bool holdsFire = range.HoldsFire();
+
+        // Crowded melee monsters spread around a closer/lower-id ally unless trapped by terrain/walls.
+        bool surrounds = PackSpreading.Surrounds(fighter.Behavior);
+        if (surrounds)
         {
-            score += 18f;
+            Vector2 spread = _pack.MakeRoom(world, in fighter);
+            if (spread != Vector2.Zero)
+            {
+                world.SetLinearVelocity(fighter.Entity, spread);
+                return;
+            }
         }
 
-        if (profile.HalfAngleRadians >= 1.0f || profile.AreaRadius >= 48f)
+        AttackChoice choice = holdsFire ? new AttackChoice(null, Footing.Farther) : _picking.Pick(world, in fighter, tick.TickIndex);
+        if (choice.ProfileId is ushort profileId && this.TryStrike(world, in fighter, profileId, tick))
         {
-            score += 8f;
+            return;
         }
 
-        return score;
+        Vector2 velocity = choice.Footing switch
+        {
+            Footing.Closer => surrounds
+                ? _pack.TowardsPlace(world, in fighter, fighter.Speed, fighter.Direction)
+                : fighter.Direction * fighter.Speed,
+            Footing.Farther => range.Retreat,
+            Footing.Stay or _ => this.Wait(world, in fighter, ref range),
+        };
+        world.SetLinearVelocity(fighter.Entity, velocity);
+    }
+
+    // Nothing asks it to move: a shooter holds its band, and a pack waiting on cooldown drifts to free places so that it
+    // spreads instead of stacking on one side.
+    private Vector2 Wait(WorldSimulation world, in Fighter fighter, ref RangeKeeping range)
+    {
+        if (range.KeepsDistance)
+        {
+            return range.HoldBand();
+        }
+
+        return PackSpreading.Surrounds(fighter.Behavior)
+            ? _pack.TowardsPlace(world, in fighter, fighter.Speed * SlotHoldSpeedFactor, Vector2.Zero)
+            : Vector2.Zero;
+    }
+
+    private bool TryStrike(WorldSimulation world, in Fighter fighter, ushort profileId, FixedTickArgs tick)
+    {
+        ref readonly AttackProfile profile = ref _attacks.GetProfile(profileId);
+        AttackOrder order = new(
+            profileId,
+            fighter.Target,
+            fighter.Monster.Damage * profile.DamageMultiplier * fighter.DamageScale,
+            fighter.TargetLayerMask,
+            MonsterRankSkill.Of(fighter.Monster.Rank).Accuracy);
+        return _attacks.TryBeginAttack(world, fighter.Entity, in order, tick);
     }
 }
