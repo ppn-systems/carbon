@@ -31,7 +31,7 @@ internal static class PlayerModalTabs
     private const float CraftingPanelW = 720f;
     private const float CraftingPanelH = 560f;
 
-    private const float SkillsPanelW = 676f;
+    private const float SkillsPanelW = 760f;
     private const float SkillsPanelH = 500f;
 
     /// <summary>Computes the compact Crafting Workshop window layout (~25% smaller than <see cref="ComputeLayout"/>).</summary>

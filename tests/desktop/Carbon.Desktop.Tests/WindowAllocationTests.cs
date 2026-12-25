@@ -395,6 +395,31 @@ public sealed class WindowAllocationTests : IDisposable
         (respec ? reset.IsOpen : attribute.Attribute.HasValue).Should().BeTrue("the question was drawn");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SkillWindows_WithAHoveredSkill_AllocateNothing(bool master)
+    {
+        _fonts ??= new GameFontSet(_font);
+        ClassSkillsModalWidget skills = new();
+        SkillMasterModalWidget trainer = new();
+        RectangleF card = ClassSkillsLayout.GetCardRect(PlayerModalTabs.ComputeSkillsLayout(Width, Height), 0);
+        Vector2 mouse = new(card.X + 8f, card.Y + 8f);
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = this.Frame(mouse);
+            if (master)
+            {
+                trainer.Render(in frame, pointerDown: false);
+            }
+            else
+            {
+                skills.Render(in frame, pointerDown: false);
+            }
+        }).Should().Be(0L);
+    }
+
     private static ChatLine Offer(SystemNoticeKind kind, uint id, params string[] args) =>
         new() { Channel = ChatChannel.System, NoticeKind = kind, NoticeId = id, Args = args };
 

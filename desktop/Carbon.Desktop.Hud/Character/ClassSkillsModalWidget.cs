@@ -30,9 +30,9 @@ internal sealed class ClassSkillsModalWidget
     private readonly ushort[] _equippedSlots = new ushort[HudBarLayout.SkillBarSlotCount];
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
     private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
-    private readonly CachedText _training = new();
+    private readonly CachedLabel<(string Name, byte Rank, int Seconds, int Language)> _training = new();
     private readonly CachedText[] _rankLines = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
-    private readonly CachedText[] _notes = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedLabel<(ulong Power, int Language)>[] _notes = CachedLabel<(ulong Power, int Language)>.Rows(ClassSkillsLayout.MaxRenderedCards);
     private readonly CachedLabel<int>[] _remaining = CachedLabel<int>.Rows(ClassSkillsLayout.MaxRenderedCards);
     private readonly SkillTooltipBuilder _tooltip = new();
 
@@ -322,11 +322,12 @@ internal sealed class ClassSkillsModalWidget
             return;
         }
 
-        string text = _training.Format(
+        string name = _skillNames.Text(skill.Code, skill.DisplayName);
+        string text = _training.Get((name, world.LocalTrainingTargetRank, RemainingSeconds(world), GameText.Current.Version), static k => GameText.Format(
             "hud.skills.training_header",
-            new TextArg("name", _skillNames.Text(skill.Code, skill.DisplayName)),
-            new TextArg("rank", world.LocalTrainingTargetRank),
-            new TextArg("time", PowerNumberFormatter.FormatDuration(RemainingSeconds(world))));
+            new TextArg("name", k.Name),
+            new TextArg("rank", k.Rank),
+            new TextArg("time", PowerNumberFormatter.FormatDuration(k.Seconds))));
         float right = PlayerModalTabs.GetBackToInventoryButtonRect(in layout).X - UiMetrics.Space3;
         float width = font.MeasureString(text, scale: UiMetrics.BodyScale).Width;
         NineSliceUiSkin.DrawTruncatedOutlinedString(
@@ -395,7 +396,7 @@ internal sealed class ClassSkillsModalWidget
         _ = world.Progression?.Current?.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out power, out _, out _, out _, out _);
         if (LacksPower(world, skill, rank))
         {
-            return (_notes[row].Format("hud.skills.req_power", new TextArg("power", PowerNumberFormatter.FormatCompact(power))), UiPalette.DangerText);
+            return (_notes[row].Get((power, GameText.Current.Version), static k => GameText.Format("hud.skills.req_power", new TextArg("power", PowerNumberFormatter.FormatCompact(k.Power)))), UiPalette.DangerText);
         }
 
         return rank == 0 ? (GameText.Get("hud.skills.need_master"), UiPalette.TextMuted) : (string.Empty, UiPalette.TextMuted);
