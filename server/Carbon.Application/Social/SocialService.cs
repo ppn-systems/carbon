@@ -225,6 +225,12 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
                 return;
             }
 
+            // A newer session of the same character may hold the entries already: it stays online, and nothing is announced.
+            if (!_state.ById.TryGetValue(member.CharacterId, out SocialMember? current) || current != member)
+            {
+                return;
+            }
+
             _ = _state.ById.Remove(member.CharacterId);
             _ = _state.ByName.Remove(member.Name);
             name = member.Name;

@@ -687,6 +687,26 @@ public sealed class SocialServiceTests
 
     private sealed record SentNotice(ulong[] Recipients, SystemNoticeKind Kind, string[] Args, uint NoticeId);
 
+    [Fact]
+    public async Task OnPlayerLeft_OfAnOlderConnection_LeavesTheNewOneOnline()
+    {
+        Harness h = Harness.Create();
+        await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
+        Guid annId = h.Id(Ann);
+        const ulong AnnAgain = 4UL;
+        h.Chat.OnPlayerEntered(AnnAgain, annId, "Ann", 104UL);
+        h.Social.OnPlayerEntered(AnnAgain, annId, "Ann", 104UL);
+        h.SocialSink.Presence.Clear();
+
+        // The older session was ended without a report; its connection closes later.
+        h.Leave(Ann);
+
+        h.SocialSink.Presence.Should().BeEmpty("Ann is still online on the newer connection");
+        await h.Social.GuildAsync(Cid, GuildAction.Create, null, "Knights", "KN").ConfigureAwait(true);
+        await h.Social.GuildAsync(Cid, GuildAction.Invite, "Ann", null, null).ConfigureAwait(true);
+        h.ChatSink.Notices.Should().Contain(n => n.Kind == SystemNoticeKind.GuildInvite && n.Recipients.Contains(AnnAgain));
+    }
+
     private sealed class RecordingSocialSink : ISocialOutboundSink
     {
         public List<(ulong Connection, SentFriendList List)> FriendLists { get; } = [];
