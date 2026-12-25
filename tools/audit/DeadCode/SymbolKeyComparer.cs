@@ -10,7 +10,7 @@ namespace DeadCode;
 /// <summary>
 /// Compares symbols by assembly and documentation id. Each project has its own compilation, and the same source symbol
 /// seen through a project reference is not always the same instance, so reference equality would miss
-/// cross-project uses.
+/// cross-project uses. The two parts of a partial member have one id, so a use of either is a use of both.
 /// </summary>
 internal sealed class SymbolKeyComparer : IEqualityComparer<ISymbol>
 {

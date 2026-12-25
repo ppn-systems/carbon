@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -40,9 +39,10 @@ internal sealed class SymbolUses
             return;
         }
 
-        foreach (ISymbol target in Expand(symbol))
+        this.Add(symbol, origin);
+        if (symbol is IMethodSymbol { AssociatedSymbol: { } property })
         {
-            this.Add(target, origin);
+            this.Add(property, origin);
         }
 
         // A member access `X.Y` also uses the containing types of Y, but only from outside their own declarations:
@@ -103,29 +103,6 @@ internal sealed class SymbolUses
 
         SyntaxNode expression = node.Parent is MemberAccessExpressionSyntax access && access.Name == node ? access : node;
         return expression.Parent is not InvocationExpressionSyntax invocation || invocation.Expression != expression;
-    }
-
-    private static IEnumerable<ISymbol> Expand(ISymbol symbol)
-    {
-        yield return symbol;
-        switch (symbol)
-        {
-            case IMethodSymbol { PartialDefinitionPart: { } definition }:
-                yield return definition;
-                break;
-            case IMethodSymbol { PartialImplementationPart: { } implementation }:
-                yield return implementation;
-                break;
-            case IMethodSymbol { AssociatedSymbol: { } property }:
-                yield return property;
-                break;
-            case IPropertySymbol { PartialDefinitionPart: { } p }:
-                yield return p;
-                break;
-            case IPropertySymbol { PartialImplementationPart: { } p }:
-                yield return p;
-                break;
-        }
     }
 
     private static bool IsInsideDeclaration(ISymbol symbol, SyntaxNode node)
