@@ -76,7 +76,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
     private int _actorFeetCount;
     private readonly WorldEntityOverlayRenderer _overlays = new();
-    private readonly ConstructionOverlayRenderer _construction = new();
+    private readonly PlacementGhostRenderer _placementGhost = new();
+    private readonly ConstructionSiteRenderer _constructionSites = new();
     private readonly SpriteVfxLayer _vfxLayer = new();
     private SpriteVfxLibrary? _vfxLibrary;
     private RoofRenderer? _roofs;
@@ -482,7 +483,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         PlacementPreview aim = PlacementPreview.Resolve(world, aimedWorldPosition, buildPalette, playerPos, tileSize);
 
         this.CollectVisibleObjects(chunkWorld, tileSize, minX, maxX, minY, maxY, playerPos, aim.HasTile, aim.TileX, aim.TileY);
-        _construction.BeginFrame(world);
+        _placementGhost.BeginFrame();
+        _constructionSites.BeginFrame(world);
 
         // Sun shadows of the trees, on the ground under everything that stands (docs/art/graphics-quality.md).
         _sun = isDungeon
@@ -513,7 +515,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             VectorPropRenderer.DrawDestroyedRemnant(_geometryBatch, in remnant, _art);
         }
 
-        if (aim.HasTile && !_construction.TryDrawPlacementGhost(_geometryBatch, world, _art, tileSize, aim.TileX, aim.TileY, buildPalette))
+        if (aim.HasTile && !_placementGhost.TryDrawPlacementGhost(_geometryBatch, world, _art, tileSize, aim.TileX, aim.TileY, buildPalette))
         {
             DrawTargetTileHighlight(_geometryBatch, world, chunkWorld, tileSize, aim.TileX, aim.TileY);
         }
@@ -536,7 +538,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt);
         this.DrawYSortedPass(world, tileSize, trample);
 
-        _construction.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
+        _constructionSites.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
 
         this.DrawRoofs(chunkWorld, playerPos, minX, minY, maxX, maxY);
 
@@ -821,7 +823,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 chunkWorld.Buildings,
                 maskRoofs,
                 activeBuilding);
-            _construction.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);
+            _placementGhost.DrawText(spriteBatch, overlayFont, cameraRig, tileSize);
+            _constructionSites.DrawText(spriteBatch, overlayFont, cameraRig, playerPos, tileSize);
             spriteBatch.End();
         }
     }
