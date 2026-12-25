@@ -9,6 +9,7 @@ namespace Carbon.Configuration.Modding;
 /// Source-generated Native-AOT JSON metadata for community mod manifests, toggle lists, and script rules (ADR-069).
 /// </summary>
 [JsonSourceGenerationOptions(
+    RespectNullableAnnotations = true,
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UseStringEnumConverter = true,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]

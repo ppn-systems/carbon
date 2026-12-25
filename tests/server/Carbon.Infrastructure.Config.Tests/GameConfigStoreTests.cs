@@ -48,7 +48,7 @@ public sealed class GameConfigStoreTests : IDisposable
         ulong before = store.Entries[0].ContentHash;
 
         _dir.Write("items.json", "[\n    { \"id\" : 1 }\n]");
-        ConfigReloadOutcome result = store.Reload();
+        ConfigReloadOutcome result = store.Reload().Outcome;
 
         result.HasChanges.Should().BeFalse();
         store.ManifestVersion.Should().Be(1u);
@@ -69,7 +69,7 @@ public sealed class GameConfigStoreTests : IDisposable
         _dir.Write("items.json", "[{\"id\":1},{\"id\":2}]");
         _dir.Delete("loot.json");
         _dir.Write("needs.json", "{\"hunger\":1}");
-        ConfigReloadOutcome result = store.Reload();
+        ConfigReloadOutcome result = store.Reload().Outcome;
 
         result.HasChanges.Should().BeTrue();
         result.Changed.Should().BeEquivalentTo("items", "needs");
@@ -84,16 +84,16 @@ public sealed class GameConfigStoreTests : IDisposable
     }
 
     [Fact]
-    public void Reload_InvalidJson_ThrowsAndKeepsPreviousSnapshot()
+    public void Reload_InvalidJson_RefusesAndKeepsPreviousSnapshot()
     {
         _dir.Write("items.json", "[{\"id\":1}]");
         GameConfigStore store = GameConfigStore.Load(_dir.Path);
         ulong before = store.Entries[0].ContentHash;
 
         _dir.Write("items.json", "[{\"id\":1},]");
-        Action act = () => store.Reload();
+        ConfigReloadResult result = store.Reload();
 
-        act.Should().Throw<InvalidDataException>().WithMessage("*items.json*");
+        result.Refusal!.File.Should().Be("items.json");
         store.ManifestVersion.Should().Be(1u);
         store.Entries[0].ContentHash.Should().Be(before);
     }
@@ -117,16 +117,63 @@ public sealed class GameConfigStoreTests : IDisposable
         });
 
         _dir.Write("items.json", "[2]");
-        Action rejected = () => store.Reload();
-        rejected.Should().Throw<InvalidDataException>();
+        store.Reload().Refusal.Should().Be(new ConfigReloadRefusal("items.json", "b rejects"));
         log.Should().Equal("prepare-a", "prepare-b");
         store.ManifestVersion.Should().Be(1u);
 
         log.Clear();
         rejectSecond = false;
-        store.Reload().HasChanges.Should().BeTrue();
+        store.Reload().Outcome.HasChanges.Should().BeTrue();
         log.Should().Equal("prepare-a", "prepare-b", "commit-a", "commit-b:1");
         store.ManifestVersion.Should().Be(2u, "the served snapshot switches right after the domains commit");
+    }
+
+    [Theory]
+    [InlineData("""{"skills":[null]}""", "$.skills[0]")]
+    [InlineData("""{"a":{"b":[[1],[null]]}}""", "$.a.b[1][0]")]
+    public void Reload_NullInAList_IsRefusedWithItsPath(string json, string at)
+    {
+        _dir.Write("items.json", "[1]");
+        GameConfigStore store = GameConfigStore.Load(_dir.Path);
+        _dir.Write("items.json", json);
+
+        ConfigReloadResult result = store.Reload();
+
+        result.Refusal!.Reason.Should().Contain(at);
+        store.ManifestVersion.Should().Be(1u);
+    }
+
+    [Fact]
+    public void Reload_AStepThatFailsAsNoLoaderShould_IsRefusedAndNamesTheChangedDocument()
+    {
+        _dir.Write("items.json", "[1]");
+        GameConfigStore store = GameConfigStore.Load(_dir.Path);
+        store.AddReloadStep(static (_, _) => throw new InvalidOperationException());
+        _dir.Write("items.json", "[2]");
+
+        ConfigReloadResult result = store.Reload();
+
+        result.Refusal!.File.Should().Be("items.json");
+        store.ManifestVersion.Should().Be(1u);
+    }
+
+    [Fact]
+    public void Reload_ACommitOrAListenerThatFails_IsReportedAndTheRestStillTakesOver()
+    {
+        _dir.Write("items.json", "[1]");
+        GameConfigStore store = GameConfigStore.Load(_dir.Path);
+        bool secondRan = false;
+        store.AddReloadStep(static (_, _) => static () => throw new InvalidOperationException("first"));
+        store.AddReloadStep((_, _) => () => secondRan = true);
+        store.ManifestChanged += static _ => throw new InvalidOperationException("listener");
+        _dir.Write("items.json", "[2]");
+
+        ConfigReloadResult result = store.Reload();
+
+        result.IsTaken.Should().BeTrue();
+        secondRan.Should().BeTrue();
+        result.Faults.Select(static fault => fault.Message).Should().Equal("first", "listener");
+        store.ManifestVersion.Should().Be(2u);
     }
 
     [Theory]

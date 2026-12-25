@@ -39,3 +39,7 @@ However, three gaps prevented a Vanilla-Minecraft-grade multiplayer experience w
 - Server admins drop mod folders or `.zip`/`.cpack` archives into server `mods/` and clients receive gameplay rules + visuals + audio + translations automatically, scoped strictly to the active server session.
 - Players install personal client resource packs in client `mods/`, toggle/reorder them directly in Settings, and override server visuals/audio cleanly.
 - Native AOT compatibility, zero runtime reflection/DLL loading, and strict layer boundaries remain preserved.
+
+## Note (prompt 229)
+
+The transactional `/reload` of D3 and the file watcher share one answer: taken, or refused with the file and the reason. A script that no longer compiles refuses the whole reload.
