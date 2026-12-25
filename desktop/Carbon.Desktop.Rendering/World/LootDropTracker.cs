@@ -32,13 +32,19 @@ internal sealed class LootDropTracker
     /// <summary>How long after the first frame of a world what is near the player counts as already lying there.</summary>
     public const float LoadingSeconds = 1.5f;
 
+    /// <summary>
+    /// How long a thrown drop stays unseen after it arrives: it can reach the client a few frames before the blow that threw
+    /// it does.
+    /// </summary>
+    public const float ArrivalGraceSeconds = 0.1f;
+
     private const int MaxDeaths = 16;
 
     private readonly ulong[] _ids = new ulong[Capacity];
     private readonly float[] _firstSeen = new float[Capacity];
     private readonly bool[] _thrown = new bool[Capacity];
     private readonly bool[] _seen = new bool[Capacity];
-    private readonly bool[] _fresh = new bool[Capacity];
+    private readonly float[] _arrived = new float[Capacity];
     private readonly Vector2[] _at = new Vector2[Capacity];
     private readonly Vector2[] _deathAt = new Vector2[MaxDeaths];
     private readonly ulong[] _deathIds = new ulong[MaxDeaths];
@@ -108,7 +114,7 @@ internal sealed class LootDropTracker
     {
         for (int slot = 0; slot < Capacity; slot++)
         {
-            if (_ids[slot] != 0UL && landsAt > _now && _now - _firstSeen[slot] is >= 0f and <= HeroAttackTiming.MaxContactSeconds &&
+            if (_ids[slot] != 0UL && landsAt > _now && _now - _arrived[slot] is >= 0f and <= HeroAttackTiming.MaxContactSeconds &&
                 Vector2.DistanceSquared(_at[slot], position) <= DeathNearness * DeathNearness)
             {
                 _thrown[slot] = true;
@@ -142,11 +148,7 @@ internal sealed class LootDropTracker
             }
 
             int slot = Array.IndexOf(_ids, remote.NetworkId);
-            if (slot >= 0)
-            {
-                _fresh[slot] = false;
-            }
-            else
+            if (slot < 0)
             {
                 slot = Array.IndexOf(_ids, 0UL);
                 if (slot < 0)
@@ -157,9 +159,11 @@ internal sealed class LootDropTracker
 
                 _ids[slot] = remote.NetworkId;
                 _at[slot] = remote.Position;
-                _thrown[slot] = this.WasThrown(remote.Position, playerPos, time, wasFull, out float landsAt);
-                _firstSeen[slot] = MathF.Max(time, landsAt);
-                _fresh[slot] = true;
+                _thrown[slot] = this.WasThrown(remote.Position, playerPos, time, wasFull, out float landsAt, out bool known);
+                _arrived[slot] = time;
+
+                // What no known blow or death threw yet may be told of a moment later: its arc waits for that.
+                _firstSeen[slot] = !_thrown[slot] ? time : known ? MathF.Max(time, landsAt) : time + ArrivalGraceSeconds;
             }
 
             _seen[slot] = true;
@@ -184,23 +188,25 @@ internal sealed class LootDropTracker
     }
 
     /// <summary>
-    /// Whether a drop is not to be shown yet: what dropped it has not met the ground. A thrown drop is also held for the
-    /// frame it arrives in, as the blow or death that threw it may only be known in the next. It can be picked up already.
+    /// Whether a drop is not to be shown yet: what dropped it has not met the ground, or it arrived too short a while ago
+    /// for that to be known. It can be picked up already.
     /// </summary>
     public bool IsHeld(ulong networkId)
     {
         int slot = Array.IndexOf(_ids, networkId);
-        return slot >= 0 && (_firstSeen[slot] > _now || (_fresh[slot] && _thrown[slot]));
+        return slot >= 0 && _firstSeen[slot] > _now;
     }
 
-    private bool WasThrown(Vector2 position, Vector2 playerPos, float time, bool wasFull, out float landsAt)
+    private bool WasThrown(Vector2 position, Vector2 playerPos, float time, bool wasFull, out float landsAt, out bool known)
     {
         landsAt = time;
+        known = false;
         for (int i = 0; i < MaxDeaths; i++)
         {
             if (_deathIds[i] != 0UL && time - _deathTimes[i] <= DeathWindowSeconds && Vector2.DistanceSquared(position, _deathAt[i]) <= DeathNearness * DeathNearness)
             {
                 landsAt = _deathTimes[i];
+                known = true;
                 return true;
             }
         }
