@@ -502,6 +502,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
         }
     }
 
+    /// <summary>Gets where the item card was drawn last; empty when it was not.</summary>
+    internal RectangleF CardBounds => _card.Bounds;
+
     /// <summary>Draws the card of the hovered cell on top of the window, unless a stack is carried or a dialog is open.</summary>
     internal void DrawCard(in HudWindowFrame frame, int hoveredSlot)
     {

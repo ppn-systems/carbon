@@ -8,6 +8,7 @@ using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
@@ -16,6 +17,9 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Items.Containers;
+using Carbon.Items.Catalog;
+using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using FluentAssertions;
 using Xunit;
 
@@ -37,7 +41,11 @@ public sealed class ItemCardFitTests : IDisposable
     {
         _texture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
         BitmapFontAtlas atlas = new(_texture);
-        atlas.AddGlyph(new FontGlyph(' ', new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
+        // Every Latin and Vietnamese letter at half the size, about what the game's face averages, so long lines wrap.
+        for (char c = ' '; c <= '\u1EF9'; c++)
+        {
+            atlas.AddGlyph(new FontGlyph(c, new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
+        }
         _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
         _fonts = new GameFontSet(_font);
     }
@@ -64,13 +72,21 @@ public sealed class ItemCardFitTests : IDisposable
             ItemCardLayout layout = new();
             foreach (ItemCatalogEntry entry in world.Items.Rules.ItemCatalog.All)
             {
-                ItemSlot item = new(entry.Id, 1, Durability: 100f, UpgradeLevel: 10);
-                card.Fill(world.Items, world.Foods, in item, -1, default, -1);
+                ItemSlot item = Loaded(world.Items.Rules, entry.Id);
+                card.Fill(world.Items, world.Foods, in item, -1, [item], -1);
                 layout.Measure(card.Content, _fonts);
+                layout.NameHeight.Should().BeGreaterThan(0f);
+                _fonts.Ui.MeasureString(card.Content.Name, layout.NameWidth, wordWrap: true, UiMetrics.TitleScale).Height
+                    .Should().BeLessThanOrEqualTo(layout.NameHeight + 1f, $"{entry.Id}'s name is cut in {language}");
+                card.Content.Rows.Should().NotContain(
+                    row => row.Value == "0" || row.Value == "+0" || row.Value == "0%" || row.Value == "+0%", $"{entry.Id} shows a zero in {language}");
 
                 foreach (RectangleF cell in (RectangleF[])[new(20f, 20f, 56f, 56f), new(612f, 332f, 56f, 56f), new(1200f, 640f, 56f, 56f)])
                 {
-                    RectangleF box = CardPlacement.Place(new Vector2(ItemCardLayout.Width, layout.Height), in cell, Width, Height);
+                    RectangleF named = new(cell.X, cell.Y > 360f ? cell.Y - 60f : cell.Bottom + 4f, cell.Width, 40f);
+                    RectangleF box = CardPlacement.Place(new Vector2(ItemCardLayout.Width, layout.Height), in cell, Width, Height, in named);
+                    (box.Right <= named.X || box.X >= named.Right || box.Bottom <= named.Y || box.Y >= named.Bottom)
+                        .Should().BeTrue($"{entry.Id} covers a rectangle the window named");
 
                     box.Height.Should().BeLessThanOrEqualTo(Height - (CardPlacement.Margin * 2f), $"{entry.Id} in {language} is too tall");
                     (box.X >= 0f && box.Y >= 0f && box.Right <= Width && box.Bottom <= Height).Should().BeTrue($"{entry.Id} leaves the screen");
@@ -83,5 +99,19 @@ public sealed class ItemCardFitTests : IDisposable
             GameText.Current.SetLanguage(previous);
             await world.DisposeAsync();
         }
+    }
+
+    // The most one card can say of this item: +10, every enchantment line it can hold and both sockets filled.
+    private static ItemSlot Loaded(ItemRules rules, uint itemId)
+    {
+        ItemEnchantments lines = default;
+        ReadOnlySpan<EnchantDefinition> all = rules.Enchantments.All;
+        for (int i = 0; i < all.Length && lines.Count < ItemEnchantments.MaxLines; i++)
+        {
+            _ = lines.TryAppend(new EnchantLine(all[i].Id, 1), out lines);
+        }
+
+        ItemSockets sockets = default(ItemSockets).With(0, Gem.Of(GemKind.Ruby, 3)).With(1, Gem.Of(GemKind.Sapphire, 3));
+        return new ItemSlot(itemId, 1, Durability: 100f, UpgradeLevel: 10, Enchantments: lines, Sockets: sockets);
     }
 }
