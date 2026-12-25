@@ -183,7 +183,7 @@ public sealed class PlayerDeathStateTests
         CharacterRecord saved = f.Snapshot();
         f.World.LeaveWorld(VictimConn).Should().BeTrue();
 
-        EnterWorldOutcome reentered = f.World.TryEnterWorld(901UL, saved);
+        EnterWorldOutcome reentered = f.World.TryEnterWorld(901UL, f.World.Newest(saved));
 
         reentered.Status.Should().Be(OpStatus.Ok);
         reentered.CurrentHealth.Should().Be(reentered.MaxHealth, "a character saved dead respawns on its next login");

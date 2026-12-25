@@ -105,7 +105,7 @@ internal sealed class WorldBossFixture
 
     public Vector2 BossPosition => this.World.Simulation.Entities.GetTransform(this.World.WorldBoss.WorldBossEntity).Position;
 
-    public void Enter(ulong connection) => this.World.TryEnterWorld(connection, _characters[connection]).Status.Should().Be(OpStatus.Ok);
+    public void Enter(ulong connection) => this.World.TryEnterWorld(connection, this.World.Newest(_characters[connection])).Status.Should().Be(OpStatus.Ok);
 
     public PlayerState Player(ulong connection)
     {

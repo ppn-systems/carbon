@@ -49,7 +49,7 @@ public sealed class LeavingAndRestingWorldTests
 
         world.LeaveWorld(Conn).Should().BeTrue();
         time.Advance(TimeSpan.FromSeconds(1));
-        world.TryEnterWorld(Conn, character).Status.Should().Be(OpStatus.Ok);
+        world.TryEnterWorld(Conn, world.Newest(character)).Status.Should().Be(OpStatus.Ok);
 
         CooldownTracker tracker = Tracker(world, Hero(world));
         ulong now = world.CurrentTick;
