@@ -571,13 +571,6 @@ public sealed partial class AuthoritativeWorld :
         _enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
 
     // A reward the bag had no room for stays its owner's while it lies there.
-    private void SpawnOwnedRewardLocked(Vector2 worldPos, in ItemSlot item, PlayerState owner)
-    {
-        LootClaim claim = LootClaim.ForReward(
-            _tables.Economy?.Config.GroundLoot ?? new GroundLootConfig(), owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _clock.CurrentTick, this.TickRate);
-        _groundLoot.SpawnClaimed(worldPos, in item, in claim);
-    }
-
     // Building, harvesting and chunk changes.
 
     /// <inheritdoc/>

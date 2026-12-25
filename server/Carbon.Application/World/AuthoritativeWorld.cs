@@ -634,7 +634,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _changes.MarkDirty,
             _power.Grant,
-            (pos, drop, owner) => this.SpawnOwnedRewardLocked(pos, in drop, owner),
+            (pos, drop, owner) => _groundLoot.SpawnReward(pos, in drop, owner.SourceCharacter.Id, owner.Session.PlayerNetworkId),
             _logger,
             _commands,
             _chat,

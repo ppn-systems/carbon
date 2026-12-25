@@ -207,7 +207,7 @@ internal sealed class EnchantingService
         }
 
         state.MendSeconds -= MendIntervalSeconds;
-        // A bag frozen by a trade or held by a commit stays as it is; the next minute mends it.
+        // A bag spoken for by a trade, a duel or a commit stays as it is; the next minute mends it.
         if (_bags.IsBagLocked(state.Session.ConnectionId))
         {
             return;

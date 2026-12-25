@@ -8,7 +8,8 @@ using Carbon.Contracts.Common;
 namespace Carbon.Application.World.FastTravel;
 
 /// <summary>
-/// Whether a player may leave one world on a journey: the one rule the recall scroll, the waystone and every transfer ask.
+/// Whether a player may leave one world on a journey. The recall scroll and the waystones ask <see cref="Check"/>; every other
+/// transfer asks only <see cref="IsRecordHeld"/> and keeps its own guards at the removal.
 /// Call under the world lock.
 /// </summary>
 internal sealed class TravelRules(CharacterPersistenceService persistence, IWorldClock clock, ushort tickRate, bool isWarWorld)

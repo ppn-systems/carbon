@@ -10,7 +10,6 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
@@ -214,9 +213,7 @@ internal sealed partial class HeldCharacterSettlement
         if (left > 0)
         {
             ItemSlot rest = stack with { Quantity = left };
-            LootClaim claim = LootClaim.ForReward(
-                _tables.Economy?.Config.GroundLoot ?? new GroundLootConfig(), ownerCharacterId, ownerNetworkId, _clock.CurrentTick, (ushort)_simulation.Clock.TickRate);
-            _groundLoot.SpawnClaimed(position, in rest, in claim);
+            _groundLoot.SpawnReward(position, in rest, ownerCharacterId, ownerNetworkId);
         }
     }
 }
