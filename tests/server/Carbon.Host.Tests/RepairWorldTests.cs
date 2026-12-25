@@ -17,6 +17,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
 using Carbon.Economy.Repair;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -236,7 +237,7 @@ public sealed class RepairWorldTests
             this.Characters = new SqliteCharacterStore(factory);
             this.World = TestWorld.Create(this.Sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = this.Characters,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),

@@ -25,6 +25,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
@@ -175,7 +176,7 @@ public sealed class SharedAddressLiveTests
                 TileSize = options.TileSize,
                 Frequency = options.Frequency,
                 TickRate = options.TickRate,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(host._database),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(host._database)),
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(config),
                 Creatures = creatures,

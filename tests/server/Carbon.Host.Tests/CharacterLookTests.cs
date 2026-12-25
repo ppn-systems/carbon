@@ -13,6 +13,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Progression.Races;
@@ -243,7 +244,7 @@ public sealed class CharacterLookTests : IDisposable
     {
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
-            ChunkDeltaStore = new SqliteChunkDeltaStore(_factory),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_factory)),
             CharacterStore = _characters,
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
