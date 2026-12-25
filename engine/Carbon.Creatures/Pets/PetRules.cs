@@ -87,7 +87,7 @@ public sealed class PetRules
         Require(d.DamageFractionMin is > 0f and < 0.1f && d.DamageFractionMax >= d.DamageFractionMin && d.DamageFractionMax < 0.1f, "a bite stays under 10 %");
         Require(d.BiteSeconds >= 1f && d.EngageTiles is > 0f and <= 12f, "bad fight numbers");
         Require(d.Health > 0f && d.HealthPerLevel >= 0f && d.DamageTakenFraction is >= 0f and <= 1f && d.KnockedOutSeconds > 0f, "bad health numbers");
-        Require(d.HungerMinutes > 0f && d.FoodFullness is > 0f and <= 100f, "bad hunger numbers");
+        Require(d.HungerMinutes > 0f && d.FoodFullness is > 0f and <= PetRecord.MaxFullness, "bad hunger numbers");
 
         Require(d.FoodItems is { Count: > 0 }, "foodItems must not be empty");
 

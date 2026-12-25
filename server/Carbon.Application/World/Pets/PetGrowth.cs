@@ -23,12 +23,12 @@ internal sealed class PetGrowth
     /// <summary>A kill credited to the owner, by either of them, teaches the pet; the owner's share is untouched.</summary>
     public void NoteKillLocked(PlayerState owner, int monsterLevel)
     {
-        PetNews news = owner.Companion.News;
-        if (_rules is not { } rules || owner.Pets.Active is not { IsStarving: false } pet || news.Presence != PetPresence.Following)
+        if (_rules is not { } rules || owner.Pets.Active is not { IsStarving: false } pet || !owner.Companion.Body.IsOut)
         {
             return;
         }
 
+        PetNews news = owner.Companion.News;
         if (pet.Grow((uint)Math.Max(0, rules.Settings.KillExperience + monsterLevel), rules) > 0)
         {
             news.Tell(PetResult.LevelUp);

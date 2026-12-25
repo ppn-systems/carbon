@@ -144,7 +144,7 @@ public sealed class PetRoster
                 BinaryPrimitives.ReadUInt16LittleEndian(at),
                 level: Math.Max((byte)1, at[2]),
                 experience: BinaryPrimitives.ReadUInt32LittleEndian(at[3..]),
-                fullness: float.IsFinite(fullness) ? Math.Clamp(fullness, 0f, 100f) : 0f,
+                fullness: float.IsFinite(fullness) ? Math.Clamp(fullness, 0f, PetRecord.MaxFullness) : 0f,
                 health: float.IsFinite(health) ? Math.Clamp(health, 0f, 1f) : 1f,
                 knockedOutUntilMs: BinaryPrimitives.ReadInt64LittleEndian(at[15..])));
             at = at[PetBytes..];

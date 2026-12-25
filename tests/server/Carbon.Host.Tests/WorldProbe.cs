@@ -95,6 +95,10 @@ internal static class WorldProbe
         }
     }
 
+    /// <summary>Whether the table of pet identities still holds <paramref name="networkId"/>.</summary>
+    public static bool HoldsPetIdentity(AuthoritativeWorld world, ulong networkId) =>
+        Field<Dictionary<ulong, PlayerState>>(PetIdentities(world), "_owners").ContainsKey(networkId);
+
     public static void OnPlayerDeed(AuthoritativeWorld world, PlayerState state, PlayerDeed deed, uint subject, int count) =>
         PlayerDeeds(world)(state, deed, subject, count);
 
