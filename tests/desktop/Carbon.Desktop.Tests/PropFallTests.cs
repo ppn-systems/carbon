@@ -18,6 +18,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -423,6 +424,17 @@ public sealed class PropFallTests
         // The contact shadow comes first and does not turn with the rest.
         turned[..8].Select(v => v.Position).Should().Equal(plain[..8].Select(v => v.Position));
         turned[^1].Position.Should().NotBe(plain[^1].Position);
+    }
+
+    [Fact]
+    public void ChipColors_AfterTheArtIsLoadedAgain_AreTakenFromTheNewArt()
+    {
+        PropChipColors colors = new(null);
+        ColorRgba plain = colors.Of(MapPropKind.OakTree, 0);
+
+        colors.UseArt(VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!));
+
+        colors.Of(MapPropKind.OakTree, 0).Should().NotBe(plain);
     }
 
     private static MapProp Tree() => MapProp.Create(MapPropKind.OakTree, 0, 0, 0f, 0f, 14f, true, 0u, 0u);

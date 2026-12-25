@@ -15,6 +15,7 @@ namespace Carbon.Desktop.Rendering.Feedback;
 /// </summary>
 internal sealed class PropChipColors(IVectorArtLibrary? art)
 {
+    private IVectorArtLibrary? _art = art;
     private const int Picks = 3;
     private const byte FaintAlpha = 160;
 
@@ -22,6 +23,13 @@ internal sealed class PropChipColors(IVectorArtLibrary? art)
 
     private readonly ColorRgba[] _colours = new ColorRgba[256 * Picks];
     private readonly bool[] _known = new bool[256];
+
+    /// <summary>Takes the colours from <paramref name="art"/> from now on, as after the art was loaded again.</summary>
+    public void UseArt(IVectorArtLibrary? art)
+    {
+        _art = art;
+        Array.Clear(_known);
+    }
 
     /// <summary>Gets one of the three colours of a wall or other structure, by what it is built of.</summary>
     public static ColorRgba OfStructure(StructureMaterial material, int pick)
@@ -58,7 +66,7 @@ internal sealed class PropChipColors(IVectorArtLibrary? art)
         _known[(byte)kind] = true;
         Span<ColorRgba> colours = _colours.AsSpan(first, Picks);
         colours.Fill(s_plain);
-        if (art is null || !art.TryGetProp((byte)kind, out CompiledPropArt? prop) || prop.GroundVariants.Length == 0)
+        if (_art is null || !_art.TryGetProp((byte)kind, out CompiledPropArt? prop) || prop.GroundVariants.Length == 0)
         {
             return;
         }

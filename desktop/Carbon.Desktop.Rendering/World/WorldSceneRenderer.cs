@@ -201,6 +201,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _modVfxDirectories = [.. modAssets.Vfx];
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art);
         _actors = new WorldActorRenderer(_art, _loot);
+        _propImpacts.UseArt(_art);
 
         if (_gpuReady)
         {

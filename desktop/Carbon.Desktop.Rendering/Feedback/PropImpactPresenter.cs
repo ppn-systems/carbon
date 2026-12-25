@@ -72,6 +72,9 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     /// <summary>Gets the colours a struck prop throws.</summary>
     public PropChipColors Colors => _colors;
 
+    /// <summary>Takes the colours of what is thrown from <paramref name="art"/>, as after the art was loaded again.</summary>
+    public void UseArt(IVectorArtLibrary? art) => _colors.UseArt(art);
+
     /// <summary>Drains this frame's blows, shows those that reached contact and ages the marks of earlier ones.</summary>
     /// <param name="combat">The hero's swing and the blows.</param>
     /// <param name="terrain">The world struck.</param>
