@@ -45,6 +45,28 @@ internal sealed class OwnActs
     }
 
     /// <summary>
+    /// Poses the hero for the primary action with <paramref name="held"/> in the hand, towards where they aim. A shot is
+    /// posed as its cast is for everybody else, and a use that is no act (a scroll, a map, a horn) by the own hero alone.
+    /// </summary>
+    public void BeginPrimaryAction(ItemArchetype? held, uint heldItemId)
+    {
+        if (held is { Category: ItemCategory.Weapon, ProjectileSpeed: > 0f })
+        {
+            this.Pose(ActionAnimationRules.ResolveActionKind(held), heldItemId, _action.AimDirection);
+            return;
+        }
+
+        PlayerAct act = this.OfPrimaryAction(held);
+        if (act == PlayerAct.None)
+        {
+            this.Pose(ActionAnimationKind.ConsumeItem, heldItemId, _action.AimDirection);
+            return;
+        }
+
+        this.BeginAimed(act, _action.AimDirection);
+    }
+
+    /// <summary>
     /// Gets the act of the primary action with <paramref name="held"/> in the hand: a meal, a dose, a thing put down, or
     /// else a swing. A consumable that is neither eaten nor drunk is no act.
     /// </summary>

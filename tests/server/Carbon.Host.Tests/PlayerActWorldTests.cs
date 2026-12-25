@@ -71,6 +71,17 @@ public sealed class PlayerActWorldTests
     }
 
     [Fact]
+    public void AHornBlown_IsNoDrink()
+    {
+        uint horn = ItemRules.LoadShippedDefaults().Items.All.ToArray().First(static item => item.Code == "war_horn").Id;
+        (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(new ItemSlot(horn, 1));
+
+        Attack(world, spawn);
+
+        sink.PlayerActs.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ARefusedCommand_TellsNoAct()
     {
         (AuthoritativeWorld world, RecordingOutboundSink sink, Vector2 spawn) = Arrange(ItemSlot.Empty);

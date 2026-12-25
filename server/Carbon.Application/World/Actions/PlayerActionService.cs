@@ -639,7 +639,11 @@ internal sealed class PlayerActionService
         }
 
         state.IsStatsDirty = true;
-        this.Show(state, PlayerAct.Drink, in activeSlot);
+        // A horn or a rune is used up too, and is no drink.
+        if (this.Rules.ItemCatalog.TryGet(def.Id, out ItemCatalogEntry? used) && ConsumableRules.UseOf(def, used) == ConsumableUseKind.Dose)
+        {
+            this.Show(state, PlayerAct.Drink, in activeSlot);
+        }
 
         if (!state.IsCreative || !def.ResetsAttributes)
         {

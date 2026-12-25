@@ -176,15 +176,7 @@ internal sealed class ActionSession
             return false;
         }
 
-        // A shot is seen as its cast is for everybody else; all else the primary action does is an act.
-        if (archetype is { Category: ItemCategory.Weapon, ProjectileSpeed: > 0f })
-        {
-            _acts.Pose(ActionAnimationRules.ResolveActionKind(archetype), activeSlot.ItemId, _action.AimDirection);
-        }
-        else
-        {
-            _acts.BeginAimed(_acts.OfPrimaryAction(archetype), _action.AimDirection);
-        }
+        _acts.BeginPrimaryAction(archetype, activeSlot.ItemId);
 
         byte slot = _inventory.SelectedSlot;
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, slot);
