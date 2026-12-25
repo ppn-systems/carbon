@@ -181,8 +181,8 @@ internal sealed class LevelUpBannerWidget
         RectangleF box = this.Box(font, viewportWidth);
         ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
         ColorRgba accent = PowerRealmPalette.Accent(_realmTier).WithAlphaFactor(opacity);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, titleFont, this.Title, new RectangleF(box.X, box.Y + 10f + motion.TitleOffsetY, box.Width, 34f), accent, outline, TitleScale);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.PointsLine(statPoints, skillPoints), new RectangleF(box.X, box.Y + 46f, box.Width, 18f), UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, PointsScale);
+        UiText.DrawCenteredText(spriteBatch, titleFont, this.Title, new RectangleF(box.X, box.Y + 10f + motion.TitleOffsetY, box.Width, 34f), accent, outline, TitleScale);
+        UiText.DrawCenteredText(spriteBatch, font, this.PointsLine(statPoints, skillPoints), new RectangleF(box.X, box.Y + 46f, box.Width, 18f), UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, PointsScale);
     }
 
     /// <summary>

@@ -60,7 +60,7 @@ public sealed class LongNameTests
         world.MonsterIds.Returns([]);
         world.ResolveMonsterNameKey(1).Returns(new string('m', 60));
         HudColumnFit fit = new();
-        fit.SetBounties(1, hasDeadline: false);
+        fit.SetBounties(1);
         fit.Arrange(100f, 600f, cardAboveTop: 40f);
 
         sprites.Begin();

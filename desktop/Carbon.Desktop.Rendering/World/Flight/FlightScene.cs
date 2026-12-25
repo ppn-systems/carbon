@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
 
@@ -21,7 +22,7 @@ internal sealed class FlightScene
     public void Compose(IFlightStage stage, in FlightView view, in FlightMoment moment, bool ascending, in FlightSettings settings, float time)
     {
         ArgumentNullException.ThrowIfNull(stage);
-        bool birds = !settings.Low && (view.Palette == FlightPalette.Day || view.Palette == FlightPalette.Twilight);
+        bool birds = !settings.Low && (view.Palette == SkyPalette.Day || view.Palette == SkyPalette.Twilight);
         float clouds = moment.CloudSeconds;
 
         stage.Still(_sky, 0);
@@ -42,7 +43,7 @@ internal sealed class FlightScene
 
         Balloon(stage, in view, in moment, ascending, in settings, time);
         FlightClouds.Paint(stage.Cells, in view, CloudDepth.Near, clouds, ascending);
-        if (view.Palette == FlightPalette.Rain)
+        if (view.Palette == SkyPalette.Rain)
         {
             RainSteps.Paint(stage.Cells, in view, clouds);
         }

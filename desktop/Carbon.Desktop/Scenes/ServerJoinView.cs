@@ -324,27 +324,27 @@ internal sealed class ServerJoinView
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, GameServer server, string profileName)
     {
         ColorRgba black = UiPalette.TextOutline;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, ServerSelectScene.DisplayName(server), in _serverRect, UiPalette.TextMuted, black, 0.92f);
+        UiText.DrawCenteredText(spriteBatch, font, ServerSelectScene.DisplayName(server), in _serverRect, UiPalette.TextMuted, black, 0.92f);
 
         _backButton.DrawText(spriteBatch, font);
 
         switch (_form.Mode)
         {
             case ServerJoinMode.Connecting:
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.connecting"), in _subtitleRect, UiPalette.TextWarm, black, 1f);
+                UiText.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.connecting"), in _subtitleRect, UiPalette.TextWarm, black, 1f);
                 break;
 
             case ServerJoinMode.EnteringWorld:
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.entering_world"), in _subtitleRect, UiPalette.TextWarm, black, 1f);
+                UiText.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.entering_world"), in _subtitleRect, UiPalette.TextWarm, black, 1f);
                 break;
 
             case ServerJoinMode.Error:
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.error.connection_failed"), in _subtitleRect, MenuPalette.ErrorText, black, 1f);
+                UiText.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.error.connection_failed"), in _subtitleRect, MenuPalette.ErrorText, black, 1f);
                 _primaryButton.DrawText(spriteBatch, font);
                 break;
 
             case ServerJoinMode.ChangeName:
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.change_name_subtitle"), in _subtitleRect, UiPalette.TextMuted, black, 0.92f);
+                UiText.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.change_name_subtitle"), in _subtitleRect, UiPalette.TextMuted, black, 0.92f);
                 _nameField.DrawText(spriteBatch, font);
                 _primaryButton.DrawText(spriteBatch, font);
                 break;
@@ -476,7 +476,7 @@ internal sealed class ServerJoinView
         }
 
         string identityLine = _identityText.Format(subtitleKey, new TextArg("name", profileName));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             identityLine,

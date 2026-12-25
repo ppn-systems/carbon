@@ -21,7 +21,7 @@ internal static class SocialControls
         ArgumentNullException.ThrowIfNull(skin);
         if (state != UiButtonState.Disabled)
         {
-            skin.ControlSink?.Add(bounds);
+            skin.Requests.ControlSink?.Add(bounds);
         }
 
         UiButton.Draw(spriteBatch, skin, in bounds, kind, state);
@@ -31,7 +31,7 @@ internal static class SocialControls
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(pointer);
-        skin.ControlSink?.Add(bounds);
+        skin.Requests.ControlSink?.Add(bounds);
         UiChip.Draw(spriteBatch, skin, in bounds, on, pointer.Over(in bounds));
     }
 
@@ -62,7 +62,7 @@ internal static class SocialControls
         float width,
         ColorRgba color,
         float scale = UiMetrics.BodyScale) =>
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, text, new System.Numerics.Vector2(MathF.Floor(x), MathF.Floor(y)), width, color, UiPalette.TextOutline, scale);
 
     /// <summary>Words wrapped from the top of <paramref name="bounds"/>.</summary>

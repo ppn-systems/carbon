@@ -106,7 +106,7 @@ internal sealed class InteractionPromptWidget
     {
         if (this.TryLayoutStatus(font, in prompt, out RectangleF status, out string line))
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, line, in status, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
+            UiText.DrawCenteredText(spriteBatch, font, line, in status, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
 
         if (!this.TryLayout(font, in prompt, out _, out RectangleF keyCap, out RectangleF labelBounds, out string label))
@@ -114,8 +114,8 @@ internal sealed class InteractionPromptWidget
             return;
         }
 
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, _cachedKeyName, in keyCap, UiPalette.TextWarm, UiPalette.TextOutline);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in labelBounds, UiPalette.TextPrimary, UiPalette.TextOutline);
+        UiText.DrawCenteredText(spriteBatch, font, _cachedKeyName, in keyCap, UiPalette.TextWarm, UiPalette.TextOutline);
+        UiText.DrawCenteredText(spriteBatch, font, label, in labelBounds, UiPalette.TextPrimary, UiPalette.TextOutline);
     }
 
     private BitmapFont? _statusFont;

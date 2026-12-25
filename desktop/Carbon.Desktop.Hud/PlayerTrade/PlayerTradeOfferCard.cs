@@ -71,7 +71,7 @@ internal sealed class PlayerTradeOfferCard(bool mine)
             ? GameText.Get("player_trade.you")
             : _name.Get(
                 (trade.PartnerName, nameWidth, font, GameText.Current.Version),
-                static key => NineSliceUiSkin.TruncateToWidth(key.Font, key.Name, key.Width, UiMetrics.CaptionScale));
+                static key => UiText.TruncateToWidth(key.Font, key.Name, key.Width, UiMetrics.CaptionScale));
         CaptionLine.Draw(f.SpriteBatch, font, caption, name, state);
         layout.Offer(mine).DrawText(f.SpriteBatch, f.Skin, f.Fonts, _cells);
         RectangleF gold = layout.Gold(mine);

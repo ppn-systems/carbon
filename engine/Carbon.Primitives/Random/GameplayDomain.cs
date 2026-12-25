@@ -95,6 +95,9 @@ public static class GameplayDomain
     /// <summary>World boss species and spot per turn, and each character's reward (ADR-102).</summary>
     public const ulong WorldBoss = 0x534F42574B47UL; // "GKWBOS"
 
+    /// <summary>Bounty board contracts and their rewards (ADR-077).</summary>
+    public const ulong Bounty = 0x59544E4F425F4B47UL; // "GK_BONTY"
+
     /// <summary>Whether a kill during a seasonal event also drops a token (ADR-109 D2).</summary>
     public const ulong SeasonToken = 0x4E534145535F4B47UL; // "GK_SEASN"
 

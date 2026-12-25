@@ -133,7 +133,7 @@ internal sealed class LocalWorldRowPainter(int slots)
             : (rented = System.Buffers.ArrayPool<char>.Shared.Rent(capacity));
         try
         {
-            ReadOnlySpan<char> fitted = NineSliceUiSkin.TruncateToWidth(font, text, maxWidth, scratch, out _, 1f);
+            ReadOnlySpan<char> fitted = UiText.TruncateToWidth(font, text, maxWidth, scratch, out _, 1f);
             if (fitted.IsEmpty)
             {
                 return;

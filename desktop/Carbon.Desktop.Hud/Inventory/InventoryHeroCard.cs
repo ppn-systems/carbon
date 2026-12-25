@@ -57,7 +57,7 @@ internal sealed class InventoryHeroCard
         float powerWidth = fonts.Numeric.MeasureString(this.Power(world), scale: scale).Width;
         string hero = string.IsNullOrWhiteSpace(world.ActiveCharacterName) ? GameText.Get("character.hero") : world.ActiveCharacterName;
         float room = card.Width - (UiMetrics.CardInset * 2f) - powerWidth - 8f;
-        Text(spriteBatch, fonts.Ui, NineSliceUiSkin.TruncateToWidth(fonts.Ui, hero, room, 1f), left, card.Y + NameRow, UiPalette.TextWarm, 1f);
+        Text(spriteBatch, fonts.Ui, UiText.TruncateToWidth(fonts.Ui, hero, room, 1f), left, card.Y + NameRow, UiPalette.TextWarm, 1f);
 
         if (_stats.Config is null)
         {

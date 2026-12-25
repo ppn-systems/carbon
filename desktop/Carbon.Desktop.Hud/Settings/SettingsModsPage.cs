@@ -210,7 +210,7 @@ internal sealed class SettingsModsPage
         ColorRgba black = UiPalette.TextOutline;
         RectangleF availableHeader = new(ox + LeftColOffset, oy + HeaderOffsetY, ColW, HeaderH);
         RectangleF chosenHeader = new(ox + RightColOffset, oy + HeaderOffsetY, ColW, HeaderH);
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             spriteBatch,
             font,
             _availableHeader.Format("settings.mods_available_header", new TextArg("count", packs.Available.Count)),
@@ -218,7 +218,7 @@ internal sealed class SettingsModsPage
             UiPalette.TextWarm,
             black,
             0.90f);
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             spriteBatch,
             font,
             _chosenHeader.Format("settings.mods_selected_header", new TextArg("count", packs.Chosen.Count)),
@@ -230,7 +230,7 @@ internal sealed class SettingsModsPage
         if (packs.Available.Count == 0)
         {
             RectangleF empty = new(ox + LeftColOffset + 16f, oy + ListOffsetY + 20f, ColW - 32f, 52f);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch, font, packs.AvailableEmptyText, in empty, empty.Width - 16f, UiPalette.TextMuted, black, 0.82f);
         }
 

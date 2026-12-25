@@ -90,14 +90,14 @@ internal sealed class UiConfirmDialog
         float a = this.Alpha;
         UiDialogLayout layout = this.Layout(viewportWidth, viewportHeight);
         ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(a);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, _content.Title, layout.TitleAt, layout.Box.Width - 32f, UiPalette.TextPrimary.WithAlphaFactor(a), outline, UiMetrics.TitleScale);
 
         RectangleF body = layout.Body;
         float y = body.Y;
         if (_content.Subject.Length > 0)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, font, _content.Subject, new Vector2(body.X, y), body.Width, _content.SubjectColor.WithAlphaFactor(a), outline, UiMetrics.BodyScale);
             y += MathF.Round(font.LineHeight * UiMetrics.BodyScale) + 2f;
         }
@@ -118,7 +118,7 @@ internal sealed class UiConfirmDialog
     {
         UiButtonState state = UiButton.Resolve(in rect, mouse, pointerDown, enabled);
         RectangleF at = UiButton.LabelRect(in rect, state);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch,
             font,
             label,

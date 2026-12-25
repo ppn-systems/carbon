@@ -168,7 +168,7 @@ internal sealed class DayNightClockWidget
 
         if (dayNumber is int day)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch,
                 font,
                 _dayText.Format("clock.day", new TextArg("day", day)),
@@ -196,7 +196,7 @@ internal sealed class DayNightClockWidget
             : nightEventPhase == NightEventPhase.Active
                 ? s_nightWarning
                 : s_warningText;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             line,

@@ -289,7 +289,7 @@ internal sealed class ClassSkillsModalWidget
                 spriteBatch.DrawOutlinedString(font, note, new Vector2(text.Right - noteWidth, text.Y + 8f), noteColor, black, 1, UiMetrics.CaptionScale);
             }
 
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch,
                 font,
                 _rankLines[i].Format(
@@ -330,7 +330,7 @@ internal sealed class ClassSkillsModalWidget
             new TextArg("time", PowerNumberFormatter.FormatDuration(k.Seconds))));
         float right = PlayerModalTabs.GetBackToInventoryButtonRect(in layout).X - UiMetrics.Space3;
         float width = font.MeasureString(text, scale: UiMetrics.BodyScale).Width;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             text,
@@ -349,7 +349,7 @@ internal sealed class ClassSkillsModalWidget
         float width = _tabs.ShowPassives
             ? strip.Width - (UiMetrics.Space3 * 2f)
             : ClassSkillsLayout.GetBarSlotRect(in layout, 0).X - left - UiMetrics.Space2;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             GameText.Get(_tabs.ShowPassives ? "hud.skills.passive_bar" : "hud.skills.active_bar"),
