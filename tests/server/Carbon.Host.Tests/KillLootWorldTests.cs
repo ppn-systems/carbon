@@ -11,6 +11,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -47,7 +48,7 @@ public sealed class KillLootWorldTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 characters,
                 sink,
                 economy: economy,

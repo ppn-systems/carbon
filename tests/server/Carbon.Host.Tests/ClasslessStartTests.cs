@@ -11,6 +11,7 @@ using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
@@ -125,7 +126,7 @@ public sealed class ClasslessStartTests : IDisposable
     private async Task<AuthoritativeWorld> CreateWorldAsync()
     {
         AuthoritativeWorld world = new(
-            1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(_factory), _characters, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+            1337UL, 32f, 0.0008f, 30, new SqlChunkDeltaStore(new SqliteDatabase(_factory)), _characters, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
             entropy: TestGameplayEntropy.Create(1337UL));
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         return world;

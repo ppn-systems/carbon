@@ -14,6 +14,7 @@ using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -549,7 +550,7 @@ public sealed class PlayerTradeWorldTests
                 32f,
                 0.0008f,
                 TickRate,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 this.Characters,
                 this.Sink,
                 economy: economy,

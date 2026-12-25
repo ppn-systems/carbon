@@ -19,6 +19,7 @@ using Carbon.Creatures;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Social;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -67,7 +68,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -105,7 +106,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(
@@ -251,7 +252,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -457,7 +458,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -547,7 +548,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -607,7 +608,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -665,7 +666,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = new(1337UL, 32f, 0.0008f, 30, chunks, characters, sink, entropy: TestGameplayEntropy.Create(1337UL));
@@ -799,7 +800,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
@@ -890,7 +891,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             GatedCharacterStore characters = new(new SqliteCharacterStore(factory));
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
@@ -960,7 +961,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -1087,7 +1088,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 sink,
                 economy: economy,
@@ -1176,7 +1177,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 sink,
                 creatures: creatures,
@@ -1261,7 +1262,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -1516,7 +1517,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 ],
                 needs.FoodMax);
             AuthoritativeWorld world = new(
-                1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(factory), new SqliteCharacterStore(factory), sink,
+                1337UL, 32f, 0.0008f, 30, new SqlChunkDeltaStore(new SqliteDatabase(factory)), new SqliteCharacterStore(factory), sink,
                 time: null, needs, food, economy,
                 entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1756,7 +1757,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             32f,
             0.0008f,
             30,
-            new SqliteChunkDeltaStore(factory),
+            new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             new SqliteCharacterStore(factory),
             sink,
             time: null,
@@ -1798,7 +1799,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 characters,
                 sink,
                 economy: economy,
@@ -1871,7 +1872,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -1967,7 +1968,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 sink,
                 economy: economy,

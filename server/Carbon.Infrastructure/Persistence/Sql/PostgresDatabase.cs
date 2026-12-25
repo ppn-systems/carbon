@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -34,6 +35,40 @@ public sealed class PostgresDatabase : SqlDatabase
 
     /// <inheritdoc/>
     public override object TimeValue(DateTimeOffset value) => value;
+
+    /// <inheritdoc/>
+    public override async Task ExecuteRowsAsync(
+        DbConnection conn, DbTransaction tx, string sql, IReadOnlyList<(string Name, object Value)[]> rows, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        NpgsqlBatch batch = new((NpgsqlConnection)conn, (NpgsqlTransaction)tx);
+        await using ConfiguredAsyncDisposable batchScope = batch.ConfigureAwait(false);
+        for (int i = 0; i < rows.Count; i++)
+        {
+            NpgsqlBatchCommand item = new(sql);
+            (string Name, object Value)[] row = rows[i];
+            for (int j = 0; j < row.Length; j++)
+            {
+                _ = item.Parameters.AddWithValue(row[j].Name, row[j].Value);
+            }
+
+            batch.BatchCommands.Add(item);
+        }
+
+        _ = await batch.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public override DateTimeOffset ReadTime(DbDataReader reader, int ordinal)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        return reader.GetFieldValue<DateTimeOffset>(ordinal);
+    }
 
     /// <inheritdoc/>
     protected override Task UpdateCharacterRowsAsync(

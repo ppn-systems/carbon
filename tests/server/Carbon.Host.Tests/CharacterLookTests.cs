@@ -13,6 +13,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Progression.Races;
@@ -241,7 +242,7 @@ public sealed class CharacterLookTests : IDisposable
     private async Task<AuthoritativeWorld> CreateWorldAsync(AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink, RaceCatalog races)
     {
         AuthoritativeWorld world = new(
-            1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(_factory), _characters, sink,
+            1337UL, 32f, 0.0008f, 30, new SqlChunkDeltaStore(new SqliteDatabase(_factory)), _characters, sink,
             entropy: TestGameplayEntropy.Create(1337UL));
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         ApplyRaces(world, races);

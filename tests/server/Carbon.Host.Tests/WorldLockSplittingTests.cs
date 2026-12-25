@@ -11,6 +11,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -37,7 +38,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             LockProbingOutboundSink sink = new();
             AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
@@ -104,7 +105,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
             {

@@ -23,6 +23,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
@@ -264,7 +265,7 @@ public sealed class RequestRejectionTests
                 options.TileSize,
                 options.Frequency,
                 options.TickRate,
-                new SqliteChunkDeltaStore(database),
+                new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 characters,
                 sink);
             await world.InitializeFromStoreAsync().ConfigureAwait(false);

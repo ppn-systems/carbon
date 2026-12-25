@@ -10,6 +10,7 @@ using Carbon.Application.World;
 using Carbon.Creatures;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Maps.Weather;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
@@ -91,7 +92,7 @@ internal sealed class TickAllocationHarness : IDisposable
             TileSize = 32f,
             Frequency = 0.0008f,
             TickRate = 30,
-            ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = characters,
             OutboundSink = sink ?? new NullOutboundSink(),
             Economy = economy,

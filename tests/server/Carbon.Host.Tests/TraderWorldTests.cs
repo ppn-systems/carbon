@@ -15,6 +15,7 @@ using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -705,7 +706,7 @@ public sealed partial class TraderWorldTests
                 TileSize = 32f,
                 Frequency = 0.0008f,
                 TickRate = 30,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 OutboundSink = sink,
                 Economy = GameEconomy.LoadFromDirectory(configDir),
@@ -852,7 +853,7 @@ public sealed partial class TraderWorldTests
         IChunkDeltaStore? chunks = null) =>
         CreateWorldAsync(
             new SqliteGameplaySecretStore(factory),
-            chunks ?? new SqliteChunkDeltaStore(factory),
+            chunks ?? new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             characters ?? new SqliteCharacterStore(factory),
             traderStock ?? new SqliteTraderStockStore(factory),
             sink,

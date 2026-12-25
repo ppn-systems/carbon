@@ -12,6 +12,7 @@ using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
@@ -200,7 +201,7 @@ public sealed class SurvivalBootstrapWorldTests
         AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
         Carbon.Creatures.CreatureContent noWildMonsters = Carbon.Creatures.CreatureContent.LoadDefault();
         noWildMonsters.Spawning.SafeZoneRadius = 1_000_000f;
-        AuthoritativeWorld world = new(Seed, TileSize, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters, sink, creatures: noWildMonsters, entropy: TestGameplayEntropy.Create(Seed), propRegrowth: s_regrowth);
+        AuthoritativeWorld world = new(Seed, TileSize, 0.0008f, 30, new SqlChunkDeltaStore(new SqliteDatabase(factory)), characters, sink, creatures: noWildMonsters, entropy: TestGameplayEntropy.Create(Seed), propRegrowth: s_regrowth);
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
         Vector2 spawn = world.DefaultSpawnWorldPosition;

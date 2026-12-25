@@ -10,6 +10,7 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
@@ -54,7 +55,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
             32f,
             0.0008f,
             30,
-            new SqliteChunkDeltaStore(_db),
+            new SqlChunkDeltaStore(new SqliteDatabase(_db)),
             new SqliteCharacterStore(_db),
             Substitute.For<IWorldOutboundSink>(),
             time: null,

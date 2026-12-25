@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -31,7 +32,7 @@ public sealed class NearbyChatWorldTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 new NullOutboundSink(),
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -86,7 +87,7 @@ public sealed class NearbyChatWorldTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 new NullOutboundSink(),
                 entropy: TestGameplayEntropy.Create(1337UL));
@@ -123,7 +124,7 @@ public sealed class NearbyChatWorldTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 sink,
                 entropy: TestGameplayEntropy.Create(1337UL));

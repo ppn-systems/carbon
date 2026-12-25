@@ -9,6 +9,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
@@ -107,7 +108,7 @@ public sealed class TownHubSafeZoneTests
                 TileSize = 32f,
                 Frequency = isHub ? 0.02f : 0.0008f,
                 TickRate = 30,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
                 OutboundSink = new NullOutboundSink(),
                 Logger = NullLogger.Instance,

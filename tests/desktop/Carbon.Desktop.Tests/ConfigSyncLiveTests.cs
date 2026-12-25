@@ -18,6 +18,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Infrastructure.Config;
@@ -66,7 +67,7 @@ public sealed class ConfigSyncLiveTests
                 hostOptions.TileSize,
                 hostOptions.Frequency,
                 hostOptions.TickRate,
-                new SqliteChunkDeltaStore(dbFactory),
+                new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 characters,
                 outboundSink);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);

@@ -15,6 +15,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -98,7 +99,7 @@ public sealed class TargetSelectorTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 new SqliteCharacterStore(factory),
                 worldSink,
                 entropy: TestGameplayEntropy.Create(1337UL));

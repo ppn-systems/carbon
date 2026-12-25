@@ -37,6 +37,22 @@ public abstract class SqlDatabase
     /// <returns>The parameter value.</returns>
     public abstract object TimeValue(DateTimeOffset value);
 
+    /// <summary>Runs one statement once for each row, inside an open transaction.</summary>
+    /// <param name="conn">Open connection.</param>
+    /// <param name="tx">The transaction the rows belong to.</param>
+    /// <param name="sql">The statement.</param>
+    /// <param name="rows">The parameters of each run, under the same names in the same order; none runs nothing.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A task that completes when the rows are written.</returns>
+    public abstract Task ExecuteRowsAsync(
+        DbConnection conn, DbTransaction tx, string sql, IReadOnlyList<(string Name, object Value)[]> rows, CancellationToken ct);
+
+    /// <summary>Converts a stored timestamp back.</summary>
+    /// <param name="reader">The row.</param>
+    /// <param name="ordinal">The column.</param>
+    /// <returns>The timestamp.</returns>
+    public abstract DateTimeOffset ReadTime(DbDataReader reader, int ordinal);
+
     /// <summary>Updates character rows inside an open transaction, as the character store writes them.</summary>
     /// <param name="conn">Open connection.</param>
     /// <param name="tx">The commit's transaction.</param>

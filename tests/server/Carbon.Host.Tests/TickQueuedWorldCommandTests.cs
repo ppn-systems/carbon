@@ -8,6 +8,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -277,7 +278,7 @@ public sealed class TickQueuedWorldCommandTests
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 characters,
                 new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
                 entropy: TestGameplayEntropy.Create(1337UL));

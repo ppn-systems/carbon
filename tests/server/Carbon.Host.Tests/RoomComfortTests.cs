@@ -10,6 +10,7 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
@@ -35,7 +36,7 @@ public sealed class RoomComfortTests
             SqliteCharacterStore characters = new(factory);
             AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
             AuthoritativeWorld world = new(
-                1337UL, 32f, 0.0008f, 30, new SqliteChunkDeltaStore(factory), characters, sink,
+                1337UL, 32f, 0.0008f, 30, new SqlChunkDeltaStore(new SqliteDatabase(factory)), characters, sink,
                 economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
                 entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);

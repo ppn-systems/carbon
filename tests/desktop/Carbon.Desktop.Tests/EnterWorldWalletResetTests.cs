@@ -19,6 +19,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
@@ -67,7 +68,7 @@ public sealed class EnterWorldWalletResetTests
                 hostOptions.TileSize,
                 hostOptions.Frequency,
                 hostOptions.TickRate,
-                new SqliteChunkDeltaStore(dbFactory),
+                new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 characters,
                 new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance),
                 economy: GameEconomy.LoadFromDirectory(configDirectory));

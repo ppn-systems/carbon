@@ -10,6 +10,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence.Sql;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -151,7 +152,7 @@ public sealed class MultiplayerSessionTests
 
             SqliteAccountStore accounts = new(dbFactory);
             SqliteCharacterStore characters = new(dbFactory);
-            SqliteChunkDeltaStore chunkDeltas = new(dbFactory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(dbFactory));
             Pbkdf2PasswordHasher hasher = new();
             using AuthService authService = new(accounts, characters, hasher);
             SessionTransportRegistry transportRegistry = new();

@@ -8,6 +8,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence.Sql;
 using Nalix.Codec.Security.Primitives;
 using Nalix.Environment.Random;
 using Carbon.Application.Identity;
@@ -252,7 +253,7 @@ public sealed class LoginFlowTests : IDisposable
                 hostOptions.TileSize,
                 hostOptions.Frequency,
                 hostOptions.TickRate,
-                new SqliteChunkDeltaStore(dbFactory),
+                new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 characters,
                 outboundSink,
                 economy: GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));

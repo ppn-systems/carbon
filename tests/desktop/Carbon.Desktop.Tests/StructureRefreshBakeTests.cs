@@ -18,6 +18,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Maps.Building.Construction;
@@ -51,7 +52,7 @@ public sealed class StructureRefreshBakeTests
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions options = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
             AuthoritativeWorld world = new(
-                options.WorldSeed, options.TileSize, options.Frequency, options.TickRate, new SqliteChunkDeltaStore(database), characters, sink);
+                options.WorldSeed, options.TileSize, options.Frequency, options.TickRate, new SqlChunkDeltaStore(new SqliteDatabase(database)), characters, sink);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             NetworkApplication app = Startup.Build(
                 options, auth, world, registry, NullLogger.Instance,

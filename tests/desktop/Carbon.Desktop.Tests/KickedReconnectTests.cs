@@ -29,6 +29,7 @@ using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Testing;
@@ -105,7 +106,7 @@ public sealed class KickedReconnectTests
             options.TileSize,
             options.Frequency,
             options.TickRate,
-            new SqliteChunkDeltaStore(database),
+            new SqlChunkDeltaStore(new SqliteDatabase(database)),
             characters,
             new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance));
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
