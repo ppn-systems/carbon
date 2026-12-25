@@ -64,7 +64,7 @@ internal sealed class StartScene : MenuScene
     internal UnsavedWorldDialog? UnsavedNotice => _unsaved;
 
     /// <summary>Gets the active localized splash subtitle for tests.</summary>
-    internal string ActiveSplashText => this.Flow.ResolveTitleSplash();
+    internal string ActiveSplashText => this.Flow.Splash.Resolve();
 
     /// <inheritdoc/>
     protected override float TitleArrival => this.ArrivalOf(0);

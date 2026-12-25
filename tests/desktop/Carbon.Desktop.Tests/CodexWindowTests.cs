@@ -13,6 +13,7 @@ using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Networking.Codex;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
@@ -26,9 +27,9 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
-using Carbon.Items.Definitions;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;
@@ -75,7 +76,7 @@ public sealed class CodexWindowTests : IDisposable
 
         _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
         _fonts = new GameFontSet(_font);
-        _world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments"));
+        _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments"));
     }
 
     public void Dispose()

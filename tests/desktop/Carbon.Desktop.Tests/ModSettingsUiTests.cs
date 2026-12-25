@@ -30,6 +30,7 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -175,13 +176,15 @@ public sealed class ModSettingsUiTests
 
             SceneContext context = new(window, new Camera2D(1280f, 720f), director);
             DesktopOptions options = new() { ModsDirectory = tempMods };
-            using MenuFlow flow = new(
-                session,
-                options,
-                new Camera2D(1280f, 720f),
-                Substitute.For<IRememberedAccountStore>(),
-                ServerDirectory.FromIni(null, "127.0.0.1", 7777),
-                new DummyProbe());
+            using MenuFlow flow = new MenuFlowBuilder
+            {
+                Session = session,
+                Options = options,
+                Camera = new Camera2D(1280f, 720f),
+                Accounts = Substitute.For<IRememberedAccountStore>(),
+                Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+                Probe = new DummyProbe(),
+            }.Build();
 
             bool backCalled = false;
             using ModsScene scene = new(
@@ -332,13 +335,15 @@ public sealed class ModSettingsUiTests
         window.Input.Returns(input);
         using ISceneDirector director = Substitute.For<ISceneDirector>();
         SceneContext context = new(window, new Camera2D(1280f, 720f), director);
-        using MenuFlow flow = new(
-            session,
-            new DesktopOptions { ModsDirectory = mods },
-            new Camera2D(1280f, 720f),
-            Substitute.For<IRememberedAccountStore>(),
-            ServerDirectory.FromIni(null, "127.0.0.1", 7777),
-            new DummyProbe());
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = session,
+            Options = new DesktopOptions { ModsDirectory = mods },
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            Probe = new DummyProbe(),
+        }.Build();
         bool left = false;
         using ModsScene scene = new(flow, () =>
         {

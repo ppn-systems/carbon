@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Death;
+using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Codex;
@@ -58,12 +60,10 @@ internal sealed class SurvivalService
     private readonly bool _isArenaWorld;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
-    private readonly IPlayerDeeds _deeds;
-    private readonly IPlayerFates _fates;
+    private readonly PlayerDeeds _deeds;
     private readonly CombatService _hits;
-    private readonly Late<BoutService> _bouts;
     private readonly FishingService _casts;
-    private readonly IPlayerVehicles _vehicles;
+    private readonly PlayerVehicles _vehicles;
 
     public SurvivalService(
         Lock gate,
@@ -82,12 +82,10 @@ internal sealed class SurvivalService
         bool isArenaWorld,
         IWorldClock clock,
         ICharacterChanges characters,
-        IPlayerDeeds deeds,
-        IPlayerFates fates,
+        PlayerDeeds deeds,
         CombatService hits,
-        Late<BoutService> bouts,
         FishingService casts,
-        IPlayerVehicles vehicles)
+        PlayerVehicles vehicles)
     {
         _gate = gate;
         _players = players;
@@ -106,9 +104,7 @@ internal sealed class SurvivalService
         _clock = clock;
         _characters = characters;
         _deeds = deeds;
-        _fates = fates;
         _hits = hits;
-        _bouts = bouts;
         _casts = casts;
         _vehicles = vehicles;
     }
@@ -209,7 +205,7 @@ internal sealed class SurvivalService
         }
     }
 
-    public void ProcessSurvivalEventsLocked()
+    public void ProcessSurvivalEventsLocked(PlayerDeathService death, BoutService bouts)
     {
         ReadOnlySpan<MealCompletedEvent> meals = _simulation.ReadEvents<MealCompletedEvent>();
         for (int i = 0; i < meals.Length; i++)
@@ -269,7 +265,7 @@ internal sealed class SurvivalService
                 // ADR-084 D4: in a duel nobody dies; the fighter loses it. A duel that just restored them leaves them alive.
                 if (state.Bout is not null)
                 {
-                    _bouts.Value.DefeatFighterLocked(state, byEnemy: false);
+                    bouts.DefeatFighterLocked(state, byEnemy: false);
                     continue;
                 }
 
@@ -280,7 +276,7 @@ internal sealed class SurvivalService
 
                 // Starvation (health is already 0) enters the same dead state as a monster kill (ADR-031).
                 Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
-                _fates.Kill(state, 0UL, deathPos, DeathCause.Starvation);
+                death.KillPlayerLocked(state, 0UL, deathPos, DeathCause.Starvation);
                 _hits.QueueCombatHit(deathPos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, 0f, 0f, false, true);
             }
         }

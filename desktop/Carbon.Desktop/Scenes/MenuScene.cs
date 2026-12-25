@@ -147,7 +147,7 @@ internal abstract class MenuScene : GameScene
         this.ReducedMotion = settings.ReduceMotion;
         _transition.ReduceMotion = settings.ReduceMotion;
         this.Skin?.SoftShadows = settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
-        if (this.Flow.TakeNotice() is { } notice)
+        if (this.Flow.Notice.Take() is { } notice)
         {
             this.SetStatus(notice, isError: true);
         }
@@ -190,7 +190,7 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Update(context, dt);
-        _ = this.Flow.PollModAssetRefresh();
+        _ = this.Flow.Mods.PollModAssetRefresh();
         this.Elapsed += (float)dt;
         _transition.Advance((float)dt);
         this.Flow.Backdrop.Advance((float)dt, PointerAcross(context));
@@ -484,7 +484,7 @@ internal abstract class MenuScene : GameScene
         TitleWordmark.Draw(spriteBatch, skin, displayFont, GameText.Get("login.title"), width * 0.5f, top, arrival);
 
         bool useSplash = this.UseRandomSplashSubtitle;
-        string subtitle = useSplash ? this.Flow.ResolveTitleSplash() : GameText.Get("login.subtitle");
+        string subtitle = useSplash ? this.Flow.Splash.Resolve() : GameText.Get("login.subtitle");
         ColorRgba subtitleColor = useSplash ? new ColorRgba(248, 224, 132, 255) : UiPalette.TextMuted;
         float subtitleScale = useSplash && this.Flow.Options.MenuMotion && !this.ReducedMotion
             ? 1.0f + (0.032f * MathF.Sin(this.Elapsed * 3.4f))

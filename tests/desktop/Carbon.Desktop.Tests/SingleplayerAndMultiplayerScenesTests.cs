@@ -91,16 +91,18 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
             UserServersFile = Path.Combine(_dir, "user_servers.ini"),
             AccountFile = Path.Combine(_dir, "account.ini"),
         };
-        _flow = new MenuFlow(
-            _session,
-            options,
-            new Camera2D(1280f, 720f),
-            new FileRememberedAccountStore(options.AccountFile),
-            _servers,
-            _probe,
-            worlds: _worlds,
-            localWorld: _localWorld,
-            loadProfileSettings: static () => new UiSettings { Language = "en" });
+        _flow = new MenuFlowBuilder
+        {
+            Session = _session,
+            Options = options,
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = new FileRememberedAccountStore(options.AccountFile),
+            Servers = _servers,
+            Probe = _probe,
+            Worlds = _worlds,
+            LocalWorld = _localWorld,
+            LoadProfileSettings = static () => new UiSettings { Language = "en" },
+        }.Build();
     }
 
     public void Dispose()
@@ -304,8 +306,8 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         loading.Update(_context, 0.5);
 
         loading.Progress.Should().Be(1f);
-        _flow.IsSingleplayer.Should().BeTrue();
-        _flow.ActiveLocalWorld.Should().NotBeNull();
+        _flow.Target.IsSingleplayer.Should().BeTrue();
+        _flow.Target.ActiveLocalWorld.Should().NotBeNull();
         _changes.Should().ContainSingle().Which.Should().BeOfType<WorldGameplayScene>();
 
         // Re-open list, verify two-step Delete confirmation.
@@ -349,7 +351,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         loading.HasFailed.Should().BeTrue();
         loading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.host_missing"));
-        _flow.IsSingleplayer.Should().BeFalse();
+        _flow.Target.IsSingleplayer.Should().BeFalse();
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
 
         this.Click(CenterOf(loading.BackButtonBounds));
@@ -399,7 +401,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         timeoutLoading.HasFailed.Should().BeTrue();
         timeoutLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
-        _flow.IsSingleplayer.Should().BeFalse();
+        _flow.Target.IsSingleplayer.Should().BeFalse();
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
 
         LocalWorldEntry cancelWorld = _worlds.Create("CanceledWorld", 12UL);
@@ -414,7 +416,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         cancelLoading.HasFailed.Should().BeTrue("uncancelled internal OperationCanceledException must surface failure instead of hanging");
         cancelLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
-        _flow.IsSingleplayer.Should().BeFalse();
+        _flow.Target.IsSingleplayer.Should().BeFalse();
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
     }
 
@@ -429,17 +431,17 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         browser.Mode.Should().Be(ServerSelectScene.BrowserMode.AddServer);
         this.SubmitServerForm(browser, "Friends", "friends.carbon.gg:57222");
         _flow.Servers.Servers.Should().HaveCount(2);
-        _flow.SelectedServer.Name.Should().Be("Friends");
+        _flow.Target.SelectedServer.Name.Should().Be("Friends");
 
-        browser.EnterEditMode(_flow.SelectedServer);
+        browser.EnterEditMode(_flow.Target.SelectedServer);
         this.SubmitServerForm(browser, "Friends Updated", "friends.carbon.gg:57223");
-        _flow.SelectedServer.Name.Should().Be("Friends Updated");
-        _flow.SelectedServer.Port.Should().Be(57223);
+        _flow.Target.SelectedServer.Name.Should().Be("Friends Updated");
+        _flow.Target.SelectedServer.Port.Should().Be(57223);
 
         browser.EnterDirectConnectMode();
         this.SubmitServerForm(browser, name: null, "198.51.100.8:58000");
-        _flow.SelectedServer.Host.Should().Be("198.51.100.8");
-        _flow.SelectedServer.Port.Should().Be(58000);
+        _flow.Target.SelectedServer.Host.Should().Be("198.51.100.8");
+        _flow.Target.SelectedServer.Port.Should().Be(58000);
         _changes.Should().ContainSingle().Which.Should().BeOfType<ServerJoinScene>();
     }
 
@@ -447,15 +449,14 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     public async Task MenuFlow_ReturnToTitleInSingleplayer_StopsLocalWorld()
     {
         LocalWorldEntry world = _worlds.Create("Solo", 123UL);
-        _flow.IsSingleplayer = true;
-        _flow.ActiveLocalWorld = world;
+        _flow.Target.PlayLocally(world);
 
         await _flow.ReturnToTitleAsync().ConfigureAwait(true);
 
         await _session.Received(1).LogoutAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
-        _flow.IsSingleplayer.Should().BeFalse();
-        _flow.ActiveLocalWorld.Should().BeNull();
+        _flow.Target.IsSingleplayer.Should().BeFalse();
+        _flow.Target.ActiveLocalWorld.Should().BeNull();
     }
 
     [Fact]

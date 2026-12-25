@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
@@ -7,6 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Networking.Social;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using NSubstitute;
@@ -20,7 +22,7 @@ public sealed class GuildVaultClientTests
     [Fact]
     public void Status_WhileTheWindowIsNotWanted_IsIgnored()
     {
-        GuildVaultSession vault = new(() => null, static () => { });
+        GuildVaultSession vault = new(Outbox.Offline, static () => { });
         using GuildVaultStatus push = Status(GuildVaultResult.Ok, slotCount: 18);
 
         vault.OnStatus(push);
@@ -38,7 +40,7 @@ public sealed class GuildVaultClientTests
     [Fact]
     public void Status_WithoutAVault_ClosesTheWindowOnlyWhenTheRightToSeeItIsGone()
     {
-        GuildVaultSession vault = new(() => null, static () => { });
+        GuildVaultSession vault = new(Outbox.Offline, static () => { });
         _ = vault.TryOpen();
         using GuildVaultStatus open = Status(GuildVaultResult.Ok, slotCount: 18);
         vault.OnStatus(open);
@@ -57,7 +59,7 @@ public sealed class GuildVaultClientTests
     [Fact]
     public void Status_FillsSlotsAndKeepsTheLog()
     {
-        GuildVaultSession vault = new(() => null, static () => { });
+        GuildVaultSession vault = new(Outbox.Offline, static () => { });
         _ = vault.TryOpen();
         using GuildVaultStatus status = Status(GuildVaultResult.Ok, slotCount: 27);
         status.SlotIndices = [20];

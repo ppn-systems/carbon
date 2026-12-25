@@ -14,6 +14,8 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Containers;
 using Nalix.Codec.ProtocolFrames;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -24,7 +26,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// </summary>
 /// <param name="notify">Queues a notice for the HUD; called from any thread.</param>
 /// <param name="milliseconds">A monotonic clock.</param>
-internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> milliseconds)
+internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> milliseconds) : SessionFeature
 {
     /// <summary>The same line is not repeated within this time.</summary>
     internal const long RepeatMilliseconds = 2_000;
@@ -198,5 +200,12 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         }
 
         _notify(HudNotice.Warning(GameText.Get(key)));
+    }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<MutationResult>(this.OnResult));
+        subscriptions.Add(tcp.On<Directive>(this.OnDirective));
     }
 }

@@ -28,7 +28,7 @@ internal sealed class RiftPayouts
 
     /// <summary>Pays the members of this world who are owed. Call under the world lock.</summary>
     public void PayLocked(
-        PlayerRegistry players, IBagLocks bags, ICharacterChanges changes, WorldChatService notices, OutboundTickBuffer outbound, ulong tick)
+        PlayerRegistry players, BagLocks bags, ICharacterChanges changes, WorldChatService notices, OutboundTickBuffer outbound, ulong tick)
     {
         if (_owed.IsEmpty)
         {

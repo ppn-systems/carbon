@@ -11,6 +11,7 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Networking.Storage;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -74,7 +75,7 @@ public sealed class NearbyStorageDesktopTests
     [Fact]
     public void WatchStorage_UnchangedPurposeEveryFrame_AllocatesNothing()
     {
-        ChestSession session = new(() => null, static (_, _, _) => { });
+        ChestSession session = new(Outbox.Offline, static (_, _, _) => { });
         session.WatchStorage(StorageWatchPurpose.None);
 
         AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, _ => session.WatchStorage(StorageWatchPurpose.None));
@@ -85,7 +86,7 @@ public sealed class NearbyStorageDesktopTests
     [Fact]
     public void TotalsPushedAfterTheWindowClosed_AreDropped()
     {
-        ChestSession session = new(() => null, static (_, _, _) => { });
+        ChestSession session = new(Outbox.Offline, static (_, _, _) => { });
         using NearbyStorage packet = new() { ItemIds = [7], Totals = [9] };
 
         session.OnNearbyStorage(packet);
@@ -96,7 +97,7 @@ public sealed class NearbyStorageDesktopTests
     [Fact]
     public void ForgetWatch_DropsTheTotalsOfTheWorldLeft_AndTakesNoMore()
     {
-        ChestSession session = new(() => null, static (_, _, _) => { });
+        ChestSession session = new(Outbox.Offline, static (_, _, _) => { });
         using NearbyStorage packet = new() { ItemIds = [7], Totals = [9] };
         session.Remember(StorageWatchPurpose.Building);
         session.OnNearbyStorage(packet);
