@@ -97,6 +97,17 @@ public sealed partial class JoinCardTests : JoinTestsStage
     [InlineData("register", true)]
     [InlineData("register notice", false)]
     [InlineData("register notice", true)]
+    [InlineData("signing in", false)]
+    [InlineData("signing in", true)]
+    [InlineData("registering", false)]
+    [InlineData("registering", true)]
+    [InlineData("continuing as", false)]
+    [InlineData("login refused", false)]
+    [InlineData("login refused", true)]
+    [InlineData("register refused", false)]
+    [InlineData("register refused", true)]
+    [InlineData("name refused", false)]
+    [InlineData("name refused", true)]
     public void Join_Card_DrawsAndWalksAsBefore(string step, bool other) =>
         this.Card(this.Reach(step, other)).Should().Be(Expected(step, other).ReplaceLineEndings("\n"));
 
@@ -316,6 +327,150 @@ public sealed partial class JoinCardTests : JoinTestsStage
             tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
             shift-tab Password>Forget>Continue>ChangeName>Back>Submit>RememberMe>Confirm>ShowPassword>Password
             """,
+        ("signing in", false) =>
+            """
+            Login [400,173,480,374] focus Password status login.status.signing_in
+            skins [432,273,302,34] [744,273,104,34] [432,339,416,38] [432,412,22,22] [432,457,202,40] [646,457,202,40]
+            shapes [427,334,426,48] [435.8,417.1,14.3,11.9] [666.2,468.4,3.6,3.1] [661.3,470.5,3.6,3.1] [671.1,470.5,3.6,3.1]
+              [659.2,475.4,3.6,3.1] [673.2,475.4,3.6,3.1] [661.3,480.4,3.6,3.1] [671.1,480.4,3.6,3.1] [666.2,482.4,3.6,3.1]
+            texts 'login.server.custom'@570,245 'login.back'@493,467 'server_join.login_subtitle kestrel'@442,281
+              'server_join.change_name'@704,280 'login.field.password'@432,316 '*********'@464,348 'login.remember_me'@464,413
+              'login.remember_note'@464,434 'server_join.login_enter'@655,467
+            tab Password>Password
+            shift-tab Password>Password
+            """,
+        ("signing in", true) =>
+            """
+            Login [400,146,480,428] focus Password status login.status.signing_in
+            skins [432,246,296,36] [738,246,110,36] [432,300,302,34] [744,300,104,34] [432,366,416,38] [432,439,22,22]
+              [432,484,202,40] [646,484,202,40]
+            shapes [432,291,416,1] [427,361,426,48] [435.8,444.1,14.3,11.9] [666.2,495.4,3.6,3.1] [661.3,497.5,3.6,3.1]
+              [671.1,497.5,3.6,3.1] [659.2,502.4,3.6,3.1] [673.2,502.4,3.6,3.1] [661.3,507.4,3.6,3.1] [671.1,507.4,3.6,3.1]
+              [666.2,509.4,3.6,3.1]
+            texts 'login.server.custom'@570,218 'login.back'@493,494 'login.continue_as magpie'@484,254
+              'server_join.clear_saved'@701,254 'server_join.login_subtitle kestrel'@442,308 'server_join.change_name'@704,307
+              'login.field.password'@432,343 '*********'@464,375 'login.remember_me'@464,440 'login.remember_note'@464,461
+              'server_join.login_enter'@655,494
+            tab Password>Password
+            shift-tab Password>Password
+            """,
+        ("registering", false) =>
+            """
+            Register [400,129,480,462] focus Password status login.status.registering
+            skins [432,229,302,34] [744,229,104,34] [432,295,416,38] [432,383,416,38] [432,456,22,22] [432,501,202,40]
+              [646,501,202,40]
+            shapes [427,290,426,48] [700,343,34,5] [738,343,34,5] [776,343,34,5] [814,343,34,5] [822.4,394.2,19.1,15.5]
+              [442,394.8,12,15.2] [793,396.2,14,11.6] [435.8,461.1,14.3,11.9] [666.2,512.4,3.6,3.1] [661.3,514.5,3.6,3.1]
+              [671.1,514.5,3.6,3.1] [659.2,519.4,3.6,3.1] [673.2,519.4,3.6,3.1] [661.3,524.4,3.6,3.1] [671.1,524.4,3.6,3.1]
+              [666.2,526.4,3.6,3.1]
+            texts 'login.server.custom'@570,201 'login.back'@493,511 'server_join.register_subtitle kes..'@442,237
+              'server_join.change_name'@704,236 'login.field.password'@432,272 '*********'@464,304 'login.strength.label
+              login.strength.fair'@432,337 'login.field.confirm'@432,360 '*********'@464,392 'login.passwords_match'@432,425
+              'login.remember_me'@464,457 'login.remember_note'@464,478 'server_join.register_enter'@643,511
+            tab Password>Password
+            shift-tab Password>Password
+            """,
+        ("registering", true) =>
+            """
+            Register [400,102,480,516] focus Password status login.status.registering
+            skins [432,202,296,36] [738,202,110,36] [432,256,302,34] [744,256,104,34] [432,322,416,38] [432,410,416,38]
+              [432,483,22,22] [432,528,202,40] [646,528,202,40]
+            shapes [432,247,416,1] [427,317,426,48] [700,370,34,5] [738,370,34,5] [776,370,34,5] [814,370,34,5]
+              [822.4,421.2,19.1,15.5] [442,421.8,12,15.2] [793,423.2,14,11.6] [435.8,488.1,14.3,11.9] [666.2,539.4,3.6,3.1]
+              [661.3,541.5,3.6,3.1] [671.1,541.5,3.6,3.1] [659.2,546.4,3.6,3.1] [673.2,546.4,3.6,3.1] [661.3,551.4,3.6,3.1]
+              [671.1,551.4,3.6,3.1] [666.2,553.4,3.6,3.1]
+            texts 'login.server.custom'@570,174 'login.back'@493,538 'login.continue_as magpie'@484,210
+              'server_join.clear_saved'@701,210 'server_join.register_subtitle kes..'@442,264 'server_join.change_name'@704,263
+              'login.field.password'@432,299 '*********'@464,331 'login.strength.label login.strength.fair'@432,364
+              'login.field.confirm'@432,387 '*********'@464,419 'login.passwords_match'@432,452 'login.remember_me'@464,484
+              'login.remember_note'@464,505 'server_join.register_enter'@643,538
+            tab Password>Password
+            shift-tab Password>Password
+            """,
+        ("continuing as", false) =>
+            """
+            Login [400,173,480,374] focus Continue status login.status.continuing magpie
+            skins [432,273,302,34] [744,273,104,34] [432,339,416,38] [432,412,22,22] [432,457,202,40] [646,457,202,40]
+            shapes [822.4,350.2,19.1,15.5] [442,350.8,12,15.2] [435.8,417.1,14.3,11.9]
+            texts 'login.server.custom'@570,245 'login.back'@493,467 'server_join.login_subtitle magpie'@442,281
+              'server_join.change_name'@704,280 'login.field.password'@432,316 'login.hint.password'@464,348
+              'login.remember_me'@464,413 'login.remember_note'@464,434 'server_join.login_enter'@655,467
+            tab Continue>Continue
+            shift-tab Continue>Continue
+            """,
+        ("login refused", false) =>
+            """
+            Login [400,173,480,374] focus Password status auth.credentials_required
+            skins [432,273,302,34] [744,273,104,34] [432,339,416,38] [432,412,22,22] [432,457,202,40] [646,457,202,40]
+            shapes [427,334,426,48] [432,383.2,12,11.7] [435.8,417.1,14.3,11.9]
+            texts 'login.server.custom'@570,245 'login.back'@493,467 'server_join.login_subtitle kestrel'@442,281
+              'server_join.change_name'@704,280 'login.field.password'@432,316 'login.hint.password'@464,348
+              'login.error.password_required'@450,381 'login.remember_me'@464,413 'login.remember_note'@464,434
+              'server_join.login_enter'@655,467
+            tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Password
+            shift-tab Password>ChangeName>Back>Submit>RememberMe>ShowPassword>Password
+            """,
+        ("login refused", true) =>
+            """
+            Login [400,146,480,428] focus Password status auth.credentials_required
+            skins [432,246,296,36] [738,246,110,36] [432,300,302,34] [744,300,104,34] [432,366,416,38] [432,439,22,22]
+              [432,484,202,40] [646,484,202,40]
+            shapes [432,291,416,1] [427,361,426,48] [432,410.2,12,11.7] [435.8,444.1,14.3,11.9]
+            texts 'login.server.custom'@570,218 'login.back'@493,494 'login.continue_as magpie'@484,254
+              'server_join.clear_saved'@701,254 'server_join.login_subtitle kestrel'@442,308 'server_join.change_name'@704,307
+              'login.field.password'@432,343 'login.hint.password'@464,375 'login.error.password_required'@450,408
+              'login.remember_me'@464,440 'login.remember_note'@464,461 'server_join.login_enter'@655,494
+            tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
+            shift-tab Password>Forget>Continue>ChangeName>Back>Submit>RememberMe>ShowPassword>Password
+            """,
+        ("register refused", false) =>
+            """
+            Register [400,129,480,462] focus Password status login.error.password_length
+            skins [432,229,302,34] [744,229,104,34] [432,295,416,38] [432,383,416,38] [432,456,22,22] [432,501,202,40]
+              [646,501,202,40]
+            shapes [427,290,426,48] [432,339.2,12,11.7] [822.4,394.2,19.1,15.5] [442,394.8,12,15.2] [435.8,461.1,14.3,11.9]
+            texts 'login.server.custom'@570,201 'login.back'@493,511 'server_join.register_subtitle kes..'@442,237
+              'server_join.change_name'@704,236 'login.field.password'@432,272 'login.hint.password'@464,304
+              'login.error.password_length'@450,337 'login.field.confirm'@432,360 'login.remember_me'@464,457
+              'login.remember_note'@464,478 'server_join.register_enter'@643,511
+            tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Password
+            shift-tab Password>ChangeName>Back>Submit>RememberMe>Confirm>ShowPassword>Password
+            """,
+        ("register refused", true) =>
+            """
+            Register [400,102,480,516] focus Password status login.error.password_length
+            skins [432,202,296,36] [738,202,110,36] [432,256,302,34] [744,256,104,34] [432,322,416,38] [432,410,416,38]
+              [432,483,22,22] [432,528,202,40] [646,528,202,40]
+            shapes [432,247,416,1] [427,317,426,48] [432,366.2,12,11.7] [822.4,421.2,19.1,15.5] [442,421.8,12,15.2]
+              [435.8,488.1,14.3,11.9]
+            texts 'login.server.custom'@570,174 'login.back'@493,538 'login.continue_as magpie'@484,210
+              'server_join.clear_saved'@701,210 'server_join.register_subtitle kes..'@442,264 'server_join.change_name'@704,263
+              'login.field.password'@432,299 'login.hint.password'@464,331 'login.error.password_length'@450,364
+              'login.field.confirm'@432,387 'login.remember_me'@464,484 'login.remember_note'@464,505
+              'server_join.register_enter'@643,538
+            tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
+            shift-tab Password>Forget>Continue>ChangeName>Back>Submit>RememberMe>Confirm>ShowPassword>Password
+            """,
+        ("name refused", false) =>
+            """
+            ChangeName [400,204,480,312] focus Name status character.name.length
+            skins [432,354,416,38] [432,426,202,40] [646,426,202,40]
+            shapes [427,349,426,48] [432,398.2,12,11.7]
+            texts 'login.server.custom'@570,276 'login.back'@707,436 'server_join.change_name_subtitle'@522,305
+              'character.field.name'@432,331 'a'@464,363 'character.name.length'@450,396 'server_join.continue_name'@433,436
+            tab Name>Submit>Back>Name
+            shift-tab Name>Back>Submit>Name
+            """,
+        ("name refused", true) =>
+            """
+            ChangeName [400,204,480,312] focus Name status character.name.length
+            skins [432,354,416,38] [432,426,202,40] [646,426,202,40]
+            shapes [427,349,426,48] [432,398.2,12,11.7]
+            texts 'login.server.custom'@570,276 'login.back'@707,436 'server_join.change_name_subtitle'@522,305
+              'character.field.name'@432,331 'a'@464,363 'character.name.length'@450,396 'server_join.continue_name'@433,436
+            tab Name>Submit>Back>Name
+            shift-tab Name>Back>Submit>Name
+            """,
         _ => throw new ArgumentOutOfRangeException(nameof(step), step, null),
     };
 
@@ -383,6 +538,42 @@ public sealed partial class JoinCardTests : JoinTestsStage
                 }
 
                 scene = this.Enter();
+                break;
+            case "signing in":
+            case "registering":
+                bool registers = step == "registering";
+                this.Probe("kestrel", registers ? ProfileAvailability.Available : ProfileAvailability.Registered);
+                TaskCompletionSource<AuthenticationOutcome> silent = new();
+                this.Session.LoginAsync(Host, Port, "kestrel", "secret123", Arg.Any<CancellationToken>()).Returns(silent.Task);
+                this.Session.RegisterAsync(Host, Port, "kestrel", "secret123", Arg.Any<CancellationToken>()).Returns(silent.Task);
+                scene = this.Enter();
+                this.Settle(scene);
+                Type(scene, "secret123");
+                this.Click(scene, scene.PrimaryButtonBounds);
+                break;
+            case "continuing as":
+                Nalix.Abstractions.Primitives.Bytes32 magpie = this.Remember("magpie");
+                this.Probe("kestrel", ProfileAvailability.Registered);
+                this.Session.LoginWithTokenAsync(Host, Port, magpie, Arg.Any<CancellationToken>())
+                    .Returns(new TaskCompletionSource<AuthenticationOutcome>().Task);
+                scene = this.Enter();
+                this.Settle(scene);
+                this.TabTo(scene, ServerJoinFocus.Continue);
+                this.Press(scene, Key.Enter);
+                break;
+            case "login refused":
+            case "register refused":
+                this.Probe("kestrel", step == "login refused" ? ProfileAvailability.Registered : ProfileAvailability.Available);
+                scene = this.Enter();
+                this.Settle(scene);
+                this.Click(scene, scene.PrimaryButtonBounds);
+                break;
+            case "name refused":
+                this.SaveName(HeroProfile.DefaultName);
+                scene = this.Enter();
+                this.Settle(scene);
+                scene.NameField.Text = "a";
+                this.Click(scene, scene.PrimaryButtonBounds);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(step), step, null);
