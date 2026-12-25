@@ -145,6 +145,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             ModCatalog = store,
             ModScripts = scripts,
             ModScriptContext = bridge,
+            ModScriptRolls = new ModScriptRolls(TestGameplayEntropy.Create(77UL)),
         });
 
         CommandOutcome modsOutcome = await dispatcher.ExecuteAsync(player, "/mods").ConfigureAwait(true);
@@ -212,7 +213,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         };
         ScriptRuntime runtime = TestScripts.Load("test_mod", doc);
         RecordingScriptContext ctx = new();
-        WorldScriptObserver adapter = new(runtime, ctx, () => 10UL, 77UL);
+        WorldScriptObserver adapter = new(runtime, ctx, () => 10UL, new ModScriptRolls(TestGameplayEntropy.Create(77UL)));
 
         // Filtered out when level < 5
         adapter.OnWorldEvent(new Abstractions.World.WorldLifecycleEvent(

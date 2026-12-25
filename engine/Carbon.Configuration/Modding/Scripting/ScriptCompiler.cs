@@ -123,6 +123,7 @@ public static class ScriptCompiler
             raw.RequiredPermission,
             hasCondition,
             condition,
-            actions);
+            actions,
+            sourceName);
     }
 }

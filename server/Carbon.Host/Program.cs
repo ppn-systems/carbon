@@ -287,7 +287,7 @@ public static class Program
         world.Presence = new PlayerPresenceFanout(chat, social, achievements, party);
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest, gameData.Skills);
 
-        HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat, outboundSink, logger);
+        HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat, outboundSink, entropy, logger);
 
         ServerGameConfig.BindHotReload(config, world);
         SingleplayerAuthOptions singleplayerAuth = options.Singleplayer

@@ -70,6 +70,7 @@ internal static class HostCommandComposition
             ModCatalog = modding?.ModCatalog ?? config,
             ModScripts = modding?.Scripts,
             ModScriptContext = modding?.Context,
+            ModScriptRolls = modding?.Rolls,
         });
 
         SingleplayerControlChannel? controlChannel = options.Singleplayer

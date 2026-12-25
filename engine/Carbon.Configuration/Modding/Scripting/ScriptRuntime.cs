@@ -4,6 +4,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Carbon.Primitives.Random;
 using Carbon.Configuration.Modding.Scripting.Model;
 using Carbon.Configuration.Modding.Scripting.Ports;
@@ -31,8 +32,6 @@ public sealed class ScriptRuntime : IScriptRuntime
     {
         List<CompiledScriptRule>[] eventBuckets = new List<CompiledScriptRule>[s_eventKindCount];
         Dictionary<string, List<CompiledScriptRule>> commandBuckets = new(StringComparer.OrdinalIgnoreCase);
-        List<ScriptCommandDefinition> commands = [];
-        HashSet<string> seenCmds = new(StringComparer.OrdinalIgnoreCase);
 
         for (int i = 0; i < rules.Count; i++)
         {
@@ -44,17 +43,12 @@ public sealed class ScriptRuntime : IScriptRuntime
                     cmdList = [];
                     commandBuckets[r.Command] = cmdList;
                 }
-
-                cmdList.Add(r);
-                if (seenCmds.Add(r.Command))
+                else
                 {
-                    commands.Add(new ScriptCommandDefinition(
-                        r.ModId,
-                        r.Command,
-                        string.IsNullOrWhiteSpace(r.Description) ? $"/{r.Command}" : r.Description,
-                        r.RequiredPermission));
+                    RequireSameMod(cmdList[0], r);
                 }
 
+                cmdList.Add(r);
                 continue;
             }
 
@@ -84,7 +78,7 @@ public sealed class ScriptRuntime : IScriptRuntime
             _byCommand = frozenCommands.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
         }
 
-        _commands = [.. commands];
+        _commands = [.. commandBuckets.Values.Select(Describe)];
         _ruleCount = rules.Count;
     }
 
@@ -145,23 +139,48 @@ public sealed class ScriptRuntime : IScriptRuntime
         return rules.Length == 0 ? 0 : ExecuteRules(rules, in args, context, ref rng);
     }
 
-    /// <summary>Executes matching <c>on_command</c> rules for <paramref name="commandName"/>.</summary>
-    public bool TryExecuteCommand(
+    /// <inheritdoc/>
+    public ScriptCommandStatus ExecuteCommand(
         string commandName,
         in ScriptEvent args,
         IScriptContext context,
         ref DeterministicRandom rng,
-        out int stepsExecuted)
+        Func<string, bool> mayRun)
     {
         ArgumentNullException.ThrowIfNull(context);
-        stepsExecuted = 0;
+        ArgumentNullException.ThrowIfNull(mayRun);
         if (string.IsNullOrWhiteSpace(commandName) || !_byCommand.TryGetValue(commandName.Trim(), out CompiledScriptRule[]? rules))
         {
-            return false;
+            return ScriptCommandStatus.Unknown;
         }
 
-        stepsExecuted = ExecuteRules(rules, in args, context, ref rng);
-        return true;
+        CompiledScriptRule[] allowed = Array.FindAll(rules, rule => mayRun(rule.RequiredPermission));
+        if (allowed.Length == 0)
+        {
+            return ScriptCommandStatus.Refused;
+        }
+
+        _ = ExecuteRules(allowed, in args, context, ref rng);
+        return ScriptCommandStatus.Ran;
+    }
+
+    // A command belongs to one mod: otherwise one mod's free rule would open the way to another's.
+    private static void RequireSameMod(CompiledScriptRule first, CompiledScriptRule next)
+    {
+        if (!string.Equals(first.ModId, next.ModId, StringComparison.Ordinal))
+        {
+            throw RefusedConfigFile.Because(
+                $"{next.ModId}/scripts/{Path.GetFileName(next.Source)}",
+                $"Command '/{next.Command}' is declared by mod '{first.ModId}' and mod '{next.ModId}'; a command belongs to one mod.");
+        }
+    }
+
+    private static ScriptCommandDefinition Describe(List<CompiledScriptRule> rules)
+    {
+        CompiledScriptRule first = rules[0];
+        string description = rules.Find(static r => !string.IsNullOrWhiteSpace(r.Description))?.Description ?? $"/{first.Command}";
+        return new ScriptCommandDefinition(
+            first.ModId, first.Command, description, [.. rules.Select(static r => r.RequiredPermission).Distinct(StringComparer.Ordinal)]);
     }
 
     private static int ExecuteRules(

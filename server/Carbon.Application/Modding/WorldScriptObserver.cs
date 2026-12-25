@@ -18,19 +18,19 @@ public sealed class WorldScriptObserver : IWorldLifecycleObserver
     private readonly IScriptRuntime _runtime;
     private readonly IScriptContext _context;
     private readonly Func<ulong> _getCurrentTick;
-    private readonly ulong _worldSeed;
+    private readonly ModScriptRolls _rolls;
 
     /// <summary>Initializes a new instance of the <see cref="WorldScriptObserver"/> class.</summary>
     public WorldScriptObserver(
         IScriptRuntime runtime,
         IScriptContext context,
         Func<ulong> getCurrentTick,
-        ulong worldSeed)
+        ModScriptRolls rolls)
     {
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _getCurrentTick = getCurrentTick ?? throw new ArgumentNullException(nameof(getCurrentTick));
-        _worldSeed = worldSeed;
+        _rolls = rolls ?? throw new ArgumentNullException(nameof(rolls));
     }
 
     /// <inheritdoc/>
@@ -60,8 +60,7 @@ public sealed class WorldScriptObserver : IWorldLifecycleObserver
             PlayerLevel: worldEvent.PlayerLevel,
             MonsterId: worldEvent.MonsterId);
 
-        ulong seed = _getCurrentTick() ^ _worldSeed ^ worldEvent.PlayerConnectionId ^ (ulong)worldEvent.Kind;
-        DeterministicRandom rng = new(seed == 0UL ? 1UL : seed);
+        DeterministicRandom rng = _rolls.Next(_getCurrentTick(), worldEvent.PlayerConnectionId);
         _ = _runtime.ExecuteEvent(kind, in data, _context, ref rng);
     }
 }

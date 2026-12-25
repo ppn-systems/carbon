@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
@@ -67,13 +68,25 @@ public sealed class ModRuleRightsTests
             Logger = NullLogger.Instance,
             ModScripts = scripts,
             ModScriptContext = context,
+            ModScriptRolls = new ModScriptRolls(TestGameplayEntropy.Create(77UL)),
         });
 
+        dispatcher.BuildCommandTree(player).Should().Contain(static entry => entry.Contains("feast", StringComparison.Ordinal));
         CommandOutcome outcome = await dispatcher.ExecuteAsync(player, "/feast");
 
         outcome.Code.Should().Be(CommandFeedbackCode.ModScriptMessage);
         outcome.Args[0].Should().Be("free");
         context.Gold.Should().Be(0, "the gold rule asks for a right a player does not have");
+
+        CompiledRole gm = authorization.ResolveRole("gm");
+        CommandOutcome both = await dispatcher.ExecuteAsync(new CommandCaller(connection, account, "Alice", gm), "/feast");
+        both.IsError.Should().BeFalse();
+        context.Gold.Should().Be(100);
+
+        CompiledRole nobody = new("nobody", 0, hasWildcardAll: false, FrozenSet<string>.Empty, []);
+        CommandCaller stranger = new(connection, account, "Alice", nobody);
+        dispatcher.BuildCommandTree(stranger).Should().NotContain(static entry => entry.Contains("feast", StringComparison.Ordinal));
+        (await dispatcher.ExecuteAsync(stranger, "/feast")).Code.Should().Be(CommandFeedbackCode.PermissionDenied);
     }
 
     [Fact]
@@ -94,7 +107,7 @@ public sealed class ModRuleRightsTests
         });
         RecordingScriptContext context = new();
         ulong tick = 0UL;
-        WorldScriptObserver observer = new(scripts, context, () => tick, 77UL);
+        WorldScriptObserver observer = new(scripts, context, () => tick, new ModScriptRolls(TestGameplayEntropy.Create(77UL)));
         List<(int First, int Second)> pairs = [];
         for (tick = 1UL; tick <= 200UL; tick++)
         {

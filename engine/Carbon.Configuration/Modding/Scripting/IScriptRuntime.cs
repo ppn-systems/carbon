@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using Carbon.Primitives.Random;
 using Carbon.Configuration.Modding.Scripting.Model;
@@ -26,11 +27,14 @@ public interface IScriptRuntime
         IScriptContext context,
         ref DeterministicRandom rng);
 
-    /// <summary>Executes matching <c>on_command</c> rules for <paramref name="commandName"/>.</summary>
-    bool TryExecuteCommand(
+    /// <summary>
+    /// Executes the <c>on_command</c> rules of <paramref name="commandName"/> that <paramref name="mayRun"/> allows;
+    /// it is asked for each rule with the permission that rule requires.
+    /// </summary>
+    ScriptCommandStatus ExecuteCommand(
         string commandName,
         in ScriptEvent args,
         IScriptContext context,
         ref DeterministicRandom rng,
-        out int stepsExecuted);
+        Func<string, bool> mayRun);
 }
