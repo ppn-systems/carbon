@@ -21,31 +21,19 @@ using Carbon.Application.World.Rift;
 using Carbon.Application.World.Tower;
 using Carbon.Application.World.War;
 using Microsoft.Extensions.Logging;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
-using Carbon.Data.Registry;
-using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Progression.Races;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
-using Carbon.Maps.Props;
 using Carbon.Maps.Worlds;
-using Carbon.Survival.Config;
-using Carbon.Survival.Food;
-using Carbon.Survival.Stamina;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Maps.Props.Growth;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Progression.Skills;
-using Carbon.Progression.Config;
 
 namespace Carbon.Application.World;
 
@@ -479,27 +467,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].ApplyGameData(snapshot);
-        }
-    }
-
-    /// <summary>Applies hot-reloaded game data across all worlds.</summary>
-    public void ApplyGameData(
-        GameEconomy? economy,
-        NeedsConfig needsConfig,
-        FoodCatalog foodCatalog,
-        ProgressionConfig? progression = null,
-        StatusEffectCatalog? statusEffects = null,
-        StaminaConfig? stamina = null,
-        WaterRules? water = null,
-        PropRegrowthRules? propRegrowth = null,
-        RaceCatalog? races = null,
-        PropHarvestTable? propHarvest = null,
-        DefinitionRegistry<ushort, SkillDefinition>? skills = null)
-    {
-        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, economy?.Items, _sharedSpawning));
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races, propHarvest, skills);
         }
     }
 

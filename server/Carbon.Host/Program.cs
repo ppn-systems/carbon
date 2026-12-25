@@ -187,6 +187,9 @@ public static class Program
             Entropy = entropy,
             StatusEffects = gameData.StatusEffects,
             Stamina = gameData.Stamina,
+            Water = gameData.Water,
+            Races = gameData.Races,
+            PropHarvest = gameData.Harvest,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
             NameMask = nameMask,
@@ -297,7 +300,6 @@ public static class Program
         world.BlockList = chat.BlockLists;
         ChatRouter chatRouter = chat.Router(world, social, party.Roster);
         world.Presence = new PlayerPresenceFanout(chat.Presence, social, achievements, party.Presence);
-        world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest, gameData.Skills);
 
         HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat.Notices, outboundSink, entropy, logger);
 
