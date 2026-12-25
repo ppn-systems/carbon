@@ -33,7 +33,7 @@ public sealed class ReceivedPropStateTests
         ChunkDelta server = new(0, 0);
         for (int i = 0; i < s_destructible.Length; i++)
         {
-            server.SetPropState(i, 0, MapProp.BaselineDestructibility(s_destructible[i]).ApplyDamage(damage), 0UL, default);
+            server.Props.SetPropState(i, 0, MapProp.BaselineDestructibility(s_destructible[i]).ApplyDamage(damage), 0UL, default);
         }
 
         Chunk2D client = SeededChunk();
@@ -52,7 +52,7 @@ public sealed class ReceivedPropStateTests
     {
         ChunkDelta server = new(0, 0);
         int oak = Array.IndexOf(s_destructible, MapPropKind.OakTree);
-        server.SetPropState(oak, 0, PropDestructibility.Create(40f, 0), 0UL, new TreeGrowth(TreeGrowthStage.Stump, MapPropKind.OakTree));
+        server.Props.SetPropState(oak, 0, PropDestructibility.Create(40f, 0), 0UL, new TreeGrowth(TreeGrowthStage.Stump, MapPropKind.OakTree));
 
         Chunk2D client = SeededChunk();
         Receive(server).ApplyTo(client, TileSize);
@@ -77,7 +77,7 @@ public sealed class ReceivedPropStateTests
 
     private static ChunkDelta Receive(ChunkDelta server)
     {
-        using MapChunkDelta packet = ChunkDeltaPacketMapper.ToPacket(server);
+        using MapChunkDelta packet = SentChunk.Of(server);
         using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
         return ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped);
     }

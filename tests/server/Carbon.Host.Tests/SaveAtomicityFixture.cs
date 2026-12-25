@@ -111,7 +111,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         int horns = 0;
         foreach (ChunkDeltaRecord record in await fresh.ChunkDeltas.LoadAllAsync().ConfigureAwait(true))
         {
-            horns += ChunkDelta.Deserialize(record.Payload, 0UL, StructureCatalog.LoadEmbedded()).DefenceMarks.Values.Count(m => m.IsActive || m.IsHornOwed);
+            horns += ChunkDelta.Deserialize(record.Payload, 0UL, StructureCatalog.LoadEmbedded()).Battle.DefenceMarks.Values.Count(m => m.IsActive || m.IsHornOwed);
         }
 
         return horns;
@@ -124,7 +124,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         int key = ChunkDelta.ToLocalIndex(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY));
         return (await fresh.ChunkDeltas.LoadAllAsync().ConfigureAwait(true))
             .Where(r => r.WorldId == "overworld" && r.ChunkX == Chunk2D.ToChunkCoord(tileX) && r.ChunkY == Chunk2D.ToChunkCoord(tileY))
-            .Any(r => ChunkDelta.Deserialize(r.Payload, 0UL, StructureCatalog.LoadEmbedded()).PropStates.TryGetValue(key, out PropDestructibility state) && state.IsDestroyed);
+            .Any(r => ChunkDelta.Deserialize(r.Payload, 0UL, StructureCatalog.LoadEmbedded()).Props.PropStates.TryGetValue(key, out PropDestructibility state) && state.IsDestroyed);
     }
 
     public AuctionService NewAuction() =>
@@ -177,7 +177,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         AuthoritativeWorld town = this.TownWorld;
         town.Chunks.Buildings.ForcePlaceStructure(this.ChestX, this.ChestY, StructureKind.WoodChest);
         ChunkDelta delta = this.ChestDelta(town);
-        delta.SetStructureRecord(
+        delta.Buildings.SetStructureRecord(
             Chunk2D.ToLocalCoord(this.ChestX),
             Chunk2D.ToLocalCoord(this.ChestY),
             new StructureRecord(owner, 0, 0, StructureRotation.North, StructureKind.WoodFloor));
@@ -259,7 +259,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         WorldDirectory reloaded = this.NewWorld(fresh.Characters, fresh.ChunkDeltas, fresh.FarmPlots);
         await reloaded.InitializeAllFromStoreAsync().ConfigureAwait(true);
         reloaded.TryGetWorld(Town, out AuthoritativeWorld? town).Should().BeTrue();
-        return this.ChestDelta(town!).TryGetChest(Chunk2D.ToLocalCoord(this.ChestX), Chunk2D.ToLocalCoord(this.ChestY), out ChestState? chest)
+        return this.ChestDelta(town!).Contents.TryGetChest(Chunk2D.ToLocalCoord(this.ChestX), Chunk2D.ToLocalCoord(this.ChestY), out ChestState? chest)
             ? chest!.GetSlot(0).Quantity
             : 0;
     }
