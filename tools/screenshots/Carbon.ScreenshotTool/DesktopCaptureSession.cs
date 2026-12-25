@@ -101,7 +101,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         public void BeforeUpdate(int frame)
         {
-            hud.Settings.ReduceMotion |= _reduceMotion;
+            hud.Settings.Display.ReduceMotion |= _reduceMotion;
             _enchant.Update(frame);
             _equip.Update(frame);
             _notices.Update(frame);

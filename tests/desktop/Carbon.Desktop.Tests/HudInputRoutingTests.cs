@@ -15,7 +15,6 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 
@@ -35,8 +34,8 @@ public sealed class HudInputRoutingTests : IDisposable
     public HudInputRoutingTests()
     {
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
-        _hud.Settings.ShowMinimap = true;
+            Substitute.For<IVectorArtLibrary>(), _state);
+        _hud.Settings.Display.ShowMinimap = true;
     }
 
     public void Dispose() => _hud.Dispose();

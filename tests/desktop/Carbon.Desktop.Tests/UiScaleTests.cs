@@ -126,13 +126,14 @@ public sealed class UiScaleTests : IDisposable
         string path = Path.Combine(Path.GetTempPath(), $"carbon-ui-scale-{Guid.NewGuid():N}.ini");
         try
         {
-            File.WriteAllText(path, $"[display]\nui_scale = {written}\n");
-            UiSettings loaded = UiSettings.LoadOrDefault(path);
-            loaded.UiScaleChoice.Should().Be(expected);
+            File.WriteAllText(path, $"display.ui_scale = {written}\n");
+            UiSettingsStore store = new(path);
+            UiSettings loaded = store.Settings;
+            loaded.Display.UiScaleChoice.Should().Be(expected);
 
-            loaded.UiScaleChoice = 1.5f;
-            loaded.Save(path);
-            UiSettings.LoadOrDefault(path).UiScaleChoice.Should().Be(1.5f);
+            loaded.Display.UiScaleChoice = 1.5f;
+            store.SaveAll();
+            SettingsFiles.Load(path).Display.UiScaleChoice.Should().Be(1.5f);
             File.ReadAllText(path).Should().Contain("ui_scale = 1.5");
         }
         finally
@@ -363,7 +364,7 @@ public sealed class UiScaleTests : IDisposable
         for (int i = 0; i < scaleKeys.Length; i++)
         {
             SettingsOptionLabels.UiScaleLabelKey(choice).Should().Be(scaleKeys[i]);
-            choice = UiSettings.NextUiScaleChoice(choice);
+            choice = DisplaySettings.NextUiScaleChoice(choice);
         }
 
         choice.Should().BeNull("cycling UI scale wraps back to Auto");
@@ -378,34 +379,35 @@ public sealed class UiScaleTests : IDisposable
         string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-modal-test-{Guid.NewGuid():N}.ini");
         try
         {
-            SettingsModalWidget modal = new();
-            UiSettings settings = UiSettings.LoadOrDefault(tempPath);
+            UiSettingsStore store = new(tempPath);
+            UiSettings settings = store.Settings;
+            SettingsModalWidget modal = new(store);
 
             modal.HandleEscape().Should().BeFalse("Game Menu closes directly on Esc");
 
             modal.SelectTab(SettingsPage.Menu);
-            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuBackToGameRectForTesting(1280, 720)), settings, 1280, 720)
+            modal.HandleClick(CenterOf(SettingsRects.MenuBackToGame(1280, 720)), 1280, 720, default)
                 .Should().Be(SettingsModalAction.Resume);
 
-            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuReturnToTitleRectForTesting(1280, 720)), settings, 1280, 720)
+            modal.HandleClick(CenterOf(SettingsRects.MenuReturnToTitle(1280, 720)), 1280, 720, default)
                 .Should().Be(SettingsModalAction.ReturnToTitle);
 
-            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuOptionsRectForTesting(1280, 720)), settings, 1280, 720)
+            modal.HandleClick(CenterOf(SettingsRects.MenuOptions(1280, 720)), 1280, 720, default)
                 .Should().Be(SettingsModalAction.SettingChanged);
-            modal.HandleClick(CenterOf(SettingsModalWidget.GetDoneButtonRectForTesting(1280, 720, controlsPage: false)), settings, 1280, 720)
+            modal.HandleClick(CenterOf(SettingsRects.Done(1280, 720, SettingsPage.Options)), 1280, 720, default)
                 .Should().Be(SettingsModalAction.SettingChanged);
             modal.HandleEscape().Should().BeFalse("Done returned from Options to Game Menu");
 
-            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuControlsRectForTesting(1280, 720)), settings, 1280, 720)
+            modal.HandleClick(CenterOf(SettingsRects.MenuControls(1280, 720)), 1280, 720, default)
                 .Should().Be(SettingsModalAction.SettingChanged);
             modal.HandleEscape().Should().BeTrue("Esc returns from Controls back to Game Menu");
             string beforeLang = GameText.Current.Language;
-            modal.HandleClick(CenterOf(SettingsModalWidget.GetMenuLanguageRectForTesting(1280, 720)), settings, 1280, 720)
+            modal.HandleClick(CenterOf(SettingsRects.MenuLanguage(1280, 720)), 1280, 720, default)
                 .Should().Be(SettingsModalAction.SettingChanged);
             GameText.Current.Language.Should().NotBe(beforeLang);
             _ = GameText.Current.SetLanguage(beforeLang);
-            settings.Language = beforeLang;
-            settings.Save();
+            settings.General.Language = beforeLang;
+            store.SaveAll();
             modal.HandleEscape().Should().BeFalse("second Esc closes Game Menu");
         }
         finally
@@ -475,7 +477,6 @@ public sealed class UiScaleTests : IDisposable
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
             Probe = new SilentProbe(),
             ReadUiScaleChoice = readChoice ?? (static () => null),
-            LoadProfileSettings = static () => new UiSettings(),
         }.Build());
 
     private (float Scale, RectangleF Panel) Settle<TScene>(TScene scene, Func<TScene, (float, RectangleF)> read)

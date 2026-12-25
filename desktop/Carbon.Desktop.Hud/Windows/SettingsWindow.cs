@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Ui.Menu.Widgets;
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Silk.NET.Input;
 using Carbon.Graphics.Windowing.Abstractions;
@@ -27,7 +26,8 @@ public sealed class SettingsWindow : HudWindow
     internal SettingsWindow(HudSurface surface, ModPackIconCache modIcons)
     {
         _surface = surface;
-        _widget = new SettingsModalWidget { AccountForm = surface.State.AccountForm };
+        _widget = new SettingsModalWidget(surface.Store);
+        _widget.Account.Form = surface.State.AccountForm;
         _modIcons = modIcons;
     }
 
@@ -36,30 +36,31 @@ public sealed class SettingsWindow : HudWindow
 
     internal override HudModalKind Kind => HudModalKind.Settings;
 
-    internal override int FocusPage => ((int)_widget.CurrentPage << 1) | (_widget.IsConfirmingLocalCheats ? 1 : 0);
+    internal override int FocusPage => ((int)_widget.CurrentPage << 1) | (_widget.Display.IsConfirmingCheats ? 1 : 0);
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
         IGraphicsDevice device = _surface.Resources.Device;
         f.DrawScrim(160);
-        _widget.CanLeaveRun = f.World.Rift.View.IsRunning || f.World.Tower.View.IsRunning;
+        _widget.Menu.CanLeaveRun = f.World.Rift.View.IsRunning || f.World.Tower.View.IsRunning;
         SettingsModalContext context = new(
             state.IsSingleplayer,
             state.LocalCheatsEnabled,
             state.LocalCheatsUsed,
             f.World.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
             InWorld: true,
-            Window: _surface.Window);
+            Window: _surface.Window,
+            QualityInUse: _surface.QualityInUse);
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawSkin(f.SpriteBatch, f.Skin, _surface.Settings, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
+        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
         f.SpriteBatch.End();
         f.Geometry.Begin(f.ScreenProj);
         _widget.DrawGeometry(f.Geometry, f.Font, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Font, _surface.Settings, f.ViewportWidth, f.ViewportHeight, context);
+        _widget.DrawText(f.SpriteBatch, f.Font, f.ViewportWidth, f.ViewportHeight, context);
         f.SpriteBatch.End();
     }
 
@@ -68,7 +69,7 @@ public sealed class SettingsWindow : HudWindow
     internal override bool TryGetDefaultConfirm(int width, int height, out Vector2 point)
     {
         point = default;
-        if (!_widget.IsConfirmingLocalCheats)
+        if (!_widget.Display.IsConfirmingCheats)
         {
             return false;
         }
@@ -83,7 +84,7 @@ public sealed class SettingsWindow : HudWindow
     public bool HandleSettingsEscape() => _widget.HandleEscape();
 
     /// <summary>Gets whether the shown window has a Controls row waiting for a key.</summary>
-    public bool IsCapturingKey => _surface.State.IsVisible && _surface.State.ShowSettingsModal && _widget.IsCapturingKey;
+    public bool IsCapturingKey => _surface.State.IsVisible && _surface.State.ShowSettingsModal && _widget.Controls.Capturing is not null;
 
     /// <summary>
     /// Gives this frame's input to a Controls row waiting for a key; while it returns <see langword="true"/> nothing else
@@ -96,7 +97,7 @@ public sealed class SettingsWindow : HudWindow
         MouseSnapshot mouse = input.Mouse;
         (Vector2 pointer, int width, int height) = _surface.ToCanvas(mouse.Position, windowWidth, windowHeight);
         return _surface.State.IsVisible && _surface.State.ShowSettingsModal &&
-            _widget.PollKeyCapture(in keyboard, in mouse, _surface.Settings, pointer, width, height, inWorld: true);
+            _widget.Controls.Poll(in keyboard, in mouse, pointer, width, height, inWorld: true);
     }
 
     /// <summary>Gives this frame's keys, and the pointer on the scrollbars, to the shown Mods page.</summary>
@@ -137,10 +138,9 @@ public sealed class SettingsWindow : HudWindow
     public SettingsModalAction HandleSettingsClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        SettingsModalAction action = _surface.State.IsVisible && _surface.State.ShowSettingsModal && viewportWidth > 0 && viewportHeight > 0
+        return _surface.State.IsVisible && _surface.State.ShowSettingsModal && viewportWidth > 0 && viewportHeight > 0
             ? _widget.HandleClick(
                 mousePos,
-                _surface.Settings,
                 viewportWidth,
                 viewportHeight,
                 new SettingsModalContext(
@@ -149,20 +149,38 @@ public sealed class SettingsWindow : HudWindow
                     _surface.State.LocalCheatsUsed,
                     _surface.State.IsCreativeMode ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
                     InWorld: true,
-                    Window: _surface.Window))
+                    Window: _surface.Window,
+                    QualityInUse: _surface.QualityInUse))
             : SettingsModalAction.None;
-        _surface.Resources.UiScale.Choice = _surface.Settings.UiScaleChoice; // a new UI scale applies at once, in the world and back in the menus
-        return action;
     }
+
+    /// <summary>
+    /// Follows the pointer with a held volume slider and writes it when the hold ends: the button let go, the page left, or
+    /// the window closed, however it closed.
+    /// </summary>
+    public void HoldSlider(IInputState input, int windowWidth, int windowHeight)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        if (!_widget.Audio.IsHolding)
+        {
+            return;
+        }
+
+        MouseSnapshot mouse = input.Mouse;
+        (Vector2 pointer, int width, int height) = _surface.ToCanvas(mouse.Position, windowWidth, windowHeight);
+        bool shown = _surface.State.IsVisible && _surface.State.ShowSettingsModal;
+        _widget.Audio.Hold(pointer, shown && mouse.IsButtonDown(MouseButton.Left), width, height);
+    }
+
+    /// <summary>Writes a held slider, as when the world is left.</summary>
+    public void ReleaseSlider() => _widget.Audio.Release();
 
     internal override bool HandleWheel(in HudPointer p, int notches) =>
         _widget.HandleScroll(notches, p.Mouse, p.ViewportWidth, p.ViewportHeight, _surface.State.IsSingleplayer);
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        bool solo = _surface.State.IsSingleplayer;
-        SettingsPage page = _widget.CurrentPage;
-        if (_widget.IsConfirmingLocalCheats)
+        if (_widget.Display.IsConfirmingCheats)
         {
             RectangleF dialog = SettingsModalLayout.GetCheatsConfirmDialogRect(width, height);
             targets.Add(SettingsModalLayout.GetCheatsConfirmCancelRect(in dialog));
@@ -170,77 +188,7 @@ public sealed class SettingsWindow : HudWindow
             return;
         }
 
-        _widget.CanLeaveRun = world.Rift.View.IsRunning || world.Tower.View.IsRunning;
-        (float ox, float oy, float panelW, _) = SettingsModalLayout.Frame(page, width, height, solo);
-        switch (page)
-        {
-            case SettingsPage.Menu:
-                targets.Add(SettingsModalLayout.GetMenuBackToGameRect(ox, oy));
-                targets.Add(SettingsModalLayout.GetMenuOptionsRect(ox, oy));
-                targets.Add(SettingsModalLayout.GetMenuAudioRect(ox, oy));
-                targets.Add(SettingsModalLayout.GetMenuControlsRect(ox, oy));
-                targets.Add(SettingsModalLayout.GetMenuLanguageRect(ox, oy));
-                targets.Add(SettingsModalLayout.GetMenuModsRect(ox, oy, _widget.CanLeaveRun));
-                if (_widget.CanLeaveRun)
-                {
-                    targets.Add(SettingsModalLayout.GetMenuLeaveRunRect(ox, oy));
-                }
-
-                targets.Add(SettingsModalLayout.GetMenuReturnToTitleRect(ox, oy));
-                if (!solo)
-                {
-                    targets.Add(SettingsModalLayout.GetMenuAccountRect(ox, oy));
-                    targets.Add(SettingsModalLayout.GetMenuSignOutRect(ox, oy));
-                }
-
-                break;
-            case SettingsPage.Options:
-                for (int i = 0; i < SettingsOptionsPage.OptionCount; i++)
-                {
-                    targets.Add(SettingsModalLayout.GetDisplayOptionRect(ox, oy, i));
-                }
-
-                if (solo)
-                {
-                    targets.Add(SettingsModalLayout.GetLocalCheatsButtonRect(ox, oy));
-                    targets.Add(SettingsModalLayout.GetLocalGameModeButtonRect(ox, oy));
-                }
-
-                break;
-            case SettingsPage.Audio:
-                // The sliders take their value from where they are clicked, so Enter has no value to give them.
-                for (int i = SettingsAudioPage.AudioSliderCount; i < SettingsAudioPage.AudioOptionCount; i++)
-                {
-                    targets.Add(SettingsModalLayout.GetOptionButtonRect(ox, oy, i / 2, i % 2));
-                }
-
-                break;
-            case SettingsPage.Mods:
-                return; // the page moves its own focus: see UpdateModsPage
-            case SettingsPage.Account:
-                for (int i = 0; i < SettingsAccountForm.StopCount; i++)
-                {
-                    targets.Add(SettingsAccountForm.StopRect(ox, oy, i));
-                }
-
-                break;
-            case SettingsPage.Controls:
-                for (int i = 0; i < KeyBindings.ActionCount; i++)
-                {
-                    targets.Add(SettingsModalLayout.GetControlRowRect(ox, oy, (GameAction)i));
-                }
-
-                targets.Add(SettingsModalLayout.GetControlsResetRect(ox, oy));
-                break;
-            default:
-                break;
-        }
-
-        if (page != SettingsPage.Menu)
-        {
-            targets.Add(SettingsModalLayout.GetDoneButtonRect(ox, oy, panelW, page, solo));
-        }
-
-        targets.Add(_widget.CloseRect(width, height, solo));
+        _widget.Menu.CanLeaveRun = world.Rift.View.IsRunning || world.Tower.View.IsRunning;
+        _widget.CollectStops(targets, width, height, _surface.State.IsSingleplayer);
     }
 }

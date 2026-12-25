@@ -99,13 +99,13 @@ public sealed class TrainingWatchTests : IDisposable
         (TrainingWatch watch, _) = this.Client();
         watch.Step(_world);
 
-        UiSettings.LoadOrDefault(_path).PendingTrainings.Should().ContainKey(s_hero.ToString("n"));
+        new HeroStore(_path).Trainings.TryGet(s_hero, out _).Should().BeTrue();
     }
 
     private (TrainingWatch Watch, ToastFeedWidget Feed) Client()
     {
         ToastFeedWidget feed = new();
-        return (new TrainingWatch(UiSettings.LoadOrDefault(_path), feed), feed);
+        return (new TrainingWatch(new HeroStore(_path), feed), feed);
     }
 
     private void Training(byte rank, byte target)

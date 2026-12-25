@@ -162,49 +162,48 @@ public sealed class CommandUxTests
     [Fact]
     public void SettingsModalWidget_SingleplayerOptions_ShowsAndHitsAllowCheatsToggle()
     {
-        SettingsModalWidget widget = new();
-        UiSettings settings = new();
+        SettingsModalWidget widget = new(new UiSettingsStore());
         widget.SelectTab(SettingsPage.Options);
 
-        RectangleF cheatsRect = SettingsModalWidget.GetLocalCheatsButtonRectForTesting(1280, 720);
+        RectangleF cheatsRect = SettingsRects.LocalCheats(1280, 720);
         Vector2 cheatsCenter = new(cheatsRect.X + (cheatsRect.Width * 0.5f), cheatsRect.Y + (cheatsRect.Height * 0.5f));
 
         // Multiplayer/Title Screen Options keeps the compact 420px frame and must not respond to Allow Cheats.
-        widget.HandleClick(cheatsCenter, settings, 1280, 720, isSingleplayer: false).Should().Be(SettingsModalAction.None);
+        widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: false)).Should().Be(SettingsModalAction.None);
 
         // Singleplayer Options expands cleanly to accommodate the Allow Cheats toggle and shifted Done button.
         widget.ContainsPoint(cheatsCenter, 1280, 720, isSingleplayer: true).Should().BeTrue();
 
         // First-time activation opens the Minecraft-style confirmation dialog before enabling cheats.
-        widget.HandleClick(cheatsCenter, settings, 1280, 720, isSingleplayer: true, localCheatsEnabled: false, localCheatsUsed: false)
+        widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true))
             .Should().Be(SettingsModalAction.SettingChanged);
-        widget.IsConfirmingLocalCheats.Should().BeTrue();
+        widget.Display.IsConfirmingCheats.Should().BeTrue();
 
         // Cancel or Escape dismisses the confirmation without enabling cheats.
-        RectangleF cancelRect = SettingsModalWidget.GetCheatsConfirmCancelRectForTesting(1280, 720);
+        RectangleF cancelRect = SettingsRects.CheatsCancel(1280, 720);
         Vector2 cancelCenter = new(cancelRect.X + (cancelRect.Width * 0.5f), cancelRect.Y + (cancelRect.Height * 0.5f));
-        widget.HandleClick(cancelCenter, settings, 1280, 720, isSingleplayer: true, localCheatsEnabled: false, localCheatsUsed: false)
+        widget.HandleClick(cancelCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true))
             .Should().Be(SettingsModalAction.SettingChanged);
-        widget.IsConfirmingLocalCheats.Should().BeFalse();
+        widget.Display.IsConfirmingCheats.Should().BeFalse();
 
         // Second click opens confirmation again; clicking Continue commits ToggleLocalCheats.
-        _ = widget.HandleClick(cheatsCenter, settings, 1280, 720, isSingleplayer: true, localCheatsEnabled: false, localCheatsUsed: false);
-        widget.IsConfirmingLocalCheats.Should().BeTrue();
-        RectangleF acceptRect = SettingsModalWidget.GetCheatsConfirmAcceptRectForTesting(1280, 720);
+        _ = widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true));
+        widget.Display.IsConfirmingCheats.Should().BeTrue();
+        RectangleF acceptRect = SettingsRects.CheatsAccept(1280, 720);
         Vector2 acceptCenter = new(acceptRect.X + (acceptRect.Width * 0.5f), acceptRect.Y + (acceptRect.Height * 0.5f));
-        widget.HandleClick(acceptCenter, settings, 1280, 720, isSingleplayer: true, localCheatsEnabled: false, localCheatsUsed: false)
+        widget.HandleClick(acceptCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true))
             .Should().Be(SettingsModalAction.ToggleLocalCheats);
-        widget.IsConfirmingLocalCheats.Should().BeFalse();
+        widget.Display.IsConfirmingCheats.Should().BeFalse();
 
         // Once cheats have been activated at least once (localCheatsUsed: true), subsequent toggles apply directly without re-prompting.
-        widget.HandleClick(cheatsCenter, settings, 1280, 720, isSingleplayer: true, localCheatsEnabled: false, localCheatsUsed: true)
+        widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true, LocalCheatsUsed: true))
             .Should().Be(SettingsModalAction.ToggleLocalCheats);
-        widget.IsConfirmingLocalCheats.Should().BeFalse();
+        widget.Display.IsConfirmingCheats.Should().BeFalse();
 
-        RectangleF spDone = SettingsModalWidget.GetDoneButtonRectForTesting(1280, 720, controlsPage: false, isSingleplayer: true);
+        RectangleF spDone = SettingsRects.Done(1280, 720, SettingsPage.Options, isSingleplayer: true);
         Vector2 doneCenter = new(spDone.X + (spDone.Width * 0.5f), spDone.Y + (spDone.Height * 0.5f));
         widget.ContainsPoint(doneCenter, 1280, 720, isSingleplayer: true).Should().BeTrue();
-        widget.HandleClick(doneCenter, settings, 1280, 720, isSingleplayer: true).Should().Be(SettingsModalAction.SettingChanged);
+        widget.HandleClick(doneCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true)).Should().Be(SettingsModalAction.SettingChanged);
         widget.CurrentPage.Should().Be(SettingsPage.Menu);
     }
 

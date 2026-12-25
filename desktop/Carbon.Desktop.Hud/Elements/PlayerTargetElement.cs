@@ -104,7 +104,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     {
         if (!surface.State.IsSingleplayer)
         {
-            PlayerTargetWidget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions, f.World.Progression?.Current, surface.Settings.ShowRealmTitles, f.World.Achievements.GetTitle(_targets[0].Name ?? string.Empty));
+            PlayerTargetWidget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions, f.World.Progression?.Current, surface.Settings.Display.ShowRealmTitles, f.World.Achievements.GetTitle(_targets[0].Name ?? string.Empty));
         }
     }
 }

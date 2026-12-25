@@ -101,8 +101,9 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
             Probe = _probe,
             Worlds = _worlds,
             LocalWorld = _localWorld,
-            LoadProfileSettings = static () => new UiSettings { Language = "en" },
+            Files = SettingsFiles.At(Path.Combine(_dir, "settings.ini")),
         }.Build();
+        _flow.Files.Settings.Settings.General.Language = "en";
     }
 
     public void Dispose()
@@ -178,12 +179,10 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void LanguageScene_FiltersLocalesAndAppliesSelectionLive()
     {
-        string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-lang-test-{Guid.NewGuid():N}.ini");
         string beforeLang = GameText.Current.Language;
         try
         {
-            UiSettings settings = UiSettings.LoadOrDefault(tempPath);
-            using LanguageScene language = new(_flow, settings: settings);
+            using LanguageScene language = new(_flow);
             language.Enter(_context);
             language.Update(_context, 0.016);
 
@@ -214,10 +213,6 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         finally
         {
             _ = GameText.Current.SetLanguage(beforeLang);
-            if (File.Exists(tempPath))
-            {
-                File.Delete(tempPath);
-            }
         }
     }
 
@@ -227,17 +222,17 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         using MenuSettingsScene settings = new(_flow);
         settings.Enter(_context);
         settings.Update(_context, 0.016);
-        settings.ActiveView.Should().Be(MenuSettingsScene.SettingsHubPage.Hub);
+        settings.CurrentPage.Should().Be(SettingsPage.Menu);
 
         this.Click(CenterOf(settings.HubButtonBounds(3)));
         settings.Update(_context, 0.016);
-        settings.ActiveView.Should().Be(MenuSettingsScene.SettingsHubPage.Audio);
+        settings.CurrentPage.Should().Be(SettingsPage.Audio);
         settings.CurrentPage.Should().Be(SettingsPage.Audio);
 
         this.ClearInput();
         this.Press(Key.Escape);
         settings.Update(_context, 0.016);
-        settings.ActiveView.Should().Be(MenuSettingsScene.SettingsHubPage.Hub);
+        settings.CurrentPage.Should().Be(SettingsPage.Menu);
 
         this.ClearInput();
         this.Press(Key.Escape);
@@ -501,10 +496,10 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         thumb.Height.Should().Be(150f);
         thumb.Y.Should().BeApproximately(200f, 0.01f);
 
-        UiSettings.NextCameraZoomPreset(0).Should().Be(1);
-        UiSettings.NextCameraZoomPreset(2).Should().Be(0);
+        DisplaySettings.NextCameraZoomPreset(0).Should().Be(1);
+        DisplaySettings.NextCameraZoomPreset(2).Should().Be(0);
         SettingsOptionLabels.ZoomLabelKey(99).Should().Be("settings.zoom.close");
-        UiSettings.NextGraphicsQuality(GraphicsQuality.High).Should().Be(GraphicsQuality.Low);
+        DisplaySettings.NextGraphicsQuality(GraphicsQuality.High).Should().Be(GraphicsQuality.Low);
         SettingsOptionLabels.GraphicsQualityLabelKey(GraphicsQuality.Medium).Should().Be("settings.quality.medium");
     }
 
@@ -538,80 +533,56 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void MenuSettingsScene_HoldingMouseOnAudioToggle_DoesNotFlipRepeatedly()
     {
-        string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-menu-hold-{Guid.NewGuid():N}.ini");
-        try
-        {
-            UiSettings initial = UiSettings.LoadOrDefault(tempPath);
-            bool beforeMute = initial.MuteAll;
-            using MenuSettingsScene settings = new(_flow, initial);
-            settings.Enter(_context);
-            settings.SelectHubView(MenuSettingsScene.SettingsHubPage.Audio);
-            settings.Update(_context, 0.016);
+        string path = Path.Combine(_dir, "settings.ini");
+        bool beforeMute = _flow.Files.Settings.Settings.Audio.MuteAll;
+        using MenuSettingsScene settings = new(_flow);
+        settings.Enter(_context);
+        settings.SelectHubView(SettingsPage.Audio);
+        settings.Update(_context, 0.016);
 
-            Vector2 muteAllCenter = CenterOf(SettingsModalWidget.GetAudioRowRectForTesting(1280, 720, 6));
-            bool[] down = new bool[8];
-            down[(int)MouseButton.Left] = true;
+        Vector2 muteAllCenter = CenterOf(SettingsRects.AudioRow(1280, 720, 6));
+        bool[] down = new bool[8];
+        down[(int)MouseButton.Left] = true;
 
-            _mouse = new MouseSnapshot(muteAllCenter, Vector2.Zero, Vector2.Zero, down, new bool[8]);
-            settings.Update(_context, 0.016);
+        _mouse = new MouseSnapshot(muteAllCenter, Vector2.Zero, Vector2.Zero, down, new bool[8]);
+        settings.Update(_context, 0.016);
 
-            // Held mouse button across subsequent frames (currentButtons and previousButtons both down) must NOT re-toggle MuteAll.
-            _mouse = new MouseSnapshot(muteAllCenter, Vector2.Zero, Vector2.Zero, down, down);
-            settings.Update(_context, 0.016);
-            settings.Update(_context, 0.016);
+        // Held mouse button across subsequent frames (currentButtons and previousButtons both down) must NOT re-toggle MuteAll.
+        _mouse = new MouseSnapshot(muteAllCenter, Vector2.Zero, Vector2.Zero, down, down);
+        settings.Update(_context, 0.016);
+        settings.Update(_context, 0.016);
 
-            UiSettings.LoadOrDefault(tempPath).MuteAll.Should().Be(!beforeMute, "toggle only flips once on initial press");
-        }
-        finally
-        {
-            if (File.Exists(tempPath))
-            {
-                File.Delete(tempPath);
-            }
-        }
+        SettingsFiles.Load(path).Audio.MuteAll.Should().Be(!beforeMute, "toggle only flips once on initial press");
     }
 
     [Fact]
     public void MenuSettingsScene_And_SettingsModalWidget_CycleGraphicsQualityAndPersist()
     {
-        string tempPath = Path.Combine(Path.GetTempPath(), $"carbon-gfx-{Guid.NewGuid():N}.ini");
-        try
-        {
-            UiSettings initial = UiSettings.LoadOrDefault(tempPath);
-            initial.GraphicsQuality.Should().Be(GraphicsQuality.High);
+        string path = Path.Combine(_dir, "settings.ini");
+        UiSettings initial = _flow.Files.Settings.Settings;
+        initial.Display.GraphicsQuality.Should().Be(GraphicsQuality.High);
 
-            using MenuSettingsScene scene = new(_flow, initial);
-            scene.Enter(_context);
-            scene.Update(_context, 0.016);
+        using MenuSettingsScene scene = new(_flow);
+        scene.Enter(_context);
+        scene.Update(_context, 0.016);
 
-            this.Click(CenterOf(scene.HubButtonBounds(1)));
-            scene.Update(_context, 0.016);
+        this.Click(CenterOf(scene.HubButtonBounds(1)));
+        scene.Update(_context, 0.016);
 
-            initial.GraphicsQuality.Should().Be(GraphicsQuality.Low);
-            initial.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.Low);
+        initial.Display.GraphicsQuality.Should().Be(GraphicsQuality.Low);
 
-            UiSettings reloaded = UiSettings.LoadOrDefault(tempPath);
-            reloaded.GraphicsQuality.Should().Be(GraphicsQuality.Low);
-            reloaded.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.Low);
+        UiSettingsStore reloaded = new(path);
+        reloaded.Settings.Display.GraphicsQuality.Should().Be(GraphicsQuality.Low);
 
-            SettingsModalWidget modal = new();
-            modal.SelectTab(SettingsPage.Options);
-            RectangleF gfxOption = SettingsModalLayout.GetDisplayOptionRect(
-                SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Ox,
-                SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Oy,
-                (int)SettingsOptionId.GraphicsQuality);
-            modal.HandleClick(CenterOf(gfxOption), reloaded, 1280, 720).Should().Be(SettingsModalAction.SettingChanged);
-            reloaded.GraphicsQuality.Should().Be(GraphicsQuality.Medium);
-            reloaded.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.Medium);
-            UiSettings.LoadOrDefault(tempPath).GraphicsQuality.Should().Be(GraphicsQuality.Medium);
-        }
-        finally
-        {
-            if (File.Exists(tempPath))
-            {
-                File.Delete(tempPath);
-            }
-        }
+        SettingsModalWidget modal = new(reloaded);
+        modal.SelectTab(SettingsPage.Options);
+        RectangleF gfxOption = SettingsModalLayout.GetDisplayOptionRect(
+            SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Ox,
+            SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Oy,
+            (int)DisplayRow.GraphicsQuality);
+        modal.HandleClick(CenterOf(gfxOption), 1280, 720, default).Should().Be(SettingsModalAction.SettingChanged);
+        reloaded.Settings.Display.GraphicsQuality.Should().Be(GraphicsQuality.Medium);
+        SettingsFiles.Load(path).Display.GraphicsQuality.Should().Be(GraphicsQuality.Medium);
     }
 
     [Fact]

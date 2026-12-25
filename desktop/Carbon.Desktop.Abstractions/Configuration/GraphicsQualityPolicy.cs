@@ -71,9 +71,12 @@ public static class GraphicsQualityPolicy
         return amdApu || HasWord(renderer, s_integratedWords) ? GraphicsQuality.Medium : GraphicsQuality.High;
     }
 
+    /// <summary>What automatic quality counts as before a world has drawn a frame and said which is in use.</summary>
+    public const GraphicsQuality BeforeFirstFrame = GraphicsQuality.High;
+
     /// <summary>Resolves the preset to use: an explicit override, else the saved setting, else the GPU default.</summary>
     /// <param name="overrideValue">The <c>CARBON_GRAPHICS_QUALITY</c> value, if any.</param>
-    /// <param name="saved">The <c>[display] graphics_quality</c> setting (<see langword="null"/> = auto).</param>
+    /// <param name="saved">The <c>display.graphics_quality</c> setting (<see langword="null"/> = auto).</param>
     /// <param name="renderer">The driver's renderer string.</param>
     /// <returns>The preset.</returns>
     public static GraphicsQuality Resolve(string? overrideValue, GraphicsQuality? saved, string? renderer) =>

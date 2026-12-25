@@ -61,7 +61,11 @@ public sealed class WorldEntryScenesTests : IDisposable
     private readonly List<string> _calls = [];
     private readonly List<CharacterRosterEntry> _roster = [];
     private readonly List<CharacterLook?> _looks = [];
-    private readonly UiSettings _profile = new() { CharacterName = "kestrel", Language = "en" };
+    private readonly PlayerFiles _profile = SettingsFiles.With(static files =>
+    {
+        files.Settings.Settings.General.Language = "en";
+        files.Heroes.Profile.Name = "kestrel";
+    });
     private readonly Guid _heroId = Guid.NewGuid();
     private readonly SceneContext _context;
     private readonly FileRememberedAccountStore _accounts;
@@ -94,7 +98,7 @@ public sealed class WorldEntryScenesTests : IDisposable
             Probe = Substitute.For<IServerProbe>(),
             Worlds = _worlds,
             LocalWorld = _localWorld,
-            LoadProfileSettings = () => _profile,
+            Files = _profile,
         }.Build();
     }
 
@@ -235,7 +239,7 @@ public sealed class WorldEntryScenesTests : IDisposable
 
         if (entry == Entry.RefusedLook)
         {
-            _profile.SetCharacterLook(new CharacterLook(250, 9, [200, 200, 200, 200]));
+            _profile.Heroes.Profile.Look = new CharacterLook(250, 9, [200, 200, 200, 200]);
         }
 
         _session.CreateCharacterAsync(Arg.Any<string>(), Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>()).Returns(_ =>

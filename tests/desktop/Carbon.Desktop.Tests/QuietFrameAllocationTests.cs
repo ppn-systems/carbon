@@ -145,7 +145,7 @@ public sealed class QuietFrameAllocationTests
             MultiplayerSession session = new(options);
             await using (session.ConfigureAwait(true))
             {
-                using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+                using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState());
                 IWorldSceneCapture capture = new DesktopCaptureSession(options).CreateWorldCapture(session, hud, options);
                 SceneContext context = new(Substitute.For<IGameWindow>(), new Camera2D(1280f, 720f), Substitute.For<ISceneDirector>());
                 IReadOnlyList<RemoteEntityView> nobody = [];

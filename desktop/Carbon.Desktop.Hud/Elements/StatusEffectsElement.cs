@@ -26,7 +26,7 @@ public sealed class StatusEffectsElement : HudElementView
     {
         // The death screen goes on top (ADR-031): while dead the _strip draws nothing and takes no clicks.
         _strip.IsSuppressed = (_surface.State.DeathPreview ?? step.World.Death.View) is not null;
-        _strip.ShowMinimap = _surface.Settings.ShowMinimap;
+        _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
         _strip.Prepare(step.World, step.Fonts!.Ui, step.BackgroundMouse, step.ViewportWidth);
     }
 
@@ -47,7 +47,7 @@ public sealed class StatusEffectsElement : HudElementView
     {
         ArgumentNullException.ThrowIfNull(world);
         (mouseScreenPos, viewportWidth) = _surface.ToCanvas(mouseScreenPos, viewportWidth);
-        _strip.ShowMinimap = _surface.Settings.ShowMinimap;
+        _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
         return _strip.HandleClick(mouseScreenPos, world.LocalStatusEffects, viewportWidth);
     }
 
@@ -56,7 +56,7 @@ public sealed class StatusEffectsElement : HudElementView
     {
         ArgumentNullException.ThrowIfNull(world);
         (mouseScreenPos, viewportWidth) = _surface.ToCanvas(mouseScreenPos, viewportWidth);
-        _strip.ShowMinimap = _surface.Settings.ShowMinimap;
+        _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
         return _strip.IsOver(mouseScreenPos, world.LocalStatusEffects, viewportWidth);
     }
 

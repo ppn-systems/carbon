@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System.Numerics;
 using System.Threading;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using Nalix.Abstractions.Primitives;
@@ -22,7 +22,7 @@ public sealed partial class WorldGameplaySceneInputTests
         RememberedAccount saved = new("kestrel", "127.0.0.1", 7777, new Bytes32(new byte[32]), ManualClock.DefaultStart.AddDays(7));
         _flow.Accounts.LoadForServer("127.0.0.1", 7777).Returns(saved);
         this.Press(Key.Escape);
-        RectangleF signOut = SettingsModalWidget.GetMenuSignOutRectForTesting(1280, 720);
+        RectangleF signOut = SettingsRects.MenuSignOut(1280, 720);
         Vector2 centre = new(signOut.X + (signOut.Width * 0.5f), signOut.Y + (signOut.Height * 0.5f));
         for (int i = 0; i < MaxControls && _scene.HudRenderer!.Input.FocusedRect?.Contains(centre) != true; i++)
         {

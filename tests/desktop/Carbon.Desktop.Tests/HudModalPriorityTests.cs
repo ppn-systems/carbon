@@ -20,7 +20,6 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Hud;
@@ -54,7 +53,7 @@ public sealed class HudModalPriorityTests : IDisposable
 
     public HudModalPriorityTests() =>
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), _state);
 
     public void Dispose() => _hud.Dispose();
 
@@ -107,7 +106,7 @@ public sealed class HudModalPriorityTests : IDisposable
         HudModalKind winner = Winner(s_closeOrder, a, b);
 
         using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), Single(winner), uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), Single(winner));
         foreach (Vector2 point in Grid())
         {
             _hud.Input.TryHitTestModalCloseButton(point, Width, Height).Should().Be(
@@ -125,7 +124,7 @@ public sealed class HudModalPriorityTests : IDisposable
         HudModalKind winner = Winner(s_containsOrder, a, b);
 
         using HudOverlayRenderer alone = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), Single(winner), uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), Single(winner));
         foreach (Vector2 point in Grid())
         {
             _hud.Input.IsPointInActiveModal(point, Width, Height).Should().Be(
@@ -141,7 +140,7 @@ public sealed class HudModalPriorityTests : IDisposable
         {
             HudUiState state = Single(kind);
             using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-                Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+                Substitute.For<IVectorArtLibrary>(), state);
             bool anyClose = false;
             bool anyInside = false;
             foreach (Vector2 point in Grid())

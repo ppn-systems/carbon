@@ -24,11 +24,11 @@ public sealed class HudOverlayUpdateTests : IDisposable
     private readonly HudUiState _state = new();
     private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
     private readonly HudOverlayRenderer _hud;
-    private readonly UiSettings _settings = new();
+    private readonly PlayerFiles _files = PlayerFiles.InMemory();
 
     public HudOverlayUpdateTests()
     {
-        _hud = new HudOverlayRenderer(_device, string.Empty, Substitute.For<IVectorArtLibrary>(), _state, uiSettings: _settings);
+        _hud = new HudOverlayRenderer(_device, string.Empty, Substitute.For<IVectorArtLibrary>(), _state, files: _files);
         _state.FrameTime = DateTimeOffset.UnixEpoch;
         _state.ShowForgeModal = true;
     }
@@ -44,7 +44,7 @@ public sealed class HudOverlayUpdateTests : IDisposable
     {
         Guid character = Guid.NewGuid();
         CharacterMarks earlier = new();
-        earlier.Bind(_settings, character);
+        earlier.Bind(_files.Heroes, character);
         _ = earlier.ToggleFavorite(7);
         _world.IsReady.Returns(true);
         _world.ActiveCharacterId.Returns(character);

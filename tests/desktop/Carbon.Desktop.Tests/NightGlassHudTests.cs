@@ -5,7 +5,6 @@ using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Build;
@@ -54,7 +53,7 @@ public sealed class NightGlassHudTests
         (float ox, float oy, float width, float height) = SettingsModalLayout.Frame(page, 1280, 720);
         HudUiState state = new();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+            Substitute.For<IVectorArtLibrary>(), state);
         hud.OpenSettings(page);
         IWorldSession session = QuietWorld.For<IWorldSession>();
 
