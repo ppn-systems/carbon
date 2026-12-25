@@ -64,7 +64,7 @@ public sealed class CreatureAiBody : IAiBody
 
         MonsterDefinition definition = _catalog.GetDefinition(monster.MonsterIndex);
         HealthComponent health = entities.GetHealth(actor);
-        return MonsterBrainSystem.IsEnraged(definition, health.Max > 0f ? health.Current / health.Max : 1f)
+        return definition.IsEnragedAt(health.Max > 0f ? health.Current / health.Max : 1f)
             ? scale * definition.Enrage.SpeedMultiplier
             : scale;
     }
