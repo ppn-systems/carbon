@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Smelting;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -149,6 +151,29 @@ public sealed class FurnaceWorldTests
         first.Furnace().OutputCount.Should().Be(1);
         await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         return (first.FurnaceX, first.FurnaceY, first.CopperIngot);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Furnace_BrokenWhileOpen_TellsTheViewerItIsGone(bool stocked)
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(ore: 4, coal: 0).ConfigureAwait(true);
+        (await f.RunAsync(f.World.Smelting.SubmitFurnaceOpenAsync(Conn, f.FurnaceX, f.FurnaceY, open: true)).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        if (stocked)
+        {
+            (await f.PutAsync(FurnaceSlot.Input, OreSlot, f.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        }
+
+        f.Sink.FurnaceStatuses.Clear();
+        f.World.Chunks.Buildings.TryDemolishStructure(f.FurnaceX, f.FurnaceY).Should().BeTrue();
+        f.Step(FurnaceService.SweepIntervalTicks + 1);
+
+        (ulong connection, FurnaceStatusSnapshot status) = f.Sink.FurnaceStatuses.Should().ContainSingle().Subject;
+        connection.Should().Be(Conn);
+        status.Status.Should().Be(OpStatus.NotFound);
+        (status.TileX, status.TileY).Should().Be((f.FurnaceX, f.FurnaceY));
     }
 
     private sealed class Fixture : IDisposable
