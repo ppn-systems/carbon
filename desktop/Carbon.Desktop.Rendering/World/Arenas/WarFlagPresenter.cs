@@ -54,6 +54,15 @@ public sealed class WarFlagPresenter
     /// <summary>Takes the flags off the ground.</summary>
     public void Clear() => this.Arena = -1;
 
+    /// <summary>Moves the drop and raise of every changed cloth on by <paramref name="dt"/> seconds.</summary>
+    internal void Step(float dt)
+    {
+        for (int flag = 0; flag < Flags; flag++)
+        {
+            _changed[flag] = MathF.Min(ChangeSeconds, _changed[flag] + MathF.Max(dt, 0f));
+        }
+    }
+
     /// <summary>Gets the holder whose cloth is drawn on a flag now, and how high it hangs.</summary>
     internal (GuildWarFlagOwner Owner, float Hoisted) ClothOf(int flag)
     {
@@ -76,10 +85,10 @@ public sealed class WarFlagPresenter
             return;
         }
 
+        this.Step(dt);
         float px = PixelGround.Pixel(batch);
         for (int flag = 0; flag < Flags; flag++)
         {
-            _changed[flag] = MathF.Min(ChangeSeconds, _changed[flag] + MathF.Max(dt, 0f));
             (int x, int y) = WarfieldLayout.GetFlagTile(this.Arena, flag);
             Vector2 at = new((x + 0.5f) * tileSize, (y + 0.5f) * tileSize);
             _rings[flag].Build(at, RadiusTiles * tileSize, px);
