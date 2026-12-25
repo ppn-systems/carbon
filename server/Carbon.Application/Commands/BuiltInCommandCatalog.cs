@@ -43,11 +43,6 @@ public static class BuiltInCommandCatalog
             commands.AddRange(new ReportCommands(evidence, deps.Roster, deps.RoleTracker, notices, deps.Time, deps.Logger).CreateCommands(binder));
         }
 
-        if (deps.ChatEvidence is { } evidence && deps.Notices is { } notices)
-        {
-            commands.AddRange(new ReportCommands(evidence, deps.Roster, deps.RoleTracker, notices, deps.Time, deps.Logger).CreateCommands());
-        }
-
         List<ISlashCommand> extensionCommands = new ModScriptCommands(deps.ModScripts, deps.ModScriptContext, deps.World, deps.Roster, deps.World.TickRate).CreateCommands();
         registry = new CommandRegistry(commands, extensionCommands);
         CommandRateLimiter rateLimiter = new(deps.Time);
