@@ -15,9 +15,9 @@ namespace Carbon.Graphics.Batching.Vertices;
 public readonly struct VertexColor : IEquatable<VertexColor>
 {
     /// <summary>
-    /// The 3D position vector where Z represents the depth coordinate.
+    /// The position in world units.
     /// </summary>
-    public readonly Vector3 Position;
+    public readonly Vector2 Position;
 
     /// <summary>
     /// The 32-bit packed color (RGBA in little-endian order).
@@ -27,9 +27,9 @@ public readonly struct VertexColor : IEquatable<VertexColor>
     /// <summary>
     /// Initializes a new instance of the <see cref="VertexColor"/> struct.
     /// </summary>
-    /// <param name="position">The vertex position with depth.</param>
+    /// <param name="position">The vertex position.</param>
     /// <param name="color">The packed 32-bit color.</param>
-    public VertexColor(in Vector3 position, uint color)
+    public VertexColor(in Vector2 position, uint color)
     {
         Position = position;
         Color = color;
@@ -40,11 +40,10 @@ public readonly struct VertexColor : IEquatable<VertexColor>
     /// </summary>
     /// <param name="x">The X position.</param>
     /// <param name="y">The Y position.</param>
-    /// <param name="depth">The depth / Z position for 2.5D ordering.</param>
     /// <param name="color">The packed 32-bit color.</param>
-    public VertexColor(float x, float y, float depth, uint color)
+    public VertexColor(float x, float y, uint color)
     {
-        Position = new Vector3(x, y, depth);
+        Position = new Vector2(x, y);
         Color = color;
     }
 
@@ -54,8 +53,8 @@ public readonly struct VertexColor : IEquatable<VertexColor>
     public static VertexLayout Layout { get; } = new(
         (uint)sizeof(VertexColor),
         [
-            new VertexElement(0, 3, VertexAttribPointerType.Float, false, 0),
-            new VertexElement(1, 4, VertexAttribPointerType.UnsignedByte, true, 12)
+            new VertexElement(0, 2, VertexAttribPointerType.Float, false, 0),
+            new VertexElement(1, 4, VertexAttribPointerType.UnsignedByte, true, 8)
         ]);
 
     /// <inheritdoc/>
