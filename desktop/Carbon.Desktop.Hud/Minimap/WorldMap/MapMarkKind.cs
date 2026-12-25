@@ -1,0 +1,25 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Desktop.Hud.Minimap.WorldMap;
+
+/// <summary>What a mark on the World Map is.</summary>
+internal enum MapMarkKind : byte
+{
+    Actor,
+    Pin,
+    Death,
+    Village,
+    Shrine,
+    CaveEntrance,
+    CaveExit,
+    Airship,
+    Party,
+    Boss,
+    Quest,
+    Ping,
+    Hero,
+    HeroRim,
+
+    /// <summary>A name with nothing drawn at it (the treasure circle's).</summary>
+    Label,
+}

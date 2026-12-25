@@ -19,20 +19,18 @@ using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Hud.Minimap;
 
-/// <summary>What lies over the minimap's terrain: marks, pins, party, quest and hunt, and the player's facing arrow.</summary>
+/// <summary>What lies over the minimap's terrain: marks, pins, party, quest and hunt, and the hero's arrow.</summary>
 internal sealed class MinimapOverlayPainter
 {
     private const int MaxIcons = 160;
 
-    private static readonly ColorRgba s_playerFill = new(255, 255, 255, 255);
-    private static readonly ColorRgba s_arrowOutline = new(15, 23, 42, 255);
     private static readonly ColorRgba s_npc = new(250, 204, 21, 255);
     private static readonly ColorRgba s_target = new(250, 204, 21, 255);
 
     private readonly BalloonLocator _balloon = new();
     private readonly MinimapIcon[] _icons = new MinimapIcon[MaxIcons];
 
-    /// <summary>Draws the marks of <paramref name="view"/>, the player's arrow on top.</summary>
+    /// <summary>Draws the marks of <paramref name="view"/>, the hero's arrow on top.</summary>
     public void Draw(
         GeometryBatch batch,
         in MinimapView view,
@@ -45,8 +43,9 @@ internal sealed class MinimapOverlayPainter
         IReadOnlyList<PartyPingView> pings,
         MapPins? pins,
         WayMarker? way,
-        float animTime)
+        in MapLook look)
     {
+        float animTime = look.Motion;
         if (world.LocalTreasure is { IsHunting: true } hunt)
         {
             Vector2 centre = view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f);
@@ -102,7 +101,7 @@ internal sealed class MinimapOverlayPainter
                     DrawArtOrDot(batch, smith, icon.Position, 10f, s_npc);
                     break;
                 case MinimapIconKind.CaveEntrance:
-                    MapPinGlyphs.DrawCaveEntranceMarker(batch, icon.Position, icon.IsRimHint ? 3.8f : 5.0f);
+                    LandmarkGlyphs.DrawCaveEntrance(batch, icon.Position, icon.IsRimHint ? 3.8f : 5.0f);
                     break;
                 case MinimapIconKind.CaveExit:
                     if (icon.IsRimHint)
@@ -114,7 +113,7 @@ internal sealed class MinimapOverlayPainter
                     }
                     else
                     {
-                        MapPinGlyphs.DrawCaveExitMarker(batch, icon.Position, 5.2f);
+                        LandmarkGlyphs.DrawCaveExit(batch, icon.Position, 5.2f);
                     }
 
                     break;
@@ -127,7 +126,7 @@ internal sealed class MinimapOverlayPainter
                 case MinimapIconKind.WanderingTrader:
                 case MinimapIconKind.Airship:
                 default:
-                    MapPinGlyphs.DrawActorMarker(batch, icon.Kind, icon.Position);
+                    ActorGlyphs.DrawActorMarker(batch, icon.Kind, icon.Position);
                     break;
             }
 
@@ -142,7 +141,7 @@ internal sealed class MinimapOverlayPainter
             if (PartyMapMarkers.IsOnMap(members, i))
             {
                 Vector2 at = view.ProjectWorld(new Vector2(members.Members[i].X, members.Members[i].Y), world.ChunkWorld.TileSize);
-                PartyMapMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in view, at), 4f);
+                PartyMapMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in view, at), 1f);
             }
         }
 
@@ -213,19 +212,8 @@ internal sealed class MinimapOverlayPainter
             QuestGoalGlyph.Draw(batch, goal, 5.5f + (0.6f * MathF.Sin(animTime * 4.5f)));
         }
 
-        DrawPlayerArrow(batch, map.Center, world.LocalFacingDirection);
-    }
-
-    private static void DrawPlayerArrow(GeometryBatch batch, Vector2 center, Vector2 facing)
-    {
-        (Vector2 tip, Vector2 left, Vector2 right) = MinimapRadarWidget.GetArrow(center, facing);
-        const float outlineGrow = 1.35f;
-        batch.FillTriangle(
-            center + ((tip - center) * outlineGrow),
-            center + ((left - center) * outlineGrow),
-            center + ((right - center) * outlineGrow),
-            s_arrowOutline);
-        batch.FillTriangle(tip, left, right, s_playerFill);
+        HeroRing.Draw(batch, map.Center, in look);
+        HeroMark.Draw(batch, map.Center, world.LocalFacingDirection, HeroMark.MinimapSize);
     }
 
     private static void DrawArtOrDot(GeometryBatch batch, CompiledItemVectorArt? art, Vector2 position, float size, ColorRgba fallback)

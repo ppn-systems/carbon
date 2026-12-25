@@ -35,6 +35,9 @@ public sealed class WorldMapUiState
     /// <summary>Half-height/width coverage in tiles at the current zoom level.</summary>
     public float RadiusTiles { get; set; } = DefaultRadiusTiles;
 
+    /// <summary>Gets or sets the animation time the map was opened at; <see langword="null"/> until it is first drawn.</summary>
+    internal float? OpenedAt { get; set; }
+
     /// <summary>Whether the camera has been centered around the player for the current open session.</summary>
     public bool HasInitializedView { get; set; }
 

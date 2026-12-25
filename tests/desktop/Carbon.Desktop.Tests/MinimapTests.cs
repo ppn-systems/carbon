@@ -354,19 +354,6 @@ public sealed class MinimapTests
     }
 
     [Fact]
-    public void GetArrow_Facing_PointsTheTipThatWay()
-    {
-        Vector2 c = new(50f, 50f);
-        (Vector2 east, _, _) = MinimapRadarWidget.GetArrow(c, new Vector2(3f, 0f));
-        (Vector2 north, _, _) = MinimapRadarWidget.GetArrow(c, new Vector2(0f, -1f));
-        (Vector2 unknown, _, _) = MinimapRadarWidget.GetArrow(c, Vector2.Zero);
-
-        east.Should().Be(new Vector2(57f, 50f));
-        north.Should().Be(new Vector2(50f, 43f));
-        unknown.Y.Should().BeGreaterThan(c.Y, "no facing yet: the arrow points south like the idle character");
-    }
-
-    [Fact]
     public void HudComposition_MainHud_DrawsTheClockAndMinimap() =>
         HudComposition.MainHud.ToArray().Should().Contain([HudElement.Clock, HudElement.Minimap]);
 

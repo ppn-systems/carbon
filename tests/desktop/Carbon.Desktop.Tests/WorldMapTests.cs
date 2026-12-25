@@ -192,7 +192,7 @@ public sealed class WorldMapTests
             PointOfInterestKind.SwampVillage, PointOfInterestKind.MountainShrine,
         ];
 
-        kinds.Select(WorldMapLabelPainter.LandmarkNameKey).Should().OnlyHaveUniqueItems();
+        kinds.Select(WorldMapLandmarkNames.Key).Should().OnlyHaveUniqueItems();
 
         MapLandmarkKind[] landmarkKinds =
         [
@@ -200,7 +200,7 @@ public sealed class WorldMapTests
             MapLandmarkKind.SwampVillage, MapLandmarkKind.MountainShrine, MapLandmarkKind.CaveEntrance, MapLandmarkKind.CaveExit,
         ];
 
-        landmarkKinds.Select(WorldMapLabelPainter.LandmarkNameKey).Should().OnlyHaveUniqueItems();
+        landmarkKinds.Select(WorldMapLandmarkNames.Key).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]

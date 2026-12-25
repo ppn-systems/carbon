@@ -20,7 +20,7 @@ internal sealed class WorldMapTerrainPainter : IDisposable
     public void Prepare(ExploredChunks chunks, object? liveWorld, in WorldMapView view) => _atlas.Prepare(chunks, liveWorld, in view);
 
     /// <summary>Draws the land; <paramref name="cloudSeconds"/> moves the clouds and stands still for a still map.</summary>
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout, in WorldMapView view, double cloudSeconds)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout, in WorldMapView view, float cloudSeconds)
     {
         skin.DrawFill(spriteBatch, in layout.MapViewport, MapColors.Plate);
         RectangleF land = new(layout.MapViewport.X, layout.MapViewport.Y, layout.MapViewport.Width, layout.MapStatusStrip.Y - layout.MapViewport.Y);
