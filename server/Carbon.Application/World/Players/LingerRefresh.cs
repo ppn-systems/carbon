@@ -12,7 +12,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class LingerRefresh(
     PlayerExploration exploration,
     EconomyService commerce,
-    QuestService quests,
+    QuestEntry quests,
     ShrineService shrines,
     LookChange looks)
 {
@@ -24,7 +24,7 @@ internal sealed class LingerRefresh(
         state.IsStatsDirty = true;
         state.Companion.News.Restate(!state.Pets.IsEmpty);
         commerce.QueueWalletSync(state);
-        quests.EnterQuestLocked(state);
+        quests.EnterLocked(state);
         shrines.SendSnapshotLocked(state);
         looks.ApplyLocked(state, look);
     }

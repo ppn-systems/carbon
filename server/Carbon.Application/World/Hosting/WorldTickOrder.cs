@@ -36,7 +36,7 @@ internal sealed class WorldTickOrder
             new("seasons", () => { if (IsNewSecond()) { world.Seasons.UpdateLocked(Tick()); } }),
             new("wheel-spins", world.LuckyWheel.DrainSpinsLocked),
             new("furnace-commands", world.Furnaces.DrainLocked),
-            new("furnaces", () => world.Furnaces.TickLocked(Tick())),
+            new("furnaces", () => world.FurnaceRound.TickLocked(Tick())),
             new("chest-commands", world.Chests.DrainLocked),
             new("chests", () => world.Chests.TickLocked(Tick())),
             new("guild-vault-commits", world.GuildVault.Commits.DrainLocked),

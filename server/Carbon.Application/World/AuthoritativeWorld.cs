@@ -116,6 +116,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly Seasons.SeasonService _seasons;
 
     private readonly FurnaceService _furnaces;
+    private readonly BurningFurnaces _burningFurnaces;
+    private readonly FurnaceWatchers _furnaceWatchers;
+    private readonly FurnaceHand _furnaceHand;
+    private readonly FurnaceRebuild _furnaceRebuild;
+    private readonly FurnaceRound _furnaceRound;
 
     private readonly ChestService _chests;
 
@@ -401,9 +406,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _monsterHits = new MonsterHitStatuses(_statusEffects, _creatureCatalog, _entropy);
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, savedStatuses, _time, characterWrites);
         _owed = new Persistence.OwedCharacters(dependencies.FarmPlots is null ? null : farmBook, _persistence, _players, _flusher);
-        Hosting.Late<Quests.QuestService> questLog = new();
         Hosting.Late<Persistence.WorldSaveService> saves = new();
-        _changes = new Persistence.CharacterChanges(_persistence, _codex, questLog);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,
@@ -414,7 +417,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _npcReach.HasCapableNpcNear,
             _groundLoot,
             _outbound,
-            state => _changes.MarkDirty(state, inventoryChanged: true),
+            state => _changes!.MarkDirty(state, inventoryChanged: true),
             this.TickRate);
         PairProximity proximity = new(_simulation, this.TileSize, this.TickRate);
         PlayerBlocks blocks = new(() => this.BlockList);
@@ -427,7 +430,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _bagLocks = new BagLocks(_players, _tradeTable, _persistence);
         _commerce = new EconomyService(_entropy, this.TickRate, _tables, _clock, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression, _creatureCatalog, _tables,
-            _clock, state => _changes.MarkDirty(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
+            _clock, state => _changes!.MarkDirty(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
         _enchantHooks = new EnchantStrikeHooks(_simulation, _statusEffects, _entropy, _clock, this.ResolveMonsterArchetypeLocked);
         Dictionary<string, ushort> archetypeByMonsterId = BuildArchetypeByMonsterId(_creatureCatalog);
         _enchantHooks.Configure(_tables.ItemRules, archetypeByMonsterId);
@@ -449,12 +452,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         QuestRules quests = QuestRules.Compile(
             dependencies.Quests, _creatureCatalog, _tables.ItemRules.ItemCatalog, _npcs);
         _storedBests = new Quests.StoredBests(_towerBests, riftLedger, _logger);
-        _questService = new Quests.QuestService(
-            _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, _tables,
-            _persistence, quests, _traits.IsRift, _clock, _bagLocks, _changes, _chat, _power, _updates, _storedBests);
-        questLog.Set(_questService);
+        QuestJournal questJournal = new(_outbound, _persistence, _chat, quests);
+        _questGoals = new Quests.QuestGoals(quests, questJournal, _progressionService, _traits.IsRift);
+        // What is built above reads it only inside lambdas, so it waits for the goals it reads again.
+        _changes = new Persistence.CharacterChanges(_persistence, _codex, _questGoals);
+        _questBest = new Quests.QuestStoredBest(_gate, _players, quests, _questGoals, _storedBests);
+        QuestAcceptance questAcceptance = new(quests, questJournal, _questGoals, new Quests.QuestHeadStart(_chunkWorld, _construction), _questBest);
+        _questEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, _questBest);
+        QuestReward questReward = new(quests, _tables, _outbound, _clock, _power, _updates, _chat);
+        QuestHandIn questHandIn = new(quests, questReward, questJournal, _changes, _actorsByNetworkId, _simulation);
+        _questRequests = new Quests.QuestRequests(_gate, _players, _bagLocks, quests, questAcceptance, questHandIn, questJournal);
 
-        _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questService);
+        _playerDeeds = new Deeds.PlayerDeeds(_achievementRecorder, _questGoals);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth, this.TileSize, this.TickRate,
@@ -517,20 +526,19 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             traderBook, traderStockMessage, _outbound, _clock, _time, s => _changes.MarkDirty(s));
         _trade = new TradeService(traderCounter, _bagLocks.IsBagLocked);
         _traderSales = new TraderSalesLedger(traderBook, dependencies.TraderStock);
-        _furnaces = new FurnaceService(
-            _players,
-            _simulation,
-            _chunkWorld,
-            _construction.Permissions,
-            this.TileSize,
-            this.TickRate,
-            _tables,
-            _outbound,
-            _groundLoot,
-            _flusher.MarkTileDirty,
-            _area,
-            this.OnBagExchangedWithChunkLocked,
-            _bagLocks.IsBagLocked)
+        ushort furnaceTickRate = this.TickRate == 0 ? (ushort)30 : this.TickRate;
+        FurnaceTiles furnaceTiles = new(_chunkWorld);
+        FurnaceReach furnaceReach = new(_players, _simulation, _chunkWorld, _construction.Permissions, furnaceTiles, this.TileSize);
+        _burningFurnaces = new BurningFurnaces(_chunkWorld, _area, _outbound, _flusher);
+        _furnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, _players, _burningFurnaces, _tables, _outbound, furnaceTickRate);
+        FurnaceChanges furnaceChanges = new(_furnaceWatchers, _flusher);
+        FurnaceSpill furnaceSpill = new(furnaceTiles, _chunkWorld, _groundLoot, this.TileSize, _flusher);
+        _furnaceRebuild = new FurnaceRebuild(_chunkWorld, _burningFurnaces, furnaceSpill, _tables, _flusher);
+        _furnaceHand = new FurnaceHand(
+            furnaceReach, furnaceSpill, _burningFurnaces, furnaceChanges, _tables, _outbound, this.OnBagExchangedWithChunkLocked);
+        _furnaceRound = new FurnaceRound(
+            furnaceTiles, _burningFurnaces, furnaceChanges, furnaceSpill, _furnaceWatchers, _tables, furnaceTickRate);
+        _furnaces = new FurnaceService(_furnaceHand, _furnaceWatchers, _bagLocks)
         {
             Succeeded = command => _acts.TellCommand(in command),
         };
@@ -591,7 +599,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _entropy,
             _clock,
             this.TileSize);
-        _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, this.OnStructureCompletedLocked);
+        Action<int, int> structureRemoved = _chests.OnStructureRemovedLocked;
+        structureRemoved += furnaceSpill.OnStructureRemovedLocked;
+        _construction.SetStructureLifecycleCallbacks(structureRemoved, this.OnStructureCompletedLocked);
         _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
         {
             RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,
@@ -602,7 +612,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _chunkWorld, villages, _flusher.DirtyChunks, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _villagerRest = new VillagerRest(_simulation, _chunkWorld, this.TileSize);
         _villagerSpawner = new VillagerSpawner(
-            _simulation, _actorsByNetworkId, _ids, _npcs, _villagerRest, this.TileSize, new VillagerBody(DefaultEntityRadius, WorldLayers.Npc));
+            _simulation, _actorsByNetworkId, _ids, _npcs, _villagerRest, this.TileSize, new VillagerBody(DefaultEntityRadius, WorldLayers.Npc, this.TickRate));
         VillagerPlacer villagerPlacer = new(_chunkWorld, _actorsByNetworkId, this.TileSize);
         VillagerStaffing villagerStaffing = new(villagerPlacer, _villagerSpawner);
         _villagePopulation = new VillagePopulation(_chunkWorld, _villageSites, villagerPlacer, _villagerSpawner, this.TileSize);
@@ -667,10 +677,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Fishing.CatchBag(_codex, _groundLoot, _tables, _outbound, _changes, _clock, this.TickRate),
             _playerDeeds, _mapSources, _wear, _fishingLines);
         _reel = new Fishing.FishingReel(_gate, _players, _tables, _fishingLines, landing, _clock, this.TickRate);
+        FastTravel.HomeBedRule homeBeds = new(_chunkWorld.Buildings, _chunkWorld.Construction, buildRights.Table);
         _survival = new Needs.SurvivalService(
             _gate, _players, _simulation, _chunkWorld, _needs, _tables, _statusEffects, _outbound, _codex, consumables,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
-            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishingLines, _vehicles);
+            _traits.IsArena, _clock, _changes, _playerDeeds, _combat, _fishingLines, _vehicles,
+            new Needs.HomeClaim(homeBeds, _changes, _chat, this.WorldId));
 
         _revival = new Death.PlayerRevival(_simulation, _chunkWorld, this.WorldKind, _survival, _changes);
         // Farming (ADR-103): a world without fields has no parts of it, and still answers a build.
@@ -721,7 +733,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             saves);
         _travel = new FastTravel.TravelRules(_persistence, _clock, this.TickRate, _traits.IsWar);
         _fastTravel = new FastTravel.FastTravelService(
-            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _travel,
+            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _travel, homeBeds,
             recall => _settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), _outbound, _logger);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, _tables, _npcReach.IsNearAuctioneer,
@@ -759,7 +771,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Doors = _shutdownDoors,
         };
         _baseDefence = new Defence.BaseDefenceService(
-            _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaces,
+            _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaceRebuild,
             _fields?.Built, _progressionService, _flusher, _commerce, _tables, _entropy, _outbound, this.WorldKind,
             creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, _clock, _changes, _bagLocks, _playerDeeds)
         {
@@ -795,6 +807,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _clock,
             _outbound,
             state => _changes.MarkDirty(state, inventoryChanged: true),
+            _reach.HasClearLine,
             _codex.RecordItemDiscoveredLocked,
             state => _bagLocks.IsBagLocked(state.Session.ConnectionId),
             _partyRewards,
@@ -963,7 +976,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _night = new Weather.NightState(
             _environment, _clock, this.TickRate, _creatures, _lifecycleEvents, this.WorldId, () => this.LifecycleObserver is not null);
         _record = new DepartureRecord(_survival, _cooldowns, _cooldownLedger, _persistence, _owed, this.TickRate, _time);
-        ConnectionRelease release = new(_furnaces, _chests, _replication, _chunkWorld);
+        ConnectionRelease release = new(_furnaceWatchers, _chests, _replication, _chunkWorld);
         _departure = new PlayerDepartureService(
             _players, _playerTrade, _duels, _record,
             new DepartureCleanup(_warfield, _mapStudy, _hunts, _worldBounties, _codexSaver, _petSpawner), release, _simulation);
@@ -982,7 +995,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         PlayerEntryService entry = new(_simulation, _tables, _progressionService, _needs, _statusEffects, _inventory, _commerce);
         AdmissionGate admission = new(_players, _record, _departure, _arenas);
         LookChoice looks = new(_tables, _time);
-        PlayerExploration exploration = new(_traits, _chunkWorld, _codex, _questService, _population, this.TileSize);
+        PlayerExploration exploration = new(_traits, _chunkWorld, _codex, _questGoals, _population, this.TileSize);
         EntryDescription description = new(
             this.WorldId, new WorldSurface(this.WorldSeed, this.TileSize, this.Frequency, this.TickRate), _clock, _simulation, _traits);
         PlayerArrival arrival = new(
@@ -994,13 +1007,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new PlayerRestore(_progressionService, _creative, _cooldowns, _cooldownLedger, _time, this.TickRate),
             exploration,
             new PlayerRegistration(_players, _settlement, () => this.Achievements, _warfield, _replication),
-            new PlayerGreeting(_worldBounties, _codexSaver, _codex, _questService, _shrines),
+            new PlayerGreeting(_worldBounties, _codexSaver, _codex, _questEntry, _shrines),
             _changes);
         PlayerWelcome welcome = new(
             _environment, _clock, _night, _outboundSink, _codexLoader, _huntLoads,
             new EntryAnnouncement(_progressionService, () => this.LifecycleObserver, this.WorldId));
         LingerRefresh refresh = new(
-            exploration, _commerce, _questService, _shrines, new LookChange(looks, _tables, _progressionService, _changes));
+            exploration, _commerce, _questEntry, _shrines, new LookChange(looks, _tables, _progressionService, _changes));
 
         return (
             new PlayerAdmissionService(_gate, looks, admission, arrival, joining, description, welcome),
@@ -1027,7 +1040,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         HealthRegeneration regeneration = new(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
         PlayerObservationStep observation = new(
             _players, _simulation,
-            new PlayerExploration(_traits, _chunkWorld, _codex, _questService, _population, this.TileSize),
+            new PlayerExploration(_traits, _chunkWorld, _codex, _questGoals, _population, this.TileSize),
             new PlayerReport(_clock, _replication, _updates, _statusPulses, _oxygen, _stamina, _gear),
             regeneration, _lootPickup,
             new Progression.SkillTrainingPulse(_progressionService, _time, _clock, this.TickRate));
@@ -1056,6 +1069,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Seasons = _seasons,
             LuckyWheel = _luckyWheel,
             Furnaces = _furnaces,
+            FurnaceRound = _furnaceRound,
             Chests = _chests,
             GuildVault = _guildVault,
             Auction = _auction,
@@ -1270,7 +1284,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal ChunkWorld2D Chunks => _chunkWorld;
 
     /// <summary>Test seam: the furnaces (ADR-053).</summary>
-    internal FurnaceService Furnaces => _furnaces;
+    internal BurningFurnaces BurningFurnaces => _burningFurnaces;
+
+    internal FurnaceWatchers FurnaceWatchers => _furnaceWatchers;
+
+    internal FurnaceHand FurnaceHand => _furnaceHand;
+
+    internal FurnaceRebuild FurnaceRebuild => _furnaceRebuild;
+
+    internal FurnaceRound FurnaceRound => _furnaceRound;
 
     /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
     internal PlayerTradeService PlayerTrades => _playerTrade;
@@ -1417,7 +1439,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _fields?.Import.Import(plots, rebuilt);
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
-            _furnaces.RebuildLocked();
+            _furnaceRebuild.RebuildLocked();
             _chests.RebuildLocked();
             _doors.CloseAutoOpenedLocked();
 
@@ -2233,7 +2255,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             OutputCount = 2,
         };
         delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
-        _furnaces.RebuildLocked();
+        _furnaceRebuild.RebuildLocked();
     }
 
     private (IWorldGenerator Generator, ChunkWorld2D ChunkWorld) InitializeGeneratorAndWorld(

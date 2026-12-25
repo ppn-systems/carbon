@@ -9,7 +9,7 @@ namespace Carbon.Application.World.Players;
 
 /// <summary>Ends what belongs to a connection: open containers, replication and chunk streaming. Call under the world lock.</summary>
 internal sealed class ConnectionRelease(
-    FurnaceService furnaces,
+    FurnaceWatchers furnaces,
     ChestService chests,
     AoiReplicator replication,
     ChunkWorld2D chunkWorld)
@@ -17,7 +17,7 @@ internal sealed class ConnectionRelease(
     /// <summary>Releases one connection.</summary>
     public void ReleaseLocked(ulong connectionId)
     {
-        furnaces.RemoveViewerLocked(connectionId);
+        furnaces.Remove(connectionId);
         chests.RemoveViewerLocked(connectionId);
         replication.Untrack(connectionId);
         chunkWorld.ReleaseStream(connectionId);

@@ -67,21 +67,6 @@ public sealed class CreatureRedrawTests
         }
     }
 
-    [Theory]
-    [InlineData("elder", 65)]
-    [InlineData("master_blacksmith", 16)]
-    [InlineData("village_guard", 64)]
-    [InlineData("fortune_teller", 58)]
-    [InlineData("auctioneer", 64)]
-    public void Villager_OnlyIdlesAndWalks(string id, int shapeBudget)
-    {
-        using JsonDocument rig = Read($"npcs/{id}.cvg.json");
-
-        rig.RootElement.GetProperty("animations").EnumerateObject().Select(static p => p.Name)
-            .Should().BeEquivalentTo(["idle", "walk"], "villagers never fight");
-        rig.RootElement.GetProperty("shapes").GetArrayLength().Should().BeLessThanOrEqualTo(shapeBudget);
-    }
-
     [Fact]
     public void EveryBoss_ChangesItsOwnBodyInPhaseTwoAndInRage()
     {

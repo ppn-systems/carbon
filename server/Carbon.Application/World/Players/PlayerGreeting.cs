@@ -13,7 +13,7 @@ internal sealed class PlayerGreeting(
     WorldBountyCoordinator bounties,
     CodexSaver codexSaver,
     CodexDiscoveries codex,
-    QuestService quests,
+    QuestEntry quests,
     ShrineService shrines)
 {
     /// <summary>Greets one player who stands on <paramref name="biome"/>.</summary>
@@ -22,7 +22,7 @@ internal sealed class PlayerGreeting(
         bounties.OnPlayerEntered(state.SourceCharacter.Id);
         codexSaver.OnPlayerEnteredLocked(state.SourceCharacter.Id);
         codex.SeedEntryStateLocked(state, biome);
-        quests.EnterQuestLocked(state);
+        quests.EnterLocked(state);
         shrines.SendSnapshotLocked(state);
     }
 }

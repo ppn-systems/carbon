@@ -18,6 +18,7 @@ namespace Carbon.Desktop.VectorArt.Animation;
 /// </summary>
 public sealed class CompiledVectorRig
 {
+    private CompiledVectorShape[]? _lowShapes;
     private readonly Vector2[] _bonePivots;
     private readonly Dictionary<string, CompiledVectorAnimation> _animations;
 
@@ -78,10 +79,19 @@ public sealed class CompiledVectorRig
     /// Gets this rig without the shapes of <paramref name="bones"/>, framed to what is left. Everything else, clips
     /// included, is this rig's. A portrait without legs is such a copy.
     /// </summary>
-    public CompiledVectorRig Without(params ReadOnlySpan<VectorBoneId> bones)
+    public CompiledVectorRig Without(params ReadOnlySpan<VectorBoneId> bones) => this.Keeping(this.Shapes, bones);
+
+    /// <summary>Gets the bust of the rig: no legs, and nothing that stands on the ground or flies off beside it.</summary>
+    public CompiledVectorRig Bust() =>
+        this.Keeping(this.BustShapes ?? this.Shapes, [VectorBoneId.LegLeft, VectorBoneId.LegRight]);
+
+    /// <summary>Gets the shapes a bust starts from; <see langword="null"/> when that is all of them.</summary>
+    public CompiledVectorShape[]? BustShapes { private get; init; }
+
+    private CompiledVectorRig Keeping(CompiledVectorShape[] shapes, ReadOnlySpan<VectorBoneId> bones)
     {
-        List<CompiledVectorShape> kept = new(this.Shapes.Length);
-        foreach (CompiledVectorShape shape in this.Shapes)
+        List<CompiledVectorShape> kept = new(shapes.Length);
+        foreach (CompiledVectorShape shape in shapes)
         {
             if (!bones.Contains(shape.Bone))
             {
@@ -91,6 +101,7 @@ public sealed class CompiledVectorRig
 
         CompiledVectorRig copy = (CompiledVectorRig)this.MemberwiseClone();
         copy.Shapes = [.. kept];
+        copy._lowShapes = null;
         copy.SouthPortraitBounds = ComputePortraitBounds(copy.Shapes, VectorFacingFilter.South, copy.DesignHeight);
         copy.SidePortraitBounds = ComputePortraitBounds(copy.Shapes, VectorFacingFilter.Side, copy.DesignHeight);
         copy.NorthPortraitBounds = ComputePortraitBounds(copy.Shapes, VectorFacingFilter.North, copy.DesignHeight);
@@ -136,6 +147,16 @@ public sealed class CompiledVectorRig
 
     /// <summary>Ordered vector primitives composing the rig.</summary>
     public CompiledVectorShape[] Shapes { get; private set; }
+
+    /// <summary>Gets the calm shapes without the passing ones (sparks), which the Low preset draws.</summary>
+    public CompiledVectorShape[] LowShapes
+    {
+        get => _lowShapes ?? this.Shapes;
+        init => _lowShapes = value;
+    }
+
+    /// <summary>Gets what the rig wears after dark (<c>afterDark</c>), or <see langword="null"/> when it changes nothing.</summary>
+    public CompiledRigDress? Night { get; init; }
 
     /// <summary>Gets the highest point the head, headgear, body and cape draw, in rig units (negative is up).</summary>
     public float DrawnTop { get; init; }

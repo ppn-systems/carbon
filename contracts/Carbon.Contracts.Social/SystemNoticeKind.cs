@@ -277,6 +277,9 @@ public enum SystemNoticeKind : byte
     /// <summary>The guild vault could not be checked, so the guild stays as it is. Args: none.</summary>
     GuildStoreFailed = 109,
 
+    /// <summary>The bed the player lay down in is their home from now on (ADR-139). Args: none.</summary>
+    HomeSet = 110,
+
     /// <summary>A friend list could not be read yet, so nothing changed. Args: none.</summary>
     FriendsUnavailable = 111,
 }
