@@ -46,7 +46,8 @@ internal sealed partial class GuildWarService
     private readonly WarBodies _bodies;
     private readonly GuildWarDayBook _today = new();
     private readonly List<GuildWarMember> _online = new(64);
-    private readonly List<GuildWarMove> _moves = new(32);
+    private readonly GuildWarDepartures _departures = new();
+    private readonly GuildWarWayHome _wayHome;
     private readonly Queue<RollCall> _rollCalls = new();
 
     private readonly GuildWarPauses _pauses = new();
@@ -84,6 +85,7 @@ internal sealed partial class GuildWarService
         _logger = logger;
         _execute = this.Execute;
         _matches = new GuildWarMatches(new WarTicks(clock, tickRate));
+        _wayHome = new GuildWarWayHome(_matches, _departures, new WarTicks(clock, tickRate));
         _bodies = new WarBodies(simulation, statusEffects, protection, tileSize);
         _telling = new GuildWarTelling(outbound, roster, players, new WarTicks(clock, tickRate));
         _offers = new GuildWarOffers(roster);
@@ -91,6 +93,12 @@ internal sealed partial class GuildWarService
 
     /// <summary>Gets the number of wars, ended ones with fighters still on the field included.</summary>
     internal int Count => _matches.Count;
+
+    /// <summary>Gets the way out of the field.</summary>
+    public GuildWarWayHome WayHome => _wayHome;
+
+    /// <summary>Gets the moves to take after the tick.</summary>
+    public GuildWarDepartures Departures => _departures;
 
     /// <summary>Gets the lines to raise after the tick.</summary>
     public GuildWarOffers Offers => _offers;
@@ -114,13 +122,6 @@ internal sealed partial class GuildWarService
         }
     }
 
-    /// <summary>Takes the queued moves (call under the world lock).</summary>
-    public void TakeMovesLocked(List<GuildWarMove> output)
-    {
-        output.AddRange(_moves);
-        _moves.Clear();
-    }
-
     /// <summary>Applies one request.</summary>
     /// <returns><see cref="GuildWarResult.None"/> when taken, else why not (also sent to the player).</returns>
     public GuildWarResult ApplyLocked(ulong connectionId, GuildWarAction action, string targetTag, bool unfit = false)
@@ -128,7 +129,7 @@ internal sealed partial class GuildWarService
         // Leaving works for a fighter who is already out of the guild.
         if (action == GuildWarAction.Leave && _players.TryGetByConnection(connectionId, out PlayerState? here) && here.Bout is WarFighter mine)
         {
-            this.LeaveLocked(mine);
+            _wayHome.LeaveLocked(mine);
             return GuildWarResult.None;
         }
 
@@ -154,19 +155,6 @@ internal sealed partial class GuildWarService
             GuildWarStep.None => _telling.Refuse(connectionId, refusal),
             _ => _telling.Refuse(connectionId, refusal),
         };
-    }
-
-    /// <summary>A fighter walks out: they are sent home and cannot come back.</summary>
-    public void LeaveLocked(WarFighter fighter)
-    {
-        if (fighter.Leaving)
-        {
-            return;
-        }
-
-        fighter.Leaving = true;
-        _ = fighter.Match.War.SignUps.StrikeOff(fighter.Side, fighter.State.SourceCharacter.Id);
-        this.AskReturn(fighter, _clock.CurrentTick);
     }
 
     /// <summary>A player entered the battlefield world: attaches them to the war that moved them here.</summary>

@@ -65,14 +65,14 @@ internal sealed partial class GuildWarService
                     this.Fight(match, now);
                     break;
                 case GuildWarPhase.Ended:
-                    this.Clear(match, now);
+                    _wayHome.Clear(match);
                     continue;
                 case GuildWarPhase.None:
                 default:
                     break;
             }
 
-            this.SendReturns(match, now);
+            _wayHome.AskAgain(match);
             if (second && war.Phase != GuildWarPhase.Ended)
             {
                 _telling.Send(match);
@@ -112,7 +112,7 @@ internal sealed partial class GuildWarService
             GuildWarMember member = call.Members[i];
             if (!call.Busy.Contains(member.CharacterId) && match.War.Travellers.CallBack(member.CharacterId, out int side))
             {
-                _moves.Add(new GuildWarMove(match.War.Id, member.CharacterId, member.ConnectionId, match.War.Arena, side, Home: null));
+                _departures.Add(new GuildWarMove(match.War.Id, member.CharacterId, member.ConnectionId, match.War.Arena, side, Home: null));
             }
         }
     }
@@ -176,7 +176,7 @@ internal sealed partial class GuildWarService
             {
                 if (_roster.TryGetMemberByCharacter(characterId, out GuildWarMember member))
                 {
-                    _moves.Add(new GuildWarMove(war.Id, characterId, member.ConnectionId, war.Arena, side, Home: null));
+                    _departures.Add(new GuildWarMove(war.Id, characterId, member.ConnectionId, war.Arena, side, Home: null));
                 }
             }
         }
@@ -230,7 +230,7 @@ internal sealed partial class GuildWarService
                 }
                 else if (!fighter.Leaving)
                 {
-                    this.LeaveLocked(fighter);
+                    _wayHome.LeaveLocked(fighter);
                     _ = _telling.Refuse(fighter.State.Session.ConnectionId, GuildWarResult.TeamFull);
                 }
             }
@@ -421,26 +421,6 @@ internal sealed partial class GuildWarService
         _telling.Send(match);
     }
 
-    private void Clear(GuildWarMatch match, ulong now)
-    {
-        if (match.War.IsOver(now))
-        {
-            for (int side = 0; side < 2; side++)
-            {
-                for (int i = 0; i < match.Sides[side].Count; i++)
-                {
-                    match.Sides[side].Fighters[i]!.Leaving = true;
-                }
-            }
-
-            this.SendReturns(match, now);
-            if (match.War.CanBeForgotten(match.Sides[0].Count + match.Sides[1].Count, now))
-            {
-                _matches.Remove(match);
-            }
-        }
-    }
-
     private void EjectFormerMembers(GuildWarMatch match)
     {
         for (int side = 0; side < 2; side++)
@@ -452,38 +432,9 @@ internal sealed partial class GuildWarService
                     (!_roster.TryGetMember(fighter.State.Session.ConnectionId, out GuildWarMember member) ||
                     !match.Sides[side].IsOwn(member)))
                 {
-                    this.LeaveLocked(fighter);
+                    _wayHome.LeaveLocked(fighter);
                 }
             }
         }
     }
-
-    private void SendReturns(GuildWarMatch match, ulong now)
-    {
-        for (int side = 0; side < 2; side++)
-        {
-            for (int i = 0; i < match.Sides[side].Count; i++)
-            {
-                WarFighter fighter = match.Sides[side].Fighters[i]!;
-                if (fighter.Leaving && now - fighter.ReturnAskedTick >= (ulong)GuildWarRules.ReturnRetrySeconds * _tickRate)
-                {
-                    this.AskReturn(fighter, now);
-                }
-            }
-        }
-    }
-
-    private void AskReturn(WarFighter fighter, ulong now)
-    {
-        fighter.ReturnAskedTick = now;
-        _moves.Add(new GuildWarMove(
-            fighter.Match.War.Id,
-            fighter.State.SourceCharacter.Id,
-            fighter.State.Session.ConnectionId,
-            fighter.Match.War.Arena,
-            fighter.Side,
-            fighter.Home));
-    }
-
-
 }

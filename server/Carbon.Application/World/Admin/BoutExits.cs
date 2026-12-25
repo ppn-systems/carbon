@@ -16,7 +16,7 @@ internal sealed class BoutExits(DuelService duels, WarfieldService warfield)
         // ADR-097: an admin act on a fighter sends them home first.
         if (state.Bout is WarFighter fighter)
         {
-            warfield.War!.LeaveLocked(fighter);
+            warfield.War!.WayHome.LeaveLocked(fighter);
         }
     }
 }

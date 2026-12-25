@@ -183,7 +183,7 @@ internal sealed class WarfieldService
 
         lock (_gate)
         {
-            war.TakeMovesLocked(_warMoves);
+            war.Departures.TakeMovesLocked(_warMoves);
         }
 
         for (int i = 0; i < _warMoves.Count; i++)
