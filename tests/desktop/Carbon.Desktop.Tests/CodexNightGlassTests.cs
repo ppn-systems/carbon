@@ -16,27 +16,20 @@ public sealed class CodexNightGlassTests
         CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
         RectangleF window = layout.Window;
 
-        layout.CloseButton.Should().Be(UiWindowFrame.CloseRect(in window, layout.Scale));
+        layout.CloseButton.Should().Be(UiWindowFrame.CloseRect(in window));
     }
 
-    [Fact]
-    public void Layout_IngredientNames_HaveRoomUnderTheirIconsInsideThePane()
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(960, 540)]
+    public void Layout_CardAndItsUses_StayInsideTheRightPane(int width, int height)
     {
-        CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
+        CodexModalLayout modal = CodexModalLayout.Compute(width, height);
+        CodexCompendiumLayout layout = new(modal);
 
-        for (int i = 0; i < 5; i++)
-        {
-            RectangleF icon = layout.GetIngredientRect(i);
-            RectangleF name = layout.GetIngredientNameRect(i);
-
-            name.Width.Should().BeGreaterThanOrEqualTo(88f);
-            name.Y.Should().BeGreaterThanOrEqualTo(icon.Bottom);
-            name.Right.Should().BeLessThanOrEqualTo(layout.RightPane.Right);
-            name.Bottom.Should().BeLessThanOrEqualTo(layout.RightPane.Bottom);
-            if (i > 0)
-            {
-                name.X.Should().BeGreaterThanOrEqualTo(layout.GetIngredientNameRect(i - 1).Right);
-            }
-        }
+        layout.CardArea.X.Should().BeGreaterThanOrEqualTo(modal.RightPane.X);
+        layout.UsesColumn.X.Should().BeGreaterThanOrEqualTo(layout.CardArea.Right);
+        layout.UsesColumn.Right.Should().BeLessThanOrEqualTo(modal.RightPane.Right);
+        layout.UsesColumn.Width.Should().BeGreaterThanOrEqualTo(120f, "a name needs room beside its icon");
     }
 }

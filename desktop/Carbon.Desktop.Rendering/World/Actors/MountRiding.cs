@@ -48,7 +48,7 @@ internal static class MountRiding
     /// <param name="heldItemId">The character's held item.</param>
     /// <param name="effects">The character's visual effects.</param>
     /// <param name="position">Character position.</param>
-    public static CompiledMountArt? ArtUnder(IVectorArtLibrary? art, IWorldReadModel world, uint heldItemId, ActorVisualEffectMask effects, Vector2 position)
+    public static CompiledRideArt? ArtUnder(IVectorArtLibrary? art, IWorldReadModel world, uint heldItemId, ActorVisualEffectMask effects, Vector2 position)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (art is null || ActorMotion.HeldDefinition(world, heldItemId) is not { MountSpeed: > 0f } held)
@@ -57,6 +57,6 @@ internal static class MountRiding
         }
 
         uint ridden = Resolve(world.ChunkWorld, world.WorldKind, world.WorldId, held, effects, position);
-        return ridden != 0U && art.TryGetMount(ridden, out CompiledMountArt? mount) ? mount : null;
+        return ridden != 0U && art.TryGetRide(ridden, out CompiledRideArt? mount) ? mount : null;
     }
 }

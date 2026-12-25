@@ -55,7 +55,9 @@ public static class VectorRigRenderer
         float tilt = 0f,
         Vector2? extraStretch = null,
         RigPoseLayers layers = default,
-        bool reduceFlashes = false)
+        bool reduceFlashes = false,
+        float? heldTipAngle = null,
+        HeldTip? heldTip = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -140,9 +142,10 @@ public static class VectorRigRenderer
         bool behindBody = isNorth && !underHead;
         bool onBack = underHead && rest == HeldRestStyle.Sword;
         ColorRgba fist = isModularHuman && !onBack ? HitFlash.Apply(look.Skin, hitFlash) : default;
+        Vector2? tip = null;
         if (behindBody && equippedItem is not null)
         {
-            DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes);
+            tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle);
         }
 
         bool hasCape = (isModularHuman || hasEquippedArmor) && equipment.ChestId != 0;
@@ -197,7 +200,7 @@ public static class VectorRigRenderer
 
             if (underHead && equippedItem is not null)
             {
-                DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes);
+                tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle);
             }
 
             if (showsHead && person is null)
@@ -227,10 +230,11 @@ public static class VectorRigRenderer
 
         if (!behindBody && !underHead && equippedItem is not null)
         {
-            DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes);
+            tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle);
         }
 
         RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, isSide, isNorth, overlayTime, alpha, overlays);
+        heldTip?.Position = tip;
     }
 
     /// <summary>
@@ -324,7 +328,7 @@ public static class VectorRigRenderer
         HairRenderer.DrawOver(batch, rig, in head, footPosition, sx, sy, view, hairLine, in look, hitFlash);
     }
 
-    private static void DrawHeld(
+    private static Vector2? DrawHeld(
         GeometryBatch batch,
         CompiledVectorRig rig,
         CompiledItemVectorArt item,
@@ -340,8 +344,9 @@ public static class VectorRigRenderer
         Vector2 stretch,
         float time,
         ColorRgba fist,
-        bool reduceFlashes) =>
-        HeldItemRenderer.Draw(batch, rig, item, footPosition, direction, uniformScale, mirrorX, in frontArm, in action, swingTimer, restWeight, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, time, fist, reduceFlashes);
+        bool reduceFlashes,
+        float? tipAngle) =>
+        HeldItemRenderer.Draw(batch, rig, item, footPosition, direction, uniformScale, mirrorX, in frontArm, in action, swingTimer, restWeight, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, time, fist, reduceFlashes, tipAngle);
 
     // The same look blinks the same way; the caller's clock already tells remote players apart.
     private static int ActorSeed(in CharacterPalette look) =>

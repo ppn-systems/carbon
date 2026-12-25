@@ -1,19 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Numerics;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Biomes;
 
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Opens the windows a player reaches only at a place or through a character, with sample contents where the server would
 /// send them: <c>vault</c>, <c>vault_log</c>, <c>wheel</c>, <c>codex_compendium</c>, <c>codex_bestiary</c>, <c>bounty</c>,
-/// <c>tower</c>, <c>waystone</c>, <c>gems</c> and <c>skill_master</c>.
+/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>gems</c> and <c>skill_master</c>.
 /// </summary>
 internal static class CaptureWindowSamples
 {
@@ -39,16 +52,22 @@ internal static class CaptureWindowSamples
             case "codex_bestiary":
                 hud.Input.OpenCodexModal();
                 state.Codex.ActiveTab = modal == "codex_bestiary" ? CodexModalTab.Bestiary : CodexModalTab.Compendium;
+                CaptureCodexSample.Fill(world, state.Codex);
                 return true;
             case "bounty":
                 state.CloseAllModals();
+                Board(world, state);
                 state.ShowBountyBoardModal = true;
                 return true;
             case "tower":
                 state.OpenTower(0UL);
+                Tower(world);
                 return true;
             case "waystone":
-                state.OpenWaystone(0, 0);
+                ShowWaystones(hud, world);
+                return true;
+            case "map_pins":
+                ShowMapWithPins(hud, world);
                 return true;
             case "gems":
                 state.CloseAllModals();
@@ -62,6 +81,119 @@ internal static class CaptureWindowSamples
             default:
                 return false;
         }
+    }
+
+    // Eight contracts with the third ready to hand in, read at the player's own tile so that the board stays open.
+    private static void Board(IWorldReadModel world, HudUiState state)
+    {
+        if (world is not IWorldSession { Bounties: BountySession bounties } session)
+        {
+            return;
+        }
+
+        float tile = session.ChunkWorld.TileSize;
+        state.BountyBoardTile = ((int)(session.LocalPlayerInterpolatedPosition.X / tile), (int)(session.LocalPlayerInterpolatedPosition.Y / tile));
+        using BountyStatusSync status = new()
+        {
+            DayNumber = 12,
+            SlotIndices = [0, 1, 2, 3, 4, 5, 6, 7],
+            ObjectiveKinds = [1, 1, 1, 1, 1, 1, 1, 1],
+            SlotStates = [0, 0, (byte)BountySlotState.Completed, 0, 0, 0, 0, 0],
+            TargetIds = [0, 0, FirstMonster(world), 0, 0, 0, 0, 0],
+            RequiredCounts = [0, 0, 8, 0, 0, 0, 0, 0],
+            CurrentCounts = [0, 0, 8, 0, 0, 0, 0, 0],
+            RewardGolds = [40, 90, 180, 400, 900, 2000, 4000, 9000],
+            DailyTurnsUsed = 3,
+            MaxDailyTurns = 10,
+        };
+        bounties.OnStatus(status);
+    }
+
+    // Twelve floors climbed with the first reward taken: a claimed, a claimable and three locked rows.
+    private static void Tower(IWorldReadModel world)
+    {
+        if (world is not MultiplayerSession session)
+        {
+            return;
+        }
+
+        ItemCatalog catalog = world.Items.Rules.ItemCatalog;
+        ushort bread = (ushort)catalog.ResolveId("bread");
+        ushort ingot = (ushort)catalog.ResolveId("iron_ingot");
+        using TowerStatus status = new()
+        {
+            IsReply = true,
+            HighestFloor = 12,
+            ClaimedMask = 1,
+            RewardGolds = [200, 500, 900, 1500, 2400],
+            RewardItemIds = [bread, 0, ingot, bread, ingot, 0, ingot, bread, ingot, bread],
+            RewardItemCounts = [5, 0, 4, 10, 8, 0, 12, 10, 20, 15],
+        };
+        session.OnTowerStatus(status);
+    }
+
+    private static ushort FirstMonster(IWorldReadModel world)
+    {
+        for (ushort id = 1; id < ushort.MaxValue; id++)
+        {
+            if (world.ResolveMonsterNameKey(id) is not null)
+            {
+                return id;
+            }
+        }
+
+        return 0;
+    }
+
+    // The stone the player is said to stand at, and more destinations than one page holds.
+    private static void ShowWaystones(HudOverlayRenderer hud, IWorldReadModel world)
+    {
+        const int tile = 12;
+        hud.WaystoneWindow.Show("overworld", tile, tile);
+        if (world is not MultiplayerSession session)
+        {
+            return;
+        }
+
+        using WaystoneList list = new()
+        {
+            Status = OpStatus.Ok,
+            TileX = tile,
+            TileY = tile,
+            Ids = [1UL, 2UL, 3UL, 4UL, 5UL, 6UL, 7UL, 8UL, 9UL, 10UL],
+            Names = ["Cầu Đá", "North Gate", string.Empty, "Mỏ sắt phía đông", "Harbour", "Snow Pass", "Old Mill", string.Empty, "Deep Shaft", "Camp"],
+            Kinds =
+            [
+                (byte)WaystoneDestinationKind.HomeBed, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Skyhaven,
+                (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone,
+                (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone,
+                (byte)WaystoneDestinationKind.Waystone,
+            ],
+            WorldIds = ["overworld", "overworld", "skyhaven", "overworld", "overworld", "overworld", "overworld", "overworld", "caverns", "overworld"],
+            TileXs = [40, tile, 0, 310, -150, 60, 25, 90, 3, -40],
+            TileYs = [-20, tile, 0, 45, 210, -480, 30, 90, 5, 12],
+            Biomes =
+            [
+                (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
+                (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
+                (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains,
+            ],
+        };
+        session.Travel.OnWaystoneList(list);
+    }
+
+    // The map with a few pins, one of them chosen, so the side panel shows.
+    private static void ShowMapWithPins(HudOverlayRenderer hud, IWorldReadModel world)
+    {
+        hud.Input.OpenWorldMapModal(world);
+        float tile = MathF.Max(1f, world.ChunkWorld.TileSize);
+        Vector2 at = world.LocalPlayerInterpolatedPosition / tile;
+        ExploredMapArchive archive = hud.Explored;
+        archive.RecordDeathMarker(new Vector2((at.X - 14f) * tile, (at.Y + 10f) * tile), tile);
+        _ = archive.AddPin(at.X + 18f, at.Y - 12f, MapPinIconKind.Home, "Trại chính");
+        _ = archive.AddPin(at.X - 22f, at.Y - 16f, MapPinIconKind.Treasure, "Old chest by the river bend");
+        MapPinEntry? chosen = archive.AddPin(at.X + 20f, at.Y + 18f, MapPinIconKind.Danger, "Hang sói");
+        hud.State.WorldMap.SelectPin(chosen);
     }
 
     // A level 2 guild's vault with a few stacks and a few lines of its log.

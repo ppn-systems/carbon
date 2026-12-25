@@ -53,7 +53,7 @@ public sealed class MountMotionTests
     [InlineData(442U)]
     public void Rider_ShowsTheSameSideAsTheAnimal_AtEveryHeading(uint item)
     {
-        CompiledMountArt mount = MountStage.Mount(item);
+        CompiledRideArt mount = MountStage.Mount(item);
         for (int degrees = 0; degrees < 360; degrees += 5)
         {
             float radians = degrees * MathF.PI / 180f;
@@ -72,7 +72,7 @@ public sealed class MountMotionTests
     [InlineData(442U)]
     public void Rider_SitsOnTheSeat_WhileTheAnimalGallops(uint item)
     {
-        CompiledMountArt mount = MountStage.Mount(item);
+        CompiledRideArt mount = MountStage.Mount(item);
         foreach (Direction8 direction in (Direction8[])[Direction8.East, Direction8.South, Direction8.North])
         {
             MountStage stage = new();
@@ -101,7 +101,7 @@ public sealed class MountMotionTests
     [InlineData(442U)]
     public void StartingAndStopping_NeverJumpMoreThanTwoCells(uint item)
     {
-        CompiledMountArt mount = MountStage.Mount(item);
+        CompiledRideArt mount = MountStage.Mount(item);
         MountStage stage = new();
         float time = 10f;
         BonePose[] last = [];
@@ -127,7 +127,7 @@ public sealed class MountMotionTests
     [InlineData(442U)]
     public void StandingAnimal_ChangesItsPictureWithinFiveSeconds_TheSameForTheSameRiderAndClock(uint item)
     {
-        CompiledMountArt mount = MountStage.Mount(item);
+        CompiledRideArt mount = MountStage.Mount(item);
         MountStage stage = new();
         MountStage twin = new();
         MountScene first = stage.Frame(mount, 10f);
@@ -149,7 +149,7 @@ public sealed class MountMotionTests
     [Fact]
     public void StandingAnimal_WithReducedMotion_KeepsOnePose()
     {
-        CompiledMountArt mount = MountStage.Mount(440U);
+        CompiledRideArt mount = MountStage.Mount(440U);
         MountStage stage = new();
         MountScene first = stage.Frame(mount, 10f, feel: MountStage.Reduced);
         float[] still = Heights(stage, in first);
@@ -205,7 +205,7 @@ public sealed class MountMotionTests
     [Fact]
     public void Mounting_HopsUpFromTheGround_AndEndsOnTheSaddle()
     {
-        CompiledMountArt mount = MountStage.Mount(440U);
+        CompiledRideArt mount = MountStage.Mount(440U);
         MountStage stage = new();
         _ = stage.Frame(null, 10f);
         MountScene start = stage.Frame(mount, 10.01f);
@@ -258,7 +258,7 @@ public sealed class MountMotionTests
     [InlineData(3f)]
     public void Legs_AdvanceByTheDistanceMoved_OverTheStride(float mountSpeed)
     {
-        CompiledMountArt mount = MountStage.Mount(440U);
+        CompiledRideArt mount = MountStage.Mount(440U);
         mount.Behind.TryGetAnimation("run", out CompiledVectorAnimation? run).Should().BeTrue();
         float speed = MountStage.GallopSpeed(mountSpeed);
         MountStage stage = new();
@@ -306,7 +306,7 @@ public sealed class MountMotionTests
     [Fact]
     public void ThrownRider_SitsOnlyUntilTheFirstStep()
     {
-        CompiledMountArt mount = MountStage.Mount(440U);
+        CompiledRideArt mount = MountStage.Mount(440U);
         MountStage stage = new();
         _ = stage.Frame(mount, 10f);
         _ = stage.Frame(null, 10.01f, effects: ActorVisualEffectMask.Unsaddled);
@@ -323,11 +323,11 @@ public sealed class MountMotionTests
     [InlineData(false)]
     public void Change_WithReducedMotion_OnlyFades(bool thrown)
     {
-        CompiledMountArt mount = MountStage.Mount(440U);
+        CompiledRideArt mount = MountStage.Mount(440U);
         MountStage stage = new();
         _ = stage.Frame(thrown ? mount : null, 10f, feel: MountStage.Reduced);
         ActorVisualEffectMask effects = thrown ? ActorVisualEffectMask.Unsaddled : ActorVisualEffectMask.None;
-        CompiledMountArt? after = thrown ? null : mount;
+        CompiledRideArt? after = thrown ? null : mount;
         _ = stage.Frame(after, 10.01f, feel: MountStage.Reduced, effects: effects);
 
         MountScene half = stage.Frame(after, 10.085f, feel: MountStage.Reduced, effects: effects);
