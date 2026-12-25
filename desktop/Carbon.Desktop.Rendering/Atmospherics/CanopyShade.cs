@@ -10,19 +10,22 @@ using Carbon.Maps.Props;
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
-/// The ground under a tree: a step of shade with a leafy edge (<see cref="CrownShadeShape"/>) and three holes of
+/// The ground under a tree: shade in three steps with a leafy edge (<see cref="CrownShadeShape"/>) and three holes of
 /// light, a few fallen leaves or needles and, under some trees, two small ferns at the root. All of it is a function of
-/// where the tree stands. The Low preset draws the shade and nothing else.
+/// where the tree stands. The Low preset draws one step of shade and nothing else.
 /// </summary>
 internal static class CanopyShade
 {
+    // The shade steps darker inward: alpha 20, 40 and 60 of #121628, each step laid over the one before.
+    private static readonly (float Scale, byte Alpha)[] s_steps = [(1f, 20), (0.74f, 22), (0.46f, 24)];
     private static readonly ColorRgba s_shade = new(0x12, 0x16, 0x28);
     private static readonly ColorRgba s_light = new(255, 244, 196, 34);
 
     // A snow pine stands on bright ground, which shows shade more.
     private const float SnowShade = 0.65f;
 
-    private const byte Alpha = 46;
+    // Low has one step: between the outer and the inner tone.
+    private const byte LowAlpha = 44;
 
     // A fern as blocks of art pixels around its root: column, row, width and height.
     private static readonly (sbyte Column, sbyte Row, sbyte Columns, sbyte Rows)[] s_litFronds = [(0, -7, 1, 7), (-5, -5, 5, 2)];
@@ -49,7 +52,7 @@ internal static class CanopyShade
     /// <summary>Draws the ground under one tree.</summary>
     /// <param name="batch">The world batch.</param>
     /// <param name="tree">The tree.</param>
-    /// <param name="rich">Medium and up: holes of light, litter and ferns.</param>
+    /// <param name="rich">Medium and up: three steps, holes of light, litter and ferns.</param>
     public static void Draw(GeometryBatch batch, in MapProp tree, bool rich = true)
     {
         float pixel = WildPixels.Of(batch);
@@ -58,10 +61,15 @@ internal static class CanopyShade
         float ry = rx * 0.38f;
         Vector2 centre = tree.WorldPosition + new Vector2(0f, tree.Radius * 0.6f);
         float depth = tree.Type == MapPropKind.SnowPine ? SnowShade : 1f;
-        DrawShade(batch, centre, rx, ry, seed, s_shade with { A = (byte)(Alpha * depth) }, pixel);
         if (!rich)
         {
+            DrawStep(batch, centre, rx, ry, seed, 0.9f, Toned(LowAlpha, depth), pixel);
             return;
+        }
+
+        foreach ((float scale, byte alpha) in s_steps)
+        {
+            DrawStep(batch, centre, rx, ry, seed, scale, Toned(alpha, depth), pixel);
         }
 
         DrawHoles(batch, centre, rx, ry, seed, pixel);
@@ -74,22 +82,34 @@ internal static class CanopyShade
         }
     }
 
-    private static void DrawShade(GeometryBatch batch, Vector2 centre, float rx, float ry, uint seed, ColorRgba color, float pixel)
+    private static ColorRgba Toned(byte alpha, float depth) => s_shade with { A = (byte)(alpha * depth) };
+
+    private static void DrawStep(
+        GeometryBatch batch, Vector2 centre, float rx, float ry, uint seed, float scale, ColorRgba color, float pixel)
     {
         float strip = CrownShadeShape.StripCells * pixel;
-        int count = CrownShadeShape.Strips(ry / pixel);
+        int count = CrownShadeShape.Strips(ry * scale / pixel);
         Span<ShadeStrip> strips = stackalloc ShadeStrip[CrownShadeShape.MaxStrips];
         strips = strips[..count];
-        CrownShadeShape.Write(seed, (int)MathF.Round(rx / pixel), strips);
+        CrownShadeShape.Write(seed, (int)MathF.Round(rx / pixel), scale, strips);
         Vector2 middle = WildPixels.Snap(centre, pixel);
         float top = middle.Y - (count * 0.5f * strip);
-        for (int i = 0; i < count; i++)
+        int from = 0;
+        for (int i = 1; i <= count; i++)
         {
-            float width = (strips[i].Left + strips[i].Right) * pixel;
+            // Rows of the same reach are one quad.
+            if (i < count && strips[i] == strips[from])
+            {
+                continue;
+            }
+
+            float width = (strips[from].Left + strips[from].Right) * pixel;
             if (width > 0f)
             {
-                batch.FillRectangle(new RectangleF(middle.X - (strips[i].Left * pixel), top + (i * strip), width, strip), color);
+                batch.FillRectangle(new RectangleF(middle.X - (strips[from].Left * pixel), top + (from * strip), width, (i - from) * strip), color);
             }
+
+            from = i;
         }
     }
 

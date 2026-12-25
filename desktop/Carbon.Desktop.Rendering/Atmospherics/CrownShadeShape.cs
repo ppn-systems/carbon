@@ -21,11 +21,12 @@ internal static class CrownShadeShape
     /// <param name="halfHeight">Half the shade's height, in art pixels.</param>
     public static int Strips(float halfHeight) => Math.Clamp((int)MathF.Round(2f * halfHeight / StripCells), 2, MaxStrips);
 
-    /// <summary>Writes the strips of the shade, north to south.</summary>
+    /// <summary>Writes the strips of one step of the shade, north to south.</summary>
     /// <param name="seed">The tree's seed.</param>
     /// <param name="halfWidth">Half the shade's width, in art pixels.</param>
+    /// <param name="scale">The step's share of the outline, 1 for the outer one.</param>
     /// <param name="strips">The strips to write, <see cref="Strips"/> of them.</param>
-    public static void Write(uint seed, int halfWidth, Span<ShadeStrip> strips)
+    public static void Write(uint seed, int halfWidth, float scale, Span<ShadeStrip> strips)
     {
         float half = strips.Length * 0.5f;
         int west = 99;
@@ -33,13 +34,15 @@ internal static class CrownShadeShape
         for (int i = 0; i < strips.Length; i++)
         {
             float dy = (i + 0.5f - half) / half;
-            float reach = halfWidth * MathF.Sqrt(MathF.Max(0f, 1f - (dy * dy)));
+            float reach = halfWidth * scale * MathF.Sqrt(MathF.Max(0f, 1f - (dy * dy)));
             west = Offset(seed, 110 + i, west);
             east = Offset(seed, 150 + i, east);
 
+
+            // The edge wanders by the same cells in every step, so the steps nest; it wanders less where they are small.
             strips[i] = new ShadeStrip(
-                Math.Max(0, (int)MathF.Round(reach + west)),
-                Math.Max(0, (int)MathF.Round(reach + east)));
+                Math.Max(0, (int)MathF.Round(reach + (west * scale))),
+                Math.Max(0, (int)MathF.Round(reach + (east * scale))));
         }
     }
 

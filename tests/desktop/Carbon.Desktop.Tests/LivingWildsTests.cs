@@ -73,7 +73,7 @@ public sealed class LivingWildsTests : IDisposable
         Span<ShadeStrip> strips = stackalloc ShadeStrip[16];
         for (uint seed = 1; seed < 200; seed++)
         {
-            CrownShadeShape.Write(seed * 2654435761u, 40, strips);
+            CrownShadeShape.Write(seed * 2654435761u, 40, 1f, strips);
 
             ShadeStrip[] edge = strips.ToArray();
             edge.Should().NotBeEquivalentTo(edge.Select(s => new ShadeStrip(s.Right, s.Left)).ToArray(), o => o.WithStrictOrdering(), "west and east differ");
@@ -359,8 +359,10 @@ public sealed class LivingWildsTests : IDisposable
         int night = this.Quads() - day + ground;
         _batch.End();
 
-        day.Should().BeLessThan(600, "everything from the start of the frame stays under 600 quads by day");
-        night.Should().BeLessThan(600, "and by night");
+        // Issue #649: the shade under a crown is three steps (prompt 280 D7), and the swamp has 32 crowns in one view, so
+        // the limit of 600 set for a pass without steps is 900. All of them go out in one batch.
+        day.Should().BeLessThan(900, "everything from the start of the frame stays under 900 quads by day");
+        night.Should().BeLessThan(900, "and by night");
         lights.Should().HaveCountLessThanOrEqualTo(MoonPools.Max + GlowPlants.Max, "at most 20 more lights");
     }
 
