@@ -1,32 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Threading.Tasks;
-using Carbon.Progression.Quests;
-using Carbon.Progression.Achievements;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.AI.Threat;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Application.Bounties;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Progression.Achievements;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 using Xunit.Abstractions;
-using NSubstitute;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Application.Bounties;
-using Carbon.Contracts.Items;
-using Carbon.Infrastructure.Persistence.InMemory;
 
 namespace Carbon.Host.Tests;
 
@@ -143,7 +143,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
     public void Turn_WithoutAValidSpot_IsSkipped()
     {
         WorldBossFixture f = new(tune: j => j["structureClearanceTiles"] = 100_000);
-        f.World.Chunks.Buildings.PlaceStructure(0, 0, BuildingGrid.CreateBlueprint(StructureKind.WoodFloor));
+        f.World.Chunks.Buildings.PlaceStructure(0, 0, TestStructures.Blueprint(StructureKind.WoodFloor));
 
         f.At(-600);
         f.At(0);
@@ -348,7 +348,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
             {
                 if (Math.Max(Math.Abs(dx), Math.Abs(dy)) is 1)
                 {
-                    f.World.Chunks.Buildings.PlaceStructure(tx + dx, ty + dy, BuildingGrid.CreateBlueprint(StructureKind.WoodWall));
+                    f.World.Chunks.Buildings.PlaceStructure(tx + dx, ty + dy, TestStructures.Blueprint(StructureKind.WoodWall));
                 }
             }
         }

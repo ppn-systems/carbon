@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Linq;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
@@ -64,14 +63,12 @@ public sealed class WaystoneAndShrineClientTests
     }
 
     [Fact]
-    public void ShrineView_IsSpentOnlyOnItsDayAndTile()
+    public void ShrineView_IsSpentOnlyOnItsTile()
     {
-        int today = ShrineView.DayOf(new DateTimeOffset(2026, 3, 1, 23, 59, 59, TimeSpan.Zero));
-        ShrineView view = new(today, [4], [9]);
+        ShrineView view = new([4], [9]);
 
-        view.IsSpent(4, 9, today).Should().BeTrue();
-        view.IsSpent(9, 4, today).Should().BeFalse();
-        view.IsSpent(4, 9, ShrineView.DayOf(new DateTimeOffset(2026, 3, 2, 0, 0, 0, TimeSpan.Zero))).Should().BeFalse();
+        view.IsSpent(4, 9).Should().BeTrue();
+        view.IsSpent(9, 4).Should().BeFalse();
     }
 
     [Theory]

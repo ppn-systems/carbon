@@ -29,4 +29,8 @@
         <Compile Include="..\..\shared\TestSkillIds.cs" Link="shared\TestSkillIds.cs" />
         <Compile Include="..\..\shared\TestScripts.cs" Link="shared\TestScripts.cs" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\TestStructures.cs" Link="shared\TestStructures.cs" />
+    </ItemGroup>
 </Project>
