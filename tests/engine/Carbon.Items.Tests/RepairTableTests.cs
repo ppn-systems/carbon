@@ -124,6 +124,26 @@ public sealed class RepairTableTests
         Table.TryQuote(Item("iron_sword", 100f), 1, RepairVenue.None, out _).Should().Be(RepairError.InvalidRequest);
     }
 
+    [Theory]
+    [InlineData(RepairVenue.Station)]
+    [InlineData(RepairVenue.Blacksmith)]
+    public void TryQuote_HalfFullWateringCan_IsNotRepairable(RepairVenue venue) =>
+        // Its durability is its water: a repair would sell water for wood or gold (ADR-028).
+        Table.TryQuote(Item("watering_can", 10f), 1, venue, out _).Should().Be(RepairError.NotRepairable);
+
+    [Theory]
+    [InlineData("\"notRepairable\": [ \"watering_can\" ]", "\"notRepairable\": [ \"watering_can\", \"iron_sword\" ]", "iron_sword")]
+    [InlineData("\"notRepairable\": [ \"watering_can\" ]", "\"notRepairable\": [ ]", "watering_can")]
+    public void LoadFromJson_ItemInBothListsOrInNone_IsRejectedByName(string find, string replace, string code)
+    {
+        ArgumentNullException.ThrowIfNull(find);
+        s_shippedJson.Should().Contain(find);
+
+        Action load = () => RepairTable.LoadFromJson(s_shippedJson.Replace(find, replace, StringComparison.Ordinal), s_rules.ItemCatalog, s_rules.Enhancement);
+
+        load.Should().Throw<InvalidDataException>().WithMessage($"*'{code}'*");
+    }
+
     [Fact]
     public void GetAffordableSteps_ShortOfIngots_IsTheLargestStepCountTheBagPaysFor()
     {

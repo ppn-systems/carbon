@@ -20,7 +20,10 @@ using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Cooldowns;
+using Carbon.Combat.Statuses;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Data.Registry;
@@ -834,6 +837,25 @@ public sealed class PlayerActionServiceTests
 
         public StaminaService Stamina { get; }
 
+        /// <summary>Learns and equips <paramref name="skillId"/> with full pools.</summary>
+        public void Ready(ushort skillId)
+        {
+            this.Player.Progression.SetSkillRank(skillId, 1);
+            _ = this.Player.Progression.TryAutoAssignSkill(skillId);
+            this.Host.RecomputeDerivedStats(this.Player);
+            this.Player.RestoreMana(999f);
+            this.Player.RestoreStamina(999f);
+            this.Player.PendingAttackAim = new Vector2(100f, 0f);
+        }
+
+        /// <summary>Roots the player as the slime does.</summary>
+        public void Root()
+        {
+            StatusSaveCodec saved = new(StatusEffectLoader.ShippedDefaults, 30);
+            StatusEffectService statuses = new(this.Simulation, 30, null, saved);
+            statuses.Apply(this.Player.Entity, "slimed", StatusSource.Monster).Should().BeTrue();
+        }
+
         public Entity SpawnMonster(float health)
         {
             Entity mob = this.Simulation.SpawnNetworkEntity(_ids.Next(), new Vector2(5f, 0f), 8f);
@@ -938,6 +960,57 @@ public sealed class PlayerActionServiceTests
             this.SkillProcCalls++;
             this.SkillProcTargets += targets.Length;
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(DashSkills))]
+    public void UseSkill_RootedPlayer_DoesNotDashAndPaysNothing(ushort skillId)
+    {
+        Harness h = new();
+        h.Ready(skillId);
+        h.Root();
+        Vector2 stood = h.Simulation.Entities.GetTransform(h.Player.Entity).Position;
+        float mana = h.Player.CurrentMana;
+        float stamina = h.Player.CurrentStamina;
+
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(skillId);
+        h.Actions.Attack(h.Player);
+
+        h.Simulation.Entities.GetTransform(h.Player.Entity).Position.Should().Be(stood);
+        h.Player.CurrentMana.Should().Be(mana);
+        h.Player.CurrentStamina.Should().Be(stamina);
+        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + skillId).Should().BeTrue();
+        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeTrue();
+        h.Host.ProtectionEnds.Should().Be(0, "a press that casts nothing keeps the protection");
+    }
+
+    [Fact]
+    public void UseSkill_RootedPlayer_StillUsesASkillWithoutADash()
+    {
+        Harness h = new();
+        h.Ready(SkillCatalog.WhirlwindId);
+        h.Root();
+        float mana = h.Player.CurrentMana;
+
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId);
+        h.Actions.Attack(h.Player);
+
+        h.Player.CurrentMana.Should().BeLessThan(mana);
+        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + SkillCatalog.WhirlwindId).Should().BeFalse();
+    }
+
+    public static TheoryData<ushort> DashSkills()
+    {
+        TheoryData<ushort> ids = [];
+        foreach (SkillDefinition skill in SkillCatalog.Skills.All)
+        {
+            if (skill.EffectKind == SkillEffectKind.DashStrike)
+            {
+                ids.Add(skill.Id);
+            }
+        }
+
+        return ids;
     }
 
     [Fact]
