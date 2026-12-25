@@ -69,6 +69,7 @@ jobs:
           python3 -I tools/ci/scope.py self-test
           python3 -I tools/ci/trx.py self-test
           python3 -I tools/ci/postgres_tests.py self-test
+          python3 -I tools/ci/shards.py self-test
 
       # What master proved. Without a readable answer the plan below runs everything.
       - name: Read the successful push runs of master
@@ -359,12 +360,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
+  # The long suites run as two jobs of several processes each: tools/ci/shards.py deals their classes by the seconds
+  # in tools/ci/test-seconds.json, so a new class is always in and none runs twice.
   test-desktop:
-    name: Test desktop
+    name: Test desktop (${{ matrix.job }})
     needs: [changes, build-all]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - id: prepare
@@ -373,32 +380,34 @@ jobs:
           restore: tests/Carbon.Desktop.Tests.slnx
       - name: Test desktop
         id: test
-        run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --filter "FullyQualifiedName!~Carbon.Desktop.Tests.Live." --logger "trx" --results-directory artifacts/test-results/desktop
-      # Two clients on one server over loopback: a step of its own, so it has its own limit and runs after a failure too.
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx --job ${{ matrix.job }}/2 --exclude Carbon.Desktop.Tests.Live. --results artifacts/test-results/desktop
+      # Two clients on one server over loopback: a step of its own in the last job, where nothing runs beside them.
       - name: Test two live clients
         id: live
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && matrix.job == 2 }}
         timeout-minutes: 3
         run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --filter "FullyQualifiedName~Carbon.Desktop.Tests.Live." --logger "trx" --results-directory artifacts/test-results/desktop-live
       - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check "desktop=artifacts/test-results/desktop=${{ steps.test.outcome }}" "desktop-live=artifacts/test-results/desktop-live=${{ steps.live.outcome }}"
+        env:
+          SUITES: >-
+            desktop=artifacts/test-results/desktop=${{ steps.test.outcome }}
+            ${{ matrix.job == 2 && format('desktop-live=artifacts/test-results/desktop-live={0}', steps.live.outcome) || '' }}
+        run: python3 -I tools/ci/trx.py check $SUITES
       - name: Upload test results
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-desktop
+          name: test-results-desktop-${{ matrix.job }}
           path: |
             artifacts/test-results/desktop
             artifacts/test-results/desktop-live
           if-no-files-found: ignore
           retention-days: 1
 
-  # Two shards, balanced by the seconds their classes take. The second is the negation of the first, so a new
-  # class runs in the second and none can be missed; CiCoverageTests proves it from these two lines.
   test-host:
-    name: Test server (${{ matrix.shard.name }})
+    name: Test server (${{ matrix.job }})
     needs: [changes, build-all]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.server == 'true'
     runs-on: ubuntu-latest
@@ -406,11 +415,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard:
-          - name: listed
-            filter: "FullyQualifiedName~Carbon.Host.Tests.RiftWorldTests.|FullyQualifiedName~Carbon.Host.Tests.SaveAtomicityTests.|FullyQualifiedName~Carbon.Host.Tests.ArenaBossTests.|FullyQualifiedName~Carbon.Host.Tests.WorldDirectoryLeftoverTests.|FullyQualifiedName~Carbon.Host.Tests.OperatorCommandTests.|FullyQualifiedName~Carbon.Host.Tests.AuctionTests.|FullyQualifiedName~Carbon.Host.Tests.GuildWarWorldTests.|FullyQualifiedName~Carbon.Host.Tests.GuildVaultTests.|FullyQualifiedName~Carbon.Host.Tests.PartyRewardTests.|FullyQualifiedName~Carbon.Host.Tests.GoldRoomTests."
-          - name: rest
-            filter: "FullyQualifiedName!~Carbon.Host.Tests.RiftWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.SaveAtomicityTests.&FullyQualifiedName!~Carbon.Host.Tests.ArenaBossTests.&FullyQualifiedName!~Carbon.Host.Tests.WorldDirectoryLeftoverTests.&FullyQualifiedName!~Carbon.Host.Tests.OperatorCommandTests.&FullyQualifiedName!~Carbon.Host.Tests.AuctionTests.&FullyQualifiedName!~Carbon.Host.Tests.GuildWarWorldTests.&FullyQualifiedName!~Carbon.Host.Tests.GuildVaultTests.&FullyQualifiedName!~Carbon.Host.Tests.PartyRewardTests.&FullyQualifiedName!~Carbon.Host.Tests.GoldRoomTests."
+        job: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - id: prepare
@@ -419,17 +424,17 @@ jobs:
           restore: tests/Carbon.Host.Tests.slnx
       - name: Test server
         id: test
-        run: dotnet test tests/Carbon.Host.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx" --results-directory "artifacts/test-results/host-${{ matrix.shard.name }}"
-      - name: Name the shard if it failed or ran no test
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Host.Tests.slnx --job ${{ matrix.job }}/2 --results artifacts/test-results/host
+      - name: Name the job if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check "server-${{ matrix.shard.name }}=artifacts/test-results/host-${{ matrix.shard.name }}=${{ steps.test.outcome }}"
+        run: python3 -I tools/ci/trx.py check "server-${{ matrix.job }}=artifacts/test-results/host=${{ steps.test.outcome }}"
       - name: Upload test results
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-host-${{ matrix.shard.name }}
-          path: artifacts/test-results/host-${{ matrix.shard.name }}
+          name: test-results-host-${{ matrix.job }}
+          path: artifacts/test-results/host
           if-no-files-found: ignore
           retention-days: 1
 

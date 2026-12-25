@@ -132,18 +132,21 @@ public sealed partial class CiCoverageTests
     }
 
     [Fact]
-    public void ServerShards_SecondIsTheNegationOfTheFirst()
+    public void PlannedJobs_AreAllStartedAndRunWhatTheyLeaveOut()
     {
-        string job = CiJobs()["test-host"];
+        KeyValuePair<string, string>[] planned = [.. CiJobs().Where(job => job.Value.Contains("shards.py run ", StringComparison.Ordinal))];
 
-        string[] filters = [.. ShardFilter().Matches(job).Select(match => match.Groups["filter"].Value)];
-
-        filters.Should().HaveCount(2);
-        string[] listed = filters[0].Split('|');
-        listed.Should().OnlyContain(term => ListedTerm().IsMatch(term), "the first shard only adds classes");
-        filters[1].Split('&').Should().Equal(listed.Select(term => term.Replace("~", "!~", StringComparison.Ordinal)),
-            "the second shard runs exactly what the first does not");
-        job.Should().Contain("--filter \"${{ matrix.shard.filter }}\"");
+        planned.Select(job => job.Key).Should().Contain(["test-desktop", "test-host"]);
+        foreach ((string id, string job) in planned)
+        {
+            int jobs = int.Parse(PlannedJob().Match(job).Groups["jobs"].Value, CultureInfo.InvariantCulture);
+            job.Should().Contain($"\n        job: [{string.Join(", ", Enumerable.Range(1, jobs))}]\n", "{0} must start every job of its plan", id);
+            foreach (string prefix in Excluded().Matches(job).Select(match => match.Groups["prefix"].Value))
+            {
+                job.Should().Contain($"&& matrix.job == {jobs} }}}}", "the planner leaves the last job room for what {0} leaves out", id);
+                job.Should().Contain($"--filter \"FullyQualifiedName~{prefix}\"", "another step of {0} runs what the plan leaves out", id);
+            }
+        }
     }
 
     [Fact]
@@ -170,12 +173,11 @@ public sealed partial class CiCoverageTests
         return jobs;
     }
 
-    [GeneratedRegex(@"^\s*filter: ""(?<filter>[^""]*)""$", RegexOptions.Multiline)]
-    private static partial Regex ShardFilter();
+    [GeneratedRegex(@"--job \$\{\{ matrix\.job \}\}/(?<jobs>\d+) ")]
+    private static partial Regex PlannedJob();
 
-    // One whole class, its dot included, so that no class selects another that only begins with it.
-    [GeneratedRegex(@"^FullyQualifiedName~Carbon\.Host\.Tests\.\w+\.$")]
-    private static partial Regex ListedTerm();
+    [GeneratedRegex(@"--exclude (?<prefix>\S+)")]
+    private static partial Regex Excluded();
 
     [GeneratedRegex(@"timeout-minutes: (\d+)")]
     private static partial Regex TimeoutMinutes();
@@ -195,7 +197,8 @@ public sealed partial class CiCoverageTests
         foreach (string line in File.ReadAllLines(WorkflowPath))
         {
             Match match = CiDotnetStep().Match(line);
-            if (match.Success && string.Equals(match.Groups["verb"].Value, verb, StringComparison.Ordinal))
+            string found = match.Groups["verb"].Value is "run" ? "test" : match.Groups["verb"].Value;
+            if (match.Success && string.Equals(found, verb, StringComparison.Ordinal))
             {
                 solutions.Add(match.Groups["slnx"].Value);
             }
@@ -207,6 +210,7 @@ public sealed partial class CiCoverageTests
     private static string Relative(string path) =>
         Path.GetRelativePath(RepositoryLayout.Root, path).Replace('\\', '/');
 
-    [GeneratedRegex(@"^\s*run:\s*dotnet\s+(?<verb>build|test)\s+(?<slnx>\S+\.slnx)\b")]
+    // The planner's "run" runs the tests of its solution.
+    [GeneratedRegex(@"^\s*run:\s*(?:dotnet\s+(?<verb>build|test)|python3 -I tools/ci/shards\.py (?<verb>run))\s+(?<slnx>\S+\.slnx)\b")]
     private static partial Regex CiDotnetStep();
 }
