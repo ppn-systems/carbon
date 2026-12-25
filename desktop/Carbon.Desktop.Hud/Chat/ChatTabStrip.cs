@@ -91,7 +91,7 @@ internal sealed class ChatTabStrip
                 RectangleF rect = ChatPanelLayout.GetTabRect(in panel, tab);
                 bool muted = tab == ChatTab.Guild && !_state.InGuild;
                 ColorRgba color = tab == _state.View.Tab ? UiPalette.TextWarm : muted ? UiPalette.TextMuted : UiPalette.TextPrimary;
-                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, captionFont, ChatLineFormatter.TabLabel(tab), in rect, rect.Width - 4f, ChatLogPainter.Fade(color, act), outline, 1f);
+                UiText.DrawCenteredTruncatedText(spriteBatch, captionFont, ChatLineFormatter.TabLabel(tab), in rect, rect.Width - 4f, ChatLogPainter.Fade(color, act), outline, 1f);
             }
         }
 

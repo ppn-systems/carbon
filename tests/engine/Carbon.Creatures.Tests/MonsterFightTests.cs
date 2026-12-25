@@ -237,8 +237,8 @@ public sealed class MonsterFightTests
         {
             ushort index = this.Catalog.GetIndex(id);
             ScaledMonsterStats stats = _systems.Spawner.Scaling.Compute(0f, isNight: false, this.Catalog.GetDefinition(index));
-            Entity monster = MonsterFactory.Spawn(
-                this.World, this.Catalog, index, position, in stats, _config.MonsterLayer, _config.TargetLayerMask, rankOverride: rank);
+            Entity monster = MonsterFactory.Spawn(this.World, this.Catalog,
+                new MonsterBirth(index, position, stats, _config.MonsterLayer, _config.TargetLayerMask) { Rank = rank });
             AiBrainComponent brain = this.World.Entities.GetComponent<AiBrainComponent>(monster);
             this.World.Entities.SetComponent(monster, brain with { State = AiState.Chase, TargetEntity = this.Player });
             return monster;

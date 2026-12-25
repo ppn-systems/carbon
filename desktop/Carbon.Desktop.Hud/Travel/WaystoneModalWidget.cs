@@ -106,7 +106,7 @@ internal sealed class WaystoneModalWidget
         if (!ready)
         {
             RectangleF waiting = WaystoneWindowLayout.Row(in panel, 3);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("waystone.loading"), in waiting, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
+            UiText.DrawCenteredText(spriteBatch, font, GameText.Get("waystone.loading"), in waiting, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
         }
 
         for (int row = 0; ready && row < WaystoneWindowLayout.Rows; row++)
@@ -137,7 +137,7 @@ internal sealed class WaystoneModalWidget
         {
             RectangleF status = WaystoneWindowLayout.Status(in panel);
             string refused = GameText.Get(view.Status == OpStatus.Invalid ? "waystone.name_refused" : "waystone.refused");
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, refused, in status, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+            UiText.DrawCenteredText(spriteBatch, font, refused, in status, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
         }
 
         spriteBatch.End();
@@ -158,7 +158,7 @@ internal sealed class WaystoneModalWidget
         RectangleF rect = WaystoneWindowLayout.Row(in panel, row);
         ColorRgba outline = UiPalette.TextOutline;
         string name = _names[row].Get((entry.Kind, entry.Name, version), static k => NameOf(k.Kind, k.Name));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, name, new Vector2(rect.X + UiMetrics.CardInset, rect.Y + 2f), 310f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         string place = _places[row].Get(
             (entry.WorldId, entry.Biome, version),
@@ -166,7 +166,7 @@ internal sealed class WaystoneModalWidget
                 "waystone.place",
                 new TextArg("world", GameText.Get(WorldKeyOf(k.WorldId))),
                 new TextArg("biome", GameText.Get(GameText.BiomeKey(k.Biome)))));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, place, new Vector2(rect.X + UiMetrics.CardInset, rect.Y + 19f), 310f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
 
         // A distance between two worlds means nothing, so only the traveller's own world shows one.
@@ -175,7 +175,7 @@ internal sealed class WaystoneModalWidget
             (view.TileX, view.TileY, entry.TileX, entry.TileY, sameWorld, isHere, version),
             static k => WayOf(k.FromX, k.FromY, k.ToX, k.ToY, k.SameWorld, k.Here));
         float width = MathF.Min(180f, font.MeasureString(way, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             way,

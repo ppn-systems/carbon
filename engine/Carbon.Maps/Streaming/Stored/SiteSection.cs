@@ -18,7 +18,11 @@ internal static class SiteSection
         int size = 2;
         foreach (ConstructionSite site in buildings.SiteEntries.Values)
         {
-            size += EntrySize + (site.CostEntryCount * 4);
+            size += EntrySize;
+            for (int i = 0; i < site.DeliveryCount; i++)
+            {
+                size += 1 + site.DeliveryAt(i).ItemId.Length + 4;
+            }
         }
 
         return size;
@@ -39,10 +43,13 @@ internal static class SiteSection
             writer.Byte((byte)site.Height);
             writer.UInt64(site.OwnerId);
             writer.Single(site.WorkDone);
-            writer.Byte((byte)site.CostEntryCount);
-            for (int i = 0; i < site.CostEntryCount; i++)
+            writer.Byte((byte)site.DeliveryCount);
+            for (int i = 0; i < site.DeliveryCount; i++)
             {
-                writer.Int32(site.GetDelivered(i));
+                MaterialCost delivery = site.DeliveryAt(i);
+                writer.Byte((byte)delivery.ItemId.Length);
+                writer.Ascii(delivery.ItemId);
+                writer.Int32(delivery.Quantity);
             }
         }
     }
@@ -60,7 +67,7 @@ internal static class SiteSection
             int height = reader.Byte();
             ulong owner = reader.UInt64();
             float workDone = reader.Single();
-            int costEntries = reader.Byte();
+            int deliveries = reader.Byte();
             ConstructionStage stage = (ConstructionStage)(rawStage & ~ReplacementBit);
             if (width is < 1 or > ConstructionSite.MaxFootprintSide || height is < 1 or > ConstructionSite.MaxFootprintSide ||
                 stage is not (ConstructionStage.Blueprint or ConstructionStage.Frame))
@@ -68,15 +75,16 @@ internal static class SiteSection
                 throw new FormatException("Chunk delta construction site is malformed.");
             }
 
-            ConstructionSite site = new(type, rotation, owner, width, height, costEntries)
+            ConstructionSite site = new(type, rotation, owner, width, height)
             {
                 Stage = stage,
                 IsReplacement = (rawStage & ReplacementBit) != 0,
                 WorkDone = workDone
             };
-            for (int c = 0; c < costEntries; c++)
+            for (int c = 0; c < deliveries; c++)
             {
-                site.SetDelivered(c, reader.Int32());
+                string itemId = reader.Ascii(reader.Byte());
+                site.SetDelivered(itemId, reader.Int32());
             }
 
             buildings.RestoreSite(key, site);

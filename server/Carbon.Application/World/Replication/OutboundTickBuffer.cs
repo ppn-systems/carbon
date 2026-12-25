@@ -224,7 +224,13 @@ internal sealed class OutboundTickBuffer
                 st.TileY,
                 st.StructureType,
                 st.DoorState,
-                st.IsDamaged);
+                st.IsDamaged,
+                st.NoRoof);
+        }
+
+        for (int i = 0; i < batch.BuildRefusals.Count; i++)
+        {
+            sink.SendBuildRefusal(batch.BuildRefusals[i].ConnectionId, batch.BuildRefusals[i].Status);
         }
 
         for (int i = 0; i < batch.FarmPlots.Count; i++)
@@ -371,6 +377,12 @@ internal sealed class OutboundTickBuffer
                 trader.CanRepair,
                 trader.Currency);
             sink.SendTraderStock(trader.ConnectionId, in snapshot);
+        }
+
+        for (int i = 0; i < batch.ActionRefusals.Count; i++)
+        {
+            OutboundActionRefusal refusal = batch.ActionRefusals[i];
+            sink.SendActionRefused(refusal.ConnectionId, refusal.RequestOpCode, refusal.Status);
         }
 
         for (int i = 0; i < batch.PlayerDeaths.Count; i++)

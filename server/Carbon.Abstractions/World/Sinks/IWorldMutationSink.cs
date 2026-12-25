@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Common;
 using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Abstractions.World.Sinks;
@@ -16,8 +17,14 @@ public interface IWorldMutationSink
     /// </summary>
     void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage);
 
-    /// <summary>Broadcasts a constructed structure update to connections in range.</summary>
-    void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false);
+    /// <summary>Broadcasts the state of a structure's tile, its no-roof mark included, to connections in range.</summary>
+    void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof);
+
+    /// <summary>
+    /// Tells one builder that a placement was refused, or their building work stands still, without a request waiting for
+    /// the answer: the reason is one of the statuses of a refused placement.
+    /// </summary>
+    void SendBuildRefusal(ulong connectionId, OpStatus status);
 
     /// <summary>Sends one changed farm plot to connections in range (ADR-103).</summary>
     void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotSnapshot plot);

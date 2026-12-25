@@ -135,25 +135,23 @@ internal sealed partial class HeldCharacterSettlement
     public void Settle(Guid characterId, ItemSlot stack, int bagSlot, long gold, CurrencyReason reason, ulong counterparty = 0UL)
     {
         _persistence.Unhold(characterId);
-        bool keptRoom = _goldRoom.Remove(characterId);
-
-        PlayerState? state = null;
-        foreach (PlayerState candidate in _players.Values)
+        if (_goldRoom.Remove(characterId))
         {
-            if (candidate.SourceCharacter.Id == characterId)
-            {
-                state = candidate;
-                break;
-            }
+            _players.FindByCharacter(characterId)?.Wallet.ReserveGold(0L);
         }
 
+        this.Deliver(characterId, stack, bagSlot, gold, reason, counterparty);
+    }
+
+    /// <summary>
+    /// Gives the character a stack and gold, live or in the record waiting to be saved; what the bag cannot hold drops at
+    /// its feet and stays its own. Releases no hold.
+    /// </summary>
+    public void Deliver(Guid characterId, ItemSlot stack, int bagSlot, long gold, CurrencyReason reason, ulong counterparty = 0UL)
+    {
+        PlayerState? state = _players.FindByCharacter(characterId);
         if (state is not null)
         {
-            if (keptRoom)
-            {
-                state.Wallet.ReserveGold(0L);
-            }
-
             if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _clock.CurrentTick, counterparty).IsOk)
             {
                 this.QueueWallet(state);
@@ -165,7 +163,7 @@ internal sealed partial class HeldCharacterSettlement
                 Vector2 position = _simulation.Entities.HasTransform(state.Entity)
                     ? _simulation.Entities.GetTransform(state.Entity).Position
                     : new Vector2(state.SourceCharacter.PositionX, state.SourceCharacter.PositionY);
-                this.Give(state.Inventory, stack, bagSlot, position);
+                this.Give(state.Inventory, stack, bagSlot, position, characterId, state.Session.PlayerNetworkId);
                 this.QueueBagChanges(state.Session.ConnectionId, before, state.Inventory);
             }
 
@@ -200,21 +198,22 @@ internal sealed partial class HeldCharacterSettlement
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         if (!stack.IsEmpty && InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag))
         {
-            this.Give(bag, stack, bagSlot, new Vector2(record.PositionX, record.PositionY));
+            // Offline: the loot goes by the character, which the owner keeps across sessions.
+            this.Give(bag, stack, bagSlot, new Vector2(record.PositionX, record.PositionY), record.Id, 0UL);
             record = record with { InventoryBlob = InventoryBinaryCodec.Serialize(bag) };
         }
 
         return record;
     }
 
-    /// <summary>Puts the stack in the bag; what no longer fits drops at the owner's feet.</summary>
-    private void Give(InventoryContainer bag, ItemSlot stack, int bagSlot, Vector2 position)
+    /// <summary>Puts the stack in the bag; what no longer fits drops at the owner's feet and stays the owner's.</summary>
+    private void Give(InventoryContainer bag, ItemSlot stack, int bagSlot, Vector2 position, Guid ownerCharacterId, ulong ownerNetworkId)
     {
         int left = GuildVaultRules.PutInBag(bag, in stack, bagSlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId));
         if (left > 0)
         {
             ItemSlot rest = stack with { Quantity = left };
-            _groundLoot.Spawn(position, in rest);
+            _groundLoot.SpawnReward(position, in rest, ownerCharacterId, ownerNetworkId);
         }
     }
 }

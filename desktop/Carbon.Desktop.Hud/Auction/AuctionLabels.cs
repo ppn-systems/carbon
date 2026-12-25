@@ -124,5 +124,5 @@ internal sealed class AuctionLabels
     }
 
     private static string Cut(BitmapFont? font, string text, float width, float scale = UiMetrics.BodyScale) =>
-        font is null || text.Length == 0 ? text : NineSliceUiSkin.TruncateToWidth(font, text, width, scale);
+        font is null || text.Length == 0 ? text : UiText.TruncateToWidth(font, text, width, scale);
 }

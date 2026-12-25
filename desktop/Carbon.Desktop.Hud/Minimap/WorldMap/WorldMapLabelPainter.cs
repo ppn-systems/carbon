@@ -79,7 +79,7 @@ internal sealed class WorldMapLabelPainter
                 }
 
                 RectangleF box = new(p.X - 70f, p.Y + 9f, 140f, 14f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(LandmarkNameKey(poi.Type)), in box, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
+                UiText.DrawCenteredText(spriteBatch, font, GameText.Get(LandmarkNameKey(poi.Type)), in box, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
             }
         }
 
@@ -101,7 +101,7 @@ internal sealed class WorldMapLabelPainter
             if (plot.Contains(p, 10f))
             {
                 RectangleF box = new(p.X - 60f, p.Y + 9f, 120f, 14f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, pin.Name, in box, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
+                UiText.DrawCenteredText(spriteBatch, font, pin.Name, in box, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
             }
         }
     }

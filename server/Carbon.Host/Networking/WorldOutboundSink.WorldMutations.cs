@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
@@ -23,11 +25,20 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
-    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false)
+    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof)
     {
         if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchStructureChangedAsync(targets!, tileX, tileY, structureType, doorState, isDamaged, _logger);
+            _ = DispatchStructureChangedAsync(targets!, tileX, tileY, structureType, doorState, isDamaged, noRoof, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendBuildRefusal(ulong connectionId, OpStatus status)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? connection) && connection is not null)
+        {
+            _ = DispatchBuildRefusalAsync(connection, status, _logger);
         }
     }
 
@@ -79,6 +90,23 @@ internal sealed partial class WorldOutboundSink
         }
     }
 
+    // The answer of a placement nobody waits for: the client says it as it says any refused placement.
+    private static async Task DispatchBuildRefusalAsync(IConnection connection, OpStatus status, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<MutationResult> lease = PacketFactory<MutationResult>.Acquire();
+            MutationResult pkt = lease.Value;
+            pkt.Status = status;
+            pkt.RequestOpCode = MapOpCode.StructurePlace;
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(MutationResult), ex);
+        }
+    }
+
     private static async Task DispatchStructureChangedAsync(
         List<IConnection> targets,
         int tileX,
@@ -86,6 +114,7 @@ internal sealed partial class WorldOutboundSink
         byte structureType,
         byte doorState,
         bool isDamaged,
+        bool noRoof,
         ILogger logger)
     {
         try
@@ -97,6 +126,7 @@ internal sealed partial class WorldOutboundSink
             pkt.StructureType = structureType;
             pkt.DoorState = doorState;
             pkt.IsDamaged = isDamaged;
+            pkt.NoRoof = noRoof;
             await BroadcastToTargetsAsync(targets, pkt, nameof(MapStructureChanged), logger).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

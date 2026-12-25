@@ -89,6 +89,7 @@ public sealed partial class AuthoritativeWorld :
     ILingerHost
 {
     private readonly FastTravelService _fastTravel;
+    private readonly TravelRules _travel;
 
     private readonly LuckyWheelService _luckyWheel;
 
@@ -390,7 +391,7 @@ public sealed partial class AuthoritativeWorld :
         (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.X / this.TileSize),
         (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.Y / this.TileSize));
 
-    internal void SetHomeRecallCallback(Func<ulong, Task> callback) => _fastTravel.SetHomeRecallCallback(callback);
+    internal void SetHomeRecallCallback(Func<ulong, Task<WorldTransferOutcome>> callback) => _fastTravel.SetHomeRecallCallback(callback);
 
     /// <inheritdoc/>
     public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _fastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
@@ -430,13 +431,14 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    /// <summary>Gets whether a fight holds the player where they are: no waystone journey then (ADR-126 D7).</summary>
-    internal bool IsTravelBarred(ulong connectionId)
+    /// <summary>Asks <see cref="FastTravel.TravelRules"/> for the connection's player.</summary>
+    internal OpStatus CheckTravel(ulong connectionId, WorldTransferPurpose purpose)
     {
         lock (_gate)
         {
-            return _players.TryGetByConnection(connectionId, out PlayerState? state) &&
-                (state.Bout is not null || state.IsInCombat(_clock.CurrentTick, this.TickRate));
+            return _players.TryGetByConnection(connectionId, out PlayerState? state)
+                ? _travel.Check(state, purpose)
+                : OpStatus.NotFound;
         }
     }
 
@@ -569,13 +571,6 @@ public sealed partial class AuthoritativeWorld :
         _enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
 
     // A reward the bag had no room for stays its owner's while it lies there.
-    private void SpawnOwnedRewardLocked(Vector2 worldPos, in ItemSlot item, PlayerState owner)
-    {
-        ulong lifetime = (_tables.Economy?.Config.GroundLoot ?? new GroundLootConfig()).LifetimeTicks(this.TickRate);
-        LootClaim claim = new(owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
-        _groundLoot.SpawnClaimed(worldPos, in item, in claim);
-    }
-
     // Building, harvesting and chunk changes.
 
     /// <inheritdoc/>
@@ -706,7 +701,7 @@ public sealed partial class AuthoritativeWorld :
     private void CountBossKindLocked(PlayerState state, ushort archetype)
     {
         _codex.RecordMonsterKillLocked(state, archetype);
-        _worldBounties.OnMonsterKilledLocked(state, archetype, Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, this.TickRate)));
+        _worldBounties.OnMonsterKilledLocked(state, archetype);
     }
 
     // The auction house (ADR-086): the rules live in AuctionWorldService.
@@ -870,7 +865,7 @@ public sealed partial class AuthoritativeWorld :
 
     private long ShareGoldLocked(PlayerState picker, Vector2 position, long amount) => _partyRewards.ShareGoldLocked(picker, position, amount);
 
-    private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY, updated);
+    private void ReplicateFurnaceLitLocked(int tileX, int tileY) => _building.ReplicateFurnaceLit(tileX, tileY);
 
     private uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs) =>
         _treasure.RollCryptTreasureMapLocked(tileX, tileY, filledAtUnixMs);

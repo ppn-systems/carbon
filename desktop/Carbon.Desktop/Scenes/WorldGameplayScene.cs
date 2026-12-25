@@ -79,6 +79,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private readonly List<HudNotice> _notificationsScratch = new(16);
 
     private CameraRig2D? _cameraRig;
+    private readonly BossEntranceLean _bossLean = new();
     private WorldSceneRenderer? _worldRenderer;
     private HudOverlayRenderer? _hudRenderer;
     private readonly WindowKeyboard _windowKeyboard = new();
@@ -492,6 +493,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _cameraRig.Update(playerPos, inside, in room, rateDt);
+        _bossLean.Apply(_camera!, playerPos, _session.RemoteEntities, tileSize, !inside && !_worldRenderer.Feel.ReduceMotion, rateDt);
         this.PlaySounds(move, sprint, dt);
     }
 
@@ -648,7 +650,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         context.Device.Clear(Silk.NET.OpenGL.ClearBufferMask.ColorBufferBit | Silk.NET.OpenGL.ClearBufferMask.DepthBufferBit);
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: ScreenProjection.TopLeft(context.WindowWidth, context.WindowHeight));
         RectangleF screen = new(0f, 0f, context.WindowWidth, context.WindowHeight);
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             spriteBatch, _hudRenderer.Font, GameText.Get("login.saving_world"), in screen, UiPalette.TextWarm, UiPalette.TextOutline, 1.15f);
         spriteBatch.End();
     }

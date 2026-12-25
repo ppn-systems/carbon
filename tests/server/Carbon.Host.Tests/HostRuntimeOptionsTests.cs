@@ -30,7 +30,7 @@ public sealed class HostRuntimeOptionsTests
             ? Env(("CARBON_DB_PROVIDER", "postgres"))
             : Env(("CARBON_DB_PROVIDER", "postgres"), ("CARBON_DB_CONNECTION", connection));
 
-        Action read = () => HostRuntimeOptions.FromEnvironment(env);
+        Action read = () => Read(env);
 
         read.Should().Throw<InvalidOperationException>().WithMessage("*CARBON_DB_CONNECTION*no default*")
             .Which.Message.Should().NotContain("Password");
@@ -40,19 +40,19 @@ public sealed class HostRuntimeOptionsTests
     public void FromEnvironment_PostgresWithAConnectionString_UsesIt()
     {
         const string connection = "Host=db;Port=5432;Database=carbon;Username=svc;Password=from-the-secret-store";
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env(("CARBON_DB_PROVIDER", "postgres"), ("CARBON_DB_CONNECTION", connection)));
+        ServerLaunch launch = Read(Env(("CARBON_DB_PROVIDER", "postgres"), ("CARBON_DB_CONNECTION", connection)));
 
-        options.Provider.Should().Be(DatabaseProvider.Postgres);
-        options.ConnectionString.Should().Be(connection);
+        launch.Database.Provider.Should().Be(DatabaseProvider.Postgres);
+        launch.Database.ConnectionString.Should().Be(connection);
     }
 
     [Fact]
     public void FromEnvironment_NoProvider_UsesTheLocalSqliteFile()
     {
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env());
+        ServerLaunch launch = Read(Env());
 
-        options.Provider.Should().Be(DatabaseProvider.Sqlite);
-        options.ConnectionString.Should().Be("Data Source=carbon_world.db");
+        launch.Database.Provider.Should().Be(DatabaseProvider.Sqlite);
+        launch.Database.ConnectionString.Should().Be("Data Source=carbon_world.db");
     }
 
     [Theory]
@@ -67,7 +67,7 @@ public sealed class HostRuntimeOptionsTests
     [InlineData("CARBON_PARENT_PID", "abc")]
     public void FromEnvironment_MalformedNumber_FailsFastNamingTheVariable(string variable, string value)
     {
-        Action read = () => HostRuntimeOptions.FromEnvironment(Env((variable, value)));
+        Action read = () => Read(Env((variable, value)));
 
         read.Should().Throw<InvalidOperationException>().WithMessage($"{variable} must be a whole number*'{value}'*");
     }
@@ -77,21 +77,21 @@ public sealed class HostRuntimeOptionsTests
     [InlineData("  ")]
     public void FromEnvironment_BlankNumbers_KeepTheDefaults(string blank)
     {
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env(
+        ServerLaunch launch = Read(Env(
             ("CARBON_WORLD_SEED", blank), ("CARBON_UDP_PORT", blank)));
 
-        options.WorldSeed.Should().Be(1337UL);
-        options.UdpPort.Should().Be(57208);
+        launch.World.Seed.Should().Be(1337UL);
+        launch.Listeners.UdpPort.Should().Be(57208);
     }
 
     [Fact]
     public void FromEnvironment_NumbersAtTheirLimits_AreTaken()
     {
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env(
+        ServerLaunch launch = Read(Env(
             ("CARBON_WORLD_SEED", "18446744073709551615"), ("CARBON_WS_PORT", "0")));
 
-        options.WorldSeed.Should().Be(ulong.MaxValue);
-        options.EnableWebSocket.Should().BeFalse("port 0 turns the listener off");
+        launch.World.Seed.Should().Be(ulong.MaxValue);
+        launch.Listeners.WebSocketEnabled.Should().BeFalse("port 0 turns the listener off");
     }
 
     [Theory]
@@ -100,7 +100,7 @@ public sealed class HostRuntimeOptionsTests
     [InlineData("30Hz")]
     public void FromEnvironment_AnotherTickRate_StopsTheStartAndSaysWhy(string rate)
     {
-        Action read = () => HostRuntimeOptions.FromEnvironment(Env(("CARBON_TICK_RATE", rate)));
+        Action read = () => Read(Env(("CARBON_TICK_RATE", rate)));
 
         read.Should().Throw<InvalidOperationException>().WithMessage("CARBON_TICK_RATE is no longer a setting*30 ticks a second*");
     }
@@ -110,7 +110,7 @@ public sealed class HostRuntimeOptionsTests
     [InlineData(" 30 ")]
     public void FromEnvironment_NoOtherTickRate_Starts(string rate)
     {
-        Action read = () => HostRuntimeOptions.FromEnvironment(Env(("CARBON_TICK_RATE", rate)));
+        Action read = () => Read(Env(("CARBON_TICK_RATE", rate)));
 
         read.Should().NotThrow();
     }
@@ -121,7 +121,7 @@ public sealed class HostRuntimeOptionsTests
     [InlineData("banana")]
     public void FromEnvironment_InvalidDbProvider_FailsFastWithoutEchoingValue(string invalidProvider)
     {
-        Action read = () => HostRuntimeOptions.FromEnvironment(Env(("CARBON_DB_PROVIDER", invalidProvider)));
+        Action read = () => Read(Env(("CARBON_DB_PROVIDER", invalidProvider)));
 
         read.Should().Throw<InvalidOperationException>()
             .WithMessage("*CARBON_DB_PROVIDER*")
@@ -131,10 +131,10 @@ public sealed class HostRuntimeOptionsTests
     [Fact]
     public void FromEnvironment_SqliteProviderCaseInsensitive_UsesSqlite()
     {
-        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env(("CARBON_DB_PROVIDER", " Sqlite ")));
+        ServerLaunch launch = Read(Env(("CARBON_DB_PROVIDER", " Sqlite ")));
 
-        options.Provider.Should().Be(DatabaseProvider.Sqlite);
-        options.ConnectionString.Should().Be("Data Source=carbon_world.db");
+        launch.Database.Provider.Should().Be(DatabaseProvider.Sqlite);
+        launch.Database.ConnectionString.Should().Be("Data Source=carbon_world.db");
     }
 
     [Fact]
@@ -163,22 +163,22 @@ public sealed class HostRuntimeOptionsTests
                 """);
 
             using IniConfig ini = new(iniPath);
-            HostRuntimeOptions options = HostRuntimeOptions.FromIni(ini);
+            ServerLaunch launch = Read(ini);
 
-            options.Provider.Should().Be(DatabaseProvider.Postgres);
-            options.ConnectionString.Should().Be(pgConn);
-            options.WorldSeed.Should().Be(9876543210UL);
-            options.TileSize.Should().Be(16f);
-            options.Frequency.Should().Be(0.0015f);
-            options.UdpPort.Should().Be(60008);
-            options.EnableWebSocket.Should().BeFalse();
-            options.ConfigDirectory.Should().Be("/srv/cfg");
-            options.ConfigHotReload.Should().BeFalse();
-            options.GameplayEpochSeconds.Should().Be(900);
-            options.TcpPort.Should().BeNull();
-            options.WebSocketHost.Should().BeNull();
-            options.WebSocketPort.Should().BeNull();
-            options.WebSocketPath.Should().BeNull();
+            launch.Database.Provider.Should().Be(DatabaseProvider.Postgres);
+            launch.Database.ConnectionString.Should().Be(pgConn);
+            launch.World.Seed.Should().Be(9876543210UL);
+            launch.World.TileSize.Should().Be(16f);
+            launch.World.Frequency.Should().Be(0.0015f);
+            launch.Listeners.UdpPort.Should().Be(60008);
+            launch.Listeners.WebSocketEnabled.Should().BeFalse();
+            launch.Content.ConfigDirectory.Should().Be("/srv/cfg");
+            launch.Content.HotReload.Should().BeFalse();
+            launch.Entropy.EpochSeconds.Should().Be(900);
+            launch.Listeners.TcpPort.Should().BeNull();
+            launch.Listeners.WebSocketHost.Should().BeNull();
+            launch.Listeners.WebSocketPort.Should().BeNull();
+            launch.Listeners.WebSocketPath.Should().BeNull();
 
             _ = Directory.CreateDirectory(Directories.ConfigurationDirectory);
             using ConfigurationManager manager = new();
@@ -219,14 +219,12 @@ public sealed class HostRuntimeOptionsTests
                 """);
 
             using IniConfig ini = new(iniPath);
-            HostRuntimeOptions options = HostRuntimeOptions.FromIni(
-                ini,
-                Env(("CARBON_TCP_PORT", "59001")));
+            ServerLaunch launch = Read(ini, Env(("CARBON_TCP_PORT", "59001")));
 
-            options.TcpPort.Should().Be(59001);
-            options.WorldSeed.Should().Be(4242UL);
-            options.UdpPort.Should().Be(60010);
-            options.GameplayEpochSeconds.Should().Be(900);
+            launch.Listeners.TcpPort.Should().Be(59001);
+            launch.World.Seed.Should().Be(4242UL);
+            launch.Listeners.UdpPort.Should().Be(60010);
+            launch.Entropy.EpochSeconds.Should().Be(900);
         }
         finally
         {
@@ -246,14 +244,14 @@ public sealed class HostRuntimeOptionsTests
             using IniConfig ini = new(iniPath);
 
             new HostRuntimeOptions().MaxRegistrationsPerAddress.Should().Be(5);
-            HostRuntimeOptions.FromIni(ini).MaxRegistrationsPerAddress.Should().Be(40);
-            HostRuntimeOptions.FromIni(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "0"))).MaxRegistrationsPerAddress
+            Read(ini).Accounts.MaxRegistrationsPerAddress.Should().Be(40);
+            Read(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "0"))).Accounts.MaxRegistrationsPerAddress
                 .Should().Be(0);
-            Action negative = () => HostRuntimeOptions.FromIni(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "-1")));
+            Action negative = () => Read(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "-1")));
             negative.Should().Throw<InvalidOperationException>().WithMessage("*CARBON_MAX_REGISTRATIONS_PER_ADDRESS*");
             File.WriteAllText(iniPath, "[HostRuntime]\nMaxRegistrationsPerAddress = -1\n");
             using IniConfig broken = new(iniPath);
-            Action fromFile = () => HostRuntimeOptions.FromIni(broken);
+            Action fromFile = () => Read(broken);
             fromFile.Should().Throw<InvalidOperationException>().WithMessage("*MaxRegistrationsPerAddress*");
         }
         finally
@@ -278,7 +276,7 @@ public sealed class HostRuntimeOptionsTests
                 """);
 
             using IniConfig ini = new(iniPath);
-            Action read = () => HostRuntimeOptions.FromIni(ini, Env(("CARBON_DB_PROVIDER", "postgres")));
+            Action read = () => Read(ini, Env(("CARBON_DB_PROVIDER", "postgres")));
 
             read.Should().Throw<InvalidOperationException>()
                 .WithMessage("*CARBON_DB_CONNECTION*no default*");
@@ -377,6 +375,11 @@ public sealed class HostRuntimeOptionsTests
             DeleteIfExists(tempPath);
         }
     }
+
+    private static ServerLaunch Read(Func<string, string?> env) => LaunchReader.Read(new HostRuntimeOptions(), env);
+
+    private static ServerLaunch Read(IniConfig ini, Func<string, string?>? env = null) =>
+        LaunchReader.Read(HostRuntimeOptions.FromIni(ini), env ?? (static _ => null));
 
     private static string CreateTempDirectory()
     {

@@ -55,7 +55,7 @@ internal sealed class QuestLogPainter
             static k => GameText.Format("quest.list_count", new TextArg("done", k.Done), new TextArg("total", k.Total)));
         float width = font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
         spriteBatch.DrawOutlinedString(font, count, new Vector2(caption.Right - width, caption.Y + 3f), UiPalette.TextMuted, outline, 1, UiMetrics.CaptionScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, GameText.Get("quest.list_title"), new Vector2(caption.X, caption.Y + 3f), caption.Width - width - UiMetrics.Space2,
             UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
 
@@ -71,13 +71,13 @@ internal sealed class QuestLogPainter
             string text = GameText.Get(entry.TextKey);
             if (entry.IsCaption)
             {
-                NineSliceUiSkin.DrawTruncatedOutlinedString(
+                UiText.DrawTruncatedOutlinedString(
                     spriteBatch, font, text, new Vector2(row.X, row.Bottom - (font.LineHeight * UiMetrics.CaptionScale) - 2f), row.Width,
                     UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
                 continue;
             }
 
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, font, text, new Vector2(row.X + MarkColumn + 4f, row.Y + ((row.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f)),
                 row.Width - MarkColumn - 8f, entry.Quest == log.Chosen ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, UiMetrics.BodyScale);
         }

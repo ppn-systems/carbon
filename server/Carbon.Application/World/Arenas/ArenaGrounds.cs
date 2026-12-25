@@ -7,6 +7,7 @@ using System;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -149,11 +150,17 @@ internal sealed class ArenaGrounds
         }
     }
 
+    /// <summary>
+    /// Raises one monster of a wave in the arena whose top left walkable tile is (<paramref name="originX"/>,
+    /// <paramref name="originY"/>): a boss in its place, any other at spawn point <paramref name="ordinal"/>.
+    /// </summary>
     public void SpawnMonster(
         string monsterId,
         int level,
         MonsterRank rank,
-        Vector2 position,
+        int originX,
+        int originY,
+        int ordinal,
         float healthScale = 1f,
         float damageScale = 1f,
         float speedScale = 1f)
@@ -165,8 +172,36 @@ internal sealed class ArenaGrounds
 
         MonsterDefinition def = _creatureCatalog.GetDefinition(index);
         ScaledMonsterStats stats = StatsAt(def, _creatures.Spawner.Scaling.Config.StatCurves, level, healthScale, damageScale, speedScale);
-        Entity monster = MonsterFactory.Spawn(_simulation, _creatureCatalog, index, position, in stats, _monsterLayer, _playerLayer, rankOverride: rank);
+        (int x, int y) = rank == MonsterRank.Boss ? this.BossTile(originX, originY) : ArenaPlaces.SpawnPoint(ordinal);
+        Vector2 position = new((originX + x + 0.5f) * _tileSize, (originY + y + 0.5f) * _tileSize);
+        MonsterBirth birth = new(index, position, stats, _monsterLayer, _playerLayer) { Rank = rank, IsSeen = true };
+        Entity monster = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
         WidenReach(_simulation, monster, _tileSize);
+    }
+
+    // Where a boss stands now: clear of everybody who is in the square.
+    private (int X, int Y) BossTile(int originX, int originY)
+    {
+        ComponentPool<SpawnAnchorComponent> players = _simulation.Entities.GetPool<SpawnAnchorComponent>();
+        ReadOnlySpan<int> slots = players.EntitySlots;
+        Span<Vector2> everybody = stackalloc Vector2[16];
+        int count = 0;
+        for (int i = 0; i < slots.Length && count < everybody.Length; i++)
+        {
+            Entity player = _simulation.Entities.GetEntity(slots[i]);
+            if (!player.IsValid || !_simulation.Entities.HasTransform(player))
+            {
+                continue;
+            }
+
+            Vector2 at = (_simulation.Entities.GetTransform(player).Position / _tileSize) - new Vector2(originX, originY);
+            if (at.X >= 0f && at.Y >= 0f && at.X < TowerArenaLayout.ArenaSize && at.Y < TowerArenaLayout.ArenaSize)
+            {
+                everybody[count++] = at;
+            }
+        }
+
+        return ArenaPlaces.BossTile(everybody[..count]);
     }
 
     /// <summary>The stats of a monster in an arena: the curves at its level, without the distance from the spawn or the night.</summary>

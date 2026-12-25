@@ -4,6 +4,7 @@
   "designHeight": 33.0,
   "worldHeight": 46.0,
   "impactMaterial": "flesh",
+  "arrival": "leap",
   "meleeClip": "attack_slam",
   "secondary": {
     "cape": {

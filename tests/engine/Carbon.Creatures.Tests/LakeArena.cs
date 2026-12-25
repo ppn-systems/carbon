@@ -70,7 +70,7 @@ internal sealed class LakeArena
     {
         ushort index = this.Catalog.GetIndex(id);
         ScaledMonsterStats stats = _systems.Spawner.Scaling.Compute(0f, isNight: false, this.Catalog.GetDefinition(index));
-        return MonsterFactory.Spawn(this.World, this.Catalog, index, position, in stats, _config.MonsterLayer, _config.TargetLayerMask);
+        return MonsterFactory.Spawn(this.World, this.Catalog, new MonsterBirth(index, position, stats, _config.MonsterLayer, _config.TargetLayerMask));
     }
 
     /// <summary>Moves the clock on without stepping the world, so a fight starts on another side of a strafe.</summary>

@@ -107,7 +107,7 @@ internal sealed class RepairModalWidget
         if (full.HasItem && !full.CanRepair && !state.Vfx.IsActive && RepairReason.KeyOf(requirements) is { } reason)
         {
             RectangleF line = RepairLayout.Reason(ox, oy);
-            NineSliceUiSkin.DrawCenteredTruncatedText(sprites, font, GameText.Get(reason), in line, line.Width, UiPalette.DangerText, UiPalette.TextOutline, UiMetrics.CaptionScale);
+            UiText.DrawCenteredTruncatedText(sprites, font, GameText.Get(reason), in line, line.Width, UiPalette.DangerText, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
 
         UiButton.DrawLabel(

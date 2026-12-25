@@ -172,16 +172,16 @@ internal sealed class PartyFrameWidget
             string status = ShowsStatus(member, buttons, in at) ? this._status[i] : string.Empty;
             float statusWidth = status.Length == 0 ? 0f : MathF.Ceiling(font.MeasureString(status, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width);
             float nameRight = NameRight(i, in at, buttons, statusWidth);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._names[i], new Vector2(X + Pad, row.Y + 1f), nameRight - X - Pad, i == party.LeaderIndex ? s_gold : UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, this._names[i], new Vector2(X + Pad, row.Y + 1f), nameRight - X - Pad, i == party.LeaderIndex ? s_gold : UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
             if (status.Length > 0)
             {
                 RectangleF word = StatusRect(i, in at, buttons, statusWidth);
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(word.X, word.Y), word.Width, member.IsDead ? s_dead : UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+                UiText.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(word.X, word.Y), word.Width, member.IsDead ? s_dead : UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
             }
 
             if (!at.IsCompact)
             {
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(X + Pad, RealmTop(i, in at)), row.Width - (Pad * 2f) - (buttons && statusWidth > 0f ? MathF.Min(statusWidth, MaxStatusWidth) + 4f : 0f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+                UiText.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(X + Pad, RealmTop(i, in at)), row.Width - (Pad * 2f) - (buttons && statusWidth > 0f ? MathF.Min(statusWidth, MaxStatusWidth) + 4f : 0f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
             }
 
             if (buttons)

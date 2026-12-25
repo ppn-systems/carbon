@@ -4,6 +4,7 @@
   "designHeight": 42.0,
   "worldHeight": 46.0,
   "impactMaterial": "stone",
+  "arrival": "rise",
   "meleeClip": "attack_slam",
   "deathStyle": "topple",
   "headTopOffset": 41.0,

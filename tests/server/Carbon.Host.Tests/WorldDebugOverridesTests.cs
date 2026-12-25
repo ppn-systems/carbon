@@ -3,6 +3,8 @@
 using System;
 #if DEBUG
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 #endif
 using System.Numerics;
 using Carbon.Abstractions.Configuration;
@@ -10,6 +12,12 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+#if DEBUG
+using Carbon.Economy;
+using Carbon.Host.Composition;
+using Carbon.Host.Configuration;
+using Carbon.Infrastructure.Config;
+#endif
 using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
@@ -23,10 +31,12 @@ namespace Carbon.Host.Tests;
 
 public sealed class WorldDebugOverridesTests
 {
+    private static WorldDebugOverrides Read(Func<string, string?> env) => DebugVariables.Read(new VariableReader(env));
+
     [Fact]
     public void ReadDebugOverrides_NoVariables_IsInactive()
     {
-        WorldDebugOverrides overrides = HostRuntimeOptions.ReadDebugOverrides(_ => null);
+        WorldDebugOverrides overrides = Read(_ => null);
 
         overrides.IsActive.Should().BeFalse();
     }
@@ -45,7 +55,7 @@ public sealed class WorldDebugOverridesTests
             ["CARBON_DEBUG_FORGE_KIT"] = "1",
         };
 
-        WorldDebugOverrides overrides = HostRuntimeOptions.ReadDebugOverrides(k => env.GetValueOrDefault(k));
+        WorldDebugOverrides overrides = Read(k => env.GetValueOrDefault(k));
 
         overrides.SpawnTile.Should().Be((12, -7));
         overrides.SpawnBiome.Should().Be("DuneDesert");
@@ -56,11 +66,11 @@ public sealed class WorldDebugOverridesTests
     }
 
     [Fact]
-    public void ReadDebugOverrides_StarterItems_ParsesIdQuantityAndLevelAndSkipsBadEntries()
+    public void ReadDebugOverrides_StarterItems_ParsesIdQuantityAndLevel()
     {
-        Dictionary<string, string> env = new() { ["CARBON_DEBUG_STARTER_ITEMS"] = "3+10, 4x40, 18x1+7, nope, 3+11, 5x0" };
+        Dictionary<string, string> env = new() { ["CARBON_DEBUG_STARTER_ITEMS"] = "3+10, 4x40,, 18x1+7" };
 
-        WorldDebugOverrides overrides = HostRuntimeOptions.ReadDebugOverrides(k => env.GetValueOrDefault(k));
+        WorldDebugOverrides overrides = Read(k => env.GetValueOrDefault(k));
 
         overrides.StarterItems.Should().Equal(
             new DebugStarterItem(3, 1, 10),
@@ -68,11 +78,110 @@ public sealed class WorldDebugOverridesTests
             new DebugStarterItem(18, 1, 7));
         overrides.IsActive.Should().BeTrue();
     }
+
+    [Theory]
+    [InlineData("CARBON_DEBUG_SPAWN_TILE", "12;7", "12;7")]
+    [InlineData("CARBON_DEBUG_SPAWN_OFFSET", "3", "3")]
+    [InlineData("CARBON_DEBUG_START_HOUR", "24", "24")]
+    [InlineData("CARBON_DEBUG_START_HOUR", "noon", "noon")]
+    [InlineData("CARBON_DEBUG_START_LEVEL", "0", "0")]
+    [InlineData("CARBON_DEBUG_START_LEVEL", "max", "max")]
+    [InlineData("CARBON_DEBUG_ARMOR_FX", "11:0", "11:0")]
+    [InlineData("CARBON_DEBUG_ARMOR_FX", "1:5", "1:5")]
+    [InlineData("CARBON_DEBUG_ARMOR_FX", "1:2:3", "1:2:3")]
+    [InlineData("CARBON_DEBUG_FORGE_KIT", "yes", "yes")]
+    [InlineData("CARBON_DEBUG_PETS", "on", "on")]
+    [InlineData("CARBON_DEBUG_TREE_STAGES", "2", "2")]
+    [InlineData("CARBON_DEBUG_PLANTED_GROVE", "y", "y")]
+    [InlineData("CARBON_DEBUG_FARM", "x", "x")]
+    [InlineData("CARBON_DEBUG_FURNACE", "lit", "lit")]
+    [InlineData("CARBON_DEBUG_WORN_GEAR", "60,101", "60,101")]
+    [InlineData("CARBON_DEBUG_WORN_GEAR", ",", ",")]
+    [InlineData("CARBON_DEBUG_STARTER_ITEMS", "3,nope", "nope")]
+    [InlineData("CARBON_DEBUG_STARTER_ITEMS", "3+11", "3+11")]
+    [InlineData("CARBON_DEBUG_STARTER_ITEMS", "5x0", "5x0")]
+    [InlineData("CARBON_DEBUG_SEASON", "teet", "teet")]
+    [InlineData("CARBON_DEBUG_RIFT_CLEAR", "5", "5")]
+    [InlineData("CARBON_DEBUG_WORN_GEAR", "yes", "yes")]
+    public void ReadDebugOverrides_AWrongValue_RefusesTheStartNamingTheVariable(string variable, string value, string stood)
+    {
+        Action read = () => Read(name => name == variable ? value : null);
+
+        read.Should().Throw<InvalidOperationException>().WithMessage($"{variable} must be *'{stood}'*");
+    }
+
+    [Theory]
+    [InlineData("CARBON_DEBUG_FORGE_KIT", "TRUE", true)]
+    [InlineData("CARBON_DEBUG_FORGE_KIT", "false", false)]
+    public void ReadDebugOverrides_ASwitch_TakesTheFourWords(string variable, string value, bool expected) =>
+        Read(name => name == variable ? value : null).UseForgeKit.Should().Be(expected);
+
+    [Theory]
+    [InlineData("CARBON_DEBUG_SPAWN_POI", " RiverVillage:Smithy ", "SpawnPoi", "RiverVillage:Smithy")]
+    [InlineData("CARBON_DEBUG_SPAWN_WORLD", "skyhaven", "SpawnWorld", "skyhaven")]
+    [InlineData("CARBON_DEBUG_PETS", "1", "Pets", "True")]
+    [InlineData("CARBON_DEBUG_WORN_GEAR", "1", "WornGear", "True:")]
+    [InlineData("CARBON_DEBUG_WORN_GEAR", "60,20,8", "WornGear", "False:60,20,8")]
+    [InlineData("CARBON_DEBUG_ARMOR_FX", "10:3", "ArmorFx", "10:3")]
+    [InlineData("CARBON_DEBUG_ARMOR_FX", "2", "ArmorFx", "2:0")]
+    [InlineData("CARBON_DEBUG_STATUS_EFFECTS", " v1;poisoned:110000:2:2 ", "StatusEffects", "v1;poisoned:110000:2:2")]
+    [InlineData("CARBON_DEBUG_TREE_STAGES", "1", "TreeStages", "True")]
+    [InlineData("CARBON_DEBUG_PLANTED_GROVE", "1", "PlantedGrove", "True")]
+    [InlineData("CARBON_DEBUG_FARM", "1", "Farm", "True")]
+    [InlineData("CARBON_DEBUG_FURNACE", "1", "Furnace", "True")]
+    [InlineData("CARBON_DEBUG_SEASON", "tet", "Season", "tet")]
+    [InlineData("CARBON_DEBUG_RIFT_CLEAR", "4", "RiftClear", "4")]
+    public void ReadDebugOverrides_SetRightly_IsTaken(string variable, string value, string setting, string expected)
+    {
+        WorldDebugOverrides overrides = Read(name => name == variable ? value : null);
+
+        object? taken = setting switch
+        {
+            "SpawnPoi" => overrides.SpawnPoi,
+            "SpawnWorld" => overrides.SpawnWorld,
+            "Pets" => overrides.UsePetKit,
+            "WornGear" => $"{overrides.UseWornGear}:{string.Join(',', overrides.WornGearPercents)}",
+            "ArmorFx" => $"{overrides.ArmorFxLevel}:{overrides.ArmorFxLines}",
+            "StatusEffects" => overrides.StatusEffects,
+            "TreeStages" => overrides.UseTreeStages,
+            "PlantedGrove" => overrides.UsePlantedGrove,
+            "Farm" => overrides.UseFarmField,
+            "Furnace" => overrides.UseFurnace,
+            "Season" => overrides.Season,
+            "RiftClear" => overrides.RiftClearRooms,
+            _ => throw new ArgumentOutOfRangeException(nameof(setting), setting, "unknown setting"),
+        };
+        $"{taken}".Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("scenarios.txt")]
+    [InlineData("smoke_scenes.txt")]
+    public void ReadDebugOverrides_EveryScenarioOfTheScreenshotTool_IsUnderstood(string file)
+    {
+        ServerGameConfig content = ServerGameConfig.Load(
+            GameConfigStore.Load(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, Program.ServerOnlyDocuments).Catalog);
+        foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "screenshots", file)))
+        {
+            string[] columns = line.Split('|');
+            if (line.StartsWith('#') || columns.Length < 2)
+            {
+                continue;
+            }
+
+            Dictionary<string, string> env = columns[1].Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                .Select(static word => word.Split('=', 2))
+                .ToDictionary(static pair => pair[0], static pair => pair[1]);
+            Action read = () => DebugContentCheck.Apply(Read(env.GetValueOrDefault), content.StatusEffects, content.Economy.ItemRules);
+
+            read.Should().NotThrow("the scenario {0} has to start", columns[0].Trim());
+        }
+    }
 #else
     [Fact]
     public void ReadDebugOverrides_ReleaseBuild_IgnoresVariables()
     {
-        WorldDebugOverrides overrides = HostRuntimeOptions.ReadDebugOverrides(_ => "1,1");
+        WorldDebugOverrides overrides = Read(_ => "1,1");
 
         overrides.IsActive.Should().BeFalse();
     }

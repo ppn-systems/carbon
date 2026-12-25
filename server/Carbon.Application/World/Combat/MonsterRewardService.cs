@@ -57,7 +57,6 @@ internal sealed class MonsterRewardService
     private readonly TameClaims _tameClaims;
     private readonly PetGrowth _petGrowth;
     private readonly string _worldId;
-    private readonly ushort _tickRate;
     private readonly bool _isArenaWorld;
 
     /// <summary>Initializes a new instance of the <see cref="MonsterRewardService"/> class.</summary>
@@ -87,7 +86,6 @@ internal sealed class MonsterRewardService
         TameClaims tameClaims,
         PetGrowth petGrowth,
         string worldId,
-        ushort tickRate,
         bool isArenaWorld)
     {
         _simulation = simulation;
@@ -115,7 +113,6 @@ internal sealed class MonsterRewardService
         _tameClaims = tameClaims;
         _petGrowth = petGrowth;
         _worldId = worldId;
-        _tickRate = tickRate;
         _isArenaWorld = isArenaWorld;
     }
 
@@ -213,14 +210,8 @@ internal sealed class MonsterRewardService
                         ? droppedDef.MaxDurability
                         : 0f;
                     ItemSlot gearLoot = new(droppedItemId, 1, 0, dur);
-                    if (share.IsShared(attacker))
-                    {
-                        _commerce.SpawnOwnedDrop(share.NextLootOwner(attacker), position + new Vector2(8f, -6f), in gearLoot);
-                    }
-                    else
-                    {
-                        _spoils.DropOnGround(position + new Vector2(8f, -6f), in gearLoot);
-                    }
+                    // In turn for a party, else the killer's (ADR-019 D3, ADR-101 D5).
+                    _commerce.SpawnKillDrop(share.NextLootOwner(attacker), position + new Vector2(8f, -6f), in gearLoot);
                 }
             }
         }
@@ -259,8 +250,7 @@ internal sealed class MonsterRewardService
                 MonsterId: monsterId));
         }
 
-        int dayNumber = Math.Max(1, _environment.ComputeDayNumber(_clock.CurrentTick, _tickRate));
-        _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId, dayNumber);
+        _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId);
         _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
         _deeds.RecordDeed(attacker, AchievementDeed.MonsterKilled, meta.ArchetypeId);
         _deeds.RecordQuestDeed(attacker, PlayerDeed.Kill, meta.ArchetypeId);
@@ -272,7 +262,7 @@ internal sealed class MonsterRewardService
             PlayerState member = share[i];
             if (member != attacker)
             {
-                _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId, dayNumber);
+                _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId);
                 _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
                 _deeds.RecordDeed(member, AchievementDeed.MonsterKilled, meta.ArchetypeId);
                 _deeds.RecordQuestDeed(member, PlayerDeed.Kill, meta.ArchetypeId);

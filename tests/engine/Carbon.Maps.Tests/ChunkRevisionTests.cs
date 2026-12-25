@@ -25,7 +25,7 @@ public sealed class ChunkRevisionTests
         Raises(delta, () => delta.Props.SetPlanted(1, 1, MapPropKind.OakTree));
         Raises(delta, () => delta.Props.SetPropState(1, 1, default, 0UL, default));
         Raises(delta, () => delta.Buildings.SetStructure(2, 2, TestStructures.Blueprint(StructureKind.WoodWall)));
-        Raises(delta, () => delta.Buildings.SetSite(3, 3, new ConstructionSite(StructureKind.WoodBed, StructureRotation.East, 1UL, width: 2, height: 1, costEntries: 1)));
+        Raises(delta, () => delta.Buildings.SetSite(3, 3, new ConstructionSite(StructureKind.WoodBed, StructureRotation.East, 1UL, width: 2, height: 1)));
         Raises(delta, () => delta.Buildings.SetStructureRecord(4, 4, new StructureRecord(1UL, 0, 0, StructureRotation.North, StructureKind.None)));
         Raises(delta, () => delta.Buildings.SetNoRoof(5, 5, noRoof: true));
         Raises(delta, () => delta.Buildings.RemoveStructureRecord(4, 4));
