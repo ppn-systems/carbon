@@ -64,7 +64,7 @@ public sealed class VectorArtCatalogTests
             }
 
             lib.TryGetProp((byte)propType, out CompiledPropArt? propArt).Should().BeTrue($"prop {propType} must exist in props/*.cvg.json");
-            propArt!.GroundVariants.Length.Should().BeGreaterThanOrEqualTo(1);
+            propArt!.GroundBodies[0].Length.Should().BeGreaterThanOrEqualTo(1);
             if (propArt.HasCanopy)
             {
                 propArt.CanopyCrowns[0][0].Length.Should().BeGreaterThan(0);
@@ -78,8 +78,8 @@ public sealed class VectorArtCatalogTests
         }
 
         lib.TryGetTreeSapling(out CompiledPropArt? sapling).Should().BeTrue("the sapling growth stage has its own vector art");
-        sapling!.GroundVariants.Should().NotBeEmpty();
-        sapling.GroundVariants[0].Should().NotBeEmpty();
+        sapling!.GroundBodies[0].Should().NotBeEmpty();
+        sapling.GroundBodies[0][0].Should().NotBeEmpty();
 
         foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
@@ -214,5 +214,29 @@ public sealed class VectorArtCatalogTests
         }
 
         sign.Should().NotBe(0, $"polygon in {file} must be non-degenerate");
+    }
+
+    [Fact]
+    public void A_boulder_has_three_shapes()
+    {
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+        art.TryGetProp((byte)MapPropKind.Boulder, out CompiledPropArt? boulder).Should().BeTrue();
+
+        boulder!.GroundBodies.Should().HaveCount(3);
+        Enumerable.Range(0, 64).Select(i => boulder.SelectBodyIndex((uint)i * 2654435761u)).Distinct().Should().HaveCount(3, "the hash of a prop picks among all of them");
+    }
+
+    [Fact]
+    public void The_foot_of_a_cactus_is_its_origin()
+    {
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+        art.TryGetProp((byte)MapPropKind.Cactus, out CompiledPropArt? cactus).Should().BeTrue();
+
+        // Everything that stands, the shadow aside, ends within a few units of the origin.
+        float lowest = cactus!.GroundBodies[0][0]
+            .Skip(1)
+            .Max(s => s.Kind == VectorShapeKind.Capsule ? MathF.Max(s.P0.Y, s.P1.Y) + (s.Thickness * 0.5f) : s.P0.Y);
+
+        lowest.Should().BeInRange(-4f, 2f);
     }
 }
