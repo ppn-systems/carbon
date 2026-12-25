@@ -176,7 +176,7 @@ public sealed partial class AuthoritativeWorld
                 int obsTileX = (int)MathF.Floor(obsPos.X / this.TileSize);
                 int obsTileY = (int)MathF.Floor(obsPos.Y / this.TileSize);
                 // ADR-106 D6: a rift unlocks nothing, not even a biome.
-                if (!this.IsRiftWorld && (observer.LastCodexTileX != obsTileX || observer.LastCodexTileY != obsTileY))
+                if (!_traits.IsRift && (observer.LastCodexTileX != obsTileX || observer.LastCodexTileY != obsTileY))
                 {
                     observer.LastCodexTileX = obsTileX;
                     observer.LastCodexTileY = obsTileY;

@@ -296,10 +296,7 @@ public sealed partial class AuthoritativeWorld :
     // Tower and the arenas it shares with the rifts.
 
     /// <summary>Gets whether this world is the challenge tower.</summary>
-    public bool IsTowerWorld => string.Equals(this.GeneratorKind, WorldGeneratorFactory.TowerKind, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>ADR-095: arenas are bare; nothing is built, planted or harvested there.</summary>
-    private bool IsBuildingForbidden => this.IsSafeZoneWorld || this.IsArenaWorld;
+    public bool IsTowerWorld => _traits.IsTower;
 
     internal void SetTowerReturnCallback(Func<ulong, Task> callback) => _arenas.SetReturnCallback(callback);
 
@@ -358,10 +355,7 @@ public sealed partial class AuthoritativeWorld :
     // Rifts.
 
     /// <summary>Gets whether this world holds the party rifts.</summary>
-    public bool IsRiftWorld => string.Equals(this.GeneratorKind, WorldGeneratorFactory.RiftKind, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>A world of closed arenas: nothing there pays, drops or is built (ADR-095, ADR-106).</summary>
-    private bool IsArenaWorld => this.IsTowerWorld || this.IsRiftWorld;
+    public bool IsRiftWorld => _traits.IsRift;
 
     internal RiftLedger? RiftLedger => _rift.RiftLedger;
 
@@ -403,7 +397,7 @@ public sealed partial class AuthoritativeWorld :
         _rift.StepRiftLocked();
 
         // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
-        if (!this.IsArenaWorld && !this.IsWarWorld)
+        if (!_traits.IsArena && !_traits.IsWar)
         {
             _riftPayouts.PayLocked(_players, this, this, this, _outbound, _clock.CurrentTick);
         }
@@ -1259,7 +1253,7 @@ public sealed partial class AuthoritativeWorld :
     /// </summary>
     /// <inheritdoc cref="PropRegrowthService.TryPlantSapling"/>
     internal OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) =>
-        this.IsBuildingForbidden || this.IsArrivalGround(tileX, tileY, StructureKind.None, StructureRotation.North)
+        _traits.IsBuildingForbidden || this.IsArrivalGround(tileX, tileY, StructureKind.None, StructureRotation.North)
             ? OpStatus.Forbidden
             : _propRegrowth.TryPlantSapling(connectionId, tileX, tileY);
 
@@ -1277,7 +1271,7 @@ public sealed partial class AuthoritativeWorld :
     // Guild war.
 
     /// <summary>Gets whether this world is the guild war battlefield.</summary>
-    public bool IsWarWorld => string.Equals(this.GeneratorKind, WorldGeneratorFactory.WarfieldKind, StringComparison.OrdinalIgnoreCase);
+    public bool IsWarWorld => _traits.IsWar;
 
     internal GuildWarService? War => _warfield.War;
 
