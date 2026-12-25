@@ -115,6 +115,7 @@ public sealed class CommandExecutionTests
         InMemoryRememberTokenStore tokens = new();
         WorldDirectory directory = new(catalog, t => new AuthoritativeWorldDependencies
         {
+            RiftStore = new InMemoryRiftStore(),
             WorldId = t.WorldId,
             WorldKind = t.WorldKind,
             GeneratorKind = t.GeneratorKind,

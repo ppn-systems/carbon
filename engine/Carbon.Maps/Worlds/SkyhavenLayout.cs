@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -110,23 +109,6 @@ public static class SkyhavenLayout
     {
         if (!structures.TryGet(type, out StructureDefinition def))
         {
-            StructureTile fallback = BuildingGrid.CreateBlueprint(type);
-            if (!fallback.IsOccupied)
-            {
-                return;
-            }
-
-            world.Buildings.PlaceStructure(tileX, tileY, in fallback);
-            if (floorBeneath.HasValue)
-            {
-                world.Construction.SetRecord(tileX, tileY, new StructureRecord(
-                    StructureOwners.Village,
-                    0,
-                    0,
-                    StructureRotation.North,
-                    floorBeneath.Value));
-            }
-
             return;
         }
 

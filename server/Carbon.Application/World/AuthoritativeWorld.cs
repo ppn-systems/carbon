@@ -558,7 +558,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             RadiusTiles = _construction.Catalog.Rules.Defence.PlotRadiusTiles,
         };
         _construction.Grounds = _defence;
-        VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
+        VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.LoadEmbedded(_construction.Catalog), _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, DefaultEntityRadius, WorldLayers.Npc, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, () => _economy, _outbound, _time, this.TileSize);
         _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.TownHub && !this.IsWarWorld, () => _economy, _outbound, _time, dependencies.SharedSeasonSwitch ?? new Seasons.SeasonSwitch(),
@@ -588,6 +588,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.GrantPowerAndPotentialLocked,
             (pos, drop, owner) => this.SpawnOwnedRewardLocked(pos, in drop, owner),
             _logger,
+            _commands,
+            this,
             defaultBounties,
             dependencies.SharedBountyProgress)
         {
@@ -648,7 +650,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, () => _economy, () => _itemRules, _entropy, _groundLoot, _outbound, _time, _logger,
             this.WorldKind, this.IsArenaWorld, this.IsWarWorld, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, this, this, this,
-            this, this, () => this.Notices, this)
+            this, this, () => this.Notices, this, this)
         {
             CountedAsKind = this.CountBossKindLocked,
         };

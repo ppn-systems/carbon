@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -23,6 +21,8 @@ namespace Carbon.Maps.Tests;
 /// </summary>
 public sealed class PropRegrowthTests
 {
+    private static readonly PropRegrowthRules s_regrowth = PropRegrowthRules.LoadEmbedded();
+
     private const ulong Seed = 42UL;
 
     /// <summary>A valid <c>trees</c> block for documents built in tests.</summary>
@@ -113,7 +113,7 @@ public sealed class PropRegrowthTests
         Assert.True(world.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp destroyed));
         Assert.True(destroyed.Destructibility.IsDestroyed);
 
-        Assert.Equal(0, world.ProcessPropRespawns(ulong.MaxValue));
+        Assert.Equal(0, world.ProcessPropRespawns(ulong.MaxValue, s_regrowth, 30, null, null, null));
         Assert.True(world.TryGetPropAt(x, y, out MapProp after));
         Assert.True(after.Destructibility.IsDestroyed, "stone and ore are permanent");
     }
@@ -127,8 +127,8 @@ public sealed class PropRegrowthTests
         Assert.True(world.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 600UL, out _));
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> respawned = [];
 
-        Assert.Equal(0, world.ProcessPropRespawns(599UL, null, 30, null, null, respawned));
-        Assert.Equal(1, world.ProcessPropRespawns(600UL, null, 30, null, null, respawned));
+        Assert.Equal(0, world.ProcessPropRespawns(599UL, s_regrowth, 30, null, null, respawned));
+        Assert.Equal(1, world.ProcessPropRespawns(600UL, s_regrowth, 30, null, null, respawned));
 
         Assert.True(world.TryGetPropAt(x, y, out MapProp regrown));
         Assert.Equal(standing.Destructibility, regrown.Destructibility);
@@ -152,8 +152,8 @@ public sealed class PropRegrowthTests
         Assert.True(after.TryGetPropAt(x, y, out MapProp felled));
         Assert.True(felled.Destructibility.IsDestroyed, "the felled tree is still down after the restart");
 
-        Assert.Equal(0, after.ProcessPropRespawns(599UL));
-        Assert.Equal(1, after.ProcessPropRespawns(600UL));
+        Assert.Equal(0, after.ProcessPropRespawns(599UL, s_regrowth, 30, null, null, null));
+        Assert.Equal(1, after.ProcessPropRespawns(600UL, s_regrowth, 30, null, null, null));
         Assert.True(after.TryGetPropAt(x, y, out MapProp regrown));
         Assert.False(regrown.Destructibility.IsDestroyed, "the regrowth timer survived the restart");
     }
@@ -162,7 +162,7 @@ public sealed class PropRegrowthTests
     public void Serialize_RespawnAlreadyDue_StaysPendingOnReload()
     {
         ChunkDelta delta = new(0, 0);
-        delta.SetPropState(3, 4, PropDestructibility.Create(50f) with { CurrentDurability = 0f, IsDestroyed = true }, respawnAtTick: 100UL);
+        delta.SetPropState(3, 4, PropDestructibility.Create(50f) with { CurrentDurability = 0f, IsDestroyed = true }, respawnAtTick: 100UL, growth: default);
 
         ChunkDelta reloaded = ChunkDelta.Deserialize(delta.Serialize(currentTick: 500UL), currentTick: 0UL, TestStructures.Shipped);
 
@@ -180,7 +180,7 @@ public sealed class PropRegrowthTests
     {
         ChunkWorld2D source = new(new ProceduralWorldGenerator(Seed));
         ((int tx, int ty), _) = FindTreeAndStoneInOneChunk(source);
-        Assert.True(source.TryDamagePropAt(tx, ty, float.MaxValue, out _));
+        Assert.True(source.TryDamagePropAt(tx, ty, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out _));
         Assert.True(source.TryGetDelta(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty), out ChunkDelta? delta));
         byte[] oldRow = delta!.Serialize(currentTick: 0UL);
         oldRow[0] = format;
@@ -214,11 +214,9 @@ public sealed class PropRegrowthTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y) = FindProp(world, p => MapProp.IsTree(p.Type));
         Assert.True(world.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
-        Assert.Equal(
-            PlacementValidationOutcome.Success,
-            world.Buildings.TryPlaceStructure(x, y, StructureKind.WoodFloor, BiomeKind.LushPlains, hasNaturalSolidProp: false, out _));
+        world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodFloor);
 
-        Assert.Equal(0, world.ProcessPropRespawns(10_000UL));
+        Assert.Equal(0, world.ProcessPropRespawns(10_000UL, s_regrowth, 30, null, null, null));
         Assert.True(world.TryGetPropAt(x, y, out MapProp stump));
         Assert.True(stump.Destructibility.IsDestroyed);
     }
@@ -234,13 +232,13 @@ public sealed class PropRegrowthTests
 
         // Warm-up: one cycle grows the scratch lists to capacity.
         Fell(world, trees, respawnAt: 10UL);
-        Assert.Equal(trees.Count, world.ProcessPropRespawns(10UL, null, 30, blocked, null, respawned));
+        Assert.Equal(trees.Count, world.ProcessPropRespawns(10UL, s_regrowth, 30, blocked, null, respawned));
 
         Fell(world, trees, respawnAt: 20UL);
         respawned.Clear();
         AllocationWindow open = AllocationProbe.Start();
-        int pending = world.ProcessPropRespawns(19UL, null, 30, blocked, null, respawned);
-        int due = world.ProcessPropRespawns(20UL, null, 30, blocked, null, respawned);
+        int pending = world.ProcessPropRespawns(19UL, s_regrowth, 30, blocked, null, respawned);
+        int due = world.ProcessPropRespawns(20UL, s_regrowth, 30, blocked, null, respawned);
         AllocationResult window = open.Stop(2);
 
         Assert.Equal(0, pending);

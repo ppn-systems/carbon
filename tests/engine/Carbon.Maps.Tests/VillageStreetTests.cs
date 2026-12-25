@@ -7,9 +7,10 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
-using Carbon.Maps.Streaming;
-using Xunit;
 using Carbon.Maps.Settlements.Buildings;
+using Carbon.Maps.Streaming;
+using Carbon.Testing;
+using Xunit;
 
 namespace Carbon.Maps.Tests;
 
@@ -187,7 +188,7 @@ public sealed class VillageStreetTests
             VillageMaterializer materializer = VillageGenerationTests.NewMaterializer(world);
             (int sx, int sy) = VillageMaterializer.SiteOfChunk(Chunk2D.ToChunkCoord(poi.TileX), Chunk2D.ToChunkCoord(poi.TileY));
             _ = materializer.Materialize(sx, sy);
-            StructureKind paving = VillageBlueprint.PavingType(VillageBuildingCatalog.Default, layout.Plots[0].Style);
+            StructureKind paving = VillageBlueprint.PavingType(TestStructures.Villages, layout.Plots[0].Style);
             foreach ((int x, int y) in layout.PavedTiles)
             {
                 Assert.True(world.Buildings.TryGetStructure(x, y, out StructureTile tile), $"{x},{y} of {poi.TileX},{poi.TileY} is not paved");

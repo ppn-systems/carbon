@@ -2,13 +2,14 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 
@@ -203,7 +204,7 @@ public sealed class BiomeParticlesTests
         BiomeParticleField.IsParticleHidden(0f, null, Vector2.Zero, 32f).Should().BeTrue();
         BiomeParticleField.IsParticleHidden(1f, null, new Vector2(16f, 16f), 32f).Should().BeFalse();
 
-        BuildingGrid grid = new();
+        BuildingGrid grid = new(TestStructures.Shipped);
         StructureCatalog catalog = StructureCatalog.LoadEmbedded();
         catalog.TryGet(StructureKind.WoodWall, out StructureDefinition wallDef).Should().BeTrue();
         StructureTile wall = wallDef.CreateTile();

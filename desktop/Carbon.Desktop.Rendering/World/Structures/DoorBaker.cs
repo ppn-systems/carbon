@@ -8,7 +8,10 @@ using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
-internal static partial class SmartStructureBaker
+/// <summary>
+/// Draws a doorway, closed or swung open, turned to the walls it joins: baked into a chunk, or as the live preview.
+/// </summary>
+internal static class DoorBaker
 {
     /// <summary>
     /// Returns whether a door at (<paramref name="wtx"/>, <paramref name="wty"/>) renders vertically
@@ -16,10 +19,10 @@ internal static partial class SmartStructureBaker
     /// </summary>
     public static bool IsVerticalDoor(ChunkWorld2D world, int wtx, int wty, StructureRotation rotation)
     {
-        bool hasN = IsWallLikeBuildingOrSite(world, wtx, wty - 1);
-        bool hasS = IsWallLikeBuildingOrSite(world, wtx, wty + 1);
-        bool hasE = IsWallLikeBuildingOrSite(world, wtx + 1, wty);
-        bool hasW = IsWallLikeBuildingOrSite(world, wtx - 1, wty);
+        bool hasN = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty - 1);
+        bool hasS = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty + 1);
+        bool hasE = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx + 1, wty);
+        bool hasW = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx - 1, wty);
 
         bool hasNS = hasN && hasS;
         bool hasEW = hasE && hasW;
@@ -58,17 +61,17 @@ internal static partial class SmartStructureBaker
         bool isOpen,
         byte alpha)
     {
-        SurfaceTarget target = new(null, batch, alpha);
+        StructureSurface target = new(null, batch, alpha);
         bool vertical = IsVerticalDoor(world, tileX, tileY, rotation);
-        bool hasN = IsWallLikeBuildingOrSite(world, tileX, tileY - 1);
-        bool hasS = IsWallLikeBuildingOrSite(world, tileX, tileY + 1);
-        bool hasE = IsWallLikeBuildingOrSite(world, tileX + 1, tileY);
-        bool hasW = IsWallLikeBuildingOrSite(world, tileX - 1, tileY);
+        bool hasN = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX, tileY - 1);
+        bool hasS = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX, tileY + 1);
+        bool hasE = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX + 1, tileY);
+        bool hasW = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX - 1, tileY);
         DrawDoorGeometry(in target, tileX * tileSize, tileY * tileSize, tileSize, doorType, vertical, isOpen, rotation, hasN, hasE, hasS, hasW);
     }
 
     /// <summary>Bakes a context-aware, rotation-aware 2.5D doorway (closed or swung open) into <paramref name="builder"/>.</summary>
-    public static void BakeDoor(
+    public static void Bake(
         ChunkMeshBuilder builder,
         int wtx,
         int wty,
@@ -79,19 +82,19 @@ internal static partial class SmartStructureBaker
         ChunkWorld2D world,
         float s)
     {
-        SurfaceTarget t = new(builder, null, 255);
+        StructureSurface t = new(builder, null, 255);
         bool vertical = IsVerticalDoor(world, wtx, wty, rotation);
         bool isOpen = structure.DoorState != DoorState.Closed;
-        bool hasN = IsWallLikeBuildingOrSite(world, wtx, wty - 1);
-        bool hasS = IsWallLikeBuildingOrSite(world, wtx, wty + 1);
-        bool hasE = IsWallLikeBuildingOrSite(world, wtx + 1, wty);
-        bool hasW = IsWallLikeBuildingOrSite(world, wtx - 1, wty);
+        bool hasN = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty - 1);
+        bool hasS = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty + 1);
+        bool hasE = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx + 1, wty);
+        bool hasW = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx - 1, wty);
 
         DrawDoorGeometry(in t, x, y, s, structure.Type, vertical, isOpen, rotation, hasN, hasE, hasS, hasW);
     }
 
     private static void DrawDoorGeometry(
-        in SurfaceTarget t,
+        in StructureSurface t,
         float x,
         float y,
         float s,
@@ -105,7 +108,7 @@ internal static partial class SmartStructureBaker
         bool hasW)
     {
         float u = s / 32f;
-        (ColorRgba jamb, ColorRgba jambHi, ColorRgba panel, ColorRgba panelDark, ColorRgba strap, ColorRgba handle, ColorRgba sill) = DoorPalette(doorType);
+        (ColorRgba jamb, ColorRgba jambHi, ColorRgba panel, ColorRgba panelDark, ColorRgba strap, ColorRgba handle, ColorRgba sill) = DoorPalette.For(doorType);
 
         if (vertical)
         {
@@ -215,41 +218,5 @@ internal static partial class SmartStructureBaker
             t.Rect(strapX, y + (20.5f * u), 11.5f * u, 2.4f * u, strap);
             t.Rect(handleX, y + (15f * u), 2.8f * u, 2.8f * u, handle);
         }
-    }
-
-    private static (ColorRgba Jamb, ColorRgba JambHi, ColorRgba Panel, ColorRgba PanelDark, ColorRgba Strap, ColorRgba Handle, ColorRgba Sill) DoorPalette(StructureKind type)
-    {
-        if (type == StructureKind.StoneDoor)
-        {
-            return (
-                new ColorRgba(62, 67, 77, 255),
-                new ColorRgba(128, 136, 150, 255),
-                new ColorRgba(109, 116, 128, 255),
-                new ColorRgba(75, 81, 92, 255),
-                new ColorRgba(51, 65, 85, 255),
-                new ColorRgba(217, 119, 6, 255),
-                new ColorRgba(110, 114, 122, 165));
-        }
-
-        if (type == StructureKind.MetalDoor)
-        {
-            return (
-                new ColorRgba(55, 65, 81, 255),
-                new ColorRgba(156, 163, 175, 255),
-                new ColorRgba(107, 114, 128, 255),
-                new ColorRgba(68, 76, 90, 255),
-                new ColorRgba(31, 41, 55, 255),
-                new ColorRgba(251, 191, 36, 255),
-                new ColorRgba(75, 85, 99, 170));
-        }
-
-        return (
-            new ColorRgba(74, 80, 88, 255),
-            new ColorRgba(130, 138, 148, 255),
-            new ColorRgba(138, 94, 59, 255),
-            new ColorRgba(96, 62, 34, 255),
-            new ColorRgba(55, 65, 81, 255),
-            new ColorRgba(234, 179, 8, 255),
-            new ColorRgba(120, 114, 102, 160));
     }
 }
