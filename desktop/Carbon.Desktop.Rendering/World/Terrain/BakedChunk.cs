@@ -1,0 +1,12 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Graphics.Batching.Procedural;
+
+namespace Carbon.Desktop.Rendering.World.Terrain;
+
+/// <summary>What one bake of a chunk made: its static mesh, and where the overlay animates on it.</summary>
+/// <param name="Mesh">The mesh on the graphics card.</param>
+/// <param name="Waterfalls">The lips of its waterfalls.</param>
+/// <param name="Ripples">Its ripple and foam spots.</param>
+internal readonly record struct BakedChunk(
+    ChunkMesh2D Mesh, ChunkTerrainRenderer.WaterfallEdge[] Waterfalls, ChunkTerrainRenderer.RippleSpot[] Ripples);

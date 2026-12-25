@@ -493,11 +493,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.Meshes.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
             // A town in the sky draws its own falls.
             if (world.WorldKind != Contracts.Common.WorldKind.TownHub)
             {
-                AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
+                AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.Meshes.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
             }
         }
 
@@ -709,6 +709,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 1: Static cached terrain VBO chunks
         _terrainRenderer.DrawsSeamDetail = this.Quality != GraphicsQuality.Low;
         _terrainRenderer.SetWind(_animTime, this.Quality == GraphicsQuality.Low ? 0f : WindField.Strength(_animTime, _sky.Scene.Light.Rain), _geometryBatch.MinLineThickness);
+        _terrainRenderer.Prepare(chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
         _terrainRenderer.Begin(in viewProj);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
@@ -718,7 +719,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            _terrainRenderer.RenderChunk(chunk, chunkWorld);
+            _terrainRenderer.RenderChunk(chunk);
         }
 
         _terrainRenderer.End();

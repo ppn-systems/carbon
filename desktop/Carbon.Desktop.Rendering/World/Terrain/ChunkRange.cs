@@ -1,0 +1,33 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Data;
+
+namespace Carbon.Desktop.Rendering.World.Terrain;
+
+/// <summary>A rectangle of chunk coordinates, both ends included.</summary>
+internal readonly record struct ChunkRange(int MinX, int MinY, int MaxX, int MaxY)
+{
+    /// <summary>Gets the middle of the range in chunk units.</summary>
+    public Vector2 Centre => new((this.MinX + this.MaxX) * 0.5f, (this.MinY + this.MaxY) * 0.5f);
+
+    /// <summary>Gets the chunks a view in world units touches, its edges included as the terrain pass culls.</summary>
+    public static ChunkRange Seen(in RectangleF view, float tileSize)
+    {
+        float span = Chunk2D.Size * tileSize;
+        return new ChunkRange(
+            (int)MathF.Ceiling(view.X / span) - 1,
+            (int)MathF.Ceiling(view.Y / span) - 1,
+            (int)MathF.Floor((view.X + view.Width) / span),
+            (int)MathF.Floor((view.Y + view.Height) / span));
+    }
+
+    /// <summary>Gets whether the chunk lies in the range.</summary>
+    public bool Contains(int chunkX, int chunkY) =>
+        chunkX >= this.MinX && chunkX <= this.MaxX && chunkY >= this.MinY && chunkY <= this.MaxY;
+
+    /// <summary>Gets the range with a ring of chunks around it.</summary>
+    public ChunkRange Grown(int ring) => new(this.MinX - ring, this.MinY - ring, this.MaxX + ring, this.MaxY + ring);
+}
