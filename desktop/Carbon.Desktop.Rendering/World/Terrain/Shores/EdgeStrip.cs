@@ -2,7 +2,6 @@
 
 using System;
 using System.Runtime.CompilerServices;
-using Carbon.Desktop.Rendering.World.Terrain.Seams;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 
@@ -128,7 +127,7 @@ internal static class EdgeStrip
     // from the edge as far as its reach, to the one side or the other.
     private static bool Reaches(in GroundEdge edge, in Strip strip, float near, float far)
     {
-        int line = SeamLine.Bound + 1;
+        int line = GroundEdge.DeepestLine + 1;
         int reach = strip.Kind == StripKind.Band ? strip.Most + strip.Beyond + 3 : 0;
         int toLand = line + (strip.Sign > 0 ? reach : 0);
         int toWater = line + (strip.Sign < 0 ? reach : 0);

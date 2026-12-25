@@ -18,6 +18,9 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 /// <param name="Upright">Whether the edge runs north to south.</param>
 internal readonly record struct GroundEdge(float From, float To, float PerpFrom, float PerpTo, int Inland, bool Upright)
 {
+    /// <summary>The most art pixels any line lies from its edge (a seam's; a waterline keeps to fewer).</summary>
+    public const int DeepestLine = 7;
+
     /// <summary>How far, in art pixels, a band may reach past the end of its edge, round the corner.</summary>
     public const int Cap = 14;
 

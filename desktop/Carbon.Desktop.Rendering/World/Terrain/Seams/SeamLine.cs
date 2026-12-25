@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Seams;
 internal static class SeamLine
 {
     /// <summary>The most art pixels the line goes into either side.</summary>
-    public const int Bound = 7;
+    public const int Bound = GroundEdge.DeepestLine;
 
     private const float LongPixels = 66f;
     private const float ShortPixels = 23f;
