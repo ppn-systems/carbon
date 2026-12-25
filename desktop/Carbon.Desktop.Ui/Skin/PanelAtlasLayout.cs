@@ -15,8 +15,9 @@ internal sealed class PanelAtlasLayout
 {
     private const int Gutter = 1;
 
-    private PanelAtlasLayout(int width, int height, byte[] pixels)
+    private PanelAtlasLayout(int width, int height, byte[] pixels, (RectangleF Body, RectangleF Frame)[] places)
     {
+        this.Places = places;
         this.Width = width;
         this.Height = height;
         this.Pixels = pixels;
@@ -28,7 +29,10 @@ internal sealed class PanelAtlasLayout
 
     public byte[] Pixels { get; }
 
-    /// <summary>Lays <paramref name="images"/> out in one row (body, then frame) and assigns their source rectangles.</summary>
+    /// <summary>Gets the pixel rectangles of each packed image's body and frame, in the order they were given.</summary>
+    public IReadOnlyList<(RectangleF Body, RectangleF Frame)> Places { get; }
+
+    /// <summary>Lays <paramref name="images"/> out in one row (body, then frame) and tells where each lies.</summary>
     public static PanelAtlasLayout Pack(IReadOnlyList<PanelImage> images)
     {
         ArgumentNullException.ThrowIfNull(images);
@@ -43,17 +47,18 @@ internal sealed class PanelAtlasLayout
         width = Math.Max(1, width);
         height = Math.Max(1, height);
         byte[] pixels = new byte[width * height * 4];
+        (RectangleF Body, RectangleF Frame)[] places = new (RectangleF, RectangleF)[images.Count];
         int x = 0;
         for (int i = 0; i < images.Count; i++)
         {
             PanelImage image = images[i];
-            image.BodySource = Blit(pixels, width, x, image.Body, image.Width, image.Height);
+            RectangleF body = Blit(pixels, width, x, image.Body, image.Width, image.Height);
             x += image.Width + (2 * Gutter);
-            image.FrameSource = Blit(pixels, width, x, image.Frame, image.Width, image.Height);
+            places[i] = (body, Blit(pixels, width, x, image.Frame, image.Width, image.Height));
             x += image.Width + (2 * Gutter);
         }
 
-        return new PanelAtlasLayout(width, height, pixels);
+        return new PanelAtlasLayout(width, height, pixels, places);
     }
 
     // Copies a w×h image to (cellX + 1, 1), extruding its edge pixels into the one-pixel gutter around it.

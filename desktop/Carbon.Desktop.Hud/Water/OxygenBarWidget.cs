@@ -70,7 +70,7 @@ internal sealed class OxygenBarWidget
 
         RectangleF rect = HudBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
         string text = this.Label(in water);
-        NineSliceUiSkin.DrawCenteredText(
+        UiText.DrawCenteredText(
             spriteBatch,
             font,
             text,

@@ -287,7 +287,7 @@ internal sealed class SkillBarWidget
             {
                 ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
                 RectangleF below = new(rect.X, rect.Y + LabelClearance, rect.Width, rect.Height); // clear of the key label
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, cdSpan, in below, UiPalette.TextPrimary, black, 0.92f);
+                UiText.DrawCenteredText(spriteBatch, numericFont, cdSpan, in below, UiPalette.TextPrimary, black, 0.92f);
             }
         }
 

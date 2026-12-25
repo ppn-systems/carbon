@@ -104,7 +104,7 @@ internal sealed class SettingsKeyList
             UiKeyCap.DrawText(spriteBatch, font, key, in cap);
 
             float actionX = cap.Right + 8f;
-            ReadOnlySpan<char> label = NineSliceUiSkin.TruncateToWidth(font, this.Label(action).AsSpan(), row.Right - actionX - 4f, scratch, out TextMeasureOutcome measure, UiMetrics.BodyScale);
+            ReadOnlySpan<char> label = UiText.TruncateToWidth(font, this.Label(action).AsSpan(), row.Right - actionX - 4f, scratch, out TextMeasureOutcome measure, UiMetrics.BodyScale);
             spriteBatch.DrawOutlinedString(font, label, new Vector2(actionX, row.Y + MathF.Floor((row.Height - measure.Height) * 0.5f)), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
         }
 
@@ -114,9 +114,9 @@ internal sealed class SettingsKeyList
                 ? _status.Format("settings.controls.swapped", new TextArg("action", this.Label(capture.Rebound)), new TextArg("other", this.Label(other)))
                 : GameText.Get("settings.controls.hint");
         RectangleF line = new(ox + 20f, oy + 460f, ControlsPanelW - 40f, 22f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, status, in line, UiPalette.TextWarm, outline, 0.9f);
+        UiText.DrawCenteredText(spriteBatch, font, status, in line, UiPalette.TextWarm, outline, 0.9f);
 
         RectangleF reset = GetControlsResetRect(ox, oy);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.controls.reset"), in reset, UiPalette.TextPrimary, outline, 1f);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("settings.controls.reset"), in reset, UiPalette.TextPrimary, outline, 1f);
     }
 }

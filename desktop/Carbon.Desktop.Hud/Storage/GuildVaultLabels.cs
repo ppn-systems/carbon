@@ -81,7 +81,7 @@ internal sealed class GuildVaultLabels
             string item = line.ItemId == 0u ? string.Empty : inventory.Items.GetDisplayName(line.ItemId);
             string text = GuildVaultText.LogLine(in line, item);
             _fullLog[i] = text;
-            _log[i] = font is null ? text : NineSliceUiSkin.TruncateToWidth(font, text, logWidth, UiMetrics.CaptionScale);
+            _log[i] = font is null ? text : UiText.TruncateToWidth(font, text, logWidth, UiMetrics.CaptionScale);
         }
     }
 }

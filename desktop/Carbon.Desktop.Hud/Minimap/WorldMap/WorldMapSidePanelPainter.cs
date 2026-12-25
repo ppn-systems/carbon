@@ -178,7 +178,7 @@ internal sealed class WorldMapSidePanelPainter
             string text = pin is null ? GameText.Get("world_map.death_marker") : pin.Name;
             bool routed = pin is null ? way.IsTrackingDeath : pin.Id == way.ActivePinId;
             float width = row.Width - 60f;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, font, text, new Vector2(row.X + 28f, row.Y + 9f), width, routed ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
             if (row.Contains(mouse) && font.MeasureString(text.AsSpan(), TextLayoutOptions.Default, UiMetrics.BodyScale).Width > width)
             {
@@ -215,7 +215,7 @@ internal sealed class WorldMapSidePanelPainter
         string title = GameText.Get(death ? "world_map.death_marker" : "world_map.inspector_title");
         float right = panel.Inspector.Right - 10f;
         float coordsWidth = font.MeasureString(coords, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, title, new Vector2(panel.Inspector.X + 10f, panel.Inspector.Y + 8f), right - panel.Inspector.X - 18f - coordsWidth, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         spriteBatch.DrawOutlinedString(
             font, coords, new Vector2(MathF.Floor(right - coordsWidth), panel.Inspector.Y + 10f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);

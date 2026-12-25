@@ -364,8 +364,8 @@ internal sealed class ModsScene : MenuScene
             "settings.mods_selected_header",
             new TextArg("count", _packs.Chosen.Count));
 
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, availHeader, in _availableHeaderRect, UiPalette.TextWarm, black, 0.98f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, selHeader, in _selectedHeaderRect, UiPalette.TextWarm, black, 0.98f);
+        UiText.DrawCenteredText(spriteBatch, font, availHeader, in _availableHeaderRect, UiPalette.TextWarm, black, 0.98f);
+        UiText.DrawCenteredText(spriteBatch, font, selHeader, in _selectedHeaderRect, UiPalette.TextWarm, black, 0.98f);
 
         this.DrawColumnTexts(spriteBatch, font, _availableList, _packs.Available, in _availableListRect, _packs.AvailableEmptyText);
         this.DrawColumnTexts(spriteBatch, font, _chosenList, _packs.Chosen, in _selectedListRect, _packs.ChosenEmptyText);
@@ -383,7 +383,7 @@ internal sealed class ModsScene : MenuScene
         if (packs.Count == 0)
         {
             RectangleF empty = new(column.X + 18f, column.Y + 24f, column.Width - 36f, 60f);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch, font, emptyText, in empty, empty.Width - 16f, UiPalette.TextMuted, UiPalette.TextOutline, 0.90f);
             return;
         }

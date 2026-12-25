@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
@@ -28,7 +29,7 @@ internal sealed class VillagePainting : IFlightPainting
 
     public void Paint(ICellCanvas canvas, in FlightView view)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         int top = view.Rows - 34;
         Ground(canvas, in view, top);
         Paths(canvas, in view);
@@ -56,7 +57,7 @@ internal sealed class VillagePainting : IFlightPainting
 
     private static void Ground(ICellCanvas canvas, in FlightView view, int top)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         for (int x = -CellGrid.Margin; x < view.Columns + CellGrid.Margin; x++)
         {
             int edge = top - (int)(8 * CellNoise.At(x, 28, 94)) + 4;
@@ -75,7 +76,7 @@ internal sealed class VillagePainting : IFlightPainting
     // A road along the village and a lane that leads down to it from between the houses.
     private static void Paths(ICellCanvas canvas, in FlightView view)
     {
-        FlightPalette palette = view.Palette;
+        SkyPalette palette = view.Palette;
         for (int x = -CellGrid.Margin; x < view.Columns + CellGrid.Margin; x++)
         {
             int y = view.Rows - 6 + (int)(4 * MathF.Sin(x * 0.028f));

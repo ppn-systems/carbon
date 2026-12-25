@@ -125,7 +125,7 @@ internal sealed class MenuPicker
         TextMeasureOutcome im = font.MeasureString(this.IndexText, TextLayoutOptions.Default, 1f);
         float indexX = MathF.Floor(this.NextBounds.X - 8f - im.Width);
         float textX = this.PrevBounds.Right + 8f;
-        string text = NineSliceUiSkin.TruncateToWidth(font, this.Text, indexX - textX - 8f, 1f);
+        string text = UiText.TruncateToWidth(font, this.Text, indexX - textX - 8f, 1f);
         spriteBatch.DrawOutlinedString(font, text, new Vector2(textX, ty), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, black, 1, 1f);
         spriteBatch.DrawOutlinedString(font, this.IndexText, new Vector2(indexX, ty), UiPalette.TextMuted, black, 1, 1f);
     }

@@ -429,11 +429,11 @@ public sealed class UiScaleTests : IDisposable
     [InlineData(2f, 1f)]
     public void CarbonUiSkinCorners_DrawAWholeNumberOfScreenPixelsPerTexel(float scale, float cornerScale)
     {
-        NineSliceUiSkin.CornerScale(scale).Should().BeApproximately(cornerScale, 1e-6f);
-        (NineSliceUiSkin.CornerScale(scale) * scale % 1f).Should().BeApproximately(0f, 1e-5f);
+        UiPixelGrid.CornerScale(scale).Should().BeApproximately(cornerScale, 1e-6f);
+        (UiPixelGrid.CornerScale(scale) * scale % 1f).Should().BeApproximately(0f, 1e-5f);
 
         RectangleF bounds = new(100.3f, 50.45f, 200.2f, 40.1f);
-        RectangleF snapped = NineSliceUiSkin.SnapToPixels(in bounds, scale);
+        RectangleF snapped = UiPixelGrid.SnapToPixels(in bounds, scale);
         if (scale == 1f)
         {
             snapped.Should().Be(bounds, "at 1x panels draw exactly where they always did");
@@ -447,7 +447,7 @@ public sealed class UiScaleTests : IDisposable
             }
         }
 
-        NineSliceGrid grid = NineSliceGrid.Create(new RectangleF(0f, 0f, 30f, 30f), new NineSliceMargins(10f), snapped, NineSliceUiSkin.CornerScale(scale));
+        NineSliceGrid grid = NineSliceGrid.Create(new RectangleF(0f, 0f, 30f, 30f), new NineSliceMargins(10f), snapped, UiPixelGrid.CornerScale(scale));
         (grid.DestTopLeft.Width * scale).Should().BeApproximately(10f * MathF.Max(1f, MathF.Floor(scale)), 1e-3f);
     }
 

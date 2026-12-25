@@ -72,7 +72,7 @@ internal sealed class UiTabStrip
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, ReadOnlySpan<char> label, in RectangleF bounds, int index, int count, bool active)
     {
         RectangleF tab = TabRect(in bounds, index, count);
-        NineSliceUiSkin.DrawCenteredTruncatedText(
+        UiText.DrawCenteredTruncatedText(
             spriteBatch, font, label, in tab, tab.Width - UiMetrics.Space1, active ? UiPalette.TextPrimary : UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 

@@ -21,7 +21,7 @@ internal static class SettingsChrome
         {
             RectangleF close = UiWindowFrame.CloseRect(in panel);
             UiWindowFrame.Draw(pass.SpriteBatch, pass.Skin, in panel, UiButton.Resolve(in close, pass.Mouse, pointerDown: false));
-            pass.Skin.Flat = true;
+            pass.Skin.Requests.Flat = true;
         }
 
         page.DrawSkin(in pass, panel.X, panel.Y);
@@ -31,7 +31,7 @@ internal static class SettingsChrome
             UiButton.Draw(pass.SpriteBatch, pass.Skin, in done, page.DoneKind, UiButton.Resolve(in done, pass.Mouse, pointerDown: false));
         }
 
-        pass.Skin.Flat = false;
+        pass.Skin.Requests.Flat = false;
     }
 
     public static void DrawGeometry(SettingsPageView page, in SettingsGeometryPass pass, RectangleF panel)
@@ -57,14 +57,14 @@ internal static class SettingsChrome
             else
             {
                 RectangleF band = new(panel.X + 10f, panel.Y + 6f, panel.Width - 20f, 32f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, heading, in band, UiPalette.TextWarm, black, page.TitleScale);
+                UiText.DrawCenteredText(spriteBatch, font, heading, in band, UiPalette.TextWarm, black, page.TitleScale);
             }
         }
 
         page.DrawText(spriteBatch, font, panel.X, panel.Y);
         if (page.HasDone)
         {
-            NineSliceUiSkin.DrawCenteredText(
+            UiText.DrawCenteredText(
                 spriteBatch, font, GameText.Get("settings.done"), Done(page, panel), UiPalette.TextPrimary, black, 1f);
         }
     }

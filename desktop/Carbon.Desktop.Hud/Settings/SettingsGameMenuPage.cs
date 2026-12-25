@@ -85,7 +85,7 @@ internal sealed class SettingsGameMenuPage(UiSettingsStore store, Func<double> c
         {
             if (this.TryGet((SettingsMenuEntry)i, ox, oy, out RectangleF rect))
             {
-                NineSliceUiSkin.DrawCenteredTruncatedText(
+                UiText.DrawCenteredTruncatedText(
                     spriteBatch, font, this.Label((SettingsMenuEntry)i), in rect, rect.Width - 16f, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
             }
         }

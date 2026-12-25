@@ -298,11 +298,11 @@ internal sealed class WorldLoadingScene : MenuScene
     {
         ColorRgba black = UiPalette.TextOutline;
         string heading = GameText.Get("world_loading.loading_terrain");
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, heading, in _titleRect, UiPalette.TextPrimary, black, 1.15f);
+        UiText.DrawCenteredText(spriteBatch, font, heading, in _titleRect, UiPalette.TextPrimary, black, 1.15f);
 
         int pct = Math.Clamp((int)MathF.Round(_displayProgress * 100f), 0, 100);
         string pctLabel = _percentText.Format("world_loading.percent", new TextArg("value", pct));
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, pctLabel, in _percentRect, UiPalette.TextWarm, black, 1f);
+        UiText.DrawCenteredText(spriteBatch, font, pctLabel, in _percentRect, UiPalette.TextWarm, black, 1f);
 
         if (this.HasFailed)
         {
@@ -320,7 +320,7 @@ internal sealed class WorldLoadingScene : MenuScene
                 ? "world_loading.entering"
                 : "world_loading.joining";
         RectangleF status = this.MessageLine(0);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(phaseKey), in status, UiPalette.TextMuted, black, 1f);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get(phaseKey), in status, UiPalette.TextMuted, black, 1f);
     }
 
     /// <summary>Breaks <paramref name="message"/> onto the lines under the square, as a failure shows it.</summary>
@@ -338,11 +338,11 @@ internal sealed class WorldLoadingScene : MenuScene
     internal static void DrawMessage(SpriteBatch spriteBatch, BitmapFont font, HudTwoLineText lines, string message, RectangleF line, ColorRgba outline)
     {
         FitError(lines, font, message);
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, lines.First, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
+        UiText.DrawCenteredTruncatedText(spriteBatch, font, lines.First, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
         if (lines.Second.Length > 0)
         {
             line = line with { Y = line.Y + MessageLineHeight };
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, lines.Second, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
+            UiText.DrawCenteredTruncatedText(spriteBatch, font, lines.Second, in line, line.Width, MenuPalette.ErrorText, outline, 1f);
         }
     }
 

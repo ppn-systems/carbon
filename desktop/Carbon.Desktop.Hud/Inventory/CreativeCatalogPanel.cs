@@ -297,8 +297,8 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             spriteBatch, skin, font, in search, state.CreativeCatalog.SearchInput, GameText.Get("creative.search_placeholder"), magnifier: true, clearable: true);
 
         RectangleF footer = CreativeCatalogLayout.GetFooterHintRect(in layout);
-        string hint = NineSliceUiSkin.TruncateToWidth(captionFont, GameText.Get("creative.footer_hint"), footer.Width, UiMetrics.CaptionScale);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, hint, in footer, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        string hint = UiText.TruncateToWidth(captionFont, GameText.Get("creative.footer_hint"), footer.Width, UiMetrics.CaptionScale);
+        UiText.DrawCenteredText(spriteBatch, captionFont, hint, in footer, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
     }
 
     /// <summary>Draws the icon of the catalog stack under the pointer while it is carried.</summary>

@@ -172,13 +172,13 @@ internal sealed class TowerModalWidget
         if (!view.HasProgress)
         {
             string waiting = view.Error == TowerError.None ? GameText.Get("tower.loading") : ErrorText(view.Error);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, waiting, in panel, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
+            UiText.DrawCenteredText(spriteBatch, font, waiting, in panel, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
             return;
         }
 
         string best = _best.Get((view.HighestFloor, version), static k => GameText.Format("tower.best", new TextArg("floor", k.Floor)));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, best, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("tower.start"), new Vector2(x, panel.Y + 66f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, best, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("tower.start"), new Vector2(x, panel.Y + 66f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         for (int i = 0; i < TowerRules.MilestoneCount; i++)
         {
             RectangleF start = TowerWindowLayout.Start(in panel, i);
@@ -194,7 +194,7 @@ internal sealed class TowerModalWidget
             int floor = (i + 1) * TowerRules.MilestoneFloors;
             string title = _titles[i].Get((floor, version), static k => GameText.Format("tower.floor", new TextArg("floor", k.Floor)));
             RectangleF line = TowerWindowLayout.Reward(in row);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, font, title, new Vector2(row.X + UiMetrics.CardInset, MathF.Floor(row.Center.Y - (font.LineHeight * UiMetrics.BodyScale * 0.5f))),
                 line.X - row.X - UiMetrics.CardInset - UiMetrics.Space2, view.HighestFloor >= floor ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, UiMetrics.BodyScale);
             _rewards[i].DrawText(in f);
@@ -205,7 +205,7 @@ internal sealed class TowerModalWidget
             RectangleF claim = TowerWindowLayout.Claim(in row);
             if ((view.ClaimedMask & (1 << i)) != 0)
             {
-                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("tower.claimed"), in claim, claim.Width - 24f, UiPalette.SuccessText, outline, UiMetrics.CaptionScale);
+                UiText.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("tower.claimed"), in claim, claim.Width - 24f, UiPalette.SuccessText, outline, UiMetrics.CaptionScale);
                 continue;
             }
 
@@ -214,7 +214,7 @@ internal sealed class TowerModalWidget
         }
 
         string footer = view.Error == TowerError.None ? GameText.Get("tower.weekly") : ErrorText(view.Error);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, footer, in status, view.Error == TowerError.None ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+        UiText.DrawCenteredText(spriteBatch, font, footer, in status, view.Error == TowerError.None ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
     }
 
     private void DrawCard(in HudWindowFrame f, int rows)

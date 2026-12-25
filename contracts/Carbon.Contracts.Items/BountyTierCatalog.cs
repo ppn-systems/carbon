@@ -13,6 +13,7 @@ public static class BountyTierCatalog
     /// <summary>Maximum number of bounty contracts a character may accept per world day.</summary>
     public const byte MaxDailyTurns = 10;
 
+    // The kind of a hunting slot is nominal: a contract is a cavern hunt when the species it names lives there.
     private static readonly BountyTierSpec[] s_specs =
     [
         new(BountyTier.Wood, BountyObjectiveKind.KillOverworldMonster, MinCount: 5, MaxCount: 9, MinGold: 40, MaxGold: 90, MinDiamonds: 1, MaxDiamonds: 2, MinTickets: 1, MaxTickets: 1, DiamondChancePercent: 14, TicketChancePercent: 4),

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -36,6 +37,22 @@ internal static class BatchContents
         }
 
         return queued;
+    }
+
+    /// <summary>The bytes of every queued sprite's four vertices, in the order queued.</summary>
+    public static byte[] SpriteVertexBytes(SpriteBatch batch)
+    {
+        ReadOnlySpan<SpriteBatchItem> items = batch.PendingItems;
+        List<Vertex2D> vertices = new(items.Length * 4);
+        foreach (ref readonly SpriteBatchItem item in items)
+        {
+            vertices.Add(item.VertexTL);
+            vertices.Add(item.VertexTR);
+            vertices.Add(item.VertexBR);
+            vertices.Add(item.VertexBL);
+        }
+
+        return MemoryMarshal.AsBytes(CollectionsMarshal.AsSpan(vertices)).ToArray();
     }
 
     /// <summary>Where each queued sprite lies, from its top-left to its bottom-right corner.</summary>

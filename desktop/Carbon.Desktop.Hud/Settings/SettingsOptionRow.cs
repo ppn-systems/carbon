@@ -51,13 +51,13 @@ internal static class SettingsOptionRow
         if (!value.IsEmpty)
         {
             Span<char> scratch = stackalloc char[128];
-            ReadOnlySpan<char> shown = NineSliceUiSkin.TruncateToWidth(font, value, row.Width * 0.5f, scratch, out TextMeasureOutcome measure, UiMetrics.BodyScale);
+            ReadOnlySpan<char> shown = UiText.TruncateToWidth(font, value, row.Width * 0.5f, scratch, out TextMeasureOutcome measure, UiMetrics.BodyScale);
             float x = MathF.Round(right - measure.Width);
             spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), locked ? UiPalette.TextMuted : UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
             labelRight = x - UiMetrics.Space2;
         }
 
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
             label,

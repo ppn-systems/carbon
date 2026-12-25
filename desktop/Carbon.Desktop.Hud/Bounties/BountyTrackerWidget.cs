@@ -28,16 +28,15 @@ internal sealed class BountyTrackerWidget
     /// <summary>Height of one contract's card.</summary>
     internal const float CardHeight = 54f;
 
-    /// <summary>Height of the plate of the claim's deadline.</summary>
-    internal const float ExpiryHeight = 38f;
+    /// <summary>Height of the plate that says the contract waits.</summary>
+    internal const float WaitsHeight = 38f;
 
-    private const float ExpiryLineHeight = 15f;
+    private const float NoteLineHeight = 15f;
     private const float NameGap = 8f;
 
     private readonly CachedText _header = new();
     private readonly CachedText _readyLabel = new();
-    private readonly BountyExpiryText _expiry = new();
-    private readonly HudTwoLineText _expiryLines = new();
+    private readonly HudTwoLineText _waitsLines = new();
     private readonly BountyObjectiveKind[] _rowKinds = new BountyObjectiveKind[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowTargets = new ushort[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowCurrents = new ushort[BountyBoardLayout.MaxSlots];
@@ -105,11 +104,11 @@ internal sealed class BountyTrackerWidget
             row++;
         }
 
-        // The claim's deadline sits on its own plate under the last card.
-        if (fit.DeadlineShown)
+        // The word that the contract waits sits on its own plate under the last card.
+        if (fit.WaitsShown)
         {
-            RectangleF deadline = HudColumnLayout.GetCardRect(viewportWidth, topY + (row * (CardHeight + CardGap)), ExpiryHeight);
-            HudPlate.Draw(spriteBatch, skin, in deadline);
+            RectangleF waits = HudColumnLayout.GetCardRect(viewportWidth, topY + (row * (CardHeight + CardGap)), WaitsHeight);
+            HudPlate.Draw(spriteBatch, skin, in waits);
         }
     }
 
@@ -148,18 +147,18 @@ internal sealed class BountyTrackerWidget
 
             (string targetText, string countText) = this.GetOrFormatRow(row, world, in c, langVersion, itemCount, monsterCount);
             float countWidth = font.MeasureString(countText, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, targetText, new Vector2(x + Padding, ry + 23f), NameWidth(countWidth), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, targetText, new Vector2(x + Padding, ry + 23f), NameWidth(countWidth), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
             ColorRgba countCol = c.IsReadyToClaim ? HudCardColors.Good : HudCardColors.Brass;
             spriteBatch.DrawOutlinedString(font, countText, new Vector2(MathF.Floor(x + Width - Padding - countWidth), ry + 23f), countCol, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
             row++;
         }
 
-        if (fit.DeadlineShown && world.AuthoritativeTimeHour is float hour)
+        if (fit.WaitsShown)
         {
             float top = topY + (row * (CardHeight + CardGap));
-            _expiryLines.Fit(font, _expiry.For(hour), Width - (Padding * 2f), UiMetrics.CaptionScale);
-            spriteBatch.DrawOutlinedString(font, _expiryLines.First, new Vector2(x + Padding, top + 5f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _expiryLines.Second, new Vector2(x + Padding, top + 5f + ExpiryLineHeight), Width - (Padding * 2f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+            _waitsLines.Fit(font, GameText.Get("bounty.waits"), Width - (Padding * 2f), UiMetrics.CaptionScale);
+            spriteBatch.DrawOutlinedString(font, _waitsLines.First, new Vector2(x + Padding, top + 5f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, _waitsLines.Second, new Vector2(x + Padding, top + 5f + NoteLineHeight), Width - (Padding * 2f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 

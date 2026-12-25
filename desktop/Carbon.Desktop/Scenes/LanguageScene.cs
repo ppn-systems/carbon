@@ -295,11 +295,11 @@ internal sealed class LanguageScene : MenuScene
         {
             _ = _list.TryGetRect(i, out RectangleF row);
             ColorRgba color = this.IsActive(_filtered[i]) ? UiPalette.TextWarm : UiPalette.TextPrimary;
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, _filtered[i].NativeName, in row, color, black, 1f);
+            UiText.DrawCenteredText(spriteBatch, font, _filtered[i].NativeName, in row, color, black, 1f);
         }
 
         RectangleF noteRect = new(0f, this.BandBottom(this.CanvasHeight) + 4f, this.CanvasWidth, 22f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("menu.language.note"), in noteRect, UiPalette.TextMuted, black, 1f);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("menu.language.note"), in noteRect, UiPalette.TextMuted, black, 1f);
         _doneButton.DrawText(spriteBatch, font);
     }
 
