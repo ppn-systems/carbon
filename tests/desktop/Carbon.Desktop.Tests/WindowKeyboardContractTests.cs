@@ -257,6 +257,34 @@ public sealed class WindowKeyboardContractTests : IDisposable
         social.Vault.Received(1).TryDeposit(byte.MaxValue, 0, (ushort)StarterGameCatalog.IronSword, (ushort)quantity);
     }
 
+    [Fact]
+    public void ALockedVaultRoom_TakesNoItem()
+    {
+        GuildVaultInteraction interaction = new(_fake, _hud);
+        ISocialSession social = Substitute.For<ISocialSession>();
+        _fake.Social = social;
+        _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
+        _state.GuildVault = new GuildVaultContents(1, 18, 0L, 0L, 100L, 1, new ItemSlot[54], []);
+        GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
+        Vector2 from = layout.Bag.SlotRect(0).Center;
+
+        void DragTo(int room)
+        {
+            Vector2 to = layout.Rooms.SlotRect(room).Center;
+            interaction.HandleWindowInput(
+                default(DesktopInputFrame) with { MouseScreenPosition = from, LeftClickPressed = true, LeftMouseDown = true }, Width, Height);
+            interaction.HandleWindowInput(default(DesktopInputFrame) with { MouseScreenPosition = to, LeftMouseDown = true }, Width, Height);
+            interaction.HandleWindowInput(default(DesktopInputFrame) with { MouseScreenPosition = to }, Width, Height);
+        }
+
+        DragTo(30);
+        _ = social.Vault.DidNotReceiveWithAnyArgs().TryDeposit(default, default, default, default);
+
+        // The same drag onto an owned room deposits, so the refusal above is the lock's.
+        DragTo(5);
+        _ = social.Vault.Received(1).TryDeposit(5, 0, (ushort)StarterGameCatalog.IronSword);
+    }
+
     [Theory]
     [InlineData(false, 1)]
     [InlineData(true, 5)]
