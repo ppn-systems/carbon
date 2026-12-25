@@ -234,7 +234,7 @@ public sealed class PriceLineFitTests
         yield return (Format("guild_vault.donate_rest", "gold", vault), donation.Donate(2).Width - UiMetrics.Space2, Body);
         yield return (Format("guild_vault.donate_confirm", "gold", vault), donation.Confirm.Width - UiMetrics.Space2, Body);
 
-        float spin = LuckyWheelModalWidget.GetSingleSpinButtonRect(0f, 0f).Width - UiMetrics.Space2;
+        float spin = LuckyWheelLayout.For(1280, 720).SpinOne.Width - UiMetrics.Space2;
         yield return (Format("lucky_wheel.spin_one", "cost", 999), spin, Body);
         yield return (GameText.Format("lucky_wheel.spin_multi", new TextArg("count", 10), new TextArg("cost", 999)), spin, Body);
 

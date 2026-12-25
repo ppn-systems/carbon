@@ -162,6 +162,17 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(this.DrawWheel).Should().Be(0L);
     }
 
+    [Fact]
+    public void LuckyWheel_WithAPointerOnAPrize_AllocatesNothing()
+    {
+        LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
+        table.IsConfigured.Should().BeTrue();
+        _wheel.OnOpened(_world);
+        _wheelPointer = LuckyWheelLayout.For(Width, Height).Grand(0).Center;
+
+        this.Allocated(this.DrawWheel).Should().Be(0L);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(10)]
@@ -557,8 +568,15 @@ public sealed class WindowAllocationTests : IDisposable
         this.Private<InventorySession>("_inventory").OnSlotChanged(change);
     }
 
-    private void DrawWheel() =>
-        _wheel.Render(_sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), null, Matrix4x4.Identity, _world, Width, Height, null, 0f);
+    private Vector2? _wheelPointer;
+
+    private void DrawWheel()
+    {
+        HudWindowFrame frame = new(
+            _world, null, _sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, Matrix4x4.Identity,
+            Width, Height, _wheelPointer, 0f, 1f);
+        _wheel.Render(in frame, pointerDown: false);
+    }
 
     private void DrawForge()
     {

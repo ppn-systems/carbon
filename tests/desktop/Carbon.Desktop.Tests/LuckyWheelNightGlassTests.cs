@@ -17,10 +17,10 @@ public sealed class LuckyWheelNightGlassTests
     [Fact]
     public void CloseRect_IsTheSharedFrameCross()
     {
-        (float ox, float oy) = LuckyWheelModalWidget.Origin(1280, 720);
-        RectangleF panel = new(ox, oy, LuckyWheelModalWidget.PanelW, LuckyWheelModalWidget.PanelH);
+        LuckyWheelLayout layout = LuckyWheelLayout.For(1280, 720);
+        RectangleF panel = layout.Window;
 
-        LuckyWheelModalWidget.CloseRect(ox, oy).Should().Be(UiWindowFrame.CloseRect(in panel));
+        layout.Close.Should().Be(UiWindowFrame.CloseRect(in panel));
     }
 
     [Fact]

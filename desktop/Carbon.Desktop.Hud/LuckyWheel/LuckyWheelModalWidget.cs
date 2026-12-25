@@ -1,27 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -30,10 +22,8 @@ using Carbon.Items.LuckyWheel;
 namespace Carbon.Desktop.Hud.LuckyWheel;
 
 /// <summary>
-/// Centered 16-wedge Celestial Lucky Wheel modal (ADR-082): procedural <see cref="GeometryBatch"/> radial wheel with
-/// rarity-tinted segments, 32 marquee rim bulbs, rotating vector item/currency icons, spring-kicked 12-o'clock golden
-/// flapper pointer, <c>1x</c> &amp; <c>10x</c> spin controls, celebratory reward showcase overlay, and full hover
-/// tooltips directly on every wheel wedge and reward card (without exposing server drop-rate weights).
+/// The Celestial Lucky Wheel window (ADR-082): the wheel, the list of its prizes, the spin buttons and what was won. The
+/// card of a prize hangs beside it, and no drop-rate weight is shown.
 /// </summary>
 internal sealed class LuckyWheelModalWidget
 {
@@ -46,46 +36,18 @@ internal sealed class LuckyWheelModalWidget
         DismissShowcase = 4,
     }
 
-    public const float PanelW = 548f;
-    public const float PanelH = 604f;
-
-    private const float CardX = 16f;
-    private const float CardY = 48f;
-    private const float CardW = PanelW - 32f;
-    private const float CardH = PanelH - 64f;
-
-    private const float ResourceStripLocalY = 58f;
-    private const float ResourceStripH = 28f;
-
-    private const float WheelCenterLocalX = PanelW * 0.5f;
-    private const float WheelCenterLocalY = 290f;
-    private const float WheelOuterRadius = 168f;
-    private const float WheelBezelRadius = 182f;
-    private const float WheelHubRadius = 32f;
-    private const float WheelIconRadius = 122f;
-    private const float WheelQtyRadius = 84f;
-    private const int SubArcSegments = 3;
-    private const int MarqueeBulbCount = 32;
-
-    private static readonly ColorRgba s_goldAccent = new(250, 204, 21, 255);
-    private static readonly ColorRgba s_diamondAccent = new(115, 222, 255, 255);
-    private static readonly ColorRgba s_bezelDark = new(24, 18, 36, 250);
-    private static readonly ColorRgba s_bezelRim = new(214, 162, 54, 255);
-    private static readonly ColorRgba s_hubDark = new(32, 20, 48, 255);
-    private static readonly ColorRgba s_spokeGold = new(234, 179, 64, 235);
-
     private readonly ItemCardPopup _card = new(comparesHeld: false);
     private readonly List<UiTextLine> _currencyTooltipLines = new(2);
     private int _cachedCurrencyTipWedge = -1;
     private int _cachedCurrencyTipLocale = -1;
 
-    private readonly CachedLabel<(int Count, bool Creative, int Version)> _ticketsLabel = new();
     private readonly CachedLabel<(int Cost, int Version)> _spinOneLabel = new();
     private readonly CachedLabel<(int Count, int Cost, int Version)> _spinMultiLabel = new();
-    private readonly CachedText _statusText = new();
-    private readonly CachedText _showcaseTitleText = new();
-
     private readonly LuckyWheelSpin _spin = new();
+    private readonly LuckyWheelStatus _status = new();
+    private readonly LuckyWheelHeader _header = new();
+    private readonly LuckyWheelPrizeList _prizes = new();
+    private readonly LuckyWheelShowcase _showcase = new();
 
     private bool _lacksSingle;
     private bool _lacksMulti;
@@ -95,27 +57,6 @@ internal sealed class LuckyWheelModalWidget
 
     /// <summary>Gets whether the post-spin reward showcase card is open over the wheel.</summary>
     public bool IsShowcaseOpen => _spin.IsShowcaseOpen;
-
-    public static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Round((viewportWidth - PanelW) * 0.5f), MathF.Round((viewportHeight - PanelH) * 0.5f));
-
-    public static RectangleF CloseRect(float ox, float oy)
-    {
-        RectangleF panel = new(ox, oy, PanelW, PanelH);
-        return UiWindowFrame.CloseRect(in panel);
-    }
-
-    public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        return new RectangleF(ox, oy, PanelW, PanelH).Contains(mousePos);
-    }
-
-    public static bool TryHitTestCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        return CloseRect(ox, oy).Contains(mousePos);
-    }
 
     /// <summary>Resets transient showcase/error state when the player opens the Fortune Teller's wheel.</summary>
     public void OnOpened(IWorldReadModel world) => _spin.Reset(world);
@@ -143,11 +84,11 @@ internal sealed class LuckyWheelModalWidget
         requestedSpinCount = 0;
 
         LuckyWheelTable table = world.Items.Rules.LuckyWheel;
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
+        LuckyWheelLayout layout = LuckyWheelLayout.For(viewportWidth, viewportHeight);
 
         if (_spin.IsSpinning)
         {
-            if (GetCenterActionButtonRect(ox, oy).Contains(mousePos))
+            if (layout.Skip.Contains(mousePos))
             {
                 _spin.Finish(table);
                 return ActionKind.SkipAnimation;
@@ -156,7 +97,7 @@ internal sealed class LuckyWheelModalWidget
             return ActionKind.None;
         }
 
-        if (_spin.IsShowcaseOpen && GetShowcaseDismissRect(ox, oy).Contains(mousePos))
+        if (_spin.IsShowcaseOpen && layout.Dismiss.Contains(mousePos))
         {
             _spin.DismissShowcase();
             return ActionKind.DismissShowcase;
@@ -167,12 +108,12 @@ internal sealed class LuckyWheelModalWidget
             return ActionKind.None;
         }
 
-        if (GetSingleSpinButtonRect(ox, oy).Contains(mousePos))
+        if (layout.SpinOne.Contains(mousePos))
         {
             return this.RequestSpin(world, table, table.SingleSpinCost, 1, ActionKind.SpinSingle, out requestedSpinCount);
         }
 
-        if (GetMultiSpinButtonRect(ox, oy).Contains(mousePos))
+        if (layout.SpinMany.Contains(mousePos))
         {
             byte multi = (byte)Math.Clamp(table.MultiSpinCount, 2, 32);
             return this.RequestSpin(world, table, table.MultiSpinCost, multi, ActionKind.SpinMulti, out requestedSpinCount);
@@ -200,703 +141,201 @@ internal sealed class LuckyWheelModalWidget
         }
     }
 
-    public void Render(
-        SpriteBatch spriteBatch,
-        GeometryBatch geometryBatch,
-        NineSliceUiSkin uiSkin,
-        GameFontSet hudFonts,
-        IVectorArtLibrary? art,
-        in Matrix4x4 screenProj,
-        IWorldReadModel world,
-        int viewportWidth,
-        int viewportHeight,
-        Vector2? mouseScreenPos,
-        float animTime,
-        bool pointerDown = false,
-        GraphicsQuality quality = GraphicsQuality.High)
+    public void Render(in HudWindowFrame f, bool pointerDown)
     {
-        ArgumentNullException.ThrowIfNull(spriteBatch);
-        ArgumentNullException.ThrowIfNull(geometryBatch);
-        ArgumentNullException.ThrowIfNull(uiSkin);
-        ArgumentNullException.ThrowIfNull(hudFonts);
-        ArgumentNullException.ThrowIfNull(world);
+        LuckyWheelTable table = f.World.Items.Rules.LuckyWheel;
+        _spin.Advance(f.World, table, f.AnimTime);
 
-        LuckyWheelTable table = world.Items.Rules.LuckyWheel;
-        _spin.Advance(world, table, animTime);
+        LuckyWheelLayout layout = LuckyWheelLayout.For(f.ViewportWidth, f.ViewportHeight);
+        bool pending = f.World.IsLuckyWheelSpinPending;
+        _lacksSingle = CheckSpin(f.World, table, table.SingleSpinCost, 1) == LuckyWheelSpinCheck.MissingTickets;
+        _lacksMulti = CheckSpin(f.World, table, table.MultiSpinCost, table.MultiSpinCount) == LuckyWheelSpinCheck.MissingTickets;
 
-        (float ox, float oy) = Origin(viewportWidth, viewportHeight);
-        BitmapFont font = hudFonts.Ui;
-        int ownedTickets = CountTickets(world, table.TicketItemId);
-        bool creative = world.IsLocalPlayerCreative;
-        _lacksSingle = CheckSpin(world, table, table.SingleSpinCost, 1) == LuckyWheelSpinCheck.MissingTickets;
-        _lacksMulti = CheckSpin(world, table, table.MultiSpinCost, table.MultiSpinCount) == LuckyWheelSpinCheck.MissingTickets;
-
-        // Pass 1: Nine-slice window chrome, inner card, resource strip, status bar, and spin buttons.
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawSkinPass(spriteBatch, uiSkin, table, ox, oy, world.IsLuckyWheelSpinPending, mouseScreenPos, pointerDown);
-        spriteBatch.End();
-
-        // Pass 2: Procedural 16-wedge radial wheel, marquee lights, icons, flapper, and reward showcase cards.
-        geometryBatch.Begin(screenProj);
-        int hoveredWedgeIndex = this.DrawGeometryPass(geometryBatch, art, table, ox, oy, animTime, mouseScreenPos, pointerDown, uiSkin.SoftShadows);
-        geometryBatch.End();
-
-        // Pass 3: Outlined typography for header, resource strip, wheel quantities, buttons, and showcase.
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawTextPass(spriteBatch, uiSkin, font, world, table, ox, oy, ownedTickets, creative, world.IsLuckyWheelSpinPending, mouseScreenPos, pointerDown, viewportWidth, viewportHeight);
-        spriteBatch.End();
-
-        // Pass 4 & 5: Top-most hover tooltip when inspecting any wheel wedge or reward showcase card.
-        if ((uint)hoveredWedgeIndex < (uint)table.Wedges.Length && mouseScreenPos is Vector2 tipMouse)
+        int hovered = _prizes.Read(in f, in layout, table, out RectangleF anchor);
+        bool showcase = _spin.IsShowcaseOpen && _spin.Wedges.Length > 0 && table.IsConfigured;
+        int onWheel = !showcase && f.Mouse is { } at ? LuckyWheelDisc.WedgeAt(in layout, at, table.Wedges.Length, _spin.WheelAngle) : -1;
+        if (onWheel >= 0)
         {
-            LuckyWheelWedge hovered = table.Wedges[hoveredWedgeIndex];
-            RectangleF anchor = new(tipMouse.X - 12f, tipMouse.Y - 12f, 24f, 24f);
-            ItemRules rules = world.Items.Rules;
-            if (hovered.RewardKind == LuckyWheelRewardKind.Item && hovered.ItemId != 0U)
+            hovered = onWheel;
+            anchor = LuckyWheelDisc.IconRect(in layout, onWheel, table.Wedges.Length, _spin.WheelAngle);
+        }
+
+        if (showcase)
+        {
+            int won = _showcase.Read(in f, in layout, table, _spin, out RectangleF wonAt);
+            if (won >= 0)
             {
-                float maxDur = rules.Items.TryGet(hovered.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
-                ItemSlot previewSlot = new(hovered.ItemId, Math.Max(1, hovered.Amount), Durability: maxDur);
-                _card.Render(
-                    spriteBatch, geometryBatch, uiSkin, hudFonts, art, in screenProj, world, in previewSlot, in anchor,
-                    viewportWidth, viewportHeight, animTime, quality);
-            }
-            else
-            {
-                this.DrawCurrencyTip(spriteBatch, uiSkin, hudFonts, world, hovered, in screenProj, in anchor, viewportWidth, viewportHeight);
+                hovered = won;
+                anchor = wonAt;
             }
         }
-        else
+
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        this.DrawSkin(in f, in layout, table, hovered, pending, pointerDown);
+        f.SpriteBatch.End();
+
+        f.Geometry.Begin(f.ScreenProj);
+        this.DrawIcons(in f, in layout, table, onWheel);
+        f.Geometry.End();
+
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        bool statusCut = this.DrawText(in f, in layout, table, showcase, pending, pointerDown, out string status);
+        f.SpriteBatch.End();
+
+        if (showcase)
         {
-            _card.Hide();
+            _showcase.Draw(in f, in layout, pointerDown);
+        }
+
+        if (statusCut && f.Mouse is { } point && layout.Status.Contains(point))
+        {
+            f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+            RectangleF line = layout.Status;
+            TextTip.Draw(f.SpriteBatch, f.Skin, f.Font, status, in line, f.ViewportWidth, f.ViewportHeight);
+            f.SpriteBatch.End();
+        }
+
+        this.DrawCard(in f, table, hovered, in anchor);
+    }
+
+    /// <summary>Gets the line under the wheel.</summary>
+    internal (string Text, ColorRgba Color) ResolveStatusBanner(IWorldReadModel world, LuckyWheelTable table, bool pending) =>
+        _status.Resolve(world, table, _spin, pending);
+
+    private void DrawSkin(
+        in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, int hovered, bool pending, bool pointerDown)
+    {
+        RectangleF panel = layout.Window;
+        RectangleF close = layout.Close;
+        UiWindowFrame.Draw(f.SpriteBatch, f.Skin, in panel, UiButton.Resolve(in close, f.Mouse, pointerDown));
+        UiSurface.DrawCard(f.SpriteBatch, f.Skin, layout.WheelCard);
+        _header.DrawSkin(in f, in layout);
+        _prizes.DrawSkin(in f, in layout, hovered);
+        if (_spin.IsSpinning)
+        {
+            Button(in f, layout.Skip, UiButtonKind.Secondary, pointerDown, enabled: true);
+            return;
+        }
+
+        bool ready = table.IsConfigured && !pending;
+        Button(in f, layout.SpinOne, UiButtonKind.Primary, pointerDown, ready && !_lacksSingle);
+        Button(in f, layout.SpinMany, UiButtonKind.Primary, pointerDown, ready && !_lacksMulti);
+    }
+
+    private void DrawIcons(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, int onWheel)
+    {
+        RectangleF panel = layout.Window;
+        UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
+        _header.DrawIcons(in f, in layout, table);
+        LuckyWheelDisc.DrawGeometry(in f, in layout, table, _spin, onWheel);
+        _prizes.DrawIcons(in f, in layout, table);
+        if (_spin.IsSpinning || !table.IsConfigured)
+        {
+            return;
+        }
+
+        if (_lacksSingle)
+        {
+            UiGlyphs.DrawLacking(f.Geometry, LackingRect(layout.SpinOne));
+        }
+
+        if (_lacksMulti)
+        {
+            UiGlyphs.DrawLacking(f.Geometry, LackingRect(layout.SpinMany));
         }
     }
 
-    private void DrawCurrencyTip(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        GameFontSet fonts,
-        IWorldReadModel world,
-        LuckyWheelWedge wedge,
-        in Matrix4x4 screenProj,
-        in RectangleF anchor,
-        int viewportWidth,
-        int viewportHeight)
+    // Returns whether the status line is cut, so that the caller tells it whole.
+    private bool DrawText(
+        in HudWindowFrame f,
+        in LuckyWheelLayout layout,
+        LuckyWheelTable table,
+        bool showcase,
+        bool pending,
+        bool pointerDown,
+        out string status)
     {
-        int localeVer = GameText.Current.Version;
-        if (_cachedCurrencyTipWedge != wedge.Index || _cachedCurrencyTipLocale != localeVer)
+        RectangleF panel = layout.Window;
+        UiWindowFrame.DrawTitle(
+            f.SpriteBatch, f.Font, GameText.Get("lucky_wheel.title"), panel.X + UiMetrics.WindowInset + UiMetrics.Space1, panel.Y,
+            panel.Width - 80f);
+        _header.DrawText(in f, in layout, CountTickets(f.World, table.TicketItemId));
+        _prizes.DrawText(in f, in layout, table);
+        if (!showcase)
+        {
+            LuckyWheelDisc.DrawAmounts(in f, in layout, table, _spin);
+        }
+
+        (status, ColorRgba color) = this.ResolveStatusBanner(f.World, table, pending);
+        RectangleF statusBox = layout.Status;
+        bool cut = status.Length > 0 && TwoLineText.Draw(f.SpriteBatch, f.Font, status, in statusBox, color, centered: true);
+
+        if (_spin.IsSpinning)
+        {
+            Label(in f, layout.Skip, GameText.Get("lucky_wheel.skip_spin"), pointerDown, enabled: true);
+            return cut;
+        }
+
+        bool ready = table.IsConfigured && !pending;
+        int version = GameText.Current.Version;
+        string one = _spinOneLabel.Get(
+            (table.SingleSpinCost, version), static k => GameText.Format("lucky_wheel.spin_one", new TextArg("cost", k.Cost)));
+        Label(in f, layout.SpinOne, one, pointerDown, ready && !_lacksSingle);
+        string many = _spinMultiLabel.Get(
+            (table.MultiSpinCount, table.MultiSpinCost, version),
+            static k => GameText.Format("lucky_wheel.spin_multi", new TextArg("count", k.Count), new TextArg("cost", k.Cost)));
+        Label(in f, layout.SpinMany, many, pointerDown, ready && !_lacksMulti);
+        return cut;
+    }
+
+    // The card of an item, or the two lines of a currency, beside the prize under the pointer.
+    private void DrawCard(in HudWindowFrame f, LuckyWheelTable table, int hovered, in RectangleF anchor)
+    {
+        if ((uint)hovered >= (uint)table.Wedges.Length)
+        {
+            _card.Hide();
+            return;
+        }
+
+        LuckyWheelWedge wedge = table.Wedges[hovered];
+        if (wedge.RewardKind == LuckyWheelRewardKind.Item && wedge.ItemId != 0U)
+        {
+            float maxDurability = f.World.Items.Rules.Items.TryGet(wedge.ItemId, out ItemArchetype? item) ? item.MaxDurability : 0f;
+            ItemSlot preview = new(wedge.ItemId, Math.Max(1, wedge.Amount), Durability: maxDurability);
+            _card.Render(in f, in preview, in anchor);
+            return;
+        }
+
+        _card.Hide();
+        this.DrawCurrencyTip(in f, wedge, in anchor);
+    }
+
+    private void DrawCurrencyTip(in HudWindowFrame f, LuckyWheelWedge wedge, in RectangleF anchor)
+    {
+        int version = GameText.Current.Version;
+        if (_cachedCurrencyTipWedge != wedge.Index || _cachedCurrencyTipLocale != version)
         {
             _cachedCurrencyTipWedge = wedge.Index;
-            _cachedCurrencyTipLocale = localeVer;
+            _cachedCurrencyTipLocale = version;
             _currencyTooltipLines.Clear();
             string title = string.Concat(
-                ResolvePrizeName(world, wedge),
-                " x",
-                wedge.Amount.ToString("N0", CultureInfo.InvariantCulture));
+                LuckyWheelPrize.Name(f.World, wedge), " x", wedge.Amount.ToString("N0", CultureInfo.InvariantCulture));
             _currencyTooltipLines.Add(new UiTextLine(title, ItemRarityColors.GetTitle(wedge.Rarity)));
             _currencyTooltipLines.Add(new UiTextLine(ItemRarityColors.GetName(wedge.Rarity), UiPalette.TextMuted));
         }
 
-        RectangleF box = UiLineCard.Place(_currencyTooltipLines, fonts, in anchor, viewportWidth, viewportHeight);
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        UiLineCard.Draw(spriteBatch, skin, in box, ItemRarityColors.GetBorder(wedge.Rarity));
-        UiLineCard.DrawText(spriteBatch, fonts, _currencyTooltipLines, in box);
-        spriteBatch.End();
+        RectangleF box = UiLineCard.Place(_currencyTooltipLines, f.Fonts, in anchor, f.ViewportWidth, f.ViewportHeight);
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        UiLineCard.Draw(f.SpriteBatch, f.Skin, in box, ItemRarityColors.GetBorder(wedge.Rarity));
+        UiLineCard.DrawText(f.SpriteBatch, f.Fonts, _currencyTooltipLines, in box);
+        f.SpriteBatch.End();
     }
 
-    private void DrawSkinPass(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        LuckyWheelTable table,
-        float ox,
-        float oy,
-        bool pending,
-        Vector2? mouse,
-        bool pointerDown)
-    {
-        RectangleF panel = new(ox, oy, PanelW, PanelH);
-        RectangleF close = CloseRect(ox, oy);
-        UiWindowFrame.Draw(spriteBatch, skin, in panel, UiButton.Resolve(in close, mouse, pointerDown));
-        UiSurface.DrawCard(spriteBatch, skin, new RectangleF(ox + CardX, oy + CardY, CardW, CardH));
-
-        // Top resource strip inside the wheel card (tickets, gold, diamonds).
-        RectangleF resourceStrip = GetResourceStripRect(ox, oy);
-        UiSurface.DrawCard(spriteBatch, skin, in resourceStrip);
-
-        // Spin action buttons.
-        if (_spin.IsSpinning)
-        {
-            RectangleF skipRect = GetCenterActionButtonRect(ox, oy);
-            UiButton.Draw(spriteBatch, skin, in skipRect, UiButtonKind.Secondary, UiButton.Resolve(in skipRect, mouse, pointerDown));
-        }
-        else
-        {
-            RectangleF singleRect = GetSingleSpinButtonRect(ox, oy);
-            bool canSpinOne = table.IsConfigured && !pending && !_lacksSingle;
-            UiButton.Draw(spriteBatch, skin, in singleRect, UiButtonKind.Primary, UiButton.Resolve(in singleRect, mouse, pointerDown, canSpinOne));
-
-            RectangleF multiRect = GetMultiSpinButtonRect(ox, oy);
-            bool canSpinMulti = table.IsConfigured && !pending && !_lacksMulti;
-            UiButton.Draw(spriteBatch, skin, in multiRect, UiButtonKind.Primary, UiButton.Resolve(in multiRect, mouse, pointerDown, canSpinMulti));
-        }
-    }
-
-    private int DrawGeometryPass(
-        GeometryBatch batch,
-        IVectorArtLibrary? art,
-        LuckyWheelTable table,
-        float ox,
-        float oy,
-        float animTime,
-        Vector2? mouse,
-        bool pointerDown,
-        bool softShadows)
-    {
-        int hoveredWedgeIndex = -1;
-
-        // Top resource strip icons.
-        this.DrawResourceStripIcons(batch, art, table, ox, oy);
-
-        Vector2 wheelCenter = new(ox + WheelCenterLocalX, oy + WheelCenterLocalY);
-        int wedgeCount = table.Wedges.Length;
-
-        // Outer golden rim & dark bezel.
-        batch.FillCircle(wheelCenter, WheelBezelRadius + 3f, s_bezelRim, 48);
-        batch.FillCircle(wheelCenter, WheelBezelRadius, s_bezelDark, 48);
-
-        if (wedgeCount > 0)
-        {
-            float wedgeSpan = MathF.Tau / wedgeCount;
-            int wheelHover = !_spin.IsShowcaseOpen && mouse is Vector2 mPos
-                ? HitTestWheelWedge(mPos, wheelCenter, wedgeCount, _spin.WheelAngle)
-                : -1;
-            hoveredWedgeIndex = wheelHover;
-
-            Span<Vector2> tri = stackalloc Vector2[3];
-            for (int i = 0; i < wedgeCount; i++)
-            {
-                LuckyWheelWedge wedge = table.Wedges[i];
-                float centerAngle = _spin.WheelAngle + (i * wedgeSpan) - (MathF.PI * 0.5f);
-                float startAngle = centerAngle - (wedgeSpan * 0.5f);
-                bool isWinner = !_spin.IsSpinning && _spin.HighlightWedgeIndex == i && _spin.Wedges.Length > 0;
-                bool isHover = wheelHover == i;
-
-                ColorRgba baseFill = GetWedgeFill(wedge.Rarity, (i & 1) != 0, isWinner, isHover);
-                float subStep = wedgeSpan / SubArcSegments;
-                for (int s = 0; s < SubArcSegments; s++)
-                {
-                    float a0 = startAngle + (s * subStep);
-                    float a1 = a0 + subStep;
-                    tri[0] = wheelCenter;
-                    tri[1] = wheelCenter + new Vector2(MathF.Cos(a0) * WheelOuterRadius, MathF.Sin(a0) * WheelOuterRadius);
-                    tri[2] = wheelCenter + new Vector2(MathF.Cos(a1) * WheelOuterRadius, MathF.Sin(a1) * WheelOuterRadius);
-                    batch.FillConvexPolygon(tri, baseFill);
-                }
-
-                // Outer rarity accent arc strip along the outer 8px of each wedge.
-                ColorRgba rarityAccent = ItemRarityColors.GetBorder(wedge.Rarity);
-                ColorRgba bandColor = new(rarityAccent.R, rarityAccent.G, rarityAccent.B, isWinner ? (byte)245 : (byte)175);
-                for (int s = 0; s < SubArcSegments; s++)
-                {
-                    float a0 = startAngle + (s * subStep);
-                    float a1 = a0 + subStep;
-                    Vector2 p0In = wheelCenter + new Vector2(MathF.Cos(a0) * (WheelOuterRadius - 8f), MathF.Sin(a0) * (WheelOuterRadius - 8f));
-                    Vector2 p1In = wheelCenter + new Vector2(MathF.Cos(a1) * (WheelOuterRadius - 8f), MathF.Sin(a1) * (WheelOuterRadius - 8f));
-                    Vector2 p1Out = wheelCenter + new Vector2(MathF.Cos(a1) * WheelOuterRadius, MathF.Sin(a1) * WheelOuterRadius);
-                    Vector2 p0Out = wheelCenter + new Vector2(MathF.Cos(a0) * WheelOuterRadius, MathF.Sin(a0) * WheelOuterRadius);
-                    Span<Vector2> quad = [p0In, p0Out, p1Out, p1In];
-                    batch.FillConvexPolygon(quad, bandColor);
-                }
-            }
-
-            // Spokes, brass rim pegs, and rotating prize icons on each wedge.
-            for (int i = 0; i < wedgeCount; i++)
-            {
-                LuckyWheelWedge wedge = table.Wedges[i];
-                float centerAngle = _spin.WheelAngle + (i * wedgeSpan) - (MathF.PI * 0.5f);
-                float boundaryAngle = centerAngle - (wedgeSpan * 0.5f);
-                Vector2 dir = new(MathF.Cos(boundaryAngle), MathF.Sin(boundaryAngle));
-                batch.DrawLine(
-                    wheelCenter + (dir * WheelHubRadius),
-                    wheelCenter + (dir * WheelOuterRadius),
-                    s_spokeGold,
-                    1.6f);
-
-                Vector2 pegPos = wheelCenter + (dir * (WheelOuterRadius - 4f));
-                batch.FillCircle(pegPos, 3f, s_goldAccent, 10);
-
-                Vector2 iconPos = wheelCenter + new Vector2(MathF.Cos(centerAngle) * WheelIconRadius, MathF.Sin(centerAngle) * WheelIconRadius);
-                ColorRgba badgeBorder = ItemRarityColors.GetBorder(wedge.Rarity);
-                batch.FillCircle(iconPos, 15.5f, new ColorRgba(12, 14, 24, 210), 16);
-                batch.FillCircle(iconPos, 13.5f, new ColorRgba(badgeBorder.R, badgeBorder.G, badgeBorder.B, 52), 16);
-                DrawPrizeIcon(batch, art, wedge, iconPos, 20f);
-            }
-        }
-
-        // 32 marquee carnival bulbs around the bezel.
-        float bulbSpeed = _spin.IsSpinning ? 14f : 3.2f;
-        int activeChase = (int)(animTime * bulbSpeed) % MarqueeBulbCount;
-        for (int b = 0; b < MarqueeBulbCount; b++)
-        {
-            float angle = (b * MathF.Tau / MarqueeBulbCount) - (MathF.PI * 0.5f);
-            Vector2 bulbPos = wheelCenter + new Vector2(MathF.Cos(angle) * 175f, MathF.Sin(angle) * 175f);
-            bool lit = ((b + activeChase) & 1) == 0;
-            ColorRgba bulbColor = lit
-                ? new ColorRgba(254, 240, 138, 255)
-                : new ColorRgba(180, 83, 9, 190);
-            batch.FillCircle(bulbPos, lit ? 3.4f : 2.5f, bulbColor, 10);
-        }
-
-        // Ornate center hub.
-        batch.FillCircle(wheelCenter, WheelHubRadius + 3f, s_bezelRim, 28);
-        batch.FillCircle(wheelCenter, WheelHubRadius, s_hubDark, 28);
-        batch.FillCircle(wheelCenter, WheelHubRadius - 7f, new ColorRgba(58, 28, 88, 255), 24);
-        BountyTierPalette.DrawDiamondPip(batch, wheelCenter, 10f, s_goldAccent);
-        BountyTierPalette.DrawDiamondPip(batch, wheelCenter, 5f, s_diamondAccent);
-
-        // 12-o'clock spring-kicked golden pointer flapper.
-        Vector2 pivot = new(wheelCenter.X, wheelCenter.Y - WheelBezelRadius - 6f);
-        float kickAngle = _spin.FlapperKick * 0.42f;
-        Vector2 tipOffset = new(MathF.Sin(kickAngle) * 24f, MathF.Cos(kickAngle) * 24f);
-        Vector2 leftShoulder = pivot + new Vector2(-10f, -6f);
-        Vector2 rightShoulder = pivot + new Vector2(10f, -6f);
-        Vector2 pointerTip = pivot + tipOffset;
-        Span<Vector2> pointerPoly = [leftShoulder, rightShoulder, pointerTip];
-        batch.FillConvexPolygon(pointerPoly, s_goldAccent);
-        batch.FillCircle(pivot, 6f, s_bezelRim, 14);
-        batch.FillCircle(pivot, 3f, new ColorRgba(255, 251, 235, 255), 10);
-
-        RectangleF panel = new(ox, oy, PanelW, PanelH);
-        UiWindowFrame.DrawCloseGlyph(batch, in panel);
-        if (!_spin.IsSpinning && table.IsConfigured)
-        {
-            if (_lacksSingle)
-            {
-                UiGlyphs.DrawLacking(batch, LackingRect(GetSingleSpinButtonRect(ox, oy)));
-            }
-
-            if (_lacksMulti)
-            {
-                UiGlyphs.DrawLacking(batch, LackingRect(GetMultiSpinButtonRect(ox, oy)));
-            }
-        }
-
-        // Celebratory post-spin reward showcase overlay over the wheel pane.
-        if (_spin.IsShowcaseOpen && _spin.Wedges.Length > 0 && table.IsConfigured)
-        {
-            int showcaseHover = this.DrawShowcaseGeometry(batch, art, table, ox, oy, mouse, pointerDown, softShadows);
-            if (showcaseHover >= 0)
-            {
-                hoveredWedgeIndex = showcaseHover;
-            }
-        }
-
-        return hoveredWedgeIndex;
-    }
-
-    private int DrawShowcaseGeometry(
-        GeometryBatch batch,
-        IVectorArtLibrary? art,
-        LuckyWheelTable table,
-        float ox,
-        float oy,
-        Vector2? mouse,
-        bool pointerDown,
-        bool softShadows)
-    {
-        int hoveredWedgeIndex = -1;
-
-        RectangleF card = GetShowcaseCardRect(ox, oy);
-        UiWindowFrame.DrawDialog(batch, in card, softShadows);
-
-        if (_spin.Wedges.Length == 1)
-        {
-            int idx = _spin.Wedges[0];
-            if ((uint)idx < (uint)table.Wedges.Length)
-            {
-                LuckyWheelWedge wedge = table.Wedges[idx];
-                ColorRgba rarityColor = ItemRarityColors.GetBorder(wedge.Rarity);
-                RectangleF slotBox = new(card.X + ((card.Width - 84f) * 0.5f), card.Y + 54f, 84f, 84f);
-                batch.FillRectangle(slotBox, UiPalette.GlassCell);
-                batch.FillRectangle(new RectangleF(slotBox.X, slotBox.Bottom - 3f, slotBox.Width, 3f), rarityColor);
-                DrawPrizeIcon(batch, art, wedge, new Vector2(slotBox.X + 42f, slotBox.Y + 42f), 46f);
-
-                if (mouse is Vector2 m && slotBox.Contains(m))
-                {
-                    hoveredWedgeIndex = idx;
-                }
-            }
-        }
-        else
-        {
-            for (int i = 0; i < _spin.Wedges.Length && i < 10; i++)
-            {
-                int idx = _spin.Wedges[i];
-                if ((uint)idx >= (uint)table.Wedges.Length)
-                {
-                    continue;
-                }
-
-                LuckyWheelWedge wedge = table.Wedges[idx];
-                RectangleF cell = GetShowcaseGridCellRect(card, i);
-                ColorRgba rarityColor = ItemRarityColors.GetBorder(wedge.Rarity);
-                bool hover = Hover(mouse, cell);
-                batch.FillRectangle(cell, hover ? UiPalette.GlassCellHover : UiPalette.GlassCell);
-                batch.FillRectangle(new RectangleF(cell.X, cell.Bottom - 3f, cell.Width, 3f), rarityColor);
-                DrawPrizeIcon(batch, art, wedge, new Vector2(cell.X + (cell.Width * 0.5f), cell.Y + 30f), 28f);
-
-                if (hover)
-                {
-                    hoveredWedgeIndex = idx;
-                }
-            }
-        }
-
-        RectangleF dismiss = GetShowcaseDismissRect(ox, oy);
-        UiButton.Draw(batch, in dismiss, UiButtonKind.Primary, UiButton.Resolve(in dismiss, mouse, pointerDown));
-        return hoveredWedgeIndex;
-    }
-
-    private void DrawResourceStripIcons(GeometryBatch batch, IVectorArtLibrary? art, LuckyWheelTable table, float ox, float oy)
-    {
-        RectangleF strip = GetResourceStripRect(ox, oy);
-        float centerY = strip.Y + (strip.Height * 0.5f);
-
-        Vector2 ticketIconPos = new(strip.X + 18f, centerY);
-        if (table.TicketItemId != 0U && art is not null && art.TryGetItem(table.TicketItemId, out CompiledItemVectorArt? ticketArt))
-        {
-            VectorRigRenderer.DrawItemIcon(batch, ticketArt, ticketIconPos, 18f);
-        }
-        else
-        {
-            BountyTierPalette.DrawTicketIcon(batch, ticketIconPos, dimmed: false);
-        }
-
-        BountyTierPalette.DrawGoldCoin(batch, new Vector2(strip.X + 206f, centerY), 6.5f, dimmed: false);
-        BountyTierPalette.DrawDiamondPip(batch, new Vector2(strip.X + 366f, centerY), 6.5f, s_diamondAccent);
-    }
-
-    private void DrawTextPass(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        BitmapFont font,
-        IWorldReadModel world,
-        LuckyWheelTable table,
-        float ox,
-        float oy,
-        int ownedTickets,
-        bool creative,
-        bool pending,
-        Vector2? mouse,
-        bool pointerDown,
-        int viewportWidth,
-        int viewportHeight)
-    {
-        ColorRgba outline = UiPalette.TextOutline;
-        int localeVer = GameText.Current.Version;
-
-        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("lucky_wheel.title"), ox + 18f, oy, PanelW - 18f - 48f);
-
-        // Top resource strip inside the card: Tickets, Gold, Diamonds.
-        RectangleF strip = GetResourceStripRect(ox, oy);
-        float stripTextY = strip.Y + 6f;
-        string ticketsStr = _ticketsLabel.Get(
-            (ownedTickets, creative, localeVer),
-            static k => k.Creative
-                ? GameText.Get("lucky_wheel.tickets_creative")
-                : GameText.Format("lucky_wheel.tickets_owned", new TextArg("count", k.Count)));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, ticketsStr, new Vector2(strip.X + 32f, stripTextY), 160f, UiPalette.GoldText, outline, UiMetrics.BodyScale);
-
-        Span<char> numBuf = stackalloc char[32];
-        if (world.LocalPlayerGold.TryFormat(numBuf, out int goldChars, "N0", CultureInfo.InvariantCulture))
-        {
-            spriteBatch.DrawOutlinedString(font, numBuf[..goldChars], new Vector2(strip.X + 218f, stripTextY), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
-        }
-
-        if (world.LocalPlayerDiamonds.TryFormat(numBuf, out int diaChars, "N0", CultureInfo.InvariantCulture))
-        {
-            spriteBatch.DrawOutlinedString(font, numBuf[..diaChars], new Vector2(strip.X + 378f, stripTextY), UiPalette.DiamondText, outline, 1, UiMetrics.BodyScale);
-        }
-
-        // Compact quantity labels rotating inside each wheel wedge (hidden under showcase overlay).
-        if (!_spin.IsShowcaseOpen && table.Wedges.Length > 0)
-        {
-            Vector2 wheelCenter = new(ox + WheelCenterLocalX, oy + WheelCenterLocalY);
-            float wedgeSpan = MathF.Tau / table.Wedges.Length;
-            for (int i = 0; i < table.Wedges.Length; i++)
-            {
-                LuckyWheelWedge wedge = table.Wedges[i];
-                float centerAngle = _spin.WheelAngle + (i * wedgeSpan) - (MathF.PI * 0.5f);
-                Vector2 qtyPos = wheelCenter + new Vector2(MathF.Cos(centerAngle) * WheelQtyRadius, MathF.Sin(centerAngle) * WheelQtyRadius);
-                int len = FormatCompactAmount(wedge.Amount, wedge.RewardKind, numBuf);
-                ReadOnlySpan<char> qtySpan = numBuf[..len];
-                float w = font.MeasureString(qtySpan, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
-                spriteBatch.DrawOutlinedString(
-                    font,
-                    qtySpan,
-                    new Vector2(qtyPos.X - (w * 0.5f), qtyPos.Y - 7f),
-                    UiPalette.TextPrimary,
-                    outline,
-                    1,
-                    UiMetrics.CaptionScale);
-            }
-        }
-
-        // The status line wraps once; a longer one is cut and shown whole in a tooltip.
-        RectangleF statusBox = GetStatusBannerRect(ox, oy);
-        (string statusLine, ColorRgba statusColor) = this.ResolveStatusBanner(world, table, pending);
-        bool statusCut = statusLine.Length > 0 && TwoLineText.Draw(spriteBatch, font, statusLine, in statusBox, statusColor, centered: true);
-
-        // Action button labels.
-        if (_spin.IsSpinning)
-        {
-            RectangleF skipRect = GetCenterActionButtonRect(ox, oy);
-            UiButton.DrawLabel(spriteBatch, font, GameText.Get("lucky_wheel.skip_spin"), in skipRect, UiButton.Resolve(in skipRect, mouse, pointerDown));
-        }
-        else
-        {
-            RectangleF singleRect = GetSingleSpinButtonRect(ox, oy);
-            bool canOne = table.IsConfigured && !pending && !_lacksSingle;
-            string spinOne = _spinOneLabel.Get(
-                (table.SingleSpinCost, localeVer),
-                static k => GameText.Format("lucky_wheel.spin_one", new TextArg("cost", k.Cost)));
-            UiButton.DrawLabel(spriteBatch, font, spinOne, in singleRect, UiButton.Resolve(in singleRect, mouse, pointerDown, canOne));
-
-            RectangleF multiRect = GetMultiSpinButtonRect(ox, oy);
-            bool canMulti = table.IsConfigured && !pending && !_lacksMulti;
-            string spinMulti = _spinMultiLabel.Get(
-                (table.MultiSpinCount, table.MultiSpinCost, localeVer),
-                static k => GameText.Format("lucky_wheel.spin_multi", new TextArg("count", k.Count), new TextArg("cost", k.Cost)));
-            UiButton.DrawLabel(spriteBatch, font, spinMulti, in multiRect, UiButton.Resolve(in multiRect, mouse, pointerDown, canMulti));
-        }
-
-        // Showcase overlay typography.
-        if (_spin.IsShowcaseOpen && _spin.Wedges.Length > 0 && table.IsConfigured)
-        {
-            this.DrawShowcaseText(spriteBatch, font, world, table, ox, oy, mouse, pointerDown);
-        }
-
-        if (statusCut && mouse is { } point && statusBox.Contains(point))
-        {
-            TextTip.Draw(spriteBatch, skin, font, statusLine, in statusBox, viewportWidth, viewportHeight);
-        }
-    }
-
-    private void DrawShowcaseText(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        IWorldReadModel world,
-        LuckyWheelTable table,
-        float ox,
-        float oy,
-        Vector2? mouse,
-        bool pointerDown)
-    {
-        ColorRgba outline = UiPalette.TextOutline;
-        RectangleF card = GetShowcaseCardRect(ox, oy);
-        string header = _spin.Wedges.Length == 1
-            ? GameText.Get("lucky_wheel.reward_title_one")
-            : _showcaseTitleText.Format("lucky_wheel.reward_title_multi", new TextArg("count", _spin.Wedges.Length));
-        RectangleF headerBand = new(card.X, card.Y + 10f, card.Width, 26f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, header, in headerBand, s_goldAccent, outline, UiMetrics.TitleScale);
-
-        Span<char> numBuf = stackalloc char[24];
-        if (_spin.Wedges.Length == 1)
-        {
-            int idx = _spin.Wedges[0];
-            if ((uint)idx < (uint)table.Wedges.Length)
-            {
-                LuckyWheelWedge wedge = table.Wedges[idx];
-                string prizeName = ResolvePrizeName(world, wedge);
-                RectangleF nameBand = new(card.X + 12f, card.Y + 152f, card.Width - 24f, 24f);
-                NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, prizeName, in nameBand, nameBand.Width, ItemRarityColors.GetTitle(wedge.Rarity), outline, UiMetrics.TitleScale);
-
-                numBuf[0] = 'x';
-                if (wedge.Amount.TryFormat(numBuf[1..], out int amtChars, "N0", CultureInfo.InvariantCulture))
-                {
-                    ReadOnlySpan<char> amtSpan = numBuf[..(1 + amtChars)];
-                    float amtW = font.MeasureString(amtSpan, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-                    spriteBatch.DrawOutlinedString(font, amtSpan, new Vector2(card.X + ((card.Width - amtW) * 0.5f), card.Y + 180f), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
-                }
-
-                RectangleF rarityBand = new(card.X + 12f, card.Y + 206f, card.Width - 24f, 22f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, ItemRarityColors.GetName(wedge.Rarity), in rarityBand, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
-            }
-        }
-        else
-        {
-            for (int i = 0; i < _spin.Wedges.Length && i < 10; i++)
-            {
-                int idx = _spin.Wedges[i];
-                if ((uint)idx >= (uint)table.Wedges.Length)
-                {
-                    continue;
-                }
-
-                LuckyWheelWedge wedge = table.Wedges[idx];
-                RectangleF cell = GetShowcaseGridCellRect(card, i);
-                numBuf[0] = 'x';
-                if (wedge.Amount.TryFormat(numBuf[1..], out int amtChars, "N0", CultureInfo.InvariantCulture))
-                {
-                    ReadOnlySpan<char> amtSpan = numBuf[..(1 + amtChars)];
-                    float w = font.MeasureString(amtSpan, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
-                    spriteBatch.DrawOutlinedString(font, amtSpan, new Vector2(cell.X + ((cell.Width - w) * 0.5f), cell.Bottom - 22f), UiPalette.TextWarm, outline, 1, UiMetrics.CaptionScale);
-                }
-            }
-        }
-
-        RectangleF dismiss = GetShowcaseDismissRect(ox, oy);
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get("lucky_wheel.continue"), in dismiss, UiButton.Resolve(in dismiss, mouse, pointerDown));
-    }
-
-    /// <summary>Gets the status line under the wheel; empty while there is nothing to report.</summary>
-    internal (string Text, ColorRgba Color) ResolveStatusBanner(IWorldReadModel world, LuckyWheelTable table, bool pending)
-    {
-        if (_spin.FlashingError != LuckyWheelError.None)
-        {
-            string err = _spin.FlashingError switch
-            {
-                _ when _spin.TooFast => GameText.Get("net.rate_limited"),
-                LuckyWheelError.InsufficientTickets => _statusText.Format("lucky_wheel.err_insufficient_tickets", new TextArg("cost", Math.Max(1, _spin.ErrorContextValue))),
-                LuckyWheelError.InventoryFull => _statusText.Format("lucky_wheel.err_inventory_full", new TextArg("slots", Math.Max(1, _spin.ErrorContextValue))),
-                LuckyWheelError.BagFrozen => GameText.Get("lucky_wheel.err_bag_frozen"),
-                LuckyWheelError.OutOfRange => GameText.Get("lucky_wheel.err_out_of_range"),
-                LuckyWheelError.WalletCapReached => GameText.Get("lucky_wheel.err_wallet_cap"),
-                LuckyWheelError.None or LuckyWheelError.InvalidRequest or LuckyWheelError.NotConfigured or _ => GameText.Get("lucky_wheel.err_generic"),
-            };
-            return (err, new ColorRgba(252, 165, 165, 255));
-        }
-
-        if (_spin.IsSpinning)
-        {
-            return (GameText.Get("lucky_wheel.status_spinning"), s_goldAccent);
-        }
-
-        if (pending)
-        {
-            return (GameText.Get("lucky_wheel.status_pending"), s_diamondAccent);
-        }
-
-        if (_spin.Wedges.Length == 1 && table.IsConfigured && _spin.Wedges[0] < table.Wedges.Length)
-        {
-            LuckyWheelWedge won = table.Wedges[_spin.Wedges[0]];
-            string line = _statusText.Format(
-                "lucky_wheel.status_won_one",
-                new TextArg("prize", ResolvePrizeName(world, won)),
-                new TextArg("amount", won.Amount));
-            return (line, ItemRarityColors.GetTitle(won.Rarity));
-        }
-
-        if (_spin.Wedges.Length > 1)
-        {
-            return (_statusText.Format("lucky_wheel.status_won_multi", new TextArg("count", _spin.Wedges.Length)), s_goldAccent);
-        }
-
-        return (string.Empty, UiPalette.TextMuted);
-    }
-
-    private static string ResolvePrizeName(IWorldReadModel world, LuckyWheelWedge wedge) => wedge.RewardKind switch
-    {
-        LuckyWheelRewardKind.Gold => GameText.Get("lucky_wheel.reward_gold"),
-        LuckyWheelRewardKind.Diamond => GameText.Get("lucky_wheel.reward_diamonds"),
-        LuckyWheelRewardKind.Item or _ => world.Items.GetDisplayName(wedge.ItemId),
-    };
-
-    private static void DrawPrizeIcon(GeometryBatch batch, IVectorArtLibrary? art, LuckyWheelWedge wedge, Vector2 center, float size)
-    {
-        switch (wedge.RewardKind)
-        {
-            case LuckyWheelRewardKind.Gold:
-                if (art is not null && art.TryGetUiIcon("coin", out CompiledItemVectorArt? coinArt))
-                {
-                    VectorRigRenderer.DrawItemIcon(batch, coinArt, center, size * 0.85f);
-                }
-                else
-                {
-                    BountyTierPalette.DrawGoldCoin(batch, center, size * 0.4f, dimmed: false);
-                }
-
-                break;
-
-            case LuckyWheelRewardKind.Diamond:
-                BountyTierPalette.DrawDiamondPip(batch, center, size * 0.42f, s_diamondAccent);
-                BountyTierPalette.DrawDiamondPip(batch, center, size * 0.2f, new ColorRgba(240, 249, 255, 255));
-                break;
-
-            case LuckyWheelRewardKind.Item:
-            default:
-                if (art is not null && art.TryGetItem(wedge.ItemId, out CompiledItemVectorArt? itemArt))
-                {
-                    VectorRigRenderer.DrawItemIcon(batch, itemArt, center, size);
-                }
-                else
-                {
-                    BountyTierPalette.DrawDiamondPip(batch, center, size * 0.35f, ItemRarityColors.GetBorder(wedge.Rarity));
-                }
-
-                break;
-        }
-    }
-
-    private static ColorRgba GetWedgeFill(ItemRarity rarity, bool alternate, bool winner, bool hover)
-    {
-        ColorRgba c = rarity switch
-        {
-            ItemRarity.Legendary => alternate ? new ColorRgba(118, 44, 24, 246) : new ColorRgba(138, 56, 22, 246),
-            ItemRarity.Epic => alternate ? new ColorRgba(64, 28, 102, 244) : new ColorRgba(78, 36, 120, 244),
-            ItemRarity.Rare => alternate ? new ColorRgba(22, 54, 98, 244) : new ColorRgba(28, 66, 118, 244),
-            ItemRarity.Uncommon or ItemRarity.Common or _ => alternate ? new ColorRgba(22, 62, 48, 244) : new ColorRgba(28, 76, 58, 244),
-        };
-
-        if (winner)
-        {
-            return new ColorRgba(
-                (byte)Math.Min(255, c.R + 58),
-                (byte)Math.Min(255, c.G + 52),
-                (byte)Math.Min(255, c.B + 36),
-                255);
-        }
-
-        if (hover)
-        {
-            return new ColorRgba(
-                (byte)Math.Min(255, c.R + 28),
-                (byte)Math.Min(255, c.G + 28),
-                (byte)Math.Min(255, c.B + 28),
-                250);
-        }
-
-        return c;
-    }
-
-    private static int FormatCompactAmount(int amount, LuckyWheelRewardKind kind, Span<char> dest)
-    {
-        if (kind == LuckyWheelRewardKind.Gold && amount >= 1000 && (amount % 1000) == 0)
-        {
-            if ((amount / 1000).TryFormat(dest, out int kChars, default, CultureInfo.InvariantCulture))
-            {
-                dest[kChars] = 'K';
-                return kChars + 1;
-            }
-        }
-
-        dest[0] = 'x';
-        return amount.TryFormat(dest[1..], out int chars, default, CultureInfo.InvariantCulture) ? 1 + chars : 1;
-    }
-
-    private static int HitTestWheelWedge(Vector2 mouse, Vector2 center, int wedgeCount, float wheelAngle)
-    {
-        Vector2 d = mouse - center;
-        float distSq = d.LengthSquared();
-        if (distSq < (WheelHubRadius * WheelHubRadius) || distSq > (WheelOuterRadius * WheelOuterRadius))
-        {
-            return -1;
-        }
-
-        float wedgeSpan = MathF.Tau / wedgeCount;
-        float pointerRel = LuckyWheelSpin.NormalizeAngle(MathF.Atan2(d.Y, d.X) + (MathF.PI * 0.5f) - wheelAngle + (wedgeSpan * 0.5f));
-        int idx = (int)MathF.Floor(pointerRel / wedgeSpan) % wedgeCount;
-        return idx >= 0 && idx < wedgeCount ? idx : -1;
-    }
+    private static void Button(in HudWindowFrame f, RectangleF rect, UiButtonKind kind, bool pointerDown, bool enabled) =>
+        UiButton.Draw(f.SpriteBatch, f.Skin, in rect, kind, UiButton.Resolve(in rect, f.Mouse, pointerDown, enabled));
+
+    private static void Label(in HudWindowFrame f, RectangleF rect, string label, bool pointerDown, bool enabled) =>
+        UiButton.DrawLabel(f.SpriteBatch, f.Font, label, in rect, UiButton.Resolve(in rect, f.Mouse, pointerDown, enabled));
 
     private static LuckyWheelSpinCheck CheckSpin(IWorldReadModel world, LuckyWheelTable table, int cost, int spins)
     {
@@ -914,46 +353,6 @@ internal sealed class LuckyWheelModalWidget
         return InventoryDraft.Begin(slots[..PlayerInventoryLayout.BagLimit], stackalloc ItemSlot[PlayerInventoryLayout.BagLimit]).Count(ticketItemId);
     }
 
-    public static RectangleF GetResourceStripRect(float ox, float oy) =>
-        new(ox + CardX + 14f, oy + ResourceStripLocalY, CardW - 28f, ResourceStripH);
-
-    public static RectangleF GetStatusBannerRect(float ox, float oy) =>
-        new(ox + CardX + 14f, oy + 486f, CardW - 28f, 32f);
-
-    public static RectangleF GetSingleSpinButtonRect(float ox, float oy) =>
-        new(ox + CardX + 14f, oy + 526f, 236f, 46f);
-
-    public static RectangleF GetMultiSpinButtonRect(float ox, float oy) =>
-        new(ox + CardX + 266f, oy + 526f, 236f, 46f);
-
-    public static RectangleF GetCenterActionButtonRect(float ox, float oy) =>
-        new(ox + ((PanelW - 240f) * 0.5f), oy + 526f, 240f, 46f);
-
     /// <summary>Gets the box of the "cannot pay" mark inside a spin button.</summary>
     public static RectangleF LackingRect(RectangleF button) => new(button.X + 10f, button.Y + ((button.Height - 14f) * 0.5f), 14f, 14f);
-
-    public static RectangleF GetShowcaseCardRect(float ox, float oy) =>
-        new(ox + CardX + 22f, oy + 132f, CardW - 44f, 328f);
-
-    public static RectangleF GetShowcaseDismissRect(float ox, float oy)
-    {
-        RectangleF card = GetShowcaseCardRect(ox, oy);
-        return new RectangleF(card.X + ((card.Width - 168f) * 0.5f), card.Bottom - 44f, 168f, 34f);
-    }
-
-    private static RectangleF GetShowcaseGridCellRect(in RectangleF card, int index)
-    {
-        int col = index % 5;
-        int row = index / 5;
-        const float CellW = 78f;
-        const float CellH = 88f;
-        const float GapX = 8f;
-        const float GapY = 10f;
-        float totalW = (5 * CellW) + (4 * GapX);
-        float startX = card.X + ((card.Width - totalW) * 0.5f);
-        float startY = card.Y + 52f;
-        return new RectangleF(startX + (col * (CellW + GapX)), startY + (row * (CellH + GapY)), CellW, CellH);
-    }
-
-    private static bool Hover(Vector2? mouse, in RectangleF rect) => mouse is Vector2 p && rect.Contains(p);
 }

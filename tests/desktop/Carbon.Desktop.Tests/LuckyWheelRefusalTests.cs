@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -81,14 +82,15 @@ public sealed class LuckyWheelRefusalTests : IDisposable
                 world.Inventory[0] = new ItemSlot(items.Rules.LuckyWheel.TicketItemId, 10);
                 LuckyWheelModalWidget widget = new();
                 widget.OnOpened(world);
-                (float ox, float oy) = LuckyWheelModalWidget.Origin(1280, 720);
-                RectangleF multi = LuckyWheelModalWidget.GetMultiSpinButtonRect(ox, oy);
+                RectangleF multi = LuckyWheelLayout.For(1280, 720).SpinMany;
                 widget.TryHandleClick(world, new Vector2(multi.X + 4f, multi.Y + 4f), 1280, 720, out _)
                     .Should().Be(LuckyWheelModalWidget.ActionKind.SpinMulti);
 
                 world.Inner.LastLuckyWheelResult.Returns(new LuckyWheelOutcomeView(OpStatus.Conflict, error, 0, []));
                 world.Inner.LuckyWheelResultSerial.Returns(1U);
-                widget.Render(_sprites, _geometry, _skin, _fonts, null, Matrix4x4.Identity, world, 1280, 720, null, 0f);
+                HudWindowFrame frame = new(
+                    world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, 1280, 720, null, 0f, 1f);
+                widget.Render(in frame, pointerDown: false);
 
                 widget.ResolveStatusBanner(world, items.Rules.LuckyWheel, pending: false).Text
                     .Should().Be(GameText.Format(key, new TextArg(argument, 10)));
