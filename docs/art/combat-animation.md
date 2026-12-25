@@ -98,3 +98,21 @@ The blow is shown when the blade arrives, not when its packet does: a struck pro
 - Clip switches cross-fade, hits add a hurt pose and capes and tails spring on top of the clip; the layer order and the rig fields are in [ADR-063](../adr/ADR-063-rig-animation-layering-model.md).
 - `cast_day`, `cast_night` and `cast_badge` scenarios learn a skill from a scroll and cast it on open ground (a town refuses both).
 - `combat_fists` / `combat_sword` scenarios with `CARBON_FRAME_STATS=1200` measure steady-state CPU/alloc/draws.
+
+## 5. Acts: hands at work (ADR-135)
+
+What a player does with their hands, drawn for themself and for others. The lengths are `PlayerActDurations`; the contact is when chips, drops, seeds and sound start.
+
+| Act | Length | What is read at a glance | Contact |
+| :--- | ---: | :--- | ---: |
+| `reach` | 0.30 s | a step of the arm forward, the hand on the leaf or lid | 0.12 s |
+| `hammer` | 0.42 s | up, down | 0.18 s |
+| `fell` | 0.48 s | both hands, from the side | with the blade |
+| `till` | 0.55 s | the hoe swings over the shoulder and pulls back | 0.25 s |
+| `sow` | 0.45 s | the hand goes to the belt and casts in a half circle | with the cast |
+| `pour` | 0.80 s | the can tilts, water falls for 0.45 s | with the water |
+| `pluck` | 0.40 s | bend, take, the thing goes to the bag | with the take |
+| `dig` | 0.70 s, repeats | spade down with the foot, throw aside | with the spade |
+| `kneel` | 1.2 s | down on one knee, head bowed, up again | none |
+| `drink` | 0.60 s | head back | none |
+| `eat` | 0.56 s | the hand at the mouth | none |
