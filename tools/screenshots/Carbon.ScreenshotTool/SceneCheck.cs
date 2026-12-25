@@ -76,6 +76,7 @@ internal static class SceneCheck
             "offer" => rift.Phase == RiftPhase.Offer,
             "room" => rift.IsRunning && rift.MonstersLeft > 0,
             "boss" => rift.IsRunning && rift.Room >= RiftRules.Rooms && rift.MonstersLeft > 0,
+            "farewell" => rift.IsRunning && rift.Room >= RiftRules.Rooms && rift.MonstersLeft == 0,
             _ => rift.Phase == RiftPhase.Ended,
         };
         return !tradeShown ? "the player trade"
