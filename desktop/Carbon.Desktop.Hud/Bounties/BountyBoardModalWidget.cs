@@ -176,10 +176,14 @@ internal sealed class BountyBoardModalWidget
                     : UiPalette.TextMuted;
         NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, ruleText, in banner, banner.Width - UiMetrics.Space4, ruleColor, UiPalette.TextOutline, UiMetrics.BodyScale);
 
-        if (world.AuthoritativeTimeHour is float hour)
+        // A refusal takes the footer until the next answer, as the tower's window does.
+        RectangleF footer = BountyBoardLayout.FooterRect(ox, oy);
+        string? footerText = board.Refusal != BountyRefusal.None
+            ? BountyTextFormatter.RefusalText(board.Refusal)
+            : world.AuthoritativeTimeHour is float hour ? _expiry.For(hour) : null;
+        if (footerText is not null)
         {
-            RectangleF footer = BountyBoardLayout.FooterRect(ox, oy);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, _expiry.For(hour), in footer, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, footerText, in footer, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
 
         int langVersion = GameText.Current.Version;

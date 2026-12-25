@@ -3,6 +3,7 @@
 using System.Reflection;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Progression.Actors;
 using System;
 using System.Collections.Generic;
@@ -250,6 +251,7 @@ internal sealed class GuildWarFixture : IDisposable
 
     private WorldDirectory NewDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
     {
+        RiftStore = new InMemoryRiftStore(),
         WorldId = template.WorldId,
         WorldKind = template.WorldKind,
         GeneratorKind = template.GeneratorKind,

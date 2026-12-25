@@ -11,6 +11,7 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
@@ -100,6 +101,7 @@ internal sealed class WorldBossService : IEventBoss
     private readonly IPlayerDeeds _deeds;
     private readonly IPowerRewards _power;
     private readonly Func<ISystemNoticeService?> _notices;
+    private readonly ISystemNotices _playerNotices;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
@@ -156,8 +158,10 @@ internal sealed class WorldBossService : IEventBoss
         IPlayerDeeds deeds,
         IPowerRewards power,
         Func<ISystemNoticeService?> notices,
+        ISystemNotices playerNotices,
         INearbyViewers viewers)
     {
+        _playerNotices = playerNotices;
         _viewers = viewers;
         _gate = gate;
         _players = players;
@@ -801,6 +805,11 @@ internal sealed class WorldBossService : IEventBoss
     // out of the offline window, which the Overworld watches.
     private void PayWorldBossClaimsLocked(WorldBossTable table)
     {
+        if (_economy() is not { } economy)
+        {
+            return;
+        }
+
         lock (this.BossClaims.Gate)
         {
             List<BossClaim> claims = this.BossClaims.Claims;
@@ -828,22 +837,33 @@ internal sealed class WorldBossService : IEventBoss
                 }
                 else
                 {
-                    claims.RemoveAt(i);
-                    this.PayWorldBossShareLocked(table, state, claim);
+                    int stage = _progressionService.Config.GetEquivalentStage(state.Power);
+                    double budget = economy.EstimateBandKillGoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
+
+                    // The roll is made once, when it is paid, so the wallet is asked for the most it can pay: the budget.
+                    long most = WorldBossTable.MostGold(budget);
+                    if (!WalletRoom.Fits(state, most, 0L))
+                    {
+                        if (!claim.Told)
+                        {
+                            WalletRoom.Tell(_playerNotices, state, most, 0L);
+                        }
+
+                        claims[i] = claim with { ExpiresUnixSeconds = now + table.Settings.OfflineClaimSeconds, Told = true };
+                    }
+                    else
+                    {
+                        claims.RemoveAt(i);
+                        this.PayWorldBossShareLocked(table, economy, state, claim, stage, budget);
+                    }
                 }
             }
         }
     }
 
-    private void PayWorldBossShareLocked(WorldBossTable table, PlayerState state, in BossClaim claim)
+    private void PayWorldBossShareLocked(
+        WorldBossTable table, GameEconomy economy, PlayerState state, in BossClaim claim, int stage, double budget)
     {
-        if (_economy() is not { } economy)
-        {
-            return;
-        }
-
-        int stage = _progressionService.Config.GetEquivalentStage(state.Power);
-        double budget = economy.EstimateBandKillGoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
         DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick)
             .CreateRandom(GameplayDomain.WorldBoss, _clock.CurrentTick, state.Session.PlayerNetworkId);
         WorldBossReward reward = table.Roll(claim.Species, stage, budget, economy.Prices, ref random);
@@ -869,7 +889,7 @@ internal sealed class WorldBossService : IEventBoss
             _outbound.StageSlotChanges(connectionId, _slotScratch);
         }
 
-        if (reward.Gold > 0L && state.Wallet.CanReceive(CurrencyKind.Gold, reward.Gold))
+        if (reward.Gold > 0L)
         {
             _ = state.Wallet.TryCredit(CurrencyKind.Gold, reward.Gold, CurrencyReason.WorldBoss, _clock.CurrentTick);
             _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));

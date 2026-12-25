@@ -9,6 +9,7 @@ using Carbon.Application.World.Actors;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Testing;
 
 namespace Carbon.Host.Tests.ScriptedRun;
@@ -23,6 +24,7 @@ internal sealed class WorldHeader(TranscriptSink text, ScriptClock clock, GameEc
     {
         WorldDirectory directory = TestWorld.CreateDirectory(text, d => d with
         {
+            RiftStore = new InMemoryRiftStore(),
             Economy = economy,
             Creatures = TestCreatures.WithoutWanderers(),
             Entropy = TestGameplayEntropy.Create(159UL),

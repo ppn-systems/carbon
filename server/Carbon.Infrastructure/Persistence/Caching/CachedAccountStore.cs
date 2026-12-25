@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Microsoft.Extensions.Caching.Memory;
+using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Infrastructure.Persistence.Caching;
 
@@ -111,6 +112,20 @@ public sealed class CachedAccountStore : IAccountStore
             this.EvictEntries(accountId, cached);
         }
 
+        return updated;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Bytes32 hash, byte[] salt, CancellationToken ct = default)
+    {
+        // The name is needed to drop the entry a sign-in reads, which may outlive the one kept by id.
+        AccountRecord? existing = await _inner.FindByIdAsync(accountId, ct).ConfigureAwait(false);
+        _ = Interlocked.Increment(ref _mutationEpoch);
+        bool updated = await _inner.TryChangePasswordAsync(accountId, expectedSalt, hash, salt, ct).ConfigureAwait(false);
+
+        // Dropped even when refused: a salt that no longer matches means the entry is stale.
+        _ = Interlocked.Increment(ref _mutationEpoch);
+        this.EvictEntries(accountId, existing);
         return updated;
     }
 

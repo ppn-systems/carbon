@@ -20,6 +20,8 @@ Vết nứt chỉ trả vàng, tương đương đi săn, nên không có lý do
 - **D7 — Gói tin.** `RiftStatus` thêm số mảnh, số cuộn và cờ "đã gửi qua thư". `WireProtocol.Version` giữ **1**.
 - **D8 — Thành tựu.** `RiftTier = 21` (bậc cao nhất: 5, 12, 20) và `WorldBossWins = 22` (lần hạ trùm thế giới được tính công: 1, 10, 50); bước cuối có danh hiệu.
 
+Bổ sung (2026-12-25), cho lượt được trả ở D1–D2: ví đầy không làm mất vàng. Vàng chờ như của thành viên vắng mặt và được trả ngay khi ví có chỗ (mất nếu máy chủ khởi động lại); lượt vẫn tính, một trong 5 lượt trong ngày đã dùng, mảnh vẫn đến, người chơi được báo một lần.
+
 ## Alternatives considered
 
 - **Ghi túi và `best_tier` trong một transaction.** Bỏ: mọi đường ghi nhân vật (lưu định kỳ, chuyển world, thư, đấu giá) sẽ phải mang theo dòng vết nứt; thứ tự ghi đã đủ để không trả hai lần.

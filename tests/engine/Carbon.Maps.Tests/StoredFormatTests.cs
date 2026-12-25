@@ -6,6 +6,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -13,7 +14,8 @@ namespace Carbon.Maps.Tests;
 
 /// <summary>
 /// Stored blobs written by the codecs as they were before the readers of older formats went (ADR-119): each loads and
-/// writes back byte for byte. The chunk blob is format 4. A format change replaces these bytes and raises the schema version.
+/// writes back byte for byte. The chunk blobs are format 4; the one with every section pins each of them. A format change
+/// replaces these bytes and raises the schema version.
 /// </summary>
 public sealed class StoredFormatTests
 {
@@ -21,6 +23,14 @@ public sealed class StoredFormatTests
     private const string Inventory = "0228000100050001000000010000004D000000000000000000344300000000000000000000000000000000";
     private const string Chunk =
         "04010003000000FCFFFFFF00000000000000000000000000000000000000000100240101000000000000000011950101000000B168DE3A0000000000809842080000000001020305000000000400000000";
+
+    // One entry or more in every section a chunk can store.
+    private const string ChunkWithEverySection =
+        "04010003000000FCFFFFFF0800000001002100030000003FCDCCCC3E9A99993E00070102002200030000000000004842012003000000002300010000"
+        + "20410000A04100BC020000020101002500010000000016430100260001010201012A00000000000000000040400101000000010025002A0000000000"
+        + "000000000205010023000101002400010027000A0004000B0002000C000100020005000700010100280001000A45A99C010000039501010000000900"
+        + "00000000000000809842080000C03F0102030500000000040105010025000653746F726573010029001A032A0000000000000001010A0004000B0002"
+        + "000C000100020005000700010601002A002A0000000000000033221100554477668899AABBCCDDEEFF0190010000";
 
     [Fact]
     public void Progression_StoredBlob_LoadsAndWritesBackUnchanged()
@@ -51,5 +61,26 @@ public sealed class StoredFormatTests
 
         delta.TryGetChest(4, 9, out _).Should().BeTrue();
         ChunkDeltaCodec.Serialize(delta, currentTick: 100UL).Should().Equal(Convert.FromHexString(Chunk));
+    }
+
+    [Fact]
+    public void Chunk_WithEverySection_LoadsAndWritesBackUnchanged()
+    {
+        ChunkDelta delta = ChunkDeltaCodec.Deserialize(Convert.FromHexString(ChunkWithEverySection), currentTick: 100UL, TestStructures.Shipped);
+
+        delta.Tiles.Should().ContainSingle();
+        delta.PropStates.Should().HaveCount(2);
+        delta.PendingRespawnCount.Should().Be(2);
+        delta.PlantedProps.Should().ContainSingle();
+        delta.NoRoofTiles.Should().ContainSingle();
+        delta.Structures.Should().ContainSingle();
+        delta.Sites.Should().ContainSingle();
+        delta.StructureRecords.Should().ContainSingle();
+        delta.Furnaces.Should().ContainSingle();
+        delta.TryGetChest(8, 1, out _).Should().BeTrue();
+        delta.StructureNameAt(5, 1).Should().Be("Stores");
+        delta.Ruins.Should().ContainSingle();
+        delta.DefenceMarks.Should().ContainSingle();
+        ChunkDeltaCodec.Serialize(delta, currentTick: 100UL).Should().Equal(Convert.FromHexString(ChunkWithEverySection));
     }
 }

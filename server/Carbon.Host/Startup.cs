@@ -31,6 +31,7 @@ using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Connections;
 using Nalix.Network.Options;
+using Nalix.Runtime.Sessions;
 using Carbon.Host.Networking.Columns;
 
 namespace Carbon.Host;
@@ -64,6 +65,7 @@ internal static class Startup
         Carbon.Abstractions.Auction.IAuctionService? auction = null,
         IPartyService? party = null,
         Carbon.Abstractions.Mail.IMailService? mail = null,
+        IPasswordChangeService? passwords = null,
         IPacketMiddleware<IPacket>? probe = null)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -82,6 +84,7 @@ internal static class Startup
         INetworkApplicationBuilder builder = NetworkApplication.CreateBuilder()
             .UseLogger(logger)
             .UseSessions()
+            .UseSessionFactory(new AnonymousSessionFactory(new SessionFactory()))
             .UseGroups()
             .UseTimeSync()
             .UseSystemControl()
@@ -103,6 +106,7 @@ internal static class Startup
             auction,
             party,
             mail,
+            passwords,
             probe);
         // NALIX044 looks for MapTcp only in the method that calls Build.
         builder = HostStartupBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), options);

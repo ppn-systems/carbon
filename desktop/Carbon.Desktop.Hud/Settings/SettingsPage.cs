@@ -21,4 +21,7 @@ public enum SettingsPage : byte
 
     /// <summary>Server-synced mods and local mod/resource-pack priority and toggles (ADR-071).</summary>
     Mods = 4,
+
+    /// <summary>The account of a server: change the password or sign out other devices (ADR-127).</summary>
+    Account = 5,
 }

@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Threading;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Session;
+using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking;
 using Nalix.Framework.Injection;
 using Nalix.Network.Connections;
@@ -97,13 +98,33 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry, ICon
         IConnection? conn = this.ResolveHub()?.GetConnection(streamConnectionId);
         if (conn is not null && !conn.IsDisposed)
         {
-            // With no attributes left the session is not stored for a transport resume, so the client of a kicked or
-            // banned player cannot pick its signed-in session up again, and its next sign-in is answered.
+            // A stored session carries no identity (ADR-127 D6), so the client of a kicked or banned player cannot pick its
+            // signed-in session up again, and its next sign-in is answered.
             conn.Attributes.Clear();
             conn.Disconnect(reason);
         }
 
         this.DisconnectPairedDatagram(streamConnectionId);
+    }
+
+    /// <inheritdoc/>
+    public void DisconnectAccount(Guid accountId, ulong keptConnectionId, string reason)
+    {
+        IConnectionHub? hub = this.ResolveHub();
+        if (hub is null)
+        {
+            return;
+        }
+
+        // The hub, not the role tracker: a session taken over from an open connection is signed in and was never registered.
+        foreach (IConnection candidate in hub.ListConnections())
+        {
+            if (candidate is not DatagramConnection && candidate.ConnectionId != keptConnectionId &&
+                candidate.TryGetAccountId(out Guid signedIn) && signedIn == accountId)
+            {
+                this.DisconnectSession(candidate.ConnectionId, reason);
+            }
+        }
     }
 
     /// <inheritdoc/>
