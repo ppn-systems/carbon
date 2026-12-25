@@ -180,6 +180,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GuildApplicationExists => GameText.Format("chat.notice.guild_application_exists", new TextArg("guild", a0)),
             SystemNoticeKind.GuildApplicationLimitReached => GameText.Format("chat.notice.guild_application_limit_reached", new TextArg("limit", a0)),
             SystemNoticeKind.GuildApplicationNotFound => GameText.Get("chat.notice.guild_application_not_found"),
+            SystemNoticeKind.WalletFull => GameText.Format(
+                a0 == "diamond" ? "chat.notice.wallet_full_diamond" : "chat.notice.wallet_full_gold", new TextArg("amount", a1)),
             SystemNoticeKind.BountyAccepted => GameText.Get("chat.notice.bounty_accepted"),
             SystemNoticeKind.BountyReadyToClaim => GameText.Get("chat.notice.bounty_ready"),
             SystemNoticeKind.BountyClaimed => a0 switch

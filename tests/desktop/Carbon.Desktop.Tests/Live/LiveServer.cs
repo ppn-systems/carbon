@@ -146,6 +146,7 @@ internal sealed class LiveServer : IAsyncDisposable
             StatusEffects = data.StatusEffects,
             Stamina = data.Stamina,
             BountyStore = _stores.Bounties,
+            RiftStore = _stores.Rift,
             CodexStore = _stores.Codex,
             Skills = data.Skills,
             Npcs = data.Npcs,

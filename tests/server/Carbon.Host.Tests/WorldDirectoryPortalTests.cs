@@ -106,7 +106,9 @@ public sealed class WorldDirectoryPortalTests
 
     private static async Task<WorldDirectory> CreateAsync(WorldTemplateCatalog catalog)
     {
-        WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new NullOutboundSink()));
+        WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+        {
+        });
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
         return directory;
     }

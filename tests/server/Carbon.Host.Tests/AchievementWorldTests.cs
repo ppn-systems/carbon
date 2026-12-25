@@ -72,7 +72,8 @@ public sealed class AchievementWorldTests
         int ty = (int)MathF.Floor(hero.PositionY / 32f);
         world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureKind.BountyBoard);
 
-        WorldBountyOutcome accepted = await world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Accept, 0, tx, ty);
+        WorldBountyOutcome accepted = await BountyRequests.AnswerAsync(
+            world, world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Accept, 0, tx, ty));
         accepted.Status.Should().Be(OpStatus.Ok);
         for (int i = 0; i < accepted.Entries[0].RequiredCount; i++)
         {
@@ -80,7 +81,7 @@ public sealed class AchievementWorldTests
             ((WorldBountyCoordinator)world.Bounties).OnMonsterKilledLocked(hunter!, accepted.Entries[0].TargetId, accepted.DayNumber);
         }
 
-        (await world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Claim, 0, tx, ty)).Status.Should().Be(OpStatus.Ok);
+        (await BountyRequests.AnswerAsync(world, world.Bounties.SubmitBountyActionAsync(Conn, BountyActionKind.Claim, 0, tx, ty))).Status.Should().Be(OpStatus.Ok);
 
         (await achievements.CountAsync(hero.Id, AchievementCounter.Bounties)).Should().Be(1U);
     }

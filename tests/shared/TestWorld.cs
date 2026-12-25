@@ -10,6 +10,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Creatures;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props.Growth;
@@ -35,7 +36,7 @@ internal static class TestWorld
     /// <summary>
     /// The overworld of the shipped catalog at 30 Hz, with the shipped rules, stores that keep nothing and no log.
     /// A test changes what it cares about with a <c>with</c> expression. No economy and no optional store means that
-    /// feature is off.
+    /// feature is off; the rift store is there because the rift world cannot run without one.
     /// </summary>
     public static AuthoritativeWorldDependencies Dependencies(IWorldOutboundSink outbound)
     {
@@ -77,7 +78,7 @@ internal static class TestWorld
             FarmingOdds = null,
             FarmPlots = null,
             TowerStore = null,
-            RiftStore = null,
+            RiftStore = new InMemoryRiftStore(),
             Weather = null,
             ClosedArrivalGround = false,
             Doors = new ShutdownDoors(),
