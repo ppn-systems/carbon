@@ -7,6 +7,10 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Economy.Seasons;
@@ -328,6 +332,56 @@ public sealed class WindowAllocationTests : IDisposable
                 _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, vault, view, pointerDown: false);
         }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void ChestWindow_AllocatesNothing_WithAPointerOnAStoredItem()
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        ItemSlot[] slots = new ItemSlot[54];
+        slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
+        ChestView chest = new(0, 0, 54, slots);
+        ChestModalWidget widget = new();
+        ItemCardPopup card = new();
+        using GameFontSet fonts = new(_font);
+        Vector2 pointer = ChestLayout.For(Width, Height, 54).SlotRect(0).Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, chest, -1, -1, pointerDown: false);
+            if (widget.TryGetHovered(pointer, chest, _world, Width, Height, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+            {
+                card.Render(in frame, in item, in anchor, bagSlot);
+            }
+        }).Should().Be(0L);
+        card.Bounds.Width.Should().BeGreaterThan(0f, "the card of the hovered item was drawn");
+    }
+
+    [Fact]
+    public void FurnaceWindow_AllocatesNothing_WhileItBurnsWithAPointerOnTheOre()
+    {
+        this.PutInBag(0, StarterGameCatalog.IronSword, upgradeLevel: 2);
+        FurnaceView furnace = new(
+            0, 0, (ushort)StarterGameCatalog.IronSword, 3, (ushort)StarterGameCatalog.IronSword, 2, (ushort)StarterGameCatalog.IronSword, 1,
+            4, 8, 1f, 4f, true, DateTimeOffset.UnixEpoch);
+        FurnaceModalWidget widget = new();
+        ItemCardPopup card = new();
+        using GameFontSet fonts = new(_font);
+        Vector2 pointer = FurnaceLayout.For(Width, Height).Input.Center;
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+            widget.Render(in frame, furnace, -1, DateTimeOffset.UnixEpoch.AddSeconds(1), pointerDown: false);
+            if (widget.TryGetHovered(pointer, furnace, _world, Width, Height, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+            {
+                card.Render(in frame, in item, in anchor, bagSlot);
+            }
+        }).Should().Be(0L);
+        card.Bounds.Width.Should().BeGreaterThan(0f, "the card of the hovered item was drawn");
     }
 
     [Fact]
