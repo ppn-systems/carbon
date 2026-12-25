@@ -6,7 +6,7 @@ using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Desktop.Abstractions.Localization;
 
-namespace Carbon.Desktop.Menu;
+namespace Carbon.Desktop.Menu.Launching;
 
 /// <summary>
 /// Finds why the local server did not start. It refuses bad mods and only stops, so the reason is looked for here, by

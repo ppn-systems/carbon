@@ -1134,6 +1134,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _parts.Fields?.Debug.Plant(spawnX, spawnY);
             }
 
+            if (overrides.UseMeeting)
+            {
+                DebugMeeting.Stage(_parts.VillagerSpawner, spawnX, spawnY);
+            }
+
             if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))
             {
                 _parts.Seasons.Switch.Force(forced);

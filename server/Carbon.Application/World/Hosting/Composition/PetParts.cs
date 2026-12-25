@@ -28,7 +28,7 @@ internal sealed class PetParts
         Pets.PetFight petFight = new(
             built.Ground.Simulation,
             new Pets.PetPursuit(built.Ground.Simulation, built.Arena.LivingMonsters, built.Character.Combat, built.Ground.Clock, built.Dependencies.TileSize),
-            new Pets.PetMovement(built.Ground.Simulation),
+            new Pets.PetMovement(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TickRate),
             new Pets.PetWounds(built.Ground.Simulation, built.Environment.WorldBoss, petVitals, this.PetSpawner, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate),
             new Pets.PetBite(built.Character.Combat, built.Ground.Tables, new Pets.PetSlow(built.Character.StatusEffects, built.Arena.LivingMonsters, built.Environment.WorldBoss), built.Ground.Clock, built.Dependencies.TickRate),
             built.Ground.Clock, built.Dependencies.TickRate);

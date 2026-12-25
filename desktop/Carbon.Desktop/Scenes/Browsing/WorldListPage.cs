@@ -71,31 +71,23 @@ internal sealed class WorldListPage : IMenuPage
 
     internal WorldFooter Footer => _footer;
 
-    /// <summary>Reads the worlds again, selecting <paramref name="selectId"/> when it is there.</summary>
-    public void Reload(string? selectId = null)
+    /// <summary>Reads the worlds again, keeping the selection.</summary>
+    public void Reload()
     {
-        if (!_worlds.Reload(selectId))
+        if (_worlds.Reload() is { } failure)
         {
-            _status(MenuStatus.Failed("singleplayer.status.read_failed"));
+            _status(failure);
         }
     }
 
     /// <summary>Takes the focus back after the form was cancelled.</summary>
     public void Return() => _focus.Return();
 
-    /// <summary>Lists what the form saved and, when it is a new world, opens it.</summary>
-    public MenuStep Saved(LocalWorldEntry world, bool created)
+    /// <summary>Opens the world the form just made, leaving the list behind it unfiltered.</summary>
+    public MenuStep OpenCreated(LocalWorldEntry world)
     {
-        if (created)
-        {
-            _search.Text = string.Empty;
-            _worlds.Filter(string.Empty);
-        }
-
-        // Cleared before the list is read, so a folder that cannot be read stays reported.
-        _status(MenuStatus.None);
-        this.Reload(world.Id);
-        return created ? this.Launch(world) with { Page = MenuPageChange.List } : MenuStep.List;
+        _search.Text = string.Empty;
+        return this.Launch(world) with { Page = MenuPageChange.List };
     }
 
     public RectangleF Layout(int width, float bandTop, float bandBottom)

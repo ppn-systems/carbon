@@ -195,6 +195,12 @@ public sealed class DesktopOptions
     public (float X, float Y)? AutoWalk { get; init; }
 
     /// <summary>
+    /// Gets how long the automatic walk lasts, the third value of <c>CARBON_AUTO_WALK=x,y,seconds</c>: the hero then
+    /// stands, so that a capture sees what follows a walk.
+    /// </summary>
+    public float AutoWalkSeconds { get; init; } = float.PositiveInfinity;
+
+    /// <summary>
     /// Gets or sets the seconds between automatic primary-action swings at the nearest monster (<c>CARBON_AUTO_ATTACK=s</c>,
     /// 0 = off; used by the screenshot tool to measure and capture combat).
     /// </summary>
@@ -360,6 +366,8 @@ public sealed class DesktopOptions
             : 0;
 
 
+        (string? walk, float walkSeconds) = SplitWalk(get("CARBON_AUTO_WALK"));
+
         int frameStatsFrames = int.TryParse(get("CARBON_FRAME_STATS"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedStats)
             ? Math.Clamp(parsedStats, 0, 100_000)
             : 0;
@@ -429,7 +437,8 @@ public sealed class DesktopOptions
                 _ => RepairVenue.None,
             },
             RepairPreview = get("CARBON_REPAIR_PREVIEW") is { Length: > 0 } repairPreview ? repairPreview.Trim() : null,
-            AutoWalk = ParsePoint(get("CARBON_AUTO_WALK")),
+            AutoWalk = ParsePoint(walk),
+            AutoWalkSeconds = walkSeconds,
             AutoAttackSeconds = float.TryParse(get("CARBON_AUTO_ATTACK"), NumberStyles.Float, CultureInfo.InvariantCulture, out float autoAttack)
                 ? Math.Clamp(autoAttack, 0f, 60f)
                 : 0f,
@@ -488,4 +497,10 @@ public sealed class DesktopOptions
         float.TryParse(y, NumberStyles.Float, CultureInfo.InvariantCulture, out float py)
             ? (px, py)
             : null;
+
+    private static (string? Direction, float Seconds) SplitWalk(string? value) =>
+        value?.Split(',') is [string x, string y, string seconds] &&
+        float.TryParse(seconds, NumberStyles.Float, CultureInfo.InvariantCulture, out float lasts)
+            ? ($"{x},{y}", lasts)
+            : (value, float.PositiveInfinity);
 }
