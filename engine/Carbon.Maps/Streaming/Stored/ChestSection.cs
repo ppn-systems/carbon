@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Building.Storage;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming.Stored;
 
@@ -11,10 +12,10 @@ internal static class ChestSection
     private const int HeaderSize = 2 + 1 + 8;
     private const int SlotSize = 1 + 2 + 4 + 8 + 4 + 1 + 4 + 8 + 1 + 2;
 
-    public static int SizeOf(ChunkDelta delta)
+    public static int SizeOf(ChunkContents contents)
     {
         int size = 2;
-        foreach (ChestState chest in delta.RawChests.Values)
+        foreach (ChestState chest in contents.ChestEntries.Values)
         {
             size += HeaderSize + (chest.OccupiedCount * SlotSize);
         }
@@ -22,13 +23,13 @@ internal static class ChestSection
         return size;
     }
 
-    public static void Write(ref ChunkWriter writer, ChunkDelta delta)
+    public static void Write(ref ChunkWriter writer, ChunkContents contents)
     {
-        using RentedKeys<int> keys = SortedKeys.Of(delta.RawChests);
+        using RentedKeys<int> keys = SortedKeys.Of(contents.ChestEntries);
         writer.UInt16((ushort)keys.Span.Length);
         foreach (int key in keys.Span)
         {
-            ChestState chest = delta.RawChests[key];
+            ChestState chest = contents.ChestEntries[key];
             writer.UInt16((ushort)key);
             writer.Byte((byte)chest.OccupiedCount);
             writer.Int64(chest.FilledAtUnixMs);
@@ -44,7 +45,7 @@ internal static class ChestSection
         }
     }
 
-    public static void Read(ref ChunkReader reader, ChunkDelta delta)
+    public static void Read(ref ChunkReader reader, ChunkContents contents)
     {
         int count = reader.UInt16();
         for (int i = 0; i < count; i++)
@@ -65,7 +66,7 @@ internal static class ChestSection
 
             if (!chest.IsBlank)
             {
-                delta.RawChests[key] = chest;
+                contents.RestoreChest(key, chest);
             }
         }
     }

@@ -611,7 +611,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         _defenceMarks[(tileX, tileY, mark.OwnerId)] = mark;
         if (_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null)
         {
-            delta.SetDefenceMark(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in mark);
+            delta.Battle.SetDefenceMark(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in mark);
             _flusher.MarkTileDirty(tileX, tileY);
         }
     }
@@ -627,12 +627,12 @@ internal sealed class BaseDefenceService : IBaseDefenders
         ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
         foreach (ChunkDelta delta in deltas)
         {
-            foreach (int key in delta.Ruins.Keys)
+            foreach (int key in delta.Battle.Ruins.Keys)
             {
                 ruins.Add(((delta.ChunkX * Chunk2D.Size) + (key % Chunk2D.Size), (delta.ChunkY * Chunk2D.Size) + (key / Chunk2D.Size)));
             }
 
-            foreach (KeyValuePair<(int Index, ulong OwnerId), DefenceMark> mark in delta.DefenceMarks)
+            foreach (KeyValuePair<(int Index, ulong OwnerId), DefenceMark> mark in delta.Battle.DefenceMarks)
             {
                 marks.Add((
                     (delta.ChunkX * Chunk2D.Size) + (mark.Key.Index % Chunk2D.Size),

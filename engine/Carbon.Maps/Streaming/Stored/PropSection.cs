@@ -3,6 +3,7 @@
 using System;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming.Stored;
 
@@ -11,28 +12,28 @@ internal static class PropSection
 {
     private const int EntrySize = 2 + 1 + 4 + 4 + 1 + 4 + 2;
 
-    public static int SizeOf(ChunkDelta delta) => 2 + (delta.RawPropStates.Count * EntrySize);
+    public static int SizeOf(PropChanges props) => 2 + (props.StateEntries.Count * EntrySize);
 
-    public static void Write(ref ChunkWriter writer, ChunkDelta delta, ulong currentTick)
+    public static void Write(ref ChunkWriter writer, PropChanges props, ulong currentTick)
     {
-        using RentedKeys<int> keys = SortedKeys.Of(delta.RawPropStates);
+        using RentedKeys<int> keys = SortedKeys.Of(props.StateEntries);
         writer.UInt16((ushort)keys.Span.Length);
         foreach (int key in keys.Span)
         {
-            PropDestructibility state = delta.RawPropStates[key];
+            PropDestructibility state = props.StateEntries[key];
             writer.UInt16((ushort)key);
             writer.Byte((byte)((state.IsDestructible ? 1 : 0) | (state.IsDestroyed ? 2 : 0)));
             writer.Single(state.MaxDurability);
             writer.Single(state.CurrentDurability);
             writer.Byte(state.HarvestTier);
-            writer.UInt32(TicksLeft(delta, key, currentTick));
-            TreeGrowth growth = delta.GrowthAt(key);
+            writer.UInt32(TicksLeft(props, key, currentTick));
+            TreeGrowth growth = props.GrowthAt(key);
             writer.Byte((byte)growth.Stage);
             writer.Byte((byte)growth.Type);
         }
     }
 
-    public static void Read(ref ChunkReader reader, ChunkDelta delta, ulong currentTick)
+    public static void Read(ref ChunkReader reader, PropChanges props, ulong currentTick)
     {
         int count = reader.UInt16();
         for (int i = 0; i < count; i++)
@@ -51,22 +52,14 @@ internal static class PropSection
             }
 
             PropDestructibility state = new((flags & 1) != 0, maxDurability, currentDurability, harvestTier, (flags & 2) != 0);
-            delta.RawPropStates[key] = state;
-            if (stage != TreeGrowthStage.Mature)
-            {
-                delta.RawPropStages[key] = new TreeGrowth(stage, type);
-            }
-
-            if (ticksLeft > 0U && (state.IsDestroyed || stage != TreeGrowthStage.Mature))
-            {
-                delta.RawPropRespawnTicks[key] = currentTick + ticksLeft;
-            }
+            ulong respawnAt = ticksLeft > 0U ? currentTick + ticksLeft : 0UL;
+            props.Restore(key, state, stage == TreeGrowthStage.Mature ? default : new TreeGrowth(stage, type), respawnAt);
         }
     }
 
-    private static uint TicksLeft(ChunkDelta delta, int key, ulong currentTick)
+    private static uint TicksLeft(PropChanges props, int key, ulong currentTick)
     {
-        if (!delta.TryGetRespawnTickByIndex(key, out ulong respawnAt))
+        if (!props.TryGetRespawnTickByIndex(key, out ulong respawnAt))
         {
             return 0U;
         }
