@@ -3,6 +3,11 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.InteropServices;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Testing;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
@@ -330,6 +335,57 @@ public sealed class RoofRendererTests
         }
 
         vertices.Count.Should().BeLessThanOrEqualTo(QuadBudget.PerHouse * 4);
+    }
+
+    [Fact]
+    public void Roofs_and_lamps_allocate_nothing_in_a_frame()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        _ = world.GetOrCreateChunk(0, 0);
+        BuildingGrid grid = world.Buildings;
+        Box(grid, 10, 10, 18, 14);
+        Place(grid, StructureKind.WoodDoor, 14, 14);
+        Place(grid, StructureKind.Stove, 11, 11);
+        Place(grid, StructureKind.ForgeAnvil, 12, 11);
+        grid.ForcePlaceStructure(9, 16, StructureKind.RoofPillar);
+        grid.ForcePlaceStructure(13, 16, StructureKind.RoofPillar);
+        float tile = world.TileSize;
+        Houses houses = new(tile, world.Generator);
+        houses.Survey.Refresh(grid, 0f, 0f, 40f * tile, 30f * tile);
+        PillarLampRenderer lamps = new();
+        List<HouseLayer> layers = new(64);
+        List<PointLight> lights = new(64);
+        RectangleF view = new(0f, 0f, 30f * tile, 20f * tile);
+        using GeometryCapture capture = new();
+        GeometryBatch batch = capture.Batch;
+        SunShadow.State sun = SunShadow.At(10f, 0f);
+
+        void Frame(int i)
+        {
+            // The hero walks in and out of the house, so roofs fade both ways while the frames are counted.
+            Vector2 player = Centre(14, i % 120 < 60 ? 12 : 18, tile);
+            Step(houses, grid, player, 1f / 60f, reduceMotion: false);
+            lights.Clear();
+            layers.Clear();
+            batch.Begin();
+            houses.Renderer.DrawShadows(batch, view.X, view.Y, view.Right, view.Bottom, in sun);
+            houses.Lights.Collect(lights, view.X, view.Y, view.Right, view.Bottom, i / 60f, 1f, steady: false);
+            houses.Renderer.CollectLayers(layers, view.X, view.Y, view.Right, view.Bottom);
+            foreach (HouseLayer layer in CollectionsMarshal.AsSpan(layers))
+            {
+                houses.Renderer.DrawLayer(batch, grid, in layer, i / 60f, 1f, in sun);
+            }
+
+            FireScene scene = new(i / 60f, 1.5f, 0f, true, false, false, true);
+            lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, 1f, rich: true);
+            lamps.DrawGlass(batch, Matrix4x4.Identity, 1280, 720, new RectangleF(player.X - 11f, player.Y - 38f, 22f, 45f), []);
+            houses.Mask.Draw(batch, grid, 1f, in view, stepped: true);
+            batch.End();
+        }
+
+        AllocationResult result = AllocationProbe.Measure(600, warmupIterations: 600, Frame);
+
+        result.Bytes.Should().Be(0, result.ToString());
     }
 
     private static (Houses Houses, float TileSize) NewVillage(bool smithy = false)

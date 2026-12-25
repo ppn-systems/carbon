@@ -422,6 +422,27 @@ public sealed class FireLightTests
         lamps.Shining.Length.Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Lanterns_WithReducedFlashes_HoldTheirLightSteady(bool steady, bool same)
+    {
+        ChunkWorld2D world = Loaded();
+        world.Buildings.ForcePlaceStructure(5, 5, StructureKind.RoofPillar);
+        PillarLampRenderer lamps = new();
+        using GeometryCapture capture = new();
+        List<PointLight> first = [];
+        List<PointLight> later = [];
+        RectangleF view = new(-1000f, -1000f, 2000f, 2000f);
+        FireScene now = new(1.3f, 1.5f, 0f, true, false, steady, true);
+        FireScene then = now with { Time = 2.1f };
+
+        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, first, in view, in now, 1f, rich: true));
+        _ = capture.Draw(b => lamps.Draw(b, world, WorldKind.TownHub, later, in view, in then, 1f, rich: true));
+
+        first.SequenceEqual(later).Should().Be(same);
+    }
+
     [Fact]
     public void Lanterns_OfACrowdedView_LightAtMostTwentyFour()
     {
