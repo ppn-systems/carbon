@@ -276,7 +276,7 @@ public sealed class PriceLineFitTests
 
     private static string Format(string key, string name, string value) => GameText.Format(key, new TextArg(name, value));
 
-    private static BitmapFont Bake(string code)
+    internal static BitmapFont Bake(string code)
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == code);
         return TrueTypeFontLoader.CreateFont(
