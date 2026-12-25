@@ -35,11 +35,7 @@ internal sealed partial class GuildWarService
             switch (war.Phase)
             {
                 case GuildWarPhase.Challenged:
-                    if (war.Expire(now))
-                    {
-                        _ending.Conclude(match);
-                        this.CoolDown(match);
-                    }
+                    _diplomacy.Expire(match);
 
                     break;
                 case GuildWarPhase.SignUp:

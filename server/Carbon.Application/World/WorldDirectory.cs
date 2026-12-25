@@ -797,7 +797,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitGuildWarCommandAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
         _warWorld?.War is { } war
-            ? war.SubmitAsync(connectionId, action, targetTag)
+            ? war.Inbox.SubmitAsync(connectionId, action, targetTag)
             : ValueTask.FromResult(new WorldMutationOutcome(OpStatus.NotFound, 0));
 
     /// <inheritdoc/>

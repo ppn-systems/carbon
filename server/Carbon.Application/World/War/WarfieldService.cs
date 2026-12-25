@@ -209,7 +209,7 @@ internal sealed class WarfieldService
                 // Declining a sign-up is simply not signing up.
                 if (accept || action == GuildWarAction.Accept)
                 {
-                    _ = war.SubmitAsync(target, accept ? action : GuildWarAction.Decline, accept ? string.Empty : challengerTag).AsTask();
+                    _ = war.Inbox.SubmitAsync(target, accept ? action : GuildWarAction.Decline, accept ? string.Empty : challengerTag).AsTask();
                 }
             },
             offer.GuildName);

@@ -2,17 +2,11 @@
 
 using Carbon.Application.World.Hosting;
 using System;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Combat.War;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Social;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.War;
@@ -24,7 +18,6 @@ namespace Carbon.Application.World.War;
 /// </summary>
 internal sealed partial class GuildWarService
 {
-    private readonly WorldCommandQueue _commands = new();
     private readonly GuildWarTelling _telling;
     private readonly GuildWarResults _results;
     private readonly GuildWarEnding _ending;
@@ -32,22 +25,16 @@ internal sealed partial class GuildWarService
     private readonly GuildWarFighters _fighters;
     private readonly GuildWarKickoff _kickoff;
     private readonly GuildWarBattle _battle;
+    private readonly GuildWarDiplomacy _diplomacy;
+    private readonly GuildWarInbox _inbox;
     private readonly GuildWarOffers _offers;
-    private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
-    private readonly PlayerRegistry _players;
     private readonly ushort _tickRate;
     private readonly IWorldClock _clock;
     private readonly IGuildWarRoster _roster;
-    private readonly WarRecruits _recruits;
-    private readonly ShutdownDoors _doors;
-    private readonly TimeProvider _time;
     private readonly GuildWarMatches _matches;
     private readonly WarBodies _bodies;
-    private readonly List<GuildWarMember> _online = new(64);
     private readonly GuildWarDepartures _departures = new();
     private readonly GuildWarWayHome _wayHome;
-
-    private readonly GuildWarPauses _pauses = new();
 
     public GuildWarService(
         PlayerRegistry players,
@@ -65,14 +52,9 @@ internal sealed partial class GuildWarService
         WarRecruits recruits,
         ShutdownDoors doors)
     {
-        _recruits = recruits ?? throw new ArgumentNullException(nameof(recruits));
-        _doors = doors ?? throw new ArgumentNullException(nameof(doors));
-        _players = players ?? throw new ArgumentNullException(nameof(players));
         _tickRate = tickRate;
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
-        _time = time ?? throw new ArgumentNullException(nameof(time));
-        _execute = this.Execute;
         _matches = new GuildWarMatches(new WarTicks(clock, tickRate));
         _wayHome = new GuildWarWayHome(_matches, _departures, new WarTicks(clock, tickRate));
         _bodies = new WarBodies(simulation, statusEffects, protection, tileSize);
@@ -85,10 +67,16 @@ internal sealed partial class GuildWarService
         _kickoff = new GuildWarKickoff(_bodies, _wayHome, _telling, _ending, new WarTicks(clock, tickRate));
         GuildWarFlags flags = new(_bodies, protection, _telling, tileSize);
         _battle = new GuildWarBattle(_fighters, flags, _muster, _ending, new WarTicks(clock, tickRate));
+        _diplomacy = new GuildWarDiplomacy(_matches, roster, _offers, _telling, _ending, time, new WarTicks(clock, tickRate));
+        GuildWarRequests requests = new(players, roster, _matches, _diplomacy, new GuildWarSignUps(_telling, time), _wayHome, doors);
+        _inbox = new GuildWarInbox(requests, _telling, recruits);
     }
 
     /// <summary>Gets the number of wars, ended ones with fighters still on the field included.</summary>
     internal int Count => _matches.Count;
+
+    /// <summary>Gets the requests waiting for the tick.</summary>
+    public GuildWarInbox Inbox => _inbox;
 
     /// <summary>Gets the way out of the field.</summary>
     public GuildWarWayHome WayHome => _wayHome;
@@ -107,137 +95,4 @@ internal sealed partial class GuildWarService
 
     /// <summary>Gets the results of fought wars.</summary>
     public GuildWarResults Results => _results;
-
-    public ValueTask<WorldMutationOutcome> SubmitAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
-        _commands.SubmitTargetedAsync(WorldCommandKind.GuildWarCommand, connectionId, 0UL, new Request(action, targetTag ?? string.Empty, action == GuildWarAction.SignUp && _recruits.IsUnfit(connectionId)));
-
-    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
-
-    public void DrainLocked() => _commands.Drain(_execute);
-
-    /// <summary>Applies one request.</summary>
-    /// <returns><see cref="GuildWarResult.None"/> when taken, else why not (also sent to the player).</returns>
-    public GuildWarResult ApplyLocked(ulong connectionId, GuildWarAction action, string targetTag, bool unfit = false)
-    {
-        // Leaving works for a fighter who is already out of the guild.
-        if (action == GuildWarAction.Leave && _players.TryGetByConnection(connectionId, out PlayerState? here) && here.Bout is WarFighter mine)
-        {
-            _wayHome.LeaveLocked(mine);
-            return GuildWarResult.None;
-        }
-
-        if (!_roster.TryGetMember(connectionId, out GuildWarMember member))
-        {
-            return _telling.Refuse(connectionId, GuildWarResult.NoGuild);
-        }
-
-        GuildWarMatch? match = _matches.OpenOf(member.GuildId);
-        int side = match?.War.SideOf(member.GuildId) ?? -1;
-        (GuildWarStep step, GuildWarResult refusal) = GuildWarRequestRules.Judge(
-            action, member.Rank, _doors.IsClosed, match?.War.Phase ?? GuildWarPhase.None, side, targetTag.Length > 0, unfit);
-        return step switch
-        {
-            GuildWarStep.Challenge => this.Challenge(connectionId, member, targetTag),
-            GuildWarStep.Accept => this.Accept(connectionId, match!),
-            GuildWarStep.Decline => this.Decline(match!),
-            GuildWarStep.Withdraw => this.Withdraw(match!),
-            GuildWarStep.SignUp => this.SignUp(match!, side, member),
-            GuildWarStep.SignOff => match!.War.SignUps.Withdraw(side, member.CharacterId)
-                ? this.Changed(match)
-                : _telling.Refuse(connectionId, GuildWarResult.NotFound),
-            GuildWarStep.None => _telling.Refuse(connectionId, refusal),
-            _ => _telling.Refuse(connectionId, refusal),
-        };
-    }
-
-    private WorldMutationOutcome Execute(WorldCommand command)
-    {
-        Request request = (Request)command.Payload!;
-        return new WorldMutationOutcome(OpStatus.Ok, (uint)this.ApplyLocked(command.ConnectionId, request.Action, request.TargetTag, request.Unfit));
-    }
-
-    private GuildWarResult Challenge(ulong connectionId, in GuildWarMember member, string targetTag)
-    {
-        if (!_roster.TryGetGuild(member.GuildId, out GuildWarGuild own) ||
-            !_roster.TryGetGuildByTag(targetTag, out GuildWarGuild target) || target.GuildId == own.GuildId)
-        {
-            return _telling.Refuse(connectionId, GuildWarResult.NotFound);
-        }
-
-        if (_matches.OpenOf(target.GuildId) is not null || _pauses.Holds(own.GuildId, target.GuildId, _time.GetUtcNow()))
-        {
-            return _telling.Refuse(connectionId, GuildWarResult.Busy);
-        }
-
-        _online.Clear();
-        _roster.CollectOnline(target.GuildId, _online);
-        if (_online.Count == 0)
-        {
-            return _telling.Refuse(connectionId, GuildWarResult.OpponentOffline);
-        }
-
-        GuildWarMatch match = _matches.Declare(own, target);
-        _offers.Challenge(_online, own);
-        _telling.Send(match);
-        return GuildWarResult.None;
-    }
-
-    private GuildWarResult Accept(ulong connectionId, GuildWarMatch match)
-    {
-        // An open challenge holds no arena, or a few unanswered ones would block every war.
-        if (!match.War.Accept(_matches.FreeArena(), _clock.CurrentTick))
-        {
-            // The challenge stays open; the answer used up the chat line, so it is offered again.
-            _offers.Challenge(connectionId, match.Sides[0].Guild);
-            return _telling.Refuse(connectionId, GuildWarResult.NoArena);
-        }
-
-        _offers.SignUp(match);
-        _telling.Send(match);
-        return GuildWarResult.None;
-    }
-
-    private GuildWarResult Decline(GuildWarMatch match)
-    {
-        if (match.War.Decline(_clock.CurrentTick))
-        {
-            _ending.Conclude(match);
-            this.CoolDown(match);
-        }
-
-        return GuildWarResult.None;
-    }
-
-    // The challengers take their challenge back.
-    private GuildWarResult Withdraw(GuildWarMatch match)
-    {
-        if (match.War.Withdraw(_clock.CurrentTick))
-        {
-            _ending.Conclude(match);
-            this.CoolDown(match);
-        }
-
-        return GuildWarResult.None;
-    }
-
-    private void CoolDown(GuildWarMatch match) =>
-        _pauses.Begin(match.War.GuildId(0), match.War.GuildId(1), _time.GetUtcNow());
-
-    private GuildWarResult SignUp(GuildWarMatch match, int side, in GuildWarMember member)
-    {
-        if (match.War.SignUps.Add(side, member.CharacterId, member.JoinedUnixSeconds, _time.GetUtcNow().ToUnixTimeSeconds(), out GuildWarResult refusal))
-        {
-            return this.Changed(match);
-        }
-
-        return refusal == GuildWarResult.None ? refusal : _telling.Refuse(member.ConnectionId, refusal);
-    }
-
-    private GuildWarResult Changed(GuildWarMatch match)
-    {
-        _telling.Send(match);
-        return GuildWarResult.None;
-    }
-
-    private sealed record Request(GuildWarAction Action, string TargetTag, bool Unfit);
 }
