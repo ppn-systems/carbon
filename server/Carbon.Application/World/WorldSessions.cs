@@ -31,8 +31,10 @@ internal sealed class WorldSessions
         IReadOnlyDictionary<string, AuthoritativeWorld> worlds,
         string defaultWorldId,
         Persistence.CharacterWriteLedger characterWrites,
-        ShutdownDoors doors)
+        ShutdownDoors doors,
+        IReadOnlyList<ArenaReturn> arenaReturns)
     {
+        this.ArenaReturns = arenaReturns;
         _worldList = worldList;
         _worlds = worlds;
         _defaultWorldId = defaultWorldId;
@@ -41,7 +43,7 @@ internal sealed class WorldSessions
     }
 
     /// <summary>Gets the ways back from the arena worlds, asked who still has a place in one.</summary>
-    public List<ArenaReturn> ArenaReturns { get; } = [];
+    public IReadOnlyList<ArenaReturn> ArenaReturns { get; }
 
     /// <summary>Gets the lock under which a player changes worlds.</summary>
     public Lock Gate { get; } = new();

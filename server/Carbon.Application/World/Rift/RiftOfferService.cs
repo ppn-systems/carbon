@@ -26,8 +26,8 @@ namespace Carbon.Application.World.Rift;
 
 /// <summary>
 /// Rift offers (ADR-106 D1, D5): opened by a party leader at the Rift Keeper of Skyhaven, agreed by two to four members
-/// who are all in Skyhaven, then run in the rift world. Offers live in memory, under their own lock, which may take a
-/// world's lock; no world takes it.
+/// who are all in Skyhaven, then run in the rift world. Offers live in memory, under their own lock; no world is called
+/// while it is held, so it is never held together with a world's lock.
 /// </summary>
 internal sealed class RiftOfferService
 {
@@ -208,9 +208,10 @@ internal sealed class RiftOfferService
             ids[i] = candidates[i].Id;
         }
 
+        bool alreadyInRift = this.IsInRift(ids); // Takes the rift world's lock, so before ours.
         lock (_riftGate)
         {
-            if (_riftStarting.Contains(partyId) || this.IsRiftOfferedLocked(partyId) || this.IsInRift(ids))
+            if (_riftStarting.Contains(partyId) || this.IsRiftOfferedLocked(partyId) || alreadyInRift)
             {
                 return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.InvalidRequest);
             }
@@ -478,7 +479,7 @@ internal sealed class RiftOfferService
 
     private async Task StartRiftAsync(RiftOffer offer)
     {
-        List<(Guid Id, string Name)>? inRift = null;
+        List<Guid> arrived = new(RiftRules.MaxMembers);
         try
         {
             List<(Guid Id, string Name)> going = new(RiftRules.MaxMembers);
@@ -504,7 +505,6 @@ internal sealed class RiftOfferService
                 return;
             }
 
-            List<Guid> arrived = new(going.Count);
             try
             {
                 for (int i = 0; i < going.Count; i++)
@@ -533,16 +533,14 @@ internal sealed class RiftOfferService
                 _rift.BeginRift(zone, offer.PartyId, arrived);
             }
 
-            inRift = going;
-
-            // Those offered who did not go see the offer closed.
-            this.SendRiftOfferEnd(offer, RiftEndReason.Cancelled, going);
+            // Those offered who did not arrive see the offer closed.
+            this.SendRiftOfferEnd(offer, RiftEndReason.Cancelled, arrived);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // Nobody awaits a start: whoever is not in the rift learns here that the offer is over.
             _logger?.LogError(ex, "Starting a rift for party {PartyId} failed.", offer.PartyId);
-            this.SendRiftOfferEnd(offer, RiftEndReason.Cancelled, inRift);
+            this.SendRiftOfferEnd(offer, RiftEndReason.Cancelled, arrived.Count == 0 ? null : arrived);
         }
         finally
         {
@@ -559,7 +557,7 @@ internal sealed class RiftOfferService
         this.SendRiftOfferEnd(offer, reason);
     }
 
-    private void SendRiftOfferEnd(RiftOffer offer, RiftEndReason reason, List<(Guid Id, string Name)>? except = null)
+    private void SendRiftOfferEnd(RiftOffer offer, RiftEndReason reason, List<Guid>? except = null)
     {
         RiftStatusSnapshot status = new()
         {
@@ -570,7 +568,7 @@ internal sealed class RiftOfferService
         };
         foreach (RiftCandidate member in offer.Members)
         {
-            if (member.ConnectionId == 0UL || except?.Exists(m => m.Id == member.CharacterId) == true)
+            if (member.ConnectionId == 0UL || except?.Contains(member.CharacterId) == true)
             {
                 continue;
             }

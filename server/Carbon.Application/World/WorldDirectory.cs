@@ -194,9 +194,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
         _logger = firstDeps?.Logger;
         _shutdownDoors = firstDeps?.Doors ?? new ShutdownDoors();
-        _sessions = new WorldSessions(_worldList, _worlds, _defaultWorldId, _characterWrites, _shutdownDoors);
+        List<ArenaReturn> arenaReturns = [];
+        _sessions = new WorldSessions(_worldList, _worlds, _defaultWorldId, _characterWrites, _shutdownDoors, arenaReturns);
         _transfers = new WorldTransfers(_sessions, _worlds, _portals, _characterWrites, _logger);
-        this.AttachArenas();
+        this.AttachArenas(arenaReturns);
         this.AttachRiftOffers();
         this.AttachTowerEntry();
         _fastTravelRouter = new WorldFastTravelRouter(
@@ -229,7 +230,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     }
 
     // Both arena worlds send their players home, and take nobody back whose run is over.
-    private void AttachArenas()
+    private void AttachArenas(List<ArenaReturn> ways)
     {
         for (int i = 0; i < _worldList.Count; i++)
         {
@@ -237,12 +238,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
             if (world.IsTowerWorld)
             {
                 _towerWorld = world;
-                this.AttachWayBack(world, WorldTransferPurpose.Tower, world.HasTowerRun);
+                this.AttachWayBack(world, WorldTransferPurpose.Tower, world.HasTowerRun, ways);
             }
             else if (world.IsRiftWorld)
             {
                 _riftWorld = world;
-                this.AttachWayBack(world, WorldTransferPurpose.Rift, world.HasRiftMember);
+                this.AttachWayBack(world, WorldTransferPurpose.Rift, world.HasRiftMember, ways);
             }
         }
     }
@@ -312,12 +313,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         return services;
     }
 
-    private void AttachWayBack(AuthoritativeWorld arena, WorldTransferPurpose purpose, Func<Guid, bool> hasPlace)
+    private void AttachWayBack(AuthoritativeWorld arena, WorldTransferPurpose purpose, Func<Guid, bool> hasPlace, List<ArenaReturn> ways)
     {
         ArenaReturn back = new(
             _transfers, arena.WorldId, _defaultWorldId, this.DefaultWorld.DefaultSpawnWorldPosition, purpose, hasPlace, _logger);
         arena.SetTowerReturnCallback(back.ReturnAsync);
-        _sessions.ArenaReturns.Add(back);
+        ways.Add(back);
     }
 
     /// <summary>
