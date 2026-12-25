@@ -12,6 +12,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Desktop.Hud.Social.Tabs;
 
@@ -38,8 +39,8 @@ internal sealed class SocialGuildCreatePage : ISocialPage
     {
         name = (rawName ?? string.Empty).Trim();
         tag = (rawTag ?? string.Empty).Trim().ToUpperInvariant();
-        errorKey = name.Length is < SocialLimits.MinGuildNameLength or > SocialLimits.MaxGuildNameLength ? "social.create.name_hint"
-            : tag.Length is < SocialLimits.MinGuildTagLength or > SocialLimits.MaxGuildTagLength ? "social.create.tag_hint"
+        errorKey = !GuildNaming.IsNameLength(name.Length) ? "social.create.name_hint"
+            : !GuildNaming.IsTagLength(tag.Length) ? "social.create.tag_hint"
             : !CanAffordFee(balance, fee) ? "social.create.not_enough_gold"
             : string.Empty;
         return errorKey.Length == 0;

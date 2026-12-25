@@ -132,7 +132,7 @@ public sealed class MonsterFightWorldTests
         Entity caller = fight.Spawn("abyss_leviathan", fight.At(0));
         AiBrainComponent brain = fight.World.Simulation.Entities.GetComponent<AiBrainComponent>(caller);
         fight.World.Simulation.Entities.SetComponent(caller, brain with { State = AiState.Chase, TargetEntity = fight.Hero.Entity });
-        fight.World.Simulation.PublishEvent(new AttackUtilityEvent(caller, fight.SummonProfile("abyss_eel"), 0f, 2));
+        fight.World.Simulation.Events.Publish(new AttackUtilityEvent(caller, fight.SummonProfile("abyss_eel"), 0f, 2));
         fight.World.StepFixedTick();
 
         Vector2 center = fight.World.Simulation.Entities.GetTransform(caller).Position;

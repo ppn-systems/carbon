@@ -14,6 +14,7 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -53,7 +54,7 @@ internal sealed class SurvivalService
     private readonly StatusEffectService _statusEffects;
     private readonly OutboundTickBuffer _outbound;
     private readonly CodexDiscoveries _codex;
-    private readonly PlayerActionService _actions;
+    private readonly ConsumableEffects _consumables;
     private readonly RoomComfort _comfort;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
@@ -62,7 +63,7 @@ internal sealed class SurvivalService
     private readonly ICharacterChanges _characters;
     private readonly PlayerDeeds _deeds;
     private readonly CombatService _hits;
-    private readonly FishingService _casts;
+    private readonly FishingLines _casts;
     private readonly PlayerVehicles _vehicles;
 
     public SurvivalService(
@@ -75,7 +76,7 @@ internal sealed class SurvivalService
         StatusEffectService statusEffects,
         OutboundTickBuffer outbound,
         CodexDiscoveries codex,
-        PlayerActionService actions,
+        ConsumableEffects consumables,
         RoomComfort comfort,
         float tileSize,
         ushort tickRate,
@@ -84,7 +85,7 @@ internal sealed class SurvivalService
         ICharacterChanges characters,
         PlayerDeeds deeds,
         CombatService hits,
-        FishingService casts,
+        FishingLines casts,
         PlayerVehicles vehicles)
     {
         _gate = gate;
@@ -96,7 +97,7 @@ internal sealed class SurvivalService
         _statusEffects = statusEffects;
         _outbound = outbound;
         _codex = codex;
-        _actions = actions;
+        _consumables = consumables;
         _comfort = comfort;
         _tileSize = tileSize;
         _tickRate = tickRate;
@@ -207,7 +208,7 @@ internal sealed class SurvivalService
 
     public void ProcessSurvivalEventsLocked(PlayerDeathService death, BoutService bouts)
     {
-        ReadOnlySpan<MealCompletedEvent> meals = _simulation.ReadEvents<MealCompletedEvent>();
+        ReadOnlySpan<MealCompletedEvent> meals = _simulation.Events.Read<MealCompletedEvent>();
         for (int i = 0; i < meals.Length; i++)
         {
             if (_players.TryGetByEntity(_simulation, meals[i].Entity, out PlayerState? state))
@@ -222,7 +223,7 @@ internal sealed class SurvivalService
             }
         }
 
-        ReadOnlySpan<MealInterruptedEvent> interrupts = _simulation.ReadEvents<MealInterruptedEvent>();
+        ReadOnlySpan<MealInterruptedEvent> interrupts = _simulation.Events.Read<MealInterruptedEvent>();
         for (int i = 0; i < interrupts.Length; i++)
         {
             if (_players.TryGetByEntity(_simulation, interrupts[i].Entity, out PlayerState? state))
@@ -232,7 +233,7 @@ internal sealed class SurvivalService
             }
         }
 
-        ReadOnlySpan<NeedStateChangedEvent> changes = _simulation.ReadEvents<NeedStateChangedEvent>();
+        ReadOnlySpan<NeedStateChangedEvent> changes = _simulation.Events.Read<NeedStateChangedEvent>();
         for (int i = 0; i < changes.Length; i++)
         {
             if (_players.TryGetByEntity(_simulation, changes[i].Entity, out PlayerState? state))
@@ -243,7 +244,7 @@ internal sealed class SurvivalService
         }
 
         // NeedsSystem publishes starvation pulses as self-inflicted DamageEvent / EntityKilledEvent.
-        ReadOnlySpan<DamageEvent> damage = _simulation.ReadEvents<DamageEvent>();
+        ReadOnlySpan<DamageEvent> damage = _simulation.Events.Read<DamageEvent>();
         for (int i = 0; i < damage.Length; i++)
         {
             ref readonly DamageEvent hit = ref damage[i];
@@ -254,7 +255,7 @@ internal sealed class SurvivalService
             }
         }
 
-        ReadOnlySpan<EntityKilledEvent> kills = _simulation.ReadEvents<EntityKilledEvent>();
+        ReadOnlySpan<EntityKilledEvent> kills = _simulation.Events.Read<EntityKilledEvent>();
         for (int i = 0; i < kills.Length; i++)
         {
             ref readonly EntityKilledEvent kill = ref kills[i];
@@ -281,11 +282,11 @@ internal sealed class SurvivalService
             }
         }
 
-        _simulation.ClearEvents<MealCompletedEvent>();
-        _simulation.ClearEvents<MealInterruptedEvent>();
-        _simulation.ClearEvents<NeedStateChangedEvent>();
-        _simulation.ClearEvents<DamageEvent>();
-        _simulation.ClearEvents<EntityKilledEvent>();
+        _simulation.Events.Clear<MealCompletedEvent>();
+        _simulation.Events.Clear<MealInterruptedEvent>();
+        _simulation.Events.Clear<NeedStateChangedEvent>();
+        _simulation.Events.Clear<DamageEvent>();
+        _simulation.Events.Clear<EntityKilledEvent>();
     }
 
     private void ConsumeEatenItemLocked(PlayerState state)
@@ -319,7 +320,7 @@ internal sealed class SurvivalService
                 }
             }
 
-            _ = _actions.ApplyConsumableEffects(state, def, restoreScale);
+            _ = _consumables.Apply(state, def, restoreScale);
         }
 
         _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot updated);
@@ -330,7 +331,7 @@ internal sealed class SurvivalService
     public void InterruptMealOnDamageLocked(PlayerState victim)
     {
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Damaged);
-        _casts.CancelCastLocked(victim);
+        _casts.EndLocked(victim, FishingPhase.Cancelled);
         this.WakeLocked(victim);
     }
 

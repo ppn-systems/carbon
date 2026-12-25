@@ -53,15 +53,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             // ADR-017: mutating requests submitted since the last tick run first, in arrival order.
-            _clock.BeginDraining();
-            try
-            {
-                _commandExecutor.Drain(_commands);
-            }
-            finally
-            {
-                _clock.EndDraining();
-            }
+            _commandExecutor.Drain(_commands);
 
             _trade.DrainLocked();
             if ((_clock.CurrentTick % this.TickRate) == 0UL)
@@ -134,13 +126,15 @@ public sealed partial class AuthoritativeWorld
                 _survival.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
             _monsterSpawns.ProcessAttackUtilities();
-            _treasure.StepTreasureLocked();
+            _mapStudy.StepLocked();
+            _huntStep.StepLocked();
+            _prizeDrop.StepLocked();
             _baseDefence.StepDefenceLocked();
             _worldBoss.StepLocked();
             _monsterSpawns.BindSpawned();
             _monsterSpawns.QueueAttackPhases();
 
-            _projectiles.Step();
+            _projectiles.Step(_projectileImpacts);
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
@@ -159,7 +153,7 @@ public sealed partial class AuthoritativeWorld
             _siege.Step();
             _weather.StepLightningLocked(_blows);
             this.ProcessDespawnedEntitiesLocked();
-            _fishing.StepLocked();
+            _fishingLines.StepLocked();
             _fields?.Pace?.Step();
             _tower.StepTowerLocked();
             this.StepRiftLocked();
@@ -415,7 +409,6 @@ public sealed partial class AuthoritativeWorld
                 state.Entity,
                 state.PendingDirection,
                 speed,
-                state.LastClientTick,
                 pendingJump,
                 hullSpeed));
             state.HasPendingInput = false;
@@ -540,7 +533,7 @@ public sealed partial class AuthoritativeWorld
 
     private void ProcessDespawnedEntitiesLocked()
     {
-        ReadOnlySpan<EntityDespawnedEvent> despawns = _simulation.ReadEvents<EntityDespawnedEvent>();
+        ReadOnlySpan<EntityDespawnedEvent> despawns = _simulation.Events.Read<EntityDespawnedEvent>();
         for (int i = 0; i < despawns.Length; i++)
         {
             ulong netId = despawns[i].NetworkId;
@@ -552,7 +545,7 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        _simulation.ClearEvents<EntityDespawnedEvent>();
+        _simulation.Events.Clear<EntityDespawnedEvent>();
         _groundLoot.ForgetDeadStacks();
     }
 }

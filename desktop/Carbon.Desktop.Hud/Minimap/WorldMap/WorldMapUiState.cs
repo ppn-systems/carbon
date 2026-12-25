@@ -35,6 +35,9 @@ public sealed class WorldMapUiState
     /// <summary>Half-height/width coverage in tiles at the current zoom level.</summary>
     public float RadiusTiles { get; set; } = DefaultRadiusTiles;
 
+    /// <summary>Gets or sets the animation time the map was opened at; <see langword="null"/> until it is first drawn.</summary>
+    internal float? OpenedAt { get; set; }
+
     /// <summary>Whether the camera has been centered around the player for the current open session.</summary>
     public bool HasInitializedView { get; set; }
 
@@ -149,7 +152,13 @@ public sealed class WorldMapUiState
         this.PinDelete.Reset();
     }
 
-    /// <summary>Gets the view the map shows in <paramref name="layout"/>.</summary>
-    internal WorldMapView View(in WorldMapLayout layout) =>
-        new(this.CenterTileX, this.CenterTileY, this.RadiusTiles, layout.MapViewport);
+    /// <summary>
+    /// Gets the view the map shows in <paramref name="layout"/>, and holds the kept zoom at the farthest one that view may
+    /// have, so that the next step in answers at once.
+    /// </summary>
+    internal WorldMapView View(in WorldMapLayout layout)
+    {
+        this.RadiusTiles = Math.Min(this.RadiusTiles, WorldMapZoomLimit.MaxRadius(in layout.MapViewport));
+        return new(this.CenterTileX, this.CenterTileY, this.RadiusTiles, layout.MapViewport);
+    }
 }

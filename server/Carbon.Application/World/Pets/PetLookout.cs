@@ -47,7 +47,7 @@ internal sealed class PetLookout
 
     private Vector2? NearestMonster(Vector2 from)
     {
-        _simulation.OverlapCircle(from, PetHabits.WarnTiles * _tileSize, _scratch, out int count, _monsterLayer);
+        _simulation.Overlaps.Circle(from, PetHabits.WarnTiles * _tileSize, _scratch, out int count, _monsterLayer);
         Vector2? best = null;
         float bestSq = float.MaxValue;
         for (int i = 0; i < count; i++)

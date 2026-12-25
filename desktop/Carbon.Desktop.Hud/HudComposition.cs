@@ -58,7 +58,9 @@ internal static class HudComposition
     private static readonly HudElement[] s_worldReadOrder = [HudElement.TargetFrame, HudElement.PlayerTargetFrame];
 
     // After the column inset is applied; the skill bar starts under the status strip's last row.
-    private static readonly HudElement[] s_layoutOrder = [HudElement.StatusEffects, HudElement.SkillBar, HudElement.QuestTracker, HudElement.BountyTracker, HudElement.DuelBanner];
+    private static readonly HudElement[] s_layoutOrder = [
+        HudElement.StatusEffects, HudElement.SkillBar, HudElement.QuestTracker, HudElement.BountyTracker, HudElement.DuelBanner, HudElement.RiftRun,
+    ];
 
     private static readonly HudElement[] s_deathVeil = [HudElement.DeathVeil];
 

@@ -244,7 +244,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
     public void Poison_does_not_hide_low_health()
     {
         IWorldReadModel world = Substitute.For<IWorldReadModel>();
-        world.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
+        world.StatusEffectDefinitions.Returns(StatusEffectLoader.ShippedDefaults());
         world.LocalStatusEffects.Returns([new LocalStatusEffect(1, 1, 5f, 10f, 0.5f, 1, 0)]);
         world.LocalPlayerHealth.Returns(5f);
         world.LocalPlayerMaxHealth.Returns(100f);

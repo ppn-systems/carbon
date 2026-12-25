@@ -7,4 +7,6 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 /// <param name="Burning">Whether the burner burns, which lights the lower envelope from inside.</param>
 /// <param name="Flutter">Which of the pennant's pictures shows.</param>
 /// <param name="Night">Whether the lanterns are lit.</param>
-internal readonly record struct BalloonPose(int Lean, bool Burning, int Flutter, bool Night);
+/// <param name="Trail">Cells what hangs stands behind the swing; the ropes sag a cell the same way.</param>
+/// <param name="Downwind">Which way the air streams, 1 to the right and -1 to the left: the pennant flies with it.</param>
+internal readonly record struct BalloonPose(int Lean, bool Burning, int Flutter, bool Night, int Trail = 0, int Downwind = 1);

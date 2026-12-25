@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 
@@ -191,7 +190,7 @@ public static class MovementSystem
             linearVelocity *= factor;
         }
 
-        if (worldPhysics is not null && hasCollider && !collider.IsTrigger && collider.Kind != ColliderKind.None && collider.Mask != 0U)
+        if (worldPhysics is not null && hasCollider && collider.BlocksOnWorld)
         {
             float extent = collider.Kind == ColliderKind.Circle
                 ? collider.Radius
@@ -199,7 +198,6 @@ public static class MovementSystem
 
             if (extent > 0f)
             {
-                Aabb2D localBox = collider.Box;
                 float totalDist = displacement.Length();
 
                 if (totalDist > 0.0001f)
@@ -211,11 +209,7 @@ public static class MovementSystem
                     for (int step = 0; step < subSteps; step++)
                     {
                         position += stepDelta;
-                        bool hit = collider.Kind == ColliderKind.Circle
-                            ? worldPhysics.ResolveCircleCollision(ref position, collider.Radius, collider.Mask, out Vector2 pushNormal)
-                            : worldPhysics.ResolveAabbCollision(ref position, in localBox, out pushNormal);
-
-                        if (hit)
+                        if (Collider2DMath.ResolveAgainst(in collider, worldPhysics, ref position, out Vector2 pushNormal))
                         {
                             float stepDot = Vector2.Dot(stepDelta, pushNormal);
                             if (stepDot < 0f)
@@ -234,9 +228,7 @@ public static class MovementSystem
                 else
                 {
                     position += displacement;
-                    _ = collider.Kind == ColliderKind.Circle
-                        ? worldPhysics.ResolveCircleCollision(ref position, collider.Radius, collider.Mask, out _)
-                        : worldPhysics.ResolveAabbCollision(ref position, in localBox, out _);
+                    _ = Collider2DMath.ResolveAgainst(in collider, worldPhysics, ref position, out _);
                 }
 
                 return position != previousPos;
