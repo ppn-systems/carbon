@@ -38,7 +38,7 @@ public sealed class HotbarElement : HudElementView
     internal override void DrawGeometry(in HudFrame f)
     {
         UiSettings settings = _surface.Settings;
-        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings), extras: settings.EffectiveGraphicsQuality != GraphicsQuality.Low, reduceMotion: settings.ReduceMotion, reduceFlashes: settings.ReduceFlashes);
+        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse), extras: _surface.QualityInUse != GraphicsQuality.Low, reduceMotion: settings.Display.ReduceMotion, reduceFlashes: settings.Display.ReduceFlashes);
         if (!_surface.State.IsBuildPaletteShown)
         {
             DrawPotionCooldown(in f);

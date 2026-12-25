@@ -58,14 +58,16 @@ public sealed class SettingsKeyCapTests : IDisposable
     {
         KeyBindings keys = new();
         _ = keys.Assign(GameAction.Hotbar1, InputBinding.Of(key));
-        SettingsControlsPage page = new();
+        SettingsKeyList page = new();
+        GameText.UseKeys(keys);
 
         _sprites.Begin(DepthSortMode.Immediate);
-        page.DrawText(_sprites, _font, new KeyCapture(), keys, 0f, 0f, UiPalette.TextOutline);
+        page.DrawText(_sprites, _font, new KeyCapture(), 0f, 0f, UiPalette.TextOutline);
         _sprites.End();
 
         RectangleF cap = page.CapRect(0f, 0f, GameAction.Hotbar1);
         cap.Width.Should().BeGreaterThanOrEqualTo(UiKeyCap.Measure(_font, GameText.KeyName(GameAction.Hotbar1)));
         cap.Right.Should().BeLessThan(SettingsModalLayout.GetControlRowRect(0f, 0f, GameAction.Hotbar1).Right);
+        GameText.UseKeys(new KeyBindings());
     }
 }
