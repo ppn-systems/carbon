@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using FluentAssertions;
 using Xunit;
@@ -123,4 +125,38 @@ public sealed class MonsterDeathTests
 
     private static RemoteEntityView Monster(ulong id, MonsterRank rank) =>
         new(id, EntityKind.Monster, "m", Vector2.Zero, Vector2.Zero, 8f, 0f, 10f, Rank: rank);
+
+    [Fact]
+    public void ThirtyTwoBodiesBreakingAtOnce_DrawNoMoreThanTheFramesBudgetAndAllocateNothing()
+    {
+        HeadlessGeometry geometry = new(1.5f);
+        DeathCellPainter cells = new();
+        MonsterDeathTimeline timeline = MonsterDeathTimeline.For(MonsterRank.Normal, low: false);
+
+        void Frame()
+        {
+            geometry.Rewind();
+            cells.BeginFrame();
+            for (ulong id = 0; id < 32UL; id++)
+            {
+                cells.Draw(geometry.Batch, in timeline, timeline.FadeSeconds + 0.1f, Vector2.Zero, 9f, 34f, water: false, ImpactMaterial.Flesh, id);
+            }
+        }
+
+        Frame();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 600; i++)
+        {
+            Frame();
+        }
+
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        allocated.Should().Be(0L);
+
+        // A square and its outline: two quads.
+        geometry.VertexCount.Should().Be(DeathCellPainter.FrameBudget * 8);
+        DeathCellPainter.FrameBudget.Should().Be(160);
+    }
+
 }
