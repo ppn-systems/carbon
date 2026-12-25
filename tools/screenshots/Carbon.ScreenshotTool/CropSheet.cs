@@ -118,7 +118,7 @@ internal static class CropSheet
         // The Low preset: no least line width.
         geom.MinLineThickness = 0f;
         DrawField(geom, art, new Vector2(400f, 24f), 3, 3, 30, watered: true, minutes: 30, time: 0f, still: true);
-        Sprinkler(geom, art, new Vector2(512f, 56f), 0f, still: true);
+        Sprinkler(geom, art, new Vector2(544f, 56f), 0f, still: true);
         geom.MinLineThickness = Pixel;
 
         // A gust passing four times a third of a second apart.

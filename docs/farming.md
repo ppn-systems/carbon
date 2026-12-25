@@ -78,8 +78,13 @@ A harvest is saved at once, and after that harvest saves start at most once a se
 
 A character who leaves the Overworld while plots are unsaved is saved with them. If that save fails, no other world saves the character until a later Overworld flush has committed both; meanwhile their bag is locked and they cannot change world again.
 
-## Screens
+## The field on screen
+
+Plots side by side are one field: the furrows run from tile to tile, and a ragged rim stands only where the field ends. Wet earth is dark as a whole; in the last minute of a plot's water only its middle stays dark, so a plot that needs the can is seen before it stops growing. Rain and a sprinkler keep the whole plot dark.
+
+Each crop has its own picture, told apart even in solid black, and it changes every sixth of the growing time: seed mounds, a sprout, a young plant, the young plant a pixel taller, a grown one with its flower or unripe fruit, taller again, and ripe. A gust leans the heads of the plants one art pixel. A sprinkler lights eight short arcs of drops from the head outward. On the Low preset the field stands still.
 
 ![Every crop at four stages, in sun](screenshots/farm_field_sun_vi.png)
 ![The same field in rain](screenshots/farm_field_rain_vi.png)
-![A sprinkler left of the field and a steel sprinkler right of it, spraying](screenshots/farm_sprinklers_sun.png)
+![Every picture of every crop, in colour and in solid black](screenshots/fields-that-grow/crops_all.jpg)
+![Wet, drying and dry fields, a gust and the spray of a sprinkler](screenshots/fields-that-grow/fields_and_motion.jpg)
