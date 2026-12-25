@@ -76,12 +76,15 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
             "offer" => rift.Phase == RiftPhase.Offer,
             "room" => rift.IsRunning && rift.MonstersLeft > 0,
             "boss" => rift.IsRunning && rift.Room >= 4 && rift.MonstersLeft > 0,
+            "farewell" => rift.IsRunning && rift.Room >= 4 && rift.MonstersLeft == 0,
             _ => rift.Phase == RiftPhase.Ended,
         };
         _seenFrame = !there ? 0 : _seenFrame == 0 ? frame : _seenFrame;
 
-        // A second or so for the world and the windows to settle; less in a room, before the monsters have closed in.
-        return _seenFrame == 0 || frame < _seenFrame + (shot == "room" ? 30 : 75);
+        // A second or so for the world and the windows to settle; less in a room, before the monsters have closed in, and
+        // after the boss, whose farewell is over in four seconds.
+        int settle = shot switch { "room" => 30, "farewell" => 20, _ => 75 };
+        return _seenFrame == 0 || frame < _seenFrame + settle;
     }
 
     private ulong FindKeeper()

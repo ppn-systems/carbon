@@ -52,6 +52,13 @@ public sealed class TowerHudTests
         asked.Should().Be((byte)floor);
     }
 
+    [Theory]
+    [InlineData(TowerPhase.Fighting, 30, "tower.run.fight")]
+    [InlineData(TowerPhase.Break, 29, "tower.run.rest")]
+    [InlineData(TowerPhase.Break, 30, "tower.run.top")]
+    public void RunPanel_TellsTheTopFromARest(TowerPhase phase, int floor, string key) =>
+        TowerRunWidget.StateKey(phase, floor).Should().Be(key);
+
     [Fact]
     public void Session_ShowsTheRunFromPushes_TheProgressFromReplies_AndReportsTheEndOnce()
     {

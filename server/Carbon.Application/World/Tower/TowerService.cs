@@ -204,7 +204,7 @@ internal sealed class TowerService
         if (this.FindTowerRunLocked(characterId) is { ConnectionId: not 0UL } run)
         {
             _outbound.Pending.TowerStatuses.Add((run.ConnectionId, new TowerStatusSnapshot(
-                OpStatus.Ok, TowerError.None, IsReply: false, TowerPhase.Ended, TowerEndReason.Left, (byte)run.Floor, 0, 0)));
+                OpStatus.Ok, TowerError.None, IsReply: false, TowerPhase.Ended, run.LeaveReason, (byte)run.Floor, 0, 0)));
         }
 
         this.ReleaseTowerRunLocked(characterId);
@@ -233,7 +233,7 @@ internal sealed class TowerService
 
             if (run.PendingEnd == TowerEndReason.None)
             {
-                run.PendingEnd = TowerEndReason.Left;
+                run.PendingEnd = run.LeaveReason;
             }
 
             return true;
@@ -262,16 +262,16 @@ internal sealed class TowerService
         _statusEffects.Clear(victim.Entity);
         victim.HasPendingAttack = false;
         victim.IsStatsDirty = true;
-        if (this.FindTowerRunLocked(victim.SourceCharacter.Id) is { PendingEnd: TowerEndReason.None } run)
+        if (this.FindTowerRunLocked(victim.SourceCharacter.Id) is { PendingEnd: TowerEndReason.None, IsFarewell: false } run)
         {
             run.PendingEnd = TowerEndReason.Died;
         }
     }
 
-    /// <summary>Whether the climber's run is over and they only wait to be moved: nothing hurts them any more.</summary>
+    /// <summary>Whether the climber's run is won or over and they only wait to be moved: nothing hurts them any more.</summary>
     public bool IsLeavingTowerLocked(PlayerState victim) =>
         _isTowerWorld &&
-        (this.FindTowerRunLocked(victim.SourceCharacter.Id) is not { } run || run.PendingEnd != TowerEndReason.None);
+        (this.FindTowerRunLocked(victim.SourceCharacter.Id) is not { } run || run.PendingEnd != TowerEndReason.None || run.IsFarewell);
 
     public void StepTowerLocked()
     {
@@ -350,13 +350,20 @@ internal sealed class TowerService
             return;
         }
 
-        if (!present && _clock.CurrentTick - run.AbsentSinceTick > (ulong)table.ReconnectSeconds * _tickRate)
+        if (run.IsFarewell)
+        {
+            if (_clock.CurrentTick >= run.DeadlineTick)
+            {
+                this.EndTowerRunLocked(run, TowerEndReason.Completed);
+                return;
+            }
+        }
+        else if (!present && _clock.CurrentTick - run.AbsentSinceTick > (ulong)table.ReconnectSeconds * _tickRate)
         {
             this.EndTowerRunLocked(run, TowerEndReason.Disconnected);
             return;
         }
-
-        if (run.Phase == TowerPhase.Fighting)
+        else if (run.Phase == TowerPhase.Fighting)
         {
             if (run.MonstersLeft == 0 && present)
             {
@@ -366,14 +373,9 @@ internal sealed class TowerService
                     _deeds.RecordQuestDeed(climber, PlayerDeed.TowerFloor, 0U, run.Floor);
                 }
 
-                if (run.Floor >= TowerRules.FloorCount)
-                {
-                    this.EndTowerRunLocked(run, TowerEndReason.Completed);
-                    return;
-                }
-
                 run.Phase = TowerPhase.Break;
-                run.DeadlineTick = _clock.CurrentTick + ((ulong)table.BreakSeconds * _tickRate);
+                int rest = run.IsFarewell ? TowerRules.FarewellSeconds : table.BreakSeconds;
+                run.DeadlineTick = _clock.CurrentTick + ((ulong)rest * _tickRate);
             }
             else if (_clock.CurrentTick >= run.DeadlineTick)
             {
