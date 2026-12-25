@@ -151,7 +151,7 @@ internal static class VectorArtCatalogLoader
         for (int i = 0; i < catalog.Structures.Count; i++)
         {
             CvgStructureCatalogDto entry = catalog.Structures[i];
-            target.SetStructureArt(entry.StructureType, CvgBlueprintCompiler.CompileStructure(Path.Combine(artDirectory, entry.File)));
+            target.SetStructureArt(entry.StructureType, StructureArtCompiler.Compile(Path.Combine(artDirectory, entry.File)));
         }
     }
 }

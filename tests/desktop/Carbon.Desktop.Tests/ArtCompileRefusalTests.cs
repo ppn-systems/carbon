@@ -156,7 +156,7 @@ public sealed class ArtCompileRefusalTests : IDisposable
         "item" => CvgBlueprintCompiler.CompileItem(path),
         "prop" => CvgBlueprintCompiler.CompileProp(path),
         "biome" => CvgBlueprintCompiler.CompileBiome(path),
-        "structure" => CvgBlueprintCompiler.CompileStructure(path),
+        "structure" => StructureArtCompiler.Compile(path),
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 

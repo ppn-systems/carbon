@@ -307,37 +307,6 @@ internal static class CvgBlueprintCompiler
             CompileDecalLayers(dto, filePath));
     }
 
-    public static CompiledStructureArt CompileStructure(string filePath)
-    {
-        CvgStructureBlueprintDto dto = ArtDocument.Read(filePath, "Structure", CvgJsonContext.Default.CvgStructureBlueprintDto);
-
-        if (dto.Shapes.Count == 0)
-        {
-            throw new InvalidDataException($"Structure '{dto.Id}' must define non-empty shapes in {filePath}");
-        }
-
-        CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
-        CompiledVectorShape[] openShapes = dto.OpenShapes.Count > 0
-            ? CvgGeometryParser.CompileShapes(dto.OpenShapes, dto.Palette, filePath)
-            : [];
-
-        int footW = dto.Size.Count == 2 ? dto.Size[0] : 1;
-        int footH = dto.Size.Count == 2 ? dto.Size[1] : 1;
-        if (footW is < 1 or > 4 || footH is < 1 or > 4)
-        {
-            throw new InvalidDataException($"Structure '{dto.Id}' size must be [1..4, 1..4] in {filePath}");
-        }
-
-        return new CompiledStructureArt(
-            dto.StructureType,
-            dto.Id,
-            dto.DisplayName,
-            shapes,
-            openShapes,
-            footW,
-            footH);
-    }
-
     /// <summary>
     /// Returns the rig's clips: those of the rig its <c>animationsFrom</c> names (ADR-042 D11), with its own on top. The
     /// source must define its own clips and borrow none (no chains).
