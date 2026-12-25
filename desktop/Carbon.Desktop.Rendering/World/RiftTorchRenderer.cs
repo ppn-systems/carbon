@@ -8,13 +8,14 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Rift;
 
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
 /// The torches that light a rift room, so its monsters and floor stay readable under the dungeon dark. Decoration of the
-/// client only: the same standing torches as on the maps, with no collision. Allocation-free.
+/// client only, with no collision: a tall flame on a post and a broad pool of light. Allocation-free.
 /// </summary>
 internal static class RiftTorchRenderer
 {
@@ -27,8 +28,11 @@ internal static class RiftTorchRenderer
     private const int Near = 4;
     private const int Far = RiftArenaLayout.RoomSize - 1 - Near;
     private const int Middle = RiftArenaLayout.RoomSize / 2;
+    private const int PostColumns = 2;
+    private const int PostRows = 9;
 
     private static readonly ColorRgba s_pool = new(255, 214, 160, 255);
+    private static readonly ColorRgba s_post = new(0x2B, 0x24, 0x20);
 
     /// <summary>Writes the torch tiles of the room the player stands in during a run.</summary>
     /// <returns><see cref="Count"/>, or 0 outside a running rift.</returns>
@@ -50,22 +54,35 @@ internal static class RiftTorchRenderer
         return Count;
     }
 
-    /// <summary>Draws the torches of that room and appends their lights.</summary>
+    /// <summary>Draws the torches of that room and adds their lights.</summary>
     public static void Draw(
         GeometryBatch batch, in RiftView rift, Vector2 player, List<PointLight> lights, float tileSize,
-        float minX, float maxX, float minY, float maxY, float time, bool collectLights)
+        in RectangleF view, in FireScene scene)
     {
+        ArgumentNullException.ThrowIfNull(batch);
         Span<(int Tx, int Ty)> torches = stackalloc (int, int)[Count];
         int count = CopyTorches(in rift, player, tileSize, torches);
-        if (collectLights)
+        if (count == 0 || !StationLights.TryGet(StructureKind.StandingTorch, out StationLight flameLight))
         {
-            for (int i = 0; i < count; i++)
-            {
-                (int tx, int ty) = torches[i];
-                lights.Add(new PointLight(new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), PoolRadius, s_pool, PoolIntensity));
-            }
+            return;
         }
 
-        TorchFlameRenderer.DrawVisibleTorches(batch, torches[..count], [], lights, tileSize, minX, maxX, minY, maxY, time, collectLights);
+        float cell = scene.Cell;
+        for (int i = 0; i < count; i++)
+        {
+            (int tx, int ty) = torches[i];
+            Vector2 foot = new((tx + 0.5f) * tileSize, (ty + 1f) * tileSize);
+            Vector2 post = WildPixels.Snap(foot - new Vector2(cell * PostColumns * 0.5f, cell * PostRows), cell);
+            WildPixels.Block(batch, post, 0, 0, PostColumns, PostRows, s_post, cell);
+
+            float seed = AmbientAnimator.Hash01(907u, i);
+            Vector2 flame = new(foot.X, post.Y + cell);
+            PixelFlame.Draw(batch, FlameShape.RiftTorch, flame, cell, PixelFlame.PictureAt(scene.Time, seed, scene.Still), lean: false, low: false);
+            if (scene.CollectLights)
+            {
+                lights.Add(new PointLight(new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), PoolRadius, s_pool, PoolIntensity));
+                StationLights.Shine(lights, in flameLight, flame - new Vector2(0f, cell * 6f), scene.Time, seed, scene.SteadyLight, in view);
+            }
+        }
     }
 }

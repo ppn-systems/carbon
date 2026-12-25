@@ -1,0 +1,184 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+
+namespace Carbon.Desktop.Rendering.World.Structures;
+
+/// <summary>
+/// Every fire of the world as rows of whole cells in three pictures of 90 ms each, from the outside in deep orange to the
+/// pale core, with the smoke and the embers that rise from a fire. A picture is a few rectangles painted over each other.
+/// Allocation-free.
+/// </summary>
+internal static class PixelFlame
+{
+    /// <summary>How long one picture of a flame stands.</summary>
+    public const float PictureSeconds = 0.09f;
+
+    /// <summary>How many pictures a flame has.</summary>
+    public const int Pictures = 3;
+
+    private const float LowShare = 0.7f;
+    private const float SmokeSeconds = 1.6f;
+    private const float SmokeRise = 18f;
+    private const float EmberSeconds = 0.9f;
+    private const float EmberRise = 20f;
+
+    private static readonly ColorRgba[] s_layers =
+    [
+        new(0xC2, 0x41, 0x0C), new(0xFF, 0x9A, 0x3C), new(0xFB, 0xBF, 0x24), new(0xFE, 0xF9, 0xC3),
+    ];
+
+    private static readonly ColorRgba s_smoke = new(0x94, 0xA3, 0xB8, 60);
+    private static readonly ColorRgba s_ember = new(0xFD, 0xE0, 0x47);
+
+    private static readonly FlameBlock[][] s_campfire =
+    [
+        [
+            new(1, 10, 6, 1, 0), new(0, 7, 8, 3, 0), new(1, 5, 6, 2, 0), new(2, 3, 3, 2, 0), new(3, 1, 1, 2, 0),
+            new(6, 2, 1, 2, 0), new(1, 8, 6, 2, 1), new(2, 6, 4, 2, 1), new(3, 4, 1, 2, 1), new(2, 8, 4, 3, 2),
+            new(3, 6, 2, 2, 2), new(3, 8, 2, 2, 3),
+        ],
+        [
+            new(1, 10, 6, 1, 0), new(0, 7, 8, 3, 0), new(1, 5, 6, 2, 0), new(3, 3, 3, 2, 0), new(4, 1, 1, 2, 0),
+            new(4, 0, 1, 1, 0), new(1, 3, 1, 2, 0), new(1, 8, 6, 2, 1), new(2, 6, 4, 2, 1), new(4, 4, 1, 2, 1),
+            new(2, 8, 4, 3, 2), new(3, 6, 2, 2, 2), new(3, 9, 2, 1, 3),
+        ],
+        [
+            new(1, 10, 6, 1, 0), new(0, 7, 8, 3, 0), new(1, 5, 6, 2, 0), new(2, 3, 3, 2, 0), new(2, 1, 1, 2, 0),
+            new(6, 4, 1, 1, 0), new(1, 8, 6, 2, 1), new(2, 5, 4, 3, 1), new(2, 3, 1, 2, 1), new(2, 8, 4, 3, 2),
+            new(3, 6, 1, 2, 2), new(3, 8, 2, 2, 3),
+        ],
+    ];
+
+    private static readonly FlameBlock[][] s_torch =
+    [
+        [
+            new(1, 7, 3, 1, 0), new(0, 3, 5, 4, 0), new(1, 1, 2, 2, 0), new(2, 0, 1, 1, 0), new(1, 3, 3, 4, 1),
+            new(2, 2, 1, 1, 1), new(1, 5, 3, 2, 2), new(2, 4, 1, 1, 2), new(2, 5, 1, 2, 3),
+        ],
+        [
+            new(1, 7, 3, 1, 0), new(0, 3, 5, 4, 0), new(2, 1, 2, 2, 0), new(3, 0, 1, 1, 0), new(1, 3, 3, 4, 1),
+            new(2, 2, 1, 1, 1), new(1, 5, 3, 2, 2), new(3, 4, 1, 1, 2), new(2, 5, 1, 2, 3),
+        ],
+        [
+            new(1, 7, 3, 1, 0), new(0, 3, 5, 4, 0), new(1, 2, 3, 1, 0), new(1, 0, 1, 2, 0), new(1, 3, 3, 4, 1),
+            new(1, 2, 1, 1, 1), new(1, 5, 3, 2, 2), new(2, 4, 1, 1, 2), new(2, 5, 1, 2, 3),
+        ],
+    ];
+
+    private static readonly FlameBlock[][] s_hearth =
+    [
+        [
+            new(0, 2, 6, 2, 0), new(1, 1, 1, 1, 0), new(3, 0, 1, 2, 0), new(1, 2, 4, 2, 1), new(3, 1, 1, 1, 1),
+            new(2, 2, 2, 2, 2), new(2, 3, 2, 1, 3),
+        ],
+        [
+            new(0, 2, 6, 2, 0), new(4, 1, 1, 1, 0), new(2, 0, 1, 2, 0), new(1, 2, 4, 2, 1), new(2, 1, 1, 1, 1),
+            new(2, 2, 2, 2, 2), new(2, 3, 2, 1, 3),
+        ],
+        [
+            new(0, 2, 6, 2, 0), new(1, 0, 1, 2, 0), new(4, 0, 1, 2, 0), new(1, 2, 4, 2, 1), new(2, 1, 2, 1, 1),
+            new(2, 2, 2, 2, 2), new(2, 3, 2, 1, 3),
+        ],
+    ];
+
+    private static readonly FlameBlock[][] s_riftTorch =
+    [
+        [
+            new(1, 11, 6, 1, 0), new(0, 8, 8, 3, 0), new(1, 5, 6, 3, 0), new(2, 3, 3, 2, 0), new(3, 0, 1, 3, 0),
+            new(1, 8, 6, 3, 1), new(3, 4, 2, 4, 1), new(2, 9, 4, 3, 2), new(3, 8, 2, 3, 3),
+        ],
+        [
+            new(1, 11, 6, 1, 0), new(0, 8, 8, 3, 0), new(1, 5, 6, 3, 0), new(3, 3, 3, 2, 0), new(4, 0, 1, 3, 0),
+            new(1, 8, 6, 3, 1), new(3, 4, 2, 4, 1), new(2, 9, 4, 3, 2), new(3, 9, 2, 2, 3),
+        ],
+        [
+            new(1, 11, 6, 1, 0), new(0, 8, 8, 3, 0), new(1, 5, 6, 3, 0), new(2, 3, 3, 2, 0), new(2, 1, 1, 2, 0),
+            new(1, 8, 6, 3, 1), new(2, 4, 2, 4, 1), new(2, 9, 4, 3, 2), new(3, 8, 2, 3, 3),
+        ],
+    ];
+
+    /// <summary>Gets the width and height of a fire in cells.</summary>
+    public static (int Columns, int Rows) SizeOf(FlameShape shape) => shape switch
+    {
+        FlameShape.Campfire => (8, 11),
+        FlameShape.Torch => (5, 8),
+        FlameShape.RiftTorch => (8, 12),
+        FlameShape.Hearth or _ => (6, 4),
+    };
+
+    /// <summary>
+    /// Gets the picture a fire shows: each place runs its own cycle, and a still fire shows the first one.
+    /// </summary>
+    public static int PictureAt(float time, float seed, bool still) =>
+        still ? 0 : (int)((time / PictureSeconds) + (seed * Pictures)) % Pictures;
+
+    /// <summary>Draws one fire.</summary>
+    /// <param name="batch">The batch to draw into.</param>
+    /// <param name="shape">Which fire.</param>
+    /// <param name="foot">The middle of its lower edge.</param>
+    /// <param name="cell">The edge of one cell.</param>
+    /// <param name="picture">Which of the pictures (<see cref="PictureAt"/>).</param>
+    /// <param name="lean">The tip leans one cell downwind (east).</param>
+    /// <param name="low">The flame burns 30 % lower, as in the rain.</param>
+    public static void Draw(GeometryBatch batch, FlameShape shape, Vector2 foot, float cell, int picture, bool lean, bool low)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        (int columns, int rows) = SizeOf(shape);
+        FlameBlock[] blocks = PicturesOf(shape)[picture % Pictures];
+        int height = low ? Scaled(rows) : rows;
+        Vector2 origin = WildPixels.Snap(new Vector2(foot.X - (columns * cell * 0.5f), foot.Y - (height * cell)), cell);
+        for (int i = 0; i < blocks.Length; i++)
+        {
+            FlameBlock block = blocks[i];
+            int column = lean && block.Row < rows / 3 ? block.Column + 1 : block.Column;
+            int top = low ? Scaled(block.Row) : block.Row;
+            int bottom = low ? Scaled(block.Row + block.Rows) : block.Row + block.Rows;
+            if (bottom > top)
+            {
+                WildPixels.Block(batch, origin, column, top, block.Columns, bottom - top, s_layers[block.Layer], cell);
+            }
+        }
+    }
+
+    /// <summary>Draws the smoke of a fire: three squares of 2 to 3 cells that rise 18 units in 1.6 s and fade.</summary>
+    public static void DrawSmoke(GeometryBatch batch, Vector2 from, float cell, float time, float seed)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        for (int i = 0; i < 3; i++)
+        {
+            float age = AmbientAnimator.Frac((time / SmokeSeconds) + (i / 3f) + seed);
+            float sway = MathF.Sin((age * 5f) + i + (seed * MathF.Tau)) * 2.5f;
+            float side = cell * (age < 0.5f ? 2f : 3f);
+            Vector2 at = WildPixels.Snap(from + new Vector2(sway - (side * 0.5f), (-age * SmokeRise) - side), cell);
+            batch.FillRectangle(new RectangleF(at.X, at.Y, side, side), s_smoke.WithAlphaFactor(1f - age));
+        }
+    }
+
+    /// <summary>Draws the two embers that fly up from a camp fire.</summary>
+    public static void DrawEmbers(GeometryBatch batch, Vector2 from, float cell, float time, float seed)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        for (int i = 0; i < 2; i++)
+        {
+            float age = AmbientAnimator.Frac((time / EmberSeconds) + (i * 0.5f) + seed);
+            float sway = MathF.Sin((age * 9f) + (i * 2f) + (seed * MathF.Tau)) * 5f;
+            Vector2 at = WildPixels.Snap(from + new Vector2(sway, -age * EmberRise), cell);
+            batch.FillRectangle(new RectangleF(at.X, at.Y, cell, cell), s_ember.WithAlphaFactor(1f - (age * age)));
+        }
+    }
+
+    private static int Scaled(int rows) => (int)((rows * LowShare) + 0.5f);
+
+    private static FlameBlock[][] PicturesOf(FlameShape shape) => shape switch
+    {
+        FlameShape.Campfire => s_campfire,
+        FlameShape.Torch => s_torch,
+        FlameShape.RiftTorch => s_riftTorch,
+        FlameShape.Hearth or _ => s_hearth,
+    };
+}

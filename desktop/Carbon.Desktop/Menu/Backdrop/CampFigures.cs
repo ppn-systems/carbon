@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Identity;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -24,6 +22,9 @@ internal sealed class CampFigures
 {
     private const float FireTile = 32f;
 
+    // Where the flame stands on the logs, on the 32-unit tile of the campfire.
+    private const float FootY = 21f;
+
     // The campfire is the focal point of the picture, so its flame is drawn larger than the world shows it.
     private const float FlameScale = 1.5f;
     // The hero sits on the log: these are in the rig's design units. The hips sink a little, the knees go forward and the
@@ -37,8 +38,6 @@ internal sealed class CampFigures
     private static readonly ColorRgba s_thighEdge = new(20, 24, 36, 255);
     private static readonly ColorRgba s_trousers = new(51, 65, 85, 255);
     private static readonly CompiledVectorAnimation s_seated = Seated();
-    private readonly List<PointLight> _lights = new(1);
-    private readonly (int Tx, int Ty)[] _fire = [(0, 0)];
 
     /// <summary>Gets or sets the look the hero is drawn with.</summary>
     public CharacterLook Look { get; set; }
@@ -110,12 +109,14 @@ internal sealed class CampFigures
     }
 
     /// <summary>Draws the flame in world units; see <see cref="FlamePlacement"/>.</summary>
-    public void DrawFlame(GeometryBatch batch, float time)
+    public static void DrawFlame(GeometryBatch batch, float time)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        _lights.Clear();
-        CampfireRenderer.DrawVisibleCampfires(
-            batch, _fire, _lights, FireTile, 0f, FireTile, 0f, FireTile, time, collectLights: false, drawGlow: false);
+        Vector2 foot = new(FireTile * 0.5f, FootY);
+        float cell = FlameLineThickness;
+        PixelFlame.Draw(batch, FlameShape.Campfire, foot, cell, PixelFlame.PictureAt(time, 0f, still: false), lean: false, low: false);
+        PixelFlame.DrawSmoke(batch, foot - new Vector2(0f, cell * 10f), cell, time, 0.3f);
+        PixelFlame.DrawEmbers(batch, foot - new Vector2(0f, cell * 8f), cell, time, 0.6f);
     }
 
     // A pose of the game's own bones, held still; the hero's art gets no clip for it.

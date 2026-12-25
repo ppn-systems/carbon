@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World;
@@ -21,9 +23,8 @@ using Silk.NET.OpenGL;
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
-/// Time of day, weather and the passes that render them: ambient light (a multiply pass tinting the
-/// whole view), point lights (an additive pass), drifting clouds and their shadows, rain and night
-/// fireflies.
+/// Time of day and weather, and the passes that render them: ambient light (a multiply pass tinting the whole view) and
+/// point lights (an additive pass). What lies on the ground, falls from the sky or burns is drawn by the classes it calls.
 /// </summary>
 internal sealed class Atmosphere
 {
@@ -38,6 +39,14 @@ internal sealed class Atmosphere
     private const float LanternRadius = 110f;
     private const float LanternIntensity = 0.40f;
     private const float VisualBlendRate = 1.6f;
+    private const float ForcedRainIntensity = 0.7f;
+    private const float ThunderNightFloor = 0.4f;
+
+    // The share of a light's brightness its one quad is drawn with: in the light map, and straight onto the scene (Low).
+    private const float LightMapShare = 0.70f;
+    private const float DirectShare = 0.45f;
+    private const float RingShare = 0.25f;
+    private const float Cell = 1.5f;
     private static readonly Vector2 s_lanternOffset = new(0f, -14f);
     private static readonly ColorRgba s_lantern = new(255, 206, 150);
     private static readonly Vector3 s_newMoonAmbient = new(0.055f, 0.065f, 0.115f);
@@ -70,7 +79,7 @@ internal sealed class Atmosphere
     /// <summary>Initializes a new instance of the <see cref="Atmosphere"/> class.</summary>
     /// <param name="startHour">Hour of day at start (0..24).</param>
     /// <param name="dayLengthSeconds">Real seconds per in-game day.</param>
-    /// <param name="forcedRain">Force rain on (true), off (false) or follow the weather cycle (null).</param>
+    /// <param name="forcedRain">Force rain on (true) or off (false), or follow the server's weather (null).</param>
     public Atmosphere(float startHour, float dayLengthSeconds, bool? forcedRain)
     {
         this.Hour = ((startHour % 24f) + 24f) % 24f;
@@ -79,19 +88,28 @@ internal sealed class Atmosphere
     }
 
     private readonly bool? _forcedRain;
-    private readonly CloudField _clouds = new();
     private readonly Wilds _wilds = new();
-    // Weather clock: advances only with the local day cycle (frozen while the server owns the hour, as before).
-    private float _time;
+    private readonly StationFires _fires = new();
+    private readonly PillarLampRenderer _lamps = new();
+    private readonly Precipitation _precipitation = new();
+    private readonly RainField _rainField = new();
 
-    // Animation clock: always advances with frame time, so rain falls, clouds drift and fireflies move online too.
+    // Animation clock: always advances with frame time, so rain falls, shade drifts and fireflies move online too.
     private float _anim;
-    private WeatherKind? _serverWeather;
-    private float? _serverRainIntensity;
+    private float _precipitationClock;
+    private bool _rich = true;
+
+    // What the server said last: a lost connection does not change the sky over the player's head.
+    private WeatherKind _serverWeather = WeatherKind.Clear;
+    private float _serverRainIntensity;
     private float _lightningFlash;
     private float _nextLightningAt = 5f;
     private bool _visualInitialized;
     private Vector3 _targetAmbient = Vector3.One;
+    private Vector3 _targetClearAmbient = Vector3.One;
+    private Vector3 _clearAmbient = Vector3.One;
+    private float _targetThunder;
+    private float _thunder;
     private float _targetRain;
     private float _targetNightDepth;
     private float _targetEffectiveMoon = 1f;
@@ -121,7 +139,10 @@ internal sealed class Atmosphere
     /// <summary>Gets the real seconds per in-game day.</summary>
     public float DayLength { get; }
 
-    /// <summary>Gets how dark it is: 0 at noon, 1 at midnight.</summary>
+    /// <summary>
+    /// Gets how dark the hour is: 0 at noon, 1 at midnight. It follows the hour, the moon and night vision, not the rain or
+    /// the lightning, and a thunderstorm only raises it to a dim 0.4.
+    /// </summary>
     public float Night { get; private set; }
 
     /// <summary>Gets the active lunar phase.</summary>
@@ -155,17 +176,23 @@ internal sealed class Atmosphere
     /// <summary>Synchronizes atmospheric weather and rain intensity from <c>WorldEnvironmentSync</c> (ADR-065).</summary>
     public void SyncWeather(WeatherKind? weather, float? rainIntensity)
     {
-        _serverWeather = weather;
-        _serverRainIntensity = rainIntensity;
+        _serverWeather = weather ?? _serverWeather;
+        _serverRainIntensity = rainIntensity ?? _serverRainIntensity;
     }
 
     /// <summary>Synchronizes authoritative lunar phase and special night event state (ADR-068).</summary>
     public void SyncLunarAndEvent(MoonPhase? moonPhase, NightEventKind nightEvent, NightEventPhase nightEventPhase)
     {
-        this.MoonPhase = moonPhase ?? MoonPhase.FullMoon;
-        this.NightEvent = nightEvent;
-        this.NightEventPhase = nightEventPhase;
+        if (moonPhase is MoonPhase phase)
+        {
+            this.MoonPhase = phase;
+            this.NightEvent = nightEvent;
+            this.NightEventPhase = nightEventPhase;
+        }
     }
+
+    /// <summary>Gets the falling rain.</summary>
+    internal RainField Falling => _rainField;
 
     /// <summary>Gets the current thunder lightning flash brightness (<c>0..1</c>).</summary>
     internal float LightningFlash => _lightningFlash;
@@ -176,8 +203,11 @@ internal sealed class Atmosphere
     /// </summary>
     public bool ReduceFlashes { get; set; }
 
-    // Prompt 138 brings the reduce_motion setting; until then nature moves as usual.
-    private bool ReduceMotion => false;
+    /// <summary>
+    /// Gets or sets whether motion is reduced (<c>reduce_motion</c>): flames, rings and shade stand still, smoke and embers
+    /// are gone and rain and snow fall straight down.
+    /// </summary>
+    public bool ReduceMotion { get; set; }
 
     /// <summary>Gets or sets the colour of the biome's ambient light (<see cref="BiomeMood.AmbientTint"/>).</summary>
     public Vector3 AmbientTint { get; set; } = Vector3.One;
@@ -226,21 +256,20 @@ internal sealed class Atmosphere
     public Vector3 Ambient { get; private set; } = Vector3.One;
 
     /// <summary>
-    /// Advances only the animation clock (rain, splashes, cloud drift, fireflies) by real frame time. Call it each frame
+    /// Advances only the animation clock (rain, splashes, shade drift, fireflies) by real frame time. Call it each frame
     /// while the server owns the hour: <see cref="Update"/> then runs with zero time so the hour and weather stay put.
     /// </summary>
     /// <param name="dt">Frame time in seconds.</param>
     public void Animate(float dt)
     {
-        _anim += dt;
-        this.StepLightning(dt);
+        this.StepClock(dt);
         if (dt > 0f)
         {
             this.SmoothVisuals(dt);
         }
     }
 
-    /// <summary>Gets the animation clock in seconds (what rain, clouds and fireflies move with).</summary>
+    /// <summary>Gets the animation clock in seconds (what rain, shade and fireflies move with).</summary>
     internal float AnimationTime => _anim;
 
     /// <summary>Gets the clock birds and pollen motes fly by: the animation clock, so they keep moving online.</summary>
@@ -249,9 +278,7 @@ internal sealed class Atmosphere
     /// <summary>Advances the clock and the weather.</summary>
     public void Update(float dt)
     {
-        _time += dt;
-        _anim += dt;
-        this.StepLightning(dt);
+        this.StepClock(dt);
         if (dt > 0f && this.DayLength > 0f)
         {
             this.Hour = (this.Hour + (dt * 24f / this.DayLength)) % 24f;
@@ -260,12 +287,14 @@ internal sealed class Atmosphere
         if (_worldKind == WorldKind.Dungeon)
         {
             _lightningFlash = 0f;
+            _targetThunder = 0f;
             _targetRain = 0f;
             _targetNightDepth = 1f;
             _targetEffectiveMoon = 0f;
             _targetBloodMoon = 0f;
             _targetBloodWarning = 0f;
             _targetAmbient = this.NightVisionActive ? s_nightVisionDungeonAmbient : s_dungeonAmbient;
+            _targetClearAmbient = _targetAmbient;
 
             if (!_visualInitialized)
             {
@@ -280,21 +309,9 @@ internal sealed class Atmosphere
             return;
         }
 
-        // Weather: a slow, smooth cycle; showers take about a quarter of the time (skip trig when overridden).
-        float rain;
-        if (_forcedRain is bool forcedRain)
-        {
-            rain = forcedRain ? 1f : 0f;
-        }
-        else if (_serverRainIntensity is float serverRain)
-        {
-            rain = Math.Clamp(serverRain, 0f, 1f);
-        }
-        else
-        {
-            float w = (MathF.Sin(_time * 0.011f) * 0.6f) + (MathF.Sin((_time * 0.027f) + 1.3f) * 0.4f);
-            rain = Math.Clamp((w - 0.45f) / 0.25f, 0f, 1f);
-        }
+        float rain = _forcedRain is bool forced
+            ? (forced ? ForcedRainIntensity : 0f)
+            : Math.Clamp(_serverRainIntensity, 0f, 1f);
 
         _targetRain = rain;
         float nightDepth = NightDepthAt(this.Hour);
@@ -309,20 +326,11 @@ internal sealed class Atmosphere
         _targetBloodMoon = bloodActive;
         _targetBloodWarning = bloodWarning;
 
-        Vector3 lunarNight = Vector3.Lerp(s_newMoonAmbient, s_fullMoonAmbient, effectiveMoon);
-        if (bloodActive > 0f)
-        {
-            lunarNight = Vector3.Lerp(lunarNight, s_bloodMoonAmbient, bloodActive);
-        }
+        // The night is told apart from the weather: what lamps and sounds go by is the hour's light under a clear sky.
+        _targetClearAmbient = this.HourLight(moonBase, nightDepth, bloodActive, bloodWarning);
+        _targetThunder = _serverWeather == WeatherKind.Thunder ? 1f : 0f;
 
-        Vector3 light = SampleAmbient(this.Hour);
-        light = Vector3.Lerp(light, lunarNight, nightDepth);
-        if (bloodWarning > 0f)
-        {
-            float duskWeight = Math.Clamp(1f - (MathF.Abs(this.Hour - 18f) / 1.5f), 0.25f, 1f);
-            light = Vector3.Lerp(light, light * s_bloodWarningTint, bloodWarning * duskWeight);
-        }
-
+        Vector3 light = this.HourLight(effectiveMoon, nightDepth, bloodActive, bloodWarning, clear: false);
         light *= 1f - (0.28f * rain);                                // overcast
         light = Vector3.Lerp(light, light * new Vector3(0.9f, 0.95f, 1.05f), rain); // cooler
         if (_serverWeather == WeatherKind.Thunder)
@@ -354,8 +362,36 @@ internal sealed class Atmosphere
         }
     }
 
+    private void StepClock(float dt)
+    {
+        _anim += dt;
+        this.StepLightning(dt);
+        _rainField.Advance(dt, WindField.Strength(_anim, this.Rain), this.ReduceMotion);
+    }
+
+    // The ambient light of the hour under the given moon, before rain, thunder and lightning darken or brighten it.
+    private Vector3 HourLight(float moon, float nightDepth, float bloodActive, float bloodWarning, bool clear = true)
+    {
+        Vector3 lunarNight = Vector3.Lerp(s_newMoonAmbient, s_fullMoonAmbient, moon);
+        if (bloodActive > 0f)
+        {
+            lunarNight = Vector3.Lerp(lunarNight, s_bloodMoonAmbient, bloodActive);
+        }
+
+        Vector3 light = Vector3.Lerp(SampleAmbient(this.Hour), lunarNight, nightDepth);
+        if (bloodWarning > 0f)
+        {
+            float duskWeight = Math.Clamp(1f - (MathF.Abs(this.Hour - 18f) / 1.5f), 0.25f, 1f);
+            light = Vector3.Lerp(light, light * s_bloodWarningTint, bloodWarning * duskWeight);
+        }
+
+        return clear && this.NightVisionActive ? Vector3.Max(light, s_nightVisionOverworldFloor) : light;
+    }
+
     private void SnapVisuals()
     {
+        _clearAmbient = _targetClearAmbient;
+        _thunder = _targetThunder;
         this.Rain = _targetRain;
         this.NightDepth = _targetNightDepth;
         this.EffectiveMoonIllumination = _targetEffectiveMoon;
@@ -375,6 +411,8 @@ internal sealed class Atmosphere
         }
 
         float alpha = 1f - MathF.Exp(-VisualBlendRate * Math.Clamp(dt, 0f, 0.25f));
+        _clearAmbient = Vector3.Lerp(_clearAmbient, _targetClearAmbient, alpha);
+        _thunder += (_targetThunder - _thunder) * alpha;
         this.Rain += (_targetRain - this.Rain) * alpha;
         this.NightDepth += (_targetNightDepth - this.NightDepth) * alpha;
         this.EffectiveMoonIllumination += (_targetEffectiveMoon - this.EffectiveMoonIllumination) * alpha;
@@ -389,7 +427,7 @@ internal sealed class Atmosphere
 
     private void UpdateDerivedNightMetrics()
     {
-        this.Night = DarknessOf(this.Ambient);
+        this.Night = MathF.Max(DarknessOf(_clearAmbient), ThunderNightFloor * _thunder);
         float moonDarkness = this.NightDepth * (1f - (this.EffectiveMoonIllumination * 0.72f));
         float bloodDarkness = this.NightDepth * 0.55f * this.BloodMoonStrength;
         this.DarknessFactor = Math.Clamp(MathF.Max(moonDarkness, bloodDarkness), 0f, 1f);
@@ -426,13 +464,16 @@ internal sealed class Atmosphere
     }
 
     /// <summary>
-    /// Updates the clouds for this frame and draws their shadows on the ground (call right after the
-    /// terrain, before props).
+    /// Draws the shade of the clouds and of the birds on the ground (call right after the terrain, before props).
     /// </summary>
     public void DrawCloudShadows(GeometryBatch batch, float minX, float minY, float maxX, float maxY)
     {
-        this.UpdateClouds(minX, minY, maxX, maxY);
-        _clouds.DrawShadows(batch, this.Hour, this.Night, this.Rain);
+        RectangleF view = new(minX, minY, maxX - minX, maxY - minY);
+        if (_rich)
+        {
+            CloudShade.Draw(batch, in view, this.ReduceMotion ? 0f : _anim, this.Night, this.Rain);
+        }
+
         AmbientLife.DrawBirdShadows(batch, this.LifeClock, new Vector2(minX, minY), new Vector2(maxX, maxY), AmbientLife.DayActivity(this.Night, this.Rain));
     }
 
@@ -450,34 +491,16 @@ internal sealed class Atmosphere
     }
 
     /// <summary>
-    /// The Low-preset light pass (additive over the darkened scene): two radial-gradient fans per light give a soft,
-    /// peaked falloff, stronger the darker it is.
+    /// The Low-preset light pass (additive over the darkened scene): one falloff quad per light, stronger the darker it is.
+    /// A coreless light takes the plain ring, so that it does not veil the figure that carries it.
     /// </summary>
-    public void DrawLights(GeometryBatch batch, List<PointLight> lights)
-    {
-        // Lights only matter once the day dims; at noon they vanish entirely.
-        float strength = MathF.Pow(this.Gloom, 1.3f);
-        if (strength < 0.02f)
-        {
-            return;
-        }
-
-        DrawGlows(batch, lights, strength, 0.25f, 0.20f);
-    }
-
-    /// <summary>
-    /// Textured-quad variant of <see cref="DrawLights(GeometryBatch, List{PointLight})"/> using a pre-baked radial
-    /// falloff LUT (2 quads = 4 triangles per light instead of 2 radial fans).
-    /// </summary>
-    public void DrawLights(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights)
+    public void DrawLights(SpriteBatch batch, ITexture lamp, ITexture ring, List<PointLight> lights)
     {
         float strength = MathF.Pow(this.Gloom, 1.3f);
-        if (strength < 0.02f)
+        if (strength >= 0.02f)
         {
-            return;
+            DrawGlows(batch, lamp, ring, lights, strength, DirectShare);
         }
-
-        DrawGlows(batch, radialGlow, lights, strength, 0.25f, 0.20f);
     }
 
     /// <summary>
@@ -504,49 +527,51 @@ internal sealed class Atmosphere
     }
 
     /// <summary>
-    /// The light-map pass (ADR-041): lights added into a map cleared to the ambient, which the composite multiplies
-    /// over the scene. The map stores half the light, so these peaks (0.7 × intensity) light the scene up to about 1.4×.
+    /// The light-map pass (ADR-041): lights added into a map cleared to the ambient, which the composite multiplies over
+    /// the scene. The map stores half the light, so these peaks (0.7 × intensity) light the scene up to about 1.4×.
     /// </summary>
-    public void DrawLightMapLights(GeometryBatch batch, List<PointLight> lights)
+    public void DrawLightMapLights(SpriteBatch batch, ITexture lamp, ITexture ring, List<PointLight> lights)
     {
         float strength = MathF.Pow(this.Gloom, 1.1f);
-        if (strength < 0.02f)
+        if (strength >= 0.02f)
         {
-            return;
+            DrawGlows(batch, lamp, ring, lights, strength, LightMapShare);
         }
+    }
 
-        DrawGlows(batch, lights, strength, 0.40f, 0.30f);
+    /// <summary>Gets the opacity of the quad of a light, and whether it is drawn with the plain ring.</summary>
+    internal static (byte Alpha, bool Ring) QuadOf(in PointLight light, float strength, float share)
+    {
+        float k = light.Intensity * strength;
+        float of = light.Coreless ? RingShare : share;
+        return k < 0.02f ? ((byte)0, light.Coreless) : ((byte)Math.Clamp(255f * of * k, 0f, 255f), light.Coreless);
     }
 
     /// <summary>
-    /// Textured-quad variant of <see cref="DrawLightMapLights(GeometryBatch, List{PointLight})"/> using a pre-baked
-    /// radial falloff LUT.
-    /// </summary>
-    public void DrawLightMapLights(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights)
-    {
-        float strength = MathF.Pow(this.Gloom, 1.1f);
-        if (strength < 0.02f)
-        {
-            return;
-        }
-
-        DrawGlows(batch, radialGlow, lights, strength, 0.40f, 0.30f);
-    }
-
-    /// <summary>
-    /// Draws what lives on the ground in view and finds where everything else in the wilds lives this frame (call after
-    /// the ground, before anything stands on it). Nothing lives in caves.
+    /// Draws what lies and burns on the ground in view — the splashes of the rain, the fires and lanterns, the wild things —
+    /// and finds where everything else in the wilds lives this frame (call after the ground, before anything stands on it).
+    /// Nothing lives in caves, and no rain falls there.
     /// </summary>
     public void DrawGroundLife(
         GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunkWorld, float tileSize, List<PointLight> lights, bool rich,
         float minX, float minY, float maxX, float maxY)
     {
+        _rich = rich;
+        RectangleF view = new(minX, minY, maxX - minX, maxY - minY);
+        FireScene scene = new(
+            _anim, WildPixels.Length(Cell, WildPixels.Of(batch)), this.Rain, rich && !this.ReduceMotion, !rich || this.ReduceMotion,
+            this.ReduceFlashes, this.Gloom > 0.02f);
+        RiftView rift = world.Rift;
         if (_worldKind == WorldKind.Dungeon)
         {
             _wilds.Clear();
+            _fires.Draw(batch, chunkWorld, lights, in view, in scene);
+            RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in view, in scene);
             return;
         }
 
+        _precipitation.Advance(_anim - _precipitationClock, chunkWorld, new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f));
+        _precipitationClock = _anim;
         WaterView water = world.LocalWater;
         WildsFrame frame = new(
             _anim, rich, water.SwimState == SwimState.Diving, new Vector2(minX, minY), new Vector2(maxX, maxY),
@@ -554,6 +579,14 @@ internal sealed class Atmosphere
         float moon = this.NightDepth * ResolveVisualMoonBrightness(this.MoonPhase);
         _wilds.DrawGround(
             batch, chunkWorld, tileSize, lights, in frame, MoonPools.Intensity(moon, this.Rain), this.ReduceFlashes, this.ReduceMotion);
+        if (rich)
+        {
+            RainSplashes.Draw(batch, chunkWorld, in view, this.Rain * (1f - _precipitation.SnowShare), _anim);
+        }
+
+        _fires.Draw(batch, chunkWorld, lights, in view, in scene);
+        _lamps.Draw(batch, chunkWorld, _worldKind, lights, in view, in scene, this.Gloom);
+        RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in view, in scene);
     }
 
     /// <summary>
@@ -598,78 +631,36 @@ internal sealed class Atmosphere
         lights.Add(new PointLight(player + s_lanternOffset, profile.Radius * flicker, profile.Color, strength * flicker, coreless));
     }
 
-    private static void DrawGlows(GeometryBatch batch, List<PointLight> lights, float strength, float outerShare, float coreShare)
+    private static void DrawGlows(SpriteBatch batch, ITexture lamp, ITexture ring, List<PointLight> lights, float strength, float share)
     {
         Span<PointLight> span = CollectionsMarshal.AsSpan(lights);
         for (int i = 0; i < span.Length; i++)
         {
             ref readonly PointLight light = ref span[i];
-            float k = light.Intensity * strength;
-            if (k < 0.02f)
+            (byte alpha, bool coreless) = QuadOf(in light, strength, share);
+            if (alpha == 0)
             {
                 continue;
             }
 
-            ColorRgba rim = new(light.Color.R, light.Color.G, light.Color.B, 0);
-            byte outer = (byte)Math.Clamp(255f * outerShare * k, 0f, 255f);
-            byte core = (byte)Math.Clamp(255f * coreShare * k, 0f, 255f);
-            int outerSegs = light.Radius < 45f ? 12 : 24;
-            int coreSegs = light.Radius < 45f ? 8 : 16;
-            batch.FillRadialGradient(light.Position, light.Radius, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, outer), rim, outerSegs);
-            if (!light.Coreless)
-            {
-                batch.FillRadialGradient(light.Position, light.Radius * 0.45f, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, core), rim, coreSegs);
-            }
+            RectangleF rect = new(light.Position.X - light.Radius, light.Position.Y - light.Radius, light.Radius * 2f, light.Radius * 2f);
+            batch.Draw(coreless ? ring : lamp, in rect, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, alpha));
         }
     }
 
-    private static void DrawGlows(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights, float strength, float outerShare, float coreShare)
-    {
-        Span<PointLight> span = CollectionsMarshal.AsSpan(lights);
-        for (int i = 0; i < span.Length; i++)
-        {
-            ref readonly PointLight light = ref span[i];
-            float k = light.Intensity * strength;
-            if (k < 0.02f)
-            {
-                continue;
-            }
-
-            byte outer = (byte)Math.Clamp(255f * outerShare * k, 0f, 255f);
-            byte core = (byte)Math.Clamp(255f * coreShare * k, 0f, 255f);
-
-            float outerRadius = light.Radius;
-            RectangleF outerRect = new(
-                light.Position.X - outerRadius,
-                light.Position.Y - outerRadius,
-                outerRadius * 2f,
-                outerRadius * 2f);
-            batch.Draw(radialGlow, in outerRect, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, outer));
-
-            if (light.Coreless)
-            {
-                continue;
-            }
-
-            float coreRadius = outerRadius * 0.45f;
-            RectangleF coreRect = new(
-                light.Position.X - coreRadius,
-                light.Position.Y - coreRadius,
-                coreRadius * 2f,
-                coreRadius * 2f);
-            batch.Draw(radialGlow, in coreRect, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, core));
-        }
-    }
-
-    /// <summary>Weather and life drawn on top: thin clouds, rain, splashes and night fireflies.</summary>
+    /// <summary>Weather and life drawn on top: birds, rain or snow and night fireflies.</summary>
     public void DrawOverlay(GeometryBatch batch, float minX, float minY, float maxX, float maxY, Vector2 player)
     {
-        _clouds.DrawClouds(batch, this.Hour, this.Night, this.Rain, player);
+        _ = player; // the hub hands the hero's place over; nothing overhead makes way for the hero any more
         AmbientLife.DrawSky(batch, this.LifeClock, new Vector2(minX, minY), new Vector2(maxX, maxY), AmbientLife.DayActivity(this.Night, this.Rain));
 
         if (this.Rain > 0.02f)
         {
-            this.DrawRain(batch, minX, minY, maxX, maxY);
+            RectangleF view = new(minX, minY, maxX - minX, maxY - minY);
+            float snow = _precipitation.SnowShare;
+            _rainField.Draw(
+                batch, in view, this.Rain * (1f - snow), _anim, _rich && !this.ReduceMotion, _rich ? RainField.Streaks : RainField.LowStreaks);
+            SnowField.Draw(batch, in view, this.Rain * snow, _anim, this.ReduceMotion, _rich ? SnowField.Flakes : SnowField.LowFlakes);
         }
 
         byte flashAlpha = this.FlashOverlayAlpha;
@@ -682,47 +673,6 @@ internal sealed class Atmosphere
 
         WildsSky sky = this.WildSky;
         _wilds.DrawAbove(batch, in sky, this.ReduceFlashes, this.ReduceMotion);
-    }
-
-    /// <summary>Gets the top of rain streak <paramref name="i"/> in a view, falling with the animation clock.</summary>
-    internal Vector2 RainStreak(int i, float minX, float minY, float width, float height)
-    {
-        float speed = 0.9f + (AmbientAnimator.Hash01(61u, i) * 0.5f);
-        float phase = AmbientAnimator.Frac((_anim * speed * 1.6f) + AmbientAnimator.Hash01(62u, i));
-        float x = minX + (AmbientAnimator.Frac(AmbientAnimator.Hash01(63u, i) + (phase * 0.12f)) * width);
-        return new Vector2(x, minY + (phase * height));
-    }
-
-    /// <summary>Gets the clouds of the last <see cref="UpdateClouds"/>.</summary>
-    internal CloudField Clouds => _clouds;
-
-    /// <summary>Works out the clouds alive around the view for this frame, drifting with the animation clock.</summary>
-    internal void UpdateClouds(float minX, float minY, float maxX, float maxY) =>
-        _clouds.Update(_anim, this.Rain, minX, minY, maxX, maxY);
-
-    private void DrawRain(GeometryBatch batch, float minX, float minY, float maxX, float maxY)
-    {
-        float w = maxX - minX;
-        float h = maxY - minY;
-        int drops = (int)(260 * this.Rain);
-        ColorRgba streak = new(200, 214, 236, (byte)(150 * this.Rain));
-        for (int i = 0; i < drops; i++)
-        {
-            Vector2 head = this.RainStreak(i, minX, minY, w, h);
-            batch.DrawLine(head, new Vector2(head.X - 4f, head.Y + 16f), streak, 1.3f);
-        }
-
-        // Splash rings on the ground
-        int splashes = (int)(70 * this.Rain);
-        for (int i = 0; i < splashes; i++)
-        {
-            float phase = AmbientAnimator.Frac((_anim * 2.2f) + AmbientAnimator.Hash01(64u, i));
-            int cycle = (int)((_anim * 2.2f) + AmbientAnimator.Hash01(64u, i));
-            float x = minX + (AmbientAnimator.Hash01(65u, i + (cycle * 97)) * w);
-            float y = minY + (AmbientAnimator.Hash01(66u, i + (cycle * 89)) * h);
-            float r = 2f + (phase * 7f);
-            batch.DrawRectangle(new RectangleF(x - r, y - (r * 0.4f), r * 2f, r * 0.8f), new ColorRgba(220, 232, 250, (byte)(120 * (1f - phase) * this.Rain)), 1f);
-        }
     }
 
     private static float ResolveVisualMoonBrightness(MoonPhase phase) => phase switch

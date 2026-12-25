@@ -94,7 +94,10 @@ internal sealed class WorldPostPipeline : IDisposable
                 c *= rolled / lum;
             }
 
-            c = uLift + (c * (uGain - uLift));
+            // Where a lamp lights a pixel the grade of the hour steps back, so that firelight stays warm at dusk and night.
+            vec3 lift = uLift * (1.0 - (0.6 * lit));
+            vec3 gain = mix(uGain, vec3(1.0), 0.6 * lit);
+            c = lift + (c * (gain - lift));
             c = ((c - 0.5) * uContrast) + 0.5;
             float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
             c = mix(vec3(luma), c, mix(uSaturation, max(uSaturation, 1.04), lit));
