@@ -54,7 +54,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures;
@@ -228,6 +227,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly HealthRegeneration _healthRegeneration;
     private readonly CavernHazardStep _cavernHazards;
     private readonly DespawnStep _despawns;
+    private readonly Weather.LunarEventStep _lunarEvents;
+    private readonly Weather.NightState _night;
     private readonly Monsters.MonsterWatch _monsterWatch;
 
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId = new();
@@ -946,6 +947,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _stamina, _chunkWorld, _propRegrowth, _codexMetadata, _creatureCatalog);
         _worldBoss.PrepareSites();
         _bounds = new WorldBounds(_players, _simulation, this.TileSize);
+        _lunarEvents = new Weather.LunarEventStep(
+            _environment, _clock, this.TickRate, this.WorldKind == WorldKind.Overworld, _creatures, _entropy,
+            new Weather.EnvironmentBroadcast(_players, _outbound));
+        _night = new Weather.NightState(
+            _environment, _clock, this.TickRate, _creatures, _lifecycleEvents, this.WorldId, () => this.LifecycleObserver is not null);
         _despawns = new DespawnStep(_simulation, _groundLoot, _actorsByNetworkId, _projectiles);
         _monsterWatch = new Monsters.MonsterWatch(_creatures, _replication, this.TileSize, _players, _simulation);
         _healthRegeneration = new HealthRegeneration(_simulation, _clock, this.TickRate, _needs, _statusEffects, _needsStatuses);
@@ -1630,9 +1636,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             }
 
             initialEnvironment = _environment.Snapshot(_clock.CurrentTick);
-            joinedNight = _creatures.Spawner.IsNight;
-            joinedBloodMoon = _environment.ActiveNightEvent == NightEventKind.BloodMoon
-                && _environment.NightEventPhase == NightEventPhase.Active;
+            joinedNight = _night.IsNight;
+            joinedBloodMoon = _night.IsBloodMoon;
             outcome = this.DescribeEntryLocked(playerState, spawnPos);
         }
 

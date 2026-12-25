@@ -5,11 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System;
 using Carbon.Combat.Statuses;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
@@ -81,34 +78,11 @@ public sealed partial class AuthoritativeWorld
                 this.PreparePlayerForTickLocked(kvp.Value, dt);
             }
 
-            _environment.StepLunarEvents(
-                _clock.CurrentTick,
-                this.TickRate,
-                this.WorldKind == WorldKind.Overworld,
-                _creatures.Spawner.BloodMoon,
-                _entropy,
-                out bool envChanged);
-            if (envChanged)
-            {
-                WorldEnvironmentSnapshot envSnapshot = _environment.Snapshot(_clock.CurrentTick);
-                foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-                {
-                    _outbound.Pending.EnvironmentSyncs.Add((kvp.Key, envSnapshot));
-                }
-            }
+            _lunarEvents.StepLocked();
 
             _weather.StepWeatherLocked();
 
-            bool isBloodMoonActive = _environment.ActiveNightEvent == NightEventKind.BloodMoon
-                && _environment.NightEventPhase == NightEventPhase.Active;
-            _creatures.Spawner.TimeOfDayHours = _environment.ComputeTimeOfDayHours(_clock.CurrentTick, this.TickRate);
-            _creatures.Spawner.IsBloodMoon = isBloodMoonActive;
-            _creatures.Ai.IsNight = _creatures.Spawner.IsNight;
-            _creatures.Ai.NightAggroBonusMultiplier = isBloodMoonActive
-                ? _creatures.Spawner.BloodMoon.AggroMultiplierBonus
-                : 1f;
-            bool isNightNow = _creatures.Spawner.IsNight;
-            _lifecycleEvents.RecordTimeTransitions(this.WorldId, isNightNow, isBloodMoonActive, this.LifecycleObserver is not null);
+            _night.StepLocked();
             _weather.ExtinguishInRainLocked();
             _monsterWatch.StepLocked();
             _villagerRest.RestUnloaded();
