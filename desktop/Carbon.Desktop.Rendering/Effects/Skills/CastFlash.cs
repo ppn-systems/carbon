@@ -17,7 +17,7 @@ internal readonly record struct CastFlash(float Age)
     public const float LightIntensity = 0.5f;
 
     // From the middle of the chest along the aim: far enough that nothing 8 units around the hand reaches the body.
-    private const float Reach = 20f;
+    private const float HandFromChest = 20f;
     private const float ChestHeight = 8f;
 
     /// <summary>Gets whether the flash is painted.</summary>
@@ -32,6 +32,6 @@ internal readonly record struct CastFlash(float Age)
     public static Vector2 Hand(Vector2 origin, Vector2 aim)
     {
         Vector2 unit = aim.LengthSquared() > 1e-4f ? Vector2.Normalize(aim) : Vector2.UnitY;
-        return origin + new Vector2(0f, -ChestHeight) + (unit * Reach);
+        return origin + new Vector2(0f, -ChestHeight) + (unit * HandFromChest);
     }
 }
