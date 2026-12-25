@@ -10,6 +10,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Scaling;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.Clock;
@@ -229,7 +230,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
                     brain.TargetEntity,
                     monster.Damage * chosen.DamageMultiplier * damageMult,
                     brain.TargetLayerMask,
-                    AccuracyOf(monster.Rank));
+                    MonsterRankSkill.Of(monster.Rank).Accuracy);
                 started = _attacks.TryBeginAttack(world, entity, in order, tick);
             }
 
@@ -270,16 +271,6 @@ public sealed class MonsterBrainSystem : ISimulationSystem
 
     /// <summary>Whether a boss of <paramref name="def"/> is enraged: it moves faster and hits harder.</summary>
     internal static bool IsEnraged(MonsterDefinition def, float hpFraction) => def.IsBoss && hpFraction <= BossEnrage.HealthFraction;
-
-    // How much of the right lead on a moving target each rank takes (AttackOrder.Accuracy).
-    private static float AccuracyOf(MonsterRank rank) => rank switch
-    {
-        MonsterRank.Veteran => 0.72f,
-        MonsterRank.Elite => 0.85f,
-        MonsterRank.Champion => 0.92f,
-        MonsterRank.Mythic or MonsterRank.Boss => 0.98f,
-        MonsterRank.Normal or _ => 0.55f,
-    };
 
     private static bool IsCrowded(
         WorldSimulation world,
@@ -376,15 +367,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         if (AiSteering.TryFindOpenDirection(world, pos, tangent, RetreatProbeDistance, -side, out Vector2 strafeDir) &&
             (physics is null || terrainMask == uint.MaxValue || physics.GetMoveSpeedMultiplier(pos + (strafeDir * 16f), terrainMask) > 0f))
         {
-            float rankAgility = rank switch
-            {
-                MonsterRank.Veteran => 1.10f,
-                MonsterRank.Elite => 1.20f,
-                MonsterRank.Champion => 1.30f,
-                MonsterRank.Mythic or MonsterRank.Boss => 1.40f,
-                MonsterRank.Normal or _ => 1f,
-            };
-            return strafeDir * (speed * behavior.StrafeSpeedFactor * rankAgility);
+            return strafeDir * (speed * behavior.StrafeSpeedFactor * MonsterRankSkill.Of(rank).Agility);
         }
 
         return Vector2.Zero;
