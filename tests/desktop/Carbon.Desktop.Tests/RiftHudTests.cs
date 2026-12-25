@@ -142,7 +142,33 @@ public sealed class RiftHudTests
     {
         RiftView run = Apply(default, p => { p.Phase = RiftPhase.Run; p.MemberCount = 2; p.DownMask = (byte)down; p.AwayMask = (byte)away; });
 
-        RiftRunWidget.Rows(in run).Should().Be(rows);
+        BitOperations.PopCount((uint)RiftRunCardLayout.FallenMask(in run)).Should().Be(rows);
+    }
+
+    [Fact]
+    public void The_rift_card_is_one_line_until_asked()
+    {
+        RiftView run = Apply(default, p => Run(p, down: 0b00));
+        RectangleF shut = RiftRunCardLayout.Panel(1280, in run, open: false, top: 14f);
+
+        (shut.Width, shut.Height).Should().Be((RiftRunCardLayout.Width, RiftRunCardLayout.LineHeight));
+        RiftRunCardLayout.IsOpen(1280, in run, wasOpen: false, asking: false, cursor: null, top: 14f).Should().BeFalse();
+        RiftRunCardLayout.IsOpen(1280, in run, false, false, new Vector2(10f, 10f), 14f).Should().BeFalse();
+        RiftRunCardLayout.IsOpen(1280, in run, false, false, Centre(shut), 14f).Should().BeTrue("the cursor rests on it");
+        RiftRunCardLayout.IsOpen(1280, in run, false, asking: true, null, 14f).Should().BeTrue("it asks whether to leave");
+
+        RectangleF open = RiftRunCardLayout.Panel(1280, in run, open: true, top: 14f);
+        RectangleF leave = RiftRunCardLayout.LeaveButton(in open);
+        RiftRunCardLayout.IsOpen(1280, in run, wasOpen: true, false, Centre(leave), 14f).Should().BeTrue("it stays open down to its button");
+    }
+
+    [Fact]
+    public void The_rift_card_takes_a_second_line_when_a_member_falls()
+    {
+        RiftView run = Apply(default, p => Run(p, down: 0b01));
+
+        RiftRunCardLayout.Panel(1280, in run, open: false, top: 14f).Height
+            .Should().Be(RiftRunCardLayout.LineHeight + RiftRunCardLayout.FallenHeight);
     }
 
     [Fact]

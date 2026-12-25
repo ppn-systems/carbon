@@ -11,6 +11,7 @@ using Carbon.Contracts.Social;
 using Carbon.Economy.Config;
 using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
+using Carbon.Social.Guilds;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Social;
@@ -99,26 +100,21 @@ internal sealed partial class GuildVaultCommands
         GuildVaultProgress progress = GuildVaultRules.Progress(config, vault.Donated, vault.Level);
         DateTimeOffset now = _time.GetUtcNow();
         long dayStart = new DateTimeOffset(now.UtcDateTime.Date, TimeSpan.Zero).ToUnixTimeMilliseconds();
-        int withdrawn = member.Rank >= GuildRank.Officer
+        bool unlimited = GuildPermissions.CanWithdrawWithoutLimits(member.Rank);
+        int withdrawn = unlimited
             ? 0
             : await _store.CountWithdrawalsAsync(member.GuildId, member.CharacterId, dayStart).ConfigureAwait(false);
 
-        if (request.Action == GuildVaultAction.Withdraw && member.Rank < GuildRank.Officer)
+        if (request.Action == GuildVaultAction.Withdraw &&
+            GuildVaultRules.RefuseWithdrawal(config, member.Rank, member.JoinedUnixSeconds, now.ToUnixTimeSeconds(), withdrawn) is { } why)
         {
-            GuildVaultResult? refusal =
-                now.ToUnixTimeSeconds() - member.JoinedUnixSeconds < config.MemberWithdrawWaitHours * 3600L ? GuildVaultResult.JoinedTooRecently
-                : withdrawn >= config.MemberWithdrawalsPerDay ? GuildVaultResult.DailyLimit
-                : null;
-            if (refusal is { } why)
-            {
-                this.SendStatus(member.ConnectionId, request.Action, why, vault.Slots, progress, vault.Donated, Left(config, member.Rank, withdrawn));
-                return;
-            }
+            this.SendStatus(member.ConnectionId, request.Action, why, vault.Slots, progress, vault.Donated, GuildVaultRules.WithdrawalsLeft(config, member.Rank, withdrawn));
+            return;
         }
 
         if (request.Action == GuildVaultAction.Donate && progress.NextLevelGold == 0L)
         {
-            this.SendStatus(member.ConnectionId, request.Action, GuildVaultResult.MaxLevel, vault.Slots, progress, vault.Donated, Left(config, member.Rank, withdrawn));
+            this.SendStatus(member.ConnectionId, request.Action, GuildVaultResult.MaxLevel, vault.Slots, progress, vault.Donated, GuildVaultRules.WithdrawalsLeft(config, member.Rank, withdrawn));
             return;
         }
 
@@ -149,7 +145,7 @@ internal sealed partial class GuildVaultCommands
         {
             bool atChest = ticket.Result is not (GuildVaultResult.OutOfReach or GuildVaultResult.Unavailable);
             this.SendStatus(
-                member.ConnectionId, request.Action, ticket.Result, atChest ? vault.Slots : null, progress, vault.Donated, Left(config, member.Rank, withdrawn));
+                member.ConnectionId, request.Action, ticket.Result, atChest ? vault.Slots : null, progress, vault.Donated, GuildVaultRules.WithdrawalsLeft(config, member.Rank, withdrawn));
             return;
         }
 
@@ -160,7 +156,7 @@ internal sealed partial class GuildVaultCommands
                 _ = _viewers.Add(member.ConnectionId);
             }
 
-            this.SendStatus(member.ConnectionId, request.Action, GuildVaultResult.Ok, vault.Slots, progress, vault.Donated, Left(config, member.Rank, withdrawn));
+            this.SendStatus(member.ConnectionId, request.Action, GuildVaultResult.Ok, vault.Slots, progress, vault.Donated, GuildVaultRules.WithdrawalsLeft(config, member.Rank, withdrawn));
             if (await this.TryLoadLogAsync(member.GuildId).ConfigureAwait(false) is { } lines)
             {
                 _sink.SendGuildVaultLog(member.ConnectionId, lines);
@@ -205,16 +201,16 @@ internal sealed partial class GuildVaultCommands
         if (!committed)
         {
             this.SendStatus(
-                member.ConnectionId, request.Action, GuildVaultResult.StorageFailed, vault.Slots, progress, vault.Donated, Left(config, member.Rank, withdrawn));
+                member.ConnectionId, request.Action, GuildVaultResult.StorageFailed, vault.Slots, progress, vault.Donated, GuildVaultRules.WithdrawalsLeft(config, member.Rank, withdrawn));
             return;
         }
 
-        if (request.Action == GuildVaultAction.Withdraw && member.Rank < GuildRank.Officer)
+        if (request.Action == GuildVaultAction.Withdraw && !unlimited)
         {
             withdrawn++;
         }
 
-        await this.PublishAsync(member, request.Action, after, donated, Left(config, member.Rank, withdrawn), config, dayStart).ConfigureAwait(false);
+        await this.PublishAsync(member, request.Action, after, donated, GuildVaultRules.WithdrawalsLeft(config, member.Rank, withdrawn), config, dayStart).ConfigureAwait(false);
     }
 
     /// <summary>Commits, and finds out what happened when the answer is lost: the reply waits until it is known.</summary>
@@ -278,7 +274,7 @@ internal sealed partial class GuildVaultCommands
         foreach (Member other in others)
         {
             int withdrawn = 0;
-            if (other.Rank < GuildRank.Officer)
+            if (!GuildPermissions.CanWithdrawWithoutLimits(other.Rank))
             {
                 // Each viewer is told on its own: a count that cannot be read leaves only that viewer without the news.
                 try
@@ -292,7 +288,7 @@ internal sealed partial class GuildVaultCommands
                 }
             }
 
-            this.SendStatus(other.ConnectionId, GuildVaultAction.Open, GuildVaultResult.Ok, slots, progress, donated, Left(config, other.Rank, withdrawn));
+            this.SendStatus(other.ConnectionId, GuildVaultAction.Open, GuildVaultResult.Ok, slots, progress, donated, GuildVaultRules.WithdrawalsLeft(config, other.Rank, withdrawn));
             if (log is not null)
             {
                 _sink.SendGuildVaultLog(other.ConnectionId, log);
@@ -319,10 +315,8 @@ internal sealed partial class GuildVaultCommands
         {
             if (_state.ByConnection.TryGetValue(connectionId, out SocialMember? me) && _registry.TryGetGuildOfLocked(me.CharacterId, out Guild guild))
             {
-                int index = guild.IndexOf(me.CharacterId);
-                if (index >= 0)
+                if (guild.TryGetMember(me.CharacterId, out GuildMember record))
                 {
-                    GuildMemberRecord record = guild.Members[index];
                     member = new Member(connectionId, me.CharacterId, me.Name, guild.Id, record.Rank, record.JoinedUnixSeconds);
                     return true;
                 }
@@ -332,9 +326,6 @@ internal sealed partial class GuildVaultCommands
         member = default;
         return false;
     }
-
-    private static byte Left(GuildConfig config, GuildRank rank, int withdrawn) =>
-        rank >= GuildRank.Officer ? byte.MaxValue : (byte)Math.Clamp(config.MemberWithdrawalsPerDay - withdrawn, 0, byte.MaxValue - 1);
 
     private void Refuse(ulong connectionId, GuildVaultAction action, GuildVaultResult result) =>
         _sink.SendGuildVaultStatus(connectionId, new GuildVaultView(result, action, 0, 0, 0L, 0L, 0L, 0, []));

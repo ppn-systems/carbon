@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Carbon.Social.Tests</RootNamespace>
+        <AssemblyName>Carbon.Social.Tests</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\engine\Carbon.Social\Carbon.Social.csproj" />
+    </ItemGroup>
+</Project>

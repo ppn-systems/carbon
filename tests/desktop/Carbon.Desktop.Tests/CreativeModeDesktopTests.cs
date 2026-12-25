@@ -166,11 +166,11 @@ public sealed class CreativeModeDesktopTests : IDisposable
             VisualHeight = CreativeColliders.FlightVisualHeight,
         });
 
-        sim.GetInterpolatedJumpHeight(player, 0.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 0.25f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 0.75f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.25f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.75f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(CreativeColliders.FlightVisualHeight, 0.001f);
 
         // Normal landing settle tick (PreviousVisualHeight -> 0) still interpolates linearly down to 0.
         sim.Entities.SetComponent(player, new JumpComponent
@@ -178,7 +178,7 @@ public sealed class CreativeModeDesktopTests : IDisposable
             PreviousVisualHeight = 10f,
             VisualHeight = 0f,
         });
-        sim.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(5f, 0.001f);
-        sim.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(0f, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 0.5f).Should().BeApproximately(5f, 0.001f);
+        sim.History.GetInterpolatedJumpHeight(player, 1.0f).Should().BeApproximately(0f, 0.001f);
     }
 }

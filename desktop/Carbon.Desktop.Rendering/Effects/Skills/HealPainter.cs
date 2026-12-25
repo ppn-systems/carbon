@@ -35,8 +35,8 @@ internal static class HealPainter
                 continue;
             }
 
-            // Spread across the figure in a fixed order, so neighbours in time are apart in space.
-            float x = ((i * 7 % Motes / (float)(Motes - 1)) - 0.5f) * 36f;
+            // Spread to both sides of the figure in a fixed order, so neighbours in time are apart in space. None on the body.
+            float x = ((i & 1) == 0 ? 1f : -1f) * (14f + (i * 7 % Motes / (float)(Motes - 1) * 8f));
             float sway = MathF.Sin((age * 5f) + i) * 2.5f;
             Vector2 at = frame.Origin + new Vector2(x + sway, 4f - (age * Rise));
             // A leaf: a pointed lens along a slant, lit along its upper side, shrinking as it fades.

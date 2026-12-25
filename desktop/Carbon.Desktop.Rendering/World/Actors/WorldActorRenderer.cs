@@ -107,7 +107,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         bool isNight) =>
         this.Remote.Draw(batch, world, in remote, impact, feel, lights, animTime, plain, isNight);
 
-    public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos, bool reduceMotion)
+    public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos, bool reduceMotion, bool reduceFlashes = false)
     {
         ActionState activeAction = combat.CurrentAction;
         if (activeAction.IsActive)
@@ -123,7 +123,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                     activeAction.ComboStep,
                     activeAction.EquippedItemId,
                     activeAction.ImpactDistance,
-                    reduceMotion);
+                    reduceMotion,
+                    reduceFlashes);
             }
         }
         else if (combat.AttackSwingTimer > 0f)
@@ -159,7 +160,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                         r.ComboStep,
                         r.EquippedWeaponId,
                         r.ImpactDistance,
-                        reduceMotion);
+                        reduceMotion,
+                        reduceFlashes);
                 }
             }
         }

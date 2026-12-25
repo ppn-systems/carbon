@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
+using Carbon.Contracts.Entities;
 using Carbon.Economy.Serialization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
@@ -67,6 +68,36 @@ public sealed class TreasureTable
 
         return map;
     }
+
+    /// <summary>What a dig this many tiles from the treasure finds (ADR-088 D2).</summary>
+    public DigFinding JudgeDig(float tiles) =>
+        tiles <= this.Settings.FindRadiusTiles ? DigFinding.Found
+        : tiles <= this.Settings.VeryNearTiles ? DigFinding.VeryNear
+        : tiles <= this.Settings.NearTiles ? DigFinding.Near
+        : DigFinding.Far;
+
+    /// <summary>
+    /// Rolls where the circle of a treasure is centred: somewhere the treasure still lies inside, never on its rim.
+    /// </summary>
+    public (int X, int Y) RollCircleCentre(int treasureX, int treasureY, ref DeterministicRandom random)
+    {
+        float angle = random.NextFloat() * MathF.Tau;
+        float reach = MathF.Sqrt(random.NextFloat()) * (this.Settings.CircleRadiusTiles - 2);
+        return (treasureX + (int)MathF.Round(MathF.Cos(angle) * reach), treasureY + (int)MathF.Round(MathF.Sin(angle) * reach));
+    }
+
+    /// <summary>Whether a monster of this rank can leave a map at all: an elite or better.</summary>
+    public static bool CanCarryMap(MonsterRank rank) => rank >= MonsterRank.Elite;
+
+    /// <summary>Rolls whether the kill of such a monster leaves a map.</summary>
+    public bool RollKillMap(MonsterRank rank, ref DeterministicRandom random) =>
+        random.NextFloat() < (rank == MonsterRank.Boss ? this.Settings.BossMapChance : this.Settings.EliteMapChance);
+
+    /// <summary>Rolls whether a landed fish comes with a map.</summary>
+    public bool RollFishingMap(ref DeterministicRandom random) => random.NextFloat() < this.Settings.FishingMapChance;
+
+    /// <summary>Rolls whether a filled crypt chest holds a map.</summary>
+    public bool RollCryptChestMap(ref DeterministicRandom random) => random.NextFloat() < this.Settings.CryptChestMapChance;
 
     /// <summary>Rolls one treasure. Returns the number of stacks written to <paramref name="drops"/>.</summary>
     public int Roll(TreasureMap map, ref DeterministicRandom random, Span<TreasureDrop> drops, out long gold)

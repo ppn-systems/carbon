@@ -3,59 +3,42 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using System.Text;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Rift;
 
 namespace Carbon.Desktop.Hud.Rift;
 
 /// <summary>
-/// The run display in a rift (ADR-106 D3): room, clock, both rules, the members who are down or away (the party frame
-/// shows the rest) and the button that leaves. It sits at the
+/// The run display in a rift (ADR-106 D3), shaped by <see cref="RiftRunCardLayout"/>: room, monsters left and clock on one
+/// line, then the members who are down or away, and in the open card both rules and the button that leaves. It sits at the
 /// top centre, under the target frame, where the tower's sits.
 /// </summary>
 internal sealed class RiftRunWidget
 {
-    private const float PanelW = 360f;
-    private const float HeadH = 80f;
-    private const float RowH = 18f;
-    private const float DownedLineH = 36f;
+    private const float Pad = 12f;
 
     private readonly CachedLabel<(int Tier, int Room, int Version)> _room = new();
     private readonly CachedLabel<(int Room, int Monsters, int Seconds, int Version)> _clock = new();
     private readonly CachedLabel<(string First, string Second)> _rules = new();
-    private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftRules.MaxMembers);
-    private readonly CachedLabel<(int Seconds, int Version)> _respawn = new();
+    private readonly CachedLabel<(int Down, int Away, string A, string B, string C, string D, int Version)> _fallen = new();
 
-    public static RectangleF Panel(int viewportWidth, int rows, float top = HudTopStack.InstanceTop) =>
-        new(MathF.Round((viewportWidth - PanelW) * 0.5f), top, PanelW, HeadH + (Math.Min(rows, RiftRules.MaxMembers) * RowH) + 8f);
+    /// <summary>Gets the card's place in the top stack while <paramref name="view"/> runs.</summary>
+    public static TopCard CardOf(in RiftView view, bool open) =>
+        view.IsRunning ? new TopCard(RiftRunCardLayout.Width, RiftRunCardLayout.Panel(0, in view, open, 0f).Height) : default;
 
-    /// <summary>The rows under the rules: one for each member who is down or away.</summary>
-    public static int Rows(in RiftView view)
-    {
-        int shown = (view.DownMask | view.AwayMask) & ((1 << Math.Min((int)view.MemberCount, RiftRules.MaxMembers)) - 1);
-        return BitOperations.PopCount((uint)shown);
-    }
-
-    /// <summary>Gets the display's place in the top stack while <paramref name="view"/> runs, the respawn line included.</summary>
-    public static TopCard CardOf(in RiftView view) =>
-        view.IsRunning ? new TopCard(PanelW, Panel(0, Rows(in view)).Height + DownedLineH) : default;
-
-    /// <summary>The line under the room: the monsters left, or with none left what was just cleared.</summary>
+    /// <summary>The words for the monsters left and the clock, or with none left what was just cleared.</summary>
     public static string ClockKey(int room, int monstersLeft) =>
         monstersLeft > 0 ? "rift.run.clock" : room >= RiftRules.Rooms ? "rift.run.rift_cleared" : "rift.run.room_cleared";
 
-    public static RectangleF LeaveButton(int viewportWidth, float top = HudTopStack.InstanceTop)
-    {
-        RectangleF panel = Panel(viewportWidth, 0, top);
-        return new RectangleF(panel.X + PanelW - 96f, panel.Y + 8f, 88f, 26f);
-    }
-
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RiftView view, int viewportWidth, Vector2? mouse, bool pointerDown, float top = HudTopStack.InstanceTop)
+    public static void DrawSkin(
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, in RiftView view, int viewportWidth, Vector2? mouse, bool pointerDown, bool open, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
@@ -64,14 +47,16 @@ internal sealed class RiftRunWidget
             return;
         }
 
-        RectangleF panel = Panel(viewportWidth, Rows(in view), top);
-        skin.DrawFill(spriteBatch, in panel, UiPalette.GlassWindow);
-        skin.DrawOutline(spriteBatch, in panel, UiPalette.Hairline);
-        RectangleF leave = LeaveButton(viewportWidth, top);
-        UiButton.Draw(spriteBatch, skin, in leave, UiButtonKind.Danger, UiButton.Resolve(in leave, mouse, pointerDown));
+        RectangleF panel = RiftRunCardLayout.Panel(viewportWidth, in view, open, top);
+        HudPlate.Draw(spriteBatch, skin, in panel);
+        if (open)
+        {
+            RectangleF leave = RiftRunCardLayout.LeaveButton(in panel);
+            UiButton.Draw(spriteBatch, skin, in leave, UiButtonKind.Danger, UiButton.Resolve(in leave, mouse, pointerDown));
+        }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RiftView view, int viewportWidth, bool askingToLeave = false, float top = HudTopStack.InstanceTop)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RiftView view, int viewportWidth, bool open, bool askingToLeave, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
@@ -82,7 +67,7 @@ internal sealed class RiftRunWidget
 
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
-        RectangleF panel = Panel(viewportWidth, Rows(in view), top);
+        RectangleF panel = RiftRunCardLayout.Panel(viewportWidth, in view, open, top);
         string room = _room.Get(
             (view.Tier, view.Room, version),
             static k => GameText.Format(
@@ -90,7 +75,6 @@ internal sealed class RiftRunWidget
                 new TextArg("tier", k.Tier),
                 new TextArg("room", k.Room),
                 new TextArg("rooms", RiftRules.Rooms)));
-        spriteBatch.DrawOutlinedString(font, room, new Vector2(panel.X + 14f, panel.Y + 10f), UiPalette.TextWarm, outline, 1, UiMetrics.TitleScale);
         string clock = _clock.Get(
             (view.Room, view.MonstersLeft, view.SecondsLeft, version),
             static k => GameText.Format(
@@ -98,34 +82,52 @@ internal sealed class RiftRunWidget
                 new TextArg("count", k.Monsters),
                 new TextArg("minutes", k.Seconds / 60),
                 new TextArg("seconds", (k.Seconds % 60).ToString("00", CultureInfo.InvariantCulture))));
-        spriteBatch.DrawOutlinedString(font, clock, new Vector2(panel.X + 14f, panel.Y + 38f), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
+        float clockWidth = font.MeasureString(clock, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
+        UiText.DrawTruncatedOutlinedString(
+            spriteBatch, font, room, new Vector2(panel.X + Pad, panel.Y + 9f), RiftRunCardLayout.Width - (Pad * 3f) - clockWidth, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(
+            font, clock, new Vector2(MathF.Floor(panel.Right - Pad - clockWidth), panel.Y + 9f), UiPalette.TextPrimary, outline, 1, UiMetrics.CaptionScale);
+
+        float y = panel.Y + RiftRunCardLayout.LineHeight - 4f;
+        if (RiftRunCardLayout.FallenMask(in view) != 0)
+        {
+            string fallen = _fallen.Get(
+                (view.DownMask, view.AwayMask, view.Member(0), view.Member(1), view.Member(2), view.Member(3), version),
+                static k => FallenLine(k.Down, k.Away, [k.A, k.B, k.C, k.D]));
+            UiText.DrawTruncatedOutlinedString(
+                spriteBatch, font, fallen, new Vector2(panel.X + Pad, y), RiftRunCardLayout.Width - (Pad * 2f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+            y += RiftRunCardLayout.FallenHeight;
+        }
+
+        if (!open)
+        {
+            return;
+        }
+
         string rules = _rules.Get(
             (RiftText.Name(view.FirstModifier), RiftText.Name(view.SecondModifier)),
             static k => k.First + " · " + k.Second);
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, rules, new Vector2(panel.X + 14f, panel.Y + 60f), PanelW - 28f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        UiText.DrawTruncatedOutlinedString(
+            spriteBatch, font, rules, new Vector2(panel.X + Pad, y), RiftRunCardLayout.Width - (Pad * 2f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        RectangleF leave = RiftRunCardLayout.LeaveButton(in panel);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "rift.leave_confirm" : "rift.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+    }
 
-        int row = 0;
-        for (int i = 0; i < view.MemberCount && i < RiftRules.MaxMembers; i++)
+    private static string FallenLine(int down, int away, ReadOnlySpan<string> names)
+    {
+        StringBuilder line = new();
+        for (int i = 0; i < names.Length; i++)
         {
-            int state = (view.AwayMask & (1 << i)) != 0 ? 2 : (view.DownMask & (1 << i)) != 0 ? 1 : 0;
-            if (state == 0)
+            bool gone = (away & (1 << i)) != 0;
+            if ((!gone && (down & (1 << i)) == 0) || string.IsNullOrEmpty(names[i]))
             {
                 continue;
             }
 
-            string line = _members[i].Get(
-                (view.Member(i), state, version),
-                static k => GameText.Format(k.State == 1 ? "rift.member.down" : "rift.member.away", new TextArg("name", k.Name)));
-            UiText.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(panel.X + 14f, panel.Y + HeadH + (row++ * RowH)), PanelW - 28f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+            _ = line.Append(line.Length == 0 ? string.Empty : "   ")
+                .Append(GameText.Format(gone ? "rift.member.away" : "rift.member.down", new TextArg("name", names[i])));
         }
 
-        RectangleF leave = LeaveButton(viewportWidth, top);
-        UiText.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "rift.leave_confirm" : "rift.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-        if (view.RespawnSeconds > 0)
-        {
-            string respawn = _respawn.Get((view.RespawnSeconds, version), static k => GameText.Format("rift.run.respawn", new TextArg("seconds", k.Seconds)));
-            RectangleF below = new(panel.X, panel.Y + panel.Height + 8f, PanelW, 28f);
-            UiText.DrawCenteredText(spriteBatch, font, respawn, in below, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
-        }
+        return line.ToString();
     }
 }

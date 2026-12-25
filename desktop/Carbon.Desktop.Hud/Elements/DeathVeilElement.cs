@@ -1,13 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Maps.Generators;
 
 namespace Carbon.Desktop.Hud.Elements;
 
-/// <summary>Dark veil over the world while the player is dead (ADR-031).</summary>
+/// <summary>Veil over the world while the player is down (ADR-031), clear around the body.</summary>
 internal sealed class DeathVeilElement(HudSurface surface) : HudElementView
 {
     internal override HudElement Element => HudElement.DeathVeil;
 
-    internal override void DrawGeometry(in HudFrame f) => DeathScreenWidget.DrawVeil(f.Geometry, f.ViewportWidth, f.ViewportHeight, surface.Death.VeilOpacity);
+    internal override void DrawGeometry(in HudFrame f)
+    {
+        // The camera follows the hero, so the middle of the screen is the body unless the scene says otherwise.
+        Vector2 body = f.PlayerCanvasPos ?? new Vector2(f.ViewportWidth * 0.5f, f.ViewportHeight * 0.5f);
+        float tile = WorldGenerationConfig.DefaultTileSize * f.CameraZoom / surface.Resources.UiScale.Scale;
+        DeathVeil.Draw(f.Geometry, f.ViewportWidth, f.ViewportHeight, body, tile, surface.Death.VeilOpacity);
+    }
 }

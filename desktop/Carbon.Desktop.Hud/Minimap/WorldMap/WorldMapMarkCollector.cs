@@ -1,0 +1,249 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Bosses;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Hud.Quests;
+using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Ui.Skin;
+
+namespace Carbon.Desktop.Hud.Minimap.WorldMap;
+
+/// <summary>Gathers the marks of the World Map, each with its rank, its box and its name.</summary>
+internal sealed class WorldMapMarkCollector
+{
+    // Village and shrine names show from this zoom on (about 400 tiles across a 480-pixel map).
+    private const float PlaceNameMinPixelsPerTile = 0.6f;
+    private const float PinNameMinPixelsPerTile = 1.2f;
+
+
+    // How far inside the plot a place has to lie for its sign to be drawn.
+    internal const float PlaceMargin = 10f;
+
+    private const float HeroHalf = 12f;
+    private const float RimInset = 16f;
+
+    private readonly BalloonLocator _balloon = new();
+    private readonly QuestMarkText _questText = new();
+
+    /// <summary>Fills <paramref name="list"/>, the most important first, and orders it.</summary>
+    public void Collect(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        list.Clear();
+        this.AddHero(list, from.World, in view, in plot);
+        AddPins(list, in from, in view, in plot);
+        this.AddGoals(list, in from, in view, in plot);
+        AddBoss(list, from.World, in view, in plot);
+        AddParty(list, in from, in view, in plot);
+        this.AddPlaces(list, in from, in view, in plot);
+        WorldMapActorMarks.Add(list, in from, in view, in plot);
+        list.Order();
+    }
+
+    private void AddHero(MapMarkList list, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
+    {
+        Vector2 at = view.ProjectWorld(world.LocalPlayerInterpolatedPosition, MathF.Max(1f, world.ChunkWorld.TileSize));
+        if (plot.Contains(at, 4f))
+        {
+            list.Add(new MapMark(MapMarkKind.Hero, MapMarkRank.Hero, at, new Vector2(HeroHalf)) { Direction = world.LocalFacingDirection });
+            return;
+        }
+
+        Vector2 rim = WorldMapRim.Clamp(in plot, at, RimInset);
+        Vector2 toward = at - rim;
+        list.Add(new MapMark(MapMarkKind.HeroRim, MapMarkRank.Hero, rim, new Vector2(HeroHalf)) { Direction = toward });
+    }
+
+    private static void AddPins(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
+    {
+        if (!from.State.ShowPins)
+        {
+            return;
+        }
+
+        ReadOnlyCollection<MapPinEntry> all = from.Pins.All;
+        for (int i = 0; i < all.Count; i++)
+        {
+            MapPinEntry pin = all[i];
+            Vector2 at = view.Project(pin.TileX, pin.TileY);
+            if (!plot.Contains(at, 8f))
+            {
+                continue;
+            }
+
+            bool route = pin.Id == from.Way.ActivePinId;
+            bool chosen = pin.Id == from.State.SelectedPinId;
+            float half = route || chosen ? 13f : 9f;
+            list.Add(new MapMark(MapMarkKind.Pin, route || chosen ? MapMarkRank.Chosen : MapMarkRank.Pin, at, new Vector2(half))
+            {
+                Variant = (byte)pin.Icon,
+                IsRoute = route,
+                IsChosen = chosen,
+                Name = view.PixelsPerTile >= PinNameMinPixelsPerTile || route || chosen ? pin.Name : null,
+                NameColor = UiPalette.TextPrimary,
+                NameScale = UiMetrics.CaptionScale,
+            });
+        }
+
+        if (from.Way.LastDeathTile is (float x, float y))
+        {
+            Vector2 at = view.Project(x, y);
+            if (plot.Contains(at, 8f))
+            {
+                list.Add(new MapMark(MapMarkKind.Death, from.Way.IsTrackingDeath ? MapMarkRank.Chosen : MapMarkRank.Pin, at, new Vector2(from.Way.IsTrackingDeath ? 10f : 7f))
+                {
+                    IsRoute = from.Way.IsTrackingDeath,
+                });
+            }
+        }
+    }
+
+    private void AddGoals(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
+    {
+        for (int i = 0; i < from.Pings.Count; i++)
+        {
+            PartyPingView ping = from.Pings[i];
+            Vector2 at = view.Project(ping.TileX + 0.5f, ping.TileY + 0.5f);
+            if (plot.Contains(at, 8f))
+            {
+                list.Add(new MapMark(MapMarkKind.Ping, MapMarkRank.Goal, at, new Vector2(10f))
+                {
+                    Variant = (byte)ping.Kind,
+                    Name = ping.SenderName,
+                    NameColor = PartyPingMarkers.ColorOf(ping.Kind),
+                    NameScale = UiMetrics.CaptionScale,
+                });
+            }
+        }
+
+        if (from.World.Quests.TryGetMarker(out QuestMarker quest))
+        {
+            Vector2 at = view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
+            if (plot.Contains(at, 8f))
+            {
+                list.Add(new MapMark(MapMarkKind.Quest, MapMarkRank.Goal, at, new Vector2(9f))
+                {
+                    Name = _questText.Describe(in quest),
+                    NameColor = QuestGoalGlyph.Color,
+                    NameScale = UiMetrics.CaptionScale,
+                });
+            }
+        }
+
+        if (from.World.Treasure.View is { IsHunting: true } hunt)
+        {
+            Vector2 top = view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f - hunt.RadiusTiles);
+            if (plot.Contains(top, 4f))
+            {
+                list.Add(new MapMark(MapMarkKind.Label, MapMarkRank.Goal, top, Vector2.Zero)
+                {
+                    Name = GameText.Get("treasure.map_label"),
+                    NameColor = TreasureCircle.Color,
+                    NameScale = UiMetrics.CaptionScale,
+                });
+            }
+        }
+    }
+
+    private static void AddBoss(MapMarkList list, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
+    {
+        if (world.WorldBoss.View is { IsOnMap: true } boss)
+        {
+            Vector2 at = view.ProjectWorld(boss.Position, MathF.Max(1f, world.ChunkWorld.TileSize));
+            if (plot.Contains(at, 8f))
+            {
+                list.Add(new MapMark(MapMarkKind.Boss, MapMarkRank.Boss, at, new Vector2(12f))
+                {
+                    Name = GameText.Get(boss.NameKey),
+                    NameColor = WorldBossMarker.Color,
+                    NameScale = UiMetrics.BodyScale,
+                });
+            }
+        }
+    }
+
+    private static void AddParty(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
+    {
+        for (int i = 0; from.Party is { } group && i < group.Members.Count; i++)
+        {
+            if (!PartyMapMarkers.IsOnMap(group, i))
+            {
+                continue;
+            }
+
+            PartyMemberView member = group.Members[i];
+            Vector2 at = view.ProjectWorld(new Vector2(member.X, member.Y), MathF.Max(1f, from.World.ChunkWorld.TileSize));
+            if (plot.Contains(at, 8f))
+            {
+                list.Add(new MapMark(MapMarkKind.Party, MapMarkRank.Party, at, PartyMapMarkers.HalfSize(PartyMapMarkers.Cell))
+                {
+                    Name = member.Name,
+                    NameColor = PartyMapMarkers.Color,
+                    NameScale = UiMetrics.CaptionScale,
+                });
+            }
+        }
+    }
+
+    private void AddPlaces(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
+    {
+        if (!from.State.ShowLandmarks)
+        {
+            return;
+        }
+
+        bool named = view.PixelsPerTile >= PlaceNameMinPixelsPerTile;
+        IReadOnlyList<MapLandmark> places = from.Chunks.Landmarks;
+        for (int i = 0; i < places.Count; i++)
+        {
+            MapLandmark place = places[i];
+            Vector2 at = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
+            if (!plot.Contains(at, PlaceMargin))
+            {
+                continue;
+            }
+
+            (MapMarkKind kind, Vector2 half) = PlaceMark(place.Type);
+            list.Add(new MapMark(kind, MapMarkRank.Village, at, half)
+            {
+                Variant = (byte)place.Type,
+                Name = named ? GameText.Get(WorldMapLandmarkNames.Key(place.Type)) : null,
+                NameColor = UiPalette.TextWarm,
+                NameScale = UiMetrics.CaptionScale,
+            });
+        }
+
+        if (_balloon.Find(from.World.ChunkWorld) is (int x, int y))
+        {
+            Vector2 at = view.Project(x + 0.5f, y + 0.5f);
+            if (plot.Contains(at, PlaceMargin))
+            {
+                list.Add(new MapMark(MapMarkKind.Airship, MapMarkRank.Village, at, new Vector2(9f, 11f)));
+            }
+        }
+    }
+
+    private static (MapMarkKind Kind, Vector2 Half) PlaceMark(MapLandmarkKind type)
+    {
+        if (type.IsVillage())
+        {
+            return (MapMarkKind.Village, new Vector2(16f, 11f));
+        }
+
+        if (type == MapLandmarkKind.MountainShrine)
+        {
+            return (MapMarkKind.Shrine, new Vector2(7f, 8f));
+        }
+
+        return (type == MapLandmarkKind.CaveExit ? MapMarkKind.CaveExit : MapMarkKind.CaveEntrance, new Vector2(8f, 8f));
+    }
+}

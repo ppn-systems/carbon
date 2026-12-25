@@ -31,7 +31,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// A read model that holds still: figures of each kind around a house and a campfire on a rainy night. It is a plain
 /// class, so that reading it allocates nothing and a whole frame drawn from it can be counted.
 /// </summary>
-internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession
+internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
 {
     private const float Tile = 32f;
     private const int HeroTileX = 12;
@@ -75,6 +75,8 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public string ActiveCharacterName => "Hero";
     public Guid ActiveCharacterId { get; } = new("11111111-2222-3333-4444-555555555555");
     // A look of a shipped race, as every character has one: resolving its rig is part of a frame.
+    public RiftView RiftState { get; set; }
+
     public CharacterLook LocalPlayerLook => new(1, 0, [1, 1]);
     public SyncedRaceCatalog Races { get; }
 
@@ -205,7 +207,11 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession Rift => QuietFeatures.Instance;
+    public global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession Rift => this;
+
+    RiftView global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.View => this.RiftState;
+
+    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TrySend(global::Carbon.Contracts.Items.RiftAction action, ulong npcNetworkId, byte tier) => false;
 
     public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
 

@@ -112,7 +112,7 @@ public sealed partial class WorldSceneRenderer
 
     private void DrawFireworks(IWorldReadModel world, in Matrix4x4 viewProj)
     {
-        Span<FireworkView> shots = stackalloc FireworkView[24];
+        Span<FireworkView> shots = stackalloc FireworkView[FireworkLights.Shots];
         int count = world.Season.CopyFireworks(shots);
         if (count == 0)
         {
@@ -122,7 +122,7 @@ public sealed partial class WorldSceneRenderer
         _geometryBatch.Begin(viewProj);
         for (int i = 0; i < count; i++)
         {
-            FireworkRenderer.Draw(_geometryBatch, in shots[i]);
+            FireworkRenderer.Draw(_geometryBatch, in shots[i], this.Feel.ReduceFlashes);
         }
 
         _geometryBatch.End();

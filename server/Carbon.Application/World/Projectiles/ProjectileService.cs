@@ -150,7 +150,7 @@ internal sealed class ProjectileService
             if (meta.FromPlayer && !duelist)
             {
                 Vector2 mid = (startPos + currentPos) * 0.5f;
-                _simulation.OverlapCircle(mid, (dist * 0.5f) + 20f, _overlapScratch, out int candidateCount, _monsterLayer);
+                _simulation.Overlaps.Circle(mid, (dist * 0.5f) + 20f, _overlapScratch, out int candidateCount, _monsterLayer);
 
                 Entity closestMob = Entity.Null;
                 float bestProjT = float.MaxValue;

@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -22,6 +23,7 @@ internal static class WorldMapLegend
         "world_map.legend_trader",
         "world_map.legend_smith",
         "world_map.legend_player",
+        "world_map.legend_party",
         "world_map.legend_monster",
         "world_map.legend_elite",
         "world_map.legend_boss",
@@ -37,18 +39,19 @@ internal static class WorldMapLegend
 
     public static void DrawGlyphs(GeometryBatch batch, in WorldMapLayout layout)
     {
-        MapPinGlyphs.DrawVillageMarker(batch, layout.GetLegendGlyphCenter(0), 5.5f, MapLandmarkKind.RiverVillage);
-        MapPinGlyphs.DrawShrineMarker(batch, layout.GetLegendGlyphCenter(1), 4.6f);
-        MapPinGlyphs.DrawCaveEntranceMarker(batch, layout.GetLegendGlyphCenter(2), 4.8f);
-        MapPinGlyphs.DrawCaveExitMarker(batch, layout.GetLegendGlyphCenter(3), 4.8f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Trader, layout.GetLegendGlyphCenter(4), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Blacksmith, layout.GetLegendGlyphCenter(5), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Player, layout.GetLegendGlyphCenter(6), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.Monster, layout.GetLegendGlyphCenter(7), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterElite, layout.GetLegendGlyphCenter(8), 1.32f);
-        MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterBoss, layout.GetLegendGlyphCenter(9), 1.0f);
-        MapPinGlyphs.DrawDeathMarker(batch, layout.GetLegendGlyphCenter(10), 4.5f);
-        MapPinGlyphs.DrawAirshipMarker(batch, layout.GetLegendGlyphCenter(11), 4.6f);
+        LandmarkGlyphs.DrawVillage(batch, layout.GetLegendGlyphCenter(0), MapLandmarkKind.RiverVillage, cell: 1f);
+        LandmarkGlyphs.DrawShrine(batch, layout.GetLegendGlyphCenter(1), 4.6f);
+        LandmarkGlyphs.DrawCaveEntrance(batch, layout.GetLegendGlyphCenter(2), 4.8f);
+        LandmarkGlyphs.DrawCaveExit(batch, layout.GetLegendGlyphCenter(3), 4.8f);
+        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Trader, layout.GetLegendGlyphCenter(4), 1.32f);
+        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Blacksmith, layout.GetLegendGlyphCenter(5), 1.32f);
+        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Player, layout.GetLegendGlyphCenter(6), 1.32f);
+        PartyMapMarkers.Draw(batch, layout.GetLegendGlyphCenter(7), 1f);
+        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Monster, layout.GetLegendGlyphCenter(8), 1.32f);
+        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterElite, layout.GetLegendGlyphCenter(9), 1.32f);
+        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterBoss, layout.GetLegendGlyphCenter(10), 1.0f);
+        MapPinGlyphs.DrawDeathMarker(batch, layout.GetLegendGlyphCenter(11), 4.5f);
+        LandmarkGlyphs.DrawAirship(batch, layout.GetLegendGlyphCenter(12), 4.6f);
     }
 
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in WorldMapLayout layout)

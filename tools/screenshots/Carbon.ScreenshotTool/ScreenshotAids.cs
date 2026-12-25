@@ -5,7 +5,6 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
@@ -13,7 +12,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Hud;
@@ -487,13 +485,6 @@ internal sealed class ScreenshotAids(DesktopOptions options)
                 "reconnecting" => SessionLinkState.Reconnecting,
                 _ => SessionLinkState.SignedOut,
             };
-            return null;
-        }
-
-        if (hud is not null && string.Equals(options.UiPreview, "death", StringComparison.Ordinal))
-        {
-            // ADR-031 death screen review: a sample slime kill (visual only, nothing is sent).
-            hud.State.DeathPreview = new DeathView(DeathCause.Monster, 0, "monster.wild_slime.name", ReviveDiamonds: 1);
             return null;
         }
 

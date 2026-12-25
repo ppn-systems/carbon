@@ -13,6 +13,8 @@ internal sealed class WorldEventBannerElement(HudSurface surface) : HudElementVi
 {
     private readonly WorldEventBannerWidget _widget = new();
 
+    private bool IsWaiting => surface.TopStack.IsHeld(TopBanner.WorldEvent);
+
     public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
 
     internal override HudElement Element => HudElement.WorldEventBanner;
@@ -20,20 +22,35 @@ internal sealed class WorldEventBannerElement(HudSurface surface) : HudElementVi
     public float GetVisibleBottom(IWorldReadModel world)
     {
         _widget.Top = surface.TopStack.WorldEvent;
-        return _widget.VisibleBottom;
+        return this.IsWaiting ? 0f : _widget.VisibleBottom;
     }
 
     /// <summary>Shows the banner of an event's phase (tests and previews).</summary>
     public void Show(NightEventKind activeEvent, NightEventPhase phase) => _widget.Update(activeEvent, phase, 0f);
 
-    internal override void Step(in HudStep step) =>
-        _widget.Update(step.World.AuthoritativeNightEvent, step.World.AuthoritativeNightEventPhase, step.FrameDt, step.Covered);
+    internal override void Step(in HudStep step)
+    {
+        _widget.Update(step.World.AuthoritativeNightEvent, step.World.AuthoritativeNightEventPhase, step.FrameDt, step.Covered || this.IsWaiting);
+        if (surface.TopStack.IsEvicted(TopBanner.WorldEvent))
+        {
+            _widget.Dismiss();
+        }
+    }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        _widget.Top = surface.TopStack.WorldEvent;
-        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth);
+        if (!this.IsWaiting)
+        {
+            _widget.Top = surface.TopStack.WorldEvent;
+            _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth);
+        }
     }
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        if (!this.IsWaiting)
+        {
+            _widget.DrawText(spriteBatch, f.Font, f.ViewportWidth);
+        }
+    }
 }
