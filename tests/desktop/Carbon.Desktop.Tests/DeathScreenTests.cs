@@ -276,15 +276,15 @@ public sealed class DeathScreenTests : IDisposable
         session.Commands.Should().BeEmpty();
     }
 
-    // The screen listens half a second after the HUD first showed it.
+    // The screen takes a press once the hero has fallen and the window stands.
     private void Wake(RecordingWorldSession session)
     {
-        foreach (float frameDt in (float[])[1f / 60f, DeathScreenWake.Seconds])
+        foreach (float frameDt in (float[])[1f / 60f, DeathMotion.FallSeconds + DeathMotion.RiseSeconds])
         {
             _hud.DeathScreenPanel.Step(new HudStep(session, frameDt, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
         }
 
-        _hud.DeathScreenPanel.IsAwake.Should().BeTrue();
+        _hud.DeathScreenPanel.TakesConfirm.Should().BeTrue();
     }
 
     // Completes the server's answer so the session's continuation runs here, at once. Under xUnit's AsyncTestSyncContext,

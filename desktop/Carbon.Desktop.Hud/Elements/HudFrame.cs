@@ -26,7 +26,8 @@ internal readonly record struct HudFrame(
     DeathView? Death = null,
     bool RespawnPending = false,
     Vector2? PlayerCanvasPos = null,
-    float NightDepth = 0f)
+    float NightDepth = 0f,
+    int RespawnWait = 0)
 {
     public BitmapFont Font => this.Fonts.Ui;
 }

@@ -663,13 +663,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
         _modalLayer.Render(in windowFrame);
 
-        // The death screen covers everything else while the player is dead (ADR-031).
-        if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)
+        // The death screen covers everything else while the player is down (ADR-031): dead, or waiting out a fall in a rift.
+        DeathView? death = _state.DeathPreview ?? world.LocalDeath;
+        int wait = death is null && world.Rift.IsRunning ? world.Rift.RespawnSeconds : 0;
+        if (death is not null || wait > 0)
         {
             HudFrame deathFrame = frame with
             {
                 BackgroundMouse = mouseScreenPos,
                 Death = death,
+                RespawnWait = wait,
                 RespawnPending = _state.DeathPreview is null && world.IsRespawnPending,
             };
             this.DrawElements(HudComposition.DeathVeil, spriteBatch, screenProj, in deathFrame);

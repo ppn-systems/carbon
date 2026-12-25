@@ -7,80 +7,65 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Banners;
 
 /// <summary>
-/// The death screen (ADR-031): darkens and drains colour from the world, then shows the localized "You died" title,
-/// the killer or cause, the dropped gold with its countdown (ADR-122 D1), and a Respawn button, centred over a red vignette (Enter also respawns).
-/// The server alone decides the death and the respawn; this only draws <see cref="DeathView"/>.
+/// Draws the window of a death (ADR-031): the cause, the dropped gold with its countdown (ADR-122 D1) and the two ways
+/// back; or, in a rift, the wait until the hero stands again. Where it stands is <see cref="DeathWindowLayout"/>, when is
+/// <see cref="DeathMotion"/>. The server alone decides the death and the respawn.
 /// </summary>
 internal sealed class DeathScreenWidget
 {
-    /// <summary>Panel width.</summary>
-    public const float PanelWidth = 560f;
-
-    /// <summary>Panel height.</summary>
-    public const float PanelHeight = 232f;
-
-    private const float ButtonWidth = 240f;
-    private const float ButtonHeight = 52f;
-    private const float ButtonGap = 20f;
-    private const float ButtonBottomMargin = 20f;
-
-    private static readonly ColorRgba s_veil = new(18, 18, 22, 168);
-    private static readonly ColorRgba s_vignetteCenter = new(70, 8, 12, 0);
-    private static readonly ColorRgba s_vignetteEdge = new(46, 4, 8, 210);
-    private static readonly ColorRgba s_title = new(232, 86, 86, 255);
+    private static readonly ColorRgba s_bar = UiPalette.DangerBorder.WithAlpha(255);
 
     private readonly CachedText _killedBy = new();
     private readonly CachedText _diamondsText = new();
     private readonly CachedText _priceText = new();
     private readonly CachedText _spawnSubtext = new();
     private readonly CachedText _lootText = new();
+    private readonly CachedText _wait = new();
     private string _lootTime = string.Empty;
     private int _lootSeconds = -1;
 
     /// <summary>Returns the free Return to Spawn button rectangle for a viewport.</summary>
-    public static RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight)
-    {
-        (float x, float y) = Origin(viewportWidth, viewportHeight);
-        float startX = x + ((PanelWidth - ((ButtonWidth * 2f) + ButtonGap)) * 0.5f);
-        return new RectangleF(startX, y + PanelHeight - ButtonHeight - ButtonBottomMargin, ButtonWidth, ButtonHeight);
-    }
+    public static RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight) =>
+        DeathWindowLayout.Respawn(viewportWidth, viewportHeight);
 
     /// <summary>Returns the revive-on-the-spot button rectangle for a viewport.</summary>
-    public static RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight)
-    {
-        RectangleF spawn = GetRespawnButtonRect(viewportWidth, viewportHeight);
-        return new RectangleF(spawn.X + ButtonWidth + ButtonGap, spawn.Y, ButtonWidth, ButtonHeight);
-    }
+    public static RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
+        DeathWindowLayout.ReviveHere(viewportWidth, viewportHeight);
 
-    public static void DrawVeil(GeometryBatch batch, int viewportWidth, int viewportHeight, float opacity = 1f)
-    {
-        ArgumentNullException.ThrowIfNull(batch);
-        RectangleF screen = new(0f, 0f, viewportWidth, viewportHeight);
-        batch.FillRectangle(screen, s_veil.WithAlphaFactor(opacity));
+    /// <summary>Gets the window of a death with <paramref name="text"/>.</summary>
+    internal static RectangleF Panel(int viewportWidth, int viewportHeight, in DeathScreenText text) =>
+        DeathWindowLayout.Panel(viewportWidth, viewportHeight, Notes(in text));
 
-        // A red vignette darkening toward the edges keeps the eye on the centred dialog; the circle reaches every corner.
-        Vector2 center = new(viewportWidth * 0.5f, viewportHeight * 0.5f);
-        batch.FillRadialGradient(center, center.Length(), s_vignetteCenter, s_vignetteEdge.WithAlphaFactor(opacity), 48);
-    }
-
-    /// <summary>Draws the dialog and its two buttons; <paramref name="quiet"/> ones take no press yet, or no more.</summary>
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, bool quiet, int viewportWidth, int viewportHeight, Vector2? mouse, bool affordable)
+    /// <summary>Draws the plate and the two buttons, <paramref name="offsetY"/> below their places.</summary>
+    public void DrawSkin(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        in DeathView death,
+        bool pending,
+        long diamonds,
+        int viewportWidth,
+        int viewportHeight,
+        Vector2? mouse,
+        float opacity,
+        float offsetY)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        (float x, float y) = Origin(viewportWidth, viewportHeight);
-        UiWindowFrame.DrawDialog(spriteBatch, skin, new RectangleF(x, y, PanelWidth, PanelHeight));
+        DeathScreenText text = this.GetText(in death, pending, diamonds);
+        RectangleF panel = Panel(viewportWidth, viewportHeight, in text);
+        HudPlate.Draw(spriteBatch, skin, Below(panel, offsetY), edge: s_bar, opacity: opacity);
 
-        RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
-        UiButton.Draw(spriteBatch, skin, in spawnBtn, UiButtonKind.Primary, UiButton.Resolve(in spawnBtn, mouse, pointerDown: false, !quiet));
-        RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
-        UiButton.Draw(spriteBatch, skin, in reviveBtn, UiButtonKind.Secondary, UiButton.Resolve(in reviveBtn, mouse, pointerDown: false, !quiet && affordable));
+        RectangleF spawn = GetRespawnButtonRect(viewportWidth, viewportHeight);
+        UiButton.Draw(spriteBatch, skin, Below(spawn, offsetY), UiButtonKind.Primary, UiButton.Resolve(in spawn, mouse, pointerDown: false, !pending), opacity);
+        RectangleF revive = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
+        UiButton.Draw(
+            spriteBatch, skin, Below(revive, offsetY), UiButtonKind.Secondary,
+            UiButton.Resolve(in revive, mouse, pointerDown: false, !pending && death.AffordsRevival(diamonds)), opacity);
     }
 
     public void DrawText(
@@ -88,50 +73,93 @@ internal sealed class DeathScreenWidget
         BitmapFont font,
         in DeathView death,
         bool pending,
+        long diamonds,
         int viewportWidth,
         int viewportHeight,
-        long diamonds = 0L,
-        BitmapFont? titleFont = null,
-        float titleOpacity = 1f,
-        float titleOffsetY = 0f,
-        bool asleep = false)
+        float opacity,
+        float offsetY)
     {
-        (float x, float y) = Origin(viewportWidth, viewportHeight);
-        ColorRgba outline = UiPalette.TextOutline;
         DeathScreenText text = this.GetText(in death, pending, diamonds);
         bool affordable = death.AffordsRevival(diamonds);
-        if (titleOpacity > 0f)
-        {
-            UiText.DrawCenteredText(spriteBatch, titleFont ?? font, text.Title, new RectangleF(x, y + 12f + titleOffsetY, PanelWidth, 42f), s_title.WithAlphaFactor(titleOpacity), outline.WithAlphaFactor(titleOpacity), 2f);
-        }
-        UiText.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), UiPalette.TextPrimary, outline, 1f);
-        UiText.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), affordable ? UiPalette.DiamondText : UiPalette.TextMuted, outline, 0.9f);
+        RectangleF panel = Below(Panel(viewportWidth, viewportHeight, in text), offsetY);
+        ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
+        float y = panel.Y + DeathWindowLayout.Pad;
+        Line(spriteBatch, font, text.Cause, panel, ref y, DeathWindowLayout.CauseHeight, UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, UiMetrics.TitleScale);
         if (text.LootLine.Length > 0)
         {
-            UiText.DrawCenteredText(spriteBatch, font, text.LootLine, new RectangleF(x, y + 114f, PanelWidth, 22f), UiPalette.TextWarm, outline, 0.9f);
+            Line(spriteBatch, font, text.LootLine, panel, ref y, DeathWindowLayout.LineHeight, UiPalette.TextWarm.WithAlphaFactor(opacity), outline, UiMetrics.BodyScale);
         }
 
-        RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
-        UiText.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), asleep ? UiPalette.TextDisabled : UiPalette.TextPrimary, outline, 0.95f);
-        UiText.DrawCenteredText(spriteBatch, font, text.SpawnSubtext, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 26f, spawnBtn.Width - 8f, 20f), asleep ? UiPalette.TextDisabled : UiPalette.TextMuted, outline, 0.8f);
+        if (text.DiamondsLine.Length > 0)
+        {
+            ColorRgba ink = affordable ? UiPalette.DiamondText : UiPalette.TextMuted;
+            Line(spriteBatch, font, text.DiamondsLine, panel, ref y, DeathWindowLayout.LineHeight, ink.WithAlphaFactor(opacity), outline, UiMetrics.CaptionScale);
+        }
 
-        RectangleF reviveBtn = GetReviveInPlaceButtonRect(viewportWidth, viewportHeight);
-        ColorRgba reviveTitleColor = affordable && !pending && !asleep ? UiPalette.TextPrimary : UiPalette.TextDisabled;
-        ColorRgba reviveCostColor = affordable && !pending && !asleep ? UiPalette.DiamondText : UiPalette.TextDisabled;
-        UiText.DrawCenteredText(spriteBatch, font, text.ReviveHereButton, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 4f, reviveBtn.Width - 8f, 24f), reviveTitleColor, outline, 0.95f);
-        UiText.DrawCenteredText(spriteBatch, font, text.ReviveHereSubtext, new RectangleF(reviveBtn.X + 4f, reviveBtn.Y + 26f, reviveBtn.Width - 8f, 20f), reviveCostColor, outline, 0.8f);
+        RectangleF spawn = Below(GetRespawnButtonRect(viewportWidth, viewportHeight), offsetY);
+        Label(spriteBatch, font, text.Button, text.SpawnSubtext, spawn, pending ? UiPalette.TextDisabled : UiPalette.TextPrimary, pending ? UiPalette.TextDisabled : UiPalette.TextMuted, opacity);
+
+        RectangleF revive = Below(GetReviveInPlaceButtonRect(viewportWidth, viewportHeight), offsetY);
+        bool open = affordable && !pending;
+        Label(spriteBatch, font, text.ReviveHereButton, text.ReviveHereSubtext, revive, open ? UiPalette.TextPrimary : UiPalette.TextDisabled, open ? UiPalette.DiamondText : UiPalette.TextDisabled, opacity);
     }
+
+    /// <summary>Draws the plate of a rift's wait, which has no buttons: the server stands the hero up.</summary>
+    public static void DrawWaitSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, int viewportHeight, float opacity, float offsetY)
+    {
+        ArgumentNullException.ThrowIfNull(skin);
+        RectangleF panel = DeathWindowLayout.Panel(viewportWidth, viewportHeight, notes: 0, buttons: false);
+        HudPlate.Draw(spriteBatch, skin, Below(panel, offsetY), edge: s_bar, opacity: opacity);
+    }
+
+    public void DrawWaitText(SpriteBatch spriteBatch, BitmapFont font, int seconds, int viewportWidth, int viewportHeight, float opacity, float offsetY)
+    {
+        RectangleF panel = Below(DeathWindowLayout.Panel(viewportWidth, viewportHeight, notes: 0, buttons: false), offsetY);
+        float y = panel.Y + DeathWindowLayout.Pad;
+        Line(
+            spriteBatch, font, this.DescribeWait(seconds), panel, ref y, DeathWindowLayout.CauseHeight,
+            UiPalette.TextWarm.WithAlphaFactor(opacity), UiPalette.TextOutline.WithAlphaFactor(opacity), UiMetrics.TitleScale);
+    }
+
+    /// <summary>Gets the line of a rift's wait.</summary>
+    internal string DescribeWait(int seconds) => _wait.Format("rift.run.respawn", new TextArg("seconds", seconds));
 
     /// <summary>Gets every line <see cref="DrawText"/> draws for <paramref name="death"/>, in drawing order.</summary>
     internal DeathScreenText GetText(in DeathView death, bool pending, long diamonds = 0L) => new(
-        GameText.Get("death.title"),
         this.DescribeCause(in death),
+        this.DescribeLoot(in death),
+        this.DescribeDiamonds(in death, diamonds),
         GameText.Get(pending ? "death.respawning" : "death.respawn"),
         _spawnSubtext.Format("death.respawn_free", new TextArg("key", GameText.Get("settings.key.confirm"))),
         GameText.Get(pending ? "death.respawning" : "death.revive_here"),
-        this.DescribePrice(death.ReviveDiamonds),
-        this.DescribeDiamonds(in death, diamonds),
-        this.DescribeLoot(in death));
+        this.DescribePrice(death.ReviveDiamonds));
+
+    internal string DescribeCause(in DeathView death) => death.Cause switch
+    {
+        DeathCause.Monster when death.KillerNameKey is { Length: > 0 } key => _killedBy.Format("death.killed_by", new TextArg("name", GameText.Get(key))),
+        DeathCause.Starvation => GameText.Get("death.cause.starvation"),
+        DeathCause.Drowning => GameText.Get("death.cause.drowning"),
+        DeathCause.Unknown or DeathCause.Monster => GameText.Get("death.cause.unknown"),
+        _ => GameText.Get("death.cause.unknown"),
+    };
+
+    private static int Notes(in DeathScreenText text) => (text.LootLine.Length > 0 ? 1 : 0) + (text.DiamondsLine.Length > 0 ? 1 : 0);
+
+    private static RectangleF Below(RectangleF box, float offsetY) => new(box.X, box.Y + offsetY, box.Width, box.Height);
+
+    private static void Line(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF panel, ref float y, float height, ColorRgba ink, ColorRgba outline, float scale)
+    {
+        RectangleF at = new(panel.X + DeathWindowLayout.Pad, y, panel.Width - (DeathWindowLayout.Pad * 2f), height);
+        UiText.DrawCenteredTruncatedText(spriteBatch, font, text, in at, at.Width, ink, outline, scale);
+        y += height;
+    }
+
+    private static void Label(SpriteBatch spriteBatch, BitmapFont font, string title, string sub, RectangleF button, ColorRgba titleInk, ColorRgba subInk, float opacity)
+    {
+        ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
+        UiText.DrawCenteredText(spriteBatch, font, title, new RectangleF(button.X + 4f, button.Y + 4f, button.Width - 8f, 24f), titleInk.WithAlphaFactor(opacity), outline, UiMetrics.BodyScale);
+        UiText.DrawCenteredText(spriteBatch, font, sub, new RectangleF(button.X + 4f, button.Y + 26f, button.Width - 8f, 20f), subInk.WithAlphaFactor(opacity), outline, UiMetrics.CaptionScale);
+    }
 
     private string DescribePrice(int price) => price > 0
         ? _priceText.Format(price == 1 ? "death.revive_here_cost.one" : "death.revive_here_cost.other", new TextArg("count", price))
@@ -166,16 +194,4 @@ internal sealed class DeathScreenWidget
 
         return _lootText.Format("death.gold_dropped", new TextArg("gold", death.GoldDropped), new TextArg("time", _lootTime));
     }
-
-    private static (float X, float Y) Origin(int viewportWidth, int viewportHeight) =>
-        (MathF.Floor((viewportWidth - PanelWidth) * 0.5f), MathF.Floor((viewportHeight - PanelHeight) * 0.5f));
-
-    internal string DescribeCause(in DeathView death) => death.Cause switch
-    {
-        DeathCause.Monster when death.KillerNameKey is { Length: > 0 } key => _killedBy.Format("death.killed_by", new TextArg("name", GameText.Get(key))),
-        DeathCause.Starvation => GameText.Get("death.cause.starvation"),
-        DeathCause.Drowning => GameText.Get("death.cause.drowning"),
-        DeathCause.Unknown or DeathCause.Monster => GameText.Get("death.cause.unknown"),
-        _ => GameText.Get("death.cause.unknown"),
-    };
 }
