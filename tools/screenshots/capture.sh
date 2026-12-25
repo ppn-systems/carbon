@@ -132,7 +132,7 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
     client_env="$(echo "${client_env:-}" | xargs)"
 
     echo "[capture] $name ($CLIENT_LANG)"
-    rm -f "$OUT_DIR/$name.bmp" "$OUT_DIR/$name.png"
+    rm -f "$OUT_DIR/$name.bmp" "$OUT_DIR/$name.png" "$OUT_DIR/$name.framestats.log"
     if ! start_server "$name" "$server_env"; then
         failed+=("$name")
         continue
@@ -149,6 +149,12 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
         client_env="${client_env//CARBON_COMPANION_MAIL=$mail_mode/}"
         run_companion "$name" "CARBON_MAIL=$mail_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale}"
         sleep "${COMPANION_HEAD_START:-6}"
+    elif [[ "$client_env" =~ CARBON_COMPANION_DUEL=([a-z]+) ]]; then
+        # CARBON_COMPANION_DUEL=<mode> logs in a companion that challenges to or accepts a duel (ADR-084) by itself.
+        duel_mode="${BASH_REMATCH[1]}"
+        client_env="${client_env//CARBON_COMPANION_DUEL=$duel_mode/}"
+        run_companion "$name" "CARBON_DUEL=$duel_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} ${COMPANION_ENV:-}"
+        sleep "${COMPANION_HEAD_START:-6}"
     elif [[ "$client_env" =~ CARBON_COMPANION_PARTY=([a-z:]+) ]]; then
         # CARBON_COMPANION_PARTY=<mode> logs in a companion that invites to or accepts a party (ADR-101) by itself.
         party_mode="${BASH_REMATCH[1]}"
@@ -159,11 +165,6 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
             client_env="${client_env//CARBON_COMPANION_RIFT=${BASH_REMATCH[1]}/}"
         fi
         run_companion "$name" "$companion_rift CARBON_PARTY=$party_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} ${COMPANION_ENV:-}"
-        sleep "${COMPANION_HEAD_START:-6}"
-    elif [[ "$client_env" =~ CARBON_COMPANION_MAIL=([a-z]+) ]]; then
-        mail_mode="${BASH_REMATCH[1]}"
-        client_env="${client_env//CARBON_COMPANION_MAIL=$mail_mode/}"
-        run_companion "$name" "CARBON_MAIL=$mail_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale}"
         sleep "${COMPANION_HEAD_START:-6}"
     elif [[ "$client_env" == *CARBON_COMPANION=1* ]]; then
         client_env="${client_env//CARBON_COMPANION=1/}"
@@ -197,6 +198,8 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
         failed+=("$name")
     else
         grep -E "^\[(Focus|Terrain|Biome|FrameStats|Subject|Equip)\]" "$WORK/$name.client.log" | sed "s/^/    /" || true
+        # The frame stats of the run beside its picture, for check_frame_stats.py.
+        grep -E "^\[FrameStats\]" "$WORK/$name.client.log" > "$OUT_DIR/$name.framestats.log" || rm -f "$OUT_DIR/$name.framestats.log"
         captured=$((captured + 1))
     fi
 

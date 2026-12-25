@@ -126,7 +126,8 @@ internal sealed class QuestService
     }
 
     /// <summary>
-    /// Turns the accepted quest in and pays its reward, all or nothing: with no room for the items nothing changes. A talk
+    /// Turns the accepted quest in and pays its reward, all or nothing: with no room for the items or the gold nothing
+    /// changes. A talk
     /// quest is turned in beside its NPC (<paramref name="npcNetworkId"/>).
     /// </summary>
     public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId)
@@ -158,6 +159,12 @@ internal sealed class QuestService
                 return OpStatus.Conflict;
             }
 
+            if (!WalletRoom.Fits(state, quest.Gold, 0L))
+            {
+                WalletRoom.Tell(_notices, state, quest.Gold, 0L);
+                return OpStatus.Conflict;
+            }
+
             Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
             state.Inventory.Slots.CopyTo(before);
             int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
@@ -180,8 +187,9 @@ internal sealed class QuestService
             _mutationSlotScratch.Clear();
             InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _mutationSlotScratch);
             _outbound.StageSlotChanges(connectionId, _mutationSlotScratch);
-            if (quest.Gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, quest.Gold, CurrencyReason.Quest, _clock.CurrentTick).IsOk)
+            if (quest.Gold > 0L)
             {
+                _ = state.Wallet.TryCredit(CurrencyKind.Gold, quest.Gold, CurrencyReason.Quest, _clock.CurrentTick);
                 _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
             }
 

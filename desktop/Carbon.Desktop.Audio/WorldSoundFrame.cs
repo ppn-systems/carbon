@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -90,8 +91,11 @@ public struct WorldSoundFrame
     /// <summary>Gets or sets the open modal.</summary>
     public HudModalKind Modal { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether the hero's furnace is lit.</summary>
-    public bool FurnaceLit { get; set; }
+    /// <summary>Gets or sets a value indicating whether a lit furnace is near (see <see cref="FurnacePosition"/>).</summary>
+    public bool HasLitFurnace { get; set; }
+
+    /// <summary>Gets or sets the nearest lit furnace position.</summary>
+    public Vector2 FurnacePosition { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a campfire is near (see <see cref="CampfirePosition"/>).</summary>
     public bool HasCampfire { get; set; }
@@ -111,8 +115,8 @@ public struct WorldSoundFrame
     /// <summary>Gets or sets a value indicating whether the latest repair succeeded.</summary>
     public bool RepairSucceeded { get; set; }
 
-    /// <summary>Gets or sets the number of door tiles currently open within earshot (a change is a door sound).</summary>
-    public int OpenDoorsNearby { get; set; }
+    /// <summary>Gets or sets the doors within earshot that opened or shut this frame (see <see cref="DoorSounds"/>).</summary>
+    public ReadOnlyMemory<DoorMove> DoorsMoved { get; set; }
 
     /// <summary>Gets or sets the local player's line in the water (a new bite is a splash).</summary>
     public FishingView Fishing { get; set; }

@@ -28,11 +28,20 @@ internal static unsafe class HeadlessGl
     [UnmanagedCallersOnly]
     private static nint Noop() => 0;
 
+    // GL_FRAMEBUFFER_COMPLETE, so an off-screen target can be created.
+    [UnmanagedCallersOnly]
+    private static int Complete(int target)
+    {
+        _ = target;
+        return 0x8CD5;
+    }
+
     private sealed class StubContext : INativeContext
     {
         public nint GetProcAddress(string proc, int? slot = null) => proc switch
         {
             "glGetShaderiv" or "glGetProgramiv" => (nint)(delegate* unmanaged<uint, uint, int*, void>)&Succeed,
+            "glCheckFramebufferStatus" => (nint)(delegate* unmanaged<int, int>)&Complete,
             "glCreateShader" or "glCreateProgram" => (nint)(delegate* unmanaged<nint>)&Named,
             _ => (nint)(delegate* unmanaged<nint>)&Noop,
         };

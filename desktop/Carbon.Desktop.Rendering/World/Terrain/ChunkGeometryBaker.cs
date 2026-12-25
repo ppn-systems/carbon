@@ -1,36 +1,49 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Biomes;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Maps.Building.Storage;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using static Carbon.Desktop.Rendering.World.Terrain.ChunkTerrainRenderer;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
-/// Bakes the static geometry of one terrain chunk (ground, decals, cliffs, ramps, structures, player bridges) into a
-/// <see cref="ChunkMeshBuilder"/>. Pure CPU work with no GPU calls, so it runs headless in tests. Owns its scratch
-/// buffers, so two renderers never share bake state (audit TS-11). Not thread-safe: one bake at a time per instance.
+/// Bakes the static geometry of one terrain chunk into a <see cref="ChunkMeshBuilder"/>: the gradient tiles of every
+/// biome, then the borders between land biomes and the shore, then the decals, cliffs and splashes on top of both, and
+/// last the structures. Pure CPU work with no GPU calls, so it runs headless in tests. Owns its scratch buffers, so two
+/// renderers never share bake state (audit TS-11). Not thread-safe: one bake at a time per instance.
 /// </summary>
-internal sealed partial class ChunkGeometryBaker : CliffBaker.ISurroundings
+internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 {
+    private readonly ChunkGroundSampler _ground = new();
+    private readonly ShorelineBaker _shore;
+    private readonly BiomeBorderBaker _borders;
     private readonly CliffBaker _cliffs;
-
-    ref readonly MapTile CliffBaker.ISurroundings.TileAt(int lx, int ly) => ref this.BakeTile(lx, ly);
-
-    ColorRgba CliffBaker.ISurroundings.CornerColorAt(int cx, int cy, in MapTile tile, IVectorArtLibrary? art) => this.CornerColor(cx, cy, in tile, art);
 
     // Waterfall edges and ripple spots found while baking the current chunk.
     private readonly List<WaterfallEdge> _waterfalls = new();
     private readonly List<RippleSpot> _ripples = new();
+
+    /// <summary>Gets or sets whether biome borders scatter loose specks (not on the Low preset).</summary>
+    public bool DrawSpecks { get; set; } = true;
+
+    /// <summary>Initializes a new instance of the <see cref="ChunkGeometryBaker"/> class.</summary>
+    public ChunkGeometryBaker()
+    {
+        _shore = new ShorelineBaker(_ground);
+        _borders = new BiomeBorderBaker(_ground);
+        _cliffs = new CliffBaker(this, _waterfalls);
+    }
 
     /// <summary>Gets the waterfall edges found by the last <see cref="Bake"/>.</summary>
     public IReadOnlyList<WaterfallEdge> Waterfalls => _waterfalls;
@@ -38,151 +51,208 @@ internal sealed partial class ChunkGeometryBaker : CliffBaker.ISurroundings
     /// <summary>Gets the ripple spots found by the last <see cref="Bake"/>.</summary>
     public IReadOnlyList<RippleSpot> Ripples => _ripples;
 
-    private static void BakeTileFloors(
-        ChunkMeshBuilder builder,
-        int wtx,
-        int wty,
-        float x,
-        float y,
-        ChunkWorld2D world,
-        float tileSize)
+    ref readonly MapTile CliffBaker.ISurroundings.TileAt(int lx, int ly) => ref this.BakeTile(lx, ly);
+
+    ColorRgba CliffBaker.ISurroundings.CornerColorAt(int cx, int cy, in MapTile tile, IVectorArtLibrary? art) => this.CornerColor(cx, cy, in tile, art);
+
+    /// <summary>
+    /// Bakes the complete static geometry of one chunk (ground, decals, cliffs, ramps, and structures) into
+    /// <paramref name="builder"/>. Pure CPU work: no GPU calls, so it can be measured headless.
+    /// </summary>
+    /// <param name="builder">Destination builder (not cleared).</param>
+    /// <param name="chunk">The chunk.</param>
+    /// <param name="world">The streaming world (neighbour tiles, nav grid, buildings).</param>
+    /// <param name="art">Vector art repository (biome blueprints), or <c>null</c> for flat fallbacks.</param>
+    public void Bake(ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtLibrary? art)
     {
-        if (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile structure))
+        _waterfalls.Clear();
+        _ripples.Clear();
+        float tileSize = world.TileSize;
+        chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out _, out _);
+        _ground.Fill(chunk, world);
+
+        int baseCellX = chunk.ChunkX << 1;
+        int baseCellY = chunk.ChunkY << 1;
+        bool allSolidCavern =
+            !world.Buildings.HasStructuresInCell(baseCellX, baseCellY) &&
+            !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY) &&
+            !world.Buildings.HasStructuresInCell(baseCellX, baseCellY + 1) &&
+            !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY + 1);
+        if (allSolidCavern)
         {
+            foreach (MapTile t in _ground.Tiles)
+            {
+                if (t.Biome != BiomeKind.Cavern || !t.IsSolid)
+                {
+                    allSolidCavern = false;
+                    break;
+                }
+            }
+        }
+
+        if (allSolidCavern)
+        {
+            float chunkSpan = Chunk2D.Size * tileSize;
+            builder.AddRectangle(new RectangleF(cMinX, cMinY, chunkSpan, chunkSpan), new ColorRgba(8, 10, 15, 255));
             return;
         }
 
-        if (structure.Category == StructureCategory.Floor)
+        this.BakeGround(builder, chunk, world, art, cMinX, cMinY, tileSize);
+        this.BakeBordersAndShore(builder, chunk, art, cMinX, cMinY, tileSize);
+        this.BakeOnGround(builder, chunk, art, cMinX, cMinY, tileSize);
+
+        // Building Structures (Floors first, then Walls, Doors, Furniture & Roof Interior Shading) in two passes
+        // so multi-tile furniture (e.g. 2x1 market stalls, beds) is never overwritten by the next tile's FloorBeneath.
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
-            SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, structure.Type, world, tileSize);
+            float tileWorldY = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float tileWorldX = cMinX + (lx * tileSize);
+                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                StructureTileBaker.BakeFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
+            }
         }
-        else if (world.Construction.TryGetRecord(wtx, wty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
+
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
-            SmartStructureBaker.BakeFloor(builder, wtx, wty, x, y, record.FloorBeneath, world, tileSize);
+            float tileWorldY = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float tileWorldX = cMinX + (lx * tileSize);
+                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                StructureTileBaker.BakeStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
+            }
         }
     }
 
-    private static void BakeTileStructures(
-        ChunkMeshBuilder builder,
-        int wtx,
-        int wty,
-        float x,
-        float y,
-        ChunkWorld2D world,
-        float tileSize,
-        IVectorArtLibrary? art)
+    // Ground: a colour per corner, blended within a biome. The centre is the corners' average, the bilinear value
+    // there, so no tile shows a diamond; per-tile variety comes from the decals.
+    // The bake loops are compiled fully on first call: a screen of chunks is baked before tiered JIT would redo them.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private void BakeGround(
+        ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
     {
-        if (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile structure))
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
-            return;
-        }
+            float tileWorldY = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float tileWorldX = cMinX + (lx * tileSize);
+                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                Vector3 nw = _ground.CornerGround(lx, ly, in tile, art);
+                Vector3 ne = _ground.CornerGround(lx + 1, ly, in tile, art);
+                Vector3 se = _ground.CornerGround(lx + 1, ly + 1, in tile, art);
+                Vector3 sw = _ground.CornerGround(lx, ly + 1, in tile, art);
 
-        float s = tileSize;
-        bool hasRecord = world.Construction.TryGetRecord(wtx, wty, out StructureRecord record);
+                builder.AddGradientRectangle(
+                    new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize),
+                    TerrainSurface.ToColor(nw),
+                    TerrainSurface.ToColor(ne),
+                    TerrainSurface.ToColor(se),
+                    TerrainSurface.ToColor(sw),
+                    TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f),
+                    TerrainSurface.IsWater(tile.Biome) ? TerrainShader.WaterGround : TerrainShader.Ground);
 
-        if (structure.Type == StructureKind.AirshipBalloon)
-        {
-            // AirshipBalloon is drawn dynamically on the top foreground layer by AirshipBalloonRenderer;
-            // any floor beneath it is already baked in BakeTileFloors via record.FloorBeneath.
-            return;
-        }
-
-        switch (structure.Category)
-        {
-            case StructureCategory.Floor:
-                // Already baked in BakeTileFloors before walls and furniture.
-                break;
-
-            case StructureCategory.Wall:
-                SmartStructureBaker.BakeWall(builder, wtx, wty, x, y, structure.Type, world, s);
-                break;
-
-            case StructureCategory.Door:
-                SmartStructureBaker.BakeDoor(builder, wtx, wty, x, y, in structure, hasRecord ? record.Rotation : StructureRotation.North, world, s);
-                break;
-
-            case StructureCategory.Pillar:
-            case StructureCategory.Station:
-            case StructureCategory.Furniture:
-            case StructureCategory.None:
-            default:
-                // Multi-tile art is drawn once, at its anchor, and so is its shade.
-                bool isAnchor = !hasRecord || (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0);
-                if (isAnchor && !structure.IsDestroyed && SmartStructureBaker.Stands(structure))
-                {
-                    (int wide, int high) = Footprint(art, in structure, hasRecord ? (int)record.Rotation : 0);
-                    SmartStructureBaker.BakeContactShade(builder, x, y, s, wide, high);
-                }
-
-                if (structure.Type == StructureKind.WoodChest && !structure.IsDestroyed)
-                {
-                    ChestPair pair = ChestPairing.Resolve(world.Buildings, wtx, wty);
-                    if (pair.IsDouble)
-                    {
-                        SmartStructureBaker.BakeDoubleChestHalf(builder, x, y, s, pair.RequestedHalf);
-                        break;
-                    }
-                }
-
-                if (art is not null && art.TryGetStructure((byte)structure.Type, out CompiledStructureArt? structArt))
-                {
-                    ReadOnlySpan<CompiledVectorShape> shapes = structure.DoorState == DoorState.Open && structArt.OpenShapes.Length > 0
-                        ? structArt.OpenShapes
-                        : structArt.Shapes;
-                    if (structArt.IsMultiTile)
-                    {
-                        // Multi-tile art (beds, workbenches, market stalls) is drawn once across the footprint, at its anchor.
-                        if (isAnchor)
-                        {
-                            VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, hasRecord ? (int)record.Rotation : 0);
-                        }
-                    }
-                    else if (hasRecord && record.Rotation != StructureRotation.North && structure.Category == StructureCategory.Furniture)
-                    {
-                        VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, 1, 1, (int)record.Rotation);
-                    }
-                    else
-                    {
-                        VectorMeshBaker.StampTileShapes(builder, shapes, x, y, s);
-                    }
-                }
-                else
-                {
-                    ColorRgba fallbackCol = structure.Category switch
-                    {
-                        StructureCategory.Floor => new ColorRgba(150, 130, 100, 255),
-                        StructureCategory.Wall => new ColorRgba(120, 115, 110, 255),
-                        StructureCategory.Door => new ColorRgba(135, 95, 60, 255),
-                        StructureCategory.Pillar => new ColorRgba(120, 125, 135, 255),
-                        StructureCategory.Station => new ColorRgba(72, 82, 98, 255),
-                        StructureCategory.Furniture => new ColorRgba(140, 100, 70, 255),
-                        StructureCategory.None or _ => default,
-                    };
-                    if (fallbackCol.A > 0)
-                    {
-                        builder.AddRectangle(new RectangleF(x + 1f, y + 1f, s - 2f, s - 2f), fallbackCol);
-                    }
-                }
-
-                break;
-        }
-
-        if (world.Buildings.IsRoofedAt(wtx, wty))
-        {
-            builder.AddRectangle(new RectangleF(x, y, s, s), new ColorRgba(20, 30, 45, 35));
+                this.CollectWaterSpots(
+                    chunk, world, lx, ly, tileWorldX, tileWorldY, tileSize, TerrainSurface.IsWater(tile.Biome), tile.Biome == BiomeKind.DeepOcean);
+            }
         }
     }
 
-    // Tiles the drawn art covers, as turned: (1, 1) without multi-tile art.
-    private static (int Wide, int High) Footprint(IVectorArtLibrary? art, in StructureTile structure, int turns)
+    // Every uncovered shore segment gets lapping foam; about one open-water tile in ten gets a ripple.
+    private void CollectWaterSpots(
+        Chunk2D chunk, ChunkWorld2D world, int lx, int ly, float x, float y, float tileSize, bool water, bool deep)
     {
-        if (art is null || !art.TryGetStructure((byte)structure.Type, out CompiledStructureArt? structArt) || !structArt.IsMultiTile)
+        int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+        int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+        if (world.Buildings.TryGetStructure(wtx, wty, out StructureTile covering) && covering.IsOccupied)
         {
-            return (1, 1);
+            return;
         }
 
-        return (turns & 1) == 0
-            ? (structArt.FootprintWidth, structArt.FootprintHeight)
-            : (structArt.FootprintHeight, structArt.FootprintWidth);
+        int seed = (wtx * 92837111) ^ (wty * 689287499);
+        if (!_shore.CollectFoam(_ripples, lx, ly, x, y, tileSize, seed, deep) && water && ((uint)seed % 100u) < 11u)
+        {
+            _ripples.Add(new RippleSpot(new Vector2(x + (tileSize * 0.5f), y + (tileSize * 0.5f)), seed, deep));
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private void BakeBordersAndShore(
+        ChunkMeshBuilder builder, Chunk2D chunk, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
+    {
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            float y = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float x = cMinX + (lx * tileSize);
+                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                _borders.Bake(builder, lx, ly, wtx, wty, x, y, in tile, tileSize, art, this.DrawSpecks);
+                _shore.Bake(builder, lx, ly, x, y, tileSize, art);
+            }
+        }
+    }
+
+    // Decals, cliff faces and their shade, and the foam at the foot of waterfalls: under the structures.
+    private void BakeOnGround(
+        ChunkMeshBuilder builder, Chunk2D chunk, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
+    {
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            float tileWorldY = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float tileWorldX = cMinX + (lx * tileSize);
+                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+
+                if (!tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
+                {
+                    bool nearWater = _shore.IsNearWater(lx, ly, in tile);
+                    BakeTileMicroDetails(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize);
+                    TerrainSurface.BakeDecals(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize, nearWater);
+                }
+
+                if (tile.Biome == BiomeKind.Cavern && tile.IsSolid)
+                {
+                    builder.AddRectangle(new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize), new ColorRgba(8, 10, 15, 165));
+                }
+
+                // 2.5D cliff faces and drop shadows, the contact shade at the foot of a cliff to the north, waterfall foam.
+                _cliffs.BakeFoot(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
+                _cliffs.BakeFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
+                _cliffs.BakeSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
+            }
+        }
+    }
+
+    private ref readonly MapTile BakeTile(int lx, int ly) => ref _ground.Tile(lx, ly);
+
+    // The cliff code shades the ground it uncovers with the same corner colours.
+    private ColorRgba CornerColor(int cx, int cy, in MapTile self, IVectorArtLibrary? art) => _ground.CornerColor(cx, cy, in self, art);
+
+    // The blueprint's fixed micro details (one stamp at the drawn position on some tiles).
+    private static void BakeTileMicroDetails(
+        ChunkMeshBuilder builder, CompiledBiomeArt biomeArt, int wtx, int wty, float x, float y, float tileSize)
+    {
+        if (biomeArt.DetailVariants.Length == 0)
+        {
+            return;
+        }
+
+        uint hash = (uint)((wtx * 374761393) ^ (wty * 668265263));
+        if ((hash % 100u) < (uint)biomeArt.DetailChancePercent)
+        {
+            int variantIdx = (int)((hash >> 8) % (uint)biomeArt.DetailVariants.Length);
+            bool mirrorX = ((hash >> 16) & 1u) != 0;
+            VectorMeshBaker.StampTileShapes(builder, biomeArt.DetailVariants[variantIdx], x, y, tileSize, mirrorX);
+        }
     }
 }

@@ -2108,7 +2108,9 @@
       "maxInstances": 1,
       "cooldownMs": 0,
       "priority": 35,
-      "loop": true
+      "loop": true,
+      "spatial": true,
+      "maxDistance": 480
     },
     {
       "id": "enchant_roll",

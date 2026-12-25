@@ -11,6 +11,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
@@ -70,6 +71,7 @@ public sealed class WorldDirectoryTransferTests
             WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
             WorldDirectory directory = new(catalog, template => new AuthoritativeWorldDependencies
             {
+                RiftStore = new InMemoryRiftStore(),
                 WorldId = template.WorldId,
                 WorldKind = template.WorldKind,
                 GeneratorKind = template.GeneratorKind,
@@ -137,6 +139,7 @@ public sealed class WorldDirectoryTransferTests
             // Mirrors Program.cs: CARBON_WORLD_SEED replaces the overworld template seed.
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
             {
+                RiftStore = new InMemoryRiftStore(),
                 WorldId = template.WorldId,
                 WorldKind = template.WorldKind,
                 GeneratorKind = template.GeneratorKind,
@@ -207,6 +210,7 @@ public sealed class WorldDirectoryTransferTests
 
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
             {
+                RiftStore = new InMemoryRiftStore(),
                 WorldId = template.WorldId,
                 WorldKind = template.WorldKind,
                 GeneratorKind = template.GeneratorKind,
@@ -367,6 +371,7 @@ public sealed class WorldDirectoryTransferTests
             WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
             WorldDirectory directory = new(catalog, template => new AuthoritativeWorldDependencies
             {
+                RiftStore = new InMemoryRiftStore(),
                 WorldId = template.WorldId,
                 WorldKind = template.WorldKind,
                 GeneratorKind = template.GeneratorKind,
