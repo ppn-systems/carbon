@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 
 namespace Carbon.Maps.War;
 
@@ -50,6 +51,14 @@ public static class WarfieldLayout
         int row = flag == 0 ? Height / 2 : flag == 1 ? 4 : Height - 5;
         return (x + (Width / 2), y + row);
     }
+
+    /// <summary>Gets the world position of the middle of a side's camp tile.</summary>
+    public static Vector2 GetCampCentre(int arena, int side, float tileSize) => Centre(GetCampTile(arena, side), tileSize);
+
+    /// <summary>Gets the world position of the middle of a flag's tile.</summary>
+    public static Vector2 GetFlagCentre(int arena, int flag, float tileSize) => Centre(GetFlagTile(arena, flag), tileSize);
+
+    private static Vector2 Centre((int X, int Y) tile, float tileSize) => new((tile.X + 0.5f) * tileSize, (tile.Y + 0.5f) * tileSize);
 
     /// <summary>Gets whether a tile is walkable floor of any arena.</summary>
     public static bool IsFloor(int tileX, int tileY)

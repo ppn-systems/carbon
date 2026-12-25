@@ -3,7 +3,6 @@
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
@@ -33,20 +32,6 @@ namespace Carbon.Application.World.War;
 /// </summary>
 internal sealed partial class GuildWarService
 {
-    /// <summary>Gets or sets who hears a fighter on the winning side (ADR-108).</summary>
-    public Action<PlayerState>? Won { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether a player is in creative or god mode and so may not sign up. Asked off this world's lock: the
-    /// player stands in another world.
-    /// </summary>
-    public Func<ulong, bool>? Unfit { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether a player can be taken to a war right now. Asked off this world's lock, as <see cref="Unfit"/> is.
-    /// </summary>
-    public Func<ulong, bool>? IsReady { get; set; }
-
     private readonly WorldCommandQueue _commands = new();
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
@@ -58,7 +43,10 @@ internal sealed partial class GuildWarService
     private readonly OutboundTickBuffer _outbound;
     private readonly PlayerProtection _protection;
     private readonly IGuildWarRoster _roster;
-    private readonly IGuildWarStore? _store;
+    private readonly IGuildWarStore _store;
+    private readonly Action<PlayerState> _won;
+    private readonly WarRecruits _recruits;
+    private readonly ShutdownDoors _doors;
     private readonly TimeProvider _time;
     private readonly ILogger? _logger;
     private readonly List<GuildWarMatch> _matches = new(WarfieldLayout.ArenaCount);
@@ -82,11 +70,17 @@ internal sealed partial class GuildWarService
         IWorldClock clock,
         OutboundTickBuffer outbound,
         IGuildWarRoster roster,
-        IGuildWarStore? store,
+        IGuildWarStore store,
         TimeProvider time,
         ILogger? logger,
-        PlayerProtection protection)
+        PlayerProtection protection,
+        Action<PlayerState> won,
+        WarRecruits recruits,
+        ShutdownDoors doors)
     {
+        _won = won ?? throw new ArgumentNullException(nameof(won));
+        _recruits = recruits ?? throw new ArgumentNullException(nameof(recruits));
+        _doors = doors ?? throw new ArgumentNullException(nameof(doors));
         _protection = protection ?? throw new ArgumentNullException(nameof(protection));
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -96,7 +90,7 @@ internal sealed partial class GuildWarService
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
-        _store = store;
+        _store = store ?? throw new ArgumentNullException(nameof(store));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _logger = logger;
         _execute = this.Execute;
@@ -109,14 +103,11 @@ internal sealed partial class GuildWarService
     public Task Saves => _saves;
 
     public ValueTask<WorldMutationOutcome> SubmitAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
-        _commands.SubmitTargetedAsync(WorldCommandKind.GuildWarCommand, connectionId, 0UL, new Request(action, targetTag ?? string.Empty, action == GuildWarAction.SignUp && this.Unfit?.Invoke(connectionId) == true));
+        _commands.SubmitTargetedAsync(WorldCommandKind.GuildWarCommand, connectionId, 0UL, new Request(action, targetTag ?? string.Empty, action == GuildWarAction.SignUp && _recruits.IsUnfit(connectionId)));
 
     public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 
     public void DrainLocked() => _commands.Drain(_execute);
-
-    /// <summary>Gets the doors a stopping server closes; while closed, no war is declared or joined.</summary>
-    public ShutdownDoors Doors { get; init; } = new();
 
     /// <summary>Takes in today's results (boot), for the daily limits.</summary>
     public void LoadResults(IReadOnlyList<GuildWarResultRecord> results)
@@ -156,7 +147,7 @@ internal sealed partial class GuildWarService
         GuildWarMatch? match = this.OpenMatchOf(member.GuildId);
         int side = match?.War.SideOf(member.GuildId) ?? -1;
         (GuildWarStep step, GuildWarResult refusal) = GuildWarRequestRules.Judge(
-            action, member.Rank, this.Doors.IsClosed, match?.War.Phase ?? GuildWarPhase.None, side, targetTag.Length > 0, unfit);
+            action, member.Rank, _doors.IsClosed, match?.War.Phase ?? GuildWarPhase.None, side, targetTag.Length > 0, unfit);
         return step switch
         {
             GuildWarStep.Challenge => this.Challenge(connectionId, member, targetTag),
@@ -463,9 +454,8 @@ internal sealed partial class GuildWarService
         this.SetHealth(state, float.MaxValue);
         state.CurrentMana = state.Stats.MaxMana;
         state.Stamina.Sync(state.Stats.MaxStamina, false);
-        (int x, int y) = WarfieldLayout.GetCampTile(fighter.Match.War.Arena, fighter.Side);
         Transform2D transform = _simulation.Entities.GetTransform(state.Entity);
-        _simulation.Entities.SetTransform(state.Entity, transform with { Position = new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize) });
+        _simulation.Entities.SetTransform(state.Entity, transform with { Position = WarfieldLayout.GetCampCentre(fighter.Match.War.Arena, fighter.Side, _tileSize) });
         _simulation.MarkDirty(state.Entity, EntityDirtyMask.Transform);
         this.Stop(state);
         _protection.GrantLocked(state, FairFightRules.WarProtectionSeconds); // After the effects were cleared (ADR-124 D1).

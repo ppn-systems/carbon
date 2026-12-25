@@ -93,7 +93,7 @@ internal sealed partial class GuildWarService
     {
         for (int i = 0; i < call.Members.Count; i++)
         {
-            if (this.IsReady?.Invoke(call.Members[i].ConnectionId) == false)
+            if (!_recruits.CanGo(call.Members[i].ConnectionId))
             {
                 _ = call.Busy.Add(call.Members[i].CharacterId);
             }
@@ -284,8 +284,7 @@ internal sealed partial class GuildWarService
         float reach = GuildWarRules.FlagRadiusTiles * _tileSize;
         for (int flag = 0; flag < GuildWarScoreboard.FlagCount; flag++)
         {
-            (int x, int y) = WarfieldLayout.GetFlagTile(war.Arena, flag);
-            Vector2 centre = new((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize);
+            Vector2 centre = WarfieldLayout.GetFlagCentre(war.Arena, flag, _tileSize);
             int owner = war.Board.Owner(flag);
             if (war.Board.StepFlag(flag, this.Standing(match.Sides[0], centre, reach, owner != 0), this.Standing(match.Sides[1], centre, reach, owner != 1), _tickRate))
             {
@@ -389,13 +388,7 @@ internal sealed partial class GuildWarService
         this.Conclude(match);
     }
 
-    private void Save(GuildWarResultRecord result)
-    {
-        if (_store is { } store)
-        {
-            _saves = SaveAfterAsync(_saves, store, result, _logger);
-        }
-    }
+    private void Save(GuildWarResultRecord result) => _saves = SaveAfterAsync(_saves, _store, result, _logger);
 
     private static async Task SaveAfterAsync(Task previous, IGuildWarStore store, GuildWarResultRecord result, ILogger? logger)
     {
@@ -423,7 +416,7 @@ internal sealed partial class GuildWarService
                 this.Stop(fighter.State);
                 if (side == match.War.Winner)
                 {
-                    this.Won?.Invoke(fighter.State);
+                    _won(fighter.State);
                 }
             }
         }

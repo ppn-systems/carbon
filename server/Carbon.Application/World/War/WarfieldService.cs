@@ -49,7 +49,7 @@ internal sealed class WarfieldService
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly PlayerProtection _protection;
     private GuildWarService? _war;
-    private Action<GuildWarMove>? _onWarMove;
+    private GuildWarMover? _mover;
 
     public ShutdownDoors Doors { get; init; } = new();
 
@@ -97,24 +97,18 @@ internal sealed class WarfieldService
     /// <summary>Gets the wars, once <see cref="AttachGuildWarAsync"/> has run; else <see langword="null"/>.</summary>
     public GuildWarService? War => _war;
 
-    /// <summary>Starts the guild war in this world. Call once at boot.</summary>
-    public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, Action<GuildWarMove> onMove)
+    /// <summary>Starts the guild war in this world. Call once at boot, when the guilds are loaded.</summary>
+    public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover)
     {
+        ArgumentNullException.ThrowIfNull(store);
         GuildWarService war = new(
-            _players, _simulation, _statusEffects, _tileSize, _tickRate, _clock, _outbound, roster, store, _time, _logger, _protection)
-        {
-            Won = state => _deeds.RecordDeed(state, AchievementDeed.GuildWarWon),
-            Doors = this.Doors,
-        };
-        if (store is not null)
-        {
-            long now = _time.GetUtcNow().ToUnixTimeMilliseconds();
-            war.LoadResults(await store.LoadResultsSinceAsync(GuildWarDayBook.DayStartUnixMs(now)).ConfigureAwait(false));
-        }
-
+            _players, _simulation, _statusEffects, _tileSize, _tickRate, _clock, _outbound, roster, store, _time, _logger, _protection,
+            state => _deeds.RecordDeed(state, AchievementDeed.GuildWarWon), recruits, this.Doors);
+        long dayStart = GuildWarDayBook.DayStartUnixMs(_time.GetUtcNow().ToUnixTimeMilliseconds());
+        war.LoadResults(await store.LoadResultsSinceAsync(dayStart).ConfigureAwait(false));
         lock (_gate)
         {
-            _onWarMove = onMove;
+            _mover = mover;
             _war = war;
         }
     }
@@ -194,7 +188,7 @@ internal sealed class WarfieldService
 
         for (int i = 0; i < _warMoves.Count; i++)
         {
-            _onWarMove?.Invoke(_warMoves[i]);
+            _ = _mover?.RunAsync(_warMoves[i]);
         }
 
         _warMoves.Clear();
