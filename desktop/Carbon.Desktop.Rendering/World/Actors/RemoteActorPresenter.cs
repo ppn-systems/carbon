@@ -58,7 +58,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         Vector2 jumpOffset = new(0f, -jumpHeight);
         Vector2 facing = ActorClipResolver.Facing(in remote);
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
-        bool moving = remote.Velocity.LengthSquared() > 9f;
+        bool moving = ActorGait.IsDrawnWalking(remote.Velocity);
         bool attacking = remote.AttackAnimRemaining > 0f;
         float sessionFlash = remote.HitFlashRemaining > 0f ? Math.Clamp(remote.HitFlashRemaining / 0.16f, 0f, 0.8f) : 0f;
         float flash = feel.ScaleFlash(MathF.Max(sessionFlash, impact.FlashFor(remote.NetworkId) * 0.9f));
@@ -126,7 +126,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
                     if (PlayerLightResolver.TryGetItemLightSpec(world, remote.EquippedWeaponId, out float lightRadius, out ColorRgba lightColor, out float lightIntensity, out bool lightFlicker))
                     {
-                        float flicker = lightFlicker
+                        float flicker = lightFlicker && !feel.ReduceFlashes
                             ? 0.94f + (0.06f * MathF.Sin((animTime * 11.5f) + (remote.NetworkId % 17))) + (0.03f * MathF.Cos((animTime * 17.3f) + (remote.NetworkId % 13)))
                             : 1f;
                         lights.Add(new PointLight(remote.Position + new Vector2(0f, -14f), lightRadius * flicker, lightColor, lightIntensity * flicker));

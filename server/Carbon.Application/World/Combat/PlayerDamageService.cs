@@ -5,7 +5,6 @@ using Carbon.Items.Enchanting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
@@ -39,7 +38,7 @@ internal sealed class PlayerDamageService
     private readonly CharacterProgressionService _progression;
     private readonly CombatService _combat;
     private readonly DuelService _duels;
-    private readonly PlayerActionService _actions;
+    private readonly EquipmentWearService _wear;
     private readonly StatusEffectService _statusEffects;
     private readonly CreatureSystems _creatures;
     private readonly MonsterCatalog _creatureCatalog;
@@ -60,7 +59,7 @@ internal sealed class PlayerDamageService
         CharacterProgressionService progression,
         CombatService combat,
         DuelService duels,
-        PlayerActionService actions,
+        EquipmentWearService wear,
         StatusEffectService statusEffects,
         CreatureSystems creatures,
         MonsterCatalog creatureCatalog,
@@ -77,7 +76,7 @@ internal sealed class PlayerDamageService
         _progression = progression;
         _combat = combat;
         _duels = duels;
-        _actions = actions;
+        _wear = wear;
         _statusEffects = statusEffects;
         _creatures = creatures;
         _creatureCatalog = creatureCatalog;
@@ -195,7 +194,7 @@ internal sealed class PlayerDamageService
             _duels.CancelLocked(victim);
             victim.LastCombatDamageTick = _clock.CurrentTick;
             victim.IsStatsDirty = true;
-            _actions.WearArmor(victim, 0.5f);
+            _wear.WearArmor(victim, 0.5f);
             _reactions.Lands(victim);
         }
 
@@ -292,38 +291,17 @@ internal sealed class PlayerDamageService
     public void DropAggro(Entity victimEntity, Vector2 deathPos)
     {
         _simulation.OverlapCircle(deathPos, 480f, _nearbyScratch, out int count, _monsterLayer);
-        EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
 
         for (int i = 0; i < count; i++)
         {
-            Entity mob = _nearbyScratch[i];
-            Entity next = Entity.Null;
-            if (threatStore.TryGet(mob, out ThreatTable? table) && table is not null)
-            {
-                table.Remove(victimEntity);
-                next = table.SelectHighestThreatTarget(_simulation.Entities);
-            }
-
-            if (_simulation.Entities.HasComponent<AiBrainComponent>(mob))
-            {
-                ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(mob);
-                if (brain.TargetEntity == victimEntity)
-                {
-                    brain = brain with
-                    {
-                        State = next.IsValid ? AiState.Chase : AiState.ReturnHome,
-                        TargetEntity = next,
-                        RepathCooldownTicks = 0,
-                    };
-                }
-            }
+            EnemyLoss.Forget(_simulation.Entities, _nearbyScratch[i], victimEntity);
         }
     }
 
     /// <summary>
     /// Reflects the victim's barbed-veil share (ADR-052, at most a few percent) of a physical hit back to the attacking
     /// monster through the ordinary player-hit path (armor and aggro apply; weapon enchants do not). Reflection never
-    /// finishes a monster: it stops at 1 HP, so a kill (and its despawn) never happens inside the monster attack pass.
+    /// finishes a monster: the hit leaves it one hit point.
     /// </summary>
     private void ReflectThorns(PlayerState victim, ulong attackerNetId, Vector2 defPos, float taken)
     {
@@ -340,8 +318,7 @@ internal sealed class PlayerDamageService
         float owed = victim.ThornsCarry + (taken * share);
         float whole = MathF.Floor(owed);
         victim.ThornsCarry = owed - whole;
-        float reflect = MathF.Min(whole, _simulation.Entities.HasHealth(attacker) ? _simulation.Entities.GetHealth(attacker).Current - 1f : 0f);
-        if (reflect < 1f)
+        if (whole < 1f)
         {
             return;
         }
@@ -350,7 +327,7 @@ internal sealed class PlayerDamageService
         Vector2 away = attackerPos - defPos;
         Vector2 dir = away.LengthSquared() > 1e-4f ? Vector2.Normalize(away) : Vector2.UnitX;
         _thornsScratch[0] = attacker;
-        _ = _combat.ApplyMonsterHits(victim, defPos, dir, _thornsScratch, reflect, isCritical: false, knockbackSpeed: 0f);
+        _ = _combat.ApplyMonsterHits(victim, defPos, dir, _thornsScratch, whole, isCritical: false, knockbackSpeed: 0f, leavesOneHealth: true);
     }
 
     /// <summary>

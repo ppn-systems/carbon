@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
@@ -17,6 +19,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
 using Carbon.Economy.Repair;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -31,7 +34,6 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -198,9 +200,10 @@ public sealed class RepairWorldTests
         public StationHarness()
         {
             WorldSimulation simulation = new();
-            GroundLootService loot = new(simulation, () => this.Rules, () => 9_000UL, () => 50UL, _ => { });
+            WorldTables tables = TestTables.Of(this.Rules);
+            GroundLootService loot = new(simulation, tables, new NetworkIds(8_999UL), TestClock.At(50UL), _ => { });
             this.Inventory = new InventoryService(
-                simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), () => this.Rules, () => null, () => 50UL,
+                simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), tables, TestClock.At(50UL),
                 (_, _, _) => this.BlacksmithNearby, loot, new OutboundTickBuffer(), _ => { });
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Smith", 900UL, 0, 0);
             CharacterRecord character = new(session.CharacterId, session.AccountId, "Smith", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
@@ -236,7 +239,7 @@ public sealed class RepairWorldTests
             this.Characters = new SqliteCharacterStore(factory);
             this.World = TestWorld.Create(this.Sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = this.Characters,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
@@ -263,7 +266,7 @@ public sealed class RepairWorldTests
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(dbPath, factory, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }

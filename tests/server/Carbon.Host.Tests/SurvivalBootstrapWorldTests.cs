@@ -12,6 +12,7 @@ using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
@@ -205,7 +206,7 @@ public sealed class SurvivalBootstrapWorldTests
         {
             WorldSeed = Seed,
             TileSize = TileSize,
-            ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = characters,
             Creatures = noWildMonsters,
             Entropy = TestGameplayEntropy.Create(Seed),

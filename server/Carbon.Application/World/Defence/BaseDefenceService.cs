@@ -65,7 +65,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
     private readonly CharacterProgressionService _progressionService;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly EconomyService _commerce;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly WorldKind _worldKind;
@@ -99,7 +99,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         CharacterProgressionService progressionService,
         WorldPersistenceFlusher flusher,
         EconomyService commerce,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         WorldKind worldKind,
@@ -126,7 +126,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         _progressionService = progressionService;
         _flusher = flusher;
         _commerce = commerce;
-        _itemRules = itemRules;
+        _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
         _worldKind = worldKind;
@@ -423,14 +423,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
 
             // ADR-096 D2: they walk on the post, fight who stands in the way, and never give up or run.
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(monster);
-            _simulation.Entities.SetComponent(monster, brain with
-            {
-                State = AiState.Idle,
-                HomePosition = post,
-                LeashRadius = rules.SpawnMaxTiles * 2 * _tileSize,
-                PatrolRadius = 0f,
-                Marches = true,
-            });
+            _simulation.Entities.SetComponent(monster, brain.MarchingTo(post, rules.SpawnMaxTiles * 2 * _tileSize));
             AiTacticsComponent tactics = _simulation.Entities.GetComponent<AiTacticsComponent>(monster);
             _simulation.Entities.SetComponent(monster, tactics with { FleeHealthFraction = 0f, GiveUpTicks = 0 });
             battle.Monsters.Add(monster);
@@ -686,7 +679,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
     /// <summary>Gives each owed war horn back once its blower is in the world with room in a bag that is not locked.</summary>
     private void ReturnOwedHornsLocked()
     {
-        if (!_itemRules().ItemCatalog.TryGetByCode(WarHornCode, out ItemCatalogEntry? horn))
+        if (!_tables.ItemRules.ItemCatalog.TryGetByCode(WarHornCode, out ItemCatalogEntry? horn))
         {
             return;
         }

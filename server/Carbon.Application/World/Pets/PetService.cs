@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Combat;
@@ -16,7 +15,6 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.StatusEffects;
 using System.Collections.Frozen;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Streaming;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
@@ -39,6 +37,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Maps.Hydrology;
+using Carbon.Application.World.WorldBoss;
 
 namespace Carbon.Application.World.Pets;
 
@@ -73,8 +72,8 @@ internal sealed class PetService
     private readonly PartyShare _partyShare;
     private readonly MonsterCatalog _creatureCatalog;
     private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
-    private readonly Func<ItemRules> _itemRules;
-    private readonly Func<ulong> _nextNetworkId;
+    private readonly WorldTables _tables;
+    private readonly NetworkIds _ids;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
     private readonly TimeProvider _time;
@@ -86,7 +85,7 @@ internal sealed class PetService
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _changes;
     private readonly IBagLocks _bags;
-    private readonly IEventBoss _boss;
+    private readonly WorldBossService _boss;
     private readonly IGuardedMonsters _guards;
     private readonly IPlayerVehicles _vehicles;
     private readonly IPlayerDeeds _deeds;
@@ -105,8 +104,8 @@ internal sealed class PetService
         MonsterCatalog creatureCatalog,
         FrozenDictionary<ushort, string> monsterIdByArchetype,
         PetRules? petRules,
-        Func<ItemRules> itemRules,
-        Func<ulong> nextNetworkId,
+        WorldTables tables,
+        NetworkIds ids,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
         TimeProvider time,
@@ -118,7 +117,7 @@ internal sealed class PetService
         IWorldClock clock,
         ICharacterChanges changes,
         IBagLocks bags,
-        IEventBoss boss,
+        WorldBossService boss,
         IGuardedMonsters guards,
         IPlayerVehicles vehicles,
         IPlayerDeeds deeds)
@@ -137,8 +136,8 @@ internal sealed class PetService
         _creatureCatalog = creatureCatalog;
         _monsterIdByArchetype = monsterIdByArchetype;
         _petRules = petRules;
-        _itemRules = itemRules;
-        _nextNetworkId = nextNetworkId;
+        _tables = tables;
+        _ids = ids;
         _entropy = entropy;
         _outbound = outbound;
         _time = time;
@@ -487,7 +486,7 @@ internal sealed class PetService
     {
         PetCompanion companion = state.Companion;
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position + new Vector2(-26f, 14f);
-        ulong networkId = _nextNetworkId();
+        ulong networkId = _ids.Next();
         _petOwners[networkId] = state;
         Entity entity = _simulation.SpawnNetworkEntity(networkId, position, _entityRadius);
         _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, _entityRadius, default, false, WorldLayers.Pet, 0U));
@@ -641,7 +640,7 @@ internal sealed class PetService
         ItemSlot held = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
             ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
             : ItemSlot.Empty;
-        float strike = ToolUsagePolicy.EvaluateCombatStrike(_itemRules(), in held, state.Stats.DamageBonus).Damage * state.Stats.AttackMultiplier;
+        float strike = ToolUsagePolicy.EvaluateCombatStrike(_tables.ItemRules, in held, state.Stats.DamageBonus).Damage * state.Stats.AttackMultiplier;
         _petBiteTarget[0] = target;
         companion.IsBiting = true;
         _ = _combat.ApplyMonsterHits(
@@ -677,19 +676,7 @@ internal sealed class PetService
             return;
         }
 
-        if (_simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(monster, out ThreatTable? threats) && threats is not null)
-        {
-            threats.Remove(companion.Entity);
-        }
-
-        if (_simulation.Entities.HasComponent<AiBrainComponent>(monster))
-        {
-            ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(monster);
-            if (brain.TargetEntity == companion.Entity)
-            {
-                brain = brain with { TargetEntity = owner, RepathCooldownTicks = 0 };
-            }
-        }
+        EnemyLoss.TurnAway(_simulation.Entities, monster, companion.Entity, owner);
     }
 
     private void StepPetTraitLocked(PlayerState state, PetRules rules, PetRecord pet, Vector2 ownerPos)

@@ -5,15 +5,16 @@ using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Testing;
 
@@ -105,7 +106,7 @@ public sealed class TownHubSafeZoneTests
                 GeneratorKind = isHub ? "skyhaven" : "procedural",
                 WorldSeed = isHub ? 50501UL : 1337UL,
                 Frequency = isHub ? 0.02f : 0.0008f,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -115,8 +116,7 @@ public sealed class TownHubSafeZoneTests
                 accountId,
                 "safezone",
                 "SAFEZONE",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false)).ConfigureAwait(true);
 

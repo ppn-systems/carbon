@@ -9,6 +9,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
@@ -16,6 +17,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures;
 using Carbon.Contracts.Identity;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -34,7 +36,6 @@ using Carbon.Survival.Food;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Items.Enhancement;
 using Carbon.Abstractions.World.Snapshots;
@@ -61,7 +62,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -99,7 +100,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -242,7 +243,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -457,7 +458,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -552,7 +553,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -617,7 +618,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -680,7 +681,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -819,12 +820,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
-            AccountRecord account = new(accountId, "harvester", "HARVESTER", Bytes32.Zero, [4, 5, 6], now, false);
+            AccountRecord account = new(accountId, "harvester", "HARVESTER", new PasswordVerifier(string.Empty), now, false);
             (await accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
 
             const ulong seed = 1337UL;
@@ -916,12 +917,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             GatedCharacterStore characters = new(new SqliteCharacterStore(factory));
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
-            AccountRecord account = new(accountId, "saver", "SAVER", Bytes32.Zero, [4, 5, 6], now, false);
+            AccountRecord account = new(accountId, "saver", "SAVER", new PasswordVerifier(string.Empty), now, false);
             (await accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -991,12 +992,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunks = new(factory);
+            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = DateTimeOffset.UtcNow;
             Guid accountId = Guid.NewGuid();
-            AccountRecord account = new(accountId, "tester", "TESTER", Bytes32.Zero, [4, 5, 6], now, false);
+            AccountRecord account = new(accountId, "tester", "TESTER", new PasswordVerifier(string.Empty), now, false);
             (await accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -1120,7 +1121,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             GameEconomy economy = GameEconomy.LoadFromDirectory(configDir);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
@@ -1206,7 +1207,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             CreatureContent creatures = CreatureContent.LoadDefault();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(1337UL),
@@ -1288,7 +1289,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1473,7 +1474,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             SqliteCharacterStore characters = new(factory);
             Guid accountId = Guid.NewGuid();
             DateTimeOffset now = DateTimeOffset.UtcNow;
-            (await accounts.TryCreateAsync(new AccountRecord(accountId, "hungry", "HUNGRY", Bytes32.Zero, [4, 5, 6], now, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await accounts.TryCreateAsync(new AccountRecord(accountId, "hungry", "HUNGRY", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
 
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = CreateSurvivalWorld(factory, sink, new NeedsConfig(), out _, out _);
@@ -1544,7 +1545,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 needs.FoodMax);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 NeedsConfig = needs,
                 FoodCatalog = food,
@@ -1687,7 +1688,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Guid accountId = Guid.NewGuid();
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", new PasswordVerifier(string.Empty), DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
 
             // Starter loadout: a tier-1 axe in hotbar slot 0 (beds need tier 1 to build), plus logs and planks.
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -1785,7 +1786,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         FoodCatalog loadedFood = food = FoodCatalog.LoadFromJson(File.ReadAllText(Path.Combine(configDir, "food.json")), needs.FoodMax);
         return TestWorld.Create(sink, d => d with
         {
-            ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = new SqliteCharacterStore(factory),
             NeedsConfig = needs,
             FoodCatalog = loadedFood,
@@ -1818,12 +1819,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
             RecordingOutboundSink sink = new();
             DateTimeOffset now = DateTimeOffset.UtcNow;
             Guid accountId = Guid.NewGuid();
-            (await accounts.TryCreateAsync(new AccountRecord(accountId, "merchant", "MERCHANT", Bytes32.Zero, [4, 5, 6], now, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await accounts.TryCreateAsync(new AccountRecord(accountId, "merchant", "MERCHANT", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
 
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
@@ -1893,7 +1894,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1986,7 +1987,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),

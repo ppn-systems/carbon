@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -36,10 +37,9 @@ public sealed class ServerFeatureCostTests
         CountingGenerator generator = new(new ProceduralWorldGenerator(1337UL));
         ChunkWorld2D chunks = new(generator, 32f, 0.0008f);
         WorldSimulation simulation = new(30) { WorldPhysics = chunks };
-        simulation.RegisterSystem(new AiBehaviorSystem());
+        simulation.RegisterSystem(new AiBehaviorSystem(new UnhinderedBody()));
         Dictionary<ulong, NpcActorProfile> actors = [];
-        ulong nextId = 100UL;
-        SettlementNpcSpawner spawner = new(simulation, chunks, actors, () => ++nextId, 32f, 7f, 4U);
+        SettlementNpcSpawner spawner = new(simulation, chunks, actors, new NetworkIds(100UL), 32f, 7f, 4U);
         Vector2 home = chunks.SpawnWorldPosition;
         _ = spawner.SpawnActor(new NpcActorProfile(EntityKind.Npc, 1, "Villager", 1, home, 100f, 70f, 7f, 0f, 0U, PatrolRadius: 64f));
         simulation.TryGetEntityByNetworkId(actors.Keys.Single(), out Entity villager).Should().BeTrue();
@@ -145,5 +145,19 @@ public sealed class ServerFeatureCostTests
         }
 
         public MapTile SampleTile(int worldX, int worldY) => this.SampleTile(worldX, worldY, null);
+    }
+
+    // A villager has no statuses and no attacks: nothing holds it.
+    private sealed class UnhinderedBody : IAiBody
+    {
+        public bool IsHeld(EntityRegistry entities, Entity actor) => false;
+
+        public bool IsWindingUp(EntityRegistry entities, Entity actor) => false;
+
+        public float MoveSpeedScale(EntityRegistry entities, Entity actor) => 1f;
+
+        public void StartFleeing(WorldSimulation world, Entity actor)
+        {
+        }
     }
 }

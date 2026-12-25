@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -282,7 +282,6 @@ internal static class ArtShowcaseRunner
                     geom.DrawRectangle(new RectangleF(bx - 32f, by - 32f, 64f, 64f), new ColorRgba(71, 85, 105, 255), 1.5f);
                     if (art.TryGetItem(allItems[first + i].Id, out CompiledItemVectorArt? itemArt))
                     {
-                        ItemTierBackdrop.Draw(geom, itemArt, new Vector2(bx, by), 64f);
                         VectorRigRenderer.DrawItemIcon(geom, itemArt, new Vector2(bx, by), 50f);
                     }
                 }
@@ -319,10 +318,12 @@ internal static class ArtShowcaseRunner
             HeroAttackFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_attacks.bmp"));
             HeroImpactFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_impact.bmp"));
             ActorsLootFilmstrip.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "actors_loot.bmp"));
+            FireWeatherSheet.Render(window, geom, sprites, font, ortho, Path.Combine(outputDir, "fire_weather.bmp"));
             MountsFilmstrip.Render(window, geom, sprites, font, art, Carbon.Desktop.VectorArt.Compilation.VectorArtValidator.TryFindArtRootDirectory()!, ortho, outputDir);
             BoatsFilmstrip.Render(window, geom, sprites, font, art, Carbon.Desktop.VectorArt.Compilation.VectorArtValidator.TryFindArtRootDirectory()!, ortho, outputDir);
             FishingFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroBodySheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_bodies.bmp"));
+            VillagerSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
             AnimationStateFilmstrip.Render(window, geom, sprites, font, art, ortho, outputDir);
             CropSheet.Render(window, geom, sprites, font, art, ortho, outputDir);
             HeroStyleSheet.Render(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "hero_styles.bmp"), Path.Combine(outputDir, "hero_armour.bmp"));
@@ -338,6 +339,15 @@ internal static class ArtShowcaseRunner
             DrawGearSheetLabels(sprites, font);
             sprites.End();
             ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "gear_effects_icons.bmp"));
+
+            window.Device.Clear(ClearBufferMask.ColorBufferBit);
+            using (NineSliceUiSkin skin = NineSliceUiSkin.Load(window.Device))
+            using (GameFontSet cellFonts = new(font))
+            {
+                GearEffectsSheet.DrawCells(geom, sprites, skin, cellFonts, art, itemRules, in ortho);
+            }
+
+            ScreenshotCapture.Capture(window.Device.Gl, w, h, Path.Combine(outputDir, "item_cells.bmp"));
 
             for (int frame = 0; frame < 3; frame++)
             {

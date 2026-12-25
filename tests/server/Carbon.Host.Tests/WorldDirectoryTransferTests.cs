@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
@@ -11,6 +12,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
@@ -18,7 +20,6 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Testing;
 
@@ -38,15 +39,14 @@ public sealed class WorldDirectoryTransferTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
                 accountId,
                 "skyuser",
                 "SKYUSER",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false));
 
@@ -129,7 +129,7 @@ public sealed class WorldDirectoryTransferTests
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
                 WorldSeed = template.WorldId == "overworld" ? 42UL : template.WorldSeed,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
             });
 
@@ -159,15 +159,14 @@ public sealed class WorldDirectoryTransferTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
                 accountId,
                 "caveuser",
                 "CAVEUSER",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false));
 
@@ -309,15 +308,14 @@ public sealed class WorldDirectoryTransferTests
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
-            SqliteChunkDeltaStore chunkDeltas = new(factory);
+            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
                 accountId,
                 "tpuser",
                 "TPUSER",
-                Bytes32.Zero,
-                [1, 2, 3, 4],
+                new PasswordVerifier(string.Empty),
                 DateTimeOffset.UtcNow,
                 false));
 

@@ -1,0 +1,156 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Atlases;
+using Carbon.Graphics.Fonts.Model;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Testing;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Cards follow the keyboard's control as they follow the pointer, and none shows while a stack is carried.</summary>
+public sealed class InventoryCardFocusTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+    private const int BagSlot = 9;
+
+    private readonly GraphicsDevice _device = new(HeadlessGl.Create());
+    private readonly SpriteBatch _sprites;
+    private readonly GeometryBatch _geometry;
+    private readonly NineSliceUiSkin _skin;
+    private readonly Texture2D _texture;
+    private readonly BitmapFont _font;
+    private readonly GameFontSet _fonts;
+    private readonly SubstituteWorldSession _world = new();
+    private readonly SyncedItemCatalog _items = new();
+    private readonly HudUiState _state = new();
+    private readonly UiScaleState _ui = new(() => null);
+    private readonly HudOverlayRenderer _hud;
+
+    public InventoryCardFocusTests()
+    {
+        _sprites = new SpriteBatch(_device);
+        _geometry = new GeometryBatch(_device);
+        _skin = NineSliceUiSkin.Load(_device);
+        _texture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
+        BitmapFontAtlas atlas = new(_texture);
+        atlas.AddGlyph(new FontGlyph(' ', new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
+        _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
+        _fonts = new GameFontSet(_font);
+        _world.Inner.Items.Returns(_items);
+        _world.Inner.Skills.Returns(new SyncedSkillCatalog());
+        _world.Inventory[BagSlot] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, _ui, new UiSettings());
+        _state.ActivePlayerTab = PlayerModalTab.Inventory;
+        _state.ShowPlayerModal = true;
+    }
+
+    public void Dispose()
+    {
+        _hud.Dispose();
+        _ui.Dispose();
+        _fonts.Dispose();
+        _font.Dispose();
+        _texture.Dispose();
+        _skin.Dispose();
+        _geometry.Dispose();
+        _sprites.Dispose();
+        _device.Dispose();
+        ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Fact]
+    public void TheHoveredCell_ShowsItsCard_AndNoneWhileAStackIsCarried()
+    {
+        PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: false);
+        RectangleF cell = InventoryModalLayout.GetSlotRect(in layout, BagSlot);
+        Vector2 pointer = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
+
+        this.Draw(pointer).Width.Should().BePositive();
+
+        _state.CarriedInventorySlot = BagSlot + 1;
+        this.Draw(pointer).Width.Should().Be(0f);
+    }
+
+    [Fact]
+    public void TheControlTheKeyboardIsOn_IsWhereWindowsTakeThePointerToBe_UntilTheMouseMoves()
+    {
+        _hud.Input.MoveFocus(_world, backwards: false, Width, Height);
+        RectangleF focused = _hud.Input.FocusedRect!.Value;
+        Vector2 resting = new(5f, 5f);
+
+        _hud.Input.WindowPointer(resting).Should().Be(new Vector2(focused.X + (focused.Width * 0.5f), focused.Y + (focused.Height * 0.5f)));
+
+        Vector2 moved = new(300f, 300f);
+        _hud.Input.WindowPointer(moved).Should().Be(moved);
+    }
+
+    [Fact]
+    public void ACarriedStack_StaysUnderThePointer_WhileTheKeyboardIsOnAControl()
+    {
+        _hud.Input.MoveFocus(_world, backwards: false, Width, Height);
+        Vector2 pointer = new(5f, 5f);
+
+        _state.CarriedInventorySlot = BagSlot;
+
+        _hud.Input.WindowPointer(pointer).Should().Be(pointer);
+    }
+
+    [Fact]
+    public void ACatalogWeapon_IsNotComparedWithTheOneInHand()
+    {
+        _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
+        _state.IsCreativeMode = true;
+        PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
+        CreativeCatalogPanel panel = new(_state);
+        ItemCatalogEntry[] items = [.. _state.CreativeCatalog.GetFilteredItems(_items.Rules.ItemCatalog)];
+        int sword = Array.FindIndex(items, static item => item.Id == StarterGameCatalog.IronSword);
+        sword.Should().BeGreaterThanOrEqualTo(0);
+        _state.CreativeCatalog.ScrollRow = sword / CreativeCatalogState.GridColumns;
+        RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, sword - (_state.CreativeCatalog.ScrollRow * CreativeCatalogState.GridColumns));
+        Vector2 pointer = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
+        HudWindowFrame frame = new(
+            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
+
+        panel.DrawCard(in frame, in layout);
+
+        panel.CardContent.IsEmpty.Should().BeFalse();
+        panel.CardContent.Compares.Should().BeFalse();
+    }
+
+    private RectangleF Draw(Vector2? pointer)
+    {
+        InventoryModalWidget widget = new(_state);
+        HudWindowFrame frame = new(
+            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
+        _geometry.Begin(Matrix4x4.Identity);
+        int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, pointer, 1f, GraphicsQuality.High, _font);
+        _geometry.End();
+        widget.DrawCard(in frame, hovered);
+        return widget.CardBounds;
+    }
+}

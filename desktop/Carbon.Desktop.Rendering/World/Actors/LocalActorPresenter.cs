@@ -75,7 +75,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             : (world.LocalFacingDirection.LengthSquared() > 1e-4f ? world.LocalFacingDirection : world.LastAttackDirection);
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool downed = previewDowned || fallen;
-        bool moving = velocity.LengthSquared() > 9f;
+        bool moving = ActorGait.IsDrawnWalking(velocity);
         bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
         bool consuming = !downed && action.IsActive && action.Kind == ActionAnimationKind.ConsumeItem;
         string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);

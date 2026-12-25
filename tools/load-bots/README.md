@@ -18,6 +18,7 @@ dotnet artifacts/bin/Carbon.LoadBots/release/Carbon.LoadBots.dll --bots 50 --sec
 | `--tcp-port` | none | Connect to a server that already runs. Without it the tool starts its own. |
 | `--host` | `127.0.0.1` | The server's address. Anything but loopback is refused without `--allow-remote`. |
 | `--allow-remote` | off | Permit another machine. Only for a server you run yourself. |
+| `--join-together` | off | Each bot waits signed in until all are, then all enter the world at once. That wait is outside the 60 s a join may take. |
 
 ## What it does with the server
 
@@ -51,8 +52,5 @@ With `--tcp-port` there is no host of the tool's own, so ticks, bytes and memory
 
 `0` passed, `2` refused to start, `1` failed: a session ended that the tool did not end, server memory grew more than
 20% after warm-up, a sign-in failed, a bot never entered the world, or the host stopped or reported nothing.
-
-A request of the client now and then never completes, not even by its own timeout
-([issue 476](https://github.com/ppn-systems/carbon/issues/476)). The run then fails with "gave no answer within 60 s".
 
 The weekly and manual workflow is `.github/workflows/load-bots.yml`. It never runs on a pull request.

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -29,7 +30,6 @@ using Carbon.Progression.Characters;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
@@ -351,12 +351,12 @@ public sealed class PlayerActionServiceTests
         ItemSlot held = new(tool.Id, 1, Durability: tool.MaxDurability);
         h.Hold(held);
 
-        h.Actions.WearActiveTool(h.Player, in held, 2f, out ItemSlot worn).Should().BeTrue();
+        h.Wear.WearActiveTool(h.Player, in held, 2f, out ItemSlot worn).Should().BeTrue();
 
         worn.Durability.Should().Be(tool.MaxDurability - 2f);
         h.Player.Inventory.GetSlot(0).Should().Be(worn);
         h.Host.InventoryDirtyMarks.Should().Be(1);
-        h.Actions.WearActiveTool(h.Player, ItemSlot.Empty, 2f, out _).Should().BeFalse();
+        h.Wear.WearActiveTool(h.Player, ItemSlot.Empty, 2f, out _).Should().BeFalse();
     }
 
     [Fact]
@@ -368,7 +368,7 @@ public sealed class PlayerActionServiceTests
         h.Host.RecomputeDerivedStats(h.Player);
         float defenseWithArmor = h.Player.Stats.Defense;
 
-        h.Actions.WearArmor(h.Player, 0.5f);
+        h.Wear.WearArmor(h.Player, 0.5f);
 
         h.Player.Inventory.GetSlot(PlayerInventoryLayout.ChestSlot).IsEmpty.Should().BeTrue("ADR-035: armor worn to 0 is destroyed, not left worn out");
         h.Player.Stats.Defense.Should().BeLessThan(defenseWithArmor, "the broken chestplate no longer adds its defense");
@@ -388,7 +388,7 @@ public sealed class PlayerActionServiceTests
         uint chest = h.Rules.ItemCatalog.ResolveId("iron_chestplate");
         h.Player.Inventory.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(chest, 1, InstanceId: 5, Durability: 200f));
 
-        h.Actions.WearArmor(h.Player, 0.5f);
+        h.Wear.WearArmor(h.Player, 0.5f);
 
         h.Player.Inventory.GetSlot(PlayerInventoryLayout.ChestSlot).Durability.Should().Be(199.5f);
         h.Outbound.Pending.DurabilityAlerts.Should().BeEmpty();
@@ -435,7 +435,7 @@ public sealed class PlayerActionServiceTests
         ItemSlot held = new(StarterGameCatalog.IronSword, 1, InstanceId: 9, Durability: 1f, UpgradeLevel: 10);
         h.Hold(held);
 
-        h.Actions.WearActiveTool(h.Player, in held, 1.5f, out ItemSlot after).Should().BeTrue();
+        h.Wear.WearActiveTool(h.Player, in held, 1.5f, out ItemSlot after).Should().BeTrue();
 
         after.Should().Be(ItemSlot.Empty, "ADR-035 D2: enhancement does not protect an item from breaking");
         h.Player.Inventory.GetSlot(0).IsEmpty.Should().BeTrue();
@@ -451,7 +451,7 @@ public sealed class PlayerActionServiceTests
         ItemSlot held = new(StarterGameCatalog.IronSword, 1, InstanceId: 9, Durability: 21f);
         h.Hold(held);
 
-        h.Actions.WearActiveTool(h.Player, in held, 1.5f, out held).Should().BeTrue();
+        h.Wear.WearActiveTool(h.Player, in held, 1.5f, out held).Should().BeTrue();
         h.Outbound.Pending.DurabilityAlerts.Should().ContainSingle().Which.Should().Be(
             new OutboundDurabilityAlert(h.Player.Session.ConnectionId, DurabilityAlertKind.AboutToBreak, StarterGameCatalog.IronSword, 0),
             "21 → 19.5 crosses 10 % of 200");
@@ -459,7 +459,7 @@ public sealed class PlayerActionServiceTests
         int steps = 1;
         while (!held.IsEmpty && steps < 100)
         {
-            h.Actions.WearActiveTool(h.Player, in held, 1.5f, out held).Should().BeTrue();
+            h.Wear.WearActiveTool(h.Player, in held, 1.5f, out held).Should().BeTrue();
             steps++;
         }
 
@@ -772,20 +772,21 @@ public sealed class PlayerActionServiceTests
 
     private sealed class Harness
     {
-        private ulong _nextNetworkId = 9000UL;
+        private readonly NetworkIds _ids = new(9000UL);
 
         public Harness(DefinitionRegistry<ushort, SkillDefinition>? skills = null, Dictionary<string, float>? itemSwingCosts = null)
         {
             ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
-            GroundLootService loot = new(this.Simulation, () => this.Rules, () => ++_nextNetworkId, () => this.Tick, _ => { });
+            WorldTables tables = new(this.Rules, null, skills ?? SkillBookCatalog.Embedded);
+            GroundLootService loot = new(this.Simulation, tables, _ids, this.Clock, _ => { });
             HashSet<long> dirty = [];
-            ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, () => this.Rules, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
-            CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), (_, _, _) => { }, () => this.Tick);
-            this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, () => ++_nextNetworkId, new NoProjectileHits());
-            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, () => this.Rules, () => null, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
-            InventoryService inventory = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestGameplayEntropy.Create(1UL), () => this.Rules, () => null, () => this.Tick, (_, _, _) => false, loot, this.Outbound, _ => { });
+            ConstructionService construction = new(chunks, StructureCatalog.LoadEmbedded(), (_, _) => false, this.Simulation, 32f, tables, this.Outbound, dirty, (_, _) => (0, 0), (_, _) => { });
+            CombatService combat = new(this.Simulation, chunks, MonsterLayer, this.Outbound, (_, output) => output.Clear(), (_, _, _) => { }, this.Clock);
+            this.Projectiles = new ProjectileService(this.Simulation, chunks, MonsterLayer, _ids, new NoProjectileHits());
+            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, tables, new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
+            InventoryService inventory = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestGameplayEntropy.Create(1UL), tables, this.Clock, (_, _, _) => false, loot, this.Outbound, _ => { });
             PropHarvestService props = new(
-                this.Simulation, chunks, 32f, (_, _, _) => 900UL, () => PropRegrowthRules.LoadEmbedded().Trees, PropHarvestTable.LoadEmbedded, 30, TestGameplayEntropy.Create(1UL), () => this.Rules, () => this.Tick, loot, construction, this.Outbound, dirty,
+                this.Simulation, chunks, 32f, (_, _, _) => 900UL, () => PropRegrowthRules.LoadEmbedded().Trees, tables, 30, TestGameplayEntropy.Create(1UL), this.Clock, loot, construction, this.Outbound, dirty,
                 (_, _) => (0, 0), (_, _, _) => false, (_, in slot, _, out updated) =>
                 {
                     updated = slot;
@@ -793,7 +794,8 @@ public sealed class PlayerActionServiceTests
                 },
                 (_, _) => { });
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
-            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, () => this.Rules, () => this.Tick, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), skills is null ? null : () => skills);
+            this.Wear = new EquipmentWearService(tables, this.Outbound, this.Host, this.Host);
+            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), this.Wear);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -808,7 +810,13 @@ public sealed class PlayerActionServiceTests
 
         public ItemRules Rules { get; } = ItemRules.LoadShippedDefaults();
 
-        public ulong Tick { get; set; } = 1000UL;
+        public WorldTickClock Clock { get; } = TestClock.At(1000UL);
+
+        public ulong Tick
+        {
+            get => this.Clock.CurrentTick;
+            set => this.Clock.WindTo(value);
+        }
 
         public WorldSimulation Simulation { get; } = new();
 
@@ -820,11 +828,13 @@ public sealed class PlayerActionServiceTests
 
         public PlayerActionService Actions { get; }
 
+        public EquipmentWearService Wear { get; }
+
         public StaminaService Stamina { get; }
 
         public Entity SpawnMonster(float health)
         {
-            Entity mob = this.Simulation.SpawnNetworkEntity(++_nextNetworkId, new Vector2(5f, 0f), 8f);
+            Entity mob = this.Simulation.SpawnNetworkEntity(_ids.Next(), new Vector2(5f, 0f), 8f);
             this.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, default, false, MonsterLayer, 0U));
             this.Simulation.Entities.SetHealth(mob, new HealthComponent(health, health));
             this.Player.PendingAttackAim = new Vector2(50f, 0f);

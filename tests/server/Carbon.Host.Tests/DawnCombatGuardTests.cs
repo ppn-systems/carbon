@@ -10,6 +10,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -51,7 +52,7 @@ public sealed class DawnCombatGuardTests
             // This test pins the dawn despawn guard, not stamina pacing: free swings keep the fight continuous (ADR-033).
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqliteCharacterStore(factory),
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(DawnFightSecret),

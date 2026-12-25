@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Hud.Social;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Mail;
@@ -20,13 +20,13 @@ public sealed class MailViewState
     public MailLabels Labels { get; } = new();
 
     /// <summary>Gets the recipient box.</summary>
-    public SocialTextInput Recipient { get; } = new(MailLimits.MaxNameLength);
+    public TextFieldBuffer Recipient { get; } = new(MailLimits.MaxNameLength);
 
     /// <summary>Gets the message box.</summary>
-    public SocialTextInput Message { get; } = new(MailLimits.MaxTextLength);
+    public TextFieldBuffer Message { get; } = new(MailLimits.MaxTextLength);
 
     /// <summary>Gets the gold box.</summary>
-    public SocialTextInput Gold { get; } = new(MaxDigits);
+    public TextFieldBuffer Gold { get; } = new(MaxDigits, TextLetters.Digits);
 
     /// <summary>Gets or sets the tab shown.</summary>
     public MailTab Tab { get; set; }

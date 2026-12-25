@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -44,7 +45,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
     public MountScene Prepare(in RiderMoment rider, ImpactFeelOptions feel, bool detailed, float animTime)
     {
         this.NoteChange(in rider, animTime);
-        bool moving = rider.Velocity.LengthSquared() > 9f;
+        bool moving = ActorGait.IsDrawnWalking(rider.Velocity);
         MountScene scene = new(null, _bones, RigView.Front, false, rider.Foot, 1f, 0f, 255, rider.Foot, null, 0f, false, -1f, -1f, -1f);
         bool changing = _changes.TrySample(rider.Key, animTime, moving || rider.Acting, feel.ReduceMotion, out MountChangeSample change);
         CompiledRideArt? mount = rider.Ridden ?? (changing && change.Kind != MountChangeKind.Mount ? change.Mount : null);

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Globalization;
 using System.Numerics;
@@ -106,6 +107,8 @@ public sealed class WaystoneWindow : HudWindow
 
         return true;
     }
+
+    internal override TextFieldBuffer? TextField => _surface.State.WaystoneName;
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -28,35 +29,35 @@ internal sealed class MailWorldService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly CharacterPersistenceService _persistence;
-    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldTables _tables;
     private readonly Func<Vector2, bool> _isNearMailbox;
     private readonly Func<uint, bool> _isPerishable;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
-    private readonly Func<ulong> _currentTick;
+    private readonly IWorldClock _clock;
 
     public MailWorldService(
         PlayerRegistry players,
         WorldSimulation simulation,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
-        Func<ItemRules> itemRules,
+        WorldTables tables,
         Func<Vector2, bool> isNearMailbox,
         Func<uint, bool> isPerishable,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
-        Func<ulong> currentTick)
+        IWorldClock clock)
     {
         _players = players;
         _simulation = simulation;
         _persistence = persistence;
         _settlement = settlement;
-        _itemRules = itemRules;
+        _tables = tables;
         _isNearMailbox = isNearMailbox;
         _isPerishable = isPerishable;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
-        _currentTick = currentTick;
+        _clock = clock;
         _queue = new HeldCommitQueue<MailTicket>(ticket => ticket.Result = this.PrepareLocked(ticket), this.CompleteLocked);
     }
 
@@ -187,8 +188,8 @@ internal sealed class MailWorldService
         }
 
         ItemSlot[] before = bag.Slots.ToArray();
-        _ = state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Postage, CurrencyReason.MailPostage, _currentTick());
-        _ = state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Gold, CurrencyReason.Mail, _currentTick(), Party(ticket.Counterparty));
+        _ = state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Postage, CurrencyReason.MailPostage, _clock.CurrentTick);
+        _ = state.Wallet.TrySpend(CurrencyKind.Gold, ticket.Gold, CurrencyReason.Mail, _clock.CurrentTick, Party(ticket.Counterparty));
         for (int i = 0; i < moved.Length; i++)
         {
             bag.SetSlot(ticket.Lines[i].BagSlot, ItemSlot.Empty);
@@ -242,7 +243,7 @@ internal sealed class MailWorldService
 
         for (int i = 0; i < stacks.Length; i++)
         {
-            if (GuildVaultRules.PutInBag(copy, in stacks[i], GuildVaultRules.AnySlot, _itemRules().GetMaxStackSize((ushort)stacks[i].ItemId)) != 0)
+            if (GuildVaultRules.PutInBag(copy, in stacks[i], GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId)) != 0)
             {
                 return false;
             }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -10,7 +11,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -74,7 +74,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
         {
             _answersSeen = chat.AnswerCount;
             _answer = latest;
-            SocialTextInput? accepted = latest.NoticeKind == SystemNoticeKind.FriendRequestSent ? _state.AddFriendInput
+            TextFieldBuffer? accepted = latest.NoticeKind == SystemNoticeKind.FriendRequestSent ? _state.AddFriendInput
                 : latest.NoticeKind == SystemNoticeKind.GuildInviteSent ? _state.InviteMemberInput
                 : null;
             if (accepted is not null && latest.Args.Length > 0 && string.Equals(accepted.Text.Trim(), latest.Args[0], StringComparison.OrdinalIgnoreCase))
@@ -232,7 +232,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
             return true;
         }
 
-        SocialTextInput? focused = _state.FocusedInput;
+        TextFieldBuffer? focused = _state.FocusedInput;
         if (focused is null)
         {
             return false;
@@ -365,7 +365,6 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
     public void DrawGeometry(
         GeometryBatch batch,
-        GameFontSet fonts,
         int viewportWidth,
         int viewportHeight,
         ChatPanelState chat)
@@ -385,16 +384,16 @@ internal sealed class SocialModalWidget(SocialModalState state)
         switch (_state.ActiveTab)
         {
             case SocialTab.Friends:
-                _friends.DrawGeometry(batch, _social, _state, fonts, content, scale);
+                _friends.DrawGeometry(batch, _social, _state, content, scale);
                 break;
             case SocialTab.Guild:
                 if (snap.InGuild)
                 {
-                    _guild.DrawGeometry(batch, _social, _state, fonts, content, scale);
+                    _guild.DrawGeometry(batch, _social, _state, content, scale);
                 }
                 else
                 {
-                    _browser.DrawGeometry(batch, _social, _state, fonts, _localBalance, content, scale);
+                    _browser.DrawGeometry(batch, _social, _state, _localBalance, content, scale);
                 }
 
                 break;
@@ -411,6 +410,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
         GameFontSet fonts,
         int viewportWidth,
         int viewportHeight,
@@ -456,16 +456,16 @@ internal sealed class SocialModalWidget(SocialModalState state)
         switch (_state.ActiveTab)
         {
             case SocialTab.Friends:
-                _friends.DrawText(spriteBatch, fonts, _social, _state, content, scale, _nowUtc, _pointer);
+                _friends.DrawText(spriteBatch, skin, fonts, _social, _state, content, scale, _nowUtc, _pointer);
                 break;
             case SocialTab.Guild:
                 if (snap.InGuild)
                 {
-                    _guild.DrawText(spriteBatch, fonts, _social, _state, _selfName, content, scale, _nowUtc, _pointer);
+                    _guild.DrawText(spriteBatch, skin, fonts, _social, _state, _selfName, content, scale, _nowUtc, _pointer);
                 }
                 else
                 {
-                    _browser.DrawText(spriteBatch, fonts, _social, _state, localBalance, content, scale, _pointer);
+                    _browser.DrawText(spriteBatch, skin, fonts, _social, _state, localBalance, content, scale, _pointer);
                 }
 
                 break;
@@ -479,7 +479,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
                 break;
         }
 
-        this.DrawTooltip(spriteBatch, fonts.Ui, in window, viewportWidth, viewportHeight);
+        this.DrawTooltip(spriteBatch, fonts.Ui, viewportWidth, viewportHeight);
     }
 
     // The answer sits beside the title: what was done in the window is told in it.
@@ -501,21 +501,13 @@ internal sealed class SocialModalWidget(SocialModalState state)
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _answerText.AsSpan(), new Vector2(MathF.Floor(x), windowTop + MathF.Round(13f * scale)), titleRect.Right - x, ChatLineFormatter.ColorOf(answer), UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 
-    private void DrawTooltip(SpriteBatch spriteBatch, BitmapFont font, in RectangleF window, int viewportWidth, int viewportHeight)
+    private void DrawTooltip(SpriteBatch spriteBatch, BitmapFont font, int viewportWidth, int viewportHeight)
     {
-        if (_skin is not { } skin || _pointer.Tooltip is not { } text)
+        if (_skin is { } skin && _pointer.Tooltip is { } text)
         {
-            return;
+            RectangleF anchor = _pointer.Anchor;
+            TextTip.Draw(spriteBatch, skin, font, text, in anchor, viewportWidth, viewportHeight);
         }
-
-        TextLayoutOptions wrap = new(280f, wordWrap: true);
-        TextMeasureOutcome measured = font.MeasureString(text.AsSpan(), wrap, UiMetrics.BodyScale);
-        Vector2 size = new(MathF.Ceiling(measured.Width) + 16f, MathF.Ceiling(measured.Height) + 12f);
-        RectangleF anchor = _pointer.Anchor;
-        RectangleF box = TooltipPlacement.Place(size, in anchor, in window, viewportWidth, viewportHeight);
-        skin.DrawFill(spriteBatch, in box, UiPalette.GlassWindow);
-        skin.DrawOutline(spriteBatch, in box, UiPalette.Hairline);
-        spriteBatch.DrawOutlinedString(font, text.AsSpan(), new Vector2(box.X + 8f, box.Y + 6f), in wrap, UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
     }
 
     public void DrawTopOverlayGeometry(GeometryBatch batch, int viewportWidth, int viewportHeight, Vector2? mousePos, bool pointerDown, bool softShadows) =>

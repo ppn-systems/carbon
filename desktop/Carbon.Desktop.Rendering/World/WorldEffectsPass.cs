@@ -19,16 +19,17 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World;
 
 /// <summary>
-/// Draws what hangs over the figures and canopies: the effects of structures and their lights, the sky foreground of a
+/// Draws what hangs over the figures and canopies: the cave portals and balloons, the sky foreground of a
 /// town, the particles of the biome, debris, swing ribbons and the fishing line (SRP).
 /// </summary>
 internal sealed class WorldEffectsPass
 {
-    private readonly VisibleStructureEffectIndex _structureEffects = new();
+    private readonly VisibleStructureEffectIndex _structureEffects = new(
+        StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.AirshipBalloon);
     private readonly BiomeParticleField _biomeParticles = new();
 
-    /// <summary>Forgets the structures of the world left behind.</summary>
-    public void Reset() => _structureEffects.Reset();
+    /// <summary>Forgets the biome of the world left behind.</summary>
+    public void Reset() => _biomeParticles.Fade.Forget();
 
     public void Draw(
         GeometryBatch batch,
@@ -50,26 +51,19 @@ internal sealed class WorldEffectsPass
     {
         float tileSize = chunkWorld.TileSize;
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
-        _structureEffects.Refresh(chunkWorld);
+        _ = _structureEffects.Refresh(chunkWorld);
         bool collectLights = atmosphere.Gloom > 0.02f;
 
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
-            SkyCloudRenderer.DrawSkyForegroundAtmosphere(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain, petalDrift, _structureEffects.GetSpan(StructureKind.RoofPillar));
+            SkyCloudRenderer.DrawSkyForegroundAtmosphere(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain, petalDrift);
         }
 
         // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
         this.DrawBiomeParticles(batch, world, chunkWorld, cameraRig, quality, atmosphere, lights, roofs, frameDt, animTime, minX, minY, maxX, maxY);
 
         feedback.DrawDebrisParticles(batch);
-        RiftView rift = world.Rift;
         WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos);
-        CampfireRenderer.DrawVisibleCampfires(batch, _structureEffects.GetSpan(StructureKind.Campfire), lights, tileSize, minX, maxX, minY, maxY, animTime, collectLights);
-        FurnaceGlowRenderer.DrawVisibleFurnaces(batch, _structureEffects.GetSpan(StructureKind.Furnace), lights, tileSize, minX, maxX, minY, maxY, animTime, collectLights);
-        TorchFlameRenderer.DrawVisibleTorches(batch, _structureEffects.GetSpan(StructureKind.StandingTorch), _structureEffects.GetSpan(StructureKind.WallTorch), lights, tileSize, minX, maxX, minY, maxY, animTime, collectLights);
-        RiftTorchRenderer.Draw(batch, in rift, playerPos, lights, tileSize, minX, maxX, minY, maxY, animTime, collectLights);
-        CookingPotEffectRenderer.DrawVisibleCookingPots(batch, _structureEffects.GetSpan(StructureKind.CookingPot), lights, tileSize, minX, maxX, minY, maxY, animTime, collectLights);
-        WaystoneEffectRenderer.DrawVisibleWaystones(batch, _structureEffects.GetSpan(StructureKind.Waystone), lights, tileSize, minX, maxX, minY, maxY, animTime, collectLights);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
         AirshipBalloonRenderer.DrawVisibleBalloons(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, minX, maxX, minY, maxY, animTime, atmosphere.Night, atmosphere.Rain);
     }
@@ -107,9 +101,9 @@ internal sealed class WorldEffectsPass
             Vector2 centre = cameraRig.Camera.Position;
             int tx = (int)MathF.Floor(centre.X / tileSize);
             int ty = (int)MathF.Floor(centre.Y / tileSize);
-            _biomeParticles.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
+            _biomeParticles.Fade.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
         }
 
-        _biomeParticles.Draw(batch, animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), quality, atmosphere.Night, lights, outdoorOpacity, chunkWorld.Buildings, tileSize, roofs);
+        _biomeParticles.Draw(batch, animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), quality, atmosphere.Night, lights, outdoorOpacity, chunkWorld.Buildings, tileSize, roofs, atmosphere.Rain);
     }
 }

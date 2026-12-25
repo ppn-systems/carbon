@@ -3,9 +3,9 @@
 using System.Numerics;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Hud.Settings;
@@ -221,10 +221,14 @@ public sealed class HudModalLayoutCharacterizationTests
     }
 
     [Fact]
-    public void InventoryModalLayout_Wallet_MatchesThePreExtractionWidget()
+    public void InventoryModalLayout_At1280x720_IsOneWindowOfTheDecidedSize()
     {
-        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1280, 720)).Should().Be((new Vector2(604f, 194f), new Vector2(759f, 194f), 16f));
-        InventoryModalLayout.GetWalletGeometry(PlayerModalTabs.ComputeCompactLayout(1920, 1080)).Should().Be((new Vector2(924f, 374f), new Vector2(1079f, 374f), 16f));
+        PlayerModalLayout layout = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: false);
+
+        Expect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), 356f, 102f, 568f, 516f);
+        Expect(InventoryModalLayout.GetPaperDollRect(in layout), 432f, 148f, 116f, 176f);
+        Expect(InventoryModalLayout.GetSummaryCardRect(in layout), 612f, 148f, 296f, 176f);
+        Expect(InventoryModalLayout.GetSlotRect(in layout, 0), 372f, 546f, 56f, 56f);
     }
 
     private static void Expect(RectangleF actual, float x, float y, float width, float height)

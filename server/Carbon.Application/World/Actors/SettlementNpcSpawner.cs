@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -37,7 +38,7 @@ internal sealed partial class SettlementNpcSpawner
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
-    private readonly Func<ulong> _allocateNetworkId;
+    private readonly NetworkIds _ids;
     private readonly float _tileSize;
     private readonly float _defaultRadius;
     private readonly uint _npcLayer;
@@ -56,7 +57,7 @@ internal sealed partial class SettlementNpcSpawner
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         Dictionary<ulong, NpcActorProfile> actors,
-        Func<ulong> allocateNetworkId,
+        NetworkIds ids,
         float tileSize,
         float defaultRadius,
         uint npcLayer,
@@ -72,7 +73,7 @@ internal sealed partial class SettlementNpcSpawner
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _actors = actors ?? throw new ArgumentNullException(nameof(actors));
-        _allocateNetworkId = allocateNetworkId ?? throw new ArgumentNullException(nameof(allocateNetworkId));
+        _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _tileSize = tileSize;
         _defaultRadius = defaultRadius;
         _npcLayer = npcLayer;
@@ -598,7 +599,7 @@ internal sealed partial class SettlementNpcSpawner
 
     public ulong SpawnActor(in NpcActorProfile meta)
     {
-        ulong netId = _allocateNetworkId();
+        ulong netId = _ids.Next();
         float radius = meta.Radius > 0f ? meta.Radius : _defaultRadius;
         Entity entity = _simulation.SpawnNetworkEntity(netId, meta.HomePos, radius);
         _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, radius, default, false, _npcLayer, uint.MaxValue));

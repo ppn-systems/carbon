@@ -2,8 +2,7 @@ column accounts.created_at_utc timestamptz not null
 column accounts.id uuid not null
 column accounts.is_banned bool not null default false
 column accounts.normalized_username varchar(32) not null
-column accounts.password_hash bytea not null
-column accounts.password_salt bytea not null
+column accounts.password_verifier text not null
 column accounts.role_id varchar(32) not null default 'player'::character varying
 column accounts.username varchar(32) not null
 column auction_claims.character_id uuid not null

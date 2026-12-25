@@ -4,10 +4,12 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -18,7 +20,6 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Progression.Serialization;
 using Carbon.Testing;
@@ -271,12 +272,12 @@ public sealed class TickQueuedWorldCommandTests
             SqliteCharacterStore characters = new(factory);
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
-            _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "queuer", "QUEUER", Bytes32.Zero, [2], now, false)).ConfigureAwait(false);
+            _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "queuer", "QUEUER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
 
             AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
             {
                 WorldSeed = Seed,
-                ChunkDeltaStore = new SqliteChunkDeltaStore(factory),
+                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });

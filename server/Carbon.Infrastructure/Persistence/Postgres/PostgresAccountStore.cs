@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Nalix.Abstractions.Primitives;
+using Carbon.Abstractions.Security;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -52,6 +52,9 @@ public sealed class PostgresAccountStore : IAccountStore
     }
 
     /// <inheritdoc/>
+    public Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default) => this.FindByIdAsync(accountId, ct);
+
+    /// <inheritdoc/>
     public async Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(account);
@@ -64,8 +67,7 @@ public sealed class PostgresAccountStore : IAccountStore
         _ = cmd.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = account.Id });
         _ = cmd.Parameters.Add(new NpgsqlParameter("name", NpgsqlDbType.Varchar) { Value = account.Username });
         _ = cmd.Parameters.Add(new NpgsqlParameter("norm", NpgsqlDbType.Varchar) { Value = account.NormalizedUsername });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("hash", NpgsqlDbType.Bytea) { Value = PasswordHashColumn.Write(account.PasswordHash) });
-        _ = cmd.Parameters.Add(new NpgsqlParameter("salt", NpgsqlDbType.Bytea) { Value = account.PasswordSalt });
+        _ = cmd.Parameters.Add(new NpgsqlParameter("verifier", NpgsqlDbType.Text) { Value = account.PasswordVerifier.Stored });
         _ = cmd.Parameters.Add(new NpgsqlParameter("created", NpgsqlDbType.TimestampTz) { Value = account.CreatedAtUtc });
         _ = cmd.Parameters.Add(new NpgsqlParameter("banned", NpgsqlDbType.Boolean) { Value = account.IsBanned });
         _ = cmd.Parameters.Add(new NpgsqlParameter("role", NpgsqlDbType.Varchar) { Value = string.IsNullOrWhiteSpace(account.RoleId) ? "player" : account.RoleId });
@@ -107,10 +109,10 @@ public sealed class PostgresAccountStore : IAccountStore
     }
 
     /// <inheritdoc/>
-    public async Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Bytes32 hash, byte[] salt, CancellationToken ct = default)
+    public async Task<bool> TryChangePasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier verifier, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(expectedSalt);
-        ArgumentNullException.ThrowIfNull(salt);
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(verifier);
 
         NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
@@ -118,13 +120,7 @@ public sealed class PostgresAccountStore : IAccountStore
         NpgsqlTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
-        NpgsqlCommand update = new(PersistenceStoreSql.AccountSetPasswordSql, conn, tx);
-        await using ConfiguredAsyncDisposable updateScope = update.ConfigureAwait(false);
-        _ = update.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = accountId });
-        _ = update.Parameters.Add(new NpgsqlParameter("hash", NpgsqlDbType.Bytea) { Value = PasswordHashColumn.Write(hash) });
-        _ = update.Parameters.Add(new NpgsqlParameter("salt", NpgsqlDbType.Bytea) { Value = salt });
-        _ = update.Parameters.Add(new NpgsqlParameter("expected", NpgsqlDbType.Bytea) { Value = expectedSalt });
-        if (await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false) != 1)
+        if (!await WriteVerifierAsync(conn, tx, accountId, expected, verifier, ct).ConfigureAwait(false))
         {
             return false;
         }
@@ -136,5 +132,33 @@ public sealed class PostgresAccountStore : IAccountStore
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return true;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> TryRenewPasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier renewed, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(expected);
+        ArgumentNullException.ThrowIfNull(renewed);
+
+        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+
+        return await WriteVerifierAsync(conn, null, accountId, expected, renewed, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<bool> WriteVerifierAsync(
+        NpgsqlConnection conn,
+        NpgsqlTransaction? tx,
+        Guid accountId,
+        PasswordVerifier expected,
+        PasswordVerifier verifier,
+        CancellationToken ct)
+    {
+        NpgsqlCommand update = new(PersistenceStoreSql.AccountSetPasswordSql, conn, tx);
+        await using ConfiguredAsyncDisposable updateScope = update.ConfigureAwait(false);
+        _ = update.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Uuid) { Value = accountId });
+        _ = update.Parameters.Add(new NpgsqlParameter("verifier", NpgsqlDbType.Text) { Value = verifier.Stored });
+        _ = update.Parameters.Add(new NpgsqlParameter("expected", NpgsqlDbType.Text) { Value = expected.Stored });
+        return await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 }
