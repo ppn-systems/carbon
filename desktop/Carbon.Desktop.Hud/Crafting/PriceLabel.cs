@@ -16,6 +16,7 @@ internal static class PriceLabel
 {
     public static void Draw(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
         string action,
@@ -39,7 +40,7 @@ internal static class PriceLabel
         float textY = MathF.Floor(label.Y + ((label.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
         spriteBatch.DrawOutlinedString(font, action, new Vector2(left, textY), UiButton.TextColor(state), UiPalette.TextOutline, 1, UiMetrics.BodyScale);
         Vector2 at = new(MathF.Floor(left + words + UiMetrics.Space2), MathF.Floor(label.Y + (label.Height * 0.5f)));
-        MoneyText.DrawSign(spriteBatch, skin, at, diamond: false, affordable);
+        MoneyText.QueueSign(signs, skin, at, diamond: false, affordable);
         MoneyText.DrawText(spriteBatch, skin, font, price, at, diamond: false, affordable);
     }
 }

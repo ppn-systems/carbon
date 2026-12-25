@@ -41,6 +41,7 @@ internal sealed class CraftingModalWidget
     private readonly CraftRowNotes _notes = new();
     private readonly CachedText[] _rowNames = CachedText.CreateArray(VisibleRows);
     private readonly ItemCardPopup _card = new();
+    private readonly UiGlyphQueue _signs = new();
     private readonly UiTabStrip _tabs = new();
     private readonly UiScrollBar _scrollBar = new();
     private readonly Func<int, int> _rank;
@@ -318,6 +319,7 @@ internal sealed class CraftingModalWidget
         BitmapFont font = fonts.Ui;
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
         this.Refresh(world);
+        this.DrawCellText(spriteBatch, skin, fonts, world, in layout);
         RectangleF window = PlayerModalTabs.WindowRect(in layout);
         UiWindowFrame.DrawTitle(
             spriteBatch, font, GameText.Get(TitleKey), layout.ContentX, layout.Oy, UiWindowFrame.CloseRect(in window).X - layout.ContentX - UiMetrics.Space2);
@@ -363,7 +365,8 @@ internal sealed class CraftingModalWidget
                 ItemCellState.OfStack(world.Items.Rules, recipe.Output.ItemId),
                 label,
                 _notes.Get(shown, world.Items, recipe, outlook.Plan, _slots, _stored),
-                right: 14f);
+                right: 14f,
+                cellText: false);
         }
 
         if (_list.Count == 0)
@@ -376,7 +379,23 @@ internal sealed class CraftingModalWidget
         if (this.TryGetSelected(world, out CraftingRecipe? selected))
         {
             _pane.Plan(_planner, world, _slots, selected);
-            _pane.DrawText(spriteBatch, skin, fonts, world, _slots, in layout, selected, mouseScreenPos, pointerDown);
+            _pane.DrawText(spriteBatch, _signs, skin, fonts, world, _slots, in layout, selected, mouseScreenPos, pointerDown);
+        }
+
+        _signs.Draw(spriteBatch, skin);
+    }
+
+    /// <summary>Writes the recipe cells' numbers, which have a font of their own, before the window's words.</summary>
+    private void DrawCellText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldReadModel world, in PlayerModalLayout layout)
+    {
+        UiRowList rows = this.Rows(in layout);
+        for (int i = _list.Range.First; i < _list.Range.First + rows.Drawn; i++)
+        {
+            if (rows.TryGetRect(i, out RectangleF row))
+            {
+                uint output = world.Items.Rules.Recipes.All[_list[i]].Output.ItemId;
+                ItemCell.DrawText(spriteBatch, skin, fonts, ItemRow.CellRect(in row), ItemCellState.OfStack(world.Items.Rules, output));
+            }
         }
     }
 

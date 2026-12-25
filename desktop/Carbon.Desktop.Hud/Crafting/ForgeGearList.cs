@@ -104,6 +104,20 @@ internal sealed class ForgeGearList
         }
     }
 
+    /// <summary>Writes the cells' numbers, which have a font of their own: the window writes every list's before its words.</summary>
+    public void DrawCellText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, float ox, float oy)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        UiRowList rows = this.Rows(ox, oy);
+        for (int i = _range.First; i < _range.First + rows.Drawn; i++)
+        {
+            if (rows.TryGetRect(i, out RectangleF row))
+            {
+                ItemCell.DrawText(spriteBatch, skin, fonts, ItemRow.CellRect(in row), ItemCellState.Of(world.Items.Rules, in slots[_eligible[i]]));
+            }
+        }
+    }
+
     public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, float ox, float oy)
     {
         ArgumentNullException.ThrowIfNull(fonts);
@@ -125,7 +139,7 @@ internal sealed class ForgeGearList
                 name = _names[shown].Format("inventory.enhanced_name", new TextArg("name", name), new TextArg("level", state.Level));
             }
 
-            ItemRow.DrawText(spriteBatch, skin, fonts, in row, state, name, this.Place(shown, slot));
+            ItemRow.DrawText(spriteBatch, skin, fonts, in row, state, name, this.Place(shown, slot), cellText: false);
         }
 
         RectangleF count = GetListCountRect(ox, oy);

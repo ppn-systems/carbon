@@ -77,6 +77,26 @@ internal sealed class RepairList
         }
     }
 
+    /// <summary>Writes the cells' numbers, which have a font of their own: the window writes them before its words.</summary>
+    public static void DrawCellText(
+        SpriteBatch spriteBatch,
+        NineSliceUiSkin skin,
+        GameFontSet fonts,
+        IWorldInventoryView world,
+        RepairWindowState state,
+        ReadOnlySpan<ItemSlot> slots,
+        float ox,
+        float oy)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(state);
+        for (int i = 0; TryGet(state, i, out ushort slot); i++)
+        {
+            RectangleF row = RepairLayout.ItemRowRect(ox, oy, i);
+            ItemCell.DrawText(spriteBatch, skin, fonts, ItemRow.CellRect(in row), State(world, slots[slot]));
+        }
+    }
+
     public void DrawText(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
@@ -102,7 +122,7 @@ internal sealed class RepairList
                 ? (long)MathF.Round(quote.MaxDurability)
                 : 0L;
             string second = _seconds[i].Get((tag, (long)MathF.Round(item.Durability), max), static k => $"{k.Tag}  {k.Durability}/{k.Max}");
-            ItemRow.DrawText(spriteBatch, skin, fonts, in row, State(world, item), world.Items.GetDisplayName(item.ItemId), second, GaugeRoom);
+            ItemRow.DrawText(spriteBatch, skin, fonts, in row, State(world, item), world.Items.GetDisplayName(item.ItemId), second, GaugeRoom, cellText: false);
         }
 
         RectangleF count = RepairLayout.ListCount(ox, oy);

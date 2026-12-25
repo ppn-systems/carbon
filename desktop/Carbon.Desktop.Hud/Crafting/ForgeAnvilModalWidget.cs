@@ -36,6 +36,7 @@ internal sealed class ForgeAnvilModalWidget
     private readonly EnchantingView _enchantingView;
     private readonly UiTabStrip _tabs = new();
     private readonly ItemCardPopup _card = new();
+    private readonly UiGlyphQueue _signs = new();
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private ForgeTab _tab;
 
@@ -342,6 +343,16 @@ internal sealed class ForgeAnvilModalWidget
         (float ox, float oy) = ComputeOrigin(viewportWidth, viewportHeight);
         int slot = this.ResolveTargetSlot(inventory);
         ItemSlot item = this.Item(slot);
+        _gear.DrawCellText(spriteBatch, skin, fonts, inventory, _slots, ox, oy);
+        if (_tab == ForgeTab.Enchant)
+        {
+            EnchantingView.DrawCellText(spriteBatch, skin, fonts, inventory, in item, ox, oy);
+        }
+        else if (_tab == ForgeTab.Gems)
+        {
+            this.Sockets.DrawCellText(spriteBatch, skin, fonts, inventory, ox, oy);
+        }
+
         UiWindowFrame.DrawTitle(
             spriteBatch, fonts.Ui, GameText.Get("forge.title"), ox + UiMetrics.WindowInset, oy, GetCloseButtonRect(ox, oy).X - ox - (UiMetrics.WindowInset * 2f));
         for (int tab = 0; tab < TabCount; tab++)
@@ -353,16 +364,18 @@ internal sealed class ForgeAnvilModalWidget
         switch (_tab)
         {
             case ForgeTab.Enchant:
-                _enchantingView.DrawText(spriteBatch, skin, fonts.Ui, fonts, inventory, economy, in item, ox, oy, mouseScreenPos, pointerDown, reduceMotion);
+                _enchantingView.DrawText(spriteBatch, _signs, skin, fonts.Ui, inventory, economy, in item, ox, oy, mouseScreenPos, pointerDown, reduceMotion);
                 break;
             case ForgeTab.Gems:
-                this.Sockets.DrawText(spriteBatch, skin, fonts, inventory, economy, slot, ox, oy, mouseScreenPos, pointerDown);
+                this.Sockets.DrawText(spriteBatch, _signs, skin, fonts, inventory, economy, slot, ox, oy, mouseScreenPos, pointerDown);
                 break;
             case ForgeTab.Enhance:
             default:
-                _enhanceView.DrawText(spriteBatch, skin, fonts, inventory, economy, _slots, in item, ox, oy, mouseScreenPos, pointerDown);
+                _enhanceView.DrawText(spriteBatch, _signs, skin, fonts, inventory, economy, _slots, in item, ox, oy, mouseScreenPos, pointerDown);
                 break;
         }
+
+        _signs.Draw(spriteBatch, skin);
     }
 
     /// <summary>Draws the card of the item under the pointer, on top of the window.</summary>

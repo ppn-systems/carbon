@@ -172,9 +172,20 @@ internal sealed class SocketPanel
         }
     }
 
+    /// <summary>Writes the gems' amounts, which have a font of their own: the window writes them before its words.</summary>
+    public void DrawCellText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldInventoryView inventory, float ox, float oy)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        for (byte code = 1; _state.Sockets > 0 && code <= Gem.MaxCode; code++)
+        {
+            ItemCell.DrawText(spriteBatch, skin, fonts, SocketLayout.GemRect(ox, oy, new Gem(code)), this.GemState(inventory.Items.Rules, code));
+        }
+    }
+
     /// <summary>Draws the name, what each socket holds, the gem counts, what the choice does and why the button is off.</summary>
     public void DrawText(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
         IWorldInventoryView inventory,
@@ -209,11 +220,6 @@ internal sealed class SocketPanel
                 _state.Target.Sockets[i].IsValid ? UiPalette.TextPrimary : UiPalette.TextMuted);
         }
 
-        for (byte code = 1; _state.Sockets > 0 && code <= Gem.MaxCode; code++)
-        {
-            ItemCell.DrawText(spriteBatch, skin, fonts, SocketLayout.GemRect(ox, oy, new Gem(code)), this.GemState(inventory.Items.Rules, code));
-        }
-
         _ = TwoLineText.Draw(spriteBatch, font, _effect, SocketLayout.EffectRect(ox, oy), UiPalette.TextPrimary, scale: UiMetrics.BodyScale);
         if (!_state.Enabled)
         {
@@ -223,6 +229,7 @@ internal sealed class SocketPanel
         RectangleF action = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
         PriceLabel.Draw(
             spriteBatch,
+            signs,
             skin,
             font,
             _button,

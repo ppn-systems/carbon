@@ -29,6 +29,7 @@ internal sealed class RepairModalWidget
     private readonly RepairList _list = new();
     private readonly RepairDetail _detail = new();
     private readonly ItemCardPopup _card = new();
+    private readonly UiGlyphQueue _signs = new();
     private readonly CachedText _partial = new();
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -88,9 +89,10 @@ internal sealed class RepairModalWidget
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
         BitmapFont font = frame.Font;
+        RepairList.DrawCellText(sprites, skin, frame.Fonts, frame.World, state, _slots, ox, oy);
         UiWindowFrame.DrawTitle(sprites, font, GameText.Get("repair.title"), ox + UiMetrics.WindowInset, oy, close.X - ox - (UiMetrics.WindowInset * 2f));
         _list.DrawText(sprites, skin, frame.Fonts, frame.World, state, _slots, ox, oy);
-        _detail.DrawText(sprites, skin, frame.Fonts, frame.World, state, in full, requirements, ox, oy);
+        _detail.DrawText(sprites, _signs, skin, frame.Fonts, frame.World, state, in full, requirements, ox, oy);
         DrawVenue(sprites, font, frame.World.Items.Rules.Repair, state.Venue, economy.GetRepairStationTier(state.Venue), ox, oy);
         if (full.HasItem && !full.CanRepair && !state.Vfx.IsActive && RepairReason.KeyOf(requirements) is { } reason)
         {
@@ -110,6 +112,7 @@ internal sealed class RepairModalWidget
             UiButton.DrawLabel(sprites, font, label, in partialButton, partialState);
         }
 
+        _signs.Draw(sprites, skin);
         sprites.End();
         this.DrawCard(in frame, state, in full, requirements, ox, oy);
     }

@@ -165,6 +165,7 @@ internal sealed class EnhanceView
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
         IWorldInventoryView inventory,
@@ -208,15 +209,15 @@ internal sealed class EnhanceView
             return;
         }
 
-        this.DrawStep(spriteBatch, skin, font, rules, item.ItemId, level, ox, oy);
+        this.DrawStep(spriteBatch, signs, skin, font, rules, item.ItemId, level, ox, oy);
         (int Success, int NoChange, int Downgrade, int Destroy) odds = _panel.Odds(rules.Enhancement, step, slots);
         string risk = GameText.Get(odds.Destroy > 0 ? "forge.risk.break" : odds.Downgrade > 0 ? "forge.risk.drop" : "forge.risk.safe");
         ColorRgba riskColor = odds.Destroy > 0 ? ForgeOutcomeStyle.Destroy : odds.Downgrade > 0 ? ForgeOutcomeStyle.Downgrade : ForgeOutcomeStyle.Success;
         _ = TwoLineText.Draw(spriteBatch, font, risk, InfoRect(ox, oy, 90f, 30f), riskColor);
         _oddsBar.DrawText(spriteBatch, font, ox, oy, in odds);
-        this.DrawMaterials(spriteBatch, skin, font, inventory, slots, step, ox, oy);
+        this.DrawMaterials(spriteBatch, signs, skin, font, inventory, slots, step, ox, oy);
         this.DrawChoices(spriteBatch, font, rules.Enhancement, slots, step, ox, oy);
-        this.DrawFoot(spriteBatch, skin, font, rules, economy, slots, step, level, ox, oy, mouse, pointerDown);
+        this.DrawFoot(spriteBatch, signs, skin, font, rules, economy, slots, step, level, ox, oy, mouse, pointerDown);
     }
 
     /// <summary>Gets the material or protection scroll under <paramref name="mouse"/>, for its card.</summary>
@@ -276,10 +277,10 @@ internal sealed class EnhanceView
     }
 
     // "+8 -> +9" with a pixel arrow, and under it what the step is worth.
-    private void DrawStep(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, ItemRules rules, uint itemId, byte level, float ox, float oy)
+    private void DrawStep(SpriteBatch spriteBatch, UiGlyphQueue signs, NineSliceUiSkin skin, BitmapFont font, ItemRules rules, uint itemId, byte level, float ox, float oy)
     {
         float y = GetStageRect(ox, oy).Y + 44f;
-        this.DrawArrowed(spriteBatch, skin, font, _levelNow.Get(level, static l => $"+{l}"), _levelNext.Get(level + 1, static l => $"+{l}"), ox + InfoX, y, UiMetrics.TitleScale, UiPalette.TextWarm);
+        this.DrawArrowed(spriteBatch, signs, skin, font, _levelNow.Get(level, static l => $"+{l}"), _levelNext.Get(level + 1, static l => $"+{l}"), ox + InfoX, y, UiMetrics.TitleScale, UiPalette.TextWarm);
         if (ItemEnhancementPolicy.TryGetWearOnly(rules, itemId, out ItemArchetype? gear) && gear is not null)
         {
             string wear = _durability.Format(
@@ -292,24 +293,22 @@ internal sealed class EnhanceView
 
         int now = (int)(ItemEnhancementPolicy.GetStatMultiplier(rules, level) * 100);
         int next = (int)(ItemEnhancementPolicy.GetStatMultiplier(rules, (byte)(level + 1)) * 100);
-        this.DrawArrowed(spriteBatch, skin, font, _powerNow.Get(now, static p => $"{p}%"), _powerNext.Get(next, static p => $"{p}%"), ox + InfoX, y + 24f, UiMetrics.BodyScale, UiPalette.TextMuted);
+        this.DrawArrowed(spriteBatch, signs, skin, font, _powerNow.Get(now, static p => $"{p}%"), _powerNext.Get(next, static p => $"{p}%"), ox + InfoX, y + 24f, UiMetrics.BodyScale, UiPalette.TextMuted);
     }
 
-    private void DrawArrowed(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, string from, string to, float x, float y, float scale, ColorRgba color)
+    private void DrawArrowed(SpriteBatch spriteBatch, UiGlyphQueue signs, NineSliceUiSkin skin, BitmapFont font, string from, string to, float x, float y, float scale, ColorRgba color)
     {
         spriteBatch.DrawOutlinedString(font, from, new Vector2(x, y), color, UiPalette.TextOutline, 1, scale);
         float side = UiPixelGlyphs.Side(skin.PixelScale);
         float arrow = x + font.MeasureString(from, TextLayoutOptions.Default, scale).Width + UiMetrics.Space1;
-        UiPixelGlyphs.Draw(
-            spriteBatch,
-            skin,
+        signs.Add(
             UiPixelGlyph.ArrowRight,
             new Vector2(MathF.Floor(arrow + (side * 0.5f)), MathF.Floor(y + (font.LineHeight * scale * 0.5f))),
             UiPalette.TextMuted);
         spriteBatch.DrawOutlinedString(font, to, new Vector2(MathF.Floor(arrow + side + UiMetrics.Space1), y), color, UiPalette.TextOutline, 1, scale);
     }
 
-    private void DrawMaterials(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, EnhancementStep step, float ox, float oy)
+    private void DrawMaterials(SpriteBatch spriteBatch, UiGlyphQueue signs, NineSliceUiSkin skin, BitmapFont font, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, EnhancementStep step, float ox, float oy)
     {
         uint scrollItemId = _panel.PickedScroll(inventory.Items.Rules.Enhancement, step)?.ItemId ?? 0U;
         ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
@@ -319,6 +318,7 @@ internal sealed class EnhanceView
             int need = ItemEnhancementPolicy.NeededQuantity(materials[i], scrollItemId);
             MaterialRow.DrawText(
                 spriteBatch,
+                signs,
                 skin,
                 font,
                 GetMaterialRect(ox, oy, i),
@@ -349,6 +349,7 @@ internal sealed class EnhanceView
 
     private void DrawFoot(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
         ItemRules rules,
@@ -364,7 +365,7 @@ internal sealed class EnhanceView
         RectangleF fee = GetFeeRect(ox, oy);
         bool affordable = economy.LocalPlayerGold >= step.Gold;
         Vector2 at = new(MathF.Floor(fee.Right - MoneyText.Measure(skin, font, step.Gold)), fee.Y + (fee.Height * 0.5f));
-        MoneyText.DrawSign(spriteBatch, skin, at, diamond: false, affordable);
+        MoneyText.QueueSign(signs, skin, at, diamond: false, affordable);
         MoneyText.DrawText(spriteBatch, skin, font, step.Gold, at, diamond: false, affordable);
         if (_panel.Reason(rules.Enhancement, economy, slots, step) is { } reason)
         {

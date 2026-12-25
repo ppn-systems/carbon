@@ -26,6 +26,7 @@ internal static class MaterialRow
 
     public static void DrawText(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
         in RectangleF row,
@@ -46,7 +47,7 @@ internal static class MaterialRow
         {
             float side = UiPixelGlyphs.Side(skin.PixelScale);
             Vector2 cross = new(MathF.Floor(countLeft - UiMetrics.Space1 - (side * 0.5f)), MathF.Floor(row.Y + (row.Height * 0.5f)));
-            UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Cross, cross, Missing);
+            signs.Add(UiPixelGlyph.Cross, cross, Missing);
             nameRight = countLeft - side - (UiMetrics.Space1 * 2f);
         }
 

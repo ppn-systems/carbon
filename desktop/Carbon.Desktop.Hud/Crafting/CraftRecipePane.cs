@@ -227,6 +227,7 @@ internal sealed class CraftRecipePane
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
         IWorldReadModel world,
@@ -247,10 +248,10 @@ internal sealed class CraftRecipePane
 
         for (int i = 0; i < Math.Min(recipe.Ingredients.Count, MaxIngredientRows); i++)
         {
-            this.DrawIngredient(spriteBatch, skin, fonts, world, slots, GetIngredientRect(in layout, i), recipe.Ingredients[i], i);
+            this.DrawIngredient(spriteBatch, signs, skin, fonts, world, slots, GetIngredientRect(in layout, i), recipe.Ingredients[i], i);
         }
 
-        this.DrawFoot(spriteBatch, skin, font, world, in layout, recipe, mouse, pointerDown);
+        this.DrawFoot(spriteBatch, signs, skin, font, world, in layout, recipe, mouse, pointerDown);
     }
 
     /// <summary>
@@ -331,6 +332,7 @@ internal sealed class CraftRecipePane
 
     private void DrawIngredient(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
         IWorldReadModel world,
@@ -345,6 +347,7 @@ internal sealed class CraftRecipePane
         bool enough = have + stored >= need;
         MaterialRow.DrawText(
             spriteBatch,
+            signs,
             skin,
             fonts.Ui,
             in row,
@@ -356,6 +359,7 @@ internal sealed class CraftRecipePane
 
     private void DrawFoot(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
         IWorldReadModel world,
@@ -372,7 +376,7 @@ internal sealed class CraftRecipePane
             bool affordable = world.LocalPlayerGold >= this.BatchFee;
             float width = MoneyText.Measure(skin, font, this.BatchFee);
             Vector2 at = new(MathF.Floor(fee.Right - width), fee.Y + (fee.Height * 0.5f));
-            MoneyText.DrawSign(spriteBatch, skin, at, diamond: false, affordable);
+            MoneyText.QueueSign(signs, skin, at, diamond: false, affordable);
             MoneyText.DrawText(spriteBatch, skin, font, this.BatchFee, at, diamond: false, affordable);
         }
 

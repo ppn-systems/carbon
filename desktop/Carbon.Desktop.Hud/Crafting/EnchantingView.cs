@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Items;
@@ -112,11 +113,20 @@ internal sealed class EnchantingView
         }
     }
 
+    /// <summary>Writes the scrolls' amounts, which have a font of their own: the window writes them before its words.</summary>
+    public static void DrawCellText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldInventoryView inventory, in ItemSlot target, float ox, float oy)
+    {
+        for (int i = 0; i < ChoiceCount; i++)
+        {
+            ItemCell.DrawText(spriteBatch, skin, fonts, ChoiceRect(ox, oy, i), ChoiceState(inventory, in target, i));
+        }
+    }
+
     public void DrawText(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
-        Carbon.Desktop.Ui.Fonts.GameFontSet fonts,
         IWorldInventoryView inventory,
         IWorldEconomyView economy,
         in ItemSlot target,
@@ -129,11 +139,6 @@ internal sealed class EnchantingView
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(economy);
         ItemRules rules = inventory.Items.Rules;
-        for (int i = 0; i < ChoiceCount; i++)
-        {
-            ItemCell.DrawText(spriteBatch, skin, fonts, ChoiceRect(ox, oy, i), ChoiceState(inventory, in target, i));
-        }
-
         float top = GetStageRect(ox, oy).Y;
         if (target.IsEmpty)
         {
@@ -145,7 +150,7 @@ internal sealed class EnchantingView
             this.DrawLines(spriteBatch, font, rules, in target, ox, oy);
         }
 
-        this.DrawFoot(spriteBatch, skin, font, inventory, economy, in target, ox, oy, mouse, pointerDown, reduceMotion);
+        this.DrawFoot(spriteBatch, signs, skin, font, inventory, economy, in target, ox, oy, mouse, pointerDown, reduceMotion);
     }
 
     /// <summary>Gets the scroll under <paramref name="mouse"/>, for its card.</summary>
@@ -239,6 +244,7 @@ internal sealed class EnchantingView
 
     private void DrawFoot(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
         IWorldInventoryView inventory,
@@ -264,6 +270,7 @@ internal sealed class EnchantingView
         RectangleF button = this.Button(ox, oy, reduceMotion);
         PriceLabel.Draw(
             spriteBatch,
+            signs,
             skin,
             font,
             GameText.Get(_panel.Action switch

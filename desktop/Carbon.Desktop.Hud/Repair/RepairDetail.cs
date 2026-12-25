@@ -136,6 +136,7 @@ internal sealed class RepairDetail
 
     public void DrawText(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
         IWorldInventoryView world,
@@ -181,12 +182,13 @@ internal sealed class RepairDetail
             spriteBatch, font, GameText.Get("repair.requirements"), new Vector2(title.X, title.Y), title.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         for (int i = 0; i < rows.Length; i++)
         {
-            this.DrawRequirement(spriteBatch, skin, font, world, i, in rows[i], RepairLayout.Requirement(ox, oy, i));
+            this.DrawRequirement(spriteBatch, signs, skin, font, world, i, in rows[i], RepairLayout.Requirement(ox, oy, i));
         }
     }
 
     private void DrawRequirement(
         SpriteBatch spriteBatch,
+        UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
         IWorldInventoryView world,
@@ -199,6 +201,7 @@ internal sealed class RepairDetail
             case RepairRequirementKind.Material:
                 MaterialRow.DrawText(
                     spriteBatch,
+                    signs,
                     skin,
                     font,
                     in row,
@@ -207,15 +210,15 @@ internal sealed class RepairDetail
                     requirement.IsMet);
                 break;
             case RepairRequirementKind.Gold:
-                MaterialRow.DrawText(spriteBatch, skin, font, in row, GameText.Get("repair.fee_label"), string.Empty, enough: true);
+                MaterialRow.DrawText(spriteBatch, signs, skin, font, in row, GameText.Get("repair.fee_label"), string.Empty, enough: true);
                 Vector2 at = new(
                     MathF.Floor(row.Right - UiMetrics.Space1 - MoneyText.Measure(skin, font, requirement.Need)), MathF.Floor(row.Y + (row.Height * 0.5f)));
-                MoneyText.DrawSign(spriteBatch, skin, at, diamond: false, requirement.IsMet);
+                MoneyText.QueueSign(signs, skin, at, diamond: false, requirement.IsMet);
                 MoneyText.DrawText(spriteBatch, skin, font, requirement.Need, at, diamond: false, requirement.IsMet);
                 if (!requirement.IsMet)
                 {
                     Vector2 cross = new(MathF.Floor(at.X - UiMetrics.Space2 - (UiPixelGlyphs.Side(skin.PixelScale) * 0.5f)), at.Y);
-                    UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Cross, cross, MaterialRow.Missing);
+                    signs.Add(UiPixelGlyph.Cross, cross, MaterialRow.Missing);
                 }
 
                 break;
@@ -226,7 +229,7 @@ internal sealed class RepairDetail
                 string name = requirement.IsMet
                     ? GameText.Get("repair.station_label")
                     : _stations[0].Format("repair.station.here", new TextArg("here", GameText.Get(StationKey(table, (int)requirement.Have))));
-                MaterialRow.DrawText(spriteBatch, skin, font, in row, name, needed, requirement.IsMet);
+                MaterialRow.DrawText(spriteBatch, signs, skin, font, in row, name, needed, requirement.IsMet);
                 break;
         }
     }
