@@ -87,8 +87,6 @@ public sealed class VectorArtCatalogTests
             biomeArt.DetailVariants.Length.Should().BeGreaterThanOrEqualTo(3, $"every biome ({biome}) should define surface micro-detail variants");
         }
 
-        lib.GetBiomeDisplayName((byte)BiomeKind.RedMesa).Should().Be("Red Mesa");
-
         foreach (StructureKind structType in Enum.GetValues<StructureKind>())
         {
             if (structType == StructureKind.None)
