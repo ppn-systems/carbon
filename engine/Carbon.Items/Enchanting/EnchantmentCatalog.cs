@@ -541,19 +541,17 @@ public sealed class EnchantmentCatalog
             return false;
         }
 
-        int pick = random.NextInt(0, total);
+        WeightedPick pick = WeightedPick.Draw(total, ref random);
         EnchantDefinition? chosen = null;
         foreach (EnchantDefinition def in _all)
         {
             if (def.Weight > 0 && FitsItem(def, item, itemTier) && this.CanAdd(def, in lines))
             {
-                if (pick < def.Weight)
+                if (pick.Takes(def.Weight))
                 {
                     chosen = def;
                     break;
                 }
-
-                pick -= def.Weight;
             }
         }
 
@@ -608,16 +606,14 @@ public sealed class EnchantmentCatalog
         byte rank = 1;
         if (total > 0)
         {
-            int pick = random.NextInt(0, total);
+            WeightedPick pick = WeightedPick.Draw(total, ref random);
             for (int i = 0; i < rankWeights.Length; i++)
             {
-                if (pick < rankWeights[i])
+                if (pick.Takes(rankWeights[i]))
                 {
                     rank = (byte)(i + 1);
                     break;
                 }
-
-                pick -= rankWeights[i];
             }
         }
 

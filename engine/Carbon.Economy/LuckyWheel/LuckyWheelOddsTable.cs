@@ -6,6 +6,7 @@ using System.IO;
 using System.Text.Json;
 using Carbon.Economy.Serialization;
 using Carbon.Items.LuckyWheel;
+using Carbon.Primitives.Random;
 
 namespace Carbon.Economy.LuckyWheel;
 
@@ -60,11 +61,10 @@ public sealed class LuckyWheelOddsTable
             throw new InvalidOperationException("LuckyWheelOddsTable is unconfigured or mismatched with LuckyWheelTable.");
         }
 
-        int clamped = Math.Clamp(roll, 0, this.TotalWeight - 1);
+        WeightedPick pick = new(Math.Clamp(roll, 0, this.TotalWeight - 1));
         for (int i = 0; i < _weights.Length; i++)
         {
-            clamped -= _weights[i];
-            if (clamped < 0)
+            if (pick.Takes(_weights[i]))
             {
                 return wedges[i];
             }
