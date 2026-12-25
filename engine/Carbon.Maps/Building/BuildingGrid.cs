@@ -551,43 +551,19 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return PlacementValidationOutcome.Success;
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Puts the catalog's full-health structure of a kind on the tile, without foundation validation. A kind the catalog
+    /// does not know is ignored.
+    /// </summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <param name="structureType">The kind to place.</param>
     public void ForcePlaceStructure(int worldTileX, int worldTileY, StructureKind structureType)
     {
-        if (!_catalog.TryGet(structureType, out StructureDefinition definition))
+        if (_catalog.TryGet(structureType, out StructureDefinition definition))
         {
-            return;
+            this.Place(worldTileX, worldTileY, definition.CreateTile());
         }
-
-        StructureTile blueprint = definition.CreateTile();
-
-        if (WallAutotiler.CanConnectToWall(blueprint.Category))
-        {
-            WallConnectivityMask mask = WallAutotiler.ComputeConnectivity(worldTileX, worldTileY, _isConnectableDelegate);
-            blueprint = blueprint.WithConnectivity(mask);
-        }
-
-        if (_structures.TryAdd((worldTileX, worldTileY), blueprint))
-        {
-            _ = Interlocked.Increment(ref _structureCount);
-        }
-        else
-        {
-            _structures[(worldTileX, worldTileY)] = blueprint;
-        }
-        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
-        _structureCells[cell] = 1;
-        if (blueprint.SupportsRoof || blueprint.HasRoof)
-        {
-            _roofSupportCells[cell] = 1;
-        }
-
-        this.TrackSpecialStructures(worldTileX, worldTileY, in blueprint);
-        _roofCache.Clear();
-        this.TouchLayout(worldTileX, worldTileY);
-        _ = Interlocked.Increment(ref _revision);
-        this.UpdateNeighborConnectivity(worldTileX, worldTileY);
-        _onStructureChanged?.Invoke(worldTileX, worldTileY, blueprint);
     }
 
     /// <summary>
@@ -599,38 +575,48 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// <param name="structure">The structure to place; an empty tile is ignored.</param>
     public void PlaceStructure(int worldTileX, int worldTileY, in StructureTile structure)
     {
-        if (!structure.IsOccupied)
+        if (structure.IsOccupied)
         {
-            return;
+            this.Place(worldTileX, worldTileY, structure);
         }
+    }
 
-        StructureTile placed = structure;
+    // The one way into the grid for a placement. The change callback comes last: it reads the finished grid.
+    private void Place(int worldTileX, int worldTileY, StructureTile placed)
+    {
         if (WallAutotiler.CanConnectToWall(placed.Category))
         {
             placed = placed.WithConnectivity(WallAutotiler.ComputeConnectivity(worldTileX, worldTileY, _isConnectableDelegate));
         }
 
-        if (_structures.TryAdd((worldTileX, worldTileY), placed))
-        {
-            _ = Interlocked.Increment(ref _structureCount);
-        }
-        else
-        {
-            _structures[(worldTileX, worldTileY)] = placed;
-        }
-        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
-        _structureCells[cell] = 1;
-        if (placed.SupportsRoof || placed.HasRoof)
-        {
-            _roofSupportCells[cell] = 1;
-        }
-
-        this.TrackSpecialStructures(worldTileX, worldTileY, in placed);
+        this.Store(worldTileX, worldTileY, in placed);
         _roofCache.Clear();
         this.TouchLayout(worldTileX, worldTileY);
         _ = Interlocked.Increment(ref _revision);
         this.UpdateNeighborConnectivity(worldTileX, worldTileY);
         _onStructureChanged?.Invoke(worldTileX, worldTileY, placed);
+    }
+
+    // Adds or replaces the tile and keeps every index over the structures.
+    private void Store(int worldTileX, int worldTileY, in StructureTile tile)
+    {
+        if (_structures.TryAdd((worldTileX, worldTileY), tile))
+        {
+            _ = Interlocked.Increment(ref _structureCount);
+        }
+        else
+        {
+            _structures[(worldTileX, worldTileY)] = tile;
+        }
+
+        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
+        _structureCells[cell] = 1;
+        if (tile.SupportsRoof || tile.HasRoof)
+        {
+            _roofSupportCells[cell] = 1;
+        }
+
+        this.TrackSpecialStructures(worldTileX, worldTileY, in tile);
     }
 
     /// <inheritdoc/>
@@ -959,23 +945,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
                 int localIndex = (ly * Chunk2D.Size) + lx;
                 if (structures.TryGetValue(localIndex, out StructureTile incoming) && incoming.IsOccupied)
                 {
-                    if (_structures.TryAdd((wx, wy), incoming))
-                    {
-                        _ = Interlocked.Increment(ref _structureCount);
-                    }
-                    else
-                    {
-                        _structures[(wx, wy)] = incoming;
-                    }
-
-                    (int X, int Y) cell = (wx >> StructureCellShift, wy >> StructureCellShift);
-                    _structureCells[cell] = 1;
-                    if (incoming.SupportsRoof || incoming.HasRoof)
-                    {
-                        _roofSupportCells[cell] = 1;
-                    }
-
-                    this.TrackSpecialStructures(wx, wy, in incoming);
+                    this.Store(wx, wy, in incoming);
                 }
                 else
                 {
