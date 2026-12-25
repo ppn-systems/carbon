@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -15,7 +16,7 @@ using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>
-/// Options tab page of <see cref="SettingsModalWidget"/>: 2-column display/gameplay tiles and singleplayer Allow Cheats.
+/// Options tab page of <see cref="SettingsModalWidget"/>: 2-column display/gameplay rows and singleplayer Allow Cheats.
 /// </summary>
 internal static class SettingsOptionsPage
 {
@@ -133,17 +134,10 @@ internal static class SettingsOptionsPage
         {
             RectangleF rect = GetDisplayOptionRect(ox, oy, idx);
             bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
+            UiRow.Draw(spriteBatch, skin, in rect, hover);
             if (TryGetToggleState((SettingsOptionId)idx, settings, context, out bool on))
             {
-                SettingsOptionLabels.DrawToggleButton(spriteBatch, skin, in rect, on, hover);
-            }
-            else
-            {
-                skin.DrawButton(
-                    spriteBatch,
-                    in rect,
-                    hover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-                    hover ? UiPalette.BorderActive : UiPalette.BorderOuter);
+                SettingsOptionRow.DrawSwitch(spriteBatch, skin, in rect, on, hover);
             }
         }
 
@@ -151,19 +145,13 @@ internal static class SettingsOptionsPage
         {
             RectangleF cheatsRect = GetLocalCheatsButtonRect(ox, oy);
             bool cheatsHover = mouseScreenPos.HasValue && cheatsRect.Contains(mouseScreenPos.Value);
-            SettingsOptionLabels.DrawToggleButton(spriteBatch, skin, in cheatsRect, context.LocalCheatsEnabled, cheatsHover);
+            UiRow.Draw(spriteBatch, skin, in cheatsRect, cheatsHover);
+            SettingsOptionRow.DrawSwitch(spriteBatch, skin, in cheatsRect, context.LocalCheatsEnabled, cheatsHover);
 
+            // Locked until cheats are on: no hover, and its words are muted.
             RectangleF gmRect = GetLocalGameModeButtonRect(ox, oy);
             bool gmHover = context.LocalCheatsEnabled && mouseScreenPos.HasValue && gmRect.Contains(mouseScreenPos.Value);
-            bool isCreative = context.ActiveGameMode == Carbon.Contracts.Common.GameMode.Creative;
-            if (context.LocalCheatsEnabled)
-            {
-                SettingsOptionLabels.DrawToggleButton(spriteBatch, skin, in gmRect, isCreative, gmHover);
-            }
-            else
-            {
-                skin.DrawButton(spriteBatch, in gmRect, UiPalette.SlotFill, UiPalette.BorderSubtle);
-            }
+            UiRow.Draw(spriteBatch, skin, in gmRect, gmHover);
         }
     }
 
@@ -181,23 +169,25 @@ internal static class SettingsOptionsPage
             RectangleF rect = GetDisplayOptionRect(ox, oy, idx);
             SettingsOptionId option = (SettingsOptionId)idx;
             (string labelKey, string valueText) = ResolveOptionParts(option, settings, context);
-            string labelText = GameText.Get(labelKey);
-            bool isToggle = TryGetToggleState(option, settings, context, out bool toggleOn);
-            SettingsOptionLabels.DrawOptionTileText(spriteBatch, font, in rect, labelText, valueText, isToggle, toggleOn, outline);
+            bool isToggle = TryGetToggleState(option, settings, context, out _);
+            SettingsOptionRow.DrawText(spriteBatch, font, in rect, GameText.Get(labelKey), isToggle ? default : valueText.AsSpan(), outline);
         }
 
         if (context.IsSingleplayer)
         {
             RectangleF cheatsRect = GetLocalCheatsButtonRect(ox, oy);
-            string labelText = GameText.Get("singleplayer.field.allow_cheats");
-            string valueText = SettingsOptionLabels.ToggleOnOffText(context.LocalCheatsEnabled);
-            SettingsOptionLabels.DrawOptionTileText(spriteBatch, font, in cheatsRect, labelText, valueText, isToggle: true, context.LocalCheatsEnabled, outline);
+            SettingsOptionRow.DrawText(spriteBatch, font, in cheatsRect, GameText.Get("singleplayer.field.allow_cheats"), default, outline);
 
             RectangleF gmRect = GetLocalGameModeButtonRect(ox, oy);
             bool isCreative = context.ActiveGameMode == Carbon.Contracts.Common.GameMode.Creative;
-            string gmLabel = GameText.Get("settings.game_mode");
-            string gmValue = GameText.Get(isCreative ? "gamemode.creative" : "gamemode.survival");
-            SettingsOptionLabels.DrawOptionTileText(spriteBatch, font, in gmRect, gmLabel, gmValue, isToggle: context.LocalCheatsEnabled, isCreative, outline);
+            SettingsOptionRow.DrawText(
+                spriteBatch,
+                font,
+                in gmRect,
+                GameText.Get("settings.game_mode"),
+                GameText.Get(isCreative ? "gamemode.creative" : "gamemode.survival"),
+                outline,
+                locked: !context.LocalCheatsEnabled);
         }
     }
 
@@ -255,19 +245,19 @@ internal static class SettingsOptionsPage
         SettingsOptionId option, UiSettings settings, in SettingsModalContext context) => option switch
         {
             SettingsOptionId.WindowMode => ("settings.window_mode", GameText.Get(SettingsOptionLabels.WindowModeLabelKey(context.Window?.DisplayMode ?? WindowDisplayMode.Windowed))),
-            SettingsOptionId.VSync => ("settings.vsync", SettingsOptionLabels.ToggleOnOffText(context.Window?.IsVSyncEnabled ?? true)),
+            SettingsOptionId.VSync => ("settings.vsync", string.Empty),
             SettingsOptionId.FrameCap => ("settings.frame_cap", SettingsOptionLabels.FrameCapText(context.Window?.FrameCap ?? 0)),
-            SettingsOptionId.Minimap => ("settings.show_minimap", SettingsOptionLabels.ToggleOnOffText(settings.ShowMinimap)),
-            SettingsOptionId.CombatNumbers => ("settings.show_combat_numbers", SettingsOptionLabels.ToggleOnOffText(settings.ShowCombatNumbers)),
-            SettingsOptionId.ScreenShake => ("combat_feel.screen_shake", SettingsOptionLabels.ToggleOnOffText(settings.ScreenShake)),
-            SettingsOptionId.ReduceFlashes => ("combat_feel.reduce_flashes", SettingsOptionLabels.ToggleOnOffText(settings.ReduceFlashes)),
-            SettingsOptionId.ReduceMotion => ("combat_feel.reduce_motion", SettingsOptionLabels.ToggleOnOffText(settings.ReduceMotion)),
+            SettingsOptionId.Minimap => ("settings.show_minimap", string.Empty),
+            SettingsOptionId.CombatNumbers => ("settings.show_combat_numbers", string.Empty),
+            SettingsOptionId.ScreenShake => ("combat_feel.screen_shake", string.Empty),
+            SettingsOptionId.ReduceFlashes => ("combat_feel.reduce_flashes", string.Empty),
+            SettingsOptionId.ReduceMotion => ("combat_feel.reduce_motion", string.Empty),
             SettingsOptionId.CameraZoom => ("settings.camera_zoom", GameText.Get(SettingsOptionLabels.ZoomLabelKey(settings.CameraZoomPreset))),
             SettingsOptionId.GraphicsQuality => ("settings.graphics_quality", GameText.Get(SettingsOptionLabels.GraphicsQualityLabelKey(settings.GraphicsQuality ?? settings.EffectiveGraphicsQuality))),
             SettingsOptionId.UiScale => ("settings.ui_scale", GameText.Get(SettingsOptionLabels.UiScaleLabelKey(settings.UiScaleChoice))),
-            SettingsOptionId.PixelArt => ("settings.pixel_art", SettingsOptionLabels.ToggleOnOffText(settings.PixelArtMode)),
+            SettingsOptionId.PixelArt => ("settings.pixel_art", string.Empty),
             SettingsOptionId.PixelScale => ("settings.pixel_scale", SettingsOptionLabels.PixelScaleText(settings.PixelScaleChoice)),
-            SettingsOptionId.RealmTitles => ("settings.show_realm_titles", SettingsOptionLabels.ToggleOnOffText(settings.ShowRealmTitles)),
+            SettingsOptionId.RealmTitles => ("settings.show_realm_titles", string.Empty),
             SettingsOptionId.Language or _ => ("settings.language", GameText.Current.Locale.NativeName),
         };
 

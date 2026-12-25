@@ -53,7 +53,7 @@ public sealed class HeldBackspaceTests : IDisposable
         }
 
         _hud.Input.TextField.Should().BeSameAs(buffer, "the window on top takes the typing");
-        TextEntry entry = new(_world, _state, _hud.Input, _hud.WorldMapWindow, new UiSettings());
+        TextEntry entry = new(_world, _state, _hud.Input, new UiSettings());
 
         entry.Backspace();
         entry.Step(backspacePressed: true, backspaceDown: true, dt: 0.016f);

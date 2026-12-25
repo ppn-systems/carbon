@@ -1,0 +1,80 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Networking.Codex;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Items.Definitions;
+
+namespace Carbon.ScreenshotTool;
+
+/// <summary>A codex part way through: some monsters hunted, some items found, and a crafted weapon chosen.</summary>
+internal static class CaptureCodexSample
+{
+    public static void Fill(IWorldReadModel world, CodexModalState state)
+    {
+        if (world is not MultiplayerSession session)
+        {
+            return;
+        }
+
+        ReadOnlySpan<MonsterDefinition> monsters = world.Monsters.Current.Definitions;
+        uint[] kills = [30U, 6U, 2U, 0U, 12U, 1U, 0U];
+        List<ushort> species = [];
+        List<uint> counted = [];
+        List<ushort> owners = [];
+        List<ushort> drops = [];
+        for (int i = 0; i < monsters.Length; i++)
+        {
+            uint count = kills[i % kills.Length];
+            if (count == 0U)
+            {
+                continue;
+            }
+
+            species.Add(monsters[i].ArchetypeId);
+            counted.Add(count);
+            foreach (string code in (string[])["iron_ore", "stone", "wood", "iron_sword"])
+            {
+                if (world.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? drop) && drop is not null)
+                {
+                    owners.Add(monsters[i].ArchetypeId);
+                    drops.Add((ushort)drop.Id);
+                }
+            }
+        }
+
+        ReadOnlySpan<ItemCatalogEntry> catalog = world.Items.Rules.ItemCatalog.All;
+        List<ushort> found = [];
+        for (int i = 0; i < catalog.Length; i++)
+        {
+            // Two of three, so the grid shows both kinds of cell.
+            if (i % 3 != 2)
+            {
+                found.Add((ushort)catalog[i].Id);
+            }
+        }
+
+        ushort sword = (ushort)world.Items.Rules.ItemCatalog.ResolveId("iron_sword");
+        found.Add(sword);
+        using CodexStatusSync status = new()
+        {
+            DiscoveredBiomeMask = 0b0000_0000_0110_1111U,
+            MonsterArchetypeIds = [.. species],
+            MonsterKillCounts = [.. counted],
+            DiscoveredItemIds = [.. found],
+            DropOwnerArchetypeIds = [.. owners],
+            DropItemIds = [.. drops],
+        };
+        CodexOf(session).OnStatus(status);
+        state.SelectedCompendiumItemId = sword;
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_codex")]
+    private static extern ref CodexSession CodexOf(MultiplayerSession session);
+}
