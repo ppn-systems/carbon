@@ -185,7 +185,11 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
     {
         _hits[Key(impact.TileX, impact.TileY)] = new PropHitState(ShakeSeconds, impact.IsDestroyed ? 0f : BarSeconds, AwayFrom(in impact, own, terrain));
         bool structure = impact.Category == PropCategory.Structure;
-        feedback.Debris.SpawnImpactDebris(in impact, animTime, _colors);
+        // With Reduce Motion nothing is thrown: a blow is its flash, its sound and its number.
+        if (!_feel.ReduceMotion)
+        {
+            feedback.Debris.SpawnImpactDebris(in impact, animTime, _colors);
+        }
         this.SoundSink?.OnPropImpact(in impact, own);
         if (!structure && !impact.WasTierBlocked && impact.DamageDealt > 0.5f)
         {
@@ -204,11 +208,15 @@ internal sealed class PropImpactPresenter(CombatFeedbackTracker feedback, Impact
         }
 
         // The hero's own chop or strike also throws splinters or chips along the swing.
-        feedback.Debris.SpawnStrikeBurst(
-            impact.WorldPosition + new Vector2(0f, -6f),
-            combat.LastAttackDirection,
-            impact.Category == PropCategory.Mineral ? ImpactMaterial.Stone : ImpactMaterial.Wood,
-            impact.IsDestroyed ? 1.4f : 1f);
+        if (!_feel.ReduceMotion)
+        {
+            feedback.Debris.SpawnStrikeBurst(
+                impact.WorldPosition + new Vector2(0f, -6f),
+                combat.LastAttackDirection,
+                impact.Category == PropCategory.Mineral ? ImpactMaterial.Stone : ImpactMaterial.Wood,
+                impact.IsDestroyed ? 1.4f : 1f);
+        }
+
         ActionState action = combat.CurrentAction;
         swing.HoldSwing(in action, impact.IsDestroyed ? LastHoldSeconds : HoldSeconds);
     }

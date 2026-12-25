@@ -224,6 +224,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             _feel = value;
             _atmosphere.ReduceFlashes = value.ReduceFlashes;
+            _effects.ReduceMotion = value.ReduceMotion;
+            _roofs?.ReduceMotion = value.ReduceMotion;
         }
     }
 
@@ -259,7 +261,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             || !ReferenceEquals(_landmarks, world.ChunkWorld.Generator.Landmarks))
         {
             _landmarks = world.ChunkWorld.Generator.Landmarks;
-            _roofs = new RoofRenderer(world.ChunkWorld.TileSize, world.ChunkWorld.Generator);
+            _roofs = new RoofRenderer(world.ChunkWorld.TileSize, world.ChunkWorld.Generator) { ReduceMotion = this.Feel.ReduceMotion };
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
             _effects.Reset();
@@ -457,7 +459,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 

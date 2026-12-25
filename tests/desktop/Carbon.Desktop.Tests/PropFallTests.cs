@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Props;
@@ -257,6 +258,30 @@ public sealed class PropFallTests
         (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
     }
 
+    [Fact]
+    public void ReducedMotion_ACastHoldsOnePose()
+    {
+        CastFrame early = CastFrame.At(Vector2.Zero, Vector2.UnitX, ActionAnimationKind.SpinSlash, 0.1f, reduceMotion: true);
+        CastFrame late = CastFrame.At(Vector2.Zero, Vector2.UnitX, ActionAnimationKind.SpinSlash, 0.6f, reduceMotion: true);
+
+        late.Seconds.Should().Be(early.Seconds);
+    }
+
+    [Fact]
+    public void ReducedMotion_ABlowThrowsNoChipsAndTheTreeStillStandsInThePicture()
+    {
+        PropScene scene = new() { Feel = new ImpactFeelOptions(ReduceMotion: true) };
+        HeadlessGeometry geometry = new(1.5f);
+
+        scene.Fell(TreeGrowthStage.Mature);
+        scene.Step(0.1f);
+        scene.Feedback.DrawDebrisParticles(geometry.Batch);
+
+        geometry.VertexCount.Should().Be(0);
+        scene.Presenter.Falls.Count.Should().Be(1);
+        scene.Impact.Trauma.Should().Be(0f);
+    }
+
     [Theory]
     [InlineData(StructureMaterial.Stone, "harvest_mine")]
     [InlineData(StructureMaterial.Metal, "harvest_mine")]
@@ -320,6 +345,8 @@ public sealed class PropFallTests
 
         public IWorldSoundSink Sink { get; } = Substitute.For<IWorldSoundSink>();
 
+        public ImpactFeelOptions Feel { get; init; } = new(ScreenShake: true);
+
         public void Fell(TreeGrowthStage stage, bool low = false, int dx = 0)
         {
             MapProp tree = MapProp.Create(MapPropKind.OakTree, 3, 4, this.Foot.X + (dx * 32f), this.Foot.Y, 14f, true, 0u, 0u) with { GrowthStage = stage };
@@ -340,7 +367,7 @@ public sealed class PropFallTests
         public void Step(float dt, bool low = false)
         {
             _time += dt;
-            this.Presenter.Update(_model, _model, dt, _time, new ImpactFeelOptions(ScreenShake: true), low);
+            this.Presenter.Update(_model, _model, dt, _time, this.Feel, low);
         }
     }
 

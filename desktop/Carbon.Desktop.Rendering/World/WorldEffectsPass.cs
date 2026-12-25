@@ -30,6 +30,9 @@ internal sealed class WorldEffectsPass
     /// <summary>Forgets the structures of the world left behind.</summary>
     public void Reset() => _structureEffects.Reset();
 
+    /// <summary>Gets or sets whether cast effects hold their shape and only fade (the player's Reduce Motion).</summary>
+    public bool ReduceMotion { get; set; }
+
     public void Draw(
         GeometryBatch batch,
         IWorldReadModel world,
@@ -63,7 +66,7 @@ internal sealed class WorldEffectsPass
 
         feedback.DrawDebrisParticles(batch);
         RiftView rift = world.Rift;
-        WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos);
+        WorldActorRenderer.DrawActionTrails(batch, world, world, playerPos, this.ReduceMotion);
         CampfireRenderer.DrawVisibleCampfires(batch, _structureEffects.GetSpan(StructureKind.Campfire), lights, tileSize, minX, maxX, minY, maxY, animTime, collectLights);
         FurnaceGlowRenderer.DrawVisibleFurnaces(batch, _structureEffects.GetSpan(StructureKind.Furnace), lights, tileSize, minX, maxX, minY, maxY, animTime, collectLights);
         TorchFlameRenderer.DrawVisibleTorches(batch, _structureEffects.GetSpan(StructureKind.StandingTorch), _structureEffects.GetSpan(StructureKind.WallTorch), lights, tileSize, minX, maxX, minY, maxY, animTime, collectLights);

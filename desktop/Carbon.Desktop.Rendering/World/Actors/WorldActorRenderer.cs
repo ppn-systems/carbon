@@ -79,7 +79,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         bool isNight) =>
         this.Remote.Draw(batch, world, in remote, impact, feel, lights, animTime, plain, isNight);
 
-    public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos)
+    public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos, bool reduceMotion)
     {
         ActionState activeAction = combat.CurrentAction;
         if (activeAction.IsActive)
@@ -94,7 +94,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                     localVfx,
                     activeAction.ComboStep,
                     activeAction.EquippedItemId,
-                    activeAction.ImpactDistance);
+                    activeAction.ImpactDistance,
+                    reduceMotion);
             }
         }
         else if (combat.AttackSwingTimer > 0f)
@@ -105,7 +106,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                 ActionAnimationKind.SwordSlash,
                 combat.LastAttackDirection,
                 1f - Math.Clamp(combat.AttackSwingTimer / 0.24f, 0f, 1f),
-                0);
+                0,
+                reduceMotion: reduceMotion);
         }
 
         IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
@@ -128,7 +130,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                         remoteVfx,
                         r.ComboStep,
                         r.EquippedWeaponId,
-                        r.ImpactDistance);
+                        r.ImpactDistance,
+                        reduceMotion);
                 }
             }
         }
