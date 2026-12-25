@@ -86,7 +86,7 @@ public sealed record AuthoritativeWorldDependencies
     public required ProgressionConfig Progression { get; init; }
 
     /// <summary>Gets the trader sales store.</summary>
-    public required ITraderStockStore? TraderStock { get; init; }
+    public required ITraderStockStore TraderStock { get; init; }
 
     /// <summary>Gets the secret gameplay entropy source.</summary>
     public required GameplayEntropy Entropy { get; init; }

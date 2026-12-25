@@ -89,7 +89,7 @@ internal static class BuildOrdersView
         {
             RectangleF rect = BuildPaletteLayout.GetOrderRect(in panel, i, s_tools.Length);
             RectangleF label = new(rect.X + 4f, rect.Y + 66f, rect.Width - 8f, 20f);
-            NineSliceUiSkin.DrawCenteredTruncatedText(
+            UiText.DrawCenteredTruncatedText(
                 spriteBatch,
                 font,
                 GameText.Get(s_keys[i]),

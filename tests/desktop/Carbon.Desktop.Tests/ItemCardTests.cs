@@ -2,29 +2,30 @@
 
 using System;
 using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Items.Definitions;
-using System.Numerics;
-using System.Threading.Tasks;
-using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;
 
@@ -180,7 +181,7 @@ public sealed class ItemCardTests
         MultiplayerSession world = new(new DesktopOptions());
         try
         {
-            world.ApplyConfigCatalog(ShippedConfig.Catalog("items", "enhancement", "enchantments", "skills"));
+            world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "enhancement", "enchantments", "skills"));
             uint id = world.Items.Rules.ItemCatalog.All.ToArray().First(item => item.Code == code).Id;
 
             string[] lines = CardText.Of(new ItemCard(), world, new ItemSlot(id, 1));

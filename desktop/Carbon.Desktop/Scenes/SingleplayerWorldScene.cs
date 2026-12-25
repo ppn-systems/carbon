@@ -553,7 +553,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _searchField.DrawText(spriteBatch, font);
         if (_worlds.Items.Count == 0)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("singleplayer.empty"), in _emptyBox, UiPalette.TextMuted, black, 1f);
+            UiText.DrawCenteredText(spriteBatch, font, GameText.Get("singleplayer.empty"), in _emptyBox, UiPalette.TextMuted, black, 1f);
         }
 
         BitmapFont titleFont = this.Flow.Ui.FontSet?.Ui ?? font;

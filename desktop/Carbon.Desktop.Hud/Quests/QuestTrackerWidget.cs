@@ -120,19 +120,19 @@ internal sealed class QuestTrackerWidget
         float width = card.Width - (Padding * 2f);
         ColorRgba outline = UiPalette.TextOutline;
         float titleWidth = width - _capWidth - _turnInWidth - 6f;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _titleText, new Vector2(x, card.Y + TitleTop), titleWidth, HudCardColors.Brass, outline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _titleText, new Vector2(x, card.Y + TitleTop), titleWidth, HudCardColors.Brass, outline, UiMetrics.BodyScale);
         RectangleF cap = this.CapRect(in card);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, _key, in cap, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
+        UiText.DrawCenteredText(spriteBatch, font, _key, in cap, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
         if (_ready)
         {
             spriteBatch.DrawOutlinedString(font, _turnInText, new Vector2(cap.X - _turnInWidth, card.Y + TitleTop + 1f), HudCardColors.Good, outline, 1, UiMetrics.CaptionScale);
         }
 
         ColorRgba goalColor = _ready ? HudCardColors.Good : UiPalette.TextPrimary;
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _goalLines.First, new Vector2(x, card.Y + GoalTop), width, goalColor, outline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _goalLines.First, new Vector2(x, card.Y + GoalTop), width, goalColor, outline, UiMetrics.BodyScale);
         if (_goalLines.Lines > 1)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _goalLines.Second, new Vector2(x, card.Y + GoalTop + LineHeight), width, goalColor, outline, UiMetrics.BodyScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, _goalLines.Second, new Vector2(x, card.Y + GoalTop + LineHeight), width, goalColor, outline, UiMetrics.BodyScale);
         }
     }
 

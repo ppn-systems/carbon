@@ -11,6 +11,8 @@ using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -22,7 +24,7 @@ internal sealed class LocalStatsSession(
     SyncedItemCatalog items,
     InventorySession inventory,
     LocomotionSession locomotion,
-    SessionFeedback feedback)
+    SessionFeedback feedback) : SessionFeature
 {
     private readonly ReplicatedWorld _world = world ?? throw new ArgumentNullException(nameof(world));
     private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
@@ -82,5 +84,13 @@ internal sealed class LocalStatsSession(
                     new TextArg("level", pkt.Level))));
             }
         }
+    }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<PlayerStatsSync>(this.OnPlayerStatsSync));
+        subscriptions.Add(tcp.On<WalletSync>(this.OnWalletSync));
+        subscriptions.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
     }
 }

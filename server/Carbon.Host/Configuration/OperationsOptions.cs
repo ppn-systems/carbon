@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
+using System.Linq;
+using Carbon.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Configuration;
@@ -34,36 +35,15 @@ internal sealed record OperationsOptions
     /// <exception cref="InvalidOperationException">A variable is set and is not a value it may have.</exception>
     public static OperationsOptions FromEnvironment(Func<string, string?> readEnv)
     {
-        ArgumentNullException.ThrowIfNull(readEnv);
-        LogLevel level = LogLevel.Information;
-        if (readEnv("CARBON_LOG_LEVEL") is { Length: > 0 } rawLevel)
-        {
-            if (!Enum.TryParse(rawLevel.Trim(), ignoreCase: true, out level) || !Enum.IsDefined(level))
-            {
-                throw new InvalidOperationException("CARBON_LOG_LEVEL must be Trace, Debug, Information, Warning, Error, Critical or None.");
-            }
-        }
-
-        string? directory = readEnv("CARBON_BACKUP_DIR")?.Trim();
+        VariableReader variables = new(readEnv);
+        (string Word, LogLevel Value)[] levels = [.. Enum.GetValues<LogLevel>().Select(static level => (level.ToString(), level))];
         return new OperationsOptions
         {
-            LogLevel = level,
-            StopNoticeSeconds = ReadInt(readEnv, "CARBON_STOP_NOTICE_SECONDS", 0, 0, MaxStopNoticeSeconds),
-            BackupDirectory = string.IsNullOrEmpty(directory) ? null : directory,
-            BackupInterval = TimeSpan.FromMinutes(ReadInt(readEnv, "CARBON_BACKUP_INTERVAL_MINUTES", 0, 0, 525_600)),
-            BackupKeep = ReadInt(readEnv, "CARBON_BACKUP_KEEP", DefaultBackupKeep, 1, 100_000),
+            LogLevel = variables.Word<LogLevel>("CARBON_LOG_LEVEL", levels) ?? LogLevel.Information,
+            StopNoticeSeconds = (int)(variables.Number("CARBON_STOP_NOTICE_SECONDS", 0UL, MaxStopNoticeSeconds) ?? 0UL),
+            BackupDirectory = variables.Text("CARBON_BACKUP_DIR"),
+            BackupInterval = TimeSpan.FromMinutes(variables.Number("CARBON_BACKUP_INTERVAL_MINUTES", 0UL, 525_600UL) ?? 0UL),
+            BackupKeep = (int)(variables.Number("CARBON_BACKUP_KEEP", 1UL, 100_000UL) ?? DefaultBackupKeep),
         };
-    }
-
-    private static int ReadInt(Func<string, string?> readEnv, string name, int fallback, int min, int max)
-    {
-        if (readEnv(name) is not { Length: > 0 } raw)
-        {
-            return fallback;
-        }
-
-        return int.TryParse(raw.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value >= min && value <= max
-            ? value
-            : throw new InvalidOperationException(string.Create(CultureInfo.InvariantCulture, $"{name} must be a whole number from {min} to {max}."));
     }
 }

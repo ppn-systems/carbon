@@ -51,7 +51,7 @@ public sealed class NightGlassSkinTests : IDisposable
     [Fact]
     public void Window_WithoutSoftShadows_DrawsNothingOutsideThePanel()
     {
-        _skin.SoftShadows = false;
+        _skin.Requests.SoftShadows = false;
 
         this.Window().Should().OnlyContain(r => r.X >= s_window.X && r.Y >= s_window.Y && r.Right <= s_window.Right && r.Bottom <= s_window.Bottom);
     }

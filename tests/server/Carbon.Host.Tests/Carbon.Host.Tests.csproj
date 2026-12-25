@@ -15,10 +15,17 @@
         <None Include="CommandArgumentTable.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
+        <!-- TradingRecordingTests: who stands where, what each trader shows and what each refusal answers. -->
+        <None Include="Recordings\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <ItemGroup>
         <!-- HostSignalShutdownTests signs real clients into a host process. -->
         <PackageReference Include="Nalix.SDK" />
     </ItemGroup>
     <ItemGroup>
+        <!-- The scenarios of the screenshot tool. Copied: the Debug job of CI builds outside the repository. -->
+        <None Include="..\..\..\tools\screenshots\scenarios.txt" Link="screenshots\scenarios.txt" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\tools\screenshots\smoke_scenes.txt" Link="screenshots\smoke_scenes.txt" CopyToOutputDirectory="PreserveNewest" />
         <!-- The world a test builds, shared by the Host and Desktop tests. -->
         <Compile Include="..\..\shared\TestWorld.cs" Link="shared/TestWorld.cs" />
         <Compile Include="..\..\shared\TestPasswordCost.cs" Link="shared/TestPasswordCost.cs" />

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
@@ -25,14 +26,14 @@ internal sealed class SkyPainting : IFlightPainting
     public void Paint(ICellCanvas canvas, in FlightView view)
     {
         Bands(canvas, in view);
-        if (view.Palette == FlightPalette.Night)
+        if (view.Palette == SkyPalette.Night)
         {
             Stars(canvas, in view);
             Moon(canvas, view.Columns * 17 / 100, view.Rows * 22 / 100, view.Moon);
         }
-        else if (view.Palette != FlightPalette.Rain)
+        else if (view.Palette != SkyPalette.Rain)
         {
-            bool low = view.Palette == FlightPalette.Twilight;
+            bool low = view.Palette == SkyPalette.Twilight;
             Sun(canvas, view.Columns * 17 / 100, view.Rows * (low ? 46 : 20) / 100, low);
         }
     }

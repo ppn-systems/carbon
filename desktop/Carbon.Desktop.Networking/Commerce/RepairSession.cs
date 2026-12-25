@@ -21,12 +21,12 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// Repairing one item (ADR-028): sends <see cref="RepairItemRequest"/>, keeps the server's <see cref="RepairItemResult"/>
 /// for the repair window, and shows a localized toast when the server refuses. One request is in flight at a time.
 /// </summary>
-/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+/// <param name="outbox">Where it sends from.</param>
 /// <param name="notify">Queues a HUD toast (thread-safe).</param>
 /// <param name="began">Starts the player's own act where they stand.</param>
-public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify, Action<PlayerAct> began) : IRepairSession
+internal sealed class RepairSession(PacketOutbox outbox, Action<string> notify, Action<PlayerAct> began) : IRepairSession
 {
-    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Action<string> _notify = notify ?? throw new ArgumentNullException(nameof(notify));
     private readonly Lock _gate = new();
     private RepairOutcomeView _last;
@@ -74,7 +74,7 @@ public sealed class RepairSession(Func<TcpSession?> tcp, Action<string> notify, 
     /// <inheritdoc/>
     public bool TryRepair(ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue)
     {
-        if (steps == 0 || venue == RepairVenue.None || _tcp() is not { IsConnected: true } session ||
+        if (steps == 0 || venue == RepairVenue.None || _outbox.Ready is not { IsConnected: true } session ||
             Interlocked.CompareExchange(ref _pending, 1, 0) != 0)
         {
             return false;

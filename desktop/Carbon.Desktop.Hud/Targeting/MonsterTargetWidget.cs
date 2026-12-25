@@ -207,20 +207,20 @@ internal sealed class MonsterTargetWidget
 
         const float titleScale = 0.92f;
         Span<char> subScratch = stackalloc char[128];
-        ReadOnlySpan<char> safeSub = NineSliceUiSkin.TruncateToWidth(uiFont, subtitle, KindWidth, subScratch, out TextMeasureOutcome subSize, KindScale);
+        ReadOnlySpan<char> safeSub = UiText.TruncateToWidth(uiFont, subtitle, KindWidth, subScratch, out TextMeasureOutcome subSize, KindScale);
         float maxNameWidth = MathF.Max(90f, CardW - 72f - subSize.Width - 20f);
         string titleRaw = displayLv > 0
             ? _title.Format("hud.target.title_level", new TextArg("level", displayLv), new TextArg("name", _activeTarget.Name))
             : _activeTarget.Name;
 
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, titleFont, titleRaw, new Vector2(x + 70f, y + 13f), maxNameWidth, nameColor.WithAlphaFactor(opacity), black, titleScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, titleFont, titleRaw, new Vector2(x + 70f, y + 13f), maxNameWidth, nameColor.WithAlphaFactor(opacity), black, titleScale);
         spriteBatch.DrawOutlinedString(uiFont, safeSub, new Vector2(x + CardW - subSize.Width - 14f, y + 15f), UiPalette.TextMuted.WithAlphaFactor(opacity), black, 1, KindScale);
 
         int curHp = (int)MathF.Ceiling(_activeTarget.CurrentHealth);
         int maxHp = (int)MathF.Ceiling(MathF.Max(1f, _activeTarget.MaxHealth));
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hpText = VitalsClusterWidget.FormatCompactRatio(hpBuffer, curHp, maxHp);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, hpText, new RectangleF(x + 70f, y + 40f, BarW, 20f), UiPalette.TextPrimary.WithAlphaFactor(opacity), black, 1f);
+        UiText.DrawCenteredText(spriteBatch, numericFont, hpText, new RectangleF(x + 70f, y + 40f, BarW, 20f), UiPalette.TextPrimary.WithAlphaFactor(opacity), black, 1f);
     }
 
     private ColorRgba RankColor() => _activeTarget.Kind == EntityKind.Monster

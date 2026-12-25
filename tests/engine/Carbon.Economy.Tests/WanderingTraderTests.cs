@@ -58,7 +58,7 @@ public sealed class WanderingTraderTests
     [Fact]
     public void Wares_EveryRoll_CostsTwoToThreeTimesTheListPriceForGold()
     {
-        s_catalog.TryGet(WanderingSchedule.ProfileId, out TraderProfile profile).Should().BeTrue();
+        s_catalog.TryGet(TraderProfiles.Wanderer, out TraderProfile profile).Should().BeTrue();
         PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
         Span<TraderStockSlot> slots = stackalloc TraderStockSlot[TraderCatalog.MaxSlots];
         HashSet<uint> seen = [];
@@ -82,7 +82,7 @@ public sealed class WanderingTraderTests
     [Fact]
     public void Wares_HoldNoWeaponArmourOrBossOnlyItem()
     {
-        s_catalog.TryGet(WanderingSchedule.ProfileId, out TraderProfile profile).Should().BeTrue();
+        s_catalog.TryGet(TraderProfiles.Wanderer, out TraderProfile profile).Should().BeTrue();
         HashSet<string> boss = ["leviathan", "crimson_overlord", "glacial_titan", "elder_rootwarden", "mire_matriarch",
             "tempest_roc", "sun_scarab_pharaoh", "tidecaller_hydra", "gnoll_warchief", "boss_crypt_warden"];
         HashSet<string> fromBoss = [];
@@ -112,7 +112,7 @@ public sealed class WanderingTraderTests
     [Fact]
     public void Wares_AreNeverBoughtBack()
     {
-        s_catalog.TryGet(WanderingSchedule.ProfileId, out TraderProfile profile).Should().BeTrue();
+        s_catalog.TryGet(TraderProfiles.Wanderer, out TraderProfile profile).Should().BeTrue();
         PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
 
         profile.BuyRatioPercent.Should().Be(0);

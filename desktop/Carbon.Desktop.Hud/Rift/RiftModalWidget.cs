@@ -195,7 +195,7 @@ internal sealed class RiftModalWidget
         RectangleF status = RiftWindowLayout.Status(in panel);
         if (view.Error != RiftError.None)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, RiftText.Error(view.Error), in status, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+            UiText.DrawCenteredText(spriteBatch, font, RiftText.Error(view.Error), in status, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
         }
 
         switch (view.Phase)
@@ -216,15 +216,15 @@ internal sealed class RiftModalWidget
         if (!view.HasProgress)
         {
             RectangleF waiting = RiftWindowLayout.TierText(in panel);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("rift.loading"), in waiting, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
+            UiText.DrawCenteredText(spriteBatch, font, GameText.Get("rift.loading"), in waiting, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
             return;
         }
 
         string limits = _limits.Get(
             (view.BestTier, view.RewardsToday, version),
             static k => GameText.Format("rift.limits", new TextArg("tier", k.Best), new TextArg("taken", k.Taken)));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, limits, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("rift.how"), new Vector2(x, panel.Y + 72f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, limits, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("rift.how"), new Vector2(x, panel.Y + 72f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
 
         int tier = ChosenTier(in view, chosen);
         string label = _tier.Get(
@@ -244,7 +244,7 @@ internal sealed class RiftModalWidget
         string head = _offer.Get(
             (view.Tier, view.Level, view.SecondsLeft, version),
             static k => GameText.Format("rift.offer", new TextArg("tier", k.Tier), new TextArg("level", k.Level), new TextArg("seconds", k.Seconds)));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, head, new Vector2(panel.X + UiMetrics.WindowInset, panel.Y + UiMetrics.WindowContentTop), panel.Width - (UiMetrics.WindowInset * 2f),
             UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         for (int i = 0; i < 2; i++)
@@ -252,8 +252,8 @@ internal sealed class RiftModalWidget
             RiftModifier modifier = i == 0 ? view.FirstModifier : view.SecondModifier;
             RectangleF rule = RiftWindowLayout.Rule(in panel, i);
             float width = rule.Width - (UiMetrics.CardInset * 2f);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, RiftText.Name(modifier), new Vector2(rule.X + UiMetrics.CardInset, rule.Y + 6f), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, RiftText.Description(modifier), new Vector2(rule.X + UiMetrics.CardInset, rule.Y + 26f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, RiftText.Name(modifier), new Vector2(rule.X + UiMetrics.CardInset, rule.Y + 6f), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, RiftText.Description(modifier), new Vector2(rule.X + UiMetrics.CardInset, rule.Y + 26f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         }
 
         for (int i = 0; i < view.MemberCount && i < RiftWindowLayout.MemberRows; i++)
@@ -265,7 +265,7 @@ internal sealed class RiftModalWidget
                     k.State == 1 ? "rift.member.agreed" : k.State == 2 ? "rift.member.out" : "rift.member.waiting",
                     new TextArg("name", k.Name)));
             RectangleF row = RiftWindowLayout.Member(in panel, i);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, font, line, new Vector2(row.X + 24f, MathF.Floor(row.Center.Y - (font.LineHeight * UiMetrics.BodyScale * 0.5f))), row.Width - 28f,
                 state == 1 ? UiPalette.TextPrimary : UiPalette.TextMuted, outline, UiMetrics.BodyScale);
         }
@@ -289,17 +289,17 @@ internal sealed class RiftModalWidget
         BitmapFont font = f.Font;
         ColorRgba outline = UiPalette.TextOutline;
         RectangleF head = new(panel.X + UiMetrics.WindowInset, panel.Y + 80f, panel.Width - (UiMetrics.WindowInset * 2f), 40f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, RiftText.End(view.EndReason), in head, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
+        UiText.DrawCenteredText(spriteBatch, font, RiftText.End(view.EndReason), in head, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
         RectangleF body = new(head.X, head.Y + 44f, head.Width, 30f);
         if (view.EndReason != RiftEndReason.Completed)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("rift.nothing_lost"), in body, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+            UiText.DrawCenteredText(spriteBatch, font, GameText.Get("rift.nothing_lost"), in body, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         }
         else
         {
             if (SpentLine(in view) is { } spent)
             {
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, spent, in body, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
+                UiText.DrawCenteredText(spriteBatch, font, spent, in body, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
             }
 
             _reward.DrawText(in f);
@@ -314,7 +314,7 @@ internal sealed class RiftModalWidget
             if (view.ItemsMailed && _reward.Count > 0)
             {
                 RectangleF mailed = new(line.X, line.Bottom + UiMetrics.Space2, line.Width, 20f);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("rift.reward_mailed"), in mailed, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
+                UiText.DrawCenteredText(spriteBatch, font, GameText.Get("rift.reward_mailed"), in mailed, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
             }
         }
 

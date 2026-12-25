@@ -1,5 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
@@ -20,12 +26,7 @@ using Carbon.Simulation.World;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Numerics;
-using System.Threading;
-using System.Threading.Tasks;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.World;
 
@@ -33,7 +34,7 @@ namespace Carbon.Desktop.Networking.World;
 /// The streamed map of the zone the player is in: the local generator, building the world on entry, keeping the chunks
 /// around the player loaded and in step with the server's deltas, and applying its prop and structure changes.
 /// </summary>
-internal sealed class ZoneWorldSession : IDisposable
+internal sealed class ZoneWorldSession : SessionFeature, IDisposable
 {
     private const int MaxConcurrentChunkSyncs = 4;
 
@@ -446,5 +447,12 @@ internal sealed class ZoneWorldSession : IDisposable
                 _ = _structureChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
             }
         }
+    }
+
+    /// <inheritdoc/>
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<MapPropChanged>(this.OnMapPropChanged));
+        subscriptions.Add(tcp.On<MapStructureChanged>(this.OnMapStructureChanged));
     }
 }

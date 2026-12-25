@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Tests.Fakes;
 using System;
 using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items.S2C;
@@ -31,7 +32,7 @@ public sealed class AuctionSocketTests
         using AuctionPage receivedPage = AuctionPage.Deserialize(page.Serialize());
         using AuctionOwnStatus receivedOwn = AuctionOwnStatus.Deserialize(own.Serialize());
 
-        AuctionSession auction = new(() => null);
+        AuctionSession auction = new(Outbox.Offline);
         _ = auction.TryOpen();
         auction.OnPage(receivedPage);
         auction.OnOwnStatus(receivedOwn);

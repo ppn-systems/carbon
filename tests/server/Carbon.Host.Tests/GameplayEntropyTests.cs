@@ -184,7 +184,7 @@ public sealed class GameplayEntropyTests
             ["CARBON_GAMEPLAY_EPOCH_SECONDS"] = "120",
         };
 
-        (GameplayKey? secret, ulong? salt, int epochSeconds) = HostRuntimeOptions.ReadGameplayEntropy(env.GetValueOrDefault);
+        (GameplayKey? secret, ulong? salt, int epochSeconds) = ReadEntropy(env.GetValueOrDefault);
 
         byte[] expected = new byte[GameplayKey.SizeInBytes];
         for (int i = 0; i < expected.Length; i++)
@@ -200,7 +200,7 @@ public sealed class GameplayEntropyTests
     [Fact]
     public void ReadGameplayEntropy_NothingSet_UsesPersistedSecretAndDefaultEpoch()
     {
-        (GameplayKey? secret, ulong? salt, int epochSeconds) = HostRuntimeOptions.ReadGameplayEntropy(_ => null);
+        (GameplayKey? secret, ulong? salt, int epochSeconds) = ReadEntropy(_ => null);
 
         secret.Should().BeNull("the secret then comes from the database");
         salt.Should().BeNull("the salt is then random per boot");
@@ -214,7 +214,7 @@ public sealed class GameplayEntropyTests
     [InlineData("ZZ0102030405060708090A0B0C0D0E0F")]
     public void ReadGameplayEntropy_MalformedSecret_FailsBootWithoutEchoingTheValue(string raw)
     {
-        Action read = () => HostRuntimeOptions.ReadGameplayEntropy(name => name == "CARBON_GAMEPLAY_SECRET" ? raw : null);
+        Action read = () => ReadEntropy(name => name == "CARBON_GAMEPLAY_SECRET" ? raw : null);
 
         read.Should().Throw<InvalidOperationException>().Which.Message.Should().NotContain(raw);
     }
@@ -278,6 +278,12 @@ public sealed class GameplayEntropyTests
         }
 
         return halves;
+    }
+
+    private static (GameplayKey? Secret, ulong? BootSalt, int EpochSeconds) ReadEntropy(Func<string, string?> env)
+    {
+        GameplayEntropySettings settings = LaunchReader.Read(new HostRuntimeOptions(), env).Entropy;
+        return (settings.Secret, settings.BootSalt, settings.EpochSeconds);
     }
 
     private static GameEconomy LoadEconomy() => GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);

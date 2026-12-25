@@ -116,7 +116,7 @@ public sealed partial class AuthoritativeWorld
             _lifecycleEvents.RecordTimeTransitions(this.WorldId, isNightNow, isBloodMoonActive, this.LifecycleObserver is not null);
             _weather.ExtinguishInRainLocked();
             this.WatchForPlayersLocked();
-            _settlements.RestUnloadedVillagers();
+            _villagerRest.RestUnloaded();
             _simulation.Tick(new FixedTickArgs(_clock.CurrentTick, dt, _clock.CurrentTick * dt));
             _statusPulses.ProcessStatusPulsesLocked();
             _survival.ProcessSurvivalEventsLocked(_death, _bouts);

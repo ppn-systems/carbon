@@ -110,13 +110,13 @@ internal sealed class PetFrameWidget
         PetSlotView pet = pets.Slots[pets.ActiveSlot];
         RectangleF r = Rect(top);
         _title = _label.Format("pets.frame", new TextArg("name", PetText.Name(world, pet.Species)), new TextArg("level", pet.Level));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _title, new Vector2(r.X + 58f, r.Y + 6f), r.Width - 66f, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _title, new Vector2(r.X + 58f, r.Y + 6f), r.Width - 66f, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
         string state = pet.KnockedOutUntil is not null
             ? GameText.Get("pets.state.knocked_out")
             : pets.Presence == PetPresence.Hidden
                 ? GameText.Get("pets.state.hidden")
                 : pet.Fullness == 0 ? GameText.Get("pets.state.hungry") : GameText.Get("pets.state.following");
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, state, new Vector2(r.X + 58f, r.Y + 22f), r.Width - 90f, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, state, new Vector2(r.X + 58f, r.Y + 22f), r.Width - 90f, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 
     private static void DrawBar(GeometryBatch batch, RectangleF track, float fraction, ColorRgba fill)

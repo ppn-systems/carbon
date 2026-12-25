@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -27,7 +28,7 @@ internal static class SkillGlyphRenderer
     private static readonly ColorRgba s_masterLight = new(254, 240, 138, 255);
 
     internal static ColorRgba ResolveAccentColor(SkillDefinition skill) =>
-        NineSliceUiSkin.ParseHexColor(skill.AccentHex, UiPalette.BorderActive);
+        ParseHexColor(skill.AccentHex, UiPalette.BorderActive);
 
     /// <summary>Gets the side of one cell in pixels at <paramref name="scale"/>.</summary>
     internal static int CellPixels(float scale) => Math.Max(1, (int)MathF.Round(CellAtScaleOne * scale));
@@ -99,6 +100,23 @@ internal static class SkillGlyphRenderer
                 x = end;
             }
         }
+    }
+
+    // "#RRGGBB", the '#' optional and the spaces around it ignored; anything else answers the fallback.
+    private static ColorRgba ParseHexColor(string? hex, ColorRgba fallback)
+    {
+        ReadOnlySpan<char> span = hex.AsSpan().Trim();
+        if (span.Length > 0 && span[0] == '#')
+        {
+            span = span[1..];
+        }
+
+        return span.Length == 6
+            && byte.TryParse(span[..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte r)
+            && byte.TryParse(span.Slice(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte g)
+            && byte.TryParse(span.Slice(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out byte b)
+            ? new ColorRgba(r, g, b, 255)
+            : fallback;
     }
 
     private static ColorRgba Mix(ColorRgba a, ColorRgba b, float t) => new(

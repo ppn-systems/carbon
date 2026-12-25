@@ -211,12 +211,12 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | fishing | 35–54 | 92 | 2,104 | 0.04 | yes | best rod, water, hour and biome |
 | fishing | 55–74 | 92 | 3,077 | 0.03 | yes | best rod, water, hour and biome |
 | fishing | 75–155 | 92 | 4,421 | 0.02 | yes | best rod, water, hour and biome |
-| bounties | 1–7 | 483 | 365 | 1.32 | yes | best tier Wood |
-| bounties | 8–19 | 1,013 | 949 | 1.07 | yes | best tier Bronze |
+| bounties | 1–7 | 488 | 365 | 1.34 | yes | best tier Wood |
+| bounties | 8–19 | 1,005 | 949 | 1.06 | yes | best tier Bronze |
 | bounties | 20–34 | 1,379 | 961 | 1.43 | yes | best tier Iron |
 | bounties | 35–54 | 1,799 | 2,104 | 0.86 | yes | best tier Silver |
-| bounties | 55–74 | 2,463 | 3,077 | 0.80 | yes | best tier Gold |
-| bounties | 75–155 | 3,604 | 4,421 | 0.82 | yes | best tier Platinum |
+| bounties | 55–74 | 2,334 | 3,077 | 0.76 | yes | best tier Gold |
+| bounties | 75–155 | 3,474 | 4,421 | 0.79 | yes | best tier Platinum |
 
 Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket. A spin above the stake is critical from stage 35 up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.
 

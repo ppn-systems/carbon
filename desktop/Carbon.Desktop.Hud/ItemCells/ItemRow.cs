@@ -77,10 +77,10 @@ internal static class ItemRow
         float width = row.Right - right - Inset - left;
         ColorRgba color = item.Rarity.A > 0 ? item.Rarity : UiPalette.TextPrimary;
         float nameY = tall && !second.IsEmpty ? row.Y + 6f : MathF.Floor(row.Y + ((row.Height - (fonts.Ui.LineHeight * UiMetrics.BodyScale)) * 0.5f));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, fonts.Ui, name, new Vector2(left, nameY), width, color, UiPalette.TextOutline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, fonts.Ui, name, new Vector2(left, nameY), width, color, UiPalette.TextOutline, UiMetrics.BodyScale);
         if (tall && !second.IsEmpty)
         {
-            NineSliceUiSkin.DrawTruncatedOutlinedString(
+            UiText.DrawTruncatedOutlinedString(
                 spriteBatch, fonts.Ui, second, new Vector2(left, row.Y + 24f), width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
